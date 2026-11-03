@@ -1,0 +1,27 @@
+
+Running 1 test using 1 worker
+
+(node:9161) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates (3.0m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates 
+
+    Error: Isolated Docker operation timed out
+
+       at fixtures/enterprise.ts:48
+
+      46 |     const timer = setTimeout(() => {
+      47 |       child.kill('SIGTERM');
+    > 48 |       reject(new Error('Isolated Docker operation timed out'));
+         |              ^
+      49 |     }, timeout);
+      50 |     child.on('error', () => {
+      51 |       clearTimeout(timer);
+        at Timeout._onTimeout (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:48:14)
+
+    Error Context: ../testing/results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round1/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates 

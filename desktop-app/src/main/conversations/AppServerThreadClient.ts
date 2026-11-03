@@ -1,5 +1,4 @@
 import {
-  type CodexExperimentalFeature,
   type CodexThreadGoalSetParams,
   type CodexTurnListParams,
   type ThreadGoal
@@ -52,7 +51,6 @@ export type AppServerHistoryClientLike = {
   archiveThread(threadId: string): Promise<void>
   unarchiveThread(threadId: string): Promise<void>
   renameThread(threadId: string, name: string): Promise<void>
-  listExperimentalFeatures?(): Promise<CodexExperimentalFeature[]>
   getThreadGoal?(threadId: string): Promise<AppServerThreadGoal | null>
   setThreadGoal?(threadId: string, params: CodexThreadGoalSetParams): Promise<AppServerThreadGoal>
   clearThreadGoal?(threadId: string): Promise<boolean>
@@ -132,14 +130,6 @@ export class AppServerThreadClient {
       if (!client.getThreadGoal)
         throw new Error('Thread goals are not supported by this app-server')
       return client.getThreadGoal(threadId)
-    })
-  }
-
-  async listExperimentalFeatures(): Promise<CodexExperimentalFeature[]> {
-    return this.withHistoryClient((client) => {
-      if (!client.listExperimentalFeatures)
-        throw new Error('Experimental feature catalog is not supported by this app-server')
-      return client.listExperimentalFeatures()
     })
   }
 

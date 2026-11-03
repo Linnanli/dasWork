@@ -1,0 +1,35 @@
+[
+  {
+    "name": "app-final-lint",
+    "command": [
+      "./node_modules/.bin/oxlint",
+      "src/pages/admin/CommandLookup.tsx"
+    ],
+    "environment": {},
+    "exitCode": 0,
+    "seconds": 0.58
+  },
+  {
+    "name": "app-final-types",
+    "command": [
+      "./node_modules/.bin/tsc",
+      "--noEmit"
+    ],
+    "environment": {},
+    "exitCode": 0,
+    "seconds": 29.89
+  },
+  {
+    "name": "app-build",
+    "command": [
+      "./node_modules/.bin/max",
+      "build"
+    ],
+    "environment": {
+      "UMI_ENV": "production",
+      "BABEL_POLYFILL": "none"
+    },
+    "exitCode": 0,
+    "seconds": 74.29
+  }
+]

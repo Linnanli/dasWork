@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+(node:41093) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:16:1 › actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults (2.1m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:16:1 › actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText('session-chain-ok', { exact: true })
+    Expected: 2
+    Received: 0
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText('session-chain-ok', { exact: true }) with timeout 20000ms
+      - waiting for getByText('session-chain-ok', { exact: true })
+        20 × locator resolved to 1 element
+           - unexpected value "1"
+        24 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      433 |         const priorAnswers = await page.getByText('session-chain-ok', { exact: true }).count();
+      434 |         await send('Explicit retry after Hook recovery: reply with session-chain-ok.');
+    > 435 |         await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(priorAnswers + 1, {
+          |                                                                           ^
+      436 |           timeout: 20_000
+      437 |         });
+      438 |         expect((await session()).ref).toBe(first.ref);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:435:75
+
+    Error Context: ../../../../../../../tmp/litellm-mig12-session-faults-20261101/round1/e2e-desktop-native-session-77137-e-and-logout-cleanup-faults-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:16:1 › actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults 

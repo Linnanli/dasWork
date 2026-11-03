@@ -1,0 +1,12 @@
+{
+  "priorManifestVerified": true,
+  "priorManifestSha256": "eb541a04071243d46a9fc7e4749f912f916fd74afbb957ec0f99df0829cb3445",
+  "priorEvidenceFiles": 64,
+  "priorExternalFiles": 13,
+  "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+  "packagedProfileMatchesSource": true,
+  "previousCompiledAndJarProductionClassesUnchanged": 11,
+  "round3FrozenSourceEntriesMatch": 5,
+  "runnerAstValid": true,
+  "productionArtifactsRebuilt": false
+}

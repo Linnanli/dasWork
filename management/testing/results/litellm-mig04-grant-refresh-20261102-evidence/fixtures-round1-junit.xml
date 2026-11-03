@@ -1,0 +1,18 @@
+<testsuites id="" name="" tests="7" failures="0" skipped="0" errors="0" time="132.269005">
+<testsuite name="e2e/session-key-sync.spec.ts" timestamp="2026-11-02T10:56:37.395Z" hostname="chromium" tests="7" failures="0" skipped="0" time="66.759" errors="0">
+<testcase name="响应夹具：显示部分及未知结果，只在管理员点击时核对，刷新和等待不重发" classname="e2e/session-key-sync.spec.ts" time="12.669">
+</testcase>
+<testcase name="响应夹具：手动核对丢响应保留原结果、不强退；再次点击才查询补齐" classname="e2e/session-key-sync.spec.ts" time="9.416">
+</testcase>
+<testcase name="响应夹具：页面重新读取、同步刷新和明确核对都更新当前授权，读取不重发" classname="e2e/session-key-sync.spec.ts" time="8.963">
+</testcase>
+<testcase name="响应夹具：迟到的成对读取不覆盖重新读取，失败清旧结果且可明确恢复" classname="e2e/session-key-sync.spec.ts" time="8.937">
+</testcase>
+<testcase name="响应夹具：grant 成对读取失权后清除授权及同步结果" classname="e2e/session-key-sync.spec.ts" time="9.864">
+</testcase>
+<testcase name="响应夹具：session 成对读取失权后清除授权及同步结果" classname="e2e/session-key-sync.spec.ts" time="8.179">
+</testcase>
+<testcase name="响应夹具：同步来源暂不可用仍可管理当前业务授权，重读保留表单输入" classname="e2e/session-key-sync.spec.ts" time="8.731">
+</testcase>
+</testsuite>
+</testsuites>

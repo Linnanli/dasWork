@@ -1,0 +1,24 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="363.512553">
+<testsuite name="existing-conversation-pointer.spec.ts" timestamp="2026-11-03T06:25:49.077Z" hostname="chromium" tests="1" failures="0" skipped="0" time="156.824" errors="0">
+<testcase name="actual existing conversation mouse click probes account and bottom workspace overlap" classname="existing-conversation-pointer.spec.ts" time="156.824">
+<system-out>
+<![CDATA[NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3787}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":9529}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":84216}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":85662}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":107398}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":140378}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-existing-conversation-normal-mouse-probe-recorded","elapsedMs":145076}
+NATIVE_SESSION_CHECKPOINT actual-existing-conversation-normal-mouse-probe-recorded
+ACTUAL_EXISTING_CONVERSATION_POINTER {"classification":"CONFIRMED_EXISTING_CONVERSATION_ACCOUNT_INTERCEPT","persistedNativeThread":true,"reopenedFromSidebar":true,"completedReplyVisible":true,"normalMouseClick":true,"forcedClick":false,"keyboardActivation":false,"before":{"viewport":{"width":1680,"height":1050},"bottom":{"x":1608,"y":8,"width":32,"height":32},"account":{"x":1615.4765625,"y":12,"width":52.5234375,"height":36.5703125},"center":{"x":1624,"y":24},"hitText":"账户","hitAriaLabel":null,"bodyHasCompletedReply":true},"locatorTrial":{"passed":false,"accountIntercepted":true},"after":{"accountPanelVisible":true,"bottomStillClosed":true,"bottomOpen":false},"terminalCountBefore":0,"terminalCountAfter":0}
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

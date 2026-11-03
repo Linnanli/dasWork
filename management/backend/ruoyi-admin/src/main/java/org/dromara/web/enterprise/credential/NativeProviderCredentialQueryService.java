@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import static org.dromara.web.enterprise.credential.NativeProviderCredentialContracts.*;
 
 /** P05 is an independent, metadata-only read. It needs neither a secret HMAC key nor an online native management channel. */
@@ -24,7 +25,8 @@ public final class NativeProviderCredentialQueryService {
                o.id as operation_id,o.state as operation_state,o.phase as operation_phase,o.cancel_requested,
                ((select count(*) from enterprise_ai_native_model_credential m
                   where m.provider_id=c.provider_id and m.credential_version=c.credential_version)
-                +(select count(*) from enterprise_ai_native_model_mapping m where m.provider_id=c.provider_id and m.credential_version=c.credential_version
+                +(select count(*) from enterprise_ai_native_model_mapping m where m.provider_id=c.provider_id
+                  and (m.credential_version=c.credential_version or m.native_credential_name=c.native_name)
                   and not exists(select 1 from enterprise_ai_native_model_credential d where d.model_id=m.model_id and d.model_revision=m.model_revision))) as native_model_mappings,
                (select count(*) from enterprise_ai_operation r where r.execution_backend='LITELLM_DB_API'
                   and r.intent->>'providerId'=c.provider_id::text
@@ -57,6 +59,19 @@ public final class NativeProviderCredentialQueryService {
         return view(rows.getFirst());
     }
     public AiCatalogContracts.CredentialSummary summary(long provider,Long credentialVersion){
+        var deletion=store.jdbc().queryForList("""
+            select d.state,p.native_credential_name from enterprise_ai_provider p join enterprise_ai_native_credential_deletion d
+                on d.command_id=p.native_credential_deletion_command_id where p.id=?
+            """,provider);
+        if(!deletion.isEmpty()){
+            String state=deletion.getFirst().get("state").toString();
+            if(Set.of("SENDING","UNKNOWN").contains(state))return new AiCatalogContracts.CredentialSummary(false,"凭据删除结果待核对",null,null,List.of());
+            if("DELETED".equals(state) && deletion.getFirst().get("native_credential_name")==null)
+                return new AiCatalogContracts.CredentialSummary(false,"凭据已手动删除；历史记录保留",null,null,List.of());
+        }
+        var direct=store.jdbc().queryForList("select native_credential_saved_at from enterprise_ai_provider where id=? and native_credential_saved_at is not null",provider);
+        if(!direct.isEmpty())return new AiCatalogContracts.CredentialSummary(false,"曾收到原生保存回执；当前值及模型可用性待检查",
+            instant(direct.getFirst().get("native_credential_saved_at")),null,List.of("apiKey"));
         VersionView value;
         if(credentialVersion==null){
             var rows=store.jdbc().queryForList(METADATA_SQL+" where c.provider_id=? order by c.credential_version desc limit 1",provider);
@@ -78,7 +93,10 @@ public final class NativeProviderCredentialQueryService {
     /** History is a retained reference even after cancellation; incomplete runtime census cannot authorize deletion. */
     public ProviderReferences references(long provider){
         var row=store.jdbc().queryForMap("""
-            select (select count(*) from enterprise_ai_native_provider_credential where provider_id=?) credential_versions,
+            select (select count(*) from (
+                    select native_name from enterprise_ai_native_provider_credential where provider_id=?
+                    union select native_credential_name from enterprise_ai_provider where id=? and native_credential_name is not null
+                ) names) credential_versions,
                 (select count(*) from enterprise_ai_operation where execution_backend='LITELLM_DB_API'
                   and (target_type='PROVIDER' and target_id=? or intent->>'providerId'=?::text)
                   and (state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED') or cleanup_state in ('PENDING','RUNNING','UNKNOWN','FAILED'))) business_operations,
@@ -86,7 +104,7 @@ public final class NativeProviderCredentialQueryService {
                     select model_id,model_revision from enterprise_ai_native_model_credential where provider_id=?
                     union select model_id,model_revision from enterprise_ai_native_model_mapping where provider_id=?
                 ) mappings) native_model_mappings
-            """,provider,provider,provider,provider,provider);
+            """,provider,provider,provider,provider,provider,provider);
         return new ProviderReferences(EnterpriseStore.number(row.get("credential_versions")),EnterpriseStore.number(row.get("business_operations")),EnterpriseStore.number(row.get("native_model_mappings")));
     }
     private static VersionView view(Map<String,Object> row){

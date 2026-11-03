@@ -18,14 +18,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Real command/preview/worker/CAS/migration path. Web authentication, qualification and native prerequisites are isolated fixtures. */
 @Tag("integration")
+// Original protocol/SQL tests use explicit historical fixtures; currentWorker tests use production handlers.
 class NativeModelActivationIT extends NativeDiagnosticResultFixture {
     private final EnterpriseActor admin=new EnterpriseActor(1,"result.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
     private final String origin=UUID.randomUUID().toString();
     private final AtomicReference<List<String>> qualification=new AtomicReference<>(List.of());
     private AiOperationService operations;
     private NativeModelActivationRepository intents;
-    private NativeModelActivationHandler handler;
-    private NativeModelActivationService activations;
+    private AiOperationHandler handler;
+    private HistoricalNativeModelActivationServiceFixture activations;
     private AiImpactService impacts;
     private EnterpriseSessions webSessions;
 
@@ -86,10 +87,39 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
     private void configureQualification(AiModelQualification current) {
         var control=new AiControlService(jdbc);store.setOrganizationListeners(List.of(control));
         intents=new NativeModelActivationRepository(store,json,control,List.of(current));
-        handler=new NativeModelActivationHandler(intents);operations=new AiOperationService(store,webSessions,json,List.of(handler));
+        handler=new HistoricalModelActivationFixture(intents);operations=new AiOperationService(store,webSessions,json,List.of(handler));
         var digest=new CommandDigest(JsonMapper.builder().build(),"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32]));
         impacts=new AiImpactService(store,json,digest,List.of(new NativeModelActivationImpactSource(intents,json)));
-        activations=new NativeModelActivationService(store,webSessions,json,impacts,operations,intents);
+        activations=new HistoricalNativeModelActivationServiceFixture(store,webSessions,json,impacts,operations,intents);
+    }
+
+    @Test void currentWorkerRetiresQueuedLegacyActivationAfterOriginExpiryWithoutChangingModelOrPolicy() {
+        var accepted=activations.activate(admin,origin,"100",request());
+        jdbc.update("update enterprise_ai_origin_session set revoked_at=now() where ref=?::uuid",origin);
+        operations=new AiOperationService(store,webSessions,json,List.of(new NativeModelActivationHandler()));tick();
+        var view=operations.get(admin,accepted.operationId());assertEquals(State.FAILED,view.state());
+        assertEquals("LEGACY_MODEL_ACTIVATION_RETIRED",view.error().code());assertEquals(CleanupState.NOT_REQUIRED,view.cleanupState());
+        assertFalse(enabled());assertEquals(1,jdbc.queryForObject("select policy_epoch from enterprise_ai_control_state where instance_id=1",Integer.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_activation_receipt",Integer.class));
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_integration_outbox where state<>'DONE'",Integer.class));
+    }
+    @Test void currentWorkerPreservesCancellationOfTheOriginalQueuedActivation() {
+        var accepted=activations.activate(admin,origin,"100",request());
+        operations=new AiOperationService(store,webSessions,json,List.of(new NativeModelActivationHandler()));
+        operations.cancel(admin,accepted.operationId(),new CancelRequest(UUID.randomUUID().toString(),"终止历史候选","1"));
+        tick();tick(); // The original event is stale after cancellation; the next scheduler tick closes the cancel event.
+        assertEquals(State.CANCELLED,operations.get(admin,accepted.operationId()).state());assertFalse(enabled());
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_activation_receipt",Integer.class));
+    }
+    @Test void currentWorkerReconcilePreservesAnAlreadyCommittedOriginalReceiptWithoutReapplying() {
+        var accepted=activations.activate(admin,origin,"100",request());tick();
+        var before=jdbc.queryForMap("select * from enterprise_ai_model where id=100");
+        var result=operations.get(admin,accepted.operationId()).result();
+        jdbc.update("insert into enterprise_ai_integration_outbox(id,operation_id,aggregate_version,event_type) select ?::uuid,id,version,'RECONCILE' from enterprise_ai_operation where id=?::uuid",UUID.randomUUID().toString(),accepted.operationId());
+        operations=new AiOperationService(store,webSessions,json,List.of(new NativeModelActivationHandler()));tick();
+        assertEquals(State.SUCCEEDED,operations.get(admin,accepted.operationId()).state());assertEquals(result,operations.get(admin,accepted.operationId()).result());
+        assertEquals(before,jdbc.queryForMap("select * from enterprise_ai_model where id=100"));
+        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_activation_receipt",Integer.class));
     }
 
     @Test void productionQualificationKeepsIndependentSourcesBlockedDespiteFunctionalSuccess() {
@@ -399,6 +429,7 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         var view=operations.get(admin,accepted.operationId());
         assertEquals(State.SUCCEEDED,view.state());assertEquals("2",view.result().appliedVersion());assertEquals("2",view.result().policyEpoch());
         assertTrue(enabled());assertEquals("1:1",jdbc.queryForObject("select active_revision||':'||active_price_revision from enterprise_ai_model where id=100",String.class));
+        assertEquals(List.of(100L),jdbc.queryForList("select model_id from enterprise_ai_current_native_credential_binding where provider_id=20 and native_credential_name='dw-provider-20-c1'",Long.class));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_activation_receipt",Integer.class));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox where event_type='MODEL_ACTIVATED'",Integer.class));
         qualification.set(List.of("NATIVE_CNY_SOURCE_UNVERIFIED"));

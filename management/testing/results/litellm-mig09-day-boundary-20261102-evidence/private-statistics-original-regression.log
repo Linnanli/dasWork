@@ -1,0 +1,21 @@
+test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial (test_process.ProcessTests.test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial) ... FAIL
+
+======================================================================
+FAIL: test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial (test_process.ProcessTests.test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/asyncio/runners.py", line 119, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.13/asyncio/base_events.py", line 726, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/tests/test_process.py", line 595, in test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial
+    self.assertEqual(401, (await self.request(path, "GET", headers=headers, query_string=query))[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 401 != 404
+
+----------------------------------------------------------------------
+Ran 1 test in 0.015s
+
+FAILED (failures=1)

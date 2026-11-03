@@ -1,0 +1,36 @@
+{
+  "formatter": "project oxfmt",
+  "postBrowserRound": 1,
+  "method": "TypeScript forEachChild plus identifier/literal text, with imports compared separately; excludes source positions, trivia, optional punctuation and SourceFile.text",
+  "preparationAttempts": [
+    {
+      "accepted": false,
+      "reason": "Initial comparison included SourceFile.text (whole file) and optional formatting punctuation"
+    },
+    {
+      "accepted": false,
+      "reason": "Body structure matched; whole-file comparison rejected formatter reordering two independent imports"
+    }
+  ],
+  "files": [
+    {
+      "path": "management/frontend/tests/fixtures/native-log-writer.ts",
+      "beforeSha256": "72f6c4d9820bbb3582ae882e0ff0676bb091a916fd659ab78c7dd8f67d85538e",
+      "afterSha256": "9ea388ae2ecb13bd8aa0596d802d7752ab2d110876cf024d85353569c67930f1",
+      "bodyAstIdentical": true,
+      "identicalImportDeclarations": true,
+      "importOrderChanged": false,
+      "bodyAstSha256": "783c32a03c6fae8ec5d5ea2165da191cc060b1017160b8e44038185defbdbffa"
+    },
+    {
+      "path": "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "beforeSha256": "6d873d6a639e3037e641a1a021fb6d33fb5dfee977a59af34eebdeac33962c1c",
+      "afterSha256": "07f5c7aec8a3c104b65db18ae123e2195f08676b18b68b727dd84c387ed82d47",
+      "bodyAstIdentical": true,
+      "identicalImportDeclarations": true,
+      "importOrderChanged": true,
+      "bodyAstSha256": "2ec4259d5373db2579dc4128bbbdccca57186c18ff555808ce6712f01e5a0435"
+    }
+  ],
+  "importOrderReview": "native-log-writer exports only types and a function; no top-level runtime side effects; existing native-session fixture import content is unchanged"
+}

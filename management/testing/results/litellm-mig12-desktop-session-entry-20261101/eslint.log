@@ -1,0 +1,7 @@
+
+/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/enterprise-session.e2e.ts
+  13:132  error  Unexpected empty object pattern  no-empty-pattern
+  70:32   error  Missing return type on function  @typescript-eslint/explicit-function-return-type
+
+✖ 2 problems (2 errors, 0 warnings)
+

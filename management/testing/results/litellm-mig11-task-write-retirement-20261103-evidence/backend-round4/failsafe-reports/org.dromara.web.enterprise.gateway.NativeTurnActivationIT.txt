@@ -1,0 +1,14 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.gateway.NativeTurnActivationIT
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 56.05 s <<< FAILURE! -- in org.dromara.web.enterprise.gateway.NativeTurnActivationIT
+org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessCurrentTaskHistoryRemainsReadableAfterAllFourCreationWritesRetire -- Time elapsed: 6.208 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <no-store> but was: <null>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:184)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:179)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1188)
+	at org.dromara.web.enterprise.gateway.NativeTurnActivationIT.businessCurrentTaskHistoryRemainsReadableAfterAllFourCreationWritesRetire(NativeTurnActivationIT.java:4148)
+

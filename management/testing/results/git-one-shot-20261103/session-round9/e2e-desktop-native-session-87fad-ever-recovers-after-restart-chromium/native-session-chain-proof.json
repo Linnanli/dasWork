@@ -1,0 +1,339 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-git-ui-generated-subject-and-committed-only-owned-repository",
+    "git-native-model-permission-denies-zero-upstream-and-no-commit",
+    "git-native-native-budget-denies-zero-upstream-and-no-commit",
+    "git-reopen-zero-model-and-git-effects-live",
+    "git-reopen-zero-model-and-git-effects-renderer-reload",
+    "git-reopen-zero-model-and-git-effects-cold-main-restart"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 2687
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 7211
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 63538
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 64987
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 86556
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 111068
+    },
+    {
+      "checkpoint": "actual-git-ui-generated-subject-and-committed-only-owned-repository",
+      "elapsedMs": 119540
+    },
+    {
+      "checkpoint": "git-native-model-permission-denies-zero-upstream-and-no-commit",
+      "elapsedMs": 127038
+    },
+    {
+      "checkpoint": "git-native-native-budget-denies-zero-upstream-and-no-commit",
+      "elapsedMs": 133464
+    },
+    {
+      "checkpoint": "git-reopen-zero-model-and-git-effects-live",
+      "elapsedMs": 136092
+    },
+    {
+      "checkpoint": "git-reopen-zero-model-and-git-effects-renderer-reload",
+      "elapsedMs": 140813
+    },
+    {
+      "checkpoint": "git-reopen-zero-model-and-git-effects-cold-main-restart",
+      "elapsedMs": 153505
+    }
+  ],
+  "subjectProvisionObservations": [
+    {
+      "subject": "ORGANIZATION",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "DEPARTMENT",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_TEAM",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "DEPARTMENT",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_TEAM",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "USER",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        }
+      ]
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117601330520621056",
+    "modelVersion": "3",
+    "configurationCommandId": "4555c01b-b47a-4b80-830d-462478c62fb2",
+    "mappingRevision": "1",
+    "healthCommandId": "b870fb71-8d0a-4b64-aa62-5f49f358bcfb",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-03T12:55:20.480816Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-03T12:55:30.735161853Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86396.466056,
+  "syntheticCalls": 2,
+  "gitSession": {
+    "accepted": false,
+    "oneShot": true,
+    "reopenStages": [
+      "live",
+      "renderer-reload",
+      "cold-main-restart"
+    ]
+  },
+  "primaryFailure": {
+    "name": "Error",
+    "sourceFrames": [
+      "    at ChildProcess.<anonymous> (file:///Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)"
+    ]
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopFailureText": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/3 20:57:11\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\nReview\n未提交\n+1 -1\n提交或推送\nnotes.txt\n+1 -1\n账户\n提交或推送\nmain\n包含未暂存的更改\n+1 -1\n提交\n⌘↵\n提交并推送\n推送",
+  "desktopFailureTexts": [
+    {
+      "client": 1,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/3 20:57:11\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\nReview\n未提交\n+1 -1\n提交或推送\nnotes.txt\n+1 -1\n账户\n提交或推送\nmain\n包含未暂存的更改\n+1 -1\n提交\n⌘↵\n提交并推送\n推送"
+    }
+  ],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 403",
+    "\"POST /v1/responses HTTP/1.1\" 422",
+    "\"POST /v1/responses HTTP/1.1\" 200"
+  ],
+  "nativeSubjectHttpStatuses": [
+    {
+      "method": "POST",
+      "path": "/budget/new",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/budget/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/organization/new",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/organization/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/budget/info",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/organization/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/budget/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/budget/new",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/budget/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/tag/new",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/tag/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/tag/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/team/new",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/team/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/budget/new",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/budget/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/tag/new",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/tag/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/tag/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/team/new",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/team/info",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/user/new",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/user/info",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/user/info",
+      "status": 200
+    }
+  ],
+  "nativeFailureClasses": [
+    "fastapi.exceptions.HTTPException"
+  ],
+  "nativeFailureCodes": [],
+  "nativeFailureFrames": [
+    {
+      "package": "litellm",
+      "file": "proxy/credential_endpoints/endpoints.py",
+      "line": 923,
+      "function": "update_credential"
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

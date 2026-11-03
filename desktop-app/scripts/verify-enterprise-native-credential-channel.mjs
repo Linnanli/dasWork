@@ -30,12 +30,22 @@ const clean = 'DASWORK_CREDENTIAL_ENV_CLEAN',
 const command = `if [ -z "\${DASWORK_NATIVE_CREDENTIAL_KEY-}" ] && [ -z "\${DASWORK_NATIVE_CREDENTIAL_CHANNEL-}" ]; then printf '${clean}'; else printf '${present}'; fi`
 
 /** Real production channel/helper, pinned app-server and AI-free client; authority/Key/upstream are synthetic fixtures. */
-export async function verifyEnterpriseNativeCredentialChannel() {
+export async function verifyEnterpriseNativeCredentialChannel({
+  credentialProfile = 'TASK_CREDENTIAL_V1',
+  holdMs = 0
+} = {}) {
+  assert(['TASK_CREDENTIAL_V1', 'LITELLM_SESSION_V1'].includes(credentialProfile))
+  assert(holdMs === 0 || (credentialProfile === 'LITELLM_SESSION_V1' && holdMs === 301_000))
   const scratch = mkdtempSync(join(tmpdir(), 'daswork-native-private-credential-'))
   const report = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
-    scope: 'production-main-credential-channel-real-native-local-conformance',
+    scope:
+      credentialProfile === 'LITELLM_SESSION_V1'
+        ? 'session-key-production-helper-real-native-local-conformance'
+        : 'production-main-credential-channel-real-native-local-conformance',
+    credentialProfile,
+    holdMs,
     checks: [],
     exchanges: [],
     nativeProcessCloseEvents: [],
@@ -51,8 +61,8 @@ export async function verifyEnterpriseNativeCredentialChannel() {
     currency: 'CNY',
     userCredentialRead: false,
     limitations: [
-      'Production Main channel and packaged helper are bundled directly from source. Electron TaskService/NativeThreadHost do not yet create or apply them.',
-      'Authority, claim scope, short-lived Key and counted Responses upstream are explicit local fixtures; no real enterprise service, PostgreSQL, LiteLLM, licensed runtime, price or budget acceptance.',
+      'Production Main channel and packaged helper are bundled directly from source. This probe does not qualify production TaskService/NativeThreadHost wiring or any Renderer entry.',
+      'Login/claim authority, Key and counted Responses upstream are explicit local fixtures; no real enterprise service, PostgreSQL, LiteLLM, licensed runtime, price or budget acceptance.',
       'A helper handshake proves possession of Main launch material, not independent device/process provenance or native adoption. Actual native Authorization fingerprints separately demonstrate adoption only for the measured turns.',
       'The measured native shell environment excludes channel secrets. MCP, plugins, auxiliary/subagent/realtime/model-list paths and arbitrary host process inspection are not qualified.',
       'Resource content hashes are checked; signed installed-package provenance and the separate AT-PIPE/AT-BUNDLE public release gates remain open.'
@@ -60,6 +70,12 @@ export async function verifyEnterpriseNativeCredentialChannel() {
   }
   const contexts = [],
     tokens = []
+  const session = {
+    enterpriseId: randomUUID(),
+    subjectId: '42',
+    sessionRef: randomUUID()
+  }
+  const sessionKey = `sk-${randomUUID()}`
   let upstream
   try {
     const bundle = join(scratch, 'channel.mjs')
@@ -146,19 +162,26 @@ export async function verifyEnterpriseNativeCredentialChannel() {
             arguments: JSON.stringify(args)
           })
         } else {
-          assert.equal(context.posts, 2, 'UNEXPECTED_NATIVE_RETRY')
-          const output = data.input
-            .filter((value) => value.type === 'function_call_output')
-            .map((value) => String(value.output))
-            .join('\n')
-          assert(output.includes(clean), 'NATIVE_SHELL_SECRET_EXCLUSION_NOT_OBSERVED')
-          assert(!output.includes(present), 'NATIVE_SHELL_INHERITED_CHANNEL_SECRET')
+          assert(
+            context.posts === 2 ||
+              (credentialProfile === 'LITELLM_SESSION_V1' && context.posts === 3),
+            'UNEXPECTED_NATIVE_RETRY'
+          )
+          if (context.posts === 2) {
+            const output = data.input
+              .filter((value) => value.type === 'function_call_output')
+              .map((value) => String(value.output))
+              .join('\n')
+            assert(output.includes(clean), 'NATIVE_SHELL_SECRET_EXCLUSION_NOT_OBSERVED')
+            assert(!output.includes(present), 'NATIVE_SHELL_INHERITED_CHANNEL_SECRET')
+            context.shellClean = true
+          }
+          assert(context.shellClean)
           assert(!body.includes(context.token), 'NATIVE_BODY_CONTAINS_KEY')
           assert(
             !body.includes(context.env.DASWORK_NATIVE_CREDENTIAL_KEY),
             'NATIVE_BODY_CONTAINS_CHANNEL_SECRET'
           )
-          context.shellClean = true
           reply(response, `response-${randomUUID()}`, {
             type: 'message',
             role: 'assistant',
@@ -194,7 +217,9 @@ export async function verifyEnterpriseNativeCredentialChannel() {
         { mode: 0o600 }
       )
       const source = new AbortController(),
-        expiresAt = new Date(Date.now() + 120_000).toISOString()
+        expiresAt = new Date(
+          Date.now() + (credentialProfile === 'LITELLM_SESSION_V1' ? 86_400_000 : 120_000)
+        ).toISOString()
       const intent = {
         schemaVersion: 1,
         profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V1',
@@ -209,7 +234,7 @@ export async function verifyEnterpriseNativeCredentialChannel() {
       const context = {
         owner,
         workspace,
-        token: `sk-${randomUUID()}`,
+        token: credentialProfile === 'LITELLM_SESSION_V1' ? sessionKey : `sk-${randomUUID()}`,
         route: `dw-model-${ordinal + 1}-r1-p1`,
         posts: 0,
         source,
@@ -222,8 +247,7 @@ export async function verifyEnterpriseNativeCredentialChannel() {
       context.closed = new Promise((done) => {
         closedResolve = done
       })
-      context.channel = await NativeCredentialChannel.create({
-        intent,
+      const options = {
         authorityExpiresAt: expiresAt,
         signal: source.signal,
         requireCurrent: () => assert(!source.signal.aborted, 'SYNTHETIC_AUTHORITY_REVOKED'),
@@ -235,7 +259,11 @@ export async function verifyEnterpriseNativeCredentialChannel() {
             context.cacheStopped = true
           }
         }
-      })
+      }
+      context.channel =
+        credentialProfile === 'LITELLM_SESSION_V1'
+          ? await NativeCredentialChannel.createSession({ ...options, session })
+          : await NativeCredentialChannel.create({ ...options, intent })
       context.env = context.channel.launchEnvironment()
       const probe = await run(process.execPath, [helper, '--probe'], {
         env: { ...bareEnvironment, ...context.env },
@@ -311,19 +339,47 @@ export async function verifyEnterpriseNativeCredentialChannel() {
         expiresAt
       }
       context.scope = scope
-      await context.channel.assertReady(scope, source.signal)
-      await context.channel.consume(
-        scope,
-        {
-          schemaVersion: 1,
-          operationId: scope.operationId,
-          fingerprint: sha(Buffer.from(context.token)),
-          expiresAt: new Date(Date.now() + 90_000).toISOString(),
-          executionAuthorized: false
-        },
-        Buffer.from(context.token),
-        source.signal
-      )
+      if (credentialProfile === 'LITELLM_SESSION_V1') {
+        context.channel.consumeSession(
+          {
+            baseUrl: 'https://synthetic-enterprise.example',
+            token: 'synthetic-business-token',
+            enterpriseId: session.enterpriseId,
+            sessionRef: session.sessionRef,
+            purpose: 'NORMAL',
+            expiresAt,
+            user: {
+              id: session.subjectId,
+              login: 'fixture',
+              name: 'Fixture',
+              role: 'EMPLOYEE',
+              state: 'ACTIVE',
+              version: 1
+            },
+            modelCredential: {
+              contract: 'LITELLM_SESSION_V1',
+              state: 'READY',
+              key: context.token,
+              expiresAt: new Date(Date.parse(expiresAt) + 30_000).toISOString()
+            }
+          },
+          source.signal
+        )
+      } else {
+        await context.channel.assertReady(scope, source.signal)
+        await context.channel.consume(
+          scope,
+          {
+            schemaVersion: 1,
+            operationId: scope.operationId,
+            fingerprint: sha(Buffer.from(context.token)),
+            expiresAt: new Date(Date.now() + 90_000).toISOString(),
+            executionAuthorized: false
+          },
+          Buffer.from(context.token),
+          source.signal
+        )
+      }
     }
     report.checks.push(
       'two-creation-scoped-native-processes-and-thread-configured-before-any-key-delivery'
@@ -359,6 +415,45 @@ export async function verifyEnterpriseNativeCredentialChannel() {
       'real-native-shell-and-tool-continuation-exclude-both-channel-environment-values',
       'native-continuation-reuses-only-the-same-original-key-no-retry-or-refresh'
     )
+    if (credentialProfile === 'LITELLM_SESSION_V1') {
+      assert.equal(new Set(report.exchanges.map((entry) => entry.credentialFingerprint)).size, 1)
+      assert.equal(new Set(report.exchanges.map((entry) => entry.model)).size, 2)
+      const heldAt = Date.now()
+      if (holdMs) await new Promise((done) => setTimeout(done, holdMs))
+      report.heldMs = Date.now() - heldAt
+      await contexts[0].channel.close()
+      assert(contexts[0].cacheStopped)
+      assert(!contexts[1].cacheStopped)
+      const second = contexts[1]
+      const completed = watch(
+        second.client,
+        'turn/completed',
+        (params) => params.threadId === second.threadId
+      )
+      try {
+        await second.client.request('turn/start', {
+          threadId: second.threadId,
+          model: second.route,
+          input: [
+            {
+              type: 'text',
+              text: 'Continue the fixture after another conversation stops.',
+              text_elements: []
+            }
+          ]
+        })
+        const terminal = await bounded(completed.promise, 'SESSION_CONTINUATION_TIMEOUT')
+        assert.equal(terminal.turn.status, 'completed')
+        assert.equal(second.posts, 3)
+      } finally {
+        completed.remove()
+      }
+      report.checks.push(
+        'one-session-key-adopted-across-two-native-conversations-and-models',
+        'stopping-one-native-cache-does-not-revoke-the-other-conversation-key',
+        ...(holdMs ? ['same-original-session-key-adopted-after-more-than-300-real-seconds'] : [])
+      )
+    }
     for (const context of contexts) {
       context.source.abort()
       await context.channel.close()
@@ -400,7 +495,14 @@ export async function verifyEnterpriseNativeCredentialChannel() {
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === here) {
-  verifyEnterpriseNativeCredentialChannel()
+  verifyEnterpriseNativeCredentialChannel(
+    process.argv.includes('--session')
+      ? {
+          credentialProfile: 'LITELLM_SESSION_V1',
+          holdMs: process.argv.includes('--hold') ? 301_000 : 0
+        }
+      : {}
+  )
     .then((report) => process.stdout.write(JSON.stringify(report, null, 2) + '\n'))
     .catch((error) => {
       process.stderr.write(

@@ -1,0 +1,73 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="919.3872470000001">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T12:59:26.368Z" hostname="chromium" tests="1" failures="0" skipped="0" time="671.661" errors="0">
+<testcase name="actual Desktop multi-client original Keys survive partial department update and administrator retry" classname="e2e/desktop-native-session.spec.ts" time="671.661">
+<system-out>
+<![CDATA[NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":5072}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":12479}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":97571}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":101327}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":116948}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":138172}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"original-key-two-models-through-actual-app-server","elapsedMs":177870}
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"same-key-model-revocation-zero-upstream-and-retained-model-success","elapsedMs":254365}
+NATIVE_SESSION_CHECKPOINT same-key-model-revocation-zero-upstream-and-retained-model-success
+NATIVE_SESSION_TIMING {"checkpoint":"two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key","elapsedMs":278286}
+NATIVE_SESSION_CHECKPOINT two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"original-key-team-tags-updated-actual-session-hook-and-chat-pass","elapsedMs":312145}
+NATIVE_SESSION_CHECKPOINT original-key-team-tags-updated-actual-session-hook-and-chat-pass
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-import-transfer-updates-both-original-keys-and-app-server-chats","elapsedMs":357011}
+NATIVE_SESSION_CHECKPOINT actual-import-transfer-updates-both-original-keys-and-app-server-chats
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"unknown-original-result-observed-before-explicit-latest-source-write-without-replay","elapsedMs":414180}
+NATIVE_SESSION_CHECKPOINT unknown-original-result-observed-before-explicit-latest-source-write-without-replay
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"starting-disjoint-model-transfer","elapsedMs":510619}
+NATIVE_SESSION_CHECKPOINT starting-disjoint-model-transfer
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"disjoint-team-model-transfer-keeps-original-keys-and-both-app-server-chats","elapsedMs":572797}
+NATIVE_SESSION_CHECKPOINT disjoint-team-model-transfer-keeps-original-keys-and-both-app-server-chats
+NATIVE_SESSION_TIMING {"checkpoint":"starting-final-write-rejection-and-grant-refresh","elapsedMs":572797}
+NATIVE_SESSION_CHECKPOINT starting-final-write-rejection-and-grant-refresh
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TIMING {"checkpoint":"grant-refresh-before-latest-transfer","elapsedMs":606615}
+NATIVE_SESSION_CHECKPOINT grant-refresh-before-latest-transfer
+NATIVE_SESSION_TIMING {"checkpoint":"grant-refresh-after-page-refresh","elapsedMs":618084}
+NATIVE_SESSION_CHECKPOINT grant-refresh-after-page-refresh
+NATIVE_SESSION_TIMING {"checkpoint":"grant-refresh-after-sync-refresh","elapsedMs":618490}
+NATIVE_SESSION_CHECKPOINT grant-refresh-after-sync-refresh
+NATIVE_SESSION_TIMING {"checkpoint":"grant-refresh-after-manual-recovery","elapsedMs":620158}
+NATIVE_SESSION_CHECKPOINT grant-refresh-after-manual-recovery
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"restricted-original-key-final-failure-retained-login-and-manual-latest-source-recovery","elapsedMs":660033}
+NATIVE_SESSION_CHECKPOINT restricted-original-key-final-failure-retained-login-and-manual-latest-source-recovery
+NATIVE_SESSION_TIMING {"checkpoint":"zero-authorization-native-rejection-and-restoration-original-key","elapsedMs":661656}
+NATIVE_SESSION_CHECKPOINT zero-authorization-native-rejection-and-restoration-original-key
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

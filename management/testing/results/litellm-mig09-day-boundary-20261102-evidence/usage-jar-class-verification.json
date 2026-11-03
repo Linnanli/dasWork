@@ -1,0 +1,229 @@
+{
+  "jar": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+  "jarSha256": "b1115f9f8cb4ee765089a164cc03c1cd5d1a714a670e675a627fe6ed89f5c9a1",
+  "classes": [
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapter.class",
+      "targetSha256": "9a694383e813dc3e60a6178a630303c91964980168d16a8921bb097eae476c12",
+      "jarSha256": "9a694383e813dc3e60a6178a630303c91964980168d16a8921bb097eae476c12",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts$Counters.class",
+      "targetSha256": "64a8f6a0fdd300d2bb2fd23739abc4df40e0333e56381030cbe1fef18f328c66",
+      "jarSha256": "64a8f6a0fdd300d2bb2fd23739abc4df40e0333e56381030cbe1fef18f328c66",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts$Day.class",
+      "targetSha256": "3d9ed7e3ae8454ef8af7ba017c3e78efd1f292dff7f7f79b11abcd21a0ffd7ba",
+      "jarSha256": "3d9ed7e3ae8454ef8af7ba017c3e78efd1f292dff7f7f79b11abcd21a0ffd7ba",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts$Observation.class",
+      "targetSha256": "aaab54368b92a304ae0f5dede11b8e9719df5efbe651e11bc08d612ea8ead61b",
+      "jarSha256": "aaab54368b92a304ae0f5dede11b8e9719df5efbe651e11bc08d612ea8ead61b",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts$Scope.class",
+      "targetSha256": "e256c4a03338c5a33d89c1c1d3a86b0762bffb8a37757a40becc175d067251df",
+      "jarSha256": "e256c4a03338c5a33d89c1c1d3a86b0762bffb8a37757a40becc175d067251df",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts$View.class",
+      "targetSha256": "a3769469387bcc6f3214b243f075458729d8d71dd935f723b5e7caf4e9c865a5",
+      "jarSha256": "a3769469387bcc6f3214b243f075458729d8d71dd935f723b5e7caf4e9c865a5",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts.class",
+      "targetSha256": "a47c974671e03f5568af091eccc92ab1e3baa611731233fc2021b1642aeb59cf",
+      "jarSha256": "a47c974671e03f5568af091eccc92ab1e3baa611731233fc2021b1642aeb59cf",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageController.class",
+      "targetSha256": "ed2a3d46a3482478d29bb8bc594eee34fb8435663bf47a68a0d5c22968065a0b",
+      "jarSha256": "ed2a3d46a3482478d29bb8bc594eee34fb8435663bf47a68a0d5c22968065a0b",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageReadService$Context.class",
+      "targetSha256": "9e97792c92534e43491ac8047a8859b52eb41b416ddd01b580a41bb0af3f17f5",
+      "jarSha256": "9e97792c92534e43491ac8047a8859b52eb41b416ddd01b580a41bb0af3f17f5",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeDepartmentUsageReadService.class",
+      "targetSha256": "ab8c7faf7c8ddb00133c32f18e3502da217827713d88b6b44894f36a1aaabe6d",
+      "jarSha256": "ab8c7faf7c8ddb00133c32f18e3502da217827713d88b6b44894f36a1aaabe6d",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageApiAdapter.class",
+      "targetSha256": "3cd1f68b13440d82ec662deaeda5ea67481914a7ea41490875deb793b105d8cc",
+      "jarSha256": "3cd1f68b13440d82ec662deaeda5ea67481914a7ea41490875deb793b105d8cc",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$CacheTokens.class",
+      "targetSha256": "a1ef158c8a30e87f21cacaeab51a676b9752276aa595afea3bb730c92cb398d9",
+      "jarSha256": "a1ef158c8a30e87f21cacaeab51a676b9752276aa595afea3bb730c92cb398d9",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Counters.class",
+      "targetSha256": "bd288f3e055168a281eef47e0f29bcdbab85e205355529a9f6bc1cc925088145",
+      "jarSha256": "bd288f3e055168a281eef47e0f29bcdbab85e205355529a9f6bc1cc925088145",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Coverage.class",
+      "targetSha256": "31307c5a244186b5b3b50aefb4bd94ce5c7bf9f29a1705e02744f73789ee4675",
+      "jarSha256": "31307c5a244186b5b3b50aefb4bd94ce5c7bf9f29a1705e02744f73789ee4675",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Day.class",
+      "targetSha256": "c22fec4efd62c1c2394959c4304c437e2723902b5081cc33b824445165410b01",
+      "jarSha256": "c22fec4efd62c1c2394959c4304c437e2723902b5081cc33b824445165410b01",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$ExportSnapshot.class",
+      "targetSha256": "2c965da74ca79981afc5d35a0c1fa1845ba0ef171d0ad076afcc0efa97f8097b",
+      "jarSha256": "2c965da74ca79981afc5d35a0c1fa1845ba0ef171d0ad076afcc0efa97f8097b",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Gap.class",
+      "targetSha256": "a48750b1ce4ee95c1cbbc4b67d94236af92d4268df0cc6905deff30f44e812b4",
+      "jarSha256": "a48750b1ce4ee95c1cbbc4b67d94236af92d4268df0cc6905deff30f44e812b4",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Group.class",
+      "targetSha256": "69d8f6d9021530866b002a2babd22ea4ed0832799f149ea3325fa05b21c3bb55",
+      "jarSha256": "69d8f6d9021530866b002a2babd22ea4ed0832799f149ea3325fa05b21c3bb55",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Grouping.class",
+      "targetSha256": "5a9ea8a8d2b6363161bdd4dc91dcaf31e4f983c4bca6cb6032abc9669f6d89e7",
+      "jarSha256": "5a9ea8a8d2b6363161bdd4dc91dcaf31e4f983c4bca6cb6032abc9669f6d89e7",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Range.class",
+      "targetSha256": "e2744920d149656e3b03874b1f1c84247aa61f1eb58322ebc42a58b458e18930",
+      "jarSha256": "e2744920d149656e3b03874b1f1c84247aa61f1eb58322ebc42a58b458e18930",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Reference.class",
+      "targetSha256": "2b5fa65f21a8c0273df8da4f2324a0f48b20f091f2caa35afd28d02411a0b8ee",
+      "jarSha256": "2b5fa65f21a8c0273df8da4f2324a0f48b20f091f2caa35afd28d02411a0b8ee",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Scope.class",
+      "targetSha256": "c2a6db1cdf0b974b723a71d558d872ab9b84748c296d963e6445449067e05a2b",
+      "jarSha256": "c2a6db1cdf0b974b723a71d558d872ab9b84748c296d963e6445449067e05a2b",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$Timing.class",
+      "targetSha256": "80048ebd34ab6c6ca23fd0e4025b2b068bcf687b06766fba5e0fa452c97b0410",
+      "jarSha256": "80048ebd34ab6c6ca23fd0e4025b2b068bcf687b06766fba5e0fa452c97b0410",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts$View.class",
+      "targetSha256": "9907dd26cf4d69fd20d0018db1209243ff5dcb9f9fea66b42e6c088ad52c1a19",
+      "jarSha256": "9907dd26cf4d69fd20d0018db1209243ff5dcb9f9fea66b42e6c088ad52c1a19",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageContracts.class",
+      "targetSha256": "d3ab82cdb0b5482e2dbc3923546680a8f63a098a6f2e6382f41d9560f102f992",
+      "jarSha256": "d3ab82cdb0b5482e2dbc3923546680a8f63a098a6f2e6382f41d9560f102f992",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageCsvApiAdapter$File.class",
+      "targetSha256": "9a15c5522c42c615d294bf17b4f2110e0cf70f8442b317297470de081f81d4e4",
+      "jarSha256": "9a15c5522c42c615d294bf17b4f2110e0cf70f8442b317297470de081f81d4e4",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageCsvApiAdapter$Request.class",
+      "targetSha256": "937af5a259275e9cfe88af0a5efc53f4fdc83a2eb6e839221a801e74cc680c77",
+      "jarSha256": "937af5a259275e9cfe88af0a5efc53f4fdc83a2eb6e839221a801e74cc680c77",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageCsvApiAdapter.class",
+      "targetSha256": "79fa8b2a9ef3aa40c13690d6e965e2b0a6bc8162ae0fdd4dc897a72b945f959b",
+      "jarSha256": "79fa8b2a9ef3aa40c13690d6e965e2b0a6bc8162ae0fdd4dc897a72b945f959b",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageCsvExportService$Context.class",
+      "targetSha256": "1bcf73cc749aef0cb6abd83e519bd73101c556f91bf9016583a0628bf54d9bdf",
+      "jarSha256": "1bcf73cc749aef0cb6abd83e519bd73101c556f91bf9016583a0628bf54d9bdf",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageCsvExportService.class",
+      "targetSha256": "3db5f2447627e88bcbdede4b405602b66cd51effd4073967ca388795aae56f4d",
+      "jarSha256": "3db5f2447627e88bcbdede4b405602b66cd51effd4073967ca388795aae56f4d",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageExportController.class",
+      "targetSha256": "c4efddefd02aa3507fccc7734e00472fc02a1fc7a264356a65910d1b36340007",
+      "jarSha256": "c4efddefd02aa3507fccc7734e00472fc02a1fc7a264356a65910d1b36340007",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageExportService$Download.class",
+      "targetSha256": "264c2890cc2ff7eedf52f3ee3987d405f377c7eba70ab222050a695b5d0d87d8",
+      "jarSha256": "264c2890cc2ff7eedf52f3ee3987d405f377c7eba70ab222050a695b5d0d87d8",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageExportService$ExportView.class",
+      "targetSha256": "3d967cba9be143e3176c19fe59cffcec4b1ab7cb2d8b49ecbf48b8e34bcec0d5",
+      "jarSha256": "3d967cba9be143e3176c19fe59cffcec4b1ab7cb2d8b49ecbf48b8e34bcec0d5",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageExportService.class",
+      "targetSha256": "6da77521249abe988abeac69a03516645ba49493d829e4b1f81485919ccfe703",
+      "jarSha256": "6da77521249abe988abeac69a03516645ba49493d829e4b1f81485919ccfe703",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageReadController.class",
+      "targetSha256": "50b6e0865afe687afc3ed2f968384361b4856048c9a6cd0f2083459ca3bfb1d2",
+      "jarSha256": "50b6e0865afe687afc3ed2f968384361b4856048c9a6cd0f2083459ca3bfb1d2",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageReadService$Context.class",
+      "targetSha256": "aa741d006cf235a2cb20e3c9c5c68b25fc82ebfab6f6f84187cc12d2632c869d",
+      "jarSha256": "aa741d006cf235a2cb20e3c9c5c68b25fc82ebfab6f6f84187cc12d2632c869d",
+      "match": true
+    },
+    {
+      "class": "org/dromara/web/enterprise/gateway/NativeUsageReadService.class",
+      "targetSha256": "b5283f11e88d80d13c696f3924347510009926b3d95d6ab69a7ea23c80886f92",
+      "jarSha256": "b5283f11e88d80d13c696f3924347510009926b3d95d6ab69a7ea23c80886f92",
+      "match": true
+    }
+  ],
+  "scope": "Target bytecode vs exact reused jar; source-to-build provenance also relies on prior retained build and unchanged source hashes, not bytecode comparison alone"
+}

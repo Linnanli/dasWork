@@ -1,0 +1,485 @@
+--- before/docs/specs/litellm-a04-implementation-plan.md
++++ after/docs/specs/litellm-a04-implementation-plan.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行实施与验收计划
+ 
+-更新：2026-11-01。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：运行时代码已按实施包部分接通，新链整体验收及正式验收未完成；MIG-04 已修复普通调岗递增认证版本的冲突、补齐新 Team 成员准备，并接原 Key 先临时收窄再换 Team。最新第六轮实际双客户端选定整组通过目标 Team 与旧 Key 模型不相交的调岗、新模型调用及旧模型零上游拒绝，同次回归普通/导入调岗、部分失败人工重试、未知成功回执查回与最新授权排序及恢复；预算/历史归属、完整超时/进程重启/多实例和安全矩阵仍待验，另有一轮首回复超时原因未明，详见[最新记录](litellm-mig04-disjoint-team-development-20261101.md)。原执行计划、PF/K/H 过程和历史任务号见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
++更新：2026-11-01。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。MIG-04 前批原 Key 不相交模型调岗选定整组通过；本批第三轮实际验证新/旧预算归属、调岗期间延后费用及预算拒绝零上游，但恢复额度被已确认写入仍持续占用的预算操作阻断，整组失败。按用户要求停止相关开发、等待确认，生产预算状态逻辑未改，详见[最新预算记录](litellm-mig04-budget-attribution-development-20261101.md)和[前批调岗记录](litellm-mig04-disjoint-team-development-20261101.md)。完整故障/安全/多实例、全部入口及正式条件继续开放，前批一次首回复超时仍未定位。原执行计划和旧证据保留其历史范围，见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
+ 
+ ## 1 执行边界
+ 
+@@ -32,8 +32,8 @@
+ | L03 | 并入 L02，取消独立价格冻结与旧价专项 | 不独立交付 | 随 L02 | 随 L02 |
+ | L04 | 模型/供应商凭据配置管理 | 已接凭据直接保存/覆盖、当前模型业务名称关联及旧公开写入口关闭；已接当前原生模型/价格配置、基础检查及配置资格查询，Provider 显式启用和模型启用已接；恢复及更新按 L16 继续核对；[MIG-05](litellm-mig05-development-20261031.md)、[MIG-06](litellm-mig06-development-20261031.md) | 直接凭据/业务关联及原生配置公共 HTTP 检查通过；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际 Provider 启用和桌面正向推理通过，完整变更/故障仍待验 | 按部署核对 |
+ | L05 | 保留组织/预算主体映射实现，补实际发现缺口 | 待集成 | 复用已有局部，补 EB | 待验 |
+-| L06 | 原生预算生效与异常验收，不新建预算系统 | 保留实现，定向修配置/接线 | 复用原范围，补适用 EB | 待验 |
+-| L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；普通编辑/导入调岗保持认证版本，准备并确认新 Team 成员；固定版用旧模型校验换 Team 时，在同一原操作内先阻断并清空原 Key 模型，明确成功后再提交完整目标，不改身份/期限；安全清理保留，无旧成员删除或替换链，见[运行时前批](litellm-mig04-transfer-membership-development-20261101.md)及[最新双客户端批次](litellm-mig04-disjoint-team-development-20261101.md) | 最新第六轮两真实客户端目标 Team/旧 Key 模型不相交的调岗、新模型调用和旧模型原生 403 零上游通过，同次回归普通/导入调岗、原会话/Key/期限及完整 Tags 保持、部分失败最新授权人工重试、成功回执503后同原操作查回再明确应用最新授权、零授权和恢复；预算/历史归属、完整超时/重启/多实例、安全及收窄后最终失败整链待验；一轮首回复超时原因未明，模拟许可不代表正式条件 | 待验 |
++| L06 | 原生预算生效与异常验收，不新建预算系统 | 保留原生执行；本批发现已确认额度写入仍因缓存未知持续占用、阻断恢复调额，相关生产修复待用户确认 | 第三轮实际新部门预算超额 422、零上游及原消费/周期保持通过；恢复预览被 BUDGET_OPERATION_IN_PROGRESS 阻断，整组失败，见[预算记录](litellm-mig04-budget-attribution-development-20261101.md) | 待验 |
++| L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；普通编辑/导入调岗保持认证版本，准备并确认新 Team 成员；固定版用旧模型校验换 Team 时，在同一原操作内先阻断并清空原 Key 模型，明确成功后再提交完整目标，不改身份/期限；安全清理保留，无旧成员删除或替换链，见[运行时前批](litellm-mig04-transfer-membership-development-20261101.md)及[最新双客户端批次](litellm-mig04-disjoint-team-development-20261101.md) | 最新第六轮两真实客户端目标 Team/旧 Key 模型不相交的调岗、新模型调用和旧模型原生 403 零上游通过，同次回归普通/导入调岗、原会话/Key/期限及完整 Tags 保持、部分失败最新授权人工重试、成功回执503后同原操作查回再明确应用最新授权、零授权和恢复；本批同次证明新/旧路径记账及调岗期间延后费用保持原归属、新预算拒绝零上游；恢复额度被预算操作持续占用阻断，整组失败、待确认修复；历史查询权限、跨月迟到、完整超时/重启/多实例、安全及收窄后最终失败整链待验；一轮首回复超时原因未明，模拟许可不代表正式条件 | 待验 |
+ | L08 | Hook 用户/会话/Key 归属＋原生权限预算；取消登记/签名/任务限额 | 已接 Java 检查、新 Hook factory 及开发镜像；Main 普通入口已实际接通，其他入口和正式部署待验；旧内部依赖按 MIG-11 退出；[MIG-02 记录](litellm-mig02-development-20261031.md) | Java HTTP/PG/Redis/mTLS 与固定版 Router 组件检查保留原范围；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际原生认证/授权/预算主体和会话 Hook 的桌面正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际两种到期顺序、Hook 不可用及注销失败清理同次通过，完整拒绝/故障矩阵待验 | 待验 |
+ | L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；全部入口及完整故障矩阵未验 | 待验 |
+ | L10 | 退出/禁用撤销、单对话 Stop、app-server 中断和恢复 | 新 Main 已接本地 Stop、单连接缓存清理、冷观察零补发；MIG-04 已接共享 Key 原目标安全清理及原授权更新排序 | 本地真实 app-server Stop 不影响其它对话已验；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际页面注销、原生删除 503 后 PENDING、原 Key 重试 CONFIRMED 及零新推理同次通过；禁用/重置/恢复及完整故障整链待验 | 待验 |
+@@ -44,7 +44,7 @@
+ | L17 | 先停用，管理员手动删模型；自动退役取消 | 手动删除后端及确认页面、专用原结果查询、版本/并发保护和删除后历史只读已接，见[本批页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；前批后端证据保留原范围 | 本批 9 项交互夹具及 1 项真实公共 API/浏览器/固定镜像删除链通过；正式及多实例未验 | 按部署核对 |
+ | L18 | 当前模型绑定保护，解除后手动删凭据 | 后端及确认页面、修改代次核对、原结果查询和后来保存与旧删除隔离已接，见[本批页面闭环](litellm-mig08-deletion-ui-development-20261101.md) | 真实链覆盖停用绑定拒绝、模型删除释放绑定、凭据删除及明确重新保存后的再次确认；未知/冲突由独立交互夹具覆盖；正式未验 | 按部署核对 |
+ | L19 | 上述管理页面和状态来源闭环，不重建业务逻辑 | 删除页及 Provider 明确启用页已接通，见[原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)；其他页面按对应实施包记录，不据此认定完整新链完成 | 删除页及本批 Provider 启用真实 API/页面通过，完整新链及正式验收待执行 | 按部署核对 |
+-| L20 | 当前预算、零/REMOVE、Tag 日期统计、受权历史用量 | 已补零值合同/读写/表单及 V048；部门单 Tag 日期与缓存参考已接，无可靠历史权限来源返回不支持，见[部门增量](litellm-mig09-department-usage-development-20261101.md) | 查询、权限及固定镜像分页分轮核对；完整预算零值/周期和受权历史仍待验 | CNY/预算待验 |
++| L20 | 当前预算、零/REMOVE、Tag 日期统计、受权历史用量 | 已补零值合同/读写/表单及 V048；部门单 Tag 日期与缓存参考已接，无可靠历史权限来源返回不支持，见[部门增量](litellm-mig09-department-usage-development-20261101.md) | 查询、权限及固定镜像分页分轮核对；本批实际调额消费/周期保持及预算拒绝有选定证据，连续调额恢复被阻断，见[预算记录](litellm-mig04-budget-attribution-development-20261101.md)；完整零值/周期和受权历史仍待验 | CNY/预算待验 |
+ | L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势与部门单 Tag 缓存 token/日期表已接，见[页面前批](litellm-mig09-basic-trends-development-20261101.md)、[部门增量](litellm-mig09-department-usage-development-20261101.md)；其他分组及可靠来源仍待接 | 单元、页面/HTTP 与固定原生镜像分轮记录；合成日记录不证明推理 writer、完整性或上海日界 | CNY/实际部署待验 |
+ | L22 | 独立原生日志＋原生 CSV；A09 延期 | 已接独立日志、历史归属筛选和业务分页，见[日志增量](litellm-mig10-native-logs-development-20261101.md)；企业原生 CSV V2 下载及旧创建退出见[前批 CSV](litellm-mig10-native-csv-development-20261101.md)，旧文件读取/清理保留 | 定向 Java/PG、前端和固定原生/浏览器按增量分轮核对；合成来源不证明 writer、完整性、CNY 或正式许可，整包及正式验收未完成 | 正式许可/真实来源待验 |
+ | L23 | 本期集成验收与交付，含 S05 | 尚未完成 | 尚未完成 | 尚未完成 |
+--- before/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
++++ after/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
+@@ -213,6 +213,8 @@
+ 
+         result = {'status': None, 'sessionCheckRejected': False, 'nativeAuthenticationRejected': False,
+                   'nativeModelAuthorizationRejected': False}
++        if os.environ.get('DASWORK_NATIVE_SESSION_BUDGET_TEST') == 'true':
++            result['nativeBudgetRejected'] = False
+         (self.root / (identity + '.arrived')).write_text('{}')
+         deadline = asyncio.get_running_loop().time() + 110
+         while not (self.root / (identity + '.release')).exists():
+@@ -230,6 +232,8 @@
+                 # Production deliberately replaces native authentication details with this public reason.
+                 result['nativeAuthenticationRejected'] |= b'NATIVE_AUTHENTICATION_TERMINATED' in body
+                 result['nativeModelAuthorizationRejected'] |= b'not available for this API key, or the model name is invalid' in body
++                if 'nativeBudgetRejected' in result:
++                    result['nativeBudgetRejected'] |= b'budget_exceeded' in body or b'Budget has been exceeded' in body
+             await send(message)
+ 
+         try:
+--- before/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
++++ after/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
+@@ -1,9 +1,39 @@
+ """Local synthetic OpenAI Chat stream. No external network or price calculation."""
+ import json
++import os
+ import ssl
+ import time
+ import uuid
+ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++from threading import Lock
++
++
++gate_lock = Lock()
++
++
++def wait_for_budget_response_release():
++    if os.environ.get("DASWORK_NATIVE_SESSION_BUDGET_TEST") != "true":
++        return
++    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
++            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
++        raise RuntimeError("Response barrier requires the explicit owned synthetic fixture")
++    root = Path("/test-native-faults")
++    with gate_lock:
++        try:
++            marker = root / "budget-response-arm.json"
++            identity = json.loads(marker.read_text())["id"]
++            if str(uuid.UUID(identity)) != identity:
++                raise ValueError("Invalid owned response barrier identity")
++            marker.unlink()
++        except FileNotFoundError:
++            return
++    (root / (identity + ".upstream-arrived")).write_text("{}")
++    deadline = time.monotonic() + 110
++    while not (root / (identity + ".upstream-release")).exists():
++        if time.monotonic() >= deadline:
++            raise RuntimeError("Owned upstream response release timed out")
++        time.sleep(0.025)
+ 
+ 
+ class SessionFixture(BaseHTTPRequestHandler):
+@@ -21,6 +51,7 @@
+         body = json.loads(self.rfile.read(size))
+         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
+         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
++        wait_for_budget_response_release()
+         identity = {"id": "chatcmpl-session-" + str(uuid.uuid4()), "created": int(time.time()), "model": body["model"]}
+         usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+         self.send_response(200)
+--- before/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ after/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -14,13 +14,18 @@
+ 
+ const faults = process.env.MANAGEMENT_NATIVE_SESSION_FAULTS === 'true';
+ const access = process.env.MANAGEMENT_NATIVE_SESSION_ACCESS === 'true';
++const budget = process.env.MANAGEMENT_NATIVE_SESSION_BUDGET === 'true';
+ if (faults && access) throw new Error('Run session expiry faults and authorization updates independently');
++if (budget && (!access || faults))
++  throw new Error('Budget attribution requires the owned default-duration access mode');
+ test(
+-  access
+-    ? 'actual Desktop multi-client original Keys survive partial department update and administrator retry'
+-    : faults
+-      ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
+-      : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
++  budget
++    ? 'actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer'
++    : access
++      ? 'actual Desktop multi-client original Keys survive partial department update and administrator retry'
++      : faults
++        ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
++        : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
+   async ({ admin, deployment, page: managementPage }, testInfo) => {
+     test.setTimeout(faults || access ? 600_000 : 420_000);
+     const proof: Record<string, any> = {
+@@ -33,6 +38,7 @@
+       positiveInferenceAccepted: false,
+       faultMatrixAccepted: false,
+       accessUpdatesAccepted: false,
++      budgetAttributionAccepted: false,
+       configuredDurationSeconds: faults ? 90 : 86400
+     };
+     const checkpoint = (value: string) => {
+@@ -59,6 +65,7 @@
+     const clients: ElectronApplication[] = [];
+     let backendPaused = false;
+     let activeGate: string | undefined;
++    let activeBudgetGate: string | undefined;
+     const root = await mkdtemp(join(tmpdir(), 'daswork-native-session-desktop-'));
+     try {
+       const department = await admin.department('SESSION');
+@@ -525,6 +532,217 @@
+           expect(await calls()).toBeGreaterThan(previous);
+           await unchanged();
+         };
++        if (budget) {
++          const nativeState = async () => {
++            const state = JSON.parse(
++              await deployment.nativeSql(`select json_build_object(
++                'tags',(select json_agg(x order by x.tag_name) from
++                  (select t.tag_name,t.spend,t.budget_id,b.max_budget,b.budget_duration,b.budget_reset_at
++                   from "LiteLLM_TagTable" t join "LiteLLM_BudgetTable" b using(budget_id)) x),
++                'organizations',(select json_agg(x) from
++                  (select organization_id,spend,budget_id from "LiteLLM_OrganizationTable") x),
++                'users',(select json_agg(x) from (select user_id,spend from "LiteLLM_UserTable") x),
++                'teams',(select json_agg(x) from (select team_id,spend,max_budget from "LiteLLM_TeamTable") x),
++                'keys',(select json_agg(x order by x.token) from (select token,spend from "LiteLLM_VerificationToken") x),
++                'logs',(select coalesce(json_agg(x order by x.request_id),'[]'::json) from
++                  (select request_id,api_key,spend,prompt_tokens,completion_tokens,team_id,organization_id,"user",request_tags
++                   from "LiteLLM_SpendLogs" where spend>0 and api_key in
++                     (select token from "LiteLLM_VerificationToken")) x))`)
++            );
++            for (const row of state.logs) {
++              if (typeof row.request_tags === 'string') row.request_tags = JSON.parse(row.request_tags);
++              expect(Array.isArray(row.request_tags)).toBe(true);
++            }
++            proof.budgetObservedState = state;
++            return state;
++          };
++          const tag = (state: any, name: string) => state.tags.find((row: any) => row.tag_name === name);
++          const departmentTags = (row: any) =>
++            row.request_tags.filter((name: string) => name.startsWith('dw-department-'));
++          const oldTag = before.metadata.tags.at(-1);
++          expect(oldTag).toBeTruthy();
++          const expected = JSON.parse(
++            await deployment.sql(
++              "select row_to_json(x) from (select native_id,team_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=" +
++                destination!.id +
++                ') x'
++            )
++          );
++          const newTags = [...before.metadata.tags.slice(0, -1), expected.native_id];
++          const accounted = async (count: number) => {
++            await expect
++              .poll(
++                async () => {
++                  const state = await nativeState();
++                  if (state.logs.length !== count) return false;
++                  for (const row of state.tags) {
++                    const sum = state.logs
++                      .filter((log: any) => log.request_tags.includes(row.tag_name))
++                      .reduce((value: number, log: any) => value + log.spend, 0);
++                    if (Math.abs(row.spend - sum) > 1e-12) return false;
++                  }
++                  for (const [rows, identity, logIdentity] of [
++                    [state.organizations, 'organization_id', 'organization_id'],
++                    [state.users.filter((row: any) => row.user_id === before.user_id), 'user_id', 'user'],
++                    [state.teams, 'team_id', 'team_id'],
++                    [state.keys, 'token', 'api_key']
++                  ]) {
++                    for (const row of rows) {
++                      const sum = state.logs
++                        .filter((log: any) => log[logIdentity] === row[identity])
++                        .reduce((value: number, log: any) => value + log.spend, 0);
++                      if (Math.abs(row.spend - sum) > 1e-12) return false;
++                    }
++                  }
++                  return true;
++                },
++                { timeout: 45_000, intervals: [500, 1000, 2000] }
++              )
++              .toBe(true);
++            return nativeState();
++          };
++          const initial = await accounted(1);
++          expect(tag(initial, oldTag).spend).toBeGreaterThan(0);
++          expect(tag(initial, expected.native_id).spend).toBe(0);
++          proof.budgetInitial = initial;
++          await conversation(primary.model.displayName, false, page);
++          const sentBefore = await calls();
++          activeBudgetGate = await deployment.armBudgetResponseGate();
++          await send();
++          await expect.poll(() => deployment.budgetUpstreamArrived(activeBudgetGate!), { timeout: 30_000 }).toBe(true);
++          expect(await calls()).toBe(sentBefore + 1);
++          expect((await nativeState()).logs).toEqual(initial.logs);
++          checkpoint('original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream');
++          const person = await admin.get('/enterprise/people/' + employee.id);
++          await admin.api('PUT', '/enterprise/people/' + employee.id, {
++            commandId: randomUUID(),
++            reason: '实际在途费用与原会话 Key 调岗验证',
++            expectedVersion: person.version,
++            name: person.name,
++            departmentId: destination!.id
++          });
++          await expect
++            .poll(
++              async () =>
++                (await snapshots()).map(key => ({ team: key.team_id, tags: key.metadata.tags, blocked: key.blocked })),
++              { timeout: 45_000 }
++            )
++            .toEqual(originals.map(() => ({ team: expected.team_id, tags: newTags, blocked: false })));
++          await unchanged();
++          const held = await nativeState();
++          expect(held.logs).toEqual(initial.logs);
++          expect(held.tags).toEqual(initial.tags);
++          proof.budgetTransferWhileResponseHeld = { keysMoved: 2, sameSessionsAndKeys: true, oldSpendUnchanged: true };
++          await deployment.releaseBudgetResponseGate(activeBudgetGate);
++          activeBudgetGate = undefined;
++          await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
++          const late = await accounted(2);
++          const originalLate = late.logs.filter(
++            (row: any) => !initial.logs.some((old: any) => old.request_id === row.request_id)
++          );
++          expect(originalLate).toHaveLength(1);
++          expect(originalLate[0].team_id).toBe(before.team_id);
++          expect(departmentTags(originalLate[0])).toEqual(before.metadata.tags);
++          expect(originalLate[0].api_key).toBe(before.token);
++          expect(originalLate[0].organization_id).toBe(before.organization_id);
++          expect(originalLate[0].user).toBe(before.user_id);
++          expect(tag(late, expected.native_id).spend).toBe(0);
++          expect(tag(late, oldTag).spend - tag(initial, oldTag).spend).toBeCloseTo(originalLate[0].spend, 12);
++          proof.budgetLateOriginalRequest = { log: originalLate[0], state: late };
++          checkpoint('native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags');
++          await success(primary.model.displayName, true, secondPage);
++          const moved = await accounted(3);
++          const newLog = moved.logs.filter(
++            (row: any) => !late.logs.some((old: any) => old.request_id === row.request_id)
++          );
++          expect(newLog).toHaveLength(1);
++          expect(newLog[0].team_id).toBe(expected.team_id);
++          expect(departmentTags(newLog[0])).toEqual(newTags);
++          expect(newLog[0].api_key).toBe(secondKey.token);
++          expect(tag(moved, oldTag).spend).toBe(tag(late, oldTag).spend);
++          expect(tag(moved, expected.native_id).spend).toBeCloseTo(newLog[0].spend, 12);
++          for (const shared of before.metadata.tags.slice(0, -1))
++            expect(tag(moved, shared).spend - tag(late, shared).spend).toBeCloseTo(newLog[0].spend, 12);
++          proof.budgetNewPathRequest = { log: newLog[0], state: moved };
++          const adjust = async (departmentId: string, amount: string, nativeTag: string) => {
++            const path = '/budgets/DEPARTMENT/' + departmentId;
++            const control = await native('GET', path + '/control');
++            const proposal = { ...contract, expectedVersion: control.version, action: 'LIMIT', maxBudget: amount };
++            const preview = await native('POST', path + ':preview', proposal);
++            (proof.budgetPreviews ??= []).push({ departmentId, amount, control, preview });
++            expect(preview.blockedReasons).toEqual([]);
++            const accepted = await native(
++              'POST',
++              path + ':adjust',
++              {
++                ...proposal,
++                commandId: randomUUID(),
++                reason: '实际预算归属验证，不重置消费和周期',
++                previewId: preview.previewId
++              },
++              202
++            );
++            await expect
++              .poll(
++                async () => {
++                  const observed = await native('GET', path + '/control');
++                  return observed.operationId === accepted.operationId && observed.writeState === 'VERIFIED';
++                },
++                { timeout: 45_000 }
++              )
++              .toBe(true);
++            const observed = await nativeState();
++            const same = tag(observed, nativeTag);
++            const prior = tag(moved, nativeTag);
++            expect(same.max_budget).toBe(Number(amount));
++            expect(same.budget_id).toBe(prior.budget_id);
++            expect(same.budget_duration).toBe(prior.budget_duration);
++            expect(same.budget_reset_at).toBe(prior.budget_reset_at);
++            expect(same.spend).toBeGreaterThanOrEqual(prior.spend);
++            (proof.budgetAdjustments ??= []).push({
++              departmentId,
++              amount,
++              operationId: accepted.operationId,
++              control: await native('GET', path + '/control'),
++              observed: same
++            });
++          };
++          const belowRecordedSpend = '0.000000001';
++          await adjust(department.id, belowRecordedSpend, oldTag);
++          await success(primary.model.displayName, true, page);
++          const oldLimited = await accounted(4);
++          expect(tag(oldLimited, oldTag).spend).toBe(tag(late, oldTag).spend);
++          checkpoint('new-department-request-allowed-while-old-department-budget-is-exceeded');
++          await adjust(destination!.id, belowRecordedSpend, expected.native_id);
++          await conversation(primary.model.displayName, false, page);
++          const beforeRejected = await calls();
++          activeGate = await deployment.armInferenceGate();
++          await send();
++          await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
++          await deployment.releaseInferenceGate(activeGate);
++          await expect.poll(() => deployment.gateResult(activeGate!), { timeout: 20_000 }).not.toBeNull();
++          const rejected = (await deployment.gateResult(activeGate))!;
++          proof.budgetRejection = rejected;
++          expect(rejected.nativeBudgetRejected).toBe(true);
++          expect(rejected.status).toBeGreaterThanOrEqual(400);
++          expect(await calls()).toBe(beforeRejected);
++          await unchanged();
++          activeGate = undefined;
++          const rejectedState = await accounted(4);
++          expect(rejectedState.logs).toEqual(oldLimited.logs);
++          await adjust(destination!.id, String(tag(initial, expected.native_id).max_budget), expected.native_id);
++          await success(primary.model.displayName, false, page);
++          const restored = await accounted(5);
++          expect(tag(restored, oldTag).spend).toBe(tag(late, oldTag).spend);
++          for (const historical of late.logs)
++            expect(restored.logs.find((row: any) => row.request_id === historical.request_id)).toEqual(historical);
++          expect(restored.logs.filter((row: any) => row.team_id === expected.team_id)).toHaveLength(3);
++          expect(restored.logs.filter((row: any) => row.team_id === before.team_id)).toHaveLength(2);
++          proof.budgetFinal = restored;
++          proof.budgetAttributionAccepted = true;
++          checkpoint('new-native-tag-budget-rejects-zero-upstream-and-explicit-increase-retains-spend-and-cycle');
++          return;
++        }
+         const changeGrants = async (ids: string[], subjectType = 'ENTERPRISE', subjectId = '1') => {
+           const current = await admin.get('/enterprise/ai/grants/' + subjectType + '/' + subjectId);
+           const selection = {
+@@ -1239,13 +1457,14 @@
+     } finally {
+       if (backendPaused) await deployment.compose(['unpause', 'backend']).catch(() => undefined);
+       if (activeGate) await deployment.releaseInferenceGate(activeGate).catch(() => undefined);
++      if (activeBudgetGate) await deployment.releaseBudgetResponseGate(activeBudgetGate).catch(() => undefined);
+       if (faults) await deployment.setDeleteUnavailable(false).catch(() => undefined);
+       if (access) await deployment.setKeyUpdateRejection(null).catch(() => undefined);
+       if (access) await deployment.setKeyResultUnavailable(null).catch(() => undefined);
+       if (
+         !proof.positiveInferenceAccepted ||
+         (faults && !proof.faultMatrixAccepted) ||
+-        (access && !proof.accessUpdatesAccepted)
++        (access && !(budget ? proof.budgetAttributionAccepted : proof.accessUpdatesAccepted))
+       ) {
+         if (app)
+           proof.desktopFailureText = await app
+--- before/management/frontend/tests/fixtures/native-session.ts
++++ after/management/frontend/tests/fixtures/native-session.ts
+@@ -166,11 +166,28 @@
+   async releaseInferenceGate(id: string) {
+     await writeFile(this.faultPath(id + '.release'), '', { mode: 0o600 });
+   }
++  async armBudgetResponseGate() {
++    if (process.env.MANAGEMENT_NATIVE_SESSION_BUDGET !== 'true')
++      throw new Error('Explicit owned budget attribution fixture required');
++    const id = randomUUID();
++    await writeFile(this.faultPath('budget-response-arm.json'), JSON.stringify({ id }), { mode: 0o600 });
++    return id;
++  }
++  async budgetUpstreamArrived(id: string) {
++    return readFile(this.faultPath(id + '.upstream-arrived')).then(
++      () => true,
++      () => false
++    );
++  }
++  async releaseBudgetResponseGate(id: string) {
++    await writeFile(this.faultPath(id + '.upstream-release'), '', { mode: 0o600 });
++  }
+   async gateResult(id: string): Promise<{
+     status: number;
+     sessionCheckRejected: boolean;
+     nativeAuthenticationRejected: boolean;
+     nativeModelAuthorizationRejected: boolean;
++    nativeBudgetRejected?: boolean;
+   } | null> {
+     return readFile(this.faultPath(id + '.done'), 'utf8').then(
+       value => JSON.parse(value),
+--- before/management/testing/README.md
++++ after/management/testing/README.md
+@@ -1,6 +1,8 @@
+ # 管理端自动化测试
+ 
+-2026-11-01 MIG-04 当前增量：[交付、冲突位置及三阶段结论](../../docs/specs/litellm-mig04-native-session-update-development-20261101.md)、[分轮证据](results/litellm-mig04-native-session-update-20261101.json)。增加显式 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`，与到期故障模式互斥、保持默认 24 小时。第四轮实际同 Key 双模型、撤权原生 403 且零上游、修复目录后保留模型明确重选成功；随后员工调岗原 Key 消失，整组失败。既有调岗递增认证版本与 L07 原地更新目标冲突，相关修复等待用户确认，未实施替换。Team/Tags、零授权、恢复与完整矩阵未通过。Desktop 完整基线本轮通过，历史失败保持各自原结论；模拟许可和合成上游不代表正式验收。
++2026-11-01 MIG-04 最新预算批次：[开发、实际阻碍及三阶段结论](../../docs/specs/litellm-mig04-budget-attribution-development-20261101.md)、[三轮原始证据](results/litellm-mig04-budget-attribution-20261101.json)。显式增加 `MANAGEMENT_NATIVE_SESSION_BUDGET=true`，同时要求 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`、故障模式关闭，沿用下方原生会话命令和完整固定镜像 ID。第三轮实际证明原请求调岗后延后费用保留旧归属、新请求走新部门预算及超额原生 422 零上游；恢复额度预览被预算操作持续占用阻断，整组失败。相关生产状态逻辑待用户确认，失败测试保持。前批不相交模型调岗已通过选定双客户端整组，见[前批记录](../../docs/specs/litellm-mig04-disjoint-team-development-20261101.md)。本批许可、上游和价格仍为明确夹具，不作为正式验收，累计 CNY1.00 上限不变。
++
++2026-11-01 MIG-04 历史增量（后续四条规则确认及修复已推进，以下保留当批范围）：[交付、冲突位置及三阶段结论](../../docs/specs/litellm-mig04-native-session-update-development-20261101.md)、[分轮证据](results/litellm-mig04-native-session-update-20261101.json)。增加显式 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`，与到期故障模式互斥、保持默认 24 小时。第四轮实际同 Key 双模型、撤权原生 403 且零上游、修复目录后保留模型明确重选成功；随后员工调岗原 Key 消失，整组失败。既有调岗递增认证版本与 L07 原地更新目标冲突，相关修复等待用户确认，未实施替换。Team/Tags、零授权、恢复与完整矩阵未通过。Desktop 完整基线本轮通过，历史失败保持各自原结论；模拟许可和合成上游不代表正式验收。
+ 
+ 2026-11-01 MIG-12 会话失效与清理增量：[开发及三阶段结论](../../docs/specs/litellm-mig12-session-faults-development-20261101.md)、[分轮结果与原始证据](results/litellm-mig12-session-faults-20261101.json)。第五轮真实 Java/LiteLLM/Hook/Electron/固定 app-server 同次通过选定故障组：Hook 不可用及两种到期先后拒绝且零上游、恢复后原 Key 跨新对话成功、实际页面注销后删除 503 为 PENDING 并重试原 Key 至 CONFIRMED。前四轮失败独立保留；没有生产代码修改，默认 24 小时不变。关闭故障开关后的默认 24 小时正向复验另轮通过；完整故障矩阵和正式验收仍未完成。
+ 
+--- before/management/testing/compose.native-session.yml
++++ after/management/testing/compose.native-session.yml
+@@ -9,6 +9,7 @@
+       DASWORK_NATIVE_CONTRACT_MOCK_LICENSE: '1'
+       DASWORK_NATIVE_SESSION_FAULTS_TEST: ${MANAGEMENT_NATIVE_SESSION_FAULTS:-false}
+       DASWORK_NATIVE_SESSION_ACCESS_TEST: ${MANAGEMENT_NATIVE_SESSION_ACCESS:-false}
++      DASWORK_NATIVE_SESSION_BUDGET_TEST: ${MANAGEMENT_NATIVE_SESSION_BUDGET:-false}
+     volumes:
+       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py:/tests/session-server.py:ro
+       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro
+--- /dev/null
++++ after/docs/specs/litellm-mig04-budget-attribution-development-20261101.md
+@@ -0,0 +1,53 @@
++# MIG-04 调岗预算归属与恢复阻碍记录
++
++日期：2026-11-01。本批新增实际预算归属验收，第三轮走到恢复额度时失败；MIG-04、新链整体及正式验收均未完成。发现预算操作持续占用的业务流程错误，按用户要求停止相关开发、等待确认，未修改生产预算状态逻辑。当前状态统一见[实施计划](litellm-a04-implementation-plan.md)，三轮命令、源码快照、JUnit、费用及失败材料见[机器结果](../../management/testing/results/litellm-mig04-budget-attribution-20261101.json)。[前批双客户端调岗记录](litellm-mig04-disjoint-team-development-20261101.md)保留其原验收范围。
++
++## 本批交付与实际环境
++
++复用原 Java 管理 API、会话 Key 服务、LiteLLM 费用写入器及双 Electron/app-server 测试，新增显式 `MANAGEMENT_NATIVE_SESSION_BUDGET=true` 模式，要求同时启用原生会话及授权场景，不能与到期故障场景混跑。只修改测试、测试 Compose 和本批文档，没有新增生产 API、表、后台任务、预算执行器或模型客户端，没有修改 Java/Desktop 生产代码、固定 LiteLLM 源码、Codex app-server 或 SQL。
++
++[本地合成上游](../../management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py)在确认请求到达后暂缓响应和 usage；测试实际调岗、确认两把原 Key 已更新后才释放。该等待点区别于现有认证前等待点，能核对已经通过原生认证/Hook 且发送上游的请求。它受显式隔离开关约束、只消费一个 UUID 标记、有界等待且最终释放，不保存正文、凭据或 headers。费用由真实原生回调计算和周期写入，不直接写 spend、伪造费用日志或手工触发 flush。直接数据库访问只读取本轮原生状态；两次调额走实际 Java 公共 API、预览、命令及原生写入。
++
++镜像为 `daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187`，完整 ID `sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b`。固定来源提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d`、core 1.106.0 / enterprise 0.1.76。每轮夹具核对实际镜像、安装清单和全部策略源码摘要；第二轮另保存独立运行时核对原始结果。app-server 为 `codex-cli 0.158.0-alpha.2.1`，SHA256 `2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e`。每轮开始前保存六份源码摘要，执行期间未修改它们；构建产物另存摘要。
++
++许可明确模拟、上游及价格明确为本地合成。默认时长保持 86400 秒，两端分别计时且不续期；本批未等待真实 24 小时。单个原生进程，未证明多实例、协调 Redis 或正式部署行为。
++
++## 三轮实际结果
++
++| 轮次 | 实际结果与处理 |
++| --- | --- |
++| 第一轮 | 1 项失败，用例 116.213 秒，含启动清理 234.652 秒。原请求发送后调岗、两把原 Key/会话/期限保持及旧部门费用已实际观察；断言错误地要求日志所有 Tags 等于 Key 部门路径，原生自动附加 Credential/User-Agent 标签导致失败。修正为精确比较完整部门路径，保留全部原生日志 Tags |
++| 第二轮 | 1 项错误，用例 125.533 秒，含启动清理 224.221 秒。原请求旧归属和调岗后新请求新归属通过；测试把调额路径误写成 `/control:preview`，未发出预算修改。按真实控制器修正为 `/{subjectType}/{subjectId}:preview` 和 `:adjust`，`/control` 只用于 GET |
++| 第三轮 | 1 项失败、0 跳过，用例 164.694 秒，含启动清理 271.941 秒。实际完成原/新路径记账、两次部门调额、新预算原生拒绝且零上游；恢复额度的预览被 `BUDGET_OPERATION_IN_PROGRESS` 阻断。恢复请求未发送，整组未通过，保留失败测试 |
++
++第三轮同次证明的边界：
++
++- 请求在原 Team/部门路径发送，调岗后才返回 usage；实际费用日志、旧 Team/部门及共享祖先计数保留原归属，新部门仍为零。
++- 两个有效客户端的原会话、Key 哈希/身份、原生各自原期限及登录保持；Key 实际更新为新 Team 和完整祖先 Tags，没有替换或旧成员删除。
++- 第二客户端实际新请求记入新 Team、新部门和共享祖先；旧部门历史消费不迁移、不清零。Organization、员工、Team、Key 和各 Tag 的原生计数与同批实际日志金额相符。
++- 将旧部门上限下调至已消费以下后，新部门仍可调用。将新部门上限下调后，原生返回 422，预算拒绝分类为真，认证/会话/模型拒绝分类为假，上游调用数不增加；两客户端登录和 Key 保持。
++- 两次调额沿用原 Budget ID、`1mo` 及原重置时间，不清 spend。最终观察含四笔正费用日志、原始合成金额合计 `0.0000808`，原请求日志仍与早前记录逐字段一致；该数值不是实际供应商人民币收费。
++
++这只是 EB04/EB05 的选定场景。恢复后的新请求未执行；三级部门各层独立拒绝、完整权限查询、LIMIT 0/REMOVE、跨月迟到、并发、Redis 故障及多实例仍待验。首次正向推理已检查六类旧表为零；没有把未执行的预算场景末尾检查计为通过。前批一次首回复超时仍未定位，本批后续成功不能关闭其原因。
++
++## 已确认阻碍及影响
++
++第三轮新部门调额操作 `c0545cf3-f0b5-4cb3-8e89-2dc6895976a3` 的公共控制查询返回 `writeState=VERIFIED`、`cacheState=UNKNOWN`。原生 Budget 的上限已是 `0.000000001`，spend 为 `0.0000404`，原周期和 Budget ID 保持。随后预览恢复到原上限 `1`，返回 `blockedReasons=[BUDGET_OPERATION_IN_PROGRESS]`，没有机会提交恢复命令。
++
++[调额工作者](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java:38)在写入 ACK 且回读匹配后，无条件返回 `RECOVERY_REQUIRED / NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE`；已经发送的操作只允许 `RECONCILE`，再次核对仍走同一返回分支。[预算占用查询](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java:49)和[通用操作受理](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java:74)均把该状态视为占用。实际恢复预览与这些固定返回分支共同证明：当前没有把“原生额度写入完成”和“缓存全范围生效未知”分开处理，后续上调、下调及恢复会被持续阻塞。本批未在实际服务中重复点击核对或绕过占用；核对不能收敛的结论来自当前工作者无条件分支，不能冒充已运行该操作。
++
++保留缓存未知是必要的；问题在于其持续占用整个调额流程。该问题出在 Java 管理编排，尚无原地更新 Key 不能满足归属的证据，不触发替换 Key 设计。
++
++建议待用户确认后实施：只有原操作写入 ACK 已知且当前原生回读匹配，才结束其写入占用，允许管理员带当前版本提交新的明确调额；缓存状态继续独立返回 `UNKNOWN`，页面明确“原生上限写入已确认，缓存生效未知”，不称全实例已生效。写入结果未知、未匹配或发送者未结束继续保留原编号核对和占用，绝不补发原写入；旧操作查询/核对也不得覆盖后来的新额度。复用现有操作、控制版本、短事务和页面，不增加表、接口、账本或后台任务。补 ACK/丢回执/不匹配、连续调额、旧核对晚到、消费/周期保持及实际下调拒绝后上调恢复的检查。生产状态逻辑尚未按此建议修改。
++
++## 三阶段与检查
++
++| 阶段 | 当前结论 |
++| --- | --- |
++| 开发交付 | 本批预算归属场景及等待/观察夹具已交付，实际暴露的生产预算流程错误尚未修复，等待用户确认 |
++| 本机验收 | 三轮均未整组通过；第三轮上述选定前缀有实际证据，恢复场景失败，MIG-04 全矩阵未通过 |
++| 正式验收 | 未执行；有效企业许可、真实 CNY 费项、真实预算及部署/缓存/发布条件继续开放 |
++
++最终源码测试类型、两份 TypeScript lint/格式、Python AST、测试等待点的并发单次消费/释放和隔离开关检查通过；局部差异及本地文档链接另核对。没有改 Java/Desktop 生产代码，未重复其全量测试，也不重计前批 206 项策略结果。
++
++三轮客户端均关闭、记录的 app-server 进程退出；最终原有 28 个容器（8 个运行中）的身份、镜像、名称、端口和状态保持，隔离项目命名下网络/卷无残留。前两轮分别记录七个容器；第三轮未保存峰值容器 ID，Docker 创建事件已不可用，按最终完整容器基线和隔离命名检查，不虚构其 ID 清单。原有文档/结果、78 个 SQL（62 个已应用迁移）、HEAD、暂存及受保护源码的保持检查见机器材料。没有提交或部署；付费供应商调用 0，实际支出 CNY0.00，原累计 CNY1.00 上限不重置。

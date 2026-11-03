@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-31T06:53:26.184913+00:00",
+  "date": "2026-10-31",
+  "scope": "MIG-03 production V3 bootstrap reader and NativeCreation/NativeThreadHost session entry components; application TaskService is not cut over",
+  "stages": {
+    "developmentDelivery": "PARTIAL_MIG03_COMPONENTS_DELIVERED",
+    "localComponentValidation": "PASS_WITH_DESKTOP_BASELINE_FAILURES_RETAINED",
+    "sameRunJavaLiteLlmMainDesktopAcceptance": "NOT_RUN",
+    "formalAcceptance": "NOT_RUN",
+    "migrationPackageComplete": false
+  },
+  "delivered": [
+    "One stateless Main V3 reader on the existing fixed Java configuration route; private normal session, original intent before GET, strict observation owner/deadline/version, no proof dependency, Key issuance, model request, retry or fallback.",
+    "Reuse the existing immutable native layout, AI-free client, app-server connection and helper probe. Explicit V3 creates a session credential channel and installs the original private login delivery once into the actual live thread.",
+    "V3 denies legacy claim recipients and turn attempts before Key installation. Session/thread/source mismatch and cancelled callers fail closed. Stopping one creation erases only its cache; other same-session conversations retain their own copy.",
+    "Preserve explicit legacy bootstrap/journal schemas and original bounded resume/activity/sandbox/tool/approval checks; no replay or new turn from cold metadata.",
+    "Added actual fixed app-server startup probe through the production reader/NativeCreation/NativeThreadHost. Observed two thread/start calls, zero model turns, awaited shutdown and removed scratch."
+  ],
+  "notDelivered": [
+    "Application TaskService and NativeExecution cutover",
+    "Versioned existing owner/journal for session workflows",
+    "All normal/continuation/Goal/steer/compaction/tool/Git entry cutover",
+    "Old signing/registration/rotation/task-limit new-write exit",
+    "Coordinated deployment profile switch",
+    "Same-run Java/LiteLLM/Main/Renderer new-chain and formal acceptance"
+  ],
+  "configuration": {
+    "defaultSessionHours": 24,
+    "sessionAndKeyHaveIndependentOriginalExpiries": true,
+    "absoluteExpiryPatchAdded": false,
+    "defaultDeploymentConfigurationChanged": false,
+    "mainApplicationCallsV3": false,
+    "mainV3ReaderComponentImplemented": true,
+    "nativeHostV3SessionEntryImplemented": true,
+    "newModelClient": false,
+    "codexAppServerSourceModified": false
+  },
+  "checks": {
+    "mainReader": {
+      "command": "./node_modules/.bin/vitest run src/main/taskExecution/NativeSessionBootstrapReader.test.ts",
+      "passed": 36,
+      "status": "PASS",
+      "scope": "Explicit Java response and private-login fixtures; production reader. Fixed one-shot GET, durable callback ordering, ownership/deadline/profile, cancellation, response bounds and sanitized failures."
+    },
+    "nativeComponents": {
+      "command": "./node_modules/.bin/vitest run src/main/taskExecution/NativeCreation.test.ts src/main/taskExecution/NativeSessionCredentialChannel.test.ts src/main/taskExecution/NativeSessionThreadBootstrap.test.ts src/main/taskExecution/NativeThreadBootstrap.test.ts",
+      "passed": 183,
+      "files": 4,
+      "status": "PASS",
+      "scope": "Production creation/channel/helper; HostCodexConnection RPC is mocked. Includes 96 creation, 18 session-channel and 69 bootstrap cases, with shared-Key two-thread isolation, stop, cold read and legacy-closed-thread-to-V3 resume."
+    },
+    "legacyChannelAfterFixtureRepair": {
+      "command": "./node_modules/.bin/vitest run src/main/taskExecution/NativeCredentialChannel.test.ts",
+      "passed": 67,
+      "status": "PASS",
+      "scope": "Final source. Expiry fixture now starts its 200 ms lifetime after helper authentication; production lifetime and rejection checks are unchanged."
+    },
+    "taskTimeoutRetest": {
+      "command": "./node_modules/.bin/vitest run src/main/taskExecution/TaskService.test.ts -t 'executes three workflows on one permanent task|stops the latest workflow and closes every bootstrap cache'",
+      "scope": "Default test timeout unchanged; first three-workflow case still times out, latest-workflow Stop passes. TaskService runtime/test sources are unchanged this batch.",
+      "passed": 1,
+      "failed": 1,
+      "skipped": 255,
+      "status": "FAILED_WITH_ONE_PASS"
+    },
+    "desktopBaseline": {
+      "command": "npm test",
+      "status": "FAILED",
+      "summaryLines": [
+        "Test Files  2 failed | 322 passed | 3 skipped (327)",
+        "Tests  3 failed | 3904 passed | 3 skipped (3910)",
+        "Duration  1046.12s (transform 31.29s, setup 0ms, import 163.07s, tests 1366.46s, environment 178.03s)"
+      ],
+      "failuresPrinted": [
+        "invokes the native cache owner when the original Key timer expires without a further request 261ms",
+        "executes three workflows on one permanent task and native thread with each original bootstrap/preparation/claim/turn 5407ms",
+        "stops the latest workflow and closes every bootstrap cache under the permanent task 5016ms"
+      ],
+      "scopeNote": "Runtime sources are the final production sources. The full run began before the isolated timer-fixture repair; its failure is retained, and all 67 affected legacy channel cases passed on the repaired fixture. Other baseline failures and narrowed checks remain separate. npm test short-circuits before Node scripts on unit failure; all three script suites ran independently."
+    },
+    "lint": {
+      "command": "npm run lint",
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 579,
+      "scopeNote": "Full lint precedes the final probe cleanup metadata and one-line timer fixture correction; final changed-file lint separately passes with no output."
+    },
+    "finalChangedLint": {
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 0
+    },
+    "nodeAndWebTypecheck": {
+      "command": "npm run typecheck",
+      "status": "PASS",
+      "scopeNote": "AI-free client built; generated protocol/client source unchanged."
+    },
+    "releaseContract": {
+      "command": "npm run test:release-contract",
+      "passed": 44,
+      "status": "PASS"
+    },
+    "referenceContract": {
+      "command": "npm run test:reference-analysis",
+      "passed": 10,
+      "status": "PASS"
+    },
+    "verifierContract": {
+      "command": "npm run test:codex-verifiers",
+      "passed": 35,
+      "status": "PASS"
+    },
+    "runtimeBoundaries": {
+      "command": "npm run verify:codex-native-runtime-boundaries",
+      "status": "PASS",
+      "productionFiles": 1412,
+      "violations": 0
+    },
+    "protocol": {
+      "command": "npm run verify:codex-app-server-protocol-contract",
+      "status": "PASS",
+      "pinnedVersion": "0.158.0-alpha.2.1",
+      "treeSha256": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451"
+    }
+  },
+  "realNativeHostProbe": {
+    "command": "node scripts/verify-enterprise-native-session-host.mjs",
+    "path": "/tmp/litellm-mig03-main-real-host-final-20261031.json",
+    "sha256": "333929330bd41453fa619ad8d314213d4b6f8395688c705914cf062893ba32ab",
+    "stderr": {
+      "path": "/tmp/litellm-mig03-main-real-host-final-20261031.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-31T06:37:05.877Z",
+      "scope": "production-session-bootstrap-reader-native-host-fixed-app-server-no-model-turn",
+      "checks": [
+        "two_real_native_threads_same_private_login_installed_without_proof_or_claim",
+        "stopped_creation_cannot_accept_shared_key_again",
+        "private_configuration_and_history_exclude_login_and_model_keys",
+        "zero_turn_start_no_task_control_registration_rotation_or_model_call"
+      ],
+      "failures": [],
+      "observedNativeMethods": [
+        "thread/start",
+        "thread/start"
+      ],
+      "actualThreadIds": [
+        "01a190ad-2466-7330-8770-d51d5443bd6a",
+        "01a190ad-2a90-7981-b181-1ae5706a08d0"
+      ],
+      "productionSessionReaderUsed": true,
+      "productionNativeCreationUsed": true,
+      "productionNativeHostUsed": true,
+      "productionTaskServiceUsed": false,
+      "javaServiceUsed": false,
+      "liteLlmUsed": false,
+      "credentialProfile": "LITELLM_SESSION_V1",
+      "nativeTurnStarts": 0,
+      "paidProviderCalls": 0,
+      "paidProviderCost": "0.00",
+      "currency": "CNY",
+      "runtimeQualified": false,
+      "executionAuthorized": false,
+      "scratchRemoved": true,
+      "limitations": [
+        "Java control HTTP/login authority and Key are local fixtures. Intent retention is in memory, not the production owner journal.",
+        "Real production NativeCreation and NativeThreadHost use the fixed app-server through the AI-free client; no model turn, actual LiteLLM authorization/budget, Goal, Renderer or full TaskService acceptance.",
+        "Helper probe and private login installation run through production code. Secret exclusion is checked on private configuration/history files; independent process attestation and installed package provenance are not qualified."
+      ],
+      "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "verifierSha256": "292bf0826f17a1ceccb714949f8f76bc09f804544718c7c15c0d9c77e9c7bea8",
+      "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+      "scannedPrivateFiles": 156,
+      "shutdownAwaited": true,
+      "ok": true
+    },
+    "priorRun": {
+      "path": "/tmp/litellm-mig03-main-real-host-20261031.json",
+      "sha256": "be0b7df4ca6aefb3257ab696efca2024ce5ffaadd0a82177ce2e7b60afa9cf19",
+      "scope": "Earlier version of the same startup probe before explicit cleanup-result metadata; not additional chain acceptance."
+    }
+  },
+  "logs": {
+    "reader-tests": {
+      "path": "/tmp/litellm-mig03-main-reader-tests-20261031.log",
+      "sha256": "1113753e9cfd3ed27aa74c6e2c8b9bd3dc2ec8f9e6e6828454465a498cc90eff",
+      "bytes": 238
+    },
+    "native-tests": {
+      "path": "/tmp/litellm-mig03-main-native-tests-20261031.log",
+      "sha256": "233f6f9b6fc25c4c0fad2f1cd1a3ea45e2cfaacecafead76bd916db2be2ec643",
+      "bytes": 242
+    },
+    "expiry-regression": {
+      "path": "/tmp/litellm-mig03-main-expiry-regression-20261031.log",
+      "sha256": "cda1b0b0e56ab9ce101a513d14242268bdda478dcbd6cc49e8b54a35bb629d1e",
+      "bytes": 240
+    },
+    "typecheck-node": {
+      "path": "/tmp/litellm-mig03-main-typecheck-node-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "typecheck-node-tests": {
+      "path": "/tmp/litellm-mig03-main-typecheck-node-tests-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "typecheck": {
+      "path": "/tmp/litellm-mig03-main-typecheck-20261031.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    "lint": {
+      "path": "/tmp/litellm-mig03-main-lint-20261031.log",
+      "sha256": "1ea243a32f54addeba6dc0a4431ee32e1c2e07fe91f98b0c394191f8d9e861b6",
+      "bytes": 169879
+    },
+    "changed-lint": {
+      "path": "/tmp/litellm-mig03-main-changed-lint-20261031.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "final-changed-lint": {
+      "path": "/tmp/litellm-mig03-main-final-changed-lint-20261031.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "boundaries": {
+      "path": "/tmp/litellm-mig03-main-boundaries-20261031.log",
+      "sha256": "d55245d71ea53785545a80f4358a9c5709bc9671007c081edbf7cf642f5d2381",
+      "bytes": 1623
+    },
+    "protocol": {
+      "path": "/tmp/litellm-mig03-main-protocol-20261031.log",
+      "sha256": "c3292e8f0a79b4f5b87319eb63d99d9c7c1fe15c55ff43439ad4b4ba3b0ad52a",
+      "bytes": 380
+    },
+    "full-test": {
+      "path": "/tmp/litellm-mig03-main-full-test-20261031.log",
+      "sha256": "d9f580d18c90b7c4af6553efe2fc34c5b0966b7679169c3b746b224b1e217202",
+      "bytes": 8665
+    },
+    "release-contract": {
+      "path": "/tmp/litellm-mig03-main-release-contract-20261031.log",
+      "sha256": "37a0e8962dd4fc9f2dc1aeb8f28ed5472b704004810daa14e10919c1c7192a57",
+      "bytes": 10516
+    },
+    "reference-contract": {
+      "path": "/tmp/litellm-mig03-main-reference-contract-20261031.log",
+      "sha256": "b14d254ccf8afc85ca61dd4bdb98f62845291a999b28f9212d4a5cef2540addc",
+      "bytes": 2265
+    },
+    "verifiers-contract": {
+      "path": "/tmp/litellm-mig03-main-verifiers-contract-20261031.log",
+      "sha256": "fdced6c8dc224a79f6c1615e2c36e2445fced001c43973a0964a7e6d7726e5a1",
+      "bytes": 7599
+    },
+    "task-timeout-retest": {
+      "path": "/tmp/litellm-mig03-main-task-timeout-retest-20261031.log",
+      "sha256": "3d889e3f2f8af8e709c9da6fded07fd3501b6dcb6dda6f3462b07e64c2dc58b4",
+      "bytes": 1525
+    }
+  },
+  "preservation": {
+    "head": "73b32fef87ffe5b9c0bf03e9db499f3f0d8fb8eb",
+    "stagedBinaryDiffSha256": "196ae21af9e5a905d50ea5043dd1963712db2a3a00bc519575bbb7329012d5f4",
+    "stagedBytesUnchanged": true,
+    "originalProtectedManifest": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-session-design-20261031-xt67lgxe/before.json",
+    "originalProtectedFiles": 70,
+    "originalProtectedChanged": [],
+    "thisTurnBeforeManifest": "/tmp/litellm-mig03-main-before-20261031.json",
+    "thisTurnExistingFilesCompared": 94,
+    "thisTurnExistingFilesChanged": [
+      "desktop-app/src/main/taskExecution/NativeThreadBootstrap.ts",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-mig03-development-20261031.md"
+    ],
+    "trackedSqlMigrationsUnchanged": true,
+    "codexProtectedAndAiFreeClientSourceUnchanged": true,
+    "priorEvidenceSha256": {
+      "management/testing/results/litellm-mig01-login-main-20261031.json": "88c9e945d51b8fe1b64f5537aba42cc2a5037a941c9cbc1d008437878a7150f0",
+      "management/testing/results/litellm-mig01-native-expiry-20261031.json": "353fb1919effe28e506cf5de887d9bd799a0c9f7f4edadae4570abc7f058ca2b",
+      "management/testing/results/litellm-mig01-session-delivery-20261031.json": "d722f41cec0f0f756105dd991d98c13876611976c0e5d4471b782b881128cd7d",
+      "management/testing/results/litellm-mig01-session-foundation-20261031.json": "abd9dd2149667c5ffddc457a30aaa1fec000f8b9714539f7539a3f58dd227273",
+      "management/testing/results/litellm-mig02-session-hook-20261031.json": "8a2ac96f679ccd8702091852706f45fae7d544c7e9f89b7a2964c0761c4d09b1",
+      "management/testing/results/litellm-mig03-session-channel-20261031.json": "21cfc503aac1428b9ff1de805bef051a242c4cde14fbfe1e0031a326afc10f68"
+    }
+  },
+  "sourceSha256": {
+    "desktop-app/src/main/taskExecution/NativeSessionBootstrapReader.ts": "3f5f0083b750b77698eeacbe915379cf6aa8b9055dd42f9d1a8dc42aec075343",
+    "desktop-app/src/main/taskExecution/NativeSessionBootstrapReader.test.ts": "fd54498bbb918e3a9e5ae5307af600bd16c92b81fc81fcedca73a952e01b069e",
+    "desktop-app/src/main/taskExecution/NativeThreadBootstrap.ts": "f6b4f0972e01beb9673105596cbb079be83bdb26ced68d0c18e494afe5a31636",
+    "desktop-app/src/main/taskExecution/NativeCreation.ts": "c8b7749d0f534bf0bf009d8dafe455ae7ff85f68c6dea3cbce63113c8e4df197",
+    "desktop-app/src/main/taskExecution/NativeCreation.test.ts": "085ca48c99da230d74cce92022bcca9d396f408e04b4579ab2dd31f743304b0f",
+    "desktop-app/src/main/taskExecution/NativeCredentialChannel.test.ts": "d8b5a6fe6e532f1155f58e6fc39c77eff8e44584383697d5db06fe12ea8e77dd",
+    "desktop-app/src/main/taskExecution/NativeThreadHost.ts": "fe56908b4bb13c56d3eb9c44ceec480d7fd91bfefdffaa8e9dd06e96827b6bfd",
+    "desktop-app/scripts/verify-enterprise-native-session-host.mjs": "292bf0826f17a1ceccb714949f8f76bc09f804544718c7c15c0d9c77e9c7bea8",
+    "docs/specs/litellm-a04-implementation-plan.md": "5f1eefba9b8129c87424cf7bd67ccb8f27e2434258da43eb53f49de92b656225",
+    "docs/specs/litellm-mig03-development-20261031.md": "54588fca1800dad48975fb3ac6fbacf9ef2a088dd1a7c500e76e59fa18fecebc"
+  },
+  "cleanup": {
+    "realProbeShutdownAwaited": true,
+    "realProbeScratchRemoved": true,
+    "nativeProcessExitIndependentlyAudited": false,
+    "testContainersStartedThisBatch": false,
+    "unrelatedContainersModified": false
+  },
+  "cost": {
+    "paidProviderCalls": 0,
+    "incrementCny": "0.00",
+    "existingCumulativeCnyLimit": "1.00",
+    "limitReset": false
+  },
+  "baselineFailureDisposition": {
+    "legacyKeyTimer": "Fixture issued before actual helper handshake; repaired to issue afterward. Final 67-case affected regression passed.",
+    "threeWorkflowTaskCase": "Default 5000 ms timeout in full and narrowed current-worktree runs; source unchanged this batch. Existing previous reports retain independent diagnostics.",
+    "latestWorkflowStopCase": "Default 5000 ms timeout in full; current narrowed default-timeout run passed.",
+    "fullBaselineClaimedGreen": false
+  },
+  "noNewBusinessDecisionRequired": true
+}

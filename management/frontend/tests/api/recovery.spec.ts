@@ -63,7 +63,9 @@ test('重复终端恢复只轮换凭据和会话，恢复密码仅能进入改�
     await limited.get('/enterprise/auth/me', 401);
     await admin.post('/enterprise/auth/login', { login: 'test.admin', password: result.credential }, 401);
     await previous.get('/enterprise/people');
-    expect(Object.keys((await previous.get('/enterprise/commands/' + commandId)).result).sort()).toEqual(['id', 'state', 'version']);
+    expect((await previous.get('/enterprise/commands/' + commandId)).result).toEqual({
+      id: before.id, state: 'ACTIVE', version: after.version + 1, authVersion: after.authVersion + 1
+    });
     const persistent = await deployment.sql("select coalesce(string_agg(result::text,''),'') from enterprise_command")
       + await deployment.sql("select coalesce(string_agg(before_value::text || after_value::text,''),'') from enterprise_audit");
     expect(persistent.includes(result.credential) || persistent.includes(password)).toBe(false);

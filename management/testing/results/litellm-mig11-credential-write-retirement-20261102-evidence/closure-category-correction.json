@@ -1,0 +1,8 @@
+{
+  "scope": "audit classification path only",
+  "firstResult": "closure-round1-original-category.json",
+  "issue": "nativePolicy category pointed to nonexistent management/native-policy/ and counted zero",
+  "correction": "management/litellm-runtime/native-policy-v1/; require each protected category nonempty",
+  "fullBaselineHashCheckInBothRounds": true,
+  "productionOrTestChanges": false
+}

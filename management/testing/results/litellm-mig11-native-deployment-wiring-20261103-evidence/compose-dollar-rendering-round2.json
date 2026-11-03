@@ -1,0 +1,4 @@
+{
+  "literalFixture": "sk-test-$(touch /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/native-deployment-config-5c9zhi90/must-not-exist)",
+  "composeJsonRendering": "sk-test-$$(touch /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/native-deployment-config-5c9zhi90/must-not-exist)"
+}

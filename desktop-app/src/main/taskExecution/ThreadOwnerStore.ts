@@ -48,8 +48,18 @@ import {
 import { lstat, mkdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import {
+  localSessionThreadOwnerSchema,
+  nativeSessionWorkflowSchema,
+  requireSessionOwnerTransition,
+  sessionWorkflowIds,
+  type LocalSessionThreadOwner,
+  type NativeSessionWorkflow
+} from './NativeSessionWorkflow'
 import { SessionStore, type SecretStorage } from '../auth/SessionStore'
+import { nativeChatContinuationSource } from './NativeChatContinuation'
 import { desktopTaskReceiptSchema } from './DesktopTaskProof'
 import { enterpriseCredentialDeliveryMetadataSchema } from './CredentialDelivery'
 import {
@@ -691,7 +701,9 @@ const manifestSchema = z
         z
           .object({
             operationId: z.string().uuid(),
-            revision: z.string().uuid()
+            revision: z.string().uuid(),
+            format: z.literal('SESSION_V2').optional(),
+            legacyRevision: z.string().uuid().optional()
           })
           .strict()
       )
@@ -699,12 +711,25 @@ const manifestSchema = z
   })
   .strict()
   .refine(
-    (value) => new Set(value.owners.map((owner) => owner.operationId)).size === value.owners.length
+    (value) =>
+      new Set(value.owners.map((owner) => owner.operationId)).size === value.owners.length &&
+      value.owners.every(
+        (owner) =>
+          !owner.legacyRevision ||
+          (owner.format === 'SESSION_V2' && owner.legacyRevision !== owner.revision)
+      )
   )
 const reservationSchema = z
   .object({
     ownerOperationId: z.string().uuid(),
     generation: z.string().regex(/^(0|[1-9][0-9]{0,18})$/)
+  })
+  .strict()
+const sessionReservationSchema = z
+  .object({
+    profile: z.literal('MAIN_NATIVE_SESSION_OPERATION_V1'),
+    ownerOperationId: z.string().uuid(),
+    workflowRequestId: z.string().uuid()
   })
   .strict()
 
@@ -713,6 +738,7 @@ export class ThreadOwnerStore {
   private queue: Promise<unknown> = Promise.resolve()
   private manifest: z.infer<typeof manifestSchema> = { schemaVersion: 2, owners: [] }
   private loadedOwners = new Map<string, string>()
+  private sessionOwners: LocalSessionThreadOwner[] = []
   constructor(
     private readonly root: string,
     private readonly secrets: SecretStorage,
@@ -730,6 +756,207 @@ export class ThreadOwnerStore {
             owner.operationId === original.operationId ? original : owner
           )
         : document.owners
+    })
+  }
+  /** Versioned heads share the physical journal, index, queue and operation reservations with V1. */
+  readSessions(): Promise<LocalSessionThreadOwner[]> {
+    return this.serial(async () => {
+      await this.load()
+      return this.sessionOwners.map((owner) => localSessionThreadOwnerSchema.parse(owner))
+    })
+  }
+  addSession(owner: LocalSessionThreadOwner): Promise<void> {
+    return this.serial(async () => {
+      const document = await this.load()
+      const value = localSessionThreadOwnerSchema.parse(owner),
+        workflow = value.workflow
+      if (
+        this.manifest.owners.some((entry) => entry.operationId === value.operationId) ||
+        workflow.state !== 'OPEN' ||
+        workflow.intent.predecessor ||
+        workflow.bootstrap ||
+        workflow.creation ||
+        workflow.turn ||
+        workflow.credentialInstalledAt ||
+        workflow.stop ||
+        value.nativeThreadId !== null ||
+        value.layout
+      )
+        throw new Error('New session owner must precede every native effect')
+      if ((await (await this.files()).read(this.reservationPage(value.operationId))) !== undefined)
+        throw new Error('Original session request was already reserved; query its original result')
+      await this.publishSession(value, document)
+    })
+  }
+  updateSession(owner: LocalSessionThreadOwner): Promise<void> {
+    return this.serial(async () => {
+      const document = await this.load()
+      const value = localSessionThreadOwnerSchema.parse(owner)
+      const previous = this.sessionOwners.find((entry) => entry.operationId === value.operationId)
+      if (!previous) throw new Error('Original session owner unavailable')
+      requireSessionOwnerTransition(previous, value)
+      if (isDeepStrictEqual(previous, value)) return
+      await this.publishSession(value, document)
+    })
+  }
+  /** A new explicit input can advance only the latest, durably closed actual native position. */
+  appendSessionWorkflow(ownerOperationId: string, workflow: NativeSessionWorkflow): Promise<void> {
+    z.string().uuid().parse(ownerOperationId)
+    return this.serial(async () => {
+      const document = await this.load()
+      const previous = this.sessionOwners.find((entry) => entry.operationId === ownerOperationId)
+      const nextWorkflow = nativeSessionWorkflowSchema.parse(workflow)
+      if (
+        !previous ||
+        previous.workflow.state !== 'CLOSED' ||
+        !previous.workflow.terminal ||
+        !previous.nativeThreadId ||
+        previous.workflow.intent.gitCommitMessage ||
+        nextWorkflow.state !== 'OPEN' ||
+        nextWorkflow.bootstrap ||
+        nextWorkflow.creation ||
+        nextWorkflow.turn ||
+        nextWorkflow.stop ||
+        nextWorkflow.credentialInstalledAt ||
+        nextWorkflow.intent.gitCommitMessage ||
+        nextWorkflow.intent.requestId === previous.workflow.intent.requestId ||
+        nextWorkflow.intent.predecessor?.requestId !== previous.workflow.intent.requestId ||
+        !isDeepStrictEqual(nextWorkflow.intent.predecessor.position, {
+          nativeThreadId: previous.workflow.terminal.nativeThreadId,
+          nativeTurnId: previous.workflow.terminal.nativeTurnId,
+          nativeResult: previous.workflow.terminal.nativeResult
+        })
+      )
+        throw new Error('Continuation requires the latest original closed native position')
+      if (
+        (await (await this.files()).read(this.reservationPage(nextWorkflow.intent.requestId))) !==
+        undefined
+      )
+        throw new Error('Original session request was already reserved; query its original result')
+      const next = localSessionThreadOwnerSchema.parse({ ...previous, workflow: nextWorkflow })
+      await this.publishSession(next, document, previous)
+    })
+  }
+  /** Preserve the V1 owner/pages and advance its permanent thread with one explicit V3 input. */
+  adoptSessionWorkflow(
+    ownerOperationId: string,
+    workflow: NativeSessionWorkflow
+  ): Promise<LocalSessionThreadOwner> {
+    z.string().uuid().parse(ownerOperationId)
+    return this.serial(async () => {
+      let document = await this.load()
+      const legacy = document.owners.find((entry) => entry.operationId === ownerOperationId)
+      const next = nativeSessionWorkflowSchema.parse(workflow)
+      if (
+        !legacy ||
+        this.sessionOwners.some((entry) => entry.operationId === ownerOperationId) ||
+        legacy.chatWorkflow?.gitCommitMessage ||
+        next.state !== 'OPEN' ||
+        next.bootstrap ||
+        next.creation ||
+        next.turn ||
+        next.credentialInstalledAt ||
+        next.stop ||
+        next.intent.gitCommitMessage
+      )
+        throw new Error('Legacy continuation requires an original closed owner')
+      const source = nativeChatContinuationSource(legacy)
+      if (
+        next.intent.predecessor?.requestId !== source.predecessor.workflowRequestId ||
+        !isDeepStrictEqual(next.intent.predecessor.position, source.position)
+      )
+        throw new Error('Legacy continuation differs from the latest closed position')
+      const files = await this.files()
+      if ((await files.read(this.reservationPage(next.intent.requestId))) !== undefined)
+        throw new Error('Original session request was already reserved; query its original result')
+      // Materialize old monolithic storage first; its exact typed pages remain queryable/cleanable.
+      if (!this.manifest.owners.some((entry) => entry.operationId === ownerOperationId)) {
+        await this.save(document)
+        document = await this.load()
+      }
+      const owner = localSessionThreadOwnerSchema.parse({
+        schemaVersion: 2,
+        source: 'MAIN_NATIVE_SESSION_THREAD_V1',
+        enterpriseId: legacy.enterpriseId,
+        subjectId: legacy.subjectId,
+        operationId: legacy.operationId,
+        clientTaskId: legacy.clientTaskId,
+        nativeThreadId: legacy.nativeThreadId,
+        layout: legacy.bootstrap,
+        legacyBoundary: {
+          requestId: source.predecessor.workflowRequestId,
+          position: source.position
+        },
+        workflow: next
+      })
+      await this.publishSession(owner, document)
+      return owner
+    })
+  }
+  /** Cold lookup returns original metadata only, including an archived Stop operation. */
+  readSessionOriginal(id: string): Promise<LocalSessionThreadOwner | undefined> {
+    z.string().uuid().parse(id)
+    return this.serial(async () => {
+      await this.load()
+      return this.sessionOriginalFrom(id)
+    })
+  }
+  readSessionHistoryPage(
+    ownerOperationId: string,
+    beforeRequestId?: string,
+    limit = 32
+  ): Promise<{
+    entries: LocalSessionThreadOwner[]
+    nextBeforeRequestId: string | null
+  }> {
+    z.string().uuid().parse(ownerOperationId)
+    if (beforeRequestId !== undefined) z.string().uuid().parse(beforeRequestId)
+    z.number().int().min(1).max(32).parse(limit)
+    return this.serial(async () => {
+      await this.load()
+      const head = this.sessionOwners.find((owner) => owner.operationId === ownerOperationId)
+      if (!head) throw new Error('Original session owner unavailable')
+      let current = head
+      if (beforeRequestId) {
+        const original = await this.sessionOriginalFrom(beforeRequestId)
+        if (
+          !original ||
+          original.operationId !== ownerOperationId ||
+          original.workflow.intent.requestId !== beforeRequestId
+        )
+          throw new Error('Session history cursor belongs to another original')
+        current = original
+      }
+      let requestId: string | null = beforeRequestId
+        ? (current.workflow.intent.predecessor?.requestId ?? null)
+        : current.workflow.intent.requestId
+      const entries: LocalSessionThreadOwner[] = []
+      const visited = new Set<string>()
+      while (requestId && entries.length < limit) {
+        if (requestId === head.legacyBoundary?.requestId) break
+        if (visited.has(requestId)) throw new Error('Session history contains a cycle')
+        visited.add(requestId)
+        const original = await this.sessionOriginalFrom(requestId)
+        if (
+          !original ||
+          original.operationId !== ownerOperationId ||
+          original.enterpriseId !== head.enterpriseId ||
+          original.subjectId !== head.subjectId ||
+          original.clientTaskId !== head.clientTaskId ||
+          original.nativeThreadId !== head.nativeThreadId ||
+          original.workflow.intent.requestId !== requestId
+        )
+          throw new Error('Original session history page unavailable')
+        entries.push(original)
+        requestId = original.workflow.intent.predecessor?.requestId ?? null
+      }
+      return {
+        entries,
+        nextBeforeRequestId:
+          requestId && requestId !== head.legacyBoundary?.requestId
+            ? entries.at(-1)!.workflow.intent.requestId
+            : null
+      }
     })
   }
   add(owner: LocalThreadOwner): Promise<void> {
@@ -1304,6 +1531,144 @@ export class ThreadOwnerStore {
       return current
     })
   }
+  private requireDistinctOwners(
+    legacy: LocalThreadOwner[],
+    sessions: LocalSessionThreadOwner[]
+  ): void {
+    // V1 already validates its document. Only mixed/session heads need the version boundary check.
+    if (!sessions.length) return
+    const owners: Array<Pick<LocalThreadOwner, 'operationId' | 'clientTaskId' | 'nativeThreadId'>> =
+      [...legacy]
+    for (const owner of sessions) {
+      const old = legacy.find((entry) => entry.operationId === owner.operationId)
+      if (owner.legacyBoundary) {
+        if (
+          !old ||
+          old.enterpriseId !== owner.enterpriseId ||
+          old.subjectId !== owner.subjectId ||
+          old.clientTaskId !== owner.clientTaskId ||
+          old.nativeThreadId !== owner.nativeThreadId ||
+          !isDeepStrictEqual(old.bootstrap, owner.layout)
+        )
+          throw new Error('Session adoption differs from the retained permanent owner')
+        // A later cleanup of the old copy cannot rewrite the already accepted migration boundary.
+        const source = nativeChatContinuationSource({ ...old, chatStop: undefined })
+        if (
+          source.predecessor.workflowRequestId !== owner.legacyBoundary.requestId ||
+          !isDeepStrictEqual(source.position, owner.legacyBoundary.position)
+        )
+          throw new Error('Session adoption differs from the original closure')
+      } else owners.push(owner)
+    }
+    for (const field of ['operationId', 'clientTaskId', 'nativeThreadId'] as const) {
+      const ids = owners.map((owner) => owner[field]).filter((value) => value !== null)
+      if (new Set(ids).size !== ids.length)
+        throw new Error('Permanent owner association belongs to another journal version')
+    }
+    const operations = [
+      ...legacy.flatMap((owner) => [...ownerJournalReservations(owner).keys()]),
+      ...sessions.flatMap(sessionWorkflowIds)
+    ]
+    if (new Set(operations).size !== operations.length)
+      throw new Error('Original operation belongs to another journal version')
+  }
+  private sessionArchivePage(requestId: string): string {
+    z.string().uuid().parse(requestId)
+    return `owner-journal/session-workflows/${requestId.slice(0, 2)}/${requestId}.json`
+  }
+  private async publishSession(
+    owner: LocalSessionThreadOwner,
+    document: z.infer<typeof documentSchema>,
+    archive?: LocalSessionThreadOwner
+  ): Promise<void> {
+    const sessions = this.sessionOwners.filter((entry) => entry.operationId !== owner.operationId)
+    sessions.push(owner)
+    this.requireDistinctOwners(document.owners, sessions)
+    // Upgrade an existing V1 monolithic document before publishing a session head; keep every V1 owner.
+    if (
+      this.manifest.owners.filter((entry) => !entry.format || entry.legacyRevision).length !==
+      document.owners.length
+    )
+      await this.save(document)
+    const files = await this.files()
+    for (const id of sessionWorkflowIds(owner)) {
+      const expected = sessionReservationSchema.parse({
+        profile: 'MAIN_NATIVE_SESSION_OPERATION_V1',
+        ownerOperationId: owner.operationId,
+        workflowRequestId:
+          id === owner.operationId ? owner.operationId : owner.workflow.intent.requestId
+      })
+      const path = this.reservationPage(id),
+        raw = await files.read(path)
+      if (raw !== undefined) {
+        if (!isDeepStrictEqual(raw, expected))
+          throw new Error('Original operation ID is already reserved')
+      } else await files.write(path, expected)
+    }
+    if (archive)
+      await files.write(this.sessionArchivePage(archive.workflow.intent.requestId), archive)
+    const previous = this.manifest.owners.find((value) => value.operationId === owner.operationId)
+    const entry = {
+      operationId: owner.operationId,
+      revision: randomUUID(),
+      format: 'SESSION_V2' as const,
+      ...(owner.legacyBoundary
+        ? { legacyRevision: previous?.legacyRevision ?? previous?.revision }
+        : {})
+    }
+    if (owner.legacyBoundary && !entry.legacyRevision)
+      throw new Error('Original legacy journal revision unavailable')
+    await files.write(this.activePage(entry), owner)
+    const next = manifestSchema.parse({
+      schemaVersion: 2,
+      owners: [
+        ...this.manifest.owners.filter((value) => value.operationId !== owner.operationId),
+        entry
+      ]
+    })
+    // The same one-page manifest commits the new head and the preceding archive atomically.
+    await files.write('thread-owners.json', next)
+    this.manifest = next
+    this.sessionOwners = sessions
+    if (previous && previous.revision !== entry.legacyRevision)
+      await files.remove(this.activePage(previous))
+  }
+  private async sessionOriginalFrom(id: string): Promise<LocalSessionThreadOwner | undefined> {
+    const files = await this.files(),
+      raw = await files.read(this.reservationPage(id))
+    if (raw === undefined) return undefined
+    const parsed = sessionReservationSchema.safeParse(raw)
+    if (!parsed.success) {
+      reservationSchema.parse(raw)
+      return undefined
+    }
+    const reference = parsed.data
+    const head = this.sessionOwners.find(
+      (owner) => owner.operationId === reference.ownerOperationId
+    )
+    if (!head) return undefined // An unpublished reservation cannot resurrect a workflow.
+    const rawOriginal =
+      reference.workflowRequestId === head.workflow.intent.requestId
+        ? head
+        : await files.read(this.sessionArchivePage(reference.workflowRequestId))
+    // A reservation can precede a failed manifest commit. Absence supplies no send rights;
+    // history pagination still rejects a missing predecessor instead of skipping it.
+    if (rawOriginal === undefined) return undefined
+    const original = rawOriginal === head ? head : localSessionThreadOwnerSchema.parse(rawOriginal)
+    if (
+      original.operationId !== head.operationId ||
+      original.enterpriseId !== head.enterpriseId ||
+      original.subjectId !== head.subjectId ||
+      original.clientTaskId !== head.clientTaskId ||
+      original.nativeThreadId !== head.nativeThreadId ||
+      !isDeepStrictEqual(original.layout, head.layout) ||
+      original.workflow.intent.requestId !== reference.workflowRequestId ||
+      !sessionWorkflowIds(original).includes(id) ||
+      (original !== head && original.workflow.state !== 'CLOSED')
+    )
+      throw new Error('Original session archive differs from its permanent owner')
+    return localSessionThreadOwnerSchema.parse(original)
+  }
   private serial<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.queue.then(operation)
     this.queue = result.catch(() => undefined)
@@ -1352,6 +1717,7 @@ export class ThreadOwnerStore {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
           this.manifest = { schemaVersion: 2, owners: [] }
           this.loadedOwners.clear()
+          this.sessionOwners = []
           return { schemaVersion: 1, owners: [] }
         }
         throw error
@@ -1363,15 +1729,40 @@ export class ThreadOwnerStore {
       const legacy = documentSchema.parse(raw)
       this.manifest = { schemaVersion: 2, owners: [] }
       this.loadedOwners.clear()
+      this.sessionOwners = []
       return legacy
     }
     const owners: LocalThreadOwner[] = []
+    const sessionOwners: LocalSessionThreadOwner[] = []
     try {
       for (const entry of manifest.data.owners) {
-        const owner = localThreadOwnerSchema.parse(await files.read(this.activePage(entry)))
+        const rawOwner = await files.read(this.activePage(entry))
+        const owner =
+          entry.format === 'SESSION_V2'
+            ? localSessionThreadOwnerSchema.parse(rawOwner)
+            : localThreadOwnerSchema.parse(rawOwner)
         if (owner.operationId !== entry.operationId)
           throw new Error('Owner journal page has a foreign owner')
-        owners.push(owner)
+        if (owner.schemaVersion === 2) sessionOwners.push(owner)
+        else owners.push(owner)
+        if (entry.legacyRevision) {
+          const legacy = localThreadOwnerSchema.parse(
+            await files.read(
+              this.activePage({
+                operationId: entry.operationId,
+                revision: entry.legacyRevision
+              })
+            )
+          )
+          if (
+            legacy.operationId !== entry.operationId ||
+            owner.schemaVersion !== 2 ||
+            !owner.legacyBoundary
+          )
+            throw new Error('Retained legacy page has a foreign owner')
+          owners.push(legacy)
+        } else if (owner.schemaVersion === 2 && owner.legacyBoundary)
+          throw new Error('Retained legacy journal revision unavailable')
       }
     } catch (error) {
       if (JSON.stringify(await files.read('thread-owners.json')) !== JSON.stringify(raw))
@@ -1381,6 +1772,8 @@ export class ThreadOwnerStore {
     if (JSON.stringify(await files.read('thread-owners.json')) !== JSON.stringify(raw))
       throw new Error('Owner index changed while opening')
     this.manifest = manifest.data
+    this.requireDistinctOwners(owners, sessionOwners)
+    this.sessionOwners = sessionOwners
     this.loadedOwners = new Map(owners.map((owner) => [owner.operationId, JSON.stringify(owner)]))
     return documentSchema.parse({ schemaVersion: 1, owners })
   }
@@ -1401,7 +1794,13 @@ export class ThreadOwnerStore {
   private async save(document: z.infer<typeof documentSchema>): Promise<void> {
     const validated = documentSchema.parse(document),
       files = await this.files()
-    const next: z.infer<typeof manifestSchema> = { schemaVersion: 2, owners: [] }
+    this.requireDistinctOwners(validated.owners, this.sessionOwners)
+    const next: z.infer<typeof manifestSchema> = {
+      schemaVersion: 2,
+      owners: this.manifest.owners.filter(
+        (entry) => entry.format === 'SESSION_V2' && !entry.legacyRevision
+      )
+    }
     for (const original of validated.owners) {
       const { current, archives } = partitionClosedOwner(original)
       const owner = localThreadOwnerSchema.parse(current)
@@ -1428,16 +1827,29 @@ export class ThreadOwnerStore {
       if (previous && this.loadedOwners.get(owner.operationId) === JSON.stringify(owner))
         next.owners.push(previous)
       else {
-        const entry = { operationId: owner.operationId, revision: randomUUID() }
-        await files.write(this.activePage(entry), owner)
+        const revision = randomUUID()
+        const entry = previous?.legacyRevision
+          ? { ...previous, legacyRevision: revision }
+          : { operationId: owner.operationId, revision }
+        await files.write(this.activePage({ operationId: owner.operationId, revision }), owner)
         next.owners.push(entry)
       }
     }
     // Publishing the one small manifest commits active pages and all preceding archives together.
     await files.write('thread-owners.json', manifestSchema.parse(next))
-    for (const previous of this.manifest.owners)
-      if (!next.owners.some((entry) => entry.revision === previous.revision))
-        await files.remove(this.activePage(previous))
+    for (const previous of this.manifest.owners) {
+      const revisions = [
+        previous.revision,
+        ...(previous.legacyRevision ? [previous.legacyRevision] : [])
+      ]
+      for (const revision of revisions)
+        if (
+          !next.owners.some(
+            (entry) => entry.revision === revision || entry.legacyRevision === revision
+          )
+        )
+          await files.remove(this.activePage({ operationId: previous.operationId, revision }))
+    }
     this.manifest = next
   }
 
@@ -1454,6 +1866,7 @@ export class ThreadOwnerStore {
     const files = await this.files(),
       raw = await files.read(this.reservationPage(id))
     if (raw === undefined) return active
+    if (sessionReservationSchema.safeParse(raw).success) return undefined
     const reference = reservationSchema.parse(raw)
     const head = document.owners.find((owner) => owner.operationId === reference.ownerOperationId)
     if (!head) return undefined

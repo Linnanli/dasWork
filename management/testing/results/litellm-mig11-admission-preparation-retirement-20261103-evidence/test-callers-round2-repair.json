@@ -1,0 +1,8 @@
+{
+  "reason": "Round1 test compilation revealed two missed historical preparation callers; both now use explicit historical fixture",
+  "addedExistingFile": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopPreparedCredentialFixture.java",
+  "originalMatchedPreBatchHashBeforeEdit": true,
+  "round1ApplicationTestsExecuted": false,
+  "productionCodeChangedAfterRound1": false,
+  "sameOriginalBaselinePreserved": true
+}

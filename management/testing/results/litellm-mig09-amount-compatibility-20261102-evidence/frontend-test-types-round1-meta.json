@@ -1,0 +1,8 @@
+{
+  "command": [
+    "pnpm",
+    "test:typecheck"
+  ],
+  "exitCode": -15,
+  "elapsedSeconds": 167.49
+}

@@ -38,6 +38,15 @@ public class NativeManagementConfiguration {
     @Bean NativeUsageApiAdapter nativeUsageApi(LiteLlmAdminAdapter nativeManagementTransport){
         return new NativeUsageApiAdapter(nativeManagementTransport,Clock.systemUTC());
     }
+    @Bean NativeDepartmentUsageApiAdapter nativeDepartmentUsageApi(LiteLlmAdminAdapter nativeManagementTransport){
+        return new NativeDepartmentUsageApiAdapter(nativeManagementTransport,Clock.systemUTC());
+    }
+    @Bean NativeUsageCsvApiAdapter nativeUsageCsvApi(LiteLlmAdminAdapter nativeManagementTransport){
+        return new NativeUsageCsvApiAdapter(nativeManagementTransport);
+    }
+    @Bean NativeLogApiAdapter nativeLogApi(LiteLlmAdminAdapter nativeManagementTransport){
+        return new NativeLogApiAdapter(nativeManagementTransport,Clock.systemUTC());
+    }
     @Bean NativeSubjectService nativeSubjects(EnterpriseStore store,AiJson json,NativeV1AdminAdapter nativeSubjectAdminApi,
         @Value("${enterprise.ai.settlement-currency:}") String currency){
         if(!"CNY".equals(currency))throw new IllegalStateException("Native subjects require CNY settlement");
@@ -58,6 +67,9 @@ public class NativeManagementConfiguration {
     }
     @Bean NativeModelApiAdapter nativeModelApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json,org.dromara.web.enterprise.model.AiCatalogPolicy policy){
         return new NativeModelApiAdapter(nativeManagementTransport,json,policy,Clock.systemUTC());
+    }
+    @Bean NativeModelHealthApiAdapter nativeModelHealthApi(LiteLlmAdminAdapter nativeManagementTransport,NativeModelApiAdapter nativeModelApi){
+        return new NativeModelHealthApiAdapter(nativeManagementTransport,nativeModelApi,Clock.systemUTC());
     }
     @Bean NativeProcessApiAdapter nativeProcessApi(LiteLlmAdminAdapter nativeManagementTransport){
         return new NativeProcessApiAdapter(nativeManagementTransport);

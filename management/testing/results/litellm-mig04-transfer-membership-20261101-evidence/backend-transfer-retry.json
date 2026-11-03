@@ -1,0 +1,28 @@
+{
+  "suites": [
+    {
+      "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "183.015",
+      "cases": [
+        {
+          "name": "ordinaryPersonTransferPreservesEveryLiveSessionAndTriggersCurrentAuthorization(String)[1]",
+          "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+          "time": "47.165",
+          "result": "passed",
+          "failureType": null
+        },
+        {
+          "name": "ordinaryPersonTransferPreservesEveryLiveSessionAndTriggersCurrentAuthorization(String)[2]",
+          "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+          "time": "16.266",
+          "result": "passed",
+          "failureType": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+
+Running 1 test using 1 worker
+
+(node:6823) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":4778}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":12116}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":118280}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":122378}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":142734}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":164745}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"original-key-two-models-through-actual-app-server","elapsedMs":211601}
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"same-key-model-revocation-zero-upstream-and-retained-model-success","elapsedMs":282740}
+NATIVE_SESSION_CHECKPOINT same-key-model-revocation-zero-upstream-and-retained-model-success
+NATIVE_SESSION_TIMING {"checkpoint":"two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key","elapsedMs":307796}
+NATIVE_SESSION_CHECKPOINT two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"original-key-team-tags-updated-actual-session-hook-and-chat-pass","elapsedMs":346265}
+NATIVE_SESSION_CHECKPOINT original-key-team-tags-updated-actual-session-hook-and-chat-pass
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-import-transfer-updates-both-original-keys-and-app-server-chats","elapsedMs":396072}
+NATIVE_SESSION_CHECKPOINT actual-import-transfer-updates-both-original-keys-and-app-server-chats
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry (7.6m)
+Worker teardown timeout of 90000ms exceeded.
+
+Failed worker ran 1 test:
+[chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 11
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+      2030 |           }
+      2031 |         });
+    > 2032 |       if (pids.length) await expect.poll(() => living().length, { timeout: 10_000 }).toBe(0);
+           |                                                                                      ^
+      2033 |       proof.appServerProcessesExited = pids.length ? true : null;
+      2034 |       await writeFile(testInfo.outputPath('native-session-chain-proof.json'), JSON.stringify(proof, null, 2) + '\n');
+      2035 |       await rm(root, { recursive: true, force: true });
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:2032:86
+
+    Error Context: ../testing/results/litellm-mig04-grant-refresh-20261102-evidence/native-round4/e2e-desktop-native-session-7fe6a-ate-and-administrator-retry-chromium/error-context.md
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (7.6m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 
+  1 error was not a part of any test, see above for details

@@ -21,8 +21,7 @@ import type {
   LocalGitPublishStatus,
   LocalGitPushBlockedReason,
   LocalGitSelectionSummary,
-  LocalGitTarget,
-  LocalCommitMessageState
+  LocalGitTarget
 } from '../../../../../shared/localGitApi'
 
 export type CommitOrPushAction = 'commit' | 'commit-and-push' | 'push'
@@ -35,6 +34,7 @@ export type CommitOrPushDialogActionInput = {
   includeUnstaged: boolean
   newBranch?: string
   generationRequestId?: string
+  generationSignal?: AbortSignal
 }
 
 type Props = {
@@ -67,48 +67,48 @@ export function CommitOrPushDialog({
   const [selectedAction, setSelectedAction] = useState<CommitOrPushAction>()
   const [executing, setExecuting] = useState(false)
   const [error, setError] = useState<string>()
-  const [generation, setGeneration] = useState<LocalCommitMessageState>()
-  const [querying, setQuerying] = useState(false)
-  const generationSequence = useRef(0)
+  const [generation, setGeneration] = useState<string>()
+  const [cancelling, setCancelling] = useState(false)
+  const activeGeneration = useRef<
+    | {
+        requestId: string
+        target: LocalGitTarget
+        controller: AbortController
+      }
+    | undefined
+  >(undefined)
   const isPending = pending || executing
 
-  useEffect(() => {
-    const sequence = ++generationSequence.current
-    let current = true
-    setGeneration(undefined)
-    if (!open || !target) return
-    void window.desktopApp.git
-      .listCommitMessages({ target })
-      .then((records) => {
-        if (current && generationSequence.current === sequence) setGeneration(records[0])
-      })
-      .catch(() => {
-        if (current && generationSequence.current === sequence)
-          setError('暂时无法读取历史生成任务，请关闭后重试。')
-      })
-    return () => {
-      current = false
-    }
-  }, [open, target])
-
-  const queryGeneration = async (cancel = false): Promise<void> => {
-    if (!generation || !target || querying) return
-    const sequence = ++generationSequence.current
-    setQuerying(true)
-    setError(undefined)
+  const cancelGeneration = async (): Promise<void> => {
+    const active = activeGeneration.current
+    if (!active || active.controller.signal.aborted) return
+    active.controller.abort()
+    setCancelling(true)
     try {
-      const input = { target, requestId: generation.requestId }
-      const result = await (cancel
-        ? window.desktopApp.git.cancelCommitMessage(input)
-        : window.desktopApp.git.readCommitMessage(input))
-      if (generationSequence.current === sequence) setGeneration(result)
+      await window.desktopApp.git.cancelCommitMessage({
+        target: active.target,
+        requestId: active.requestId
+      })
     } catch {
-      if (generationSequence.current === sequence)
-        setError('原任务状态暂未确认，请稍后查询；不会自动重新生成。')
-    } finally {
-      setQuerying(false)
+      if (activeGeneration.current === active)
+        setError('取消请求未确认；本次操作结束前请勿重复提交。')
     }
   }
+
+  useEffect(() => {
+    if (!open) return
+    return () => {
+      const active = activeGeneration.current
+      if (!active) return
+      active.controller.abort()
+      void window.desktopApp.git
+        .cancelCommitMessage({
+          target: active.target,
+          requestId: active.requestId
+        })
+        .catch(() => undefined)
+    }
+  }, [open, target])
 
   useEffect(() => {
     if (!open) return
@@ -119,6 +119,8 @@ export function CommitOrPushDialog({
     setSelectedAction(undefined)
     setExecuting(false)
     setError(undefined)
+    setGeneration(undefined)
+    setCancelling(false)
   }, [open])
 
   const selectedSummary = useMemo(
@@ -160,29 +162,33 @@ export function CommitOrPushDialog({
     if (isPending || actionState[action]) return
     setExecuting(true)
     setError(undefined)
+    let active: typeof activeGeneration.current
     try {
       const generationRequestId =
         action !== 'push' && !message.trim() && target ? crypto.randomUUID() : undefined
-      if (generationRequestId) {
-        generationSequence.current++
-        setGeneration({
-          requestId: generationRequestId,
-          status: 'generating',
-          archived: false,
-          credentialCleanupState: 'UNCONFIRMED'
-        })
-      }
+      active =
+        generationRequestId && target
+          ? { requestId: generationRequestId, target, controller: new AbortController() }
+          : undefined
+      activeGeneration.current = active
+      setGeneration(generationRequestId)
+      setCancelling(false)
       await onAction({
         action,
         message: message.trim(),
         includeUnstaged,
         newBranch: branchMode === 'new' ? newBranch.trim() : undefined,
-        ...(generationRequestId ? { generationRequestId } : {})
+        ...(active ? { generationRequestId, generationSignal: active.controller.signal } : {})
       })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Git 操作失败。')
+      if (activeGeneration.current === active)
+        setError(cause instanceof Error ? cause.message : 'Git 操作失败。')
     } finally {
-      setExecuting(false)
+      if (activeGeneration.current === active) {
+        activeGeneration.current = undefined
+        setGeneration(undefined)
+        setExecuting(false)
+      }
     }
   }
 
@@ -212,7 +218,10 @@ export function CommitOrPushDialog({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!isPending) onOpenChange(nextOpen)
+        if (!isPending || activeGeneration.current) {
+          if (!nextOpen) void cancelGeneration()
+          onOpenChange(nextOpen)
+        }
       }}
     >
       <DialogContent
@@ -221,10 +230,10 @@ export function CommitOrPushDialog({
         showCloseButton={false}
         className="w-[420px] max-w-[92vw] gap-0 overflow-visible rounded-[2rem] bg-popover p-2 sm:max-w-[420px]"
         onEscapeKeyDown={(event) => {
-          if (isPending) event.preventDefault()
+          if (isPending && !activeGeneration.current) event.preventDefault()
         }}
         onInteractOutside={(event) => {
-          if (isPending) event.preventDefault()
+          if (isPending && !activeGeneration.current) event.preventDefault()
         }}
         onKeyDown={onKeyDown}
       >
@@ -266,45 +275,14 @@ export function CommitOrPushDialog({
               </div>
               {generation ? (
                 <div className="mt-3 space-y-2 text-xs" role="status" aria-label="提交信息生成状态">
-                  <p>
-                    {generation.status === 'generating'
-                      ? '正在生成提交信息…'
-                      : generation.status === 'generated'
-                        ? '已查回原生成结果。请核对仓库状态后使用。'
-                        : generation.status === 'cancel-requested'
-                          ? '已请求取消，请查询原任务确认状态。'
-                          : generation.status === 'failed'
-                            ? '本次生成未完成。'
-                            : '上次生成结果尚待核对，查询不会重新生成或提交。'}
-                  </p>
-                  {generation.message ? <p className="break-all">{generation.message}</p> : null}
-                  <div className="flex gap-3">
-                    <button
-                      type="button"
-                      disabled={querying}
-                      onClick={() => void queryGeneration()}
-                    >
-                      查询原结果
-                    </button>
-                    {generation.status === 'generating' || generation.status === 'unknown' ? (
-                      <button
-                        type="button"
-                        disabled={querying}
-                        onClick={() => void queryGeneration(true)}
-                      >
-                        取消生成
-                      </button>
-                    ) : null}
-                    {generation.message ? (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => setMessage(generation.message!)}
-                      >
-                        填入提交信息
-                      </button>
-                    ) : null}
-                  </div>
+                  <p>{cancelling ? '正在结束本次生成…' : '正在生成提交信息…'}</p>
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => void cancelGeneration()}
+                  >
+                    取消生成
+                  </button>
                 </div>
               ) : null}
               {error ? (

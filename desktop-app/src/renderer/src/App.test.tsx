@@ -186,6 +186,8 @@ const runtimeState = vi.hoisted<{
   serverRequests: CodexApprovalRequest[]
   selectedModelId: string | undefined
   modelSelectionError: string | undefined
+  modelCatalogRefreshing: boolean
+  refreshModelCatalog: ReturnType<typeof vi.fn>
   setSelectedModelId: ReturnType<typeof vi.fn>
   addLocalModel: ReturnType<typeof vi.fn>
   setActiveProjectSelection: ReturnType<typeof vi.fn>
@@ -241,6 +243,8 @@ const runtimeState = vi.hoisted<{
   serverRequests: [],
   selectedModelId: 'gpt-5-codex',
   modelSelectionError: undefined,
+  modelCatalogRefreshing: false,
+  refreshModelCatalog: vi.fn(),
   setSelectedModelId: vi.fn(),
   addLocalModel: vi.fn(),
   setActiveProjectSelection: vi.fn(),
@@ -382,6 +386,9 @@ function resetThreadMessageState(): void {
   runtimeState.respondToServerRequest.mockResolvedValue(undefined)
   runtimeState.selectedModelId = 'gpt-5-codex'
   runtimeState.modelSelectionError = undefined
+  runtimeState.modelCatalogRefreshing = false
+  runtimeState.refreshModelCatalog.mockReset()
+  runtimeState.refreshModelCatalog.mockResolvedValue(undefined)
   runtimeState.setSelectedModelId.mockReset()
   runtimeState.setSelectedModelId.mockResolvedValue(undefined)
   runtimeState.addLocalModel.mockReset()
@@ -781,6 +788,8 @@ vi.mock('./hooks/useCodexIpcAssistantRuntime', () => {
       ],
       selectedModelId: runtimeState.selectedModelId,
       modelSelectionError: runtimeState.modelSelectionError,
+      modelCatalogRefreshing: runtimeState.modelCatalogRefreshing,
+      refreshModelCatalog: runtimeState.refreshModelCatalog,
       activeConversation: runtimeState.activeConversation,
       startNewConversation: runtimeState.startNewConversation,
       startNewConversationWithDraft: runtimeState.startNewConversationWithDraft,
@@ -2101,6 +2110,37 @@ describe('App composer', () => {
     // The request alone does not select a model; Main still has to confirm it.
     expect(buttonWithText('Select model')).toBeDefined()
     expect(runtimeState.addLocalModel).not.toHaveBeenCalled()
+  })
+
+  it('refreshes the catalog from the selector without selecting a model or sending', async () => {
+    runtimeState.selectedModelId = undefined
+    await renderApp()
+    await act(async () => {
+      buttonWithText('Select model')?.click()
+    })
+    const refresh = document.querySelector<HTMLButtonElement>(
+      '[data-slot="model-selector-refresh"]'
+    )!
+    expect(refresh.textContent).toContain('刷新模型目录')
+    await act(async () => refresh.click())
+    expect(runtimeState.refreshModelCatalog).toHaveBeenCalledTimes(1)
+    expect(runtimeState.setSelectedModelId).not.toHaveBeenCalled()
+    expect(runtimeState.activeEntry.controller.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('disables the catalog refresh button during the current read', async () => {
+    runtimeState.modelCatalogRefreshing = true
+    await renderApp()
+    await act(async () => {
+      buttonWithText('GPT-5 Codex')?.click()
+    })
+    const refresh = document.querySelector<HTMLButtonElement>(
+      '[data-slot="model-selector-refresh"]'
+    )!
+    expect(refresh.disabled).toBe(true)
+    expect(refresh.getAttribute('aria-busy')).toBe('true')
+    await act(async () => refresh.click())
+    expect(runtimeState.refreshModelCatalog).not.toHaveBeenCalled()
   })
 
   it('renders split sidebar sections without delete actions', async () => {

@@ -1,0 +1,7 @@
+{
+  "VITEST_MAX_WORKERS": "4",
+  "sandbox": "require_escalated",
+  "productionCodeChangedSinceRound1": false,
+  "testDataTypeFieldsCompleted": true,
+  "reason": "Required local socket/process tests failed in restricted run; bounded concurrency separates incidental timeouts."
+}

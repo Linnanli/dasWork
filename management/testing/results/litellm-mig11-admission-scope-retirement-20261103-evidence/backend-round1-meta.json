@@ -1,0 +1,33 @@
+{
+  "command": [
+    "./mvnw",
+    "-o",
+    "-B",
+    "-ntp",
+    "-Pdev,gen,integration-tests",
+    "-pl",
+    "ruoyi-admin",
+    "-am",
+    "-Dtest=LegacyAdmissionScopeRetirementTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dit.test=NativeTurnActivationIT#businessCandidateObservationGenericAuthorityCannotCreateAnUnauthenticatedHold+businessCandidateObservationReplayRetainsDeadlineAndCannotChangeContentOrCredential+businessCandidateObservationFailureRollsBackHoldAndAuthenticatedSource+businessSentExecutionDeadlineQueryObservation+businessSentExecutionDeadlineUsesActualMtlsControllerAndNeverReturnsSendGrant+businessSignedReplacementRenewsAndPreparesAtomicallyWithoutChangingOriginalFacts+businessSignedReplacementReplayedSignatureAndGetCannotRenewAgain+businessSignedReplacementAuditFailureRollsBackLeaseCandidateReceiptAndConsumption+businessSignedReplacementExpiredOriginalChallengeCannotBeRefreshedOrConsumed+businessV2SentDeadlineRequiresCommittedAdmissionAndCannotRecoverUnknownOrCompletedSend+businessV2SentDeadlineDoesNotWaitForRootControlRequestOrSessionMutationLocks+businessV2SentDeadlineRequiresSignedRenewalAndRejectsRawLeaseAdvance+businessV2SentDeadlineAfterOriginalExpiryAndCandidateAdoptionKeepsOldInflightRequest+businessV2SentDeadlineHttpUsesActualMtlsAndNeverAcceptsExtensionOrSend+businessV2SentDeadlineQueryObservation+businessCurrentV2RetirementKeepsOriginalRecoveryAndCleanupOnActualMtls+businessCurrentV1RetirementKeepsOriginalRecoveryAndSecurityCleanupOnActualMtls+businessCurrentAuthorityRetirementRejectsActivationAndDispatchWithoutChangingOriginalFacts+businessLifecycleProductionAuthorityRejectsNewAuthenticatedRequestsAfterStop+businessRegistrationSourcePreservesCallerPlannerAndExactCredentialScope+businessAtomicAdmissionCommitsProofCountActivationAndSingleOpportunity+businessAtomicAdmissionCandidateAdoptsAndWithdrawsOldKeyInOneCommit+businessAtomicAdmissionBeforeCommitQualificationFailureRollsBackCountActivationAndSend,NativeManagementPublicHttpIT",
+    "-Ddaswork.native.public-http=true",
+    "-Ddaswork.native.public-http.image=daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "-Ddaswork.native.expected-image-id=sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "-Dfailsafe.failIfNoSpecifiedTests=false",
+    "verify"
+  ],
+  "cwd": "management/backend",
+  "state": "FINISHED",
+  "exitCode": 0,
+  "seconds": 337.05,
+  "copiedReports": [
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.gateway.LegacyAdmissionScopeRetirementTest.xml",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.gateway.LegacyAdmissionScopeRetirementTest.txt",
+    "backend-round1/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml",
+    "backend-round1/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+    "backend-round1/failsafe-reports/failsafe-summary.xml",
+    "backend-round1/failsafe-reports/org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.txt",
+    "backend-round1/failsafe-reports/org.dromara.web.enterprise.gateway.NativeTurnActivationIT.txt"
+  ]
+}

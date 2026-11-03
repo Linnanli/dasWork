@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+(node:61198) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook (2ms)
+Error: Docker is required for management acceptance tests
+
+   at fixtures/enterprise.ts:52
+
+  50 |     child.on('error', () => {
+  51 |       clearTimeout(timer);
+> 52 |       reject(new Error('Docker is required for management acceptance tests'));
+     |              ^
+  53 |     });
+  54 |     child.on('close', code => {
+  55 |       clearTimeout(timer);
+    at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:52:14)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook 
+
+    Error: Docker is required for management acceptance tests
+
+       at fixtures/enterprise.ts:52
+
+      50 |     child.on('error', () => {
+      51 |       clearTimeout(timer);
+    > 52 |       reject(new Error('Docker is required for management acceptance tests'));
+         |              ^
+      53 |     });
+      54 |     child.on('close', code => {
+      55 |       clearTimeout(timer);
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:52:14)
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook 
+  1 error was not a part of any test, see above for details

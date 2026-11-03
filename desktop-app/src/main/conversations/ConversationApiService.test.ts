@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConversationApiService, type ConversationThreadClientLike } from './ConversationApiService'
-import type { AppServerThreadRow } from './AppServerThreadClient'
+import {
+  AppServerThreadClient,
+  type AppServerHistoryClientLike,
+  type AppServerThreadGoal,
+  type AppServerThreadRow
+} from './AppServerThreadClient'
 import type { ProjectState } from '../../shared/projects/projectTypes'
 
 const baseProjectState: ProjectState = {
@@ -961,8 +966,9 @@ describe('ConversationApiService', () => {
       cwd: '/repo/desktop-app',
       messages: []
     })
-    threadClient.listExperimentalFeatures = vi.fn(async () => [{ name: 'goals', enabled: false }])
-    threadClient.getThreadGoal = vi.fn()
+    threadClient.getThreadGoal = vi.fn(async () => {
+      throw new Error('goals feature is disabled')
+    })
     const service = new ConversationApiService({
       threadClient,
       projectStore: { getState: async () => baseProjectState }
@@ -974,7 +980,157 @@ describe('ConversationApiService', () => {
       threadGoalResult: { status: 'unsupported', message: '当前 Codex 服务未启用任务目标' },
       messages: []
     })
-    expect(threadClient.getThreadGoal).not.toHaveBeenCalled()
+    expect(threadClient.getThreadGoal).toHaveBeenCalledWith('thread-local')
+  })
+
+  describe('Goal reads through the history adapter', () => {
+    const goal: AppServerThreadGoal = {
+      threadId: 'thread-local',
+      objective: 'Read the saved Goal',
+      status: 'active',
+      tokenBudget: null,
+      tokensUsed: 42,
+      timeUsedSeconds: 3,
+      createdAt: 1782777600,
+      updatedAt: 1782777900
+    }
+
+    function createGoalReader(getThreadGoal?: AppServerHistoryClientLike['getThreadGoal']): {
+      service: ConversationApiService
+      historyClient: AppServerHistoryClientLike
+    } {
+      const thread = {
+        id: 'thread-local',
+        name: 'Saved conversation',
+        preview: 'Saved conversation',
+        createdAt: 1782777600,
+        updatedAt: 1782777900,
+        status: { type: 'idle' },
+        cwd: '/repo/desktop-app',
+        turns: []
+      }
+      const historyClient: AppServerHistoryClientLike = {
+        listAllThreads: vi.fn(async () => [thread]),
+        readThread: vi.fn(async () => thread),
+        listTurns: vi.fn(async () => ({ data: [], nextCursor: null })),
+        archiveThread: vi.fn(async () => undefined),
+        unarchiveThread: vi.fn(async () => undefined),
+        renameThread: vi.fn(async () => undefined),
+        ...(getThreadGoal ? { getThreadGoal } : {})
+      }
+      return {
+        historyClient,
+        service: new ConversationApiService({
+          threadClient: new AppServerThreadClient({ historyClient }),
+          projectStore: { getState: async () => baseProjectState }
+        })
+      }
+    }
+
+    it.each([
+      { name: 'saved Goal', value: goal },
+      { name: 'empty Goal', value: null }
+    ])('loads $name without a feature catalog on either read path', async ({ value }) => {
+      const getThreadGoal = vi.fn(async () => value)
+      const { service, historyClient } = createGoalReader(getThreadGoal)
+      expect(historyClient).not.toHaveProperty('listExperimentalFeatures')
+
+      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+        status: 'loaded',
+        goal: value
+      })
+      await expect(
+        service.openConversation({ conversationId: 'thread-local' })
+      ).resolves.toMatchObject({
+        threadGoalResult: { status: 'loaded', goal: value },
+        messages: []
+      })
+      expect(getThreadGoal.mock.calls).toEqual([['thread-local'], ['thread-local']])
+    })
+
+    it.each(['empty', 'disabled', 'error'] as const)(
+      'ignores an available %s feature catalog',
+      async (state) => {
+        const getThreadGoal = vi.fn(async () => goal)
+        const { service, historyClient } = createGoalReader(getThreadGoal)
+        const listExperimentalFeatures = vi.fn(async () => {
+          if (state === 'error') throw new Error('Feature catalog unavailable')
+          return state === 'empty' ? [] : [{ name: 'goals', enabled: false }]
+        })
+        Object.assign(historyClient, { listExperimentalFeatures })
+
+        await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+          status: 'loaded',
+          goal
+        })
+        await expect(
+          service.openConversation({ conversationId: 'thread-local' })
+        ).resolves.toMatchObject({
+          threadGoalResult: { status: 'loaded', goal }
+        })
+        expect(listExperimentalFeatures).not.toHaveBeenCalled()
+        expect(getThreadGoal).toHaveBeenCalledTimes(2)
+      }
+    )
+
+    it.each([
+      {
+        error: 'Thread goals are not supported by this app-server',
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      },
+      {
+        error: 'Method not found',
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      },
+      {
+        error: 'goals feature is disabled',
+        status: 'unsupported',
+        message: '当前 Codex 服务未启用任务目标'
+      },
+      { error: 'Request timed out', status: 'error', message: '无法读取已保存的任务目标' },
+      { error: 'AUTH_CHANGED', status: 'error', message: '无法读取已保存的任务目标' },
+      { error: 'NOT_FOUND', status: 'error', message: '无法读取已保存的任务目标' }
+    ])(
+      'classifies $error without blocking conversation hydration',
+      async ({ error, status, message }) => {
+        const { service } = createGoalReader(
+          vi.fn(async () => {
+            throw new Error(error)
+          })
+        )
+        const expected = { status, message }
+
+        await expect(service.getConversationGoal('thread-local')).resolves.toEqual(expected)
+        await expect(
+          service.openConversation({ conversationId: 'thread-local' })
+        ).resolves.toMatchObject({
+          title: 'Saved conversation',
+          messages: [],
+          threadGoalResult: expected
+        })
+      }
+    )
+
+    it('reports a missing native Goal method as unsupported', async () => {
+      const { service } = createGoalReader()
+      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      })
+    })
+
+    it('reports a missing outer Goal method as unsupported', async () => {
+      const service = new ConversationApiService({
+        threadClient: createClient(),
+        projectStore: { getState: async () => baseProjectState }
+      })
+      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      })
+    })
   })
 
   it('does not preserve missing known threads without an explicit ensure request', async () => {

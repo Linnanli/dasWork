@@ -1,0 +1,10 @@
+<testsuites id="" name="" tests="3" failures="0" skipped="0" errors="0" time="105.60570000000001">
+<testsuite name="e2e/ai-usage-overview.spec.ts" timestamp="2026-10-31T22:19:30.265Z" hostname="chromium" tests="3" failures="0" skipped="0" time="36.337" errors="0">
+<testcase name="真实 HTTP：企业统计缺少原生映射时保持未知，拒绝筛选覆盖、错误日期及部门全局读取" classname="e2e/ai-usage-overview.spec.ts" time="17.463">
+</testcase>
+<testcase name="真实 HTTP：旧快照停止创建，原生 CSV 映射缺失明确拒绝且不落新文件" classname="e2e/ai-usage-overview.spec.ts" time="8.086">
+</testcase>
+<testcase name="响应夹具：参考总计与日记录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计" classname="e2e/ai-usage-overview.spec.ts" time="10.788">
+</testcase>
+</testsuite>
+</testsuites>

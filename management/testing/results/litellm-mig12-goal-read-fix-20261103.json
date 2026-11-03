@@ -1,0 +1,304 @@
+{
+  "date": "2026-11-03",
+  "currentConclusion": "Goal 读取已解除功能清单依赖，定向回归及相关工程检查通过；实际 Goal/steer 整组仍未验收通过。",
+  "goalReadImplementationAccepted": true,
+  "nativeGoalSteerAccepted": false,
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "fullBaselineSingleRunPassed": false,
+  "fullVitest": {
+    "passed": 3808,
+    "failed": 4,
+    "skipped": 3,
+    "isolatedFailedFileRetestsPassed": 22
+  },
+  "checks": {
+    "targeted": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "test:unit",
+        "--",
+        "src/main/conversations/ConversationApiService.test.ts",
+        "src/main/conversations/AppServerThreadClient.test.ts",
+        "src/main/taskExecution/SessionTaskService.test.ts",
+        "src/renderer/src/runtime/ConversationChatRegistry.test.ts"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 32.82
+    },
+    "lint": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "lint"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 112.96
+    },
+    "typecheck": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "typecheck"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 89.83
+    },
+    "build": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "build"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 273.91
+    },
+    "native-boundaries": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "verify:codex-native-runtime-boundaries"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 2.27
+    },
+    "protocol-contract": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "verify:codex-app-server-protocol-contract"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 4.07
+    },
+    "real-app-server": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "verify:real-codex-app-server-contract"
+      ],
+      "state": "FINISHED",
+      "exitCode": 1,
+      "elapsedSeconds": 53.07
+    },
+    "real-app-server-recheck": {
+      "command": [
+        "node",
+        "desktop-app/scripts/verify-real-codex-app-server-contract.mjs"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 7.32
+    },
+    "test": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "test"
+      ],
+      "state": "INTERRUPTED",
+      "reason": "Sandbox loopback listen probe returned EPERM; native credential-channel tests require host listeners. Preserve this failed partial run and rerun with host permissions."
+    },
+    "test-host": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "test"
+      ],
+      "state": "INTERRUPTED",
+      "reason": "Multiple unrelated test timeouts during host load average 124.50; preserve partial failures and rerun the complete unchanged baseline with VITEST_MAX_WORKERS=2.",
+      "stoppedOwnedTestProcessCount": 8
+    },
+    "test-limited": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "test"
+      ],
+      "state": "FINISHED",
+      "exitCode": 1,
+      "elapsedSeconds": 970.63
+    },
+    "git-isolated": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "test:unit",
+        "--",
+        "src/main/localGit/LocalGitService.integration.test.ts"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 65.53
+    },
+    "git-push-isolated": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "test:unit",
+        "--",
+        "src/main/localGit/LocalPushService.test.ts"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 87.55
+    },
+    "release-contract": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "test:release-contract"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 10.27
+    },
+    "reference-analysis": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "test:reference-analysis"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 5.73
+    },
+    "codex-verifiers": {
+      "command": [
+        "npm",
+        "--prefix",
+        "desktop-app",
+        "run",
+        "test:codex-verifiers"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 9.58
+    }
+  },
+  "nativeRounds": [
+    {
+      "round": 1,
+      "exitCode": 1,
+      "elapsedSeconds": 785.35,
+      "checkpoints": [
+        "real-business-employee-active",
+        "actual-native-budget-subjects-verified",
+        "actual-management-provider-enable-without-model-activation",
+        "current-model-qualified-enabled-and-granted",
+        "actual-desktop-login-native-key-ready"
+      ],
+      "goalSteer": {},
+      "appServerProcessesExited": true,
+      "nativeHttpStatuses": [
+        "\"POST /v1/responses HTTP/1.1\" 400"
+      ],
+      "dockerPreservation": {
+        "beforeCount": 28,
+        "afterCount": 28,
+        "runningBefore": 8,
+        "runningAfter": 8,
+        "baselineIdentityImageAndStateUnchanged": true,
+        "ownedResourcesRemaining": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "originalIdsImagesStatesAndPortsUnchanged": true
+      },
+      "runtimeArtifactVerificationReached": true,
+      "runtimeArtifactVerificationPassed": true
+    },
+    {
+      "round": 2,
+      "exitCode": 1,
+      "elapsedSeconds": 262.43,
+      "checkpoints": [],
+      "goalSteer": {},
+      "appServerProcessesExited": null,
+      "nativeHttpStatuses": [],
+      "dockerPreservation": {
+        "beforeCount": 28,
+        "afterCount": 28,
+        "runningBefore": 8,
+        "runningAfter": 8,
+        "baselineIdentityImageAndStateUnchanged": true,
+        "ownedResourcesRemaining": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "originalIdsImagesStatesAndPortsUnchanged": true
+      },
+      "runtimeArtifactVerificationReached": false,
+      "runtimeArtifactVerificationPassed": null
+    },
+    {
+      "round": 3,
+      "exitCode": 1,
+      "elapsedSeconds": 233.29,
+      "checkpoints": [],
+      "goalSteer": {},
+      "appServerProcessesExited": null,
+      "nativeHttpStatuses": [],
+      "dockerPreservation": {
+        "beforeCount": 28,
+        "afterCount": 28,
+        "runningBefore": 8,
+        "runningAfter": 8,
+        "baselineIdentityImageAndStateUnchanged": true,
+        "ownedResourcesRemaining": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "originalIdsImagesStatesAndPortsUnchanged": true
+      },
+      "runtimeArtifactVerificationReached": false,
+      "runtimeArtifactVerificationPassed": null
+    }
+  ],
+  "remaining": [
+    "初始聊天 HTTP 400 根因未解决",
+    "隔离服务启动健康问题未定位",
+    "Git 发送前取消原查询待确认",
+    "完整基线未取得单次全绿",
+    "非空 Goal 冷重启恢复未另测",
+    "完整 AC-05 与正式验收未完成"
+  ],
+  "sealedProductSourcesAndArtifactsUnchanged": true,
+  "stagedEntriesUnchanged": true
+}

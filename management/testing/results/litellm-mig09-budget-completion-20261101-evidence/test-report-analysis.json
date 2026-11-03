@@ -1,0 +1,55 @@
+{
+  "backend-round-1-reports": [
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+      "tests": "33",
+      "failures": "1",
+      "errors": "0",
+      "skipped": "0",
+      "time": "203.723"
+    },
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+      "tests": "21",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "177.686"
+    },
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+      "tests": "20",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.166"
+    },
+    {
+      "name": "org.dromara.web.enterprise.integration.AiOperationWorkerTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "3.154"
+    }
+  ],
+  "backend-round-2-reports": [
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+      "tests": "33",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "159.719"
+    }
+  ],
+  "browserRound1": {
+    "id": "",
+    "name": "",
+    "tests": "13",
+    "failures": "0",
+    "skipped": "0",
+    "errors": "0",
+    "time": "291.45762099999996"
+  }
+}

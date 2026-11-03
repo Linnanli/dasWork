@@ -1,0 +1,736 @@
+--- opening/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ current/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -10,6 +10,7 @@
+ import { loginPage, password } from '../fixtures/enterprise.js';
+ import { verifyNativeBudgetCycle } from '../fixtures/native-budget-cycle.js';
+ import { verifyNativeDailyWriter } from '../fixtures/native-daily-writer.js';
++import { prepareNativeGitRepository, verifyNativeGitSession } from '../fixtures/native-git-session.js';
+ import { verifyNativeLogWriter } from '../fixtures/native-log-writer.js';
+ import { verifyNativeSecurityRevocation } from '../fixtures/native-security-revocation.js';
+ import { test, expect } from '../fixtures/native-session.js';
+@@ -24,8 +25,11 @@
+ const calendar = process.env.MANAGEMENT_NATIVE_CALENDAR === 'true';
+ const calendarScenario = process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO ?? 'BUDGET_CYCLE';
+ const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
+-if (!['DEFAULT', 'SECURITY_REVOCATION'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
++if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
+ const securityRevocation = sessionScenario === 'SECURITY_REVOCATION';
++const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
++if (gitCommitMessage && (faults || access || budget || logWriter || budgetCycle || calendar))
++  throw new Error('Run the default-duration Git session scenario independently');
+ if (securityRevocation && (faults || access || budget || logWriter || budgetCycle || calendar))
+   throw new Error('Run the default-duration security revocation scenario independently');
+ if (!['BUDGET_CYCLE', 'DAILY_WRITER'].includes(calendarScenario) || (!calendar && calendarScenario !== 'BUDGET_CYCLE'))
+@@ -42,9 +46,11 @@
+ if (budget && (!access || faults))
+   throw new Error('Budget attribution requires the owned default-duration access mode');
+ // Apply the existing scenario budget before per-test enterprise setup starts.
+-test.describe.configure({ timeout: securityRevocation || budget || access ? 900_000 : faults || budgetCycle ? 600_000 : 420_000 });
++test.describe.configure({ timeout: securityRevocation || budget || access ? 900_000 : faults || budgetCycle || gitCommitMessage ? 600_000 : 420_000 });
+ test(
+-  securityRevocation
++  gitCommitMessage
++    ? 'actual Desktop Git generation and original queries share the native session Key across cold restart'
++    : securityRevocation
+     ? 'actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions'
+     : budgetCycle
+     ? calendar
+@@ -349,6 +355,7 @@
+       );
+       await chmod(launcher, 0o700);
+       await Promise.all(['profile', 'codex', 'documents', 'workspace'].map(name => mkdir(join(root, name))));
++      if (gitCommitMessage) await prepareNativeGitRepository(join(root, 'workspace'));
+       const env = Object.fromEntries(
+         Object.entries({
+           ...process.env,
+@@ -361,7 +368,8 @@
+           DASWORK_E2E_DOCUMENTS_DIR: join(root, 'documents'),
+           ...(access || securityRevocation ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
+           SSL_CERT_FILE: join((deployment.env as NodeJS.ProcessEnv).TEST_NATIVE_TLS_ROOT!, 'ca.crt')
+-        }).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
++        }).filter((entry): entry is [string, string] =>
++          typeof entry[1] === 'string' && !(gitCommitMessage && entry[0].startsWith('GIT_')))
+       );
+       const launchClient = async (suffix: string) => {
+         if (suffix)
+@@ -521,6 +529,18 @@
+         expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
+       proof.positiveInferenceAccepted = true;
+       checkpoint('actual-renderer-native-response-and-zero-legacy-writes');
++      if (gitCommitMessage) {
++        proof.gitSession = { accepted: false };
++        await verifyNativeGitSession({
++          page, workspace: join(root, 'workspace'), deployment, checkpoint, proof: proof.gitSession,
++          restart: async () => {
++            await app!.close();
++            clients.splice(clients.indexOf(app!), 1);
++            app = await launchClient('');
++            return app.firstWindow();
++          }
++        });
++      }
+       if (securityRevocation) {
+         proof.securityRevocation = { accepted: false };
+         await verifyNativeSecurityRevocation({
+@@ -1995,6 +2015,7 @@
+       if (access) await deployment.setKeyResultUnavailable(null).catch(() => undefined);
+       if (
+         !proof.positiveInferenceAccepted ||
++        (gitCommitMessage && !proof.gitSession?.accepted) ||
+         (securityRevocation && !proof.securityRevocation?.accepted) ||
+         (budgetCycle && !proof.budgetCycle?.accepted) ||
+         (faults && !proof.faultMatrixAccepted) ||
+--- opening/docs/specs/litellm-a04-implementation-plan.md
++++ current/docs/specs/litellm-a04-implementation-plan.md
+@@ -39,7 +39,7 @@
+ | L08 | Hook 用户/会话/Key 归属＋原生权限预算；取消登记/签名/任务限额 | 已接 Java 检查、新 Hook factory 及开发镜像；Main 普通入口已实际接通，其他入口和正式部署待验；旧内部依赖按 MIG-11 退出；[MIG-02 记录](litellm-mig02-development-20261031.md) | Java HTTP/PG/Redis/mTLS 与固定版 Router 组件检查保留原范围；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际原生认证/授权/预算主体和会话 Hook 的桌面正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际两种到期顺序、Hook 不可用及注销失败清理同次通过，完整拒绝/故障矩阵待验 | 待验 |
+ | L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；全部入口及完整故障矩阵未验 | 待验 |
+ | L10 | 退出/禁用撤销、单对话 Stop、app-server 中断和恢复 | 新 Main 已接本地 Stop、单连接缓存清理、冷观察零补发；MIG-04 已接共享 Key 原目标安全清理及原授权更新排序 | 本地真实 app-server Stop 不影响其它对话已验；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际页面注销、原生删除 503 后 PENDING、原 Key 重试 CONFIRMED 及零新推理同次通过；前批[安全撤销及重置改密](litellm-mig04-security-revocation-development-20261102.md)三轮失败保持；后续[Desktop 目录刷新](litellm-mig04-model-catalog-refresh-development-20261102.md)已实现，并在独立实际第 1 轮同次通过退出、禁用/启用、重置及改密后明确刷新/选择和推理；正式、本机账户恢复及完整故障矩阵仍待验 | 待验 |
+-| L11 | Git 生成复用同一新链 | Main Git 生成/读取/归档已接当前会话入口，未提交 Git | 当前 TaskService/真实 app-server 配合隔离模型通过；实际桌面及 LiteLLM 待验 | 许可/CNY/预算待验 |
++| L11 | Git 生成复用同一新链 | Main Git 生成/读取/归档已接当前会话入口；已补[当前会话实际 Git 验证](litellm-mig12-git-session-development-20261103.md) | 第三轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 同次通过隔离仓库生成并提交、原编号查询/刷新/Main 重启零补发及原 Key/原期限保持、随后聊天；前两轮失败保留，完整 Git 故障仍待验 | 许可/CNY/完整预算待验 |
+ | L12/L13 | 诊断命令/专用 Key/套件 | 延期，保留组件和清理 | 不列本期专项 | 不列本期前置 |
+ | L14/L15 | 原生基础检查、资格、启用/default 及并发生效 | 已接当前检查、资格查询/页面及变化失效；当前配置权限路由及同步消费已接；当前显式启用后端、资格生产端、D01/default/停用和所选恢复复用接线及启用页面已交付；员工 Desktop V2 目录/选择/启动及登录路由已接当前保存命令和确切 route，保留历史读取；[目录记录](litellm-mig07-desktop-catalog-development-20261101.md)；[启用页面](litellm-mig07-current-enable-ui-development-20261101.md)、[启用后端](litellm-mig07-current-enable-development-20261101.md)、[权限路由](litellm-mig07-current-routes-development-20261101.md)、[当前资格](litellm-mig07-current-qualification-development-20261031.md)、[基础记录](litellm-mig07-health-foundation-development-20261031.md)、[检查命令记录](litellm-mig07-check-command-development-20261031.md) | 定向 Java/PG、前端既有检查及前批镜像/浏览器原生合成探测分批验证，查询/重放零补发；启用页面及所选回归 14 项通过，原生启用响应为夹具，目录组件及固定 app-server 的本地模型复验见目录记录；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐实际 Provider 启用页面/接口及原生 Chat 转换，正向同次桌面场景通过；启停/故障矩阵仍未全验 | 按部署核对 |
+ | L16 | 停用、凭据更新和明确恢复；复杂历史回退延期 | Provider DRAFT/DISABLED 明确启用已接；保留停用代次，模型仍需分别启用，见[本批](litellm-mig12-native-session-chain-development-20261101.md)；其他更新/恢复继续核对 | 服务/PG 覆盖恢复不自动激活模型和旧命令不重新启用；真实恢复/更新故障整链未验 | 按部署核对 |
+@@ -73,7 +73,7 @@
+ | MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、选定本机分轮验证通过）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读；实际 writer 后原生/Java/浏览器两种 CSV 选定同次核对已通过，见[本批](litellm-mig10-writer-csv-development-20261102.md) | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+ | MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已交付可选企业后端原生 profile/Compose [接线](litellm-mig11-native-deployment-wiring-development-20261103.md)及[隔离实际启动验证](litellm-mig11-native-deployment-start-development-20261103.md)，第三轮同次核对启动、凭据及物理 mTLS/未知会话拒绝，未切换共享部署，正常会话及正式新链仍待验；已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；[旧凭据续期准备/候选 Key 写](litellm-mig11-replacement-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/必要清理保持；[原任务 Key 与租约旧写](litellm-mig11-execution-key-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/租约期限/安全清理及共用诊断格式保持；[旧逐请求来源回调](litellm-mig11-admission-scope-retirement-development-20261103.md)已关闭，旧候选来源构造退出，原已发送期限读取保持；[旧准入准备](litellm-mig11-admission-preparation-retirement-development-20261103.md)及专用结果类型已退出，原已发送范围核对保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+-| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
++| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；[当前会话 Git](litellm-mig12-git-session-development-20261103.md)第三轮 1 项实际整组选定入口/原查询/刷新/Main 重启通过，原 Key 与期限保持，前两轮失败保留；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ 2026-11-02 MIG-10 实际 writer CSV 增量：复用现有正向 Desktop/app-server 场景，只增实际日聚合的私有入口、Java 和浏览器文件核对，无合成日表插入，无新 API/表/任务。测试类型/lint通过，前两轮失败保留，第三轮 1 项实际 writer/CSV/Java/浏览器两种下载同次通过；原生日标签、金额和完整性仍保持未核验，正式未验，见[本批三阶段记录](litellm-mig10-writer-csv-development-20261102.md)。
+ 
+@@ -210,3 +210,5 @@
+ 2026-11-03 MIG-11 可选原生部署接线：已交付企业后端 profile、覆盖文件、环境示例及静默检查入口。Spring 首轮 4 项及打包通过，测试隔离宿主环境后第二轮 4 项通过；Compose 首轮转义断言失败保留，第二轮通过后补齐数字变量名覆盖，最终 19 项/14 个 Spring 变量通过，不累加重复数量。未启动原生或企业服务、未调用模型；正式许可/CNY、实际部署及完整协调切换仍待验，见[本批记录](litellm-mig11-native-deployment-wiring-development-20261103.md)。
+ 
+ 2026-11-03 MIG-11 原生部署实际启动：新增独立可复跑测试入口，复用前批生产 Compose/profile 和现有 JAR。第一轮因本机 internal 网络端口发布失败，第二轮因误将密文与明文比较失败，均保留；第三轮同次选定场景通过（10 个检查点）：实际 Java/原生启动、凭据加密落库及原生解密一致、mTLS 身份区分/无证书拒绝、原生当前会话客户端拒绝未知 Key。真实无许可企业接口 403，零 Key、零模型/付费调用；原 28/8 容器保持且无测试残留。未验证正常 Key、完整 host/PID/入口证明或共享切换，正式许可/CNY、完整新链和整包仍待验，见[本批记录](litellm-mig11-native-deployment-start-development-20261103.md)。
++
++2026-11-03 MIG-12 当前会话 Git 增量：补独立 `GIT_COMMIT_MESSAGE` 实际验证场景，无生产改动；第三轮 1 项、11 检查点同次通过实际提交弹窗生成/临时仓库提交、原结果显式填入、Renderer 刷新和 Main 重启零推理/零再提交、原会话 Key 及两个原期限保持、随后原 Key 聊天。前两轮刷新弹窗、冷启动自动选中假设失败保持，第三轮完成等待与显式选择；测试类型/lint通过。原 28/8 容器及全部工作区修改保持，本批资源清零；模拟许可/合成上游，不证明正式、CNY、完整 Git 故障或整包，见[本批记录](litellm-mig12-git-session-development-20261103.md)。
+--- opening/docs/specs/litellm-native-current-scope.md
++++ current/docs/specs/litellm-native-current-scope.md
+@@ -1,8 +1,10 @@
+ # LiteLLM 现行范围与文档入口
+ 
+-更新：2026-11-03（含 MIG-11 原生部署实际启动、可选接线及旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++更新：2026-11-03（含 MIG-12 当前会话 Git 选定联验、MIG-11 原生部署实际启动、可选接线及旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
+ 
+-最新 [MIG-11 原生部署实际启动](litellm-mig11-native-deployment-start-development-20261103.md)交付独立测试入口，复用前批可选 profile/Compose 和现有 JAR，第三轮同次通过实际启动、凭据加密落库核对、物理 mTLS 及未知会话拒绝；前两轮测试错误保留。未模拟许可、未调用模型，测试资源已清理，共享部署未切换；正常会话发 Key、实际许可/CNY、完整部署证明、新链及正式验收仍开放。前批[部署接线](litellm-mig11-native-deployment-wiring-development-20261103.md)的 4 项 Spring 配置测试和最终 19 项 Compose 检查保留原范围，不重复计数。
++最新 [MIG-12 当前会话 Git](litellm-mig12-git-session-development-20261103.md)已补实际桌面验证入口：第三轮 1 项同次通过生成/隔离仓库提交、原编号查询、Renderer 刷新及 Main 冷重启零补发/零再提交、原 Key 和各自期限保持及随后聊天。前两轮刷新弹窗、冷启动自动选中假设失败保留；仅调整测试等待及显式选择原聊天，未改生产。模拟许可/合成上游、零付费，完整 Git 故障、共享部署、实际 CNY 和正式验收仍开放。
++
++前批 [MIG-11 原生部署实际启动](litellm-mig11-native-deployment-start-development-20261103.md)交付独立测试入口，复用前批可选 profile/Compose 和现有 JAR，第三轮同次通过实际启动、凭据加密落库核对、物理 mTLS 及未知会话拒绝；前两轮测试错误保留。未模拟许可、未调用模型，测试资源已清理，共享部署未切换；正常会话发 Key、实际许可/CNY、完整部署证明、新链及正式验收仍开放。前批[部署接线](litellm-mig11-native-deployment-wiring-development-20261103.md)的 4 项 Spring 配置测试和最终 19 项 Compose 检查保留原范围，不重复计数。
+ 
+ 最新[历史日志入口增量](litellm-mig09-history-entry-development-20261102.md)：正常 Web 企业/部门管理员已接独立“历史日志”菜单，复用原有 GET、日期及筛选，不依赖员工当前人员详情。移出员工可按业务编号查询仍受权的原部门历史；详情 404 提供固定员工跳转，不开放当前人员资料。开发已交付，选定本机验收分轮通过：合成日志受权/调岗入口、实际 writer 后普通调岗原历史及页面响应分别验证；原失败保留。完整人员聚合、全部历史及正式验收继续开放。
+ 
+--- opening/management/testing/README.md
++++ current/management/testing/README.md
+@@ -1,4 +1,6 @@
+ # 管理端自动化测试
++
++2026-11-03 MIG-12 当前会话 Git：[开发及三阶段记录](../../docs/specs/litellm-mig12-git-session-development-20261103.md)、[逐轮结果](results/litellm-mig12-git-session-20261103.json)。既有 `desktop-native-session.spec.ts` 新增独立 `MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_COMMIT_MESSAGE`（原生 Browser/Health/Session 开启，其余故障/访问/预算/日历/writer 模式关闭，使用已构建产物及本批固定镜像）。第三轮 1 项、11 检查点同次通过实际 Git 生成/隔离仓库提交、原结果显式填入、刷新/Main 重启零补发/零再提交、原 Key 及期限保持和随后聊天；前两轮刷新弹窗/冷启动假设失败及 pnpm 启动器终止保留，类型/lint最终通过。使用明确模拟许可和合成上游，不替代旧证据、不算正式验收或完整故障矩阵；原 28/8 容器保持，本批标签资源无残留。
+ 
+ 2026-11-03 MIG-11 原生部署实际启动：[开发及三阶段记录](../../docs/specs/litellm-mig11-native-deployment-start-development-20261103.md)、[逐轮结果](results/litellm-mig11-native-deployment-start-20261103.json)。新增显式 `python3 management/testing/native-deployment-smoke.py --run`（仓库根目录），完整参数及依赖见[部署说明](../docs/enterprise-native-deployment.md#隔离启动验证)。复用真实 Compose/profile、现有 JAR 和固定镜像，在唯一测试项目实际启动；第三轮同次选定场景通过，10 个检查点不计为 10 项独立测试。前两轮 internal 网络端口与密文断言失败保留，零许可模拟、零模型/付费调用；原 28 个容器/8 运行保持，测试容器/网络/卷无残留。未验证正常 Key/推理、完整部署证明或共享切换，不计正式验收，不重复前批未受影响的配置、前端和 Desktop 测试。
+ 
+@@ -145,7 +147,7 @@
+ 
+ `--git-commit` 通过原提交弹窗生成并提交，在同一临时仓库核对原结果查询、刷新、完整 Main 重启、线程归档/聊天列表隔离及凭据清理。取消场景核对零暂存/提交，流式场景向原生连接实际转发部分 SSE，UNKNOWN 保留原记录；模型不可用场景核对零执行。Java/LiteLLM 联验在现有完整 employee + atomic-admission 模式上追加 `-Ddaswork.native.desktop-diagnostic-git-commit=true`，复用同一个 `NativeDiagnosticWorkbenchIT` 和生产员工入口，具体命令与各轮状态见 [L11 报告](results/litellm-git-commit-message-20261027.json)。本地网络场景与真实 V2 联验分别记录，不相互替代。
+ 
+-2026-10-27 当前结论：L11 本机实现、四项网络场景、完整 Desktop 基线及真实 Java/LiteLLM V2 员工 Git 正向验收通过。正式企业许可、真实供应商 CNY/收费、完整预算边界及其他部署拓扑仍未验收，不因本次通过关闭 L23。
++2026-10-27 当批结论（旧任务 Key/V2 链路）：L11 本机实现、四项网络场景、完整 Desktop 基线及真实 Java/LiteLLM V2 员工 Git 正向验收通过。正式企业许可、真实供应商 CNY/收费、完整预算边界及其他部署拓扑仍未验收，不因本次通过关闭 L23。
+ 
+ 实际 Java/PG 联验继续由 `NativeTurnActivationIT` 的 `daswork.native.desktop-java=true` 和 `daswork.native.desktop-java-terminal=true` 显式门禁启动。Java 自动以临时 0600 配置调用统一脚本的 `--java-refusal` 或 `--scenario`，核验原签名任务/准备、真实 Key 拒绝、可见停止按钮、生命周期原 GET 恢复，以及缺少实际发送来源时闭合明确拒绝；deadline 场景使用原 Java/PG 时钟。不得把手写本地配置或夹具权威当作该联验通过。
+ 
+--- opening/management/frontend/tests/fixtures/native-git-session.ts
++++ current/management/frontend/tests/fixtures/native-git-session.ts
+@@ -0,0 +1,170 @@
++import { expect, type Page } from '@playwright/test';
++import { execFile } from 'node:child_process';
++import { readdir, realpath, writeFile } from 'node:fs/promises';
++import { basename, dirname, join } from 'node:path';
++import { promisify } from 'node:util';
++import type { NativeSessionDeployment } from './native-session.js';
++
++const run = promisify(execFile);
++const subject = 'session-chain-ok'; // Existing synthetic response; no new model or provider behavior.
++const gitEnv = {
++  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
++  GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0'
++};
++const git = async (workspace: string, ...args: string[]) =>
++  (await run('git', args, { cwd: workspace, env: gitEnv, timeout: 30_000 })).stdout.trim();
++
++type CommitState = {
++  requestId: string;
++  status: string;
++  message?: string;
++  archived: boolean | null;
++  credentialCleanupState: string | null;
++};
++
++/** Git writes are confined to the newly created test workspace, never the source checkout. */
++export async function prepareNativeGitRepository(workspace: string) {
++  const path = await realpath(workspace);
++  expect(basename(path)).toBe('workspace');
++  expect(basename(dirname(path))).toMatch(/^daswork-native-session-desktop-/);
++  expect(await readdir(path)).toEqual([]);
++  await git(path, 'init', '--initial-branch=main');
++  for (const [name, value] of [
++    ['user.name', 'Native Git fixture'], ['user.email', 'native-git@invalid'],
++    ['core.hooksPath', '/dev/null'], ['commit.gpgsign', 'false']
++  ]) await git(path, 'config', name, value);
++  await writeFile(join(path, 'notes.txt'), 'before native Git generation\n');
++  await git(path, 'add', 'notes.txt');
++  await git(path, 'commit', '-m', 'Initialize isolated native Git fixture');
++}
++
++/** Actual UI -> preload/Main -> app-server -> native authentication/Hook -> synthetic upstream. */
++export async function verifyNativeGitSession({
++  page: originalPage, workspace: sourceWorkspace, deployment, restart, checkpoint, proof
++}: {
++  page: Page;
++  workspace: string;
++  deployment: NativeSessionDeployment;
++  restart(): Promise<Page>;
++  checkpoint(name: string): void;
++  proof: Record<string, any>;
++}) {
++  let page = originalPage;
++  const workspace = await realpath(sourceWorkspace);
++  const target = { conversationId: 'native-git-original-query', hostId: 'local', cwd: workspace, gitRoot: workspace };
++  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
++    .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
++  // Compare only identity and original deadlines, excluding mutable spend/delivery observations.
++  const keys = async () => ({
++    business: await deployment.sql(`select coalesce(json_agg(x order by x.ref),'[]'::json) from (
++      select s.ref,s.issued_at,s.expires_at,s.revoked_at,k.native_fingerprint,k.native_expires_at
++      from enterprise_ai_desktop_session s join enterprise_ai_session_key k on k.session_ref=s.ref) x`),
++    native: await deployment.nativeSql(`select coalesce(json_agg(x order by x.token),'[]'::json) from (
++      select token,expires,user_id,team_id,models from "LiteLLM_VerificationToken") x`)
++  });
++  const originalKeys = await keys();
++  const initialHead = await git(workspace, 'rev-parse', 'HEAD');
++  await writeFile(join(workspace, 'notes.txt'), 'after native Git generation\n');
++  const openDialog = async () => {
++    const open = page.getByRole('button', { name: '打开工作区', exact: true });
++    if (await open.isVisible().catch(() => false)) await open.press('Enter');
++    if (!(await page.locator('[data-slot="review-workspace"]').isVisible().catch(() => false))) {
++      const tab = page.getByRole('button', { name: 'Open workspace tab', exact: true });
++      if (await tab.isVisible().catch(() => false)) {
++        await tab.click();
++        await page.getByRole('menuitem', { name: /^Review/ }).click();
++      } else {
++        const review = page.getByRole('button', { name: /^审阅/ });
++        if (await review.isVisible().catch(() => false)) await review.click();
++      }
++    }
++    const trigger = page.locator('[data-slot="review-workspace"]')
++      .getByRole('button', { name: '提交或推送', exact: true });
++    await expect(trigger).toBeEnabled({ timeout: 20_000 });
++    await trigger.click();
++    const dialog = page.locator('[data-slot="commit-or-push-dialog"]');
++    await expect(dialog).toBeVisible();
++    return dialog;
++  };
++  const beforeCalls = await calls();
++  let dialog = await openDialog();
++  await expect(dialog.getByLabel('提交信息', { exact: true })).toHaveValue('');
++  await dialog.locator('[data-action="commit"]').click();
++  await expect.poll(() => git(workspace, 'rev-parse', 'HEAD'), { timeout: 90_000 }).not.toBe(initialHead);
++  const committed = await git(workspace, 'rev-parse', 'HEAD');
++  expect(await git(workspace, 'log', '-1', '--format=%s')).toBe(subject);
++  expect(await git(workspace, 'status', '--porcelain')).toBe('');
++  expect(await calls()).toBe(beforeCalls + 1);
++  expect(await keys()).toEqual(originalKeys);
++  await expect(dialog).toHaveCount(0);
++  checkpoint('actual-git-ui-generated-subject-and-committed-only-owned-repository');
++  const records: CommitState[] = await page.evaluate(value =>
++    (window as any).desktopApp.git.listCommitMessages({ target: value }), target);
++  expect(records).toHaveLength(1);
++  const requestId = records[0].requestId;
++  const listOriginal = () => page.evaluate(value =>
++    (window as any).desktopApp.git.listCommitMessages({ target: value }), target);
++  const readOriginal = (): Promise<CommitState> => page.evaluate(value =>
++    (window as any).desktopApp.git.readCommitMessage(value), { target, requestId });
++  const original = await readOriginal();
++  expect(original).toMatchObject({ requestId, status: 'generated', message: subject, archived: true,
++    credentialCleanupState: null }); // The shared session Key must remain active.
++  proof.original = { requestId, status: original.status, archived: original.archived,
++    credentialCleanupState: original.credentialCleanupState };
++  await writeFile(join(workspace, 'notes.txt'), 'later changes remain uncommitted during all original queries\n');
++  const queryCalls = await calls();
++  const queryOriginal = async (stage: string) => {
++    expect(await listOriginal()).toHaveLength(1);
++    expect(await readOriginal()).toMatchObject(original);
++    dialog = await openDialog();
++    await expect(dialog.getByRole('button', { name: '查询原结果', exact: true })).toBeVisible();
++    await dialog.getByRole('button', { name: '查询原结果', exact: true }).click();
++    await expect(dialog).toContainText(subject);
++    await expect(dialog.getByLabel('提交信息', { exact: true })).toHaveValue('');
++    await dialog.getByRole('button', { name: '填入提交信息', exact: true }).click();
++    await expect(dialog.getByLabel('提交信息', { exact: true })).toHaveValue(subject);
++    await page.keyboard.press('Escape');
++    await expect(dialog).toHaveCount(0);
++    expect(await git(workspace, 'rev-parse', 'HEAD')).toBe(committed);
++    expect(await git(workspace, 'diff', '--cached', '--name-only')).toBe('');
++    expect(await git(workspace, 'diff', '--name-only')).toBe('notes.txt');
++    expect(await calls()).toBe(queryCalls);
++    expect(await keys()).toEqual(originalKeys);
++    (proof.originalQueryStages ??= []).push(stage);
++    checkpoint('git-original-query-zero-model-and-git-effects-' + stage);
++  };
++  await queryOriginal('live');
++  await page.reload();
++  await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible();
++  // The account shell precedes conversation restoration; a changing target correctly closes the dialog.
++  await expect(page.getByText(subject, { exact: true })).toHaveCount(1, { timeout: 30_000 });
++  await queryOriginal('renderer-reload');
++  page = await restart();
++  await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible({ timeout: 30_000 });
++  // Active selection uses sessionStorage; a cold Main restart requires opening the persisted chat.
++  await page.getByRole('button', { name: /^Reply with session-chain-ok\./ }).click();
++  await expect(page.getByText(subject, { exact: true })).toHaveCount(1, { timeout: 30_000 });
++  await queryOriginal('cold-main-restart');
++  await page.locator('[data-slot="model-selector-trigger"]').last().click();
++  await page.getByRole('option', { name: '本地会话整链模型', exact: true }).click();
++  const replyCount = await page.getByText(subject, { exact: true }).count();
++  const chatCalls = await calls();
++  await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok.');
++  await page.getByRole('button', { name: '发送消息', exact: true }).click();
++  await expect(page.getByText(subject, { exact: true })).toHaveCount(replyCount + 1, { timeout: 90_000 });
++  expect(await calls()).toBe(chatCalls + 1);
++  expect(await keys()).toEqual(originalKeys);
++  expect(await git(workspace, 'rev-parse', 'HEAD')).toBe(committed);
++  expect(await git(workspace, 'diff', '--cached', '--name-only')).toBe('');
++  for (const table of ['enterprise_ai_execution_instance', 'enterprise_ai_task', 'enterprise_ai_generation',
++    'enterprise_ai_binding', 'enterprise_ai_binding_lease', 'enterprise_ai_native_credential'])
++    expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
++  proof.accepted = true;
++  proof.syntheticGitCalls = 1;
++  proof.syntheticChatAfterRestartCalls = 1;
++  proof.originalSessionKeyAndBothDeadlinesPreserved = true;
++  proof.legacyExecutionWrites = 0;
++  proof.currency = 'UNVERIFIED';
++  proof.formalAcceptance = false;
++  checkpoint('git-archive-and-queries-preserve-shared-key-for-actual-chat-after-restart');
++}
+--- opening/docs/specs/litellm-mig12-git-session-development-20261103.md
++++ current/docs/specs/litellm-mig12-git-session-development-20261103.md
+@@ -0,0 +1,42 @@
++# MIG-12 当前原生会话链的 Git 生成与原结果恢复
++
++日期：2026-11-03。当前结论：**实际桌面 Git 验证入口已交付，第三轮同次选定场景通过；L11 完整故障、MIG-03/MIG-12 整包及正式验收仍未完成。**
++
++## 开发交付与职责
++
++承接[业务审查](litellm-integration-business-logic-review-20261028.md)、[现行范围](litellm-native-current-scope.md)、[实施计划](litellm-a04-implementation-plan.md)与[旧链退出方案](litellm-legacy-exit-plan-20261030.md)。先核对现有 `ManagedGitCommitMessageService`、`TaskService`、提交弹窗及本地提交服务：Git 已走当前会话入口，原结果只读，完成后归档线程，原会话 Key 继续供聊天使用。本批补真实 Java/LiteLLM/Hook/Electron/固定 app-server 同次验证，没有重写已有生产实现。
++
++在[现有原生桌面联验](../../management/frontend/tests/e2e/desktop-native-session.spec.ts)增加独立 `MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_COMMIT_MESSAGE`，抽取[Git 场景](../../management/frontend/tests/fixtures/native-git-session.ts)。仅在本轮新建、空目录校验并 realpath 限定的临时 workspace 初始化 Git、配置测试身份、禁用 hooks/签名并提交。隔离继承的 Git 环境及全局配置；源码工作区不暂存、不提交。
++
++测试通过实际页面点击空提交信息的提交按钮，进入 preload/Main → 原生 app-server → LiteLLM 原生认证与会话 Hook → 既有合成上游。随后通过既有白名单读原记录，并在实际弹窗显式查询/填入原结果。没有新增生产 API、表、持久化状态、后台任务或模型客户端；原查询、归档、缓存处理与会话 Key 的责任仍归既有服务。
++
++默认 86400 秒时长不变；对比 Java 会话及原生 Key 的原身份、各自原期限、归属及模型，不要求两个到期值相同。对比信息只留在测试内存，不把凭据或 token 摘要写到报告。当前共享 Key 的 `credentialCleanupState=null` 是本批实际观察，不套用旧 L11 每任务 Key 删除为 CONFIRMED 的假设。
++
++## 本机验收与保留失败
++
++[结构化分轮结果](../../management/testing/results/litellm-mig12-git-session-20261103.json)、[原始证据](../../management/testing/results/litellm-mig12-git-session-20261103-evidence/)及各轮源码/构建封存独立保存。三轮均已观察到进程终态；第三轮是 1 项 E2E、11 个检查点，不累计前两轮，也不将检查点视作独立测试。
++
++| 轮次 | 结果 | 范围与改动 |
++| --- | --- | --- |
++| 第 1 轮 | 1 项失败，进程退出 1 | 实际登录、聊天、Git 生成/提交/归档及首次原结果查询成功；刷新后的直接读取仍成功，但查询按钮未出现且弹窗已关闭。测试只等待账户外壳；源码规定会话/仓库目标变化时关闭旧弹窗。原失败、当轮源码、JUnit、诊断及清理结果完整保留 |
++| 第 2 轮 | 1 项失败，进程退出 1 | 补等待原聊天恢复后，刷新原结果查询通过；随后错误假定 Main 冷启动会自动选中旧聊天而失败。实际原聊天仍在侧栏；`App.tsx` 将当前选择存于 sessionStorage，完整退出会清空 |
++| 第 3 轮 | 1 项通过，进程退出 0 | 冷启动后通过侧栏显式打开原聊天再继续原查询。生产代码及全部零副作用断言保持，下列选定组在这一轮同次完成 |
++
++第三轮同次观察：
++
++- 实际业务员工登录、授权模型、默认时长的原生会话 Key 与桌面聊天成功；Git 从实际提交弹窗触发，合成上游恰增加 1 次调用，临时仓库 HEAD 改变、提交主题匹配且工作区干净。
++- 原生成记录为 `generated`、`archived=true`；后续新增未提交修改，再分别在当前页面、Renderer 刷新、完整 Main 退出重启后查询同一编号。每次原消息匹配，填入前文本框仍为空，用户明确填入后只变更表单；无新增模型调用、暂存或提交，后续修改保持未提交。
++- Git 归档、所有原结果读取及重启后，原 Java 会话和原生 Key 的身份与各自原期限均保持；显式选择模型后的实际聊天再增加 1 次合成调用并成功。六张旧执行/任务/代际/绑定/租约/凭据表均无新记录。
++- 三轮实际容器内 JAR 均匹配 `c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1`，67 个管理前端构建文件、固定原生镜像、已安装原生端点/策略及挂载测试入口匹配封存。桌面源码和构建与前批已验证构建一致，未重新构建生产产物。
++
++测试类型与选定文件 lint 最终通过。首次 `pnpm test:typecheck` 启动器无编译子进程及输出，明确 SIGTERM 后退出 143，记为未执行编译；随后直接运行现有本机 `tsc -p tests/tsconfig.json` 成功，调整等待条件、冷启动显式选中对话后分别再跑类型/lint成功。启动器终止记录及空日志保留，不算编译失败或通过。
++
++三轮 Desktop 关闭、app-server 进程退出及 Docker 清理均完成；各轮和最终独立核对原 28 个容器、8 个运行实例的身份/镜像/状态/端口保持，本批标签容器/网络/卷无残留。最终核对开批 12208 个普通文件、index/staged/HEAD、受保护 app-server、已应用 SQL、旧证据、最终源码/构建、文档链接和差异；详见报告收口及 SHA256 清单。未重跑未受影响的生产后端、管理应用或完整 Desktop 基线。
++
++## 正式验收、用户限制与下一步
++
++本批采用既有 native-session 测试 Compose、明确模拟企业许可及回环合成供应商/价格，真实执行上述组件的当前入口和认证/Hook；不与前批无许可生产 profile 的启动负向证据拼成正式正常链。没有模型付费调用，费用 CNY0.00 只说明未发生付费；不证明实际人民币定价或生成文本质量。
++
++共享部署未切换，不能据此验收正式员工 Git/推理、全部预算拒绝、取消/部分 SSE/未知/模型不可用故障、多实例或完整新链。旧 L11 的任务 Key/V2 及网络夹具结果继续保留原日期和环境，不转记为本链通过。
++
++下一步在当前新链扩展 Git 取消、未知原结果及模型不可用等缺口，并继续不依赖正式许可的其他实施包开发；有效许可、真实定价及部署材料具备后再验正式链。普通会话/原 Key、未知零自动重发、安全撤销与必要清理的既定规则保持。
+--- opening/management/testing/results/litellm-mig12-git-session-20261103.json
++++ current/management/testing/results/litellm-mig12-git-session-20261103.json
+@@ -0,0 +1,374 @@
++{
++  "schemaVersion": 1,
++  "date": "2026-11-03",
++  "package": "MIG-12",
++  "relatedRequirements": [
++    "L11",
++    "MIG-03"
++  ],
++  "increment": "Actual Desktop Git generation and original-query recovery through the current native session chain",
++  "currentConclusion": "TEST_ENTRY_DELIVERED_SELECTED_LOCAL_ROUND3_PASSED_FULL_PACKAGE_AND_FORMAL_INCOMPLETE",
++  "development": {
++    "status": "DELIVERED_TEST_ENTRY",
++    "fixture": "management/frontend/tests/fixtures/native-git-session.ts",
++    "scenario": "GIT_COMMIT_MESSAGE",
++    "existingSpec": "management/frontend/tests/e2e/desktop-native-session.spec.ts",
++    "productionCodeOrConfigurationChanged": false,
++    "productionArtifactsRebuilt": false,
++    "newProductionApiTableStateWorkerServiceOrModelClient": false,
++    "gitWritesOnlyInOwnedTemporaryRepository": true,
++    "protectedAppServerChanged": false,
++    "sharedSessionKeyDeletionOnGitArchive": false
++  },
++  "localAcceptance": {
++    "status": "PASSED_SELECTED_ROUND3_WITH_RETAINED_PRIOR_FAILURES",
++    "rounds": [
++      {
++        "round": 1,
++        "terminalExitCodeObserved": 1,
++        "elapsedSeconds": 329.7,
++        "tests": 1,
++        "failures": 1,
++        "proof": "native-round1/e2e-desktop-native-session-de9d1-ion-Key-across-cold-restart-chromium/native-session-chain-proof.json",
++        "checkpoints": [
++          "real-business-employee-active",
++          "actual-native-budget-subjects-verified",
++          "actual-management-provider-enable-without-model-activation",
++          "current-model-qualified-enabled-and-granted",
++          "actual-desktop-login-native-key-ready",
++          "actual-renderer-native-response-and-zero-legacy-writes",
++          "actual-git-ui-generated-subject-and-committed-only-owned-repository",
++          "git-original-query-zero-model-and-git-effects-live"
++        ],
++        "gitSession": {
++          "accepted": false,
++          "original": {
++            "requestId": "cc088ce1-0de4-402a-b42a-6fd90dcb6693",
++            "status": "generated",
++            "archived": true,
++            "credentialCleanupState": null
++          },
++          "originalQueryStages": [
++            "live"
++          ]
++        },
++        "primaryFailure": {
++          "name": "Error",
++          "sourceFrames": [
++            "    at queryOriginal (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-session.ts:120:78)",
++            "    at verifyNativeGitSession (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-session.ts:139:3)",
++            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:534:9"
++          ]
++        },
++        "dockerPreservation": {
++          "beforeCount": 28,
++          "afterCount": 28,
++          "runningBefore": 8,
++          "runningAfter": 8,
++          "baselineIdentityImageAndStateUnchanged": true,
++          "ownedResourcesRemaining": {
++            "containers": [],
++            "networks": [],
++            "volumes": []
++          },
++          "originalIdsImagesStatesAndPortsUnchanged": true
++        }
++      },
++      {
++        "round": 2,
++        "terminalExitCodeObserved": 1,
++        "elapsedSeconds": 353.5,
++        "tests": 1,
++        "failures": 1,
++        "proof": "native-round2/e2e-desktop-native-session-de9d1-ion-Key-across-cold-restart-chromium/native-session-chain-proof.json",
++        "checkpoints": [
++          "real-business-employee-active",
++          "actual-native-budget-subjects-verified",
++          "actual-management-provider-enable-without-model-activation",
++          "current-model-qualified-enabled-and-granted",
++          "actual-desktop-login-native-key-ready",
++          "actual-renderer-native-response-and-zero-legacy-writes",
++          "actual-git-ui-generated-subject-and-committed-only-owned-repository",
++          "git-original-query-zero-model-and-git-effects-live",
++          "git-original-query-zero-model-and-git-effects-renderer-reload"
++        ],
++        "gitSession": {
++          "accepted": false,
++          "original": {
++            "requestId": "5420b664-440c-461f-8a5d-d31e74bd6e16",
++            "status": "generated",
++            "archived": true,
++            "credentialCleanupState": null
++          },
++          "originalQueryStages": [
++            "live",
++            "renderer-reload"
++          ]
++        },
++        "primaryFailure": {
++          "name": "Error",
++          "sourceFrames": [
++            "    at verifyNativeGitSession (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-session.ts:144:58)",
++            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:534:9"
++          ]
++        },
++        "dockerPreservation": {
++          "beforeCount": 28,
++          "afterCount": 28,
++          "runningBefore": 8,
++          "runningAfter": 8,
++          "baselineIdentityImageAndStateUnchanged": true,
++          "ownedResourcesRemaining": {
++            "containers": [],
++            "networks": [],
++            "volumes": []
++          },
++          "originalIdsImagesStatesAndPortsUnchanged": true
++        }
++      },
++      {
++        "round": 3,
++        "terminalExitCodeObserved": 0,
++        "elapsedSeconds": 285.21,
++        "tests": 1,
++        "failures": 0,
++        "proof": "native-round3/e2e-desktop-native-session-de9d1-ion-Key-across-cold-restart-chromium/native-session-chain-proof.json",
++        "checkpoints": [
++          "real-business-employee-active",
++          "actual-native-budget-subjects-verified",
++          "actual-management-provider-enable-without-model-activation",
++          "current-model-qualified-enabled-and-granted",
++          "actual-desktop-login-native-key-ready",
++          "actual-renderer-native-response-and-zero-legacy-writes",
++          "actual-git-ui-generated-subject-and-committed-only-owned-repository",
++          "git-original-query-zero-model-and-git-effects-live",
++          "git-original-query-zero-model-and-git-effects-renderer-reload",
++          "git-original-query-zero-model-and-git-effects-cold-main-restart",
++          "git-archive-and-queries-preserve-shared-key-for-actual-chat-after-restart"
++        ],
++        "gitSession": {
++          "accepted": true,
++          "original": {
++            "requestId": "fc4931df-29a0-4ab2-9908-063a6e065a0a",
++            "status": "generated",
++            "archived": true,
++            "credentialCleanupState": null
++          },
++          "originalQueryStages": [
++            "live",
++            "renderer-reload",
++            "cold-main-restart"
++          ],
++          "syntheticGitCalls": 1,
++          "syntheticChatAfterRestartCalls": 1,
++          "originalSessionKeyAndBothDeadlinesPreserved": true,
++          "legacyExecutionWrites": 0,
++          "currency": "UNVERIFIED",
++          "formalAcceptance": false
++        },
++        "primaryFailure": null,
++        "dockerPreservation": {
++          "beforeCount": 28,
++          "afterCount": 28,
++          "runningBefore": 8,
++          "runningAfter": 8,
++          "baselineIdentityImageAndStateUnchanged": true,
++          "ownedResourcesRemaining": {
++            "containers": [],
++            "networks": [],
++            "volumes": []
++          },
++          "originalIdsImagesStatesAndPortsUnchanged": true
++        }
++      }
++    ],
++    "finalScenario": "one E2E test and 11 checkpoints in native-round3; not a sum across rounds or 11 independent tests",
++    "checks": [
++      {
++        "recordedAt": "2026-11-02T19:41:36.979960+00:00",
++        "checks": [
++          {
++            "name": "pnpm test:typecheck",
++            "session": 21144,
++            "exitCode": 143,
++            "result": "LAUNCHER_STALLED_TERMINATED_BEFORE_COMPILER",
++            "record": "typecheck-launcher-round1.json",
++            "log": "test-typecheck-round1.log"
++          },
++          {
++            "name": "direct tsc -p tests/tsconfig.json",
++            "session": 88826,
++            "exitCode": 0,
++            "result": "PASSED",
++            "log": "test-typecheck-round2.log"
++          },
++          {
++            "name": "oxlint selected E2E and Git fixture",
++            "session": 46711,
++            "exitCode": 0,
++            "result": "PASSED",
++            "log": "test-lint-round1.log"
++          }
++        ]
++      },
++      {
++        "checks": [
++          {
++            "name": "direct tsc -p tests/tsconfig.json",
++            "session": 54064,
++            "exitCode": 0,
++            "result": "PASSED",
++            "log": "test-typecheck-round3.log"
++          },
++          {
++            "name": "oxlint selected E2E and Git fixture",
++            "session": 94023,
++            "exitCode": 0,
++            "result": "PASSED",
++            "log": "test-lint-round2.log"
++          }
++        ]
++      },
++      {
++        "checks": [
++          {
++            "name": "direct tsc -p tests/tsconfig.json",
++            "session": 8406,
++            "exitCode": 0,
++            "result": "PASSED",
++            "log": "test-typecheck-round4.log"
++          },
++          {
++            "name": "oxlint selected E2E and Git fixture",
++            "session": 49707,
++            "exitCode": 0,
++            "result": "PASSED",
++            "log": "test-lint-round3.log"
++          }
++        ]
++      }
++    ],
++    "round1Failure": "original query button absent after renderer reload; original direct read succeeded and dialog disappeared; test only waited for account shell",
++    "round2Failure": "test expected active conversation auto-selection after cold Main restart, but selection uses sessionStorage and the persisted conversation remained in sidebar",
++    "round2Change": "wait for original chat content restoration after Renderer reload; production and assertions unchanged",
++    "round3Change": "explicitly click the persisted original chat in sidebar after cold Main restart; production and assertions unchanged",
++    "licenceMock": true,
++    "upstream": "existing loopback synthetic server; actual native authentication/Hook/app-server",
++    "paidSupplierCalls": 0,
++    "costCny": "0.00",
++    "currencyAcceptance": "UNVERIFIED",
++    "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
++    "nativeImageId": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
++    "runtimeBuildVerification": [
++      "runtime-build-verification-native-round1.json",
++      "runtime-build-verification-native-round2.json",
++      "runtime-build-verification-native-round3.json"
++    ],
++    "dockerFinalIndependentCheck": {
++      "status": "PASSED",
++      "originalContainers": 28,
++      "originalRunning": 8,
++      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
++      "allRoundOpeningSnapshotsEqual": true,
++      "newContainersRemaining": [],
++      "finalLabelResourceQueries": {
++        "com.daswork.test-run=a6d9f482": {
++          "containers": [],
++          "networks": [],
++          "volumes": []
++        },
++        "com.daswork.test-run=e4b7d103": {
++          "containers": [],
++          "networks": [],
++          "volumes": []
++        },
++        "com.daswork.test-run=7f29c6a1": {
++          "containers": [],
++          "networks": [],
++          "volumes": []
++        }
++      }
++    },
++    "unaffectedTestsNotRerun": [
++      "production backend unit/integration/compile",
++      "management application tests/build",
++      "full Desktop baseline/build"
++    ]
++  },
++  "formalAcceptance": {
++    "status": "NOT_RUN",
++    "packageCompleted": false,
++    "sharedDeploymentSwitched": false,
++    "remaining": [
++      "valid enterprise licence and qualified deployment",
++      "actual CNY pricing and relevant Git budget-denial cases",
++      "current-chain Git cancellation/partial-stream/unknown/failure matrix",
++      "multi-instance and full native-chain acceptance"
++    ]
++  },
++  "remainingUserOperations": "Shared deployment remains unchanged; formal enterprise Git/inference availability, CNY, complete Git failures and complete migration remain unqualified.",
++  "next": "Extend current-chain Git cancellation/unknown/model-unavailable tests; continue independent implementation gaps and qualified formal deployment acceptance.",
++  "evidenceDirectory": "management/testing/results/litellm-mig12-git-session-20261103-evidence",
++  "record": "docs/specs/litellm-mig12-git-session-development-20261103.md",
++  "closure": {
++    "status": "PASSED",
++    "workspace": {
++      "baselineFiles": 12208,
++      "changedExistingFiles": [
++        "docs/specs/litellm-a04-implementation-plan.md",
++        "docs/specs/litellm-native-current-scope.md",
++        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
++        "management/testing/README.md"
++      ],
++      "newExternalFiles": [
++        "management/frontend/tests/fixtures/native-git-session.ts",
++        "docs/specs/litellm-mig12-git-session-development-20261103.md",
++        "management/testing/results/litellm-mig12-git-session-20261103.json"
++      ],
++      "missingOriginalFiles": [],
++      "unexpectedNewFiles": [],
++      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
++      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
++      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
++      "indexStagedAndHeadUnchanged": true,
++      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
++      "appServerClean": true,
++      "protectedGroups": {
++        "appliedSql": {
++          "files": 78,
++          "unchanged": true
++        },
++        "desktop": {
++          "files": 1968,
++          "unchanged": true
++        },
++        "frontendExceptSelectedTest": {
++          "files": 543,
++          "unchanged": true
++        },
++        "nativeRuntime": {
++          "files": 45,
++          "unchanged": true
++        },
++        "previousEvidence": {
++          "files": 7055,
++          "unchanged": true
++        },
++        "backend": {
++          "files": 1469,
++          "unchanged": true
++        }
++      },
++      "markdownLinksChecked": 524,
++      "diffCheckPassed": true,
++      "newFileWhitespacePassed": true,
++      "priorEvidenceAndUnchangedExternalVerified": true,
++      "frozenSeal": "seal-before-native-round3.json",
++      "frozenSourcesAndArtifactsUnchanged": {
++        "sources": 2394,
++        "artifacts": 566
++      }
++    },
++    "evidenceManifest": "SHA256SUMS.json"
++  }
++}

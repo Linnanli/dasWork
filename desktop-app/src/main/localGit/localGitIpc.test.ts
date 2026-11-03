@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createLocalGitIpcHandlers } from './localGitIpc'
@@ -10,6 +11,50 @@ const target = {
 }
 
 describe('localGitIpc', () => {
+  it.each(['navigation', 'destroyed', 'render-process-gone', 'account'] as const)(
+    'cancels the originating generation on %s and removes lifecycle listeners',
+    async (cause) => {
+      const sender = Object.assign(new EventEmitter(), { isDestroyed: () => false })
+      const owner = {},
+        controller = new AbortController()
+      let signal!: AbortSignal, release!: () => void
+      const waiting = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const commits = {
+        commit: vi.fn(async (_request, scope) => {
+          expect(scope.owner).toBe(owner)
+          signal = scope.signal
+          await waiting
+          return { status: 'generation-cancelled' }
+        })
+      }
+      const handlers = createLocalGitIpcHandlers({
+        localGit: {} as never,
+        commits: commits as never,
+        generationSignal: controller.signal
+      })
+      const operation = handlers.commitChanges(
+        { sender, senderFrame: owner },
+        {
+          target,
+          message: '',
+          includeUnstaged: true
+        }
+      )
+      expect(signal.aborted).toBe(false)
+      sender.emit('did-start-navigation', { isMainFrame: false })
+      expect(signal.aborted).toBe(false)
+      if (cause === 'navigation') sender.emit('did-start-navigation', { isMainFrame: true })
+      else if (cause === 'account') controller.abort()
+      else sender.emit(cause)
+      expect(signal.aborted).toBe(true)
+      release()
+      await operation
+      for (const event of ['did-start-navigation', 'destroyed', 'render-process-gone'])
+        expect(sender.listenerCount(event)).toBe(0)
+    }
+  )
   it('rejects illegal refs before reaching the branch service', async () => {
     const localGit = { resolveTrustedGitRoot: vi.fn() } as never
     const branches = {

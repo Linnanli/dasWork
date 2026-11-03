@@ -1,0 +1,18 @@
+{
+  "state": "FAILED",
+  "checkpoint": "new file whitespace check",
+  "path": "management/compose.enterprise-native.yml",
+  "command": [
+    "git",
+    "diff",
+    "--no-index",
+    "--check",
+    "/dev/null",
+    "management/compose.enterprise-native.yml"
+  ],
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "",
+  "cause": "checker treated the nonidentical no-index result as a whitespace error despite empty diagnostics",
+  "codeChanged": false
+}

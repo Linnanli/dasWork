@@ -1,0 +1,10 @@
+{
+  "command": [
+    "./node_modules/.bin/playwright",
+    "test",
+    "--config=tests/unit/playwright.config.ts",
+    "native-logs.spec.ts"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 6.11
+}

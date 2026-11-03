@@ -1,0 +1,27 @@
+{
+  "scope": "Read-only observation of owned round 7 fixed native runtime; no supplier calls",
+  "imageId": "sha256:67af6d8d03019bf7ee4d289535ce2c0950c0f08c05bd3c50ef2f2afa608cf37e",
+  "installedSource": "/app/.venv/lib/python3.13/site-packages/litellm/responses/main.py",
+  "nativeOpenAIResponsesConfig": "OpenAIResponsesAPIConfig",
+  "bridgeCondition": "responses_api_provider_config is None or use_chat_completions_api is True",
+  "sourceLines": [
+    434,
+    438,
+    1239,
+    1263,
+    1376
+  ],
+  "observedNativeHttp": "POST /v1/responses HTTP/1.1 400",
+  "observedSyntheticCalls": [
+    {
+      "model": "session-synthetic",
+      "stream": false
+    }
+  ],
+  "errorClasses": [
+    "fastapi.exceptions.HTTPException",
+    "litellm.BadRequestError",
+    "litellm.exceptions.BadRequestError",
+    "litellm.llms.custom_httpx.http_handler.MaskedHTTPStatusError"
+  ]
+}

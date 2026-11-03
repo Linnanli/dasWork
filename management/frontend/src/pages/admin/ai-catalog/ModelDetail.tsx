@@ -1,11 +1,11 @@
 import { Alert, Button, Card, Descriptions, Space, Tabs, Typography } from 'antd';
 import { useState } from 'react';
-import type { AiCapabilities, ModelView, NativeModelCheckFacts, SubjectType } from '@/api/enterprise/aiTypes';
+import type { AiCapabilities, ModelView, SubjectType } from '@/api/enterprise/aiTypes';
 import { getAiModel, listAiNativeModelChecks, listAiOperations } from '@/api/enterprise/ai';
 import type { ModelEditMode } from './ModelEditor';
 import AiTable from './AiTable';
 import { joinedReasons, reasonText } from './labels';
-import NativeModelActivationEditor from './NativeModelActivationEditor';
+import NativeDeletionCard from './NativeDeletionCard';
 import { NativeModelPrices, NativeModelRevisions } from './NativeModelCatalog';
 import { useAiRead } from './useAiRead';
 
@@ -29,18 +29,27 @@ export default function ModelDetail({
   const [tab, setTab] = useState('native-revisions');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
-  const [activation, setActivation] = useState<NativeModelCheckFacts>();
-  const [rollback, setRollback] = useState(false);
   const model = useAiRead(`model:${modelId}:${subjectType}:${subjectId}`, () =>
     getAiModel(modelId, { subjectType, subjectId })
   );
   const operations = useAiRead(`model-operations:${modelId}:${tab}:${page}:${size}`, async () =>
-    tab === 'operations' ? listAiOperations('models', modelId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
+    tab === 'operations'
+      ? listAiOperations('models', modelId, {
+          page,
+          pageSize: size as 20 | 50 | 100
+        })
+      : undefined
   );
   const checks = useAiRead(`native-model-checks:${modelId}:${tab}:${page}:${size}`, async () =>
-    tab === 'native-checks' ? listAiNativeModelChecks(modelId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
+    tab === 'native-checks'
+      ? listAiNativeModelChecks(modelId, {
+          page,
+          pageSize: size as 20 | 50 | 100
+        })
+      : undefined
   );
   const value = model.data;
+  const deleted = value?.configuration.businessState === 'DELETED';
   const onPage = (next: number, pageSize: number) => {
     setPage(next);
     setSize(pageSize);
@@ -59,25 +68,31 @@ export default function ModelDetail({
             别名 {value.alias} · 当前版本 {value.version} · {value.description}
           </Typography.Paragraph>
           <Space wrap style={{ marginBottom: 16 }}>
-            <Button onClick={() => onEdit('DISPLAY', value)}>编辑展示信息</Button>
-            <Button onClick={() => onEdit('DISABLE', value)}>停用模型</Button>
+            <Button disabled={deleted} onClick={() => onEdit('DISPLAY', value)}>
+              编辑展示信息
+            </Button>
+            <Button disabled={deleted} onClick={() => onEdit('DISABLE', value)}>
+              停用模型
+            </Button>
             <Button
+              disabled={deleted}
               onClick={() => {
                 setTab('native-prices');
                 setPage(1);
                 setSize(20);
               }}
             >
-              选择价格并检查
+              查看历史价格
             </Button>
             <Button
+              disabled={deleted}
               onClick={() => {
                 setTab('native-checks');
                 setPage(1);
                 setSize(20);
               }}
             >
-              启用或切换映射
+              查看历史检查
             </Button>
             <Button disabled title="在线资格尚未接入">
               设为默认
@@ -88,12 +103,26 @@ export default function ModelDetail({
               size="small"
               column={{ xs: 1, sm: 2 }}
               items={[
-                { key: 'business', label: '业务状态', children: reasonText(value.configuration.businessState) },
-                { key: 'enabled', label: '接单开关', children: value.enabled ? '已启用' : '未启用' },
+                {
+                  key: 'business',
+                  label: '业务状态',
+                  children: reasonText(value.configuration.businessState)
+                },
+                {
+                  key: 'enabled',
+                  label: '接单开关',
+                  children: value.enabled ? '已启用' : '未启用'
+                },
                 {
                   key: 'active',
-                  label: '活动映射 / 价格',
-                  children: value.active ? `${value.active.revision} / ${value.active.priceRevision}` : '无活动绑定'
+                  label: '活动绑定',
+                  children: deleted
+                    ? '仅保留历史绑定'
+                    : value.active
+                    ? value.active.priceRevision === null
+                      ? `当前配置 · 映射 ${value.active.revision}`
+                      : `历史映射 ${value.active.revision} / 价格 ${value.active.priceRevision}`
+                    : '无活动绑定'
                 },
                 {
                   key: 'candidate',
@@ -102,8 +131,16 @@ export default function ModelDetail({
                     ? `${value.candidate.revision} / ${value.candidate.checkStatus ?? '尚未检查'}`
                     : '无候选'
                 },
-                { key: 'sync', label: '发布同步状态', children: reasonText(value.configuration.syncState) },
-                { key: 'default', label: '企业默认', children: value.isDefault ? '是（默认不授予权限）' : '否' }
+                {
+                  key: 'sync',
+                  label: '发布同步状态',
+                  children: reasonText(value.configuration.syncState)
+                },
+                {
+                  key: 'default',
+                  label: '企业默认',
+                  children: value.isDefault ? '是（默认不授予权限）' : '否'
+                }
               ]}
             />
             <Typography.Paragraph>{joinedReasons(value.configuration.blockedReasons)}</Typography.Paragraph>
@@ -124,10 +161,20 @@ export default function ModelDetail({
               {joinedReasons(value.authorization.reasons)} · 截至 {value.authorization.asOf}
             </Typography.Paragraph>
           </Card>
+          <NativeDeletionCard
+            key={modelId}
+            target={{
+              kind: 'MODEL',
+              id: modelId,
+              version: value.version,
+              enabled: value.enabled
+            }}
+            onChanged={model.refresh}
+          />
           <Tabs
             style={{ marginTop: 16 }}
             activeKey={tab}
-            onChange={next => {
+            onChange={(next) => {
               setTab(next);
               setPage(1);
               setSize(20);
@@ -148,9 +195,7 @@ export default function ModelDetail({
               {
                 key: 'native-prices',
                 label: 'LiteLLM 价格',
-                children: tab === 'native-prices' && (
-                  <NativeModelPrices key={modelId} model={value} onOperation={onOperation} />
-                )
+                children: tab === 'native-prices' && <NativeModelPrices key={modelId} model={value} />
               },
               {
                 key: 'native-checks',
@@ -158,7 +203,7 @@ export default function ModelDetail({
                 children: tab === 'native-checks' && (
                   <>
                     <Typography.Paragraph type="secondary">
-                      此处记录原始检查意图和调用占用；操作状态不代表检查通过或费用已结清。
+                      独立诊断本期延期，此处保留历史检查及原操作；操作状态不代表检查通过或费用已结清。
                     </Typography.Paragraph>
                     {checks.error && <Alert type="error" title={checks.error} />}
                     <AiTable
@@ -190,43 +235,7 @@ export default function ModelDetail({
                           key: 'calls',
                           render: (_, row) => `${row.callClaims.length} / ${row.maxCalls}`
                         },
-                        { title: 'Key 到期', dataIndex: 'expiresAt' },
-                        {
-                          title: '激活',
-                          key: 'activate',
-                          render: (_, row) => (
-                            <Space>
-                              <Button
-                                type="link"
-                                disabled={
-                                  row.state !== 'SUCCEEDED' ||
-                                  row.functionalResult?.state !== 'PASSED' ||
-                                  !row.functionalResult.runtimeClosed
-                                }
-                                onClick={() => {
-                                  setRollback(false);
-                                  setActivation(row);
-                                }}
-                              >
-                                预览激活
-                              </Button>
-                              <Button
-                                type="link"
-                                disabled={
-                                  row.state !== 'SUCCEEDED' ||
-                                  row.functionalResult?.state !== 'PASSED' ||
-                                  !row.functionalResult.runtimeClosed
-                                }
-                                onClick={() => {
-                                  setRollback(true);
-                                  setActivation(row);
-                                }}
-                              >
-                                回退到此版本
-                              </Button>
-                            </Space>
-                          )
-                        }
+                        { title: 'Key 到期', dataIndex: 'expiresAt' }
                       ]}
                     />
                   </>
@@ -264,16 +273,6 @@ export default function ModelDetail({
               }
             ]}
           />
-          {activation && (
-            <NativeModelActivationEditor
-              key={`${activation.checkId}:${rollback}`}
-              check={activation}
-              expectedVersion={value.version}
-              rollback={rollback}
-              onClose={() => setActivation(undefined)}
-              onOperation={onOperation}
-            />
-          )}
         </>
       )}
     </Card>

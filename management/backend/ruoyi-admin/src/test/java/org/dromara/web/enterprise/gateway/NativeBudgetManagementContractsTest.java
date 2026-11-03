@@ -18,7 +18,9 @@ class NativeBudgetManagementContractsTest {
     @ParameterizedTest @ValueSource(strings={"1","0.000000000000000001","99999999999999999999.123456789123456789"})
     void preservesExactPositiveDecimalStrings(String amount){assertEquals(amount,change(SubjectType.USER,BudgetAction.LIMIT,amount).amount().toPlainString());}
     @ParameterizedTest @ValueSource(strings={"0","0.0","0.000000000000000000"})
-    void zeroIsARequirementGap(String amount){var failure=assertThrows(EnterpriseException.class,()->change(SubjectType.USER,BudgetAction.LIMIT,amount));assertEquals("REQUIREMENT_GAP",failure.code());assertEquals(422,failure.status());}
+    void zeroIsAnExplicitLimit(String amount){
+        for(var type:SubjectType.values())assertEquals(0,change(type,BudgetAction.LIMIT,amount).amount().signum());
+    }
     @ParameterizedTest @ValueSource(strings={"-1","+1","01","1e3","1.",".1"," 1","1 ","100000000000000000000","1.0000000000000000001"})
     void rejectsNoncanonicalOrOutOfRangeAmounts(String amount){assertThrows(EnterpriseException.class,()->change(SubjectType.USER,BudgetAction.LIMIT,amount));}
     @Test void removeIsExplicitNullAndOnlyOptionalSubjects(){
@@ -43,5 +45,9 @@ class NativeBudgetManagementContractsTest {
         var request=preview(SubjectType.DEPARTMENT,"102","3",BudgetAction.REMOVE,null,json);
         assertEquals(AiContracts.ImpactAction.BUDGET_ADJUST,request.action());assertEquals("DEPARTMENT:102",request.targetId());
         assertEquals("REMOVE",request.proposed().budgetAction());assertNull(request.proposed().budgetAmount());assertEquals("3",request.expectedVersion());
+    }
+    @Test void oldCommandReceiptWithoutTargetTypeRemainsReadableWithoutChangingItsId(){
+        var old=json.read("{\"commandId\":\"11111111-1111-4111-8111-111111111111\",\"operationId\":\"22222222-2222-4222-8222-222222222222\",\"kind\":\"BUDGET_ADJUST\",\"targetId\":\"102\",\"state\":\"ACCEPTED\",\"acceptedAt\":\"2026-11-01T00:00:00Z\",\"pollAfterSeconds\":2}",AiContracts.Accepted.class);
+        assertEquals("102",old.targetId());assertNull(old.targetType());
     }
 }

@@ -1,0 +1,168 @@
+{
+  "config": {
+    "argv": [
+      "/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node",
+      "/Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/.bin/playwright",
+      "test",
+      "tests/e2e/chat.e2e.ts",
+      "--grep",
+      "sends a real desktop chat turn through the locally configured model provider",
+      "--reporter=json"
+    ],
+    "configFile": "/Users/nallylin/Documents/code/dasCowork/desktop-app/playwright.config.ts",
+    "rootDir": "/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/nallylin/Documents/code/dasCowork/desktop-app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e",
+        "testIgnore": [
+          "enterprise-workbench-authority.e2e.ts",
+          "enterprise-auth.e2e.ts",
+          "enterprise-task.e2e.ts",
+          "primary-runtime-feed.e2e.ts",
+          "primary-runtime-synthetic-feed.e2e.ts",
+          "primary-runtime-preview-comparison.e2e.ts"
+        ],
+        "testMatch": [
+          "**/*.e2e.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "chat.e2e.ts",
+      "file": "chat.e2e.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "sends a real desktop chat turn through the locally configured model provider",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 8811,
+                  "error": {
+                    "message": "Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'",
+                    "stack": "Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'\n    at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)\n    at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/chat.e2e.ts:46:11",
+                    "location": {
+                      "file": "/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts",
+                      "column": 18,
+                      "line": 111
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39msupport/app.ts:111\n\n  109 |     }\n  110 |     if (!options.reuseExistingModel) {\n> 111 |       await page.evaluate(\n      |                  ^\n  112 |         async (input) => window.desktopApp.codex.addLocalModel(input),\n  113 |         initialModel\n  114 |       )"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts",
+                        "column": 18,
+                        "line": 111
+                      },
+                      "message": "Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'\n\n   at support/app.ts:111\n\n  109 |     }\n  110 |     if (!options.reuseExistingModel) {\n> 111 |       await page.evaluate(\n      |                  ^\n  112 |         async (input) => window.desktopApp.codex.addLocalModel(input),\n  113 |         initialModel\n  114 |       )\n    at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)\n    at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/chat.e2e.ts:46:11"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-01T00:49:32.007Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "desktop-chat-diagnostics.json",
+                      "contentType": "application/json",
+                      "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/test-results/chat.e2e.ts-sends-a-real-d-bd33e-y-configured-model-provider/attachments/desktop-chat-diagnostics-json-7b2ae950e9f549fb3b8c2bace0fad09dd5d90c38.json"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/test-results/chat.e2e.ts-sends-a-real-d-bd33e-y-configured-model-provider/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/test-results/chat.e2e.ts-sends-a-real-d-bd33e-y-configured-model-provider/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/nallylin/Documents/code/dasCowork/desktop-app/test-results/chat.e2e.ts-sends-a-real-d-bd33e-y-configured-model-provider/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts",
+                    "column": 18,
+                    "line": 111
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "26fa658cd8e96e9ebfca-e8d50d2e672e70ca11fc",
+          "file": "chat.e2e.ts",
+          "line": 34,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-01T00:49:30.415Z",
+    "duration": 10643.744,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

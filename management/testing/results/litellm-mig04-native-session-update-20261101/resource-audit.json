@@ -1,0 +1,10 @@
+{
+  "sameOriginalContainers": true,
+  "originalContainers": 28,
+  "currentContainers": 28,
+  "originalRunning": 8,
+  "currentRunning": 8,
+  "newContainers": [],
+  "ownedNetworksRemaining": [],
+  "ownedVolumesRemaining": []
+}

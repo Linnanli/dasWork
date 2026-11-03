@@ -1,0 +1,114 @@
+[
+  {
+    "name": "generationResult",
+    "line": 3008
+  },
+  {
+    "name": "receiveCredential",
+    "line": 2724
+  },
+  {
+    "name": "issueCredential",
+    "line": 2471
+  },
+  {
+    "name": "prepare",
+    "line": 2077
+  },
+  {
+    "name": "requireBootstrapCurrent",
+    "line": 1998
+  },
+  {
+    "name": "requireWorkflowBootstrap",
+    "line": 1990
+  },
+  {
+    "name": "workflowSignal",
+    "line": 1984
+  },
+  {
+    "name": "requireWorkflowCurrent",
+    "line": 1977
+  },
+  {
+    "name": "createNativeContinuation",
+    "line": 1912
+  },
+  {
+    "name": "currentPreparations",
+    "line": 1900
+  },
+  {
+    "name": "currentChatBootstrap",
+    "line": 1894
+  },
+  {
+    "name": "cleanupReplacementCredentials",
+    "line": 1847
+  },
+  {
+    "name": "readNativeTurn",
+    "line": 1812
+  },
+  {
+    "name": "startNativeTurn",
+    "line": 1566
+  },
+  {
+    "name": "claimCredential",
+    "line": 1530
+  },
+  {
+    "name": "createNativeOwner",
+    "line": 1451
+  },
+  {
+    "name": "attachNativeChat",
+    "line": 1033
+  },
+  {
+    "name": "recoverNativeChat",
+    "line": 1016
+  },
+  {
+    "name": "launchNativeChatContinuation",
+    "line": 964
+  },
+  {
+    "name": "launchNativeChat",
+    "line": 954
+  },
+  {
+    "name": "runNativeChat",
+    "line": 697
+  },
+  {
+    "name": "continueNativeChat",
+    "line": 674
+  },
+  {
+    "name": "startGitCommitMessage",
+    "line": 483
+  },
+  {
+    "name": "startNativeChat",
+    "line": 474
+  },
+  {
+    "name": "clearWorkbenchGoal",
+    "line": 389
+  },
+  {
+    "name": "setWorkbenchGoal",
+    "line": 380
+  },
+  {
+    "name": "workbenchGoalOwner",
+    "line": 363
+  },
+  {
+    "name": "steerWorkbench",
+    "line": 332
+  }
+]

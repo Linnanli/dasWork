@@ -1,0 +1,7 @@
+{
+  "reference-projects/litellm/litellm/proxy/management_endpoints/key_management_endpoints.py": "97572285edefc650b174576276ae23640f86d8a4086f4ec08dc94f3af855b117",
+  "management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py": "ea5c15f9d2a277d11f886884cc5dfbeae22ff6885f5ed9995fb33e05c7653998",
+  "management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py": "6af11a478fa285184a8c8b90c313b53ebfa51cf4d314970e5fc4ab084971e45c",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAccessRepository.java": "ebe975fdbb4f009b19bfa63718084caa0b29a7bad7b4f55cefbfba7ba7003569",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAccessService.java": "5a1e080b89aae51043a0853c913ec41d019e39c796dc592a6c6a06c7a3bb57f3"
+}

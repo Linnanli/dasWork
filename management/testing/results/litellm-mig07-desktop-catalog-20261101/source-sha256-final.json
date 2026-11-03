@@ -1,0 +1,22 @@
+{
+  "desktop-app/scripts/verify-enterprise-session-task-service.mjs": "b0742e675adb87f58b571ae478ebe41d43d8882471824b6e759ea4733a58bab1",
+  "desktop-app/src/main/models/ModelCatalogContracts.ts": "a77259fb0bd18cc317bf0f85e541d0df3a1af2aa987e9d4e9d6d2d92c2c107a5",
+  "desktop-app/src/main/models/ModelCatalogService.test.ts": "15c6485cc98f4770285cdd78e689a9b3e5a6080587d245cbacd2cb87e935ac32",
+  "desktop-app/src/main/models/ModelCatalogService.ts": "99ee3593470ecf834676f3da28f8eacc1e468198f1c4e0f92ea9dbb6d22fb17d",
+  "desktop-app/src/main/taskExecution/LegacyTaskService.ts": "34a6302ef882591f3d35c30d471af0a0b41e2ad08c348c2f16248541f769387e",
+  "desktop-app/src/main/taskExecution/NativeChatWorkflow.ts": "97af4f775b91a48f5e2f44b49930bb0724d3c73ef1b506aad25e1d8d59187414",
+  "desktop-app/src/main/taskExecution/NativeCreation.test.ts": "7d0e61a7fb69c6e349c5bc58c0dcf64d6b6f948a97aa14cd382fabb0b7bd1094",
+  "desktop-app/src/main/taskExecution/NativeCreation.ts": "cd12924c3aadd624dab3e1be9572b355fa43252d124c54579e03315ed6943c1e",
+  "desktop-app/src/main/taskExecution/NativeSessionWorkflow.test.ts": "ab5977de17ba1b6335606688c061bd563e03e96bb285f9660cc530b53e5fbc87",
+  "desktop-app/src/main/taskExecution/NativeSessionWorkflow.ts": "cc6c347050557d2dac58e85366b032bb3795b687f9d5b941c7c840a39320f5e7",
+  "desktop-app/src/main/taskExecution/SessionTaskService.test.ts": "70eab734aac2a9d4363ddc90a96e008929262d611bb39eb26432453333d290b1",
+  "desktop-app/src/main/taskExecution/TaskService.ts": "d3e9fad4b22aa7990ce3f97699dd54ae46e54b258dcba620d87736579a728159",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialConfiguration.java": "abcb9ea70c24a994df4d3c1c92cc8255433406fc312fcb43460aa4079254a508",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopModelCatalogController.java": "2ccf85508d58b84a827bb1d1e80410066435be2ee8d0ede43570b7f94fbc5bc3",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopModelCatalogService.java": "a5b87d5f86d54a42ac39943ae0860c0ac58104dca3f46872672463f00dc8cb4d",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "d8c1f1fe6fb68063b655356fc8bc2acc4a65e4e088107a3dde6e807c1c55e98e",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java": "aafb10e5e58233b3d3a54d4d78d29c4f76f72198d027dfe12fe42fbd75ae3ae8",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "56f6d71e1fa0fff1a84a7449fea86add4dd81ef103e199d3157e0167050939dc",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java": "0d2cd9f1c79b37f49ea474dfd2ca8371e027ffc22bc4d020218841a2b42d83bc",
+  "desktop-app/src/main/taskExecution/TaskService.test.ts": "39cfb2afe9708b6870b9f1247fc1041fc23c41430f1a237640e4154f1799a466"
+}

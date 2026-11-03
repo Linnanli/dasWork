@@ -1,0 +1,7 @@
+{
+  "exitCodeObserved": 1,
+  "failureType": "KeyError",
+  "failure": "ownedNetworksRemaining",
+  "phase": "pre-mutation check of older round1 result schema",
+  "documentsWritten": false
+}

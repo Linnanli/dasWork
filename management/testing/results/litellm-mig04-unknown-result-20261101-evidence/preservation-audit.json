@@ -1,0 +1,30 @@
+{
+  "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "headUnchanged": true,
+  "indexSha256": "1b3625921212d7851e29cd2f4998e3f92a5833459bbc11f60721b4319c123963",
+  "indexUnchanged": true,
+  "baselineFileCount": 7196,
+  "changedFilesFromBatchStart": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-mig04-multiclient-reconciliation-development-20261101.md",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/fixtures/native-session.ts"
+  ],
+  "missingBaselineFiles": [],
+  "existingEvidenceCount": 2149,
+  "existingEvidenceUnchanged": true,
+  "allSqlCount": 78,
+  "allSqlUnchanged": true,
+  "appliedSqlCount": 62,
+  "appliedSqlUnchanged": true,
+  "protectedAppServer": {
+    "repository": "codex",
+    "head": "451c0a437f2434a95c5e3893613f8afb192f4781",
+    "matchesRootIndexPin": true,
+    "trackedFileCount": 183,
+    "statusEmptyIncludingUntracked": true,
+    "check": "separate Git repository clean at unchanged root index pin"
+  },
+  "protectedAppServerUnchanged": true
+}

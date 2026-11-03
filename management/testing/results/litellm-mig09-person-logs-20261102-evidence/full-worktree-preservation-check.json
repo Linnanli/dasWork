@@ -1,0 +1,37 @@
+{
+  "baselineScope": "predecessor MIG-09 batch; its known 17 changes plus this personnel increment",
+  "count": 7960,
+  "missing": [],
+  "changed": [
+    "docs/specs/litellm-a04-feature-api-mapping.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "docs/specs/litellm-enterprise-budget-design.md",
+    "docs/specs/litellm-integration-business-logic-review-20261028.md",
+    "docs/specs/litellm-management-frontend-design.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogContracts.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapterTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java",
+    "management/frontend/src/api/enterprise/nativeLogTypes.ts",
+    "management/frontend/src/api/enterprise/nativeLogs.ts",
+    "management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx",
+    "management/frontend/src/pages/admin/ai-overview/NativeUsageGroups.tsx",
+    "management/frontend/src/pages/system/user/detail.tsx",
+    "management/frontend/tests/e2e/ai-native-logs.spec.ts",
+    "management/frontend/tests/e2e/person-ai-read.spec.ts",
+    "management/frontend/tests/unit/native-logs.spec.ts"
+  ],
+  "unexpectedChanges": [],
+  "currentGitStatusCounts": {
+    "M ": 175,
+    "A ": 1247,
+    "MM": 25,
+    "AM": 18,
+    " M": 12,
+    "D ": 4,
+    "??": 820
+  },
+  "allBrowserRoundsFinished": true
+}

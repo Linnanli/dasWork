@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+(node:27543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/ai-usage-native-csv.spec.ts:9:1 › 原生 CSV 两种分组原文下载、筛选和旧入口退出，安全失败与只读重试不创建文件 (30.9s)
+  ✓  2 [chromium] › tests/e2e/ai-usage-native-csv.spec.ts:79:1 › 响应夹具：只读导出允许手动重试，日期切换和离开页面丢弃迟到文件 (9.4s)
+
+  2 passed (3.0m)

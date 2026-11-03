@@ -1,27 +1,28 @@
 package org.dromara.web.enterprise.execution;
 
 import cn.dev33.satoken.annotation.SaIgnore;
+import jakarta.servlet.http.HttpServletResponse;
 import org.dromara.common.core.domain.R;
+import org.dromara.web.enterprise.EnterpriseSessions;
+import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.gateway.DesktopCredentialReplacementService;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
-import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import static org.dromara.web.enterprise.execution.DesktopCredentialReplacementProof.*;
 
-/** Main-only signed metadata workflow. No material delivery or model endpoint. */
+/** Original replacement operation reads; legacy writes remain closed after Desktop authentication. */
 @SaIgnore
 @RestController
 @RequestMapping("/desktop/ai")
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class DesktopCredentialReplacementController {
-    private final DesktopCredentialReplacementService replacement;private final AiJson json;
-    public DesktopCredentialReplacementController(DesktopCredentialReplacementService replacement,AiJson json){this.replacement=replacement;this.json=json;}
-    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Intent.class);same(taskId,generation,input);return R.ok(replacement.challenge(input));}
-    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement") public R<?> prepare(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Signed.class);same(taskId,generation,input.intent());return R.ok(replacement.prepare(input.intent(),input.challengeId(),input.signature()));}
+    private final DesktopCredentialReplacementService replacement;private final EnterpriseSessions sessions;
+    public DesktopCredentialReplacementController(DesktopCredentialReplacementService replacement,EnterpriseSessions sessions){this.replacement=replacement;this.sessions=sessions;}
+    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){AiJson.query(Set.of());sessions.requireDesktop();throw retired();}
+    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement") public R<?> prepare(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){AiJson.query(Set.of());sessions.requireDesktop();throw retired();}
     @GetMapping("/credential-replacements/{operationId}") public R<?> operation(@PathVariable String operationId){AiJson.query(Set.of());return R.ok(replacement.operation(operationId));}
-    private <T>T read(String body,Class<T> type){AiJson.query(Set.of());if(body.getBytes(StandardCharsets.UTF_8).length>16384)throw AiJson.invalid();return json.read(body,type);}
-    private static void same(String task,String generation,Intent raw){var input=normalize(raw);if(!AiJson.uuid(task).toString().equals(input.taskId())||!generation.equals(input.generation()))throw AiJson.invalid();}
     public record Signed(Intent intent,String challengeId,String signature){ }
+    private static EnterpriseException retired(){return new EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧执行写入口已退出，请使用当前会话 Key");}
 }

@@ -61,7 +61,7 @@ final class NativeDiagnosticWorkbenchAdmission {
             store.jdbc().update("update enterprise_ai_price_revision set snapshot=?::jsonb where model_id=100 and revision=1",json.write(price));
             return null;
         });
-        catalog=new NativeModelCatalogService(store,sessions,json,new AiCatalogPolicy("provider.invalid","CNY"),null,null,null,null,intents);
+        catalog=new NativeModelCatalogService(store,sessions,json,new AiCatalogPolicy("provider.invalid","CNY"),null,null,intents);
         String enterprise=store.jdbc().queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class);
         var document=new NativeCnyPriceSource.Document(1,NativeCnyPriceSource.KIND,enterprise,"explicit-synthetic-workbench",
             issued.toString(),issued.plusSeconds(Boolean.getBoolean("daswork.native.desktop-diagnostic-rotation-chain")?1800:600).toString(),List.of(new NativeCnyPriceSource.Entry("100","1","1","c".repeat(64),

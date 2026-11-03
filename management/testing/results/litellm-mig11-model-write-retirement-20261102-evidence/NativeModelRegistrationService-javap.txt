@@ -1,0 +1,4 @@
+Compiled from "NativeModelRegistrationService.java"
+public final class org.dromara.web.enterprise.model.NativeModelRegistrationService {
+  private org.dromara.web.enterprise.model.NativeModelRegistrationService();
+}

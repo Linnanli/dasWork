@@ -52,6 +52,22 @@ class NativeProcessApiAdapterTest {
         for(int i=0;i<2;i++){var identity=adapter.inspect(process);var observed=identity.observation();assertEquals(17,identity.namespacePid());assertEquals(4026534049L,identity.pidNamespaceInode());assertEquals(26158961L,identity.hostStartTicks());assertEquals(process,observed.processId());assertEquals("ACCEPTING",observed.state());assertFalse(observed.handlerDrained());assertNull(observed.quiesceId());}
         assertEquals(2,calls.get());
     }
+    @Test void pricingCapabilityRequiresExactProofFreshChallengeAndAcceptingProcess() throws Exception {
+        String process=uuid();var proof=new AtomicReference<Object>(Map.of());var mode=new AtomicReference<>("valid");var challenges=new HashSet<String>();
+        start(exchange->{
+            assertEquals("/daswork/native-process:observe",exchange.getRequestURI().toString());var request=body(exchange);
+            assertEquals(Set.of("schemaVersion","requestId","includePricingExtensions"),request.keySet());assertEquals(true,request.get("includePricingExtensions"));assertTrue(challenges.add(request.get("requestId").toString()));
+            var row=snapshot(request,process,null,0,0);row.put("pricingExtensions",proof.get());
+            if(mode.get().equals("stale"))row.put("requestId",uuid());if(mode.get().equals("stopped"))row.put("state","STOPPED");
+            reply(exchange,200,row);
+        });
+        assertFalse(adapter.inspectPricingExtensions().offPeakDatesSupported());proof.set(Map.of("offPeakDatesV1",NativeCostSchema.OFF_PEAK_DATES_SOURCE_SHA256));
+        assertTrue(adapter.inspectPricingExtensions().offPeakDatesSupported());
+        for(Object invalid:List.of(Map.of("offPeakDatesV1","0".repeat(64)),Map.of("offPeakDatesV1",NativeCostSchema.OFF_PEAK_DATES_SOURCE_SHA256,"extra",true),"secret-response")){
+            proof.set(invalid);assertFalse(unknown(adapter::inspectPricingExtensions).getMessage().contains("secret-response"));
+        }
+        proof.set(Map.of());for(String invalid:List.of("stale","stopped")){mode.set(invalid);unknown(adapter::inspectPricingExtensions);}
+    }
     @Test void modelInspectionBindsDeploymentAndRouterIdentityToTheChallengedProcess() throws Exception {
         String process=uuid(),deployment=uuid(),route="dw-model-902-r1-p2";
         var mode=new AtomicReference<String>("adopted");

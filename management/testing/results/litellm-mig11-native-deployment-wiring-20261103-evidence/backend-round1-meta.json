@@ -1,0 +1,24 @@
+{
+  "command": [
+    "./mvnw",
+    "-o",
+    "-B",
+    "-ntp",
+    "-Pdev,gen",
+    "-pl",
+    "ruoyi-admin",
+    "-am",
+    "-Dtest=EnterpriseNativeProfileTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-DskipITs",
+    "package"
+  ],
+  "cwd": "management/backend",
+  "state": "FINISHED",
+  "exitCode": 0,
+  "seconds": 44.06,
+  "copiedReports": [
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.gateway.EnterpriseNativeProfileTest.xml",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.gateway.EnterpriseNativeProfileTest.txt"
+  ]
+}

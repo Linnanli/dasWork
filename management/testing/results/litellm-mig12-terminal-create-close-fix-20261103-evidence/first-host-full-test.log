@@ -1,0 +1,167 @@
+
+> daswork@1.0.0 pretest
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 test
+> vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+ ❯ |unit| src/main/taskExecution/TaskService.test.ts (28 tests | 1 failed) 22813ms
+     × stops a cold workflow once, retains its original outcome and signs only safety cleanup 2422ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+ ❯ |unit| src/main/localGit/reviewFileContent.test.ts (3 tests | 1 failed) 17175ms
+     × reads complete UTF-8 source files for inline unchanged-context expansion 5013ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |unit| tests/e2e/support/r07RenderMetrics.test.ts (4 tests | 1 failed) 6561ms
+     × accepts a real chart preview with labels at native and 2x DPI sizes 5686ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/review'
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/snapshot'
+Switched to a new branch 'other'
+Switched to branch 'master'
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-lY28QP/remote.git
+ * [new branch]      HEAD -> review/base
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-POnqD2/remote.git
+ * [new branch]      HEAD -> master
+Cloning into '/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-other-XL37JM/repo'...
+done.
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-POnqD2/remote.git
+   7c87f48..417e6eb  HEAD -> master
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-VbarY5/remote.git
+ * [new branch]      HEAD -> master
+HEAD is now at 7c87f48 initial
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'other'
+Switched to branch 'master'
+Switched to a new branch 'other'
+Switched to branch 'master'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| tests/e2e/support/r07RenderMetrics.test.ts > R07 render metrics > accepts a real chart preview with labels at native and 2x DPI sizes
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/e2e/support/r07RenderMetrics.test.ts:56:3
+     54|   })
+     55|
+     56|   it('accepts a real chart preview with labels at native and 2x DPI si…
+       |   ^
+     57|     const nativeMetrics = await measureR07RenderedSlide(chartLabelsCom…
+     58|       includeChartLabelRatios: true
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |unit| src/main/localGit/reviewFileContent.test.ts > reviewFileContent > reads complete UTF-8 source files for inline unchanged-context expansion
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/localGit/reviewFileContent.test.ts:16:3
+     14|
+     15| describe('reviewFileContent', () => {
+     16|   it('reads complete UTF-8 source files for inline unchanged-context e…
+       |   ^
+     17|     const { repo } = await createGitFixture()
+     18|     await writeFile(join(repo, 'src.ts'), 'const value = 1\nconst stab…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |unit| src/main/taskExecution/TaskService.test.ts > retired entry and original observations > stops a cold workflow once, retains its original outcome and signs only safety cleanup
+AssertionError: expected undefined to be 'ACCEPTED' // Object.is equality
+
+- Expected:
+"ACCEPTED"
+
++ Received:
+undefined
+
+ ❯ src/main/taskExecution/TaskService.test.ts:820:78
+    818|     ])
+    819|     await vi.waitFor(async () =>
+    820|       expect((await store.read())[0].credentialCleanups?.[0].receipt?.…
+       |                                                                              ^
+    821|     )
+    822|     await vi.waitFor(async () =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 323 passed | 3 skipped (329)
+      Tests  3 failed | 3794 passed | 3 skipped (3800)
+   Start at  12:28:40
+   Duration  545.53s (transform 37.00s, setup 0ms, import 245.74s, tests 960.91s, environment 280.42s)
+
+npm notice
+npm notice New major version of npm available! 10.9.8 -> 12.2.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.1
+npm notice To update run: npm install -g npm@12.2.1
+npm notice

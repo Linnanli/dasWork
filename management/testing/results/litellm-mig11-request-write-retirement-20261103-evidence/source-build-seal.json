@@ -1,0 +1,35 @@
+{
+  "sources": {
+    "docs/specs/litellm-a04-implementation-plan.md": "5a8925fcc216c3c5e878d02ec55153601cb5f81a2785ca0a30c3d86cacedc54c",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": "da87ab4aa767f200696e9b02c4231573cfaf61605286fa9162125bc125f65c53",
+    "docs/specs/litellm-mig11-request-write-retirement-development-20261103.md": "d4f590f7535083c9d33f109b94da2460c9ad7be3025ea22e534e46dede46acf5",
+    "docs/specs/litellm-native-current-scope.md": "aa671887cb8b0681aec08d235c6aac2912230069e3f440ed6000ec444d90171d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestRegistrationController.java": "72e09a69c82cdd1a2e709ae52310c5f5fdf5819921915979c77227015ab8ac88",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController.java": "fe2b797396d69599309808995587f50eb285e7879768b053f40e0bbc5829ce66",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java": "1b1c940cb143ea94c5f5d8dae700105b2e826a5d7a2caac241925b7f21bef6e4",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.java": "7b682d99740fbd36a351ea46a9ca1fb499611ce5ec78ed51d1c21e8a4e6bb01d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.java": "e30d9ec24740522bb6b977bac6db437ef0c1fb4be408d0953b57c370917a01df",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopRequestRegistrationControllerFixture.java": "50d695592d6f458714b1cdba8b5d63efc7c455120a3d3f7001c6e1e490dddc63",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalGatewayRequestRegistrationControllerFixture.java": "ef951bb5886798f44bd85807e0eb1597d811f204bd7663004f331c11e74d86c7",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestAdmissionFixture.java": "1d9189767b941b1d1a5dffcab93182aad3ca75ecebc6d0e8750d64f78a7528c9",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestRegistrationFixture.java": "f3f8e53df967ac34f07e195c3a4fae7073ebef9a9fa990c8bd5784406a212fa4",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticJdbcObservation.java": "c221733affc403dd341b0c8c0ded0e7e5a675c8ecf2b56a19d28a5f2a5a49ae0",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java": "d19920ea37a26640efda52f970093992d2025653b43ddbe5f9f80be94def15f5",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java": "ea234dec3218883af90a823722a4ef56dd08c56bbc956abdaba1ec235dbd98fe",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java": "eb51afe8a7543308ab9b3f5786ea7ee8d4a21723c876d64408957b9328553128",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationControllerTest.java": "cfc3ea77586dc2b60efc838b6792bf5cd704143d4f9e6e203fb7d91b57a5bfde",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "8cc22b8d07489b445a440aa337777ee6e81fc1cd6b6c49e43dfde96ce5d75e61",
+    "management/testing/results/litellm-mig11-request-write-retirement-20261103.json": "d867b1976f1b1efbc48b795ff1fdeca89129cd0944678fe647b0ab4cbdc91211"
+  },
+  "javaJar": {
+    "path": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "4a4b1e7aaf3b4cb790d3a7957c49327c2f6323616f0abfd9b02c8f25f69fa36b"
+  },
+  "compiledRequestClasses": {
+    "org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.class": "a08c121483a8083cc53a76326362c9b72fa33a3a9c75383380fe1acf5b4e01bf",
+    "org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.class": "5ff7f8f96642f562af7f862061a92ee374c809219c6364eb8e4cfbb7713943a8",
+    "org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController.class": "cbceb6c4e11427bc92228fc72fdadc39eea2652f116e8e0808a09b0dfa52b229",
+    "org/dromara/web/enterprise/gateway/DesktopRequestRegistrationController.class": "88af9cd1d45b1576b1a5d73bba885dc68fba39c37bacfb106f278ed7d185e0a6",
+    "org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.class": "127caf4855d46fe0b5dee2077f613e3744efabfc5b4f50d54515db872fac82ce"
+  }
+}

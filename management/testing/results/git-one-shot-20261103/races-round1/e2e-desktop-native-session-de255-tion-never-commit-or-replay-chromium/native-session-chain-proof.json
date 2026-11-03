@@ -1,0 +1,281 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "git-before-turn-actual-rpc-held-before-main-completion",
+    "git-before-turn-cancelled-without-staging-or-commit",
+    "git-terminal-actual-rpc-held-before-main-completion",
+    "git-terminal-cancelled-without-staging-or-commit",
+    "git-no-recovery-or-replay-live",
+    "git-no-recovery-or-replay-renderer-reload",
+    "git-no-recovery-or-replay-cold-main-restart",
+    "git-races-preserve-shared-key-for-actual-chat-after-cold-restart"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 2540
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 6104
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 65658
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 67475
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 75975
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 97188
+    },
+    {
+      "checkpoint": "git-before-turn-actual-rpc-held-before-main-completion",
+      "elapsedMs": 104834
+    },
+    {
+      "checkpoint": "git-before-turn-cancelled-without-staging-or-commit",
+      "elapsedMs": 106209
+    },
+    {
+      "checkpoint": "git-terminal-actual-rpc-held-before-main-completion",
+      "elapsedMs": 113803
+    },
+    {
+      "checkpoint": "git-terminal-cancelled-without-staging-or-commit",
+      "elapsedMs": 115380
+    },
+    {
+      "checkpoint": "git-no-recovery-or-replay-live",
+      "elapsedMs": 118498
+    },
+    {
+      "checkpoint": "git-no-recovery-or-replay-renderer-reload",
+      "elapsedMs": 123341
+    },
+    {
+      "checkpoint": "git-no-recovery-or-replay-cold-main-restart",
+      "elapsedMs": 130784
+    },
+    {
+      "checkpoint": "git-races-preserve-shared-key-for-actual-chat-after-cold-restart",
+      "elapsedMs": 143436
+    }
+  ],
+  "subjectProvisionObservations": [
+    {
+      "subject": "ORGANIZATION",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "DEPARTMENT",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_TEAM",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "DEPARTMENT",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_TEAM",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "USER",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        }
+      ]
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117607313403858944",
+    "modelVersion": "3",
+    "configurationCommandId": "bf5af2f2-c7a5-454c-ae58-18fe0d3b9401",
+    "mappingRevision": "1",
+    "healthCommandId": "5afda0d7-b4e6-4c8b-b66e-1659bd39595e",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-03T13:19:08.262846Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-03T13:19:21.154617195Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "gitRpcGateScriptSha256": "10e33074e081a46552641e52528ca44267d76e6a78ad71308279273a405c4025",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "protocolEvents": [],
+      "commandEvents": [],
+      "hostToolEvents": [],
+      "hostThreadEvents": [],
+      "hostApprovalRequests": 0,
+      "compactionEvents": [],
+      "agentDeltaCount": 2,
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    },
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "protocolEvents": [],
+      "commandEvents": [],
+      "hostToolEvents": [],
+      "hostThreadEvents": [],
+      "hostApprovalRequests": 0,
+      "compactionEvents": [],
+      "agentDeltaCount": 1,
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86398.230143,
+  "syntheticCalls": 2,
+  "gitRaces": {
+    "accepted": true,
+    "rpcBarriers": [
+      {
+        "id": "d0ef7b41-3a8c-48b8-a250-8cb6d4859e24",
+        "arrived": {
+          "mode": "before-turn",
+          "proxyPid": 63129,
+          "nativePid": 63130,
+          "method": "turn/start",
+          "terminalStatus": null
+        },
+        "settled": {
+          "mode": "before-turn",
+          "reason": "TRANSPORT_CLOSED_WITHOUT_FORWARDING"
+        }
+      },
+      {
+        "id": "a878ced8-f764-4ed5-b287-2cc4148eca98",
+        "arrived": {
+          "mode": "terminal",
+          "proxyPid": 63615,
+          "nativePid": 63652,
+          "method": "turn/completed",
+          "terminalStatus": "completed"
+        },
+        "settled": {
+          "mode": "terminal",
+          "reason": "TRANSPORT_CLOSED_WITHOUT_FORWARDING"
+        }
+      }
+    ],
+    "cancellations": [
+      {
+        "mode": "before-turn",
+        "heldPacketNotForwarded": true,
+        "syntheticModelCalls": 0,
+        "automaticReplayCalls": 0
+      },
+      {
+        "mode": "terminal",
+        "heldPacketNotForwarded": true,
+        "syntheticModelCalls": 1,
+        "automaticReplayCalls": 0
+      }
+    ],
+    "syntheticGitCalls": 1,
+    "actualChatAfterRestartCalls": 1,
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "legacyExecutionWrites": 0,
+    "currency": "UNVERIFIED",
+    "formalAcceptance": false
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

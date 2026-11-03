@@ -18,11 +18,10 @@ public final class NativeV1Contracts {
     public enum Presence { KNOWN, SOURCE_UNAVAILABLE, NOT_AUTHORIZED, NOT_INTEGRATED }
     private NativeV1Contracts() { }
 
-    /** Numeric zero is a product requirement gap, including on an otherwise valid LIMIT. */
+    /** LIMIT includes native zero budgets; REMOVE alone expresses an optional unlimited layer. */
     public record BudgetChange(Subject subject,BudgetAction action,BigDecimal amount) {
         public BudgetChange {
             if(subject==null || action==null)throw AiJson.invalid();
-            if(amount!=null && amount.signum()==0)throw new EnterpriseException("REQUIREMENT_GAP",422,"数值 0 的预算含义尚未确定");
             if(action==BudgetAction.LIMIT && (amount==null || amount.signum()<0 || amount.precision()-amount.scale()>20 || amount.scale()>18)
                 || action==BudgetAction.REMOVE && (amount!=null || subject==Subject.ORGANIZATION))throw AiJson.invalid();
         }

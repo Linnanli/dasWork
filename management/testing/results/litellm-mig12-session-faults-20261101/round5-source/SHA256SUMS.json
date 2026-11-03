@@ -1,0 +1,6 @@
+{
+  "management/frontend/tests/e2e/desktop-native-session.spec.ts": "14bcc74bc29233760b0cce1334d95ff39022e71326f63a417d2da7e5c9c552ad",
+  "management/frontend/tests/fixtures/native-session.ts": "77f195a97f471cb9cb185aba6b2448e47d41c146a2e398025fe7fbc6a6787c44",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": "2aca9a2edb2376938a355d1b347c459c3b3825afc16b2b28f8657bc361070f94",
+  "management/testing/compose.native-session.yml": "67e1258275b42c663425ca6c7f758774b3a14112a1418119703cff4e91063388"
+}

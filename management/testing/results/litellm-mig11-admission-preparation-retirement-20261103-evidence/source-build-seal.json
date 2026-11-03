@@ -1,0 +1,36 @@
+{
+  "sources": {
+    "docs/specs/litellm-a04-implementation-plan.md": "192bf6c6b697e12e7c765a0988a6d463e89a93ae1e831ce10ba4730e89ddced1",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": "cbfa7bb91ced44de7793edf07099dd199c7ef9ab50ea16233a82c9427e3eda92",
+    "docs/specs/litellm-mig11-admission-preparation-retirement-development-20261103.md": "43df67d62013310f0dae5586dfd8598fd722ef1f043c16536ae954fba5fed9c5",
+    "docs/specs/litellm-native-current-scope.md": "dc2e5c47bf4885d476136530b85c92c826bf4ef02e2a9d15123e83bd35b978aa",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.java": "ef4c834e50f05c44e827a5d1811a6219de02bd9be8fac4873a2501430955dd4d",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationIT.java": "e8b9ff62959c3bbaf3f2085f70c9c7829af796e217c96a2e94b6edb33ea53e90",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopPreparedCredentialFixture.java": "17eb25e9d6b546145254da5f0cbcd11851881d18819ba7f5ed8e8f841cf077b5",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicyTest.java": "91faf3a996f8f48ecc18f22f6cc2c6348a52039744add7d2b94d5305ab0c973c",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationPreparationFixture.java": "5fb44dc9ca4f4c3ca3a457c6323674738bfc8b97be21b615b09eb727058bb350",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationServiceFixture.java": "b4170fc65864da6a36f9c9bb6884addafc0755f13cf6d254e47c086849f1fcc0",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalExecutionAdmissionPolicyFixture.java": "a907186fee3c4d21cb877823c0ab94abba87a68b170eb8805d96129932d551c3",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java": "f54e4f60015b3346413de9523872f71c5fc17b55f5e73f67c5936682881bdfd2",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "ce4fdef4604b0ba98295caa51ea36c78f3a2ee7247f4e8570b600cf2139c8292",
+    "management/testing/results/litellm-mig11-admission-preparation-retirement-20261103.json": "9a2aea376c0661893d23590147fb0289d89c8eb19b186a16e651d6ae561e8788"
+  },
+  "deletedOriginalSources": {},
+  "javaJar": {
+    "path": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "ebb2a06c03170637ad50212e9bd9cb290f04e73f3fb707dfc84b9f45cabceb34"
+  },
+  "compiledClasses": {
+    "org/dromara/web/enterprise/execution/DesktopCredentialCleanupService.class": "d26d07623ec05a03a127e6b9aa7791fa8df6328d78de37b3e548b7b9974058ca",
+    "org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy$Profile.class": "81c1e5d92d035ec6e8139407e3703cd371b30d5390e357e925271e39c760640b",
+    "org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy$Scope.class": "5179953fd8804b3945a79d835551e297a3f87ca68fb2341d6c2103901e751740",
+    "org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.class": "495418418776427bb1c0747bc91761fbf09ee057e92f1b42d6e97d44834f3fb6",
+    "org/dromara/web/enterprise/execution/ExecutionInstanceService.class": "c8d498f2bbd77a0bec3911371ea9679f4b9cf78d2a371813f3ad4a9acdf7fa23",
+    "org/dromara/web/enterprise/execution/NativeDiagnosticKeyDeliveryService.class": "dc38e8bd1e65f13f701b494871b4cda46037ce4306e69e11b52efbbe7294999b",
+    "org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.class": "d3c24ecc19ddbdc5ef98980c2b96c0fa9351606b6d45f3f5982c942e0bc7f4ea",
+    "org/dromara/web/enterprise/gateway/NativeCredentialCleanupWorker.class": "98f121e72c73a711dc9e1ca867a18cfb497213f053ef54f53786fe0c0a0b8f58",
+    "org/dromara/web/enterprise/gateway/NativeSessionAdmissionService.class": "75d53d93b68fcd02c8ca19c2beb5741ec291e42d4cf0d3d870f8879d5fe1c77b",
+    "org/dromara/web/enterprise/gateway/NativeSessionKeyService.class": "5f613f10d7d6d3d81db80a828d639998c3ffd5b1a21a1a3e1c65c75c8d65d60d",
+    "org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultService.class": "f248568303bcb6ac7eabe0fb475dd18520c037e26a1d8131682889a8010a3b10"
+  }
+}

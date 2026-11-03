@@ -1,0 +1,29 @@
+[
+  {
+    "check": "lint",
+    "exitCode": 1,
+    "command": [
+      "./node_modules/.bin/oxlint",
+      "tests/fixtures/native-budget-cycle.ts",
+      "tests/fixtures/native-calendar-clock.ts",
+      "tests/fixtures/native-session.ts",
+      "tests/fixtures/native-management.ts",
+      "tests/e2e/desktop-native-session.spec.ts"
+    ],
+    "seconds": 0.260868203
+  },
+  {
+    "check": "types",
+    "exitCode": 0,
+    "command": [
+      "./node_modules/.bin/tsc",
+      "-p",
+      "tests/tsconfig.json"
+    ],
+    "seconds": 3.800056468
+  },
+  {
+    "check": "python-compile-in-memory",
+    "exitCode": 0
+  }
+]

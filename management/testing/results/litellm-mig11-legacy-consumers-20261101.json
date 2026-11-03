@@ -1,0 +1,399 @@
+{
+  "recordedAt": "2026-11-01T00:28:03.570369+00:00",
+  "scope": "MIG-11 legacy report activation commands and unsent model/credential consumer retirement; not coordinated cutover",
+  "phases": {
+    "development": "DELIVERED_FOR_LISTED_COMMANDS_AND_THREE_WORKERS",
+    "localAcceptance": "SELECTED_CHECKS_PASSED_IN_SEPARATE_ROUNDS_WITH_EXPLICIT_NATIVE_API_FIXTURES",
+    "formalAcceptance": "NOT_RUN",
+    "overallMig11": "INCOMPLETE"
+  },
+  "implementation": {
+    "retiredPostCommands": 2,
+    "httpStatus": 410,
+    "errorCode": "LEGACY_MODEL_ACTIVATION_RETIRED",
+    "unsentActivation": "FAILED, no historical binding commit",
+    "unsentModelRegistration": "FAILED, no send claim or create",
+    "unsentCredential": "FAILED, no secret wait",
+    "sentOriginalResults": "Read original identity, receipts and metadata; UNKNOWN/cleanup retained, no resend",
+    "historicalSuccess": "Original state/result preserved, appliesBusiness=false",
+    "currentConfigurationAndEnable": "Retained and independently regressed",
+    "newTables": 0,
+    "newMigrations": 0,
+    "newWorkers": 0,
+    "desktopRuntimeEdited": false,
+    "protectedAppServerEdited": false,
+    "defaultSessionDurationSeconds": 86400,
+    "independentExpirySameDuration": true,
+    "renewalAdded": false,
+    "absoluteExpiryPatchAdded": false,
+    "replacementKeyAdded": false
+  },
+  "checks": {
+    "distinctPassed": 280,
+    "currentComponentAndRegressionPassed": 115,
+    "historicalProtocolSqlFixturePassed": 165,
+    "productionWorkerPostgresCasesPassed": 7,
+    "finalSourceAlignedRound4Passed": 20,
+    "rounds": [
+      {
+        "round": 2,
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+            "tests": "6",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+            "tests": "7",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+            "tests": "4",
+            "failures": "1",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelHealthControllerTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          }
+        ],
+        "total": 48,
+        "failures": 1
+      },
+      {
+        "round": 3,
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "tests": "1",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+            "tests": "32",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT",
+            "tests": "6",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+            "tests": "8",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+            "tests": "6",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+            "tests": "7",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+            "tests": "46",
+            "failures": "1",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+            "tests": "53",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelHealthControllerTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+            "tests": "94",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          }
+        ],
+        "total": 280,
+        "failures": 1
+      },
+      {
+        "round": 4,
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+            "tests": "1",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+            "tests": "4",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+            "tests": "9",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          }
+        ],
+        "total": 20,
+        "failures": 0
+      }
+    ],
+    "fixes": [
+      {
+        "round": 1,
+        "outcome": "Test compilation failed before selected tests: cancellation uses dedicated CancelRequest/API, not RecoveryAction.CANCEL"
+      },
+      {
+        "round": 2,
+        "outcome": "One new assertion expected 410 for root-segment parameter; existing template allowlist correctly returned 404. Corrected assertion; no production bypass found."
+      },
+      {
+        "round": 3,
+        "outcome": "One new cancellation test ticked only the stale event. Added the next scheduler tick; final production-worker checks rerun in round4."
+      }
+    ],
+    "finalCaseIndex": "final-cases.json",
+    "packaging": "packaging.json",
+    "sourceHashes": {
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "b482367dbca3a4cb58f23945ffd226da2a04279fefed43f53aabb6d8b01b79f6",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialHandler.java": "e2fcbf16fa9693f81140ec8367399d367772669ab609e3a157fbd2f11d59bb0e",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelActivationHandler.java": "8058bff1054bf59dfe9b34939c5921cea504ff5b37eb1fe865a53250b846437d",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelRegistrationHandler.java": "6eb6e880cb91375dd1b103733dbee446d94f1be2c5870a9bd98beb6258401487",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "061beb4d3b1a54aaf6f7de304999c215939d3ff51f46f0ce54fc7cd8bb587e94",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/HistoricalProviderCredentialFixture.java": "50442a3b4da250524f245bed559402c40ad3a76b0d2c5ff7078f195f68dcacf4",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java": "81490e39f7d951144b19f71fd56ffc67647c777377a37a1038e16eb527104cde",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/LegacyModelCommandGateTest.java": "917db311954dcac43266df86b7ca9eef58e0a7b826fa357a93581a778ed2d82c",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchActivation.java": "2dfb4a558588f47311d408d6ba2dfb7ee1a607626a4d18bab2ffb15024e86d5b",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java": "2f8078f7fea228aa4c1d0c15e62882caba95f7f04a2a60ccce1a454d302cf27e",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/integration/LegacyNativeWorkerRetirementTest.java": "87a592f56659fbf3295831d8b3bc6072469a3d3ce7b3cf983bdb21f6a63f1ec0",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/HistoricalModelActivationFixture.java": "10c0da56463923ab40864fc5bd4899eae4a42fd3e6cf6f724ae56bf2c08068c0",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/HistoricalModelRegistrationFixture.java": "1b83bc7646c7f8c820527bb7ca78d9c806065ceced04b40a545986774937524b",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationIT.java": "699e9813e5416a50f5793b7162c0cb916ea7227ce34c727d650612065c4e2933",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java": "6e3b571f35e7bafd74b002916455eb23f62143f2f8b7e8e41499b335b0cae065",
+      "docs/specs/litellm-a04-implementation-plan.md": "c61ea447d9341b7c5f8b45a9a803df515fb8ca0e8855ba89338b1a3d77539107",
+      "docs/specs/litellm-legacy-exit-plan-20261030.md": "046816d55e98e2dbd9573eba11828c9f57a49f8932cc812d443d70698c40b8a5",
+      "docs/specs/litellm-native-current-scope.md": "dc346de98f6252c13a1d7d47f335c241886be5e372e64608fa8dbcf542d2dacf",
+      "docs/specs/litellm-mig11-legacy-consumers-development-20261101.md": "a756492a554cb6467523fd339433846a69bdfc0c1156f2eaf7e20690b6895119"
+    }
+  },
+  "constraints": {
+    "nativeApiResponses": "Declared mock responses/faults in selected unit/PG tests; HTTP contract is actual Java HTTP, not actual LiteLLM",
+    "modelInferenceCalls": 0,
+    "realLiteLlmEnterpriseAcceptance": "NOT_RUN",
+    "javaLiteLlmMainRendererSameRun": "NOT_RUN",
+    "frontendDesktopTests": "NOT_RUN_THIS_INCREMENT_NO_RUNTIME_EDITS",
+    "oldEvidenceReusedAsNewAcceptance": false,
+    "deploymentOrProfileSwitch": false
+  },
+  "docker": {
+    "originalContainers": 28,
+    "originalRunning": 8,
+    "originalIdentityStatePortsPreserved": true,
+    "remainingAdditionalContainers": 0
+  },
+  "preservation": {
+    "baselineEntries": 6522,
+    "changedAllowedEntries": 13,
+    "unchangedEntries": 6509,
+    "changed": {
+      "docs/specs/litellm-a04-implementation-plan.md": {
+        "before": "6a2136f7dd4ba9f27e60f9768f6704fef146608c2886c6e0f0e551c99d274744",
+        "after": "c61ea447d9341b7c5f8b45a9a803df515fb8ca0e8855ba89338b1a3d77539107"
+      },
+      "docs/specs/litellm-legacy-exit-plan-20261030.md": {
+        "before": "10569eb33e5a4cc1e0eacace4ac39e2a6358803c33ffe84393025b68668ea3b3",
+        "after": "046816d55e98e2dbd9573eba11828c9f57a49f8932cc812d443d70698c40b8a5"
+      },
+      "docs/specs/litellm-native-current-scope.md": {
+        "before": "d64d1f9fb998a51f39220bb88bc62b6c52f2aa32e2644570ae3bfdd64803be68",
+        "after": "dc346de98f6252c13a1d7d47f335c241886be5e372e64608fa8dbcf542d2dacf"
+      },
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": {
+        "before": "b0cf2a526b113accb4615eaae3d8eecefbbbf5d1fa3dfd9f1c7e36233d055608",
+        "after": "b482367dbca3a4cb58f23945ffd226da2a04279fefed43f53aabb6d8b01b79f6"
+      },
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialHandler.java": {
+        "before": "ab9b071caaee3da676bc1d491ef31583e30227cb36e977b1c708f6989559ad52",
+        "after": "e2fcbf16fa9693f81140ec8367399d367772669ab609e3a157fbd2f11d59bb0e"
+      },
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelActivationHandler.java": {
+        "before": "6b868f52110568439acc39a17c088a0ac8a1fcde5d7b6d645e1e1956822bc030",
+        "after": "8058bff1054bf59dfe9b34939c5921cea504ff5b37eb1fe865a53250b846437d"
+      },
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelRegistrationHandler.java": {
+        "before": "2324a001d254c15773fea2cc69d1ad44747e09b191c1ca204fa00722d316b12d",
+        "after": "6eb6e880cb91375dd1b103733dbee446d94f1be2c5870a9bd98beb6258401487"
+      },
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": {
+        "before": "638ab6804c63c93093ac2b8762f0097185de8bf4c7f89825613c92d3bc259ad7",
+        "after": "061beb4d3b1a54aaf6f7de304999c215939d3ff51f46f0ce54fc7cd8bb587e94"
+      },
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java": {
+        "before": "876d1740d9103536c6afd83af41ccc1c2b6fcc1d99b16ebeaec15a73fe3a07e2",
+        "after": "81490e39f7d951144b19f71fd56ffc67647c777377a37a1038e16eb527104cde"
+      },
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchActivation.java": {
+        "before": "f019e1bc5082a8d6b24311390054ddea6bdb0b5fa8dcc016a83f253694c20d69",
+        "after": "2dfb4a558588f47311d408d6ba2dfb7ee1a607626a4d18bab2ffb15024e86d5b"
+      },
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java": {
+        "before": "011b05ac77fe9473cd469a1136b49f237910c339657c7d6d14914d7650f6596e",
+        "after": "2f8078f7fea228aa4c1d0c15e62882caba95f7f04a2a60ccce1a454d302cf27e"
+      },
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationIT.java": {
+        "before": "35dfb88bc2feb7199051e75838f960edb10f8a872ae003868fa161f9ba3578a2",
+        "after": "699e9813e5416a50f5793b7162c0cb916ea7227ce34c727d650612065c4e2933"
+      },
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java": {
+        "before": "c6ccd992fb80562bc818144fb49d585689a742e5979b8b50b17471dca94bbc2f",
+        "after": "6e3b571f35e7bafd74b002916455eb23f62143f2f8b7e8e41499b335b0cae065"
+      }
+    },
+    "unexpectedChanges": [],
+    "protectedMigrations": {
+      "count": 62,
+      "beforeAfterAggregateSha256": "dfd475bd23ec921ccea5ae58e342b8b0caa57a6e822a54d80c8f31b780b30b80"
+    },
+    "protectedPriorEvidence": {
+      "count": 1495,
+      "beforeAfterAggregateSha256": "94ff416ffccdd31365262e7826963ca19ee82613c94223df24d1e1e6babac832"
+    },
+    "headBeforeAfter": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+    "stagedPatchSha256BeforeAfter": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nullBaselineEntries": 5,
+    "note": "Null entries were already missing tracked files or gitlink/directories. They are not deletions by this increment."
+  },
+  "remaining": [
+    "Other legacy internal callers and unreachable Main new-write code",
+    "Production deployment configuration, actual old task/Key/cleanup stock and SQL dependency exit",
+    "Coordinated cutover and real Java/LiteLLM/Main/Renderer same-run and formal enterprise acceptance"
+  ],
+  "businessBlockers": [],
+  "rawDirectory": "management/testing/results/litellm-mig11-legacy-consumers-20261101",
+  "rawManifest": {
+    "files": 47,
+    "sha256": "f523af76e1ba53949f25078131b5bc84133b1ee544cb699170142c9eacd5b992"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "command": [
+    "./node_modules/.bin/vitest",
+    "run",
+    "src/main/localGit/GitManager.integration.test.ts",
+    "src/main/localGit/LocalGitService.integration.test.ts",
+    "src/main/localGit/LocalPushService.test.ts",
+    "--maxWorkers=1",
+    "--testNamePattern",
+    "writes only to the temporary index|stages, unstages, and reverts every file in a multi-file review section|reports a non-fast-forward push as a failed push"
+  ],
+  "cwd": "desktop-app",
+  "state": "FINISHED",
+  "exitCode": 0,
+  "seconds": 7.59
+}

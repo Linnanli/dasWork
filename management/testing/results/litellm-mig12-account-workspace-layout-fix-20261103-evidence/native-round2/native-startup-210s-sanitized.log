@@ -1,0 +1,96 @@
+DASWORK_SESSION_SYNTHETIC_READY
+prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+Prisma schema loaded from schema.prisma
+Datasource "client": PostgreSQL database "native_keys", schema "public" at "native-postgres:5432"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 2.02s
+
+DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+06:53:20 - LiteLLM Proxy:WARNING: login_throttle.py:126 - trusted_proxy_ranges is not set or not a valid list of ranges, so failed Admin UI sign-in attempts are limited per source address and username only. Set it to the address ranges of the proxies in front of LiteLLM, or to an empty list when clients connect directly, to also limit each source address across usernames.
+query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+INFO:     Application startup complete.
+INFO:     Uvicorn running on https://0.0.0.0:4000 (Press CTRL+C to quit)
+06:53:25 - LiteLLM Proxy:WARNING: billing_metrics.py:218 - Enterprise billing metrics disabled: licensed deployment missing config (LITELLM_BILLING_METRICS_ENDPOINT, LITELLM_BILLING_METRICS_CLIENT_CERT, LITELLM_BILLING_METRICS_CLIENT_KEY)
+INFO:     127.0.0.1:48526 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48536 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46568 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46576 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46584 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37406 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37408 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37414 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40804 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40806 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40822 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50000 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50014 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50024 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58692 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58698 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58704 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48580 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48586 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48588 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40488 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40498 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40500 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48554 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48570 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48572 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50944 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48862 - "POST /budget/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48870 - "POST /budget/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48876 - "POST /organization/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48880 - "GET /organization/info?organization_id=dw-organization-975209cc-a592-4eb0-8bed-9e5f4968b357 HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48882 - "POST /budget/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48898 - "GET /organization/info?organization_id=dw-organization-975209cc-a592-4eb0-8bed-9e5f4968b357 HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48910 - "POST /budget/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48924 - "POST /budget/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48926 - "POST /budget/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48938 - "GET /model/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48952 - "POST /tag/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48968 - "POST /tag/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48974 - "POST /tag/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:48988 - "POST /team/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49002 - "GET /team/info?team_id=dw-team-7138557a-1c2b-4fe1-808a-c1476c1c6f42 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50946 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49004 - "POST /budget/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49018 - "POST /budget/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49026 - "GET /model/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49028 - "POST /tag/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49042 - "POST /tag/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49054 - "POST /tag/info HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49062 - "POST /team/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49078 - "GET /team/info?team_id=dw-team-16333a9b-57f8-4269-a180-51a04b44c645 HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49088 - "POST /user/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49090 - "GET /user/info?user_id=dw-user-06ade42c-fa6c-49ad-8406-9a21ae7a89c0 HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49092 - "GET /user/info?user_id=dw-user-06ade42c-fa6c-49ad-8406-9a21ae7a89c0 HTTP/1.1" 200 OK
+06:54:58 - LiteLLM Proxy:ERROR: utils.py:8595 - Exception: 404: Credential not found in DB.
+Traceback (most recent call last):
+  File "/app/.venv/lib/python3.13/site-packages/litellm/proxy/credential_endpoints/endpoints.py", line 923, in update_credential
+    raise _not_found_unless_config_defined(credential_name, "Credential not found in DB.")
+fastapi.exceptions.HTTPException: 404: Credential not found in DB.
+INFO:     172.25.0.7:49108 - "PATCH /credentials/dw-provider-2117510831214395392-managed HTTP/1.1" 404 Not Found
+INFO:     172.25.0.7:49120 - "POST /credentials HTTP/1.1" 200 OK
+06:54:59 - LiteLLM:WARNING: utils.py:3439 - register_model: model=openai/session-synthetic has custom pricing but not in built-in cost map and no prefix/region variant matched; cache_creation_input_token_cost and cache_read_input_token_cost will default to 0 for this model (input/output cost tracking is unaffected). To track cache cost, add them to model_info
+INFO:     172.25.0.7:49132 - "POST /model/new HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49142 - "GET /model/info?litellm_model_id=3e2868ef-61e4-4170-8861-77e08844af36 HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49148 - "GET /model/info?litellm_model_id=3e2868ef-61e4-4170-8861-77e08844af36 HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49156 - "GET /model/cost_map/source HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49160 - "GET /utils/model_info?model=3e2868ef-61e4-4170-8861-77e08844af36 HTTP/1.1" 200 OK
+INFO:     172.25.0.7:49162 - "GET /model/cost_map/source HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50956 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37108 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37120 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37128 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36516 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36522 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36532 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57308 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57320 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57324 - "GET /health/liveliness HTTP/1.1" 200 OK

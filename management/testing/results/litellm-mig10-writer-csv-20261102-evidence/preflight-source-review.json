@@ -1,0 +1,9 @@
+{
+  "executedBrowser": false,
+  "correction": "Fixed native daily export SQL groups scoped.model (provider model), not model_group. The test now reads the actual log model and compares the same field; daily/date labels remain native, not Shanghai.",
+  "primarySources": [
+    "reference-projects/litellm/litellm/repositories/daily_activity_sql.py:467",
+    "reference-projects/litellm/litellm/proxy/db/db_spend_update_writer.py:2845"
+  ],
+  "obsoleteSealRetained": "seal-preflight-round1.json"
+}

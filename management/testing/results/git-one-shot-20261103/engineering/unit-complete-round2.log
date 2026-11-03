@@ -1,0 +1,146 @@
+
+> daswork@1.0.0 test:unit
+> vitest run --maxWorkers=2
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+ ❯ |unit| src/renderer/src/App.test.tsx (126 tests | 1 failed) 60819ms
+     × renders every completed command and wait item in a historical commentary replay 5758ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |unit| src/renderer/src/components/images/ImagePreviewDialog.test.tsx (12 tests | 1 failed) 9331ms
+     × converts an owned File to its original MIME data only when save is clicked 488ms
+ ❯ |unit| src/main/taskExecution/NativeTurn.test.ts (28 tests | 1 failed) 10565ms
+     × retains more than 64 actual Goal turns and 128 original requests without resetting unknown observations 10186ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/review'
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/snapshot'
+Switched to a new branch 'other'
+Switched to branch 'master'
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-IKTOdQ/remote.git
+ * [new branch]      HEAD -> review/base
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-g5IdWZ/remote.git
+ * [new branch]      HEAD -> master
+Cloning into '/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-other-SOTNt8/repo'...
+done.
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-g5IdWZ/remote.git
+   b722e29..7d911bf  HEAD -> master
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-3gMlxx/remote.git
+ * [new branch]      HEAD -> master
+HEAD is now at b722e29 initial
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'other'
+Switched to branch 'master'
+Switched to a new branch 'other'
+Switched to branch 'master'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/renderer/src/App.test.tsx > App composer > renders every completed command and wait item in a historical commentary replay
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/renderer/src/App.test.tsx:5246:3
+    5244|   })
+    5245|
+    5246|   it('renders every completed command and wait item in a historical co…
+       |   ^
+    5247|     const commandParts = Array.from({ length: 15 }, (_, index) => {
+    5248|       const callId = `replay-exec-${index + 1}`
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeTurn.test.ts > immutable Main turn and hold journal > retains more than 64 actual Goal turns and 128 original requests without resetting unknown observations
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/taskExecution/NativeTurn.test.ts:79:3
+     77| }
+     78| describe('immutable Main turn and hold journal', () => {
+     79|   it('retains more than 64 actual Goal turns and 128 original requests…
+       |   ^
+     80|     const { turn, hold } = fixture()
+     81|     turn.intent.executionMode = 'GOAL'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |unit| src/renderer/src/components/images/ImagePreviewDialog.test.tsx > shared image preview > converts an owned File to its original MIME data only when save is clicked
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…} ]
+
+Number of calls: 0
+
+ ❯ src/renderer/src/components/images/ImagePreviewDialog.test.tsx:352:23
+    350|     })
+    351|     expect(read).toHaveBeenCalledExactlyOnceWith(file)
+    352|     expect(saveImage).toHaveBeenCalledWith(
+       |                       ^
+    353|       expect.objectContaining({
+    354|         source: 'data:image/png;base64,b3JpZ2luYWwgcGl4ZWxz',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 323 passed | 3 skipped (329)
+      Tests  3 failed | 3816 passed | 3 skipped (3822)
+   Start at  19:44:21
+   Duration  1099.59s (transform 29.54s, setup 0ms, import 243.58s, tests 1007.62s, environment 310.88s)
+

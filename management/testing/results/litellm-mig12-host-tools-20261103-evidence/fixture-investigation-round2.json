@@ -1,0 +1,10 @@
+{
+  "date": "2026-11-03",
+  "priorRound": 2,
+  "classification": "CONFIRMED_UI_POINTER_OVERLAP_RECORDED_SEPARATELY",
+  "actualFailure": "Normal bottom workspace button is visible/enabled/stable but the fixed top-right Account button intercepts pointer events; Playwright click times out before terminal creation or host tool request.",
+  "nextRound": "Use normal focused-button Enter activation; no force click, DOM handler replacement or production fix. Tool result expectations unchanged.",
+  "normalPointerInteractionPassed": false,
+  "productionChanged": false,
+  "priorRoundPreserved": true
+}

@@ -1,0 +1,13 @@
+
+> daswork@1.0.0 test:unit
+> vitest run src/main/terminal/TerminalSessionManager.test.ts src/main/terminal/readThreadTerminalTool.test.ts
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+
+ Test Files  2 passed (2)
+      Tests  46 passed (46)
+   Start at  11:09:54
+   Duration  2.10s (transform 602ms, setup 0ms, import 1.25s, tests 590ms, environment 1ms)
+

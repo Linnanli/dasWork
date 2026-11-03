@@ -1,0 +1,1075 @@
+--- before/docs/specs/litellm-a04-feature-api-mapping.md
++++ after/docs/specs/litellm-a04-feature-api-mapping.md
+@@ -40,8 +40,8 @@
+ | [EnterpriseSessions](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java)、[NativeSessionKeyCleanupRepository](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyCleanupRepository.java) | 认证版本不符会拒绝会话并进入原 Key 清理 | 保留明确安全事件的认证版本校验、退出/禁用/重置及失败清理；普通组织授权变化不得触发安全撤销，不通过重写会话认证版本规避校验 |
+ | [NativeRequestRegistrationStore](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.java)、[NativeRequestAdmissionStore](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.java) | 登记、Main 证明、任务限额及发送占用 | L08：退出专用准入流，保留服务认证/会话检查和必要日志 |
+ | [NativeUsageExportService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageExportService.java) | 快照签名、自定义文件与有效期 | S04：原生即时导出；旧文件只读排空 |
+-| [NativeUsageApiAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageApiAdapter.java)、[NativeDepartmentUsageApiAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapter.java) | 组织聚合及部门单 Tag 日期读取已接，数值校验仍含 18 位小数限制；每日 writer 第八轮实际组织金额被拒绝后概览 UNKNOWN，部门该轮 OBSERVED | L20/L21：按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)在统计读取边界直接十进制解析，保持原值及必要合计、有界校验和权限/分页保护；已确认、待实现和验收，预算写入及 CSV 不变；前批[统计增量](litellm-mig09-statistics-groups-development-20261101.md)不改记为完整 writer/CNY 通过 |
+-| [usageMetrics](../../management/frontend/src/pages/admin/ai-overview/usageMetrics.ts) 及概览/部门/日志金额组件 | 现有均值按六位小数显示，分组排序固定填充 18 位；各处金额尚未统一格式 | L21/L22：按[统一展示合同](litellm-management-frontend-design.md#native-statistics-amount-display)共用最多 8 位 HALF_UP，保留完整值、小额非零与未知状态；排序支持不同尺度且合计/均值最终一次舍入，不回写原始数据；已确认、待实现及验收 |
++| [NativeUsageApiAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageApiAdapter.java)、[NativeDepartmentUsageApiAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapter.java) | 组织聚合及部门单 Tag 日期读取复用原生十进制解析，兼容科学计数及尾数；原金额字符串和必要精确合计保留 | L20/L21：按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)在统计读取边界直接十进制解析，保持原值及必要合计、有界校验和权限/分页保护；已实现并完成选定本机联验，见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算写入及 CSV 不变；前批[统计增量](litellm-mig09-statistics-groups-development-20261101.md)不改记为完整 writer/CNY 通过 |
++| [usageMetrics](../../management/frontend/src/pages/admin/ai-overview/usageMetrics.ts) 及概览/部门/日志金额组件 | 统一金额组件已覆盖概览/部门/日志/分组及图表，均值最终按 8 位展示，排序和合计支持不同小数位 | L21/L22：按[统一展示合同](litellm-management-frontend-design.md#native-statistics-amount-display)共用最多 8 位 HALF_UP，保留完整值、小额非零与未知状态；排序支持不同尺度且合计/均值最终一次舍入，不回写原始数据；选定本机联验通过，见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，正式未验 |
+ | [NativeLogApiAdapter](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java)、[NativeLogDeploymentSummary](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogDeploymentSummary.java) | 复用独立日志完整候选过滤，在业务分页前汇总原生 deployment；同一响应提供分页日志、全部分组及上海日期明细 | L21/L22：当前日志筛选参考，不冒充日聚合/完整调用次数；2000 个日/组条目限制只影响分组，无新接口/表/采集，见[部署增量](litellm-mig09-log-deployments-development-20261101.md) |
+ | [PersonUsagePanel](../../management/frontend/src/pages/system/user/PersonUsagePanel.tsx)、[NativeLogs](../../management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx) | 人员详情复用企业管理员独立日志接口，固定员工；切换人员/日期/会话清除原查询，失败隐藏、失权清除详情 | L21/A03：只交付日志参考；部门管理员仍为 UNSUPPORTED，完整人员聚合及可靠受权历史仍开放，三阶段结论见[人员日志增量](litellm-mig09-person-logs-development-20261102.md) |
+ | [NativeExecution](../../desktop-app/src/main/taskExecution/NativeExecution.ts)、[TaskService](../../desktop-app/src/main/taskExecution/TaskService.ts) | 登记确认、任务 Key/轮换和有界恢复 | L08–L11：所有入口用会话 Key，删除专用控制，保留 owner/中断/恢复 |
+--- before/docs/specs/litellm-a04-implementation-plan.md
++++ after/docs/specs/litellm-a04-implementation-plan.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行实施与验收计划
+ 
+-更新：2026-11-02。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。最新[实际每日 writer 与私有统计入口](litellm-mig09-day-boundary-development-20261102.md)已补接 3 个既有 GET 路径，入口 35 项测试通过；八轮本机每日联验均未通过。第八轮组织/Tag 原生 API 200、实际三类日表通过，但正常浮点金额被 Java 18 位小数限制拒绝，概览 UNKNOWN，相关金额方案已由用户确认，按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)待实现和验收；本次只更新设计，原失败不改写。部门 Java 单独返回 OBSERVED；日志/页面未完成同次验证。可靠受权历史、完整 writer、真实 CNY、多实例和其他实施包剩余项继续开放；各批独立保留，不拼成完整整链。
++更新：2026-11-02。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。最新[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)已实现原生金额只读兼容、统一最多 8 位显示及原值提示；第三轮同一构建的选定实际 app-server/writer → 原生 API → Java → 页面通过。该批第一轮环境超时、第二轮定位器失败，以及前批[每日 writer](litellm-mig09-day-boundary-development-20261102.md)八轮失败各自保留，不回写通过。可靠受权历史、完整 writer、真实 CNY、上海日聚合、多实例和其他实施包剩余项继续开放；各批独立保留，不拼成完整整链。
+ 
+ 前批[调额完成修复](litellm-mig09-budget-completion-development-20261101.md)、原[三轮预算失败记录](litellm-mig04-budget-attribution-development-20261101.md)及[不相交模型调岗](litellm-mig04-disjoint-team-development-20261101.md)保持各自范围和结论。完整安全/全部入口及正式条件继续开放，前批一次首回复超时仍未定位。原执行计划和旧证据保留其历史范围，见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
+ 
+@@ -47,7 +47,7 @@
+ | L18 | 当前模型绑定保护，解除后手动删凭据 | 后端及确认页面、修改代次核对、原结果查询和后来保存与旧删除隔离已接，见[本批页面闭环](litellm-mig08-deletion-ui-development-20261101.md) | 真实链覆盖停用绑定拒绝、模型删除释放绑定、凭据删除及明确重新保存后的再次确认；未知/冲突由独立交互夹具覆盖；正式未验 | 按部署核对 |
+ | L19 | 上述管理页面和状态来源闭环，不重建业务逻辑 | 删除页及 Provider 明确启用页已接通，见[原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)；其他页面按对应实施包记录，不据此认定完整新链完成 | 删除页及本批 Provider 启用真实 API/页面通过，完整新链及正式验收待执行 | 按部署核对 |
+ | L20 | 当前预算、零/REMOVE、Tag 日期统计、受权历史用量 | 已补零值合同/读写/表单及 V048；部门单 Tag 日期与缓存 token 参考已接，无可靠历史权限来源返回不支持，见[部门增量](litellm-mig09-department-usage-development-20261101.md)；调额已按确认条件完成并释放占用，预算缓存说明已移除，见[前批记录](litellm-mig09-budget-completion-development-20261101.md) | 查询、权限及固定镜像分页分轮核对；前批实际预算下调、连续明确上调及新请求恢复通过，原消费/周期保持；企业/部门/员工连续调额、未知不重发及旧核对隔离由 PG＋原生 API 夹具验证；[后续三级矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验正消费下实际零值及部门/员工 REMOVE；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)补验实际原生 ACK/回读故障、Java 重建、页面核对及同版本并发，丢 ACK 保持未知；跨月周期、受权历史、原生崩溃/在途租约及多实例仍待验；前批[任务时钟月界](litellm-mig09-budget-cycle-development-20261102.md)后，最新[整体服务日历](litellm-mig09-calendar-development-20261102.md)补验 Java 新周期查询/页面调额及实际迟到 writer；自然月、自动调度及多实例仍待验 | CNY/预算待验 |
+-| L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势及部门单 Tag 日期表已接；企业缓存 token、模型名/模型组/Provider 分组、排行及日明细见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)；部署分组已复用独立日志，覆盖业务分页前匹配结果，见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；企业管理员人员日志参考已复用同一入口，见[人员增量](litellm-mig09-person-logs-development-20261102.md)，部门受权历史及完整人员聚合继续接线；2026-11-02 金额兼容方案已确认，读取与统一显示待实现 | 单元、PG、页面/HTTP 与固定原生镜像按增量分轮记录，详见各批；[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)另轮同次核对真实 Desktop 推理产生的记录至 Java/人员页面，未插入日志；日志分组不与日聚合混算，选定路径不证明完整 writer 分支、完整性、CNY 或组织聚合上海日界 | CNY/实际部署待验 |
++| L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势及部门单 Tag 日期表已接；企业缓存 token、模型名/模型组/Provider 分组、排行及日明细见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)；部署分组已复用独立日志，覆盖业务分页前匹配结果，见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；企业管理员人员日志参考已复用同一入口，见[人员增量](litellm-mig09-person-logs-development-20261102.md)，部门受权历史及完整人员聚合继续接线；2026-11-02 金额兼容与统一显示已接通，选定本机同次结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md) | 单元、PG、页面/HTTP 与固定原生镜像按增量分轮记录，详见各批；[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)另轮同次核对真实 Desktop 推理产生的记录至 Java/人员页面，未插入日志；日志分组不与日聚合混算，选定路径不证明完整 writer 分支、完整性、CNY 或组织聚合上海日界 | CNY/实际部署待验 |
+ | L22 | 独立原生日志＋原生 CSV；A09 延期 | 已接独立日志、历史归属筛选和业务分页，见[日志增量](litellm-mig10-native-logs-development-20261101.md)；企业原生 CSV V2 下载及旧创建退出见[前批 CSV](litellm-mig10-native-csv-development-20261101.md)，旧文件读取/清理保留 | 定向 Java/PG、前端和固定原生/浏览器按增量分轮核对；另见[实际 writer 选定正向联验](litellm-mig09-log-writer-development-20261102.md)，未覆盖全部分支；完整性、CNY 或正式许可及整包验收未完成 | 正式许可/真实来源待验 |
+ | L23 | 本期集成验收与交付，含 S05 | 尚未完成 | 尚未完成 | 尚未完成 |
+ | S01 | 原生基础检查/资格与费用状态解耦 | 原生检查、当前配置资格查询/页面、显式启用后端/页面及权限资格生产端已接，均不依赖费用到达；员工 Desktop V2 目录/选择/启动及登录路由已接当前保存命令和确切 route，保留历史读取；[目录记录](litellm-mig07-desktop-catalog-development-20261101.md) | 本地启用和资格消费定向验证、启用页面所选响应夹具回归通过；原生合成检查按前批范围解释，[本批](litellm-mig12-native-session-chain-development-20261101.md)实际 Provider 启用及桌面正向同次场景通过；完整变更/故障矩阵待验 | 随 L14/L15 |
+@@ -70,16 +70,16 @@
+ | MIG-06 价格与配置，L02/L03/L04 | MIG-05 必要关联 | 合并新增/编辑价格表单，扩适用字段/精确单位，接原生更新；解除价格版本/deployment 强制绑定 | 单模型往返、空/零/继承/未修改/清空、适用费项读回；历史费用不重算 |
+ | MIG-07 基础检查与管理闭环，S01/L14–L16/L19 | MIG-05/06 | 定向 /health 替代专用报告硬依赖；接启用/default、并发切换、停用/所选恢复；[本批](litellm-mig12-native-session-chain-development-20261101.md)补 Provider 显式启用和原生 Chat 转换配置；延期入口按范围收敛 | 当前配置检查，旧缓存不能通过，费用晚到不单独阻断，无新诊断 Key/套件前置 |
+ | MIG-08 手动删除，L17/L18/L19 | MIG-05 关联及 MIG-07 停用 | 开发已交付，见[本机页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；复用模型/凭据原生删除；当前停用/绑定保护和并发复核；退出自动退役及复杂排空门禁 | 启用模型拒绝删除、停用绑定仍保护凭据、解绑后手动删、未知查询及并发竞态；本机分层证据已记录，正式验收未执行 |
+-| MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)落实只读十进制解析及统一展示、复验已有实际失败路径；预算零值全链、Tag 日期统计、可靠历史权限、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
++| MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读 | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+ | MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+ | MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ MIG-01/02/03 必须协调发布，不能仅跳过旧门禁留下后续依赖。MIG-05/06/07 先解除凭据/价格/报告耦合再收口页面；删除待当前绑定可可靠判断。MIG-09/10 可先独立开发，最终按实际影响联验。没有本期 L12/L13/S02/A09 产品化或自动退役实施包。
+ 
+-2026-11-02 MIG-09 金额兼容与统一展示（当前设计增量）：按用户确认方案更新[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)和[前端金额显示](litellm-management-frontend-design.md#native-statistics-amount-display)。下一实现复用现有适配器、金额字符串及 BigInt，直接十进制解析、保留有界保护，修正固定 18 位排序假设，统一金额最多 8 位 HALF_UP、小额非零不显示零，合计/均值最终一次舍入。不新增 API/表/任务或统计副本，不修改全局 JSON、预算写入及原生 CSV。**本次仅设计交付；生产修正未实现，本机新增验收未执行，正式验收未执行，概览 UNKNOWN 的用户阻碍尚未解除。** 实现后先做受影响解析/排序/格式检查，再在当前同一构建复验原生 writer → API → Java → 页面，原八轮失败保留；真实 CNY、完整 writer、日界及多实例仍独立验收。
++2026-11-02 MIG-09 金额兼容与统一展示（当前实现增量）：按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)复用现有原生十进制解析器，组织/部门/日志金额保留原值与有界校验；前端统一最多 8 位 HALF_UP、小额非零与原值提示，修正固定 18 位校验、排序、合计及均值。**开发已交付；本机 37 项单元、22 项 PG、33 项前端及类型/lint/构建通过，当前同一构建的实际 app-server/writer → 原生 API → Java → 页面 1 项同次通过；正式未验。** 详见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)。前八轮失败保留；未新增 API/表/任务或统计落库，预算写入、原生 CSV、Key 原期限和权限保护保持。真实 CNY、完整 writer、上海日聚合及多实例继续开放。
+ 
+-2026-11-02 MIG-09 每日 writer 与私有统计入口（前批实际范围）：发现原生 CLI 测试未经过 ProcessIngress；实际生产入口缺 3 个统计/CSV GET，已在原管理认证边界补接，旧镜像回归失败、新镜像入口 35 项通过。浏览器八轮均失败；第八轮实际 3 请求及三类日表、组织/Tag API 200 通过后，Java 统计因原生浮点金额超过 18 位小数返回 UNKNOWN。原批金额停点已由后续设计确认解除，兼容读取与统一展示仍待实现及验收；本批部门 Java 读取 OBSERVED，日志/页面及 CSV 全链未验。详见[三阶段记录](litellm-mig09-day-boundary-development-20261102.md)，不改前批受控跨月结论或升级日界/CNY。
++2026-11-02 MIG-09 每日 writer 与私有统计入口（前批实际范围）：发现原生 CLI 测试未经过 ProcessIngress；实际生产入口缺 3 个统计/CSV GET，已在原管理认证边界补接，旧镜像回归失败、新镜像入口 35 项通过。浏览器八轮均失败；第八轮实际 3 请求及三类日表、组织/Tag API 200 通过后，Java 统计因原生浮点金额超过 18 位小数返回 UNKNOWN。原批金额停点已由后续设计确认解除，兼容读取和统一展示由后续[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)交付并完成选定本机同次验证；本批部门 Java 读取 OBSERVED，日志/页面及 CSV 全链未验。详见[三阶段记录](litellm-mig09-day-boundary-development-20261102.md)，不改前批受控跨月结论或升级日界/CNY。
+ 
+ 2026-11-02 MIG-09 整体服务日历受控跨月（前批范围）：只增独占容器日历及测试 Main Date.now 注入，原生产周期/认证/Key 到期规则不改。第三轮实际 Desktop/app-server、原生 writer/注册重置任务、Java 当前周期及管理表单同次通过：消费清零/1mo 推进、在途迟到费用保留原归属并进入当前计数、重复重置不抹掉新费用、新周期明确调额已知 ACK/发送结束/回读匹配后 SUCCEEDED，原 Key/期限保持；测试未写消费。前两轮启动/绝对冻结失败、准备及静态失败独立保留。不是自然月等待、完整端侧日历、自动调度、原生共享 Redis/多实例或正式许可/CNY，见[三阶段记录](litellm-mig09-calendar-development-20261102.md)。
+ 
+--- before/docs/specs/litellm-a04-t01-contract-checklist.md
++++ after/docs/specs/litellm-a04-t01-contract-checklist.md
+@@ -180,7 +180,7 @@
+ 
+ ### 4.1 企业原生指标及趋势页面增量（2026-11-01）
+ 
+-页面复用 `LITELLM_NATIVE_V1` 企业概览同次查询的 `nativeReference.totals/days/timing`，未新增接口或改写旧导出签名字段。成功率使用同范围成功次数/原生次数，成功＋失败不能与原生次数对齐时仅该指标未知；平均原始金额使用同范围原始金额/原生次数。十进制运算保留大数精度；成功率仍按两位百分数 HALF_UP。2026-11-02 已确认的金额展示目标统一见[金额只读兼容合同](#native-statistics-amount)，替代本批原六位金额展示规则，待实现及验收；微小正值不显示成零，零分母为不适用，不转成零或业务完成率。
++页面复用 `LITELLM_NATIVE_V1` 企业概览同次查询的 `nativeReference.totals/days/timing`，未新增接口或改写旧导出签名字段。成功率使用同范围成功次数/原生次数，成功＋失败不能与原生次数对齐时仅该指标未知；平均原始金额使用同范围原始金额/原生次数。十进制运算保留大数精度；成功率仍按两位百分数 HALF_UP。2026-11-02 已确认的金额展示目标统一见[金额只读兼容合同](#native-statistics-amount)，替代本批原六位金额展示规则，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，正式未验；微小正值不显示成零，零分母为不适用，不转成零或业务完成率。
+ 
+ 请求、上报 token、原始金额和有效成功样本平均耗时趋势复用已有 ECharts，每次仅切换本地视图。每日数据与表格同源，不重分桶、不增加查询；缺失日期与无计时样本留空，有效零毫秒样本保留。图形刻度允许近似；金额提示和表格按[统一展示合同](litellm-management-frontend-design.md#native-statistics-amount-display)显示舍入值并保留查看完整返回值的入口，其他指标沿用既有精度。币种、token 上报完整性及上海日界沿原字段保持未核验，不能用图表推断余额、完整性或真实零使用。
+ 
+@@ -246,12 +246,12 @@
+ 
+ <a id="native-statistics-amount"></a>
+ 
+-### 4.8 原生统计金额只读兼容（2026-11-02 已确认，待实现）
++### 4.8 原生统计金额只读兼容（2026-11-02 已确认）
+ 
+ 适用于本期已开放的原生统计、日志金额读取及其既有必要分页/分组合计；优先修复组织概览与部门日期统计。接口仍返回已有金额字符串，不新增端点、字段、持久化状态、表、采集或后台任务。预算输入/写入、价格单位转换、权限与版本/并发保护不因本节放宽；预算回执、消费基线及诊断 Key 等必要观测记录继续按原用途保留。
+ 
+ - **JSON 解析边界**：原生金额数字直接按 JSON 中的十进制数值解析为 `BigDecimal`，不能先经 `double/float` 再转十进制。兼容科学计数法和合法浮点尾数，不能单因小数位超过 18 就判为未知；输出十进制字符串，数值不舍入、不按 token 重算或换币，不要求科学计数法、末尾零等字面形式相同。只在统计读取范围配置，不修改全局 JSON 或预算写入解析规则。
+-- **有界校验**：保留严格 JSON、非负、数字长度、有效数字及指数/展开长度保护；有效数字上限沿用 38，指数与展开长度须有明确有限上限并覆盖原生合法浮点输出和本次 21 位小数。先检查再展开，拒绝非有限数、异常长数字及异常指数，不能无限制移除保护。次数/token 仍按整数合同校验，主体、历史权限、完整分页、响应大小、超时和查询后复核保持。
++- **有界校验**：保留严格 JSON、非负、数字长度、有效数字及指数/展开长度保护；原生输入有效数字上限沿用 38，指数与展开长度须有明确有限上限并覆盖原生合法浮点输出和本次 21 位小数。现实现复用严格 JSON 后，金额解析文本最多 128 字符、scale 为 -308 至 324、整数位最多 309；先核对再展开。既有最多 10000 条记录的精确合计可超过输入的 38 位有效数字，输出最多 313 位整数、324 位小数（共 638 字符），不能因合计有效数字变多而截断或舍入。先检查再展开，拒绝非有限数、异常长数字及异常指数，不能无限制移除保护。次数/token 仍按整数合同校验，主体、历史权限、完整分页、响应大小、超时和查询后复核保持。
+ - **必要计算**：Java 既有分页、同日片段及分组合计使用未舍入的 `BigDecimal`；不另建消费账本，不用分项重定价替代原生总额。整数计数保持严格核对；不新增原生浮点金额总计与分项的十进制绝对相等要求，也不通过舍入伪造一致。前端排序按未舍入的十进制字符串比较，不能继续假定全部金额最多 18 位小数；均值使用原始总额与可靠次数，最终展示时才舍入。
+ - **展示与导出**：概览、部门、日志、分组和图表金额共用[前端金额合同](litellm-management-frontend-design.md#native-statistics-amount-display)。舍入仅生成显示文本，不覆盖接口值；原生 CSV 字节及字段值保持原样，不能用舍入文本重渲染文件或作逐字值比对。
+ - **来源与职责**：保留原生返回值不等于恢复 LiteLLM 已损失的精度。原生计价、累计、存储和聚合精度由 LiteLLM 负责；本次不修改原生计费链或升级固定版本。币种、日界、完整性和正式费用验收不因兼容读取或显示变整齐而升级。
+@@ -261,7 +261,7 @@
+ 1. 原生 JSON 数字 `6.0599999999999996e-05` 读取为数值等同的 `0.000060599999999999996`，接口原值保留、页面显示 `0.0000606`；科学计数法、零、不同小数位和大数均不发生额外浮点损失。
+ 2. 负数、非有限数、异常数字长度/指数明确拒绝，整数、实体、权限/撤权、分页及容量保护继续有效；未知与已知零分开，不因金额兼容暴露 Key、秘密或正文。
+ 3. 超过 18 位小数的不同尺度金额正确排序；合计和平均值先用原值计算、最后一次展示舍入，按[前端边界样例](litellm-management-frontend-design.md#native-statistics-amount-display)核对；查询结果及原生 CSV 不被展示格式改写。
+-4. 使用当前同一构建复验已有失败的实际原生 writer → API → Java → 页面路径及受影响日志/分组；保留每日 writer 八轮失败，单元/响应夹具不能代替实际同次联验。开发交付、本机验收、正式验收分别记录；本次只更新设计，均未新增通过结论。
++4. 使用当前同一构建复验已有失败的实际原生 writer → API → Java → 页面路径及受影响日志/分组；保留每日 writer 八轮失败，单元/响应夹具不能代替实际同次联验。开发交付、本机验收、正式验收分别记录；实际开发、本机和正式结论见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；单次选定通过不改变未验项。
+ 
+ ## 5 兼容及提交条件
+ 
+--- before/docs/specs/litellm-enterprise-budget-design.md
++++ after/docs/specs/litellm-enterprise-budget-design.md
+@@ -71,7 +71,7 @@
+ 
+ ## 5 当前预算与历史统计
+ 
+-2026-11-02 已确认：统计读取金额按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)兼容原生浮点尾数，前端按[统一金额展示](litellm-management-frontend-design.md#native-statistics-amount-display)最多 8 位小数 HALF_UP。这只改变统计读取和显示目标，不放宽预算输入/写入精度，不将舍入文本用于调额、消费核对、额度比较或准入，不修改调额完成条件及权限、版本和并发保护。组织/部门统计响应不新增落库；调额消费基线、回执/核对状态及诊断 Key 的必要观测仍按原用途保留，不因取消统计副本而删除。本次设计尚未实现或验收。
++2026-11-02 已确认：统计读取金额按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)兼容原生浮点尾数，前端按[统一金额展示](litellm-management-frontend-design.md#native-statistics-amount-display)最多 8 位小数 HALF_UP。这只改变统计读取和显示目标，不放宽预算输入/写入精度，不将舍入文本用于调额、消费核对、额度比较或准入，不修改调额完成条件及权限、版本和并发保护。组织/部门统计响应不新增落库；调额消费基线、回执/核对状态及诊断 Key 的必要观测仍按原用途保留，不因取消统计副本而删除。只读适配和展示的选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，不构成新增预算写入或正式验收结论。
+ 
+ 当前预算 `cycleMode=CURRENT`，不接受历史月份/日期参数；历史日期只用于用量查询。Organization 查询根 spend 与嵌套 Budget，必要时按 budget_id 补完整周期；User 读取其自身预算计数，部门预算周期计数须有独立可靠来源。
+ 
+--- before/docs/specs/litellm-integration-architecture.md
++++ after/docs/specs/litellm-integration-architecture.md
+@@ -80,7 +80,7 @@
+ - L20–L22：预算、基础统计和常用图表、原生日志、原生 CSV 由 Java 做权限和必要适配；CSV 原生字段和值原样返回，不补列或自定义渲染。历史部门归属与当前权限同时约束查询。
+ - 调额管理复用原生实体更新、现有操作和控制版本。原写入成功回执已确认、发送结束且回读匹配后，Java 完成本次操作并释放占用；缓存未知不阻塞下一次明确调额。写入未知继续原编号核对且不重发，旧核对不覆盖新意图。缓存清除和广播由 LiteLLM 承担，不新增 Java 缓存确认流程；本期只提示“额度已更新”，不做缓存弹窗、帮助、详情或同步状态展示。完整边界见[预算设计第 3 节](litellm-enterprise-budget-design.md#31-调额操作完成)，本轮接线及选定实际下调/恢复结果见[三阶段记录](litellm-mig09-budget-completion-development-20261101.md)；单进程通过不能证明多实例缓存传播或正式验收完成。
+ 
+-2026-11-02 已确认的统计金额数据流：LiteLLM 原生 JSON 数字 → Java 在统计读取边界直接按 `BigDecimal` 有界解析 → 既有 DTO 十进制字符串 → 前端统一展示函数。Java 保留原生返回数值及既有必要合计，不先经二进制浮点或在读取时舍入；前端用未舍入值排序、计算，最终金额文本最多 8 位小数 HALF_UP，保留完整返回值可查看。数值读取合同由[T01](litellm-a04-t01-contract-checklist.md#native-statistics-amount)维护，展示规则由[前端合同](litellm-management-frontend-design.md#native-statistics-amount-display)维护。统计响应不新增业务数据库副本，也不修改全局 JSON 配置、预算输入/写入或原生 CSV。原生金额计算、累计、落库和聚合精度仍由 LiteLLM 负责，兼容读取不能恢复上游已损失的精度或证明 CNY 正式验收；本次为已确认设计，运行时尚待实现与验收。
++2026-11-02 已确认的统计金额数据流：LiteLLM 原生 JSON 数字 → Java 在统计读取边界直接按 `BigDecimal` 有界解析 → 既有 DTO 十进制字符串 → 前端统一展示函数。Java 保留原生返回数值及既有必要合计，不先经二进制浮点或在读取时舍入；前端用未舍入值排序、计算，最终金额文本最多 8 位小数 HALF_UP，保留完整返回值可查看。数值读取合同由[T01](litellm-a04-t01-contract-checklist.md#native-statistics-amount)维护，展示规则由[前端合同](litellm-management-frontend-design.md#native-statistics-amount-display)维护。统计响应不新增业务数据库副本，也不修改全局 JSON 配置、预算输入/写入或原生 CSV。原生金额计算、累计、落库和聚合精度仍由 LiteLLM 负责，兼容读取不能恢复上游已损失的精度或证明 CNY 正式验收；只读数据流已接线，选定本机同次验证见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；正式验收未执行。
+ 
+ 详细规则分别见[管理设计](litellm-a04-detailed-design.md)、[预算设计](litellm-enterprise-budget-design.md)、[前端设计](litellm-management-frontend-design.md)及[T01](litellm-a04-t01-contract-checklist.md)。
+ 
+--- before/docs/specs/litellm-integration-business-logic-review-20261028.md
++++ after/docs/specs/litellm-integration-business-logic-review-20261028.md
+@@ -390,7 +390,7 @@
+ 
+ 依据是[每日 writer 第八轮](litellm-mig09-day-boundary-development-20261102.md)实际组织 API 返回 `6.0599999999999996e-05`，Java 因 21 位小数拒绝后概览 UNKNOWN；静态上游核对另存于[精度复核记录](../../management/testing/results/litellm-native-spend-precision-upstream-review-20261102.json)。该数值可保留为 `0.000060599999999999996`，页面显示 `0.0000606`，不表示找回已损失的精度。原生计算、累计、落库和聚合精度归 LiteLLM；本次不修改原生计费链或升级固定版本，也不以展示舍入代替真实 CNY、日界、完整性或精确结算验证。
+ 
+-**当前状态：金额方案已确认，待实现、待本机和正式验收；本轮只同步设计文档。** 原八轮失败、封存结果及各批已通过范围保持原日期和结论，不将确认设计记作故障已修复。
++**当前状态：只读金额兼容及统一展示已实现，选定本机实际 writer → 原生 API → Java → 页面同次通过；正式验收未执行。** 三阶段范围及证据见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，完整状态由实施计划维护。原每日八轮失败保持，不把本次选定路径扩展为完整 writer、CNY、上海日聚合或多实例通过。
+ 
+ ## 8. L22 原生请求日志与统计导出范围（2026-10-29）
+ 
+@@ -478,7 +478,7 @@
+ 
+ 已按本文已确认决定统一 LiteLLM 现行范围、架构、设计、接口合同、计划和验收要求，并静态核对当前 Java/Main/Hook/管理前端代码，形成有依赖、代码落点和完成条件的 MIG-01–12 及旧链路退出方案。文档职责、历史快照和替代关系见[范围入口](litellm-native-current-scope.md)与[统一 ADR](../adr/2026-10-30-litellm-confirmed-business-alignment.md)。本期业务规则不重新讨论；待实现、技术核实、待验证均按既定目标列项。
+ 
+-本轮只修改 LiteLLM 接入相关文档，没有修改运行时代码、SQL、部署配置或测试报告，没有执行应用/真实请求验收。检查范围是文档差异、链接和规则一致性。以下前轮“仅修改本文/其他文档待同步”描述只适用于原审查轮次，不能作为当前状态。
++2026-10-30 文档整理阶段（历史范围）：该轮只修改 LiteLLM 接入相关文档，没有修改运行时代码、SQL、部署配置或测试报告，没有执行应用/真实请求验收，检查范围是文档差异、链接和规则一致性。以下前轮“仅修改本文/其他文档待同步”描述同样只适用于原审查轮次。后续开发及各轮实际验收以[现行实施计划](litellm-a04-implementation-plan.md)为准，不能用文档整理阶段的范围覆盖当前状态。
+ 
+ **2026-10-31 会话方案调整：** 用户在固定源码审查后确认采用 LiteLLM 的相同有效时长、分别计时方案，默认 24 小时；撤销固定八小时、精确同刻到期及相应兼容补丁要求。已同步现行范围、架构、执行合同、T01、预算、映射、计划、退出方案、统一 ADR 和企业会话合同，并把探针缺口标为旧目标证据。设计变更已完成；MIG-01 代码迁移、本机验收和正式验收尚未完成，不能以源码审查或旧探针替代。
+ 
+--- before/docs/specs/litellm-management-frontend-design.md
++++ after/docs/specs/litellm-management-frontend-design.md
+@@ -77,9 +77,9 @@
+ 
+ <a id="native-statistics-amount-display"></a>
+ 
+-### 5.1 原生统计金额展示（2026-11-02 已确认，待实现）
++### 5.1 原生统计金额展示（2026-11-02 已确认）
+ 
+-概览、部门日期、原生日志、分组及对应图表中的原生金额共用一个展示函数；总额与平均金额按同一规则显示。输入为 Java 返回的未舍入十进制字符串，原值及数据状态继续保留；仅格式化显示文本，不新增 `displayAmount` API 字段或持久化。Java 读取边界、必要合计及验收见[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)。
++概览、部门日期、原生日志、分组及对应图表中的原生金额共用一个展示函数；总额与平均金额按同一规则显示。输入为 Java 返回的未舍入十进制字符串，原值及数据状态继续保留；实现及选定本机验证见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)。仅格式化显示文本，不新增 `displayAmount` API 字段或持久化。Java 读取边界、必要合计及验收见[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)。
+ 
+ - 最多保留 8 位小数，采用 `HALF_UP`，去掉小数末尾零和多余小数点；用十进制字符串或已有 `BigInt` 能力完成，不能用 `Number/toFixed` 作为金额计算和舍入依据。图形坐标允许近似，金额提示和表格共用显示规则。
+ - 已知零显示 `0`；`0 < x < 0.00000001` 显示 `<0.00000001`，优先于常规舍入，不能显示成零。未知、无权、未接入、无记录等状态沿原合同呈现，不能通过格式化补零；均值零分母仍为不适用。
+@@ -96,7 +96,7 @@
+ | 已知 `0` / 未知 / 均值次数为零 | 分别为 `0` / 原未知状态 / 不适用 |
+ | 三条原值各为 `0.000000014` | 合计先得 `0.000000042`，显示 `0.00000004`；不能逐条显示后相加为 `0.00000003` |
+ 
+-该目标替代旧页面合同中金额表格必须直接展示全部小数及平均金额六位显示的要求；完整原生返回值仍可查看，次数、token、成功率和耗时的既有精度不变。本次只更新设计，现有实现及历史测试尚未按本节迁移；MIG-09 的开发、本机与正式状态统一见[实施计划](litellm-a04-implementation-plan.md)。
++该目标替代旧页面合同中金额表格必须直接展示全部小数及平均金额六位显示的要求；完整原生返回值仍可查看，次数、token、成功率和耗时的既有精度不变。实现已按本节迁移，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，历史测试保留原范围；MIG-09 的开发、本机与正式状态统一见[实施计划](litellm-a04-implementation-plan.md)。
+ 
+ ## 6 原生日志与 CSV
+ 
+--- before/docs/specs/litellm-mig09-amount-compatibility-development-20261102.md
++++ after/docs/specs/litellm-mig09-amount-compatibility-development-20261102.md
+@@ -0,0 +1,55 @@
++# MIG-09 原生金额兼容与统一展示开发记录
++
++日期：2026-11-02。接续已确认的金额设计及前批每日 writer 停点，不重跑 MIG-01，不改写历史轮次。
++
++当前结论：**开发已交付；选定本机实际链路第三轮通过；正式验收未执行。** 新链整体及 MIG-09 整包未完成。总状态由[实施计划](litellm-a04-implementation-plan.md)维护；[分轮报告](../../management/testing/results/litellm-mig09-amount-compatibility-20261102.json)与[原始证据目录](../../management/testing/results/litellm-mig09-amount-compatibility-20261102-evidence/)保留成功、失败和封存结果。
++
++## 1 交付及验收范围
++
++按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)及[管理端展示合同](litellm-management-frontend-design.md#native-statistics-amount-display)，修正合法原生金额被固定 18 位小数校验拒绝、概览退为 UNKNOWN 的问题。验收要求 Java 保留原生十进制值，前端统一展示，排序、合计及均值使用未舍入值；预算写入、权限和版本保护保持。
++
++前批[每日 writer/私有统计入口](litellm-mig09-day-boundary-development-20261102.md)的八轮失败继续有效。本批使用原固定镜像及三个既有 GET 入口，没有新增 API、数据库表、后台任务、模型客户端或统计金额落库。统计展示与预算写入仍由各自既有权威层负责，不建第二套计费账本。
++
++## 2 实现
++
++- Java 组织、部门和日志读取复用 `NativeProtocolJson` 的直接 `BigDecimal` 解析，不经 double/float 中转。金额展开为未舍入十进制字符串，既有必要加总使用 BigDecimal；不重算原生费用、不换币、不把浮点尾数视为精确结算证明。
++- 新增局部 `NativeUsageAmount`：只接收 JSON 数字，拒绝负数及无效类型；原生输入最多 38 位有效数字、解析后数字文本 128 字符、scale -308 至 324、整数位 309，检查后再展开。最多 10000 条记录的既有精确合计允许超过输入 38 位有效数字，上界为 313 位整数及 324 位小数。整数、范围、实体、分页和权限检查保留；不新增原生浮点总计与分项的金额精确相等要求。
++- 前端共用金额工具和原值提示组件，覆盖概览、部门、日志、原生分组与部署分组及图表提示。最多 8 位小数 HALF_UP，去掉无意义尾零；0 显示 0，`0 < x < 0.00000001` 优先显示 `<0.00000001`，未知保持未知。均值从未舍入总额和次数计算后只在最后展示时舍入；次数零仍不适用。
++- 金额排序及已有加总核对使用有界 BigInt 十进制尺度；图形几何近似 Number 保留。原生金额原值通过“原生返回值”提示查看；不把前端显示字符串用于下一次合计、比较、预算或导出。
++- 原生 CSV 生产代码及原文透传保持；复用已有 Blob 原文回归，本批未增加实际 CSV 导出联验。预算输入精度、调额回执/回读/并发保护、全局 JSON、原生价格和镜像版本保持。既有预算写入基线/回执和诊断必要持久化不受本批影响。
++
++代码落点：[Java 金额边界](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageAmount.java)、[前端精确运算及展示工具](../../management/frontend/src/utils/nativeAmount.ts)、[原值提示组件](../../management/frontend/src/pages/admin/ai-overview/NativeAmount.tsx)、[实际链路夹具](../../management/frontend/tests/fixtures/native-daily-writer.ts)。
++
++新增复杂度限于一个局部 Java 数值边界工具、一个前端金额工具及共享显示组件；复用已有 JSON 解析、GET、聚合及组件，替换各处固定小数限制和分散展示，没有新增跨层合同或持久化状态。
++
++## 3 本机验证与失败保留
++
++| 范围 | 本批结果 | 证据及解释 |
++| --- | --- | --- |
++| 后端首轮 | 37 项中 6 通过、31 ERROR；失败保留 | 套接字/Mockito 沙箱限制；[日志](../../management/testing/results/litellm-mig09-amount-compatibility-20261102-evidence/backend-unit-round1.log) |
++| 后端第二轮 | 37 项单元及 22 项 PostgreSQL 集成通过 | 有限 JSON、科学计数/21 位尾数、最小/最大原生浮点、越界、不同尺度精确合计、日志字段局部未知及既有查询保护；[日志](../../management/testing/results/litellm-mig09-amount-compatibility-20261102-evidence/backend-round2.log)、[精确选类计数](../../management/testing/results/litellm-mig09-amount-compatibility-20261102-evidence/backend-report-counts.json) |
++| 前端最终单元 | 33 项通过，重复轮次不累加 | [第三轮日志](../../management/testing/results/litellm-mig09-amount-compatibility-20261102-evidence/frontend-unit-round3.log)；涵盖金额、派生指标、部门/分组/日志及已有 CSV 原文保持 |
++| 前端静态/构建 | 最终测试类型/lint、应用类型/lint、生产构建通过 | 第四轮日志及元数据；先前 pnpm 卡住被终止、NodeNext 测试类型问题及 `.js` 运行时导入导致构建失败均保留。改为直接本地二进制执行等效检查，运行时导入遵循项目惯例 |
++| 实际浏览器第一轮 | 失败，未进入本场景检查点 | 独占环境操作超时；原工具未记录具体操作，根因未证明。仅调整日历测试夹具在清种子前停止自有 backend，之后启动并等待，不改变生产超时或实现 |
++| 实际浏览器第二轮 | 失败，金额原值/显示/提示已通过，但后续日期行定位失败 | 错误快照已有上海 2/1 数据；定位器在行的相对 `has` 查询里重复带上明细区域。此轮整体仍记失败 |
++| 实际浏览器第三轮 | 同一构建的选定 1 项通过 | 仅修正定位器；最新夹具类型/lint 通过。原始日志/JUnit、JSON、截图和封存见本批证据，未把第二轮局部通过拼接成第三轮 |
++
++后端计数只含本次命令选择的 5 个单元类和 2 个集成类。归档时复制到的旧 target XML 明确列为排除项，不据其扩大本次通过数量。
++
++## 4 第三轮实际观察与边界
++
++同次执行真实 Electron/固定 Codex app-server、Java、固定 LiteLLM 镜像和 PostgreSQL/Redis；模型响应、价格及企业许可为隔离夹具，时钟为受控运行偏移。三次原生请求由 app-server 发出并由实际 writer 写入，测试未直接插入 SpendLogs、日统计或消费计数，付费供应商调用为 0。
++
++实际组织 API 和 Java 同为 `0.000060599999999999996`；部门 API 和 Java 同为 `0.0000606`。两条原生查询可出现不同浮点尾数，逐条保留各自返回值，不强求跨查询金额精确相等。页面组织日行显示 `0.0000606`，悬浮显示完整原生值；单元另覆盖 HALF_UP 临界值和小额非零。
++
++原生日表三次请求仍标记 `2026-11-30`；独立日志按开始时间换算上海日期为 11 月 30 日 2 条、12 月 1 日 1 条，Java 过滤与页面部署日期明细同次匹配。未改写原生日表日期，人民币费用保持未知、上海日趋势保持不可用。原 Key 身份/期限保持及预算月界/迟到 writer/调额的本轮选定检查见同轮预算 proof；不扩大为自然月、自动调度或全预算故障验收。
++
++固定镜像 ID 为 `sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53`。第三轮核对 5 个原生 writer/统计文件摘要与固定源码一致；1099 个源码文件和 66 个生产构建文件前后封存，5 个 Java 类与 Jar 包内逐字节匹配。三轮仅夹具调整，生产构建摘要一致。
++
++## 5 工作区保留、未完成与下一步
++
++本批开始的 9122 个常规文件及 Git index/暂存差异按摘要核对；原 SQL 78 个、旧结果 4043 个、Desktop 1968 个、预算/全局 JSON 67 个保持。`codex` 为子模块，另核对 Gitlink、HEAD 及受保护 app-server 路径状态，不将父仓文件计数当作子模块内容封存。无重置、清理、暂存或提交。
++
++三轮结束后原有 28 个容器（原 8 个运行）的身份、镜像及状态保持，各轮自有标签的容器、网络、卷无残留。完整明细及最终链接/差异检查见分轮报告指向的保留核对。
++
++用户现可查看本批已读取的合法原生尾数和统一展示；仍不能据这些参考值得到真实 CNY、上海组织日聚合或完整受权人员历史。正式许可、真实币种/计价来源、完整 writer 分支、自然月自动调度、多实例与整包验收继续开放。下一步先检查现有可靠历史权限来源及相关剩余合同，或在可用环境补独立未验路径，不用合成或文档更新替代正式条件。
+--- before/docs/specs/litellm-mig09-day-boundary-development-20261102.md
++++ after/docs/specs/litellm-mig09-day-boundary-development-20261102.md
+@@ -1,6 +1,8 @@
+ # MIG-09 实际每日 writer、私有统计入口与金额兼容问题
+ 
+-日期：2026-11-02。接续[整体服务日历跨月前批](litellm-mig09-calendar-development-20261102.md)。当前结论：测试增量和私有统计入口补接已交付；本机每日统计/日志/页面联验未通过，正式验收未执行。第八轮已证实原生 API 的正常浮点金额被 Java 统计小数位限制拒绝；按用户要求停止相关金额行为修复，等待确认。原生日表通过不代表 Java 或页面通过。
++历史范围说明：本文保留原八轮失败及当时停点，不改写原结果。金额方案后已获确认，后续[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)另轮完成选定实际 writer/API/Java/页面同次验证；当前总体状态以实施计划为准。
++
++日期：2026-11-02。接续[整体服务日历跨月前批](litellm-mig09-calendar-development-20261102.md)。本批当时结论：测试增量和私有统计入口补接已交付；本机每日统计/日志/页面联验未通过，正式验收未执行。第八轮已证实原生 API 的正常浮点金额被 Java 统计小数位限制拒绝；按用户要求停止相关金额行为修复，等待确认。原生日表通过不代表 Java 或页面通过。
+ 
+ ## 开发交付及必要性
+ 
+--- before/docs/specs/litellm-native-current-scope.md
++++ after/docs/specs/litellm-native-current-scope.md
+@@ -1,8 +1,8 @@
+ # LiteLLM 现行范围与文档入口
+ 
+-更新：2026-11-02（统计金额只读兼容及统一展示方案已确认、待实现；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++更新：2026-11-02（统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
+ 
+-最新[每日 writer/私有统计入口](litellm-mig09-day-boundary-development-20261102.md)：已补接既有 3 个只读路径，入口测试通过；本机每日整段未通过，第八轮原生实际 API 金额超过 18 位小数被 Java 拒绝，概览 UNKNOWN，相关金额方案已确认，按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)和[前端统一展示](litellm-management-frontend-design.md#native-statistics-amount-display)待实现及验收。本次只更新设计，原八轮失败保持。日表通过不能代替 Java/页面联验，上海日聚合、币种及正式验收均未升级。完整状态以实施计划为准。
++最新[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)：原生金额直接十进制读取、保留原值，前端统一 8 位 HALF_UP 与原值提示；选定实际 app-server/writer → 原生 API → Java → 页面同次通过。前批[每日 writer/私有统计入口](litellm-mig09-day-boundary-development-20261102.md)八轮失败保持；本轮解除其金额解析导致的概览 UNKNOWN，并同次核对原生日标签与日志上海日期 2/1。使用受控时钟、合成上游/价格和模拟许可，上海日聚合、真实 CNY、完整 writer、多实例及正式验收仍未完成。完整状态以实施计划为准。
+ 
+ ## 1 文档职责与当前结论
+ 
+@@ -33,7 +33,7 @@
+ - 单模型人工维护人民币价格，复用原生费用日志；凭据由 Java 直接保存到 LiteLLM，允许管理员覆盖。配置保存、基础可用性、启用和费用状态分别展示。
+ - 模型启用按当前部署的原生 `/health` 基础检查及必要业务条件接线；停用后的模型由管理员确认删除，凭据仍有模型绑定时禁止删除，解除绑定后手动删除。
+ - 原生多层预算、零预算与不限额区分；基础统计、常用图表、独立原生日志及原生 CSV 导出，组织权限由 Java 管理。
+-- 2026-11-02 金额决定：Java 在统计 JSON 读取边界直接按 `BigDecimal` 有界解析，兼容科学计数法及原生浮点尾数，以原值字符串返回，不新增统计落库；前端统一最多 8 位小数 HALF_UP、小额非零不显示零，完整返回值可查看，排序/合计/均值使用未舍入值。预算输入/写入及必要观测记录、权限/版本/并发保护和原生 CSV 不变；原生累计精度仍由 LiteLLM 负责。具体职责见[业务审查第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)，实施及验收尚未完成。
++- 2026-11-02 金额决定：Java 在统计 JSON 读取边界直接按 `BigDecimal` 有界解析，兼容科学计数法及原生浮点尾数，以原值字符串返回，不新增统计落库；前端统一最多 8 位小数 HALF_UP、小额非零不显示零，完整返回值可查看，排序/合计/均值使用未舍入值。预算输入/写入及必要观测记录、权限/版本/并发保护和原生 CSV 不变；原生累计精度仍由 LiteLLM 负责。具体职责见[业务审查第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)，只读适配和展示已交付，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，正式验收未执行。
+ - 企业缓存 token 和模型名/模型组/Provider 分组、排行及日明细已复用同次受权聚合接线，见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)。部署分组已使用独立原生日志的 `model_id` 接线，覆盖业务分页前全部受权匹配记录，并明确为当前日志筛选参考，开发/本机/正式阶段见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；不将日志条数与日聚合混算。企业管理员的人员详情已复用该接口并固定员工，见[人员日志增量](litellm-mig09-person-logs-development-20261102.md)；部门管理员受权历史和完整人员日期聚合仍未接通。[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)第一轮已在真实 Desktop/app-server 推理后核对原生记录、Java 与人员页面，未插入日志；使用合成上游/价格和模拟许可，仅覆盖选定正向路径。真实供应商 CNY、完整 writer 分支、组织聚合上海日界及完整新链继续核实和验收；缓存 token 不等于调额缓存传播，不恢复延期的页面说明。
+ - 调额原生写入成功回执已确认、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本轮运行时及页面已接线，选定实际下调/恢复整组通过；开发、本机及正式边界见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)，最新[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验企业/员工/三级部门及正消费下零值/REMOVE 和恢复；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)第三轮修复实际回执的对象类型绑定后，分别通过页面夹具及实际原生回读/ACK 故障、Java 重建、页面核对和并发；已知 ACK 可完成，丢 ACK 保持未知且不重发。后续[受控月界联验](litellm-mig09-budget-cycle-development-20261102.md)第三轮复验实际注册重置任务、关联消费清零、周期推进及实际 app-server 迟到 writer，原 Key/期限保持；只控制任务时钟，第一轮夹具失败独立保留。最新[整体服务日历受控跨月](litellm-mig09-calendar-development-20261102.md)第三轮同次补验原生消费/重置/迟到 writer、Java 当前周期切换及管理页面调额，原 Key/期限保持；服务时钟持续走时并统一前拨，Main Date.now 仅测试注入，前两轮失败保留。完整新链、原 ACK 缺失的完成、自然月、原生崩溃/在途租约、共享缓存/多实例及正式条件仍未验完。
+ 
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapter.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapter.java
+@@ -28,7 +28,7 @@
+                 +"&page="+page+"&page_size="+PAGE_SIZE;
+             var response=transport.exchange("GET",path,null,Duration.ofNanos(Math.min(remaining,Duration.ofSeconds(10).toNanos())));
+             if(response.status()!=200)throw unavailable();
+-            var root=transport.decode(response.body());var meta=map(root.get("metadata"));
++            var root=map(NativeProtocolJson.read(response.body()));var meta=map(root.get("metadata"));
+             int pages=pageNumber(meta.get("total_pages"));
+             if(number(meta.get("page")).compareTo(BigDecimal.valueOf(page))!=0 || pages<0
+                 || !Objects.equals(meta.get("has_more"),page<pages) || page>Math.max(1,pages))throw unavailable();
+@@ -55,7 +55,9 @@
+     private static List<BigDecimal> values(Map<String,Object> row,String prefix){
+         var values=new ArrayList<BigDecimal>();
+         for(int i=0;i<FIELDS.size();i++){
+-            String field=FIELDS.get(i);var value=number(row.get(field.equals("total_tokens")?field:prefix+field));
++            String field=FIELDS.get(i);var raw=row.get(field.equals("total_tokens")?field:prefix+field);
++            BigDecimal value;
++            try{value=i<8?number(raw):NativeUsageAmount.read(raw);}catch(NumberFormatException invalid){throw unavailable();}
+             if(i<8)try{value.toBigIntegerExact();}catch(ArithmeticException invalid){throw unavailable();}
+             values.add(value);
+         }
+@@ -69,7 +71,7 @@
+     private static int pageNumber(Object raw){try{return number(raw).intValueExact();}catch(ArithmeticException invalid){throw unavailable();}}
+     private static List<BigDecimal> zero(){return new ArrayList<>(Collections.nCopies(FIELDS.size(),BigDecimal.ZERO));}
+     private static void add(List<BigDecimal> to,List<BigDecimal> from){for(int i=0;i<to.size();i++){
+-        var value=to.get(i).add(from.get(i));if(value.precision()>38 || value.precision()-value.scale()>38)throw unavailable();to.set(i,value);}}
++        var value=to.get(i).add(from.get(i));if(i<8?(value.precision()>38 || value.precision()-value.scale()>38):!NativeUsageAmount.boundedSum(value))throw unavailable();to.set(i,value);}}
+     private static Counters counters(List<BigDecimal> v){
+         var ints=v.subList(0,8).stream().map(BigDecimal::toBigIntegerExact).map(BigInteger::toString).toList();
+         return new Counters(ints.get(0),ints.get(1),ints.get(2),ints.get(3),ints.get(4),ints.get(5),ints.get(6),ints.get(7),v.get(8).toPlainString());
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java
+@@ -70,7 +70,7 @@
+             List.of("ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF","PAGINATION_NOT_ATOMIC","CURRENCY_UNVERIFIED","TTFT_STREAMING_MODE_UNVERIFIED"),deployments);
+     }
+     private Map<String,Object> request(String path,Duration timeout){
+-        try{var reply=transport.exchange("GET",path,null,timeout);if(reply.status()!=200)throw unavailable();return transport.decode(reply.body());}
++        try{var reply=transport.exchange("GET",path,null,timeout);if(reply.status()!=200)throw unavailable();return map(NativeProtocolJson.read(reply.body()));}
+         catch(EnterpriseException failure){throw unavailable();}
+     }
+     private static String error(Map<String,Object> row){
+@@ -88,7 +88,8 @@
+     private static String safeDeployment(Object raw){return raw instanceof String s && publicId(s) && !s.matches("(?i).*[0-9a-f]{64}.*")?s:null;}
+     private static String optionalNumber(Object raw,boolean integral){
+         if(!(raw instanceof Number))return null;
+-        try{var n=new BigDecimal(raw.toString());if(n.signum()<0 || n.precision()>38 || Math.abs(n.scale())>18)return null;
++        try{if(!integral)return NativeUsageAmount.read(raw).toPlainString();
++            var n=new BigDecimal(raw.toString());if(n.signum()<0 || n.precision()>38 || Math.abs(n.scale())>18)return null;
+             return integral?n.toBigIntegerExact().toString():n.toPlainString();}catch(ArithmeticException | NumberFormatException invalid){return null;}
+     }
+     private static int integer(Object raw){try{String n=optionalNumber(raw,true);if(n==null)throw unavailable();return new BigDecimal(n).intValueExact();}catch(ArithmeticException invalid){throw unavailable();}}
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageAmount.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageAmount.java
+@@ -0,0 +1,27 @@
++package org.dromara.web.enterprise.gateway;
++
++import java.math.BigDecimal;
++import java.math.BigInteger;
++
++/** Bounded, read-only native monetary values; never used for budget inputs or writes. */
++final class NativeUsageAmount {
++    private NativeUsageAmount(){ }
++
++    static BigDecimal read(Object raw){
++        // NativeProtocolJson supplies decimal tokens directly as BigDecimal, without a binary float hop.
++        if(!(raw instanceof BigDecimal || raw instanceof BigInteger || raw instanceof Integer || raw instanceof Long))
++            throw new NumberFormatException("Native amount must be a JSON decimal number");
++        String text=raw.toString();
++        if(text.length()>128)throw new NumberFormatException("Native amount token too long");
++        var value=raw instanceof BigDecimal decimal?decimal:new BigDecimal(text);
++        if(value.signum()<0 || value.precision()>38 || value.scale() < -308 || value.scale()>324
++            || (long)value.precision()-value.scale()>309)throw new NumberFormatException("Native amount outside read bounds");
++        return value;
++    }
++
++    static boolean boundedSum(BigDecimal value){
++        // Existing reads add at most 10,000 native rows. Unlike a native input, an exact sum can exceed 38 significant digits.
++        return value.signum()>=0 && value.scale()>=-308 && value.scale()<=324
++            && (long)value.precision()-value.scale()<=313;
++    }
++}
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageApiAdapter.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageApiAdapter.java
+@@ -28,7 +28,7 @@
+             +"&end_date="+range.endDate()+"&api_key_limit=1";
+         var response=transport.exchange("GET",path,null);
+         if(response.status()!=200)throw unavailable();
+-        var root=transport.decode(response.body());var metadata=map(root.get("metadata"));
++        var root=map(NativeProtocolJson.read(response.body()));var metadata=map(root.get("metadata"));
+         if(!"1".equals(integer(metadata.get("page"))) || !"1".equals(integer(metadata.get("total_pages")))
+             || !Boolean.FALSE.equals(metadata.get("has_more")) || !"1".equals(integer(metadata.get("api_key_limit"))))throw unavailable();
+         if(!(root.get("results") instanceof List<?> rows) || rows.size()>31)throw unavailable();
+@@ -139,12 +139,13 @@
+     }
+     private static List<String> counts(Counters value){return List.of(value.nativeCalls(),value.successfulCalls(),value.failedCalls(),value.inputTokens(),value.outputTokens(),value.totalTokens());}
+     private static String integer(Object value){
+-        try{if(!(value instanceof Number))throw unavailable();var n=new BigDecimal(value.toString()).toBigIntegerExact();
++        try{if(!(value instanceof Number))throw unavailable();var decimal=new BigDecimal(value.toString());
++            if(decimal.scale() < -38 || decimal.scale()>324 || (long)decimal.precision()-decimal.scale()>38)throw unavailable();
++            var n=decimal.toBigIntegerExact();
+             if(n.signum()<0 || n.toString().length()>38)throw unavailable();return n.toString();}catch(RuntimeException invalid){throw unavailable();}
+     }
+     private static String decimal(Object value){
+-        try{if(!(value instanceof Number))throw unavailable();var n=new BigDecimal(value.toString());
+-            if(n.signum()<0 || n.precision()>38 || Math.abs(n.scale())>18)throw unavailable();return n.toPlainString();}catch(RuntimeException invalid){throw unavailable();}
++        try{return NativeUsageAmount.read(value).toPlainString();}catch(NumberFormatException invalid){throw unavailable();}
+     }
+     @SuppressWarnings("unchecked") private static Map<String,Object> map(Object value){if(value instanceof Map<?,?> row)return (Map<String,Object>)row;throw unavailable();}
+     private static String query(String value){return URLEncoder.encode(value,StandardCharsets.UTF_8);}
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapterTest.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapterTest.java
+@@ -72,6 +72,15 @@
+     @Test void injectionCannotTurnOneTagIntoAncestorOrForeignTagSummation(){
+         for(String tag:List.of("dw-leaf,dw-parent","dw-leaf&tags=foreign",""))assertThrows(EnterpriseException.class,()->adapter.observe(tag,range()));assertTrue(queries.isEmpty());
+     }
++    @Test void pageFragmentsKeepNativeDecimalTailAndExactSumsAcrossDifferentScales(){
++        replies.set(0,response(1,2,"2026-10-22",3));replies.add(response(2,2,"2026-10-22",4));
++        var a=new BigDecimal("6.0599999999999996e-05");var b=new BigDecimal("5e-324");
++        meta(replies.get(0)).put("total_spend",a);metrics(replies.get(0)).put("spend",new BigDecimal("6.06e-05"));
++        meta(replies.get(1)).put("total_spend",b);metrics(replies.get(1)).put("spend",b);
++        var value=read();assertEquals(a.add(b).toPlainString(),value.totals().rawSpend());
++        assertEquals(new BigDecimal("6.06e-05").add(b).toPlainString(),value.days().getFirst().counters().rawSpend());
++        assertEquals("7",value.totals().nativeCalls());assertTrue(new BigDecimal(value.totals().rawSpend()).precision()>38);
++    }
+     private void reject(Map<String,Object> response){queries.clear();replies.set(0,response);assertThrows(EnterpriseException.class,this::read);}
+     private NativeDepartmentUsageContracts.Observation read(){return adapter.observe("dw-leaf",range());}
+     private static NativeUsageContracts.Range range(){return new NativeUsageContracts.Range("2026-10-01","2026-10-22");}
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapterTest.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapterTest.java
+@@ -120,6 +120,15 @@
+         assertEquals("UNAVAILABLE",v.deployments().state());assertEquals("NATIVE_LOG_DEPLOYMENT_CAPACITY",v.deployments().reasonCode());assertTrue(v.deployments().groups().isEmpty());assertNull(v.deployments().unassignedRows());
+         all.removeLast();respond(all);assertEquals(2000,api.read(org,q(1,20)).deployments().groups().size());
+     }
++    @Test void nativeDecimalTailSurvivesLogAndDeploymentSumWithoutIntermediateDouble(){
++        var a=row("amount-a","org","2026-10-21T16:00:00Z");var b=row("amount-b","org","2026-10-21T15:59:59Z");
++        a.put("spend",new java.math.BigDecimal("6.0599999999999996e-05"));b.put("spend",new java.math.BigDecimal("5e-324"));
++        a.put("model_id","deployment-a");b.put("model_id","deployment-a");respond(List.of(a,b));var value=api.read(org,q(1,20));
++        assertEquals("0.000060599999999999996",value.rows().getFirst().rawAmount());
++        assertEquals(new java.math.BigDecimal("6.0599999999999996e-05").add(new java.math.BigDecimal("5e-324")).toPlainString(),value.deployments().groups().getFirst().totals().rawAmount());
++        a.put("spend",new java.math.BigDecimal("1e309"));respond(List.of(a,b));var partial=api.read(org,q(1,20));
++        assertNull(partial.rows().getFirst().rawAmount());assertNull(partial.deployments().groups().getFirst().totals().rawAmount());assertEquals(2,partial.total());
++    }
+     private void respond(List<Map<String,Object>> rows){paths.clear();when(wire.exchange(eq("GET"),anyString(),isNull(),any(Duration.class))).thenAnswer(c->{String path=c.getArgument(1);paths.add(path);
+         int p=Integer.parseInt(path.split("&page=")[1].split("&")[0]);return response(page(rows.subList(Math.min(rows.size(),(p-1)*20),Math.min(rows.size(),p*20)),p,rows.size()));});}
+     private static Map<String,Object> page(List<Map<String,Object>> rows,int p,int total){var v=new LinkedHashMap<String,Object>();v.put("data",rows);v.put("total",total);v.put("page",p);v.put("page_size",20);v.put("total_pages",(total+19)/20);v.put("total_is_capped",false);return v;}
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageAmountTest.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageAmountTest.java
+@@ -0,0 +1,24 @@
++package org.dromara.web.enterprise.gateway;
++
++import java.math.BigDecimal;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class NativeUsageAmountTest {
++    @Test void nativeJsonTokensNeverPassThroughBinaryFloatingPoint(){
++        var values=NativeProtocolJson.read("[6.0599999999999996e-05,9007199254740993,5e-324,1.7976931348623157e308]",List.class);
++        assertEquals("0.000060599999999999996",NativeUsageAmount.read(values.get(0)).toPlainString());
++        assertEquals("9007199254740993",NativeUsageAmount.read(values.get(1)).toPlainString());
++        assertEquals(new BigDecimal("5e-324"),NativeUsageAmount.read(values.get(2)));
++        assertEquals(new BigDecimal("1.7976931348623157e308"),NativeUsageAmount.read(values.get(3)));
++    }
++    @Test void malformedTypesPrecisionAndExponentAreBoundedBeforePlainExpansion(){
++        for(Object value:List.of(0.1d,0.1f,"0.1",new BigDecimal("-1"),new BigDecimal("1e-325"),new BigDecimal("1e309"),
++            new BigDecimal("123456789012345678901234567890123456789"),new BigDecimal("1e2147483647")))
++            assertThrows(NumberFormatException.class,()->NativeUsageAmount.read(value));
++        var sum=new BigDecimal("1e308").add(new BigDecimal("5e-324"));
++        assertTrue(sum.precision()>38);assertTrue(NativeUsageAmount.boundedSum(sum));
++        assertFalse(NativeUsageAmount.boundedSum(new BigDecimal("1e313")));
++    }
++}
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageApiAdapterTest.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageApiAdapterTest.java
+@@ -89,6 +89,22 @@
+         metadata(weighted).put("total_response_time_ms",1);metadata(weighted).put("total_timed_requests",3);
+         assertEquals("0.333",read().timing().meanResponseTimeMs());
+     }
++    @Test void scientificNativeSpendRetainsTwentyOneFractionalPlacesWithoutRepricing(){
++        var value=response();var amount=new java.math.BigDecimal("6.0599999999999996e-05");
++        metadata(value).put("total_spend",amount);metrics(value).put("spend",new java.math.BigDecimal("6.06e-05"));reply.set(value);
++        var result=read();assertEquals("0.000060599999999999996",result.totals().rawSpend());
++        assertEquals("0.0000606",result.days().getFirst().counters().rawSpend());
++        assertEquals("OBSERVED",result.state());assertEquals("UNVERIFIED",result.currencyEvidence());
++    }
++    @Test void boundedScientificExtremesAreExpandedButInvalidMonetaryInputsAreRejected(){
++        for(String raw:List.of("5e-324","1.7976931348623157e308")){
++            var value=response();metadata(value).put("total_spend",new java.math.BigDecimal(raw));reply.set(value);
++            assertEquals(0,new java.math.BigDecimal(raw).compareTo(new java.math.BigDecimal(read().totals().rawSpend())));
++        }
++        for(Object raw:List.of(new java.math.BigDecimal("-1"),new java.math.BigDecimal("1e-325"),new java.math.BigDecimal("1e309"),"0.125")){
++            var value=response();metadata(value).put("total_spend",raw);reject(value);
++        }
++    }
+     private void unknownTimingButCountersRemain(){
+         var v=read();assertEquals("OBSERVED",v.state());assertEquals("3",v.totals().nativeCalls());
+         assertEquals("UNKNOWN",v.timing().state());assertNull(v.timing().meanResponseTimeMs());assertNull(v.timing().totalResponseTimeMs());
+--- before/management/frontend/src/api/enterprise/departmentUsage.ts
++++ after/management/frontend/src/api/enterprise/departmentUsage.ts
+@@ -1,3 +1,4 @@
++import { validNativeAmount } from '../../utils/nativeAmount';
+ import { EnterpriseError, enterpriseRequest } from './request';
+ import { validUsageRange } from './usage';
+ import type { UsageRange } from './usageTypes';
+@@ -6,7 +7,7 @@
+ const integer = (value: unknown) => typeof value === 'string' && /^(0|[1-9][0-9]{0,37})$/.test(value);
+ const fields = ['nativeCalls', 'successfulCalls', 'failedCalls', 'inputTokens', 'outputTokens', 'totalTokens', 'cacheReadInputTokens', 'cacheCreationInputTokens'] as const;
+ const counters = (value: DepartmentUsageCounters) => !!value && fields.every(field => integer(value[field])) &&
+-  typeof value.rawSpend === 'string' && /^(0|[1-9][0-9]{0,37})(\.[0-9]{1,18})?$/.test(value.rawSpend);
++  validNativeAmount(value.rawSpend);
+ const instant = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value));
+ 
+ /** The caller selects business IDs and dates only. No native Tag, ancestor list, key or paging override is sent. */
+--- before/management/frontend/src/api/enterprise/logDeployments.ts
++++ after/management/frontend/src/api/enterprise/logDeployments.ts
+@@ -1,12 +1,12 @@
++import { validNativeAmount, nativeAmountUnits } from '../../utils/nativeAmount';
+ import type { DeploymentReference, LogMetrics, NativeLogQuery, NativeLogRow } from './nativeLogTypes.js';
+ 
+ const counts = ['logRows', 'successfulRows', 'failedRows', 'unrecognizedRows'] as const;
+ const values = ['inputTokens', 'outputTokens', 'totalTokens', 'rawAmount'] as const;
+ const count = (v: unknown): v is string => typeof v === 'string' && /^(0|[1-9][0-9]{0,4})$/.test(v) && BigInt(v) <= 10000n;
+ const integer = (v: unknown) => v === null || typeof v === 'string' && /^(0|[1-9][0-9]{0,59})$/.test(v);
+-const amount = (v: unknown) => v === null || typeof v === 'string' && /^\d{1,60}(\.\d{1,18})?$/.test(v);
++const amount = (v: unknown) => v === null || validNativeAmount(v);
+ export const publicDeploymentId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9._:-]{1,256}$/.test(v) && !/sk-|bearer|[0-9a-f]{64}/i.test(v);
+-const units = (v: string) => { const [whole, fraction = ''] = v.split('.');return BigInt(whole + fraction.padEnd(18, '0')); };
+ const unavailable = (): DeploymentReference => ({ state: 'UNAVAILABLE', dateBasis: 'LOG_START_TIME_ASIA_SHANGHAI', unassignedRows: null, groups: [], reasonCode: 'NATIVE_LOG_DEPLOYMENT_UNVERIFIED' });
+ const shanghaiDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' });
+ function validMetrics(v: LogMetrics) {
+@@ -17,7 +17,7 @@
+ function sumsMatch(total: LogMetrics, days: LogMetrics[]) {
+   return counts.every(key => days.reduce((sum, item) => sum + BigInt(item[key]), 0n) === BigInt(total[key])) && values.every(key => {
+     if (days.some(item => item[key] === null)) return total[key] === null;
+-    return total[key] !== null && days.reduce((sum, item) => sum + units(item[key]!), 0n) === units(total[key]);
++    return total[key] !== null && days.reduce((sum, item) => sum + nativeAmountUnits(item[key]!), 0n) === nativeAmountUnits(total[key]);
+   });
+ }
+ const cleanMetrics = (v: LogMetrics): LogMetrics => ({ logRows: v.logRows, successfulRows: v.successfulRows, failedRows: v.failedRows,
+--- before/management/frontend/src/api/enterprise/nativeLogs.ts
++++ after/management/frontend/src/api/enterprise/nativeLogs.ts
+@@ -1,3 +1,4 @@
++import { validNativeAmount } from '../../utils/nativeAmount';
+ import { EnterpriseError, enterpriseRequest } from './request';
+ import { validUsageRange } from './usage';
+ import type { NativeLogQuery, NativeLogView } from './nativeLogTypes';
+@@ -34,7 +35,7 @@
+       row.errorCategory !== null && !['RATE_LIMIT', 'UPSTREAM_CLIENT_ERROR', 'UPSTREAM_SERVER_ERROR', 'UNRECOGNIZED'].includes(row.errorCategory) ||
+       !instant(row.startedAt) || row.endedAt !== null && (!instant(row.endedAt) || Date.parse(row.endedAt) < Date.parse(row.startedAt)) ||
+       ![row.durationMs, row.inputTokens, row.outputTokens, row.totalTokens].every(integer) ||
+-      row.rawAmount !== null && (typeof row.rawAmount !== 'string' || !/^\d+(\.\d+)?$/.test(row.rawAmount) || row.rawAmount.length > 58) ||
++      row.rawAmount !== null && !validNativeAmount(row.rawAmount) ||
+       row.currencyEvidence !== 'UNVERIFIED' || row.ttftState !== 'STREAMING_MODE_UNVERIFIED' ||
+       row.model !== null && (typeof row.model !== 'string' || row.model.length > 256 || !/^[A-Za-z0-9._:/-]+$/.test(row.model) || /sk-|[0-9a-f]{64}/i.test(row.model))) throw conflict();
+     if (row.deploymentId != null && !publicDeploymentId(row.deploymentId)) throw conflict();
+--- before/management/frontend/src/api/enterprise/usage.ts
++++ after/management/frontend/src/api/enterprise/usage.ts
+@@ -1,3 +1,4 @@
++import { validNativeAmount } from '../../utils/nativeAmount';
+ import { EnterpriseError, enterpriseRequest } from './request';
+ import type { UsageCounters, UsageExport, UsageOverview, UsageRange, UsageTiming } from './usageTypes';
+ import { validUsageBreakdowns } from './usageBreakdowns';
+@@ -7,7 +8,7 @@
+ 
+ const integer = (v: unknown) => typeof v === 'string' && /^(0|[1-9][0-9]{0,37})$/.test(v);
+ const counters = (v: UsageCounters | null) => !!v && [v.nativeCalls, v.successfulCalls, v.failedCalls, v.inputTokens, v.outputTokens, v.totalTokens].every(integer) &&
+-  typeof v.rawSpend === 'string' && /^\d+(\.\d+)?$/.test(v.rawSpend);
++  validNativeAmount(v.rawSpend);
+ function timing(v: UsageTiming, counts: UsageCounters | null) {
+   if (!v || v.sampleScope !== 'SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS') return false;
+   if (v.state === 'UNKNOWN') return v.totalResponseTimeMs === null && v.timedRequests === null && v.meanResponseTimeMs === null &&
+--- before/management/frontend/src/api/enterprise/usageBreakdowns.ts
++++ after/management/frontend/src/api/enterprise/usageBreakdowns.ts
+@@ -1,9 +1,9 @@
++import { validNativeAmount, nativeAmountUnits } from '../../utils/nativeAmount';
+ import type { UsageCacheTokens, UsageCounters, UsageOverview } from './usageTypes.js';
+ 
+ const fields = ['nativeCalls', 'successfulCalls', 'failedCalls', 'inputTokens', 'outputTokens', 'totalTokens'] as const;
+ const integer = (v: unknown): v is string => typeof v === 'string' && /^(0|[1-9][0-9]{0,37})$/.test(v);
+-const counters = (v: UsageCounters) => !!v && fields.every(field => integer(v[field])) && typeof v.rawSpend === 'string' && /^\d{1,56}(\.\d{1,18})?$/.test(v.rawSpend);
+-const amountUnits = (value: string) => { const [whole, fraction = ''] = value.split('.'); return BigInt(whole + fraction.padEnd(18, '0')); };
++const counters = (v: UsageCounters) => !!v && fields.every(field => integer(v[field])) && validNativeAmount(v.rawSpend);
+ function cache(v: UsageCacheTokens) {
+   return !!v && (v.state === 'UNKNOWN'
+     ? v.readInputTokens === null && v.creationInputTokens === null && v.reasonCode === 'NATIVE_CACHE_TOKENS_UNAVAILABLE'
+@@ -39,7 +39,7 @@
+         fields.forEach((field, index) => { daily.get(day.nativeDate)![index] += BigInt(day.counters[field]); });
+       }
+       if (fields.some(field => group.days.reduce((sum, day) => sum + BigInt(day.counters[field]), 0n).toString() !== group.totals[field])) return false;
+-      if (group.days.reduce((sum, day) => sum + amountUnits(day.counters.rawSpend), 0n) !== amountUnits(group.totals.rawSpend)) return false;
++      if (group.days.reduce((sum, day) => sum + nativeAmountUnits(day.counters.rawSpend), 0n) !== nativeAmountUnits(group.totals.rawSpend)) return false;
+     }
+     for (const day of ref.days) if (fields.some((field, index) => daily.get(day.nativeDate)![index] > BigInt(day.counters[field]))) return false;
+   }
+--- before/management/frontend/src/pages/admin/ai-overview/NativeAmount.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/NativeAmount.tsx
+@@ -0,0 +1,8 @@
++import { Tooltip } from 'antd';
++import { formatNativeAmount, validNativeAmount } from '../../../utils/nativeAmount';
++
++export default function NativeAmount({ value }: { value: string | null | undefined }) {
++  return validNativeAmount(value)
++    ? <Tooltip title={`原生返回值：${value}`}><span>{formatNativeAmount(value)}</span></Tooltip>
++    : <span>未知</span>;
++}
+--- before/management/frontend/src/pages/admin/ai-overview/NativeLogDeployments.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/NativeLogDeployments.tsx
+@@ -1,3 +1,4 @@
++import NativeAmount from './NativeAmount';
+ import { Alert, Table, Typography } from 'antd';
+ import type { EChartsOption } from 'echarts';
+ import ReactECharts from 'echarts-for-react';
+@@ -6,7 +7,7 @@
+ const metrics = (prefix: 'totals' | 'metrics') => ([
+   ['logRows', '日志条数'], ['successfulRows', '原生成功条数'], ['failedRows', '原生失败条数'], ['unrecognizedRows', '状态未识别条数'],
+   ['inputTokens', '输入 token'], ['outputTokens', '输出 token'], ['totalTokens', '总 token'], ['rawAmount', '原始金额（币种未核验）']
+-].map(([field, title]) => ({ title, dataIndex: [prefix, field], render: (value: string | null) => value ?? '未知' })));
++].map(([field, title]) => ({ title, dataIndex: [prefix, field], render: (value: string | null) => field === 'rawAmount' ? <NativeAmount value={value} /> : value ?? '未知' })));
+ 
+ export default function NativeLogDeployments({ reference }: { reference: DeploymentReference }) {
+   const groups = [...reference.groups].sort((a, b) => Number(b.totals.logRows) - Number(a.totals.logRows) || a.deploymentId.localeCompare(b.deploymentId));
+--- before/management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx
+@@ -1,3 +1,4 @@
++import NativeAmount from './NativeAmount';
+ import { Alert, Button, Form, Input, Select, Space, Table, Typography } from 'antd';
+ import { useEffect, useRef, useState } from 'react';
+ import { getNativeLogs } from '@/api/enterprise/nativeLogs';
+@@ -54,7 +55,7 @@
+           { title: '错误分类', dataIndex: 'errorCategory', render: unknown }, { title: '开始时间', dataIndex: 'startedAt' },
+           { title: '结束时间', dataIndex: 'endedAt', render: unknown }, { title: '网关耗时(ms)', dataIndex: 'durationMs', render: unknown },
+           { title: '输入 token', dataIndex: 'inputTokens', render: unknown }, { title: '输出 token', dataIndex: 'outputTokens', render: unknown },
+-          { title: '总 token', dataIndex: 'totalTokens', render: unknown }, { title: '原始金额（币种未核验）', dataIndex: 'rawAmount', render: unknown }
++          { title: '总 token', dataIndex: 'totalTokens', render: unknown }, { title: '原始金额（币种未核验）', dataIndex: 'rawAmount', render: (value: string | null) => <NativeAmount value={value} /> }
+         ]} />
+       <Space><Button disabled={!query || query.page <= 1 || busy} onClick={() => query && void run({ ...query, page: query.page - 1 })}>上一页日志</Button>
+         <span>{view.totalPages === 0 ? '暂无日志分页' : `第 ${query?.page} 页 / ${view.totalPages} 页`}</span>
+--- before/management/frontend/src/pages/admin/ai-overview/NativeUsageGroups.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/NativeUsageGroups.tsx
+@@ -1,3 +1,5 @@
++import { formatNativeAmount } from '../../../utils/nativeAmount';
++import NativeAmount from './NativeAmount';
+ import { Alert, Select, Space, Table, Typography } from 'antd';
+ import type { EChartsOption } from 'echarts';
+ import ReactECharts from 'echarts-for-react';
+@@ -15,7 +17,7 @@
+   { title: '总 token', dataIndex: ['counters', 'totalTokens'] },
+   { title: '缓存读取输入 token', dataIndex: ['cacheTokens', 'readInputTokens'], render: (v: string | null) => v ?? '未知' },
+   { title: '缓存创建输入 token', dataIndex: ['cacheTokens', 'creationInputTokens'], render: (v: string | null) => v ?? '未知' },
+-  { title: '原始金额（币种未核验）', dataIndex: ['counters', 'rawSpend'] }
++  { title: '原始金额（币种未核验）', dataIndex: ['counters', 'rawSpend'], render: (value: string) => <NativeAmount value={value} /> }
+ ];
+ 
+ export default function NativeUsageGroups({ groupings }: { groupings: UsageGrouping[] }) {
+@@ -27,7 +29,8 @@
+     animation: false, aria: { enabled: true }, grid: { left: 20, right: 40, top: 20, bottom: 45, containLabel: true },
+     tooltip: { trigger: 'item', renderMode: 'richText', formatter: point => {
+       const value = Array.isArray(point) ? point[0] : point;
+-      return `${value.name}: ${(value.data as { exact: string }).exact}`;
++      const raw = (value.data as { exact: string }).exact;
++      return `${value.name}: ${metric === 'rawSpend' ? formatNativeAmount(raw) + '（原生返回值：' + raw + '）' : raw}`;
+     } },
+     xAxis: { type: 'value', min: 0 }, yAxis: { type: 'category', inverse: true, data: top.map(group => group.value) },
+     series: [{ type: 'bar', data: top.map(group => ({ value: Number(group.totals[metric]), exact: group.totals[metric] })) }]
+@@ -40,7 +43,7 @@
+     <Typography.Paragraph type="secondary">与企业总计使用同一次查询和日期范围。仅展示原生已记录的分组值；缺少模型标签的记录可能未归组，不补零或推算占比。Provider 的 unknown 沿用原生含义，不代表已识别供应商。模型名和模型组不等同于业务模型或 deployment；部署分组需单独查询下方原生日志，使用当前日志筛选结果。</Typography.Paragraph>
+     {grouping?.state !== 'OBSERVED' ? <Alert type="info" title="该分组来源无法核对，旧结果已隐藏" /> : !groups.length
+       ? <Alert type="info" title="原生未返回该分组记录，不能据此认定零使用" /> : <>
+-        <Typography.Paragraph type="secondary">图中展示当前指标前 10 项；表格保留全部已返回项，展开可查看同范围的日记录。图形刻度近似，提示和表格保留精确数值。</Typography.Paragraph>
++        <Typography.Paragraph type="secondary">图中展示当前指标前 10 项；表格保留全部已返回项，展开可查看同范围的日记录。图形刻度近似，金额按展示精度显示，原生返回值可在提示中查看。</Typography.Paragraph>
+         <div role="img" aria-label={`${dimensions.find(item => item.value === dimension)?.label}按${metrics.find(item => item.value === metric)?.label}排行图`}>
+           <ReactECharts option={option} notMerge opts={{ renderer: 'svg' }} style={{ height: Math.max(220, top.length * 32 + 65) }} />
+         </div>
+@@ -53,7 +56,7 @@
+             { title: '总 token', dataIndex: ['totals', 'totalTokens'] },
+             { title: '缓存读取输入 token', dataIndex: ['cacheTokens', 'readInputTokens'], render: v => v ?? '未知' },
+             { title: '缓存创建输入 token', dataIndex: ['cacheTokens', 'creationInputTokens'], render: v => v ?? '未知' },
+-            { title: '原始金额（币种未核验）', dataIndex: ['totals', 'rawSpend'] }
++            { title: '原始金额（币种未核验）', dataIndex: ['totals', 'rawSpend'], render: (value: string) => <NativeAmount value={value} /> }
+           ]} />
+       </>}
+   </section>;
+--- before/management/frontend/src/pages/admin/ai-overview/NativeUsageTrends.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/NativeUsageTrends.tsx
+@@ -1,3 +1,4 @@
++import { formatNativeAmount } from '../../../utils/nativeAmount';
+ import type { EChartsOption } from 'echarts';
+ import { Alert, Select, Space, Typography } from 'antd';
+ import ReactECharts from 'echarts-for-react';
+@@ -27,7 +28,8 @@
+         const points = Array.isArray(params) ? params : [params];
+         return [points[0]?.name ?? '', ...points.map(point => {
+           const data = point.data as { exact?: string } | null;
+-          return `${point.seriesName}: ${data?.exact ?? '未知'}`;
++          const raw = data?.exact;
++          return `${point.seriesName}: ${kind === 'spend' && raw != null ? formatNativeAmount(raw) + '（原生返回值：' + raw + '）' : raw ?? '未知'}`;
+         })].join('\n');
+       }
+     },
+@@ -44,7 +46,7 @@
+       <Typography.Title level={4}>原生每日趋势</Typography.Title>
+       <Select aria-label="趋势指标" value={kind} onChange={setKind} options={options} virtual={false} style={{ minWidth: 240 }} />
+     </Space>
+-    <Typography.Paragraph type="secondary">与下表使用同一次查询和日期范围。缺失日期留空，不补零；日界未核验。图形刻度为近似值，精确数值见提示和表格；耗时只反映有效计时样本。</Typography.Paragraph>
++    <Typography.Paragraph type="secondary">与下表使用同一次查询和日期范围。缺失日期留空，不补零；日界未核验。图形刻度为近似值，金额按展示精度显示，原生返回值可在提示中查看；耗时只反映有效计时样本。</Typography.Paragraph>
+     {hasValues ? <div role="img" aria-label={`${options.find(option => option.value === kind)?.label}趋势图，${snapshot.range.startDate} 至 ${snapshot.range.endDate}`}>
+       <ReactECharts option={option} notMerge opts={{ renderer: 'svg' }} style={{ height: 320 }} />
+     </div> : <Alert type="info" title="所选指标没有可用日记录，趋势未知" />}
+--- before/management/frontend/src/pages/admin/ai-overview/index.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/index.tsx
+@@ -1,3 +1,4 @@
++import NativeAmount from './NativeAmount';
+ import { Alert, Button, Card, Descriptions, Form, Input, Result, Space, Spin, Table, Typography } from 'antd';
+ import { useState } from 'react';
+ import { getUsageOverview, validUsageRange } from '@/api/enterprise/usage';
+@@ -58,7 +59,7 @@
+             { key: 'success', label: '原生成功次数', children: ref?.totals?.successfulCalls },
+             { key: 'failed', label: '原生失败次数', children: ref?.totals?.failedCalls },
+             { key: 'rate', label: '原生调用成功率', children: metricText(metrics.successRate) },
+-            { key: 'spend', label: '原生金额（币种未核验）', children: ref?.totals?.rawSpend },
++            { key: 'spend', label: '原生金额（币种未核验）', children: <NativeAmount value={ref?.totals?.rawSpend} /> },
+             { key: 'meanCost', label: '每次原生记录平均金额（币种未核验）', children: metricText(metrics.rawMeanCost) },
+             { key: 'input', label: '输入 token', children: ref?.totals?.inputTokens },
+             { key: 'output', label: '输出 token', children: ref?.totals?.outputTokens },
+@@ -66,7 +67,7 @@
+             { key: 'cacheRead', label: '缓存读取输入 token', children: ref?.cacheTokens.readInputTokens ?? '未知' },
+             { key: 'cacheCreate', label: '缓存创建输入 token', children: ref?.cacheTokens.creationInputTokens ?? '未知' }
+           ]} />
+-          <Typography.Paragraph type="secondary">成功率以同范围原生成功次数除以记录次数，保留两位小数；平均原始金额以同范围原始金额除以记录次数，保留六位小数。记录次数为零时不适用。这些指标不代表业务完成率、人民币均价或实际余额。</Typography.Paragraph>
++          <Typography.Paragraph type="secondary">成功率以同范围原生成功次数除以记录次数，保留两位小数；平均原始金额以同范围原始金额除以记录次数，最多保留八位小数。记录次数为零时不适用。这些指标不代表业务完成率、人民币均价或实际余额。</Typography.Paragraph>
+           <section aria-label="原生成功调用耗时参考">
+             <Typography.Paragraph type="secondary">仅含成功、非内部调用且有有效耗时的已计时样本；不能代表全部调用、业务端到端耗时或首 token 时间。平均值按样本数加权，毫秒值最多保留三位小数。</Typography.Paragraph>
+             <Descriptions items={[
+@@ -89,7 +90,7 @@
+             { title: '总 token', dataIndex: ['counters', 'totalTokens'] },
+             { title: '缓存读取输入 token', dataIndex: ['cacheTokens', 'readInputTokens'], render: v => v ?? '未知' },
+             { title: '缓存创建输入 token', dataIndex: ['cacheTokens', 'creationInputTokens'], render: v => v ?? '未知' },
+-            { title: '原生金额（币种未核验）', dataIndex: ['counters', 'rawSpend'] },
++            { title: '原生金额（币种未核验）', dataIndex: ['counters', 'rawSpend'], render: (value: string) => <NativeAmount value={value} /> },
+             { title: '平均原始金额（币种未核验）', render: (_, day) => metricText(usageMetrics(day.counters).rawMeanCost) },
+             { title: '已计时样本', dataIndex: ['timing', 'timedRequests'], render: v => v ?? '未知' },
+             { title: '样本平均耗时（毫秒）', dataIndex: ['timing', 'meanResponseTimeMs'], render: v => v ?? '未知' }
+--- before/management/frontend/src/pages/admin/ai-overview/usageMetrics.ts
++++ after/management/frontend/src/pages/admin/ai-overview/usageMetrics.ts
+@@ -1,10 +1,10 @@
++import { nativeAmountUnits, formatNativeMeanAmount } from '../../../utils/nativeAmount';
+ import type { UsageCounters, UsageGroup, UsageOverview, UsageRange } from '../../../api/enterprise/usageTypes.js';
+ 
+ /** Rank exact decimal strings before converting chart geometry to Number. */
+ export function rankUsageGroups(groups: UsageGroup[], field: 'nativeCalls' | 'totalTokens' | 'rawSpend') {
+-  const units = (value: string) => { const [whole, fraction = ''] = value.split('.'); return BigInt(whole + fraction.padEnd(18, '0')); };
+   return [...groups].sort((left, right) => {
+-    const a = units(left.totals[field]), b = units(right.totals[field]);
++    const a = nativeAmountUnits(left.totals[field]), b = nativeAmountUnits(right.totals[field]);
+     return a === b ? (left.value < right.value ? -1 : left.value > right.value ? 1 : 0) : a > b ? -1 : 1;
+   });
+ }
+@@ -29,11 +29,9 @@
+   const noCalls: Metric = { text: null, reason: 'NO_CALLS' };
+   const conflict: Metric = { text: null, reason: 'REQUEST_COUNT_CONFLICT' };
+   if (calls === 0n) return { successRate: countConflict ? conflict : noCalls, rawMeanCost: noCalls };
+-  const [whole, fraction = ''] = counters.rawSpend.split('.');
+-  const amount = BigInt(whole + fraction), unit = 10n ** BigInt(fraction.length);
+   return {
+     successRate: countConflict ? conflict : { text: ratio(successful * 100n, calls, 2) + '%', reason: null },
+-    rawMeanCost: { text: ratio(amount, unit * calls, 6), reason: null }
++    rawMeanCost: { text: formatNativeMeanAmount(counters.rawSpend, calls), reason: null }
+   };
+ }
+ 
+--- before/management/frontend/src/pages/admin/budgets/DepartmentUsage.tsx
++++ after/management/frontend/src/pages/admin/budgets/DepartmentUsage.tsx
+@@ -1,3 +1,4 @@
++import NativeAmount from '../ai-overview/NativeAmount';
+ import { useState } from 'react';
+ import { Alert, Button, Card, Descriptions, Form, Input, Space, Spin, Table, Typography } from 'antd';
+ import { getDepartmentUsage } from '@/api/enterprise/departmentUsage';
+@@ -52,7 +53,7 @@
+         { key: 'output', label: '部门输出 token', children: ref.totals.outputTokens },
+         { key: 'cacheRead', label: '部门缓存读取输入 token', children: ref.totals.cacheReadInputTokens },
+         { key: 'cacheWrite', label: '部门缓存创建输入 token', children: ref.totals.cacheCreationInputTokens },
+-        { key: 'spend', label: '部门原始金额（币种未核验）', children: ref.totals.rawSpend },
++        { key: 'spend', label: '部门原始金额（币种未核验）', children: <NativeAmount value={ref.totals.rawSpend} /> },
+         { key: 'mean', label: '部门平均原始金额（币种未核验）', children: metricText(metrics.rawMeanCost) }
+       ]} />
+       <Table size="small" rowKey="nativeDate" dataSource={ref.days} pagination={false} scroll={{ x: 800 }} locale={{ emptyText: '原生未返回日记录，不能据此认定零使用' }} columns={[
+@@ -60,7 +61,7 @@
+         { title: '原生成功', dataIndex: ['counters', 'successfulCalls'] }, { title: '原生失败', dataIndex: ['counters', 'failedCalls'] },
+         { title: '输入 token', dataIndex: ['counters', 'inputTokens'] }, { title: '输出 token', dataIndex: ['counters', 'outputTokens'] },
+         { title: '总 token', dataIndex: ['counters', 'totalTokens'] }, { title: '缓存读取输入 token', dataIndex: ['counters', 'cacheReadInputTokens'] },
+-        { title: '缓存创建输入 token', dataIndex: ['counters', 'cacheCreationInputTokens'] }, { title: '原始金额（币种未核验）', dataIndex: ['counters', 'rawSpend'] }
++        { title: '缓存创建输入 token', dataIndex: ['counters', 'cacheCreationInputTokens'] }, { title: '原始金额（币种未核验）', dataIndex: ['counters', 'rawSpend'], render: (value: string) => <NativeAmount value={value} /> }
+       ]} />
+       <Typography.Paragraph type="secondary">已读取 {ref.pages} 页；分页无原子快照，迟到数据和完整性未知。来源读取时间：{ref.observedAt}</Typography.Paragraph>
+     </>}
+--- before/management/frontend/src/utils/nativeAmount.ts
++++ after/management/frontend/src/utils/nativeAmount.ts
+@@ -0,0 +1,29 @@
++/** Read-only native amounts: bounded decimal strings, separate from budget input validation. */
++const fractionalPlaces = 324;
++const unit = 10n ** BigInt(fractionalPlaces);
++
++export function validNativeAmount(value: unknown): value is string {
++  return typeof value === 'string' && value.length <= 638 && /^(0|[1-9][0-9]{0,312})(\.[0-9]{1,324})?$/.test(value);
++}
++
++/** A shared scale keeps comparison and existing additive checks exact across different native scales. */
++export function nativeAmountUnits(value: string): bigint {
++  const [whole, fraction = ''] = value.split('.');
++  return BigInt(whole + fraction.padEnd(fractionalPlaces, '0'));
++}
++
++export function formatNativeAmountRatio(numerator: bigint, denominator: bigint): string {
++  const displayUnit = 100000000n;
++  if (numerator > 0n && numerator * displayUnit < denominator) return '<0.00000001';
++  const rounded = (numerator * displayUnit * 2n + denominator) / (denominator * 2n);
++  const fraction = (rounded % displayUnit).toString().padStart(8, '0').replace(/0+$/, '');
++  return (rounded / displayUnit).toString() + (fraction ? '.' + fraction : '');
++}
++
++export function formatNativeAmount(value: string | null | undefined): string {
++  return validNativeAmount(value) ? formatNativeAmountRatio(nativeAmountUnits(value), unit) : '未知';
++}
++
++export function formatNativeMeanAmount(value: string, calls: bigint): string {
++  return formatNativeAmountRatio(nativeAmountUnits(value), unit * calls);
++}
+--- before/management/frontend/tests/fixtures/native-daily-writer.ts
++++ after/management/frontend/tests/fixtures/native-daily-writer.ts
+@@ -176,6 +176,7 @@
+         result[name]=value
+         if field=='spend' and isinstance(value,(float,int)):
+             result[name+'_decimal_scale']=max(0,-Decimal(str(value)).as_tuple().exponent)
++            result[name+'_decimal']=format(Decimal(str(value)),'f')
+     return result
+ def read(path,params,entity):
+     request=urllib.request.Request('https://localhost:4000'+path+'?'+urllib.parse.urlencode(params),
+@@ -220,6 +221,7 @@
+       currencyEvidence: 'UNVERIFIED',
+       totals: { nativeCalls: '3', inputTokens: '30', outputTokens: '15', totalTokens: '45' }
+     });
++    expect(proof.overview.nativeReference.totals.rawSpend).toBe(proof.nativeApi.organization.metadata.total_spend_decimal);
+     expect(proof.overview.nativeReference.days).toHaveLength(1);
+     expect(proof.overview.nativeReference.days[0]).toMatchObject({
+       nativeDate: nativeDay,
+@@ -233,6 +235,7 @@
+       currencyEvidence: 'UNVERIFIED',
+       nativeReference: { totals: { nativeCalls: '3', totalTokens: '45' } }
+     });
++    expect(proof.department.nativeReference.totals.rawSpend).toBe(proof.nativeApi.department.metadata.total_spend_decimal);
+     expect(proof.department.nativeReference.days).toHaveLength(1);
+     expect(proof.department.nativeReference.days[0]).toMatchObject({
+       nativeDate: nativeDay,
+@@ -285,6 +288,12 @@
+       has: managementPage.getByRole('cell', { name: nativeDay, exact: true })
+     });
+     await expect(nativeRow.getByRole('cell').nth(1)).toHaveText('3');
++    const amount = nativeRow.getByRole('cell').nth(10);
++    await expect(amount).toHaveText('0.0000606');
++    await amount.locator('span').hover();
++    await expect(managementPage.getByRole('tooltip')).toHaveText('原生返回值：' + proof.overview.nativeReference.days[0].counters.rawSpend);
++    await nativeRow.getByRole('cell').first().hover();
++    proof.amountDisplay = { displayed: await amount.innerText(), original: proof.overview.nativeReference.days[0].counters.rawSpend, tooltipVerified: true };
+     await expect(nativeTable.getByRole('cell', { name: afterDay, exact: true })).toHaveCount(0);
+     const response = managementPage.waitForResponse(
+       r => new URL(r.url()).pathname.endsWith('/native-logs') && r.request().method() === 'GET'
+@@ -297,7 +306,7 @@
+     const detail = group.getByRole('region', { name: owner.deployment + '上海日期明细', exact: true });
+     const dateRow = (date: string) =>
+       detail.getByRole('row').filter({
+-        has: detail.getByRole('cell', { name: date, exact: true })
++        has: managementPage.getByRole('cell', { name: date, exact: true })
+       });
+     await expect(dateRow(nativeDay).getByRole('cell').nth(1)).toHaveText('2');
+     await expect(dateRow(afterDay).getByRole('cell').nth(1)).toHaveText('1');
+--- before/management/frontend/tests/fixtures/native-session.ts
++++ after/management/frontend/tests/fixtures/native-session.ts
+@@ -44,6 +44,17 @@
+       throw new Error('Explicit native session and health fixture opt-in required');
+     await super.start();
+   }
++  override async reset() {
++    if (!calendarEnabled()) { await super.reset(); return; }
++    // Only this isolated fixture is reset. Stop startup workers before truncating its business seed data.
++    console.log('NATIVE_CALENDAR_SETUP stop-backend-before-owned-reset');
++    await this.compose(['stop', 'backend']);
++    await super.reset();
++    console.log('NATIVE_CALENDAR_SETUP owned-reset-complete');
++    await this.compose(['start', 'backend']);
++    await this.waitReady();
++    console.log('NATIVE_CALENDAR_SETUP backend-ready-after-owned-reset');
++  }
+   protected override async beforeBackendStart() {
+     if (!this.tlsRoot) throw new Error('Native TLS fixture unavailable');
+     const env = this.env as NodeJS.ProcessEnv;
+--- before/management/frontend/tests/unit/native-amount.spec.ts
++++ after/management/frontend/tests/unit/native-amount.spec.ts
+@@ -0,0 +1,26 @@
++import { expect, test } from '@playwright/test';
++import { nativeAmountModule as amounts } from './nativeAmountModule.js';
++
++test('原生尾数保留，展示只做一次十进制 HALF_UP，极小正数优先标记阈值', () => {
++  for (const [raw, display] of [
++    ['0.000060599999999999996', '0.0000606'], ['1.234567885', '1.23456789'], ['1.230000000', '1.23'],
++    ['0', '0'], ['0.000000009999999999999', '<0.00000001'], ['0.00000001', '0.00000001'],
++    ['9007199254740993.000000005', '9007199254740993.00000001'], ['0.000000042', '0.00000004']
++  ]) expect(amounts.formatNativeAmount(raw)).toBe(display);
++  expect(amounts.formatNativeAmount(null)).toBe('未知');
++  expect(amounts.formatNativeMeanAmount('0.000000042', 3n)).toBe('0.00000001');
++  expect(amounts.formatNativeMeanAmount('0.000000029999999999999', 3n)).toBe('<0.00000001');
++});
++
++test('有界展开覆盖合法原生浮点范围，拒绝字符串指数、负数、非有限数和容量越界', () => {
++  for (const raw of ['0.' + '0'.repeat(323) + '5', '1' + '0'.repeat(308), '9'.repeat(313) + '.' + '1'.repeat(324)])
++    expect(amounts.validNativeAmount(raw)).toBe(true);
++  for (const raw of ['1e-8', '-1', 'NaN', 'Infinity', '01', '0.' + '0'.repeat(324) + '1', '1' + '0'.repeat(313), '', null, 0])
++    expect(amounts.validNativeAmount(raw)).toBe(false);
++});
++
++test('不同小数位按原值相加，超过 18 位仍不丢失尾数', () => {
++  expect(amounts.nativeAmountUnits('0.000000000000000000002')).toBeGreaterThan(amounts.nativeAmountUnits('0.0000000000000000000019'));
++  expect(amounts.nativeAmountUnits('0.000000014') * 3n).toBe(amounts.nativeAmountUnits('0.000000042'));
++  expect(amounts.nativeAmountUnits('1.0')).toBe(amounts.nativeAmountUnits('1'));
++});
+--- before/management/frontend/tests/unit/native-department-usage.spec.ts
++++ after/management/frontend/tests/unit/native-department-usage.spec.ts
+@@ -1,3 +1,4 @@
++import { nativeAmountModule } from './nativeAmountModule.js';
+ import { expect, test } from '@playwright/test';
+ import { readFileSync } from 'node:fs';
+ import { runInNewContext } from 'node:vm';
+@@ -21,8 +22,8 @@
+ function load(value: DepartmentUsage) {
+   const requests: object[] = [], shared = {}, exports = {} as { getDepartmentUsage(id: string, range: UsageRange): Promise<DepartmentUsage> };
+   const request = { EnterpriseError: AccessError, enterpriseRequest: async (config: object) => { requests.push(config); return value; } };
+-  runInNewContext(usage, { exports: shared, require: () => request });
+-  runInNewContext(source, { exports, require: (id: string) => id === './usage' ? shared : request });
++  runInNewContext(usage, { exports: shared, require: (id: string) => id.endsWith('/nativeAmount') ? nativeAmountModule : request });
++  runInNewContext(source, { exports, require: (id: string) => id.endsWith('/nativeAmount') ? nativeAmountModule : id === './usage' ? shared : request });
+   return { ...exports, requests };
+ }
+ async function denied(promise: Promise<unknown>, status: number) {
+@@ -58,3 +59,9 @@
+   await denied(api.getDepartmentUsage('101', { ...range, endDate: '2026-02-30' }), 400);
+   await denied(api.getDepartmentUsage('101', { startDate: '2026-09-01', endDate: '2026-10-22' }), 400);expect(api.requests).toEqual([]);
+ });
++
++test('部门原生21位尾数通过只读校验且不新增金额总计绝对相等约束', async () => {
++  const value = snapshot();value.nativeReference!.totals.rawSpend = '0.000060599999999999996';
++  value.nativeReference!.days[0].counters.rawSpend = '0.0000606';
++  expect((await load(value).getDepartmentUsage('101', range)).nativeReference!.totals.rawSpend).toBe('0.000060599999999999996');
++});
+--- before/management/frontend/tests/unit/native-logs.spec.ts
++++ after/management/frontend/tests/unit/native-logs.spec.ts
+@@ -1,3 +1,4 @@
++import { nativeAmountModule } from './nativeAmountModule.js';
+ import { test, expect } from '@playwright/test';
+ import { readFileSync } from 'node:fs';
+ import { runInNewContext } from 'node:vm';
+@@ -16,10 +17,10 @@
+ function load(reply: unknown) {
+   const requests: object[] = [], shared = {}, exports = {} as { getNativeLogs(q: NativeLogQuery): Promise<NativeLogView> };
+   const request = { EnterpriseError: PublicError, enterpriseRequest: async (config: object) => { requests.push(config);return reply; } };
+-  runInNewContext(compile('../../src/api/enterprise/usage.ts'), { exports: shared, require: () => request });
++  runInNewContext(compile('../../src/api/enterprise/usage.ts'), { exports: shared, require: (id: string) => id.endsWith('/nativeAmount') ? nativeAmountModule : request });
+   const deployments = {};
+-  runInNewContext(compile('../../src/api/enterprise/logDeployments.ts'), { exports: deployments });
+-  runInNewContext(compile('../../src/api/enterprise/nativeLogs.ts'), { exports, require: (id: string) => id === './usage' ? shared : id === './logDeployments' ? deployments : request });
++  runInNewContext(compile('../../src/api/enterprise/logDeployments.ts'), { exports: deployments, require: () => nativeAmountModule });
++  runInNewContext(compile('../../src/api/enterprise/nativeLogs.ts'), { exports, require: (id: string) => id.endsWith('/nativeAmount') ? nativeAmountModule : id === './usage' ? shared : id === './logDeployments' ? deployments : request });
+   return { ...exports, requests };
+ }
+ async function refused(promise: Promise<unknown>, status: number) {
+@@ -89,3 +90,12 @@
+   const reply = fixture();reply.rows[0].durationMs = null as unknown as string;reply.rows[0].rawAmount = null as unknown as string;
+   const v = await load(reply).getNativeLogs(query);expect(v.rows[0].durationMs).toBeNull();expect(v.rows[0].rawAmount).toBeNull();
+ });
++
++test('日志与部署摘要保留超过18位金额，不用显示舍入值覆盖原值', async () => {
++  const reply = deploymentFixture(), raw = '0.000060599999999999996';
++  reply.rows[0].rawAmount = raw;reply.deployments.groups[0].totals.rawAmount = raw;
++  reply.deployments.groups[0].days[0].metrics.rawAmount = raw + '0';
++  const view = await load(reply).getNativeLogs(query);
++  expect(view.rows[0].rawAmount).toBe(raw);expect(view.deployments.state).toBe('OBSERVED');
++  expect(view.deployments.groups[0].totals.rawAmount).toBe(raw);
++});
+--- before/management/frontend/tests/unit/native-usage-breakdowns.spec.ts
++++ after/management/frontend/tests/unit/native-usage-breakdowns.spec.ts
+@@ -1,13 +1,14 @@
++import { nativeAmountModule } from './nativeAmountModule.js';
+ import { test, expect } from '@playwright/test';
+ import { readFileSync } from 'node:fs';
+ import { runInNewContext } from 'node:vm';
+ import ts from 'typescript';
+ import type { UsageOverview } from '../../src/api/enterprise/usageTypes.js';
+ 
+-const exports = {} as typeof import('../../src/api/enterprise/usageBreakdowns.js');
++const exports = {} as { validUsageBreakdowns(ref: UsageOverview['nativeReference']): boolean };
+ runInNewContext(ts.transpileModule(readFileSync(new URL('../../src/api/enterprise/usageBreakdowns.ts', import.meta.url), 'utf8'), {
+   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+-}).outputText, { exports });
++}).outputText, { exports, require: () => nativeAmountModule });
+ function reference(): UsageOverview['nativeReference'] {
+   const counters = { nativeCalls: '3', successfulCalls: '2', failedCalls: '1', inputTokens: '9007199254740993', outputTokens: '2', totalTokens: '9007199254740995', rawSpend: '0.000000000000000001' };
+   const cache = { state: 'OBSERVED' as const, readInputTokens: '7', creationInputTokens: '0', reasonCode: null };
+@@ -42,3 +43,14 @@
+   expect(exports.validUsageBreakdowns(value)).toBe(true);
+   value.groupings[0].groups = reference().groupings[0].groups;expect(exports.validUsageBreakdowns(value)).toBe(false);
+ });
++
++test('超过18位的原生金额与不同尺度的 Java 分组合计保持原值', () => {
++  const value = reference();
++  for (const group of value.groupings) {
++    group.groups[0].totals.rawSpend = '0.000060599999999999996';
++    group.groups[0].days[0].counters.rawSpend = '0.0000605999999999999960';
++  }
++  expect(exports.validUsageBreakdowns(value)).toBe(true);
++  value.groupings[0].groups[0].totals.rawSpend = '0.0000606';
++  expect(exports.validUsageBreakdowns(value)).toBe(false);
++});
+--- before/management/frontend/tests/unit/native-usage-csv.spec.ts
++++ after/management/frontend/tests/unit/native-usage-csv.spec.ts
+@@ -1,3 +1,4 @@
++import { nativeAmountModule } from './nativeAmountModule.js';
+ import { expect, test } from '@playwright/test';
+ import { readFileSync } from 'node:fs';
+ import { runInNewContext } from 'node:vm';
+@@ -14,8 +15,8 @@
+ function load(reply: unknown) {
+   const requests: object[] = [], shared = {}, exports = {} as { exportNativeUsageCsv(range: UsageRange, group: NativeUsageGrouping): Promise<{ blob: Blob; filename: string }> };
+   const request = { EnterpriseError: AccessError, enterpriseRequest: async (config: object) => { requests.push(config); return reply; } };
+-  runInNewContext(usage, { exports: shared, require: () => request });
+-  runInNewContext(source, { Blob, exports, require: (id: string) => id === './usage' ? shared : request });
++  runInNewContext(usage, { exports: shared, require: (id: string) => id.endsWith('/nativeAmount') ? nativeAmountModule : request });
++  runInNewContext(source, { Blob, exports, require: (id: string) => id.endsWith('/nativeAmount') ? nativeAmountModule : id === './usage' ? shared : request });
+   return { ...exports, requests };
+ }
+ async function refused(promise: Promise<unknown>, status: number) {
+--- before/management/frontend/tests/unit/native-usage-metrics.spec.ts
++++ after/management/frontend/tests/unit/native-usage-metrics.spec.ts
+@@ -1,20 +1,28 @@
++import { nativeAmountModule } from './nativeAmountModule.js';
+ import { test, expect } from '@playwright/test';
+ import { readFileSync } from 'node:fs';
+ import { runInNewContext } from 'node:vm';
+ import ts from 'typescript';
+-import type { UsageCounters, UsageOverview } from '../../src/api/enterprise/usageTypes.js';
++import type { UsageCounters, UsageOverview, UsageGroup, UsageRange } from '../../src/api/enterprise/usageTypes.js';
+ 
+ const source = ts.transpileModule(readFileSync(new URL('../../src/pages/admin/ai-overview/usageMetrics.ts', import.meta.url), 'utf8'), {
+   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+ }).outputText;
+-const metrics = {} as typeof import('../../src/pages/admin/ai-overview/usageMetrics.js');
+-runInNewContext(source, { exports: metrics });
++type Metric = { text: string | null; reason: 'SOURCE_UNAVAILABLE' | 'NO_CALLS' | 'REQUEST_COUNT_CONFLICT' | null };
++const metrics = {} as {
++  usageMetrics(value: UsageCounters | null): { successRate: Metric; rawMeanCost: Metric };
++  metricText(value: Metric): string;
++  rankUsageGroups(groups: UsageGroup[], field: 'nativeCalls' | 'totalTokens' | 'rawSpend'): UsageGroup[];
++  usageTrend(range: UsageRange, days: UsageOverview['nativeReference']['days'], kind: 'calls' | 'tokens' | 'spend' | 'timing'):
++    { dates: string[]; series: { name: string; values: (string | null)[] }[]; unit: string };
++};
++runInNewContext(source, { exports: metrics, require: () => nativeAmountModule });
+ const counters = (patch: Partial<UsageCounters> = {}): UsageCounters => ({
+   nativeCalls: '3', successfulCalls: '2', failedCalls: '1', inputTokens: '100', outputTokens: '20', totalTokens: '120', rawSpend: '0.125', ...patch
+ });
+ 
+ test('同范围成功率和平均原始金额分别按原生次数计算，不按天均值再平均', () => {
+-  expect(metrics.usageMetrics(counters())).toEqual({ successRate: { text: '66.67%', reason: null }, rawMeanCost: { text: '0.041667', reason: null } });
++  expect(metrics.usageMetrics(counters())).toEqual({ successRate: { text: '66.67%', reason: null }, rawMeanCost: { text: '0.04166667', reason: null } });
+   expect(metrics.metricText(metrics.usageMetrics(counters()).successRate)).toBe('66.67%');
+   expect(metrics.usageMetrics(counters({ nativeCalls: '10', successfulCalls: '8', failedCalls: '2', rawSpend: '0.75' }))).toEqual({
+     successRate: { text: '80%', reason: null }, rawMeanCost: { text: '0.075', reason: null }
+@@ -29,16 +37,16 @@
+   expect(metrics.metricText(metrics.usageMetrics(null).successRate)).toBe('未知');
+   const conflict = metrics.usageMetrics(counters({ successfulCalls: '3' }));
+   expect(metrics.metricText(conflict.successRate)).toBe('未知（请求计数不一致）');
+-  expect(conflict.rawMeanCost.text).toBe('0.041667');
++  expect(conflict.rawMeanCost.text).toBe('0.04166667');
+   expect(metrics.usageMetrics(counters({ nativeCalls: '0' })).successRate.reason).toBe('REQUEST_COUNT_CONFLICT');
+ });
+ 
+ test('超出浮点安全整数的次数和金额保持十进制精度，微小正数不显示成零', () => {
+   expect(metrics.usageMetrics(counters({ nativeCalls: '9007199254740993', successfulCalls: '9007199254740992', failedCalls: '1', rawSpend: '9007199254740993.009007199254740993' })).rawMeanCost.text).toBe('1');
+   expect(metrics.usageMetrics(counters({ nativeCalls: '1', successfulCalls: '1', failedCalls: '0', rawSpend: '9007199254740993.000001' })).rawMeanCost.text).toBe('9007199254740993.000001');
+-  expect(metrics.usageMetrics(counters({ rawSpend: '0.000000000000000001' })).rawMeanCost.text).toBe('<0.000001');
++  expect(metrics.usageMetrics(counters({ rawSpend: '0.000000000000000001' })).rawMeanCost.text).toBe('<0.00000001');
+   expect(metrics.usageMetrics(counters({ nativeCalls: '1000000', successfulCalls: '1', failedCalls: '999999' })).successRate.text).toBe('<0.01%');
+-  expect(metrics.usageMetrics(counters({ nativeCalls: '2', successfulCalls: '2', failedCalls: '0', rawSpend: '0.000001' })).rawMeanCost.text).toBe('0.000001');
++  expect(metrics.usageMetrics(counters({ nativeCalls: '2', successfulCalls: '2', failedCalls: '0', rawSpend: '0.000001' })).rawMeanCost.text).toBe('0.0000005');
+ });
+ 
+ const day = (nativeDate: string, mean: string | null = '7'): UsageOverview['nativeReference']['days'][number] => ({
+@@ -77,3 +85,11 @@
+   expect(Array.from(metrics.rankUsageGroups(groups, 'rawSpend'), group => group.value)).toEqual(['c', 'b', 'a']);
+   expect(JSON.stringify(groups)).toBe(before);
+ });
++
++test('超过18位的小数按原值排名，即使最终展示相同也不按展示值排序', () => {
++  const groups = ['0.0000000000000000000019', '0.000000000000000000002'].map((rawSpend, i) => ({
++    value: String(i), totals: counters({ rawSpend }), days: [],
++    cacheTokens: { state: 'UNKNOWN' as const, readInputTokens: null, creationInputTokens: null, reasonCode: 'NATIVE_CACHE_TOKENS_UNAVAILABLE' as const }
++  }));
++  expect(Array.from(metrics.rankUsageGroups(groups, 'rawSpend'), group => group.value)).toEqual(['1', '0']);
++});
+--- before/management/frontend/tests/unit/nativeAmountModule.ts
++++ after/management/frontend/tests/unit/nativeAmountModule.ts
+@@ -0,0 +1,8 @@
++import { readFileSync } from 'node:fs';
++import { runInNewContext } from 'node:vm';
++import ts from 'typescript';
++
++export const nativeAmountModule = {} as typeof import('../../src/utils/nativeAmount.js');
++runInNewContext(ts.transpileModule(readFileSync(new URL('../../src/utils/nativeAmount.ts', import.meta.url), 'utf8'), {
++  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
++}).outputText, { exports: nativeAmountModule });
+--- before/management/testing/README.md
++++ after/management/testing/README.md
+@@ -1,8 +1,8 @@
+ # 管理端自动化测试
+ 
+-2026-11-02 金额设计补充（纯文档）：后续实现/验收按[T01 金额合同](../../docs/specs/litellm-a04-t01-contract-checklist.md#native-statistics-amount)与[前端展示合同](../../docs/specs/litellm-management-frontend-design.md#native-statistics-amount-display)执行，覆盖原生 JSON 直接十进制读取、21 位小数及科学计数法、非法数值边界、8 位 HALF_UP、小额非零、不同尺度排序、原值合计/均值及 CSV 原文保持。只补验受影响能力与已有失败的实际路径，解析/页面夹具不替代同次原生 writer → Java → 页面。当前没有本次新增测试通过结论，完整状态见[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)。
+-
+-2026-11-02 MIG-09 当前每日 writer/私有统计入口：[开发及三阶段记录](../../docs/specs/litellm-mig09-day-boundary-development-20261102.md)、[八轮结果](results/litellm-mig09-day-boundary-20261102.json)。追加 `MANAGEMENT_NATIVE_CALENDAR_SCENARIO=DAILY_WRITER`（默认 BUDGET_CYCLE）；复用下段依赖/开关约束，第八轮使用结果封存的新 private-statistics 镜像。旧原生 CLI 绕过了 ProcessIngress，不能证明其入口已接通；本批补接 3 个既有 GET，旧镜像回归失败、新镜像入口 35 项通过。八轮浏览器均失败且保留：第八轮实际日表和原生 API 200 后，Java 因浮点金额超过 18 位小数返回 UNKNOWN，该批金额停点已由后续[只读金额合同](../../docs/specs/litellm-a04-t01-contract-checklist.md#native-statistics-amount)及[统一展示设计](../../docs/specs/litellm-management-frontend-design.md#native-statistics-amount-display)确认解除，但生产修正和新增实际联验仍待交付，原八轮失败保持。部门 Java 读取 OBSERVED；独立日志/页面及 CSV 全链未验，无本批完整同次通过结论。模拟许可、合成上游/价格、受控时钟和 0 付费调用边界不变。
++2026-11-02 MIG-09 金额兼容及统一展示：[开发及三阶段记录](../../docs/specs/litellm-mig09-amount-compatibility-development-20261102.md)、[分轮证据](results/litellm-mig09-amount-compatibility-20261102.json)。37 项后端单元、22 项 PostgreSQL 集成、33 项前端单元及类型/lint/构建通过；当前同一构建的 DAILY_WRITER 实际 app-server → writer → 原生 API → Java → 页面 1 项通过，核对原值与 8 位显示及原值提示。后端首轮沙箱错误、pnpm 卡住、测试类型/构建引用问题、实际首轮环境超时及第二轮定位器失败与前八轮实际失败各自保留；不累加重复检查，不计入正式验收。受控时钟、合成上游/价格、模拟许可及 0 付费调用边界保持；CSV 仅复用既有原文保持单元回归，未新增实际导出联验。
++
++2026-11-02 MIG-09 当前每日 writer/私有统计入口：[开发及三阶段记录](../../docs/specs/litellm-mig09-day-boundary-development-20261102.md)、[八轮结果](results/litellm-mig09-day-boundary-20261102.json)。追加 `MANAGEMENT_NATIVE_CALENDAR_SCENARIO=DAILY_WRITER`（默认 BUDGET_CYCLE）；复用下段依赖/开关约束，第八轮使用结果封存的新 private-statistics 镜像。旧原生 CLI 绕过了 ProcessIngress，不能证明其入口已接通；本批补接 3 个既有 GET，旧镜像回归失败、新镜像入口 35 项通过。八轮浏览器均失败且保留：第八轮实际日表和原生 API 200 后，Java 因浮点金额超过 18 位小数返回 UNKNOWN，该批金额停点已由后续[只读金额合同](../../docs/specs/litellm-a04-t01-contract-checklist.md#native-statistics-amount)及[统一展示设计](../../docs/specs/litellm-management-frontend-design.md#native-statistics-amount-display)确认解除，后续金额兼容批已交付并完成选定本机同次联验，原八轮失败保持。部门 Java 读取 OBSERVED；独立日志/页面及 CSV 全链未验，无本批完整同次通过结论。模拟许可、合成上游/价格、受控时钟和 0 付费调用边界不变。
+ 
+ 2026-11-02 MIG-09 前批整体服务日历受控跨月：[三阶段记录](../../docs/specs/litellm-mig09-calendar-development-20261102.md)、[分轮结果](results/litellm-mig09-calendar-20261102.json)。沿用下方实际会话命令及完整固定镜像，开启 SESSION/BUDGET_CYCLE/CALENDAR，关闭 SESSION_ACCESS/SESSION_BUDGET/SESSION_FAULTS/LOG_WRITER/BUDGET_RECOVERY/TAG_USAGE。先运行 `python3 management/testing/prepare-native-calendar-clock.py --output /tmp/全新自有目录`（仓库根目录），将输出目录设为 `MANAGEMENT_NATIVE_CALENDAR_CLOCK_ROOT`；只支持 amd64。固定官方包校验摘要后解出测试库，不安装主机包。显式 Compose 覆盖统一六个服务日历，单调时间保持真实；相对偏移持续走时，测试 Main Date.now 同步注入。第三轮实际跨月原生 writer/重置、Java 新周期及页面调额同次 1 项通过；前两轮和准备失败保留。仅暂停注册重置任务跨过前拨，其他原生消费刷新任务保留；不证明自然月、自动调度、完整端侧日历、原生共享 Redis/多实例或正式许可/CNY。无生产业务变更、无测试写消费、零付费供应商调用，原 24 小时 Key/期限保持。
+ 

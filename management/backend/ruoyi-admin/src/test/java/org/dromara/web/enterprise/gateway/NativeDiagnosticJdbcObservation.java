@@ -88,7 +88,7 @@ final class NativeDiagnosticJdbcObservation extends DelegatingDataSource {
                     var previous=transaction.getAndSet(null);
                     if(previous!=null){
                         long elapsed=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-previous.started());
-                        boolean finalAdmission=previous.callers().stream().anyMatch(caller->caller.contains("NativeRequestAdmissionStore.admit:"));
+                        boolean finalAdmission=previous.callers().stream().anyMatch(caller->caller.contains("HistoricalNativeRequestAdmissionFixture.admit:"));
                         if(elapsed>=50||includeShortTransactions||finalAdmission){
                             var value=new LinkedHashMap<String,Object>();value.put("kind","TRANSACTION");
                             value.put("startedAt",previous.observedAt().toString());value.put("finishedAt",Instant.now().toString());
@@ -109,7 +109,7 @@ final class NativeDiagnosticJdbcObservation extends DelegatingDataSource {
                             // Background observations can fill the general log before a real Key expiry.
                             // Reserve a separate bounded sample for the request chain under measurement.
                             if(previous.callers().stream().anyMatch(caller->caller.contains("NativeRequestRegistrationStore.")
-                                ||caller.contains("NativeRequestAdmissionStore."))){
+                                ||caller.contains("NativeRequestAdmissionStore.")||caller.contains("HistoricalNativeRequestRegistrationFixture.")||caller.contains("HistoricalNativeRequestAdmissionFixture."))){
                                 if(requestTransactions.size()<requestTransactionLimit)requestTransactions.add(value);else omittedRequestTransactions.incrementAndGet();
                             }
                             record(value);
@@ -137,7 +137,7 @@ final class NativeDiagnosticJdbcObservation extends DelegatingDataSource {
                 long nanos=System.nanoTime()-started;var current=transaction.get();
                 if(current!=null){current.queryCount().incrementAndGet();current.queryNanos().addAndGet(nanos);}
                 long elapsed=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(nanos);
-                boolean profile=current!=null&&admissionProfile&&current.callers().stream().anyMatch(caller->caller.contains("NativeRequestAdmissionStore.admit:")||caller.contains("NativeRequestAdmissionStore.executionDeadline:"));
+                boolean profile=current!=null&&admissionProfile&&current.callers().stream().anyMatch(caller->caller.contains("HistoricalNativeRequestAdmissionFixture.admit:")||caller.contains("NativeRequestAdmissionStore.executionDeadline:"));
                 if(elapsed>=50||profile){
                     String sql=preparedSql!=null?preparedSql:args!=null&&args.length>0&&args[0] instanceof String text?text:"";
                     var value=new LinkedHashMap<String,Object>();value.put("kind","QUERY");value.put("startedAt",time.toString());value.put("finishedAt",Instant.now().toString());

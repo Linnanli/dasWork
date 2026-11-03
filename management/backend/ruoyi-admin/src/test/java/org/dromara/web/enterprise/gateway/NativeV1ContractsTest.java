@@ -16,7 +16,10 @@ class NativeV1ContractsTest {
         assertEquals(Instant.parse("2028-02-29T16:00:00Z"),nextReset(Instant.parse("2028-02-01T00:00:00Z")));
     }
     @Test void zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove(){
-        for(Subject subject:Subject.values())assertEquals("REQUIREMENT_GAP",assertThrows(EnterpriseException.class,()->new BudgetChange(subject,BudgetAction.LIMIT,BigDecimal.ZERO)).code());
+        for(Subject subject:Subject.values()){
+            var zero=new BudgetChange(subject,BudgetAction.LIMIT,BigDecimal.ZERO);
+            assertEquals(BigDecimal.ZERO,budgetAdjustment("dw-test",zero).get("max_budget"));
+        }
         assertThrows(EnterpriseException.class,()->new BudgetChange(Subject.ORGANIZATION,BudgetAction.REMOVE,null));
         assertThrows(EnterpriseException.class,()->new BudgetChange(Subject.USER,BudgetAction.LIMIT,null));
         assertThrows(EnterpriseException.class,()->new BudgetChange(Subject.DEPARTMENT,BudgetAction.LIMIT,new BigDecimal("-1")));

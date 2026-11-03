@@ -1,0 +1,21 @@
+{
+  "finalTestsTypecheck": {
+    "exitCode": 0,
+    "command": "./node_modules/.bin/tsc -p tests/tsconfig.json --noEmit",
+    "log": "test-typecheck-round6.log"
+  },
+  "finalChangedTestsLint": {
+    "exitCode": 0,
+    "command": "./node_modules/.bin/oxlint tests/e2e/desktop-native-session.spec.ts tests/fixtures/native-session.ts",
+    "log": "test-lint-round5.log"
+  },
+  "pythonAstSyntax": "PASS",
+  "documentationLinks": {
+    "checkedLocalLinks": 82,
+    "missing": []
+  },
+  "trackedAndUntrackedScopedWhitespace": "PASS",
+  "sourceManifest": "round5-source/SHA256SUMS.json",
+  "selectedFaultRound5ExitCode": 0,
+  "separateDefaultControlExitCode": 0
+}

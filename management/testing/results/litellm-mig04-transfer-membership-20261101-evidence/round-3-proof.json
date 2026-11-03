@@ -1,0 +1,122 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "original-key-two-models-through-actual-app-server",
+    "same-key-model-revocation-zero-upstream-and-retained-model-success",
+    "original-key-team-tags-updated-actual-session-hook-and-chat-pass",
+    "zero-authorization-native-rejection-and-restoration-original-key"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": true,
+  "configuredDurationSeconds": 86400,
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2116798867937484800",
+    "modelVersion": "3",
+    "configurationCommandId": "3b967a0f-4e00-4df7-810b-e2ed46f77187",
+    "mappingRevision": "1",
+    "healthCommandId": "d830c44c-2d07-4052-b8c2-7ab9ba0fc3d7",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-01T07:46:43.585728Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-01T07:46:55.488117785Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86397.591734,
+  "syntheticCalls": 3,
+  "sameKeyTwoModels": true,
+  "accessGateResults": [
+    {
+      "status": 403,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": true
+    },
+    {
+      "status": 400,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": true,
+      "nativeModelAuthorizationRejected": false
+    }
+  ],
+  "revokedModel": {
+    "status": 403,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": false,
+    "nativeModelAuthorizationRejected": true
+  },
+  "retainedModelAfterRevocation": true,
+  "departmentUpdate": {
+    "sameKey": true,
+    "originalExpiry": true,
+    "teamChanged": true,
+    "completeAncestorTags": true,
+    "newTeamMembershipConfirmed": true,
+    "javaSessionAndExpiryPreserved": true,
+    "actualChatAccepted": true
+  },
+  "zeroAuthorization": {
+    "status": 400,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": true,
+    "nativeModelAuthorizationRejected": false
+  },
+  "authorizationRestoredSameKey": true,
+  "originalIdentityAndExpiryPreserved": true,
+  "zeroLegacyWritesAfterAccessUpdates": true,
+  "accessWrites": [
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    }
+  ],
+  "appServerProcessesExited": true
+}

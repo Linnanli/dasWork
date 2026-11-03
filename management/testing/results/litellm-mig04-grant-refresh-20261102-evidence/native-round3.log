@@ -1,0 +1,66 @@
+
+Running 1 test using 1 worker
+
+(node:83492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3015}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":11664}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":97712}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":101400}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":117532}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":140271}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"original-key-two-models-through-actual-app-server","elapsedMs":197895}
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+NATIVE_SESSION_TIMING {"checkpoint":"same-key-model-revocation-zero-upstream-and-retained-model-success","elapsedMs":304902}
+NATIVE_SESSION_CHECKPOINT same-key-model-revocation-zero-upstream-and-retained-model-success
+NATIVE_SESSION_TIMING {"checkpoint":"two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key","elapsedMs":331438}
+NATIVE_SESSION_CHECKPOINT two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key
+NATIVE_SESSION_TIMING {"checkpoint":"original-key-team-tags-updated-actual-session-hook-and-chat-pass","elapsedMs":378141}
+NATIVE_SESSION_CHECKPOINT original-key-team-tags-updated-actual-session-hook-and-chat-pass
+NATIVE_SESSION_TIMING {"checkpoint":"actual-import-transfer-updates-both-original-keys-and-app-server-chats","elapsedMs":429001}
+NATIVE_SESSION_CHECKPOINT actual-import-transfer-updates-both-original-keys-and-app-server-chats
+NATIVE_SESSION_TIMING {"checkpoint":"unknown-original-result-observed-before-explicit-latest-source-write-without-replay","elapsedMs":520209}
+NATIVE_SESSION_CHECKPOINT unknown-original-result-observed-before-explicit-latest-source-write-without-replay
+NATIVE_SESSION_TIMING {"checkpoint":"starting-disjoint-model-transfer","elapsedMs":590228}
+NATIVE_SESSION_CHECKPOINT starting-disjoint-model-transfer
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry (11.5m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText('session-chain-ok', { exact: true })
+    Expected: 1
+    Received: 0
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText('session-chain-ok', { exact: true }) with timeout 30000ms
+      - waiting for getByText('session-chain-ok', { exact: true })
+        63 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      625 |           const previous = await calls();
+      626 |           await send(clientPage);
+    > 627 |           await expect(clientPage.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
+          |                                                                                   ^
+      628 |           expect(await calls()).toBeGreaterThan(previous);
+      629 |           await unchanged();
+      630 |         };
+        at success (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:627:83)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:1480:9
+
+    Error Context: ../testing/results/litellm-mig04-grant-refresh-20261102-evidence/native-round3/e2e-desktop-native-session-7fe6a-ate-and-administrator-retry-chromium/error-context.md
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (11.5m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 

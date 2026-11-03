@@ -1,0 +1,659 @@
+{
+  "schema": "daswork.development-evidence.v1",
+  "recorded_at": "2026-10-31T12:35:50.921920+08:00",
+  "scope": "MIG-01 backend durable session-Key creation association and encrypted repeat-delivery API; not login/Main/Hook integration",
+  "conclusions": {
+    "development": "PARTIAL: service/API, V050, durable single create claim and encrypted original-Key redelivery implemented; automatic login delivery and Main still unconnected.",
+    "local_acceptance": "SCOPED_COMPONENT_CHECKS_PASSED; NEW_LOGIN_HOOK_MAIN_CHAIN_NOT_ACCEPTED",
+    "formal_acceptance": "NOT_RUN"
+  },
+  "decision": "Use the original frozen normal Desktop duration, default 86400 seconds, for native creation. Java/native issuance clocks remain independent. No absolute-expiry patch, renewal, rotation or replacement.",
+  "workspace": {
+    "base_commit": "73b32fef87ffe5b9c0bf03e9db499f3f0d8fb8eb",
+    "source_hashes_at_recording": [
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopSessionKeyController.java",
+        "sha256": "dc9d721a327eb18a339b963fe1aa96db4e46d16af42e9c65514ddd213a9bec50"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeKeyResponse.java",
+        "sha256": "169c41141fa0ba17f75b13c280b5b7aadc188c72919e4991a41da8c1e320ffe7"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyRepository.java",
+        "sha256": "bbf85300b758540e6dd70f4eb036a066939e35f7a2c2a25c40df52525b029644"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyService.java",
+        "sha256": "9ebb99bf68d7395a5a59fc5c63d5b52362a9609c1f8ece928c3047cbc34a3c7b"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialDeliveryStore.java",
+        "sha256": "6992f0bb19a4ef860d46683c15cc0a4a751f28c7d4e5942270bae527d57d5d15"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialConfiguration.java",
+        "sha256": "19c61962806e1327800adaf1e934cb6ed91cef347c40a70d6a4cca1b418a301b"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+        "sha256": "bd3b300bade086c4b4a711dd3835e5c78417b8a75ae9dd9c3a8d770d058793bd"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialController.java",
+        "sha256": "9869281a07db8782dd7a2b0b8561b44332ae999f9d5f239e0291264ea9d43dd1"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyContract.java",
+        "sha256": "354d0fb0dea31240205f976d6e1838691b824d9cb950acf4a9937fe2947cbcce"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java",
+        "sha256": "a6f09bb1b86dce864c5d9e830f25a6133664298739db7aa3036903e9363e874f"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java",
+        "sha256": "a5087254fbc46be138b56bedc13f0364d9a753ae1047c61d1a0b8dd13b3d0964"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopSessionKeyControllerTest.java",
+        "sha256": "964256b0f7bf1e57b830d6faef797d1a2444093a0955f13e9b9862e40a20ee38"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewaySessionKeyDeliveryStoreTest.java",
+        "sha256": "ff3948d8985905a51392b25c60ac3a42f6e21fa06f5c88e7b9bce5b12392a8af"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionKeyIT.java",
+        "sha256": "37b9f3dcbe82721ee9207dda8788bf4540d9abd670735a520bd30c0a8b191cc0"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V048__native_zero_budget_limits.sql",
+        "sha256": "a01994850a4ce91958079f482a317f4fc952f09ef00ef3cf9543979e7cd0fa5e"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V049__desktop_session_configured_duration.sql",
+        "sha256": "052da4af2229a2330030f1edb8c23bc2f3442f005dbda115a9a66850050bfccb"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V050__desktop_session_native_key.sql",
+        "sha256": "24b89eb7910a83f53eab17eeeb7c575f272b69b6116d628896e5a933956c64b2"
+      }
+    ],
+    "original_index_sha256": "196ae21af9e5a905d50ea5043dd1963712db2a3a00bc519575bbb7329012d5f4",
+    "original_protected_files_checked": 70,
+    "original_protected_files_unchanged": true,
+    "earlier_snapshot_source_hashes_checked": 25,
+    "earlier_snapshot_sources_unchanged": true,
+    "earlier_record": "management/testing/results/litellm-mig01-session-foundation-20261031.json",
+    "earlier_record_sha256": "abd9dd2149667c5ffddc457a30aaa1fec000f8b9714539f7539a3f58dd227273",
+    "desktop_and_forbidden_app_server_changed_paths": []
+  },
+  "environment": {
+    "java": "21.0.12.1",
+    "maven": "3.9.12",
+    "postgres_image": "postgres:17-alpine",
+    "redis_image": "redis:7.4-alpine",
+    "containers": "Testcontainers, loopback-only port bindings, ephemeral random credentials",
+    "native_api": "NativeV1AdminAdapter Mockito fixture in PG/Redis IT; existing adapter unit tests use local HTTPS fixture",
+    "authorization_projection": "explicit local D01 planner fixture in IT; production Bean wiring compiled, not acceptance-tested against real native state",
+    "local_image_ids": {
+      "postgres:17-alpine": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "redis:7.4-alpine": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "testcontainers/ryuk:0.14.0": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0"
+    }
+  },
+  "runs": [
+    {
+      "id": "compile",
+      "working_directory": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+      "command": "./mvnw -o -B -ntp -Pdev,gen -pl ruoyi-admin -am compile -DskipTests",
+      "log_path": "/tmp/litellm-mig01-session-association-compile-20261031.log",
+      "log_sha256": "2f742fa57dc2c10e6d3f6d8b426502df7283376aaedac01f7152f1f4b43e29a4",
+      "maven_result": "BUILD SUCCESS",
+      "finished_at": "2026-10-31T12:16:46+08:00",
+      "observed_process_exit_code": 0,
+      "unit_tests_in_run": null,
+      "integration_tests_in_run": null
+    },
+    {
+      "id": "delivery_and_adapter",
+      "working_directory": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+      "command": "./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=GatewaySessionKeyDeliveryStoreTest,NativeSessionKeyContractTest,NativeV1AdminAdapterTest,NativeDiagnosticKeyDeliveryStoreTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeSessionKeyIT",
+      "log_path": "/tmp/litellm-mig01-session-association-tests-20261031.log",
+      "log_sha256": "1d05b45fe8d3c4a87db39aa87d401d495900dd5f77bbc062f07411b3c0fb07af",
+      "maven_result": "BUILD SUCCESS",
+      "finished_at": "2026-10-31T12:21:37+08:00",
+      "observed_process_exit_code": 0,
+      "unit_tests_in_run": 63,
+      "integration_tests_in_run": 13
+    },
+    {
+      "id": "http_and_shared_writers",
+      "working_directory": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+      "command": "./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=DesktopSessionKeyControllerTest,DesktopCredentialResponseTest,DesktopNativeDiagnosticKeyControllerTest,GatewaySessionKeyDeliveryStoreTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeSessionKeyIT",
+      "log_path": "/tmp/litellm-mig01-session-delivery-http-tests-20261031.log",
+      "log_sha256": "7e8e9b9c9df5e18dc0c403ba39f69d43611850fc6046e691d43852812e85bdfc",
+      "maven_result": "BUILD SUCCESS",
+      "finished_at": "2026-10-31T12:26:54+08:00",
+      "observed_process_exit_code": 0,
+      "unit_tests_in_run": 15,
+      "integration_tests_in_run": 17
+    },
+    {
+      "id": "final_repository_and_checkpoints",
+      "working_directory": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+      "command": "./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NoMatchingUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeSessionKeyIT",
+      "log_path": "/tmp/litellm-mig01-session-association-final-it-20261031.log",
+      "log_sha256": "221cbd10dac33f1d47e49fb9fef6c5fcdd480421d5095950fe05b53f61bbdc69",
+      "maven_result": "BUILD SUCCESS",
+      "finished_at": "2026-10-31T12:30:56+08:00",
+      "observed_process_exit_code": null,
+      "unit_tests_in_run": 0,
+      "integration_tests_in_run": 17,
+      "observation_note": "Original process handle was unavailable after conversation compaction; completed Maven log and final 17-case JUnit report were read. Exit code was not separately recovered."
+    }
+  ],
+  "unit_reports_latest": [
+    {
+      "class": "org.dromara.web.enterprise.gateway.NativeDiagnosticKeyDeliveryStoreTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report_path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeDiagnosticKeyDeliveryStoreTest.xml",
+      "report_sha256": "9c13fe4775766e1999c1412acbf63f530e696c5d4405b1efc52c1199c61ac91c",
+      "cases": [
+        {
+          "name": "mismatchedContextDestroysCopyWithoutReplayingMaterial",
+          "result": "PASS"
+        },
+        {
+          "name": "publicationRequiresExactFingerprintAndNoActivePgTransaction",
+          "result": "PASS"
+        },
+        {
+          "name": "preparingCiphertextDoesNotPublishBeforeThePgReservation",
+          "result": "PASS"
+        },
+        {
+          "name": "encryptedCopyIsBoundToOriginalOperationAndConsumedOnce",
+          "result": "PASS"
+        }
+      ]
+    },
+    {
+      "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+      "tests": 52,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report_path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml",
+      "report_sha256": "d128cbef2a0a3c7f2e4ed29a8bd41512a4f8ae00fdabcafc18fc98b4073c9e96",
+      "cases": [
+        {
+          "name": "changedKeyIdentityCannotBeBlockedAndReadbackMustRetainOriginalBinding",
+          "result": "PASS"
+        },
+        {
+          "name": "claimedAdjustmentDoesNotSendAcrossAnExpiredCycle",
+          "result": "PASS"
+        },
+        {
+          "name": "originalTeamPostAcknowledgementIsSeparateFromFailedReadback",
+          "result": "PASS"
+        },
+        {
+          "name": "unexpectedKeyAccessGroupsOrAliasesCannotOverrideManagedModelScope",
+          "result": "PASS"
+        },
+        {
+          "name": "trackedTeamReceiptRejectsDifferentProcessIntentTokenScopeAndStaleOrFalseSuccess",
+          "result": "PASS"
+        },
+        {
+          "name": "trackedTeamUnknownAbsenceAndRunningAreNeverWriteAcknowledgements",
+          "result": "PASS"
+        },
+        {
+          "name": "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+          "result": "PASS"
+        },
+        {
+          "name": "spendTimingKeepsNativeIntegerZeroAndFallbackWithoutDerivingTtftOrErasingTheLog",
+          "result": "PASS"
+        },
+        {
+          "name": "nativeCreateRedirectAndLostResponseNeverRepeatPost",
+          "result": "PASS"
+        },
+        {
+          "name": "numericStringsFromNativeBudgetAreRejected",
+          "result": "PASS"
+        },
+        {
+          "name": "trackedTeamLostReplyOnlyQueriesOriginalAndDoesNotCallLegacyPost",
+          "result": "PASS"
+        },
+        {
+          "name": "teamProjectionUpdatesOnlyModelsAndBlockedAndEmptyProjectionOmitsModels",
+          "result": "PASS"
+        },
+        {
+          "name": "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+          "result": "PASS"
+        },
+        {
+          "name": "budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule",
+          "result": "PASS"
+        },
+        {
+          "name": "largeBindingEpochsRemainNumericOnNativeKeyWire",
+          "result": "PASS"
+        },
+        {
+          "name": "executionSpendRejectsForeignSubjectsAndAbsentRowsStayAbsent",
+          "result": "PASS"
+        },
+        {
+          "name": "malformedAcceptedKeyReplyRemainsUnknownAndNeverDeliversMaterial",
+          "result": "PASS"
+        },
+        {
+          "name": "processTeamReadRejectsDifferentProcessChallengeOwnerExtrasAndStaleData",
+          "result": "PASS"
+        },
+        {
+          "name": "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+          "result": "PASS"
+        },
+        {
+          "name": "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+          "result": "PASS"
+        },
+        {
+          "name": "slowNativeCreateCannotExtendAbsoluteDeadlineOrRetry",
+          "result": "PASS"
+        },
+        {
+          "name": "sessionCreateUsesFrozenDurationAndReturnsActualNativeExpiryWithoutTaskKeyClamp",
+          "result": "PASS"
+        },
+        {
+          "name": "userInitializationCannotCreateAnImplicitKey",
+          "result": "PASS"
+        },
+        {
+          "name": "executionSpendUsesOriginalEmployeeKeyAndNativeExpiryWithoutAWrite",
+          "result": "PASS"
+        },
+        {
+          "name": "authenticationTeamRejectsUnreviewedSourcesWrongOwnerAndStaleOrManagementReceipts",
+          "result": "PASS"
+        },
+        {
+          "name": "diagnosticUserReadbackRequiresDedicatedOrganizationTeamAndNoUserWideBudget",
+          "result": "PASS"
+        },
+        {
+          "name": "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+          "result": "PASS"
+        },
+        {
+          "name": "executionSpendRejectsUnboundLookupInputsBeforeNetworkAccess",
+          "result": "PASS"
+        },
+        {
+          "name": "sessionReadbackRejectsWrongOwnerScopeAndImplicitTaskBudgetBeforeDelivery",
+          "result": "PASS"
+        },
+        {
+          "name": "authenticationTeamSnapshotUsesSeparatePinnedContractAndNeverSendsExpectedRoutes",
+          "result": "PASS"
+        },
+        {
+          "name": "processTeamReadPinsChallengeOwnerAndActualReadTimeWithoutLegacyFallback",
+          "result": "PASS"
+        },
+        {
+          "name": "lostSessionCreateReplyIsNeverRetriedByTransportAndCanOnlyBeQueried",
+          "result": "PASS"
+        },
+        {
+          "name": "nativeCallsCannotRunInsideAnOwnerTransaction",
+          "result": "PASS"
+        },
+        {
+          "name": "wrongCertificatePinRejectsBeforeAnyNativeCreate",
+          "result": "PASS"
+        },
+        {
+          "name": "trackedTeamWriteRequiresReviewedReadyProcessAndBindsOriginalReceipt",
+          "result": "PASS"
+        },
+        {
+          "name": "exactKeyCanBeBlockedObservedAndCleanedButNeverDeliveredAgain",
+          "result": "PASS"
+        },
+        {
+          "name": "originalTeamPostLostResponseDoesNotRetryOrStartReadback",
+          "result": "PASS"
+        },
+        {
+          "name": "diagnosticSpendLogUsesExactNativeFiltersAndKeepsRawCurrencyUnverified",
+          "result": "PASS"
+        },
+        {
+          "name": "diagnosticKeyUsesIndependentAliasNativeCapAndFixedSubject",
+          "result": "PASS"
+        },
+        {
+          "name": "diagnosticExpiryAndLostResponseNeverRepeatIssuance",
+          "result": "PASS"
+        },
+        {
+          "name": "claimedAdjustmentSendsOnlyOneEntityMutationWithoutHiddenReads",
+          "result": "PASS"
+        },
+        {
+          "name": "unexpectedNativeTeamScopePreventsAnyWrite",
+          "result": "PASS"
+        },
+        {
+          "name": "teamReadbackMismatchAndLostWriteReplyRemainUnknownWithoutRetry",
+          "result": "PASS"
+        },
+        {
+          "name": "tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites",
+          "result": "PASS"
+        },
+        {
+          "name": "diagnosticSpendLogRejectsAmbiguousOrDriftedRowsAndDoesNotInterpretAbsenceAsSpend",
+          "result": "PASS"
+        },
+        {
+          "name": "authenticationTeamDeadlineIsBoundedWithoutRetryOrReadFallback",
+          "result": "PASS"
+        },
+        {
+          "name": "blockedZeroAuthorizationKeyIsReadableButUnblockedEmptyModelsAreRejected",
+          "result": "PASS"
+        },
+        {
+          "name": "diagnosticReadbackRejectsBudgetPurposeAndPrincipalDriftWithoutDeliveringSecret",
+          "result": "PASS"
+        },
+        {
+          "name": "policyOwnedCallIdFindsTheNativeRequestWithoutAcceptingAnotherClientCallId",
+          "result": "PASS"
+        },
+        {
+          "name": "historicalChatDiagnosticCannotIssueANewKeyThroughTheAdapter",
+          "result": "PASS"
+        },
+        {
+          "name": "diagnosticDeleteUsesOnlyPreviouslyVerifiedFingerprint",
+          "result": "PASS"
+        },
+        {
+          "name": "lostKeyBlockReplyIsNotRetriedEvenWhenWriteWasApplied",
+          "result": "PASS"
+        }
+      ]
+    },
+    {
+      "class": "org.dromara.web.enterprise.gateway.NativeSessionKeyContractTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report_path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeSessionKeyContractTest.xml",
+      "report_sha256": "b7db09f8da50b0e1434e0680a496a81050b4bd8b7702a0b1bc72bbe50a757737",
+      "cases": [
+        {
+          "name": "zeroAuthorizationIsBlockedNativelyRatherThanBeingAnUnrestrictedEmptyList",
+          "result": "PASS"
+        },
+        {
+          "name": "sessionContractSeparatesMultiModelKeyFromHistoricalTaskAndDoesNotAddRenewalOrTaskLimits",
+          "result": "PASS"
+        }
+      ]
+    },
+    {
+      "class": "org.dromara.web.enterprise.gateway.GatewaySessionKeyDeliveryStoreTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report_path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.GatewaySessionKeyDeliveryStoreTest.xml",
+      "report_sha256": "0573de3f31f5b3651c020c7253eed6649f29c552d68ead102a019a875f91e85e",
+      "cases": [
+        {
+          "name": "nativeEarlierDeadlineBoundsTheCopyAndBothDeadlinesAuthenticateItsContents",
+          "result": "PASS"
+        },
+        {
+          "name": "repeatedReadsUseTheOriginalEncryptedCopyWithoutExtendingTtl",
+          "result": "PASS"
+        },
+        {
+          "name": "missingTamperedExpiredOrMismatchedCopiesCannotYieldMaterial",
+          "result": "PASS"
+        },
+        {
+          "name": "externalIoCannotBeHiddenInsideAPgTransaction",
+          "result": "PASS"
+        },
+        {
+          "name": "historicalTaskCopiesStillUseShortOneTimeConsumption",
+          "result": "PASS"
+        }
+      ]
+    },
+    {
+      "class": "org.dromara.web.enterprise.gateway.DesktopSessionKeyControllerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report_path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.DesktopSessionKeyControllerTest.xml",
+      "report_sha256": "2615076ffae40626c4568d0cffe9b06e6e92e6d021e26cb35b8e63abf0ecd0d3",
+      "cases": [
+        {
+          "name": "statusAndUnavailableRuntimeNeverIncludeMaterialOrStartCreation",
+          "result": "PASS"
+        },
+        {
+          "name": "readyResponseContainsOnlyThePrivateBoundedDeliveryAndOriginalNativeExpiry",
+          "result": "PASS"
+        },
+        {
+          "name": "annotatedHttpRoutesReachTheSameValidatedCompensationService",
+          "result": "PASS"
+        },
+        {
+          "name": "unknownInputsQueriesDuplicateHeadersInvalidUtf8AndWrongContractsFailBeforeServiceUse",
+          "result": "PASS"
+        },
+        {
+          "name": "gateAllowsOnlyFixedMethodsAndRequiresNormalDesktopAudience",
+          "result": "PASS"
+        }
+      ]
+    },
+    {
+      "class": "org.dromara.web.enterprise.execution.DesktopCredentialResponseTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report_path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.execution.DesktopCredentialResponseTest.xml",
+      "report_sha256": "7b16293d8b6d7feed1c34ce4b7ad74f36664d020fe49a97343b8b95cd82a4293",
+      "cases": [
+        {
+          "name": "invalidOrOversizedMaterialCannotWriteAnyResponsePrefix",
+          "result": "PASS"
+        },
+        {
+          "name": "oneUseBytesHaveExactlyOneBoundedKeyInsideDataAndNoExecutionGrant",
+          "result": "PASS"
+        }
+      ]
+    },
+    {
+      "class": "org.dromara.web.enterprise.execution.DesktopNativeDiagnosticKeyControllerTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "report_path": "management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.execution.DesktopNativeDiagnosticKeyControllerTest.xml",
+      "report_sha256": "c0cd788dafce44c356e053eba796b0d6c266f23a0cc8e752f817f449e804258a",
+      "cases": [
+        {
+          "name": "gateAllowsOnlyTheTwoFixedDesktopMethodsAndCanonicalPath",
+          "result": "PASS"
+        },
+        {
+          "name": "malformedOversizedAndExtraFieldsNeverReachTheClaimService",
+          "result": "PASS"
+        },
+        {
+          "name": "materialHasOnlyTheBoundedNoCacheWriter",
+          "result": "PASS"
+        }
+      ]
+    }
+  ],
+  "unique_unit_cases_across_selected_suites": 73,
+  "integration_report_final": {
+    "class": "org.dromara.web.enterprise.gateway.NativeSessionKeyIT",
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "report_path": "management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeSessionKeyIT.xml",
+    "report_sha256": "0ec756cebed772f217c30f5674c582d8b6012b8605da79feaa6d1bca2421b693",
+    "cases": [
+      {
+        "name": "originalAssociationCannotBeOverwrittenDeletedOrRenewed",
+        "result": "PASS"
+      },
+      {
+        "name": "nativeExpiryCannotTriggerRenewalWhileJavaSessionRemainsValid",
+        "result": "PASS"
+      },
+      {
+        "name": "lostCreateResponseRecoversOnlyNativeFactsAndCannotInventTheMissingSecret",
+        "result": "PASS"
+      },
+      {
+        "name": "lostRedisPublishReplyCanRecoverTheExactReservedEnvelope",
+        "result": "PASS"
+      },
+      {
+        "name": "logoutDuringNativeCreateRetainsCleanupFactsButNeverPublishesASecret",
+        "result": "PASS"
+      },
+      {
+        "name": "invalidAccountRestrictedOriginAndForgedDeadlineCannotClaim",
+        "result": "PASS"
+      },
+      {
+        "name": "javaSessionExpiryRejectsDeliveryWhileNativeKeyAndCleanupFactsStillExist",
+        "result": "PASS"
+      },
+      {
+        "name": "wrongFrozenDurationRollsBackBeforeAnyNativeSend",
+        "result": "PASS"
+      },
+      {
+        "name": "absentAliasAfterUnknownSendDoesNotProveTheRequestCanBeReplayed",
+        "result": "PASS"
+      },
+      {
+        "name": "missingEncryptedCopyStaysUnavailableWithoutCreatingAnotherKey",
+        "result": "PASS"
+      },
+      {
+        "name": "failedRedisPublicationKeepsTheOriginalAssociationWithoutRecreatingMaterial",
+        "result": "PASS"
+      },
+      {
+        "name": "repeatedDeliveryAndServiceRestartPreserveSecretNativeExpiryAndFrozenDuration",
+        "result": "PASS"
+      },
+      {
+        "name": "logoutDuringRedisReadBlocksFinalDeliveryAndErasesTheTemporaryArray",
+        "result": "PASS"
+      },
+      {
+        "name": "concurrentRetryCannotSendWhileOriginalCreateIsInFlight",
+        "result": "PASS"
+      },
+      {
+        "name": "statusIsReadOnlyAndMigrationReplayKeepsAllOriginalFacts",
+        "result": "PASS"
+      },
+      {
+        "name": "consumerOutputFailureErasesMaterialAndRetryDeliversTheSameOriginalKey",
+        "result": "PASS"
+      },
+      {
+        "name": "latePgCommitFailureRollsBackTheClaimBeforeAnyExternalCreate",
+        "result": "PASS"
+      }
+    ]
+  },
+  "verified_behaviors": [
+    "Persist a single original creation claim before any native network call; concurrent retry never sends another create.",
+    "Reuse the original Key, duration, native expiry and ciphertext TTL across repeat delivery and reconstructed service instances.",
+    "Unknown native create responses query only the original alias; absence does not authorize replay.",
+    "Lost Redis publication acknowledgement can recover the exact reserved envelope; missing/unpublished copies never trigger a new Key.",
+    "Logout during native create retains native cleanup facts and denies publication; logout during Redis read denies final delivery.",
+    "Java-session-first actual PG expiry and native-first fixture expiry deny delivery without changing either deadline.",
+    "Output failure clears temporary material and permits retry of the same encrypted original Key.",
+    "A late actual PG commit failure rolls back the claim before any native create or lookup.",
+    "Database guards prevent rewriting original specification/native expiry/delivery hash or deleting association evidence; migration replay retains facts.",
+    "Strict normal-Desktop-only HTTP routes, explicit contract header, bounded empty JSON, private bounded secret output; historical writer and diagnostic contracts preserved."
+  ],
+  "complexity": {
+    "added": "One FK association row per Desktop session plus an authenticated repeat-delivery envelope in existing isolated Redis.",
+    "reason": "Old task/diagnostic identities and one-use 31-second delivery cannot represent a session-wide reusable Key or retain original send ownership after restart.",
+    "reused": "EnterpriseSessions PG authority, native admin transport, Redis client/AES-GCM helpers, D01/model projection and bounded HTTP secret output.",
+    "not_added": [
+      "model client",
+      "background task",
+      "request registration or send permission",
+      "absolute-expiry patch",
+      "Key replacement or renewal"
+    ]
+  },
+  "not_verified": [
+    "Real LiteLLM core/enterprise HTTP creation and native cache behavior.",
+    "Automatic login/password-change modelCredential response and Main strict-schema/private encrypted persistence/recovery.",
+    "New Hook authenticated account/session/Key-ownership admission and zero-upstream denial.",
+    "Same Key across actual model routes, threads and all Codex app-server inference entry points.",
+    "MIG-04 native in-place authorization updates, revocation and cleanup.",
+    "Multiple full Java application processes or final deployment topology.",
+    "Real CNY accounting, provider calls, enterprise license and formal deployment acceptance."
+  ],
+  "provider_usage_this_round": {
+    "requests": 0,
+    "incremental_cost": 0,
+    "historical_cumulative_cap_reset": false
+  },
+  "privacy": "No raw logs, JUnit properties/stdout, tokens, Key material or temporary credentials copied into this record; hashes/counts/case names only.",
+  "final_static_checks": {
+    "git_diff_check": "PASS",
+    "protected_files": "70 unchanged",
+    "staged_changes": "unchanged",
+    "previous_snapshot_sources": "25 unchanged",
+    "test_containers_remaining": 0,
+    "markdown_links": {
+      "result": "PASS",
+      "documents": 16,
+      "local_targets": 298
+    }
+  }
+}

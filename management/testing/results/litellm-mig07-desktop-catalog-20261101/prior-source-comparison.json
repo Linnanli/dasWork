@@ -1,0 +1,22 @@
+{
+  "scope": "Only this package source edits in the exercised legacy implementation and durable selection schemas are temporarily removed; test assertions and 5000ms timeout unchanged. Other runtime files still current.",
+  "fileComparisons": {
+    "desktop-app/src/main/taskExecution/LegacyTaskService.ts": {
+      "baselineSha256": "73cc8084d763726712ca4b8cd936bb8e4fe98c2429e5058c210fa6dc0819303d",
+      "temporarySha256": "73cc8084d763726712ca4b8cd936bb8e4fe98c2429e5058c210fa6dc0819303d",
+      "exactBaselineBytes": true
+    },
+    "desktop-app/src/main/taskExecution/NativeChatWorkflow.ts": {
+      "baselineSha256": "e8efa1804090413e2dceae3e122cf4947f58adbdeec0d5db00f5ea686d33f193",
+      "temporarySha256": "e8efa1804090413e2dceae3e122cf4947f58adbdeec0d5db00f5ea686d33f193",
+      "exactBaselineBytes": true
+    },
+    "desktop-app/src/main/taskExecution/NativeSessionWorkflow.ts": {
+      "baselineSha256": "64d33245274c19feed8264597869504f50a09e3adc8886fab1582134ac046180",
+      "temporarySha256": "64d33245274c19feed8264597869504f50a09e3adc8886fab1582134ac046180",
+      "exactBaselineBytes": true
+    }
+  },
+  "exitCode": 1,
+  "allEditedSourcesRestored": true
+}

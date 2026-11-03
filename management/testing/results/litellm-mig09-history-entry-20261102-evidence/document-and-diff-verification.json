@@ -1,0 +1,44 @@
+{
+  "documents": [
+    "docs/specs/litellm-a04-detailed-design.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "docs/specs/litellm-enterprise-budget-design.md",
+    "docs/specs/litellm-integration-architecture.md",
+    "docs/specs/litellm-integration-business-logic-review-20261028.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "docs/specs/litellm-management-frontend-design.md",
+    "docs/specs/litellm-mig09-amount-compatibility-development-20261102.md",
+    "docs/specs/litellm-mig09-history-entry-development-20261102.md",
+    "docs/specs/litellm-native-current-scope.md"
+  ],
+  "localLinksChecked": 479,
+  "linkFailures": [],
+  "baselineFiles": 9834,
+  "missingBaselineFiles": [],
+  "baselineChangedFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "docs/specs/litellm-integration-architecture.md",
+    "docs/specs/litellm-integration-business-logic-review-20261028.md",
+    "docs/specs/litellm-management-frontend-design.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/frontend/config/config.ts",
+    "management/frontend/src/api/enterprise/nativeLogs.ts",
+    "management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx",
+    "management/frontend/src/pages/system/user/detail.tsx",
+    "management/frontend/src/utils/enterpriseMenus.ts",
+    "management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts",
+    "management/frontend/tests/e2e/person-ai-read.spec.ts",
+    "management/frontend/tests/e2e/user-management.spec.ts",
+    "management/frontend/tests/fixtures/native-log-writer.ts"
+  ],
+  "allowedExistingChangesMatch": true,
+  "newCodeFiles": [
+    "management/frontend/src/pages/admin/native-logs/index.tsx",
+    "management/frontend/tests/e2e/native-log-history-entry.spec.ts"
+  ],
+  "unexpectedNewFiles": [],
+  "scopedDiffCheckExitCode": 0,
+  "incrementPatchSha256": "211807d4c9b651a37275a32c9801be2894f8a147134d3641232573ec3fc10a80"
+}

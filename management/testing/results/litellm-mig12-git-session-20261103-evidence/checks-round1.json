@@ -1,0 +1,27 @@
+{
+  "recordedAt": "2026-11-02T19:41:36.979960+00:00",
+  "checks": [
+    {
+      "name": "pnpm test:typecheck",
+      "session": 21144,
+      "exitCode": 143,
+      "result": "LAUNCHER_STALLED_TERMINATED_BEFORE_COMPILER",
+      "record": "typecheck-launcher-round1.json",
+      "log": "test-typecheck-round1.log"
+    },
+    {
+      "name": "direct tsc -p tests/tsconfig.json",
+      "session": 88826,
+      "exitCode": 0,
+      "result": "PASSED",
+      "log": "test-typecheck-round2.log"
+    },
+    {
+      "name": "oxlint selected E2E and Git fixture",
+      "session": 46711,
+      "exitCode": 0,
+      "result": "PASSED",
+      "log": "test-lint-round1.log"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "tests": "9",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  {
+    "name": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  }
+]

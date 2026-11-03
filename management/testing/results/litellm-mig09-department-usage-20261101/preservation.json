@@ -1,0 +1,68 @@
+{
+  "baselineFiles": 6190,
+  "changed": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java",
+    "management/frontend/src/pages/admin/budgets/index.tsx",
+    "management/frontend/tests/fixtures/native-management.ts",
+    "management/testing/README.md"
+  ],
+  "missing": [],
+  "unexpectedChanges": [],
+  "previousMigrations": 62,
+  "previousEvidenceFiles": 1204,
+  "priorMigrationsUnchanged": true,
+  "priorEvidenceUnchanged": true,
+  "headUnchanged": true,
+  "stagedUnchanged": true,
+  "originalContainers": 28,
+  "originalRunning": 8,
+  "finalContainers": 28,
+  "originalContainerChanges": [],
+  "extraContainers": [],
+  "ownResourcesRemaining": {
+    "e3091101": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "e3091102": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "e3091103": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "e3091104": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "e3091105": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "e3091106": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "e3091107": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "e3091108": {
+      "container": [],
+      "network": [],
+      "volume": []
+    }
+  }
+}

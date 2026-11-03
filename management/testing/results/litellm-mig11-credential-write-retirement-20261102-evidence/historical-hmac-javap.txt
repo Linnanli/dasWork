@@ -1,0 +1,860 @@
+Classfile /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/credential/NativeSecretContentHmac.class
+  Last modified 2026年11月2日; size 10454 bytes
+  SHA-256 checksum 03495b1b0729caa7e636422ea7cf474ca501539736a357aabb3f9012a87a4d9b
+  Compiled from "NativeSecretContentHmac.java"
+public final class org.dromara.web.enterprise.credential.NativeSecretContentHmac
+  minor version: 0
+  major version: 65
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+  this_class: #8                          // org/dromara/web/enterprise/credential/NativeSecretContentHmac
+  super_class: #2                         // java/lang/Object
+  interfaces: 0, fields: 5, methods: 12, attributes: 4
+Constant pool:
+    #1 = Methodref          #2.#3         // java/lang/Object."<init>":()V
+    #2 = Class              #4            // java/lang/Object
+    #3 = NameAndType        #5:#6         // "<init>":()V
+    #4 = Utf8               java/lang/Object
+    #5 = Utf8               <init>
+    #6 = Utf8               ()V
+    #7 = Fieldref           #8.#9         // org/dromara/web/enterprise/credential/NativeSecretContentHmac.current:Ljava/lang/String;
+    #8 = Class              #10           // org/dromara/web/enterprise/credential/NativeSecretContentHmac
+    #9 = NameAndType        #11:#12       // current:Ljava/lang/String;
+   #10 = Utf8               org/dromara/web/enterprise/credential/NativeSecretContentHmac
+   #11 = Utf8               current
+   #12 = Utf8               Ljava/lang/String;
+   #13 = Class              #14           // java/util/HashMap
+   #14 = Utf8               java/util/HashMap
+   #15 = Methodref          #13.#3        // java/util/HashMap."<init>":()V
+   #16 = Methodref          #17.#18       // java/lang/String.isBlank:()Z
+   #17 = Class              #19           // java/lang/String
+   #18 = NameAndType        #20:#21       // isBlank:()Z
+   #19 = Utf8               java/lang/String
+   #20 = Utf8               isBlank
+   #21 = Utf8               ()Z
+   #22 = String             #23           // ,
+   #23 = Utf8               ,
+   #24 = Methodref          #17.#25       // java/lang/String.split:(Ljava/lang/String;I)[Ljava/lang/String;
+   #25 = NameAndType        #26:#27       // split:(Ljava/lang/String;I)[Ljava/lang/String;
+   #26 = Utf8               split
+   #27 = Utf8               (Ljava/lang/String;I)[Ljava/lang/String;
+   #28 = String             #29           // :
+   #29 = Utf8               :
+   #30 = Methodref          #8.#31        // org/dromara/web/enterprise/credential/NativeSecretContentHmac.id:(Ljava/lang/String;)Z
+   #31 = NameAndType        #32:#33       // id:(Ljava/lang/String;)Z
+   #32 = Utf8               id
+   #33 = Utf8               (Ljava/lang/String;)Z
+   #34 = Class              #35           // java/lang/IllegalArgumentException
+   #35 = Utf8               java/lang/IllegalArgumentException
+   #36 = Methodref          #34.#3        // java/lang/IllegalArgumentException."<init>":()V
+   #37 = Methodref          #38.#39       // java/util/Base64.getDecoder:()Ljava/util/Base64$Decoder;
+   #38 = Class              #40           // java/util/Base64
+   #39 = NameAndType        #41:#42       // getDecoder:()Ljava/util/Base64$Decoder;
+   #40 = Utf8               java/util/Base64
+   #41 = Utf8               getDecoder
+   #42 = Utf8               ()Ljava/util/Base64$Decoder;
+   #43 = Methodref          #44.#45       // java/util/Base64$Decoder.decode:(Ljava/lang/String;)[B
+   #44 = Class              #46           // java/util/Base64$Decoder
+   #45 = NameAndType        #47:#48       // decode:(Ljava/lang/String;)[B
+   #46 = Utf8               java/util/Base64$Decoder
+   #47 = Utf8               decode
+   #48 = Utf8               (Ljava/lang/String;)[B
+   #49 = Methodref          #13.#50       // java/util/HashMap.putIfAbsent:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+   #50 = NameAndType        #51:#52       // putIfAbsent:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+   #51 = Utf8               putIfAbsent
+   #52 = Utf8               (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+   #53 = Methodref          #54.#55       // java/util/Arrays.fill:([BB)V
+   #54 = Class              #56           // java/util/Arrays
+   #55 = NameAndType        #57:#58       // fill:([BB)V
+   #56 = Utf8               java/util/Arrays
+   #57 = Utf8               fill
+   #58 = Utf8               ([BB)V
+   #59 = Class              #60           // java/lang/RuntimeException
+   #60 = Utf8               java/lang/RuntimeException
+   #61 = Methodref          #13.#62       // java/util/HashMap.values:()Ljava/util/Collection;
+   #62 = NameAndType        #63:#64       // values:()Ljava/util/Collection;
+   #63 = Utf8               values
+   #64 = Utf8               ()Ljava/util/Collection;
+   #65 = InvokeDynamic      #0:#66        // #0:accept:()Ljava/util/function/Consumer;
+   #66 = NameAndType        #67:#68       // accept:()Ljava/util/function/Consumer;
+   #67 = Utf8               accept
+   #68 = Utf8               ()Ljava/util/function/Consumer;
+   #69 = InterfaceMethodref #70.#71       // java/util/Collection.forEach:(Ljava/util/function/Consumer;)V
+   #70 = Class              #72           // java/util/Collection
+   #71 = NameAndType        #73:#74       // forEach:(Ljava/util/function/Consumer;)V
+   #72 = Utf8               java/util/Collection
+   #73 = Utf8               forEach
+   #74 = Utf8               (Ljava/util/function/Consumer;)V
+   #75 = Methodref          #13.#76       // java/util/HashMap.clear:()V
+   #76 = NameAndType        #77:#6        // clear:()V
+   #77 = Utf8               clear
+   #78 = Methodref          #79.#80       // java/util/Collections.unmodifiableMap:(Ljava/util/Map;)Ljava/util/Map;
+   #79 = Class              #81           // java/util/Collections
+   #80 = NameAndType        #82:#83       // unmodifiableMap:(Ljava/util/Map;)Ljava/util/Map;
+   #81 = Utf8               java/util/Collections
+   #82 = Utf8               unmodifiableMap
+   #83 = Utf8               (Ljava/util/Map;)Ljava/util/Map;
+   #84 = Fieldref           #8.#85        // org/dromara/web/enterprise/credential/NativeSecretContentHmac.keys:Ljava/util/Map;
+   #85 = NameAndType        #86:#87       // keys:Ljava/util/Map;
+   #86 = Utf8               keys
+   #87 = Utf8               Ljava/util/Map;
+   #88 = Fieldref           #8.#89        // org/dromara/web/enterprise/credential/NativeSecretContentHmac.valid:Z
+   #89 = NameAndType        #90:#91       // valid:Z
+   #90 = Utf8               valid
+   #91 = Utf8               Z
+   #92 = InterfaceMethodref #93.#94       // java/util/Map.containsKey:(Ljava/lang/Object;)Z
+   #93 = Class              #95           // java/util/Map
+   #94 = NameAndType        #96:#97       // containsKey:(Ljava/lang/Object;)Z
+   #95 = Utf8               java/util/Map
+   #96 = Utf8               containsKey
+   #97 = Utf8               (Ljava/lang/Object;)Z
+   #98 = InterfaceMethodref #93.#99       // java/util/Map.isEmpty:()Z
+   #99 = NameAndType        #100:#21      // isEmpty:()Z
+  #100 = Utf8               isEmpty
+  #101 = Methodref          #102.#103     // org/dromara/web/enterprise/command/CommandDigest.unavailable:()Lorg/dromara/web/enterprise/EnterpriseException;
+  #102 = Class              #104          // org/dromara/web/enterprise/command/CommandDigest
+  #103 = NameAndType        #105:#106     // unavailable:()Lorg/dromara/web/enterprise/EnterpriseException;
+  #104 = Utf8               org/dromara/web/enterprise/command/CommandDigest
+  #105 = Utf8               unavailable
+  #106 = Utf8               ()Lorg/dromara/web/enterprise/EnterpriseException;
+  #107 = Class              #108          // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp
+  #108 = Utf8               org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp
+  #109 = String             #110          // HMAC_SHA256
+  #110 = Utf8               HMAC_SHA256
+  #111 = String             #112          // NATIVE_SECRET_CONTENT_V1
+  #112 = Utf8               NATIVE_SECRET_CONTENT_V1
+  #113 = Methodref          #8.#114       // org/dromara/web/enterprise/credential/NativeSecretContentHmac.hash:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+  #114 = NameAndType        #115:#116     // hash:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+  #115 = Utf8               hash
+  #116 = Utf8               (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+  #117 = Methodref          #107.#118     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+  #118 = NameAndType        #5:#119       // "<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+  #119 = Utf8               (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+  #120 = Methodref          #107.#121     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.hash:()Ljava/lang/String;
+  #121 = NameAndType        #115:#122     // hash:()Ljava/lang/String;
+  #122 = Utf8               ()Ljava/lang/String;
+  #123 = String             #124          // [0-9a-f]{64}
+  #124 = Utf8               [0-9a-f]{64}
+  #125 = Methodref          #17.#126      // java/lang/String.matches:(Ljava/lang/String;)Z
+  #126 = NameAndType        #127:#33      // matches:(Ljava/lang/String;)Z
+  #127 = Utf8               matches
+  #128 = Methodref          #107.#129     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.keyId:()Ljava/lang/String;
+  #129 = NameAndType        #130:#122     // keyId:()Ljava/lang/String;
+  #130 = Utf8               keyId
+  #131 = Methodref          #107.#132     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.algorithm:()Ljava/lang/String;
+  #132 = NameAndType        #133:#122     // algorithm:()Ljava/lang/String;
+  #133 = Utf8               algorithm
+  #134 = Methodref          #107.#135     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.canonicalVersion:()Ljava/lang/String;
+  #135 = NameAndType        #136:#122     // canonicalVersion:()Ljava/lang/String;
+  #136 = Utf8               canonicalVersion
+  #137 = Methodref          #138.#139     // java/util/HexFormat.of:()Ljava/util/HexFormat;
+  #138 = Class              #140          // java/util/HexFormat
+  #139 = NameAndType        #141:#142     // of:()Ljava/util/HexFormat;
+  #140 = Utf8               java/util/HexFormat
+  #141 = Utf8               of
+  #142 = Utf8               ()Ljava/util/HexFormat;
+  #143 = Methodref          #138.#144     // java/util/HexFormat.parseHex:(Ljava/lang/CharSequence;)[B
+  #144 = NameAndType        #145:#146     // parseHex:(Ljava/lang/CharSequence;)[B
+  #145 = Utf8               parseHex
+  #146 = Utf8               (Ljava/lang/CharSequence;)[B
+  #147 = Methodref          #148.#149     // java/security/MessageDigest.isEqual:([B[B)Z
+  #148 = Class              #150          // java/security/MessageDigest
+  #149 = NameAndType        #151:#152     // isEqual:([B[B)Z
+  #150 = Utf8               java/security/MessageDigest
+  #151 = Utf8               isEqual
+  #152 = Utf8               ([B[B)Z
+  #153 = Methodref          #102.#154     // org/dromara/web/enterprise/command/CommandDigest.conflict:()Lorg/dromara/web/enterprise/EnterpriseException;
+  #154 = NameAndType        #155:#106     // conflict:()Lorg/dromara/web/enterprise/EnterpriseException;
+  #155 = Utf8               conflict
+  #156 = Methodref          #17.#157      // java/lang/String.equals:(Ljava/lang/Object;)Z
+  #157 = NameAndType        #158:#97      // equals:(Ljava/lang/Object;)Z
+  #158 = Utf8               equals
+  #159 = Fieldref           #160.#161     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Input.closed:Z
+  #160 = Class              #162          // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Input
+  #161 = NameAndType        #163:#91      // closed:Z
+  #162 = Utf8               org/dromara/web/enterprise/credential/NativeSecretContentHmac$Input
+  #163 = Utf8               closed
+  #164 = Methodref          #165.#166     // org/dromara/web/enterprise/integration/AiJson.invalid:()Lorg/dromara/web/enterprise/EnterpriseException;
+  #165 = Class              #167          // org/dromara/web/enterprise/integration/AiJson
+  #166 = NameAndType        #168:#106     // invalid:()Lorg/dromara/web/enterprise/EnterpriseException;
+  #167 = Utf8               org/dromara/web/enterprise/integration/AiJson
+  #168 = Utf8               invalid
+  #169 = Class              #170          // java/util/TreeSet
+  #170 = Utf8               java/util/TreeSet
+  #171 = Methodref          #169.#3       // java/util/TreeSet."<init>":()V
+  #172 = Methodref          #173.#174     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.fields:()Ljava/util/List;
+  #173 = Class              #175          // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent
+  #174 = NameAndType        #176:#177     // fields:()Ljava/util/List;
+  #175 = Utf8               org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent
+  #176 = Utf8               fields
+  #177 = Utf8               ()Ljava/util/List;
+  #178 = InterfaceMethodref #179.#180     // java/util/List.stream:()Ljava/util/stream/Stream;
+  #179 = Class              #181          // java/util/List
+  #180 = NameAndType        #182:#183     // stream:()Ljava/util/stream/Stream;
+  #181 = Utf8               java/util/List
+  #182 = Utf8               stream
+  #183 = Utf8               ()Ljava/util/stream/Stream;
+  #184 = InvokeDynamic      #1:#185       // #1:test:()Ljava/util/function/Predicate;
+  #185 = NameAndType        #186:#187     // test:()Ljava/util/function/Predicate;
+  #186 = Utf8               test
+  #187 = Utf8               ()Ljava/util/function/Predicate;
+  #188 = InterfaceMethodref #189.#190     // java/util/stream/Stream.filter:(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;
+  #189 = Class              #191          // java/util/stream/Stream
+  #190 = NameAndType        #192:#193     // filter:(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;
+  #191 = Utf8               java/util/stream/Stream
+  #192 = Utf8               filter
+  #193 = Utf8               (Ljava/util/function/Predicate;)Ljava/util/stream/Stream;
+  #194 = InvokeDynamic      #2:#195       // #2:accept:(Ljava/util/TreeSet;)Ljava/util/function/Consumer;
+  #195 = NameAndType        #67:#196      // accept:(Ljava/util/TreeSet;)Ljava/util/function/Consumer;
+  #196 = Utf8               (Ljava/util/TreeSet;)Ljava/util/function/Consumer;
+  #197 = InterfaceMethodref #189.#71      // java/util/stream/Stream.forEach:(Ljava/util/function/Consumer;)V
+  #198 = Fieldref           #160.#199     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Input.values:Ljava/util/Map;
+  #199 = NameAndType        #63:#87       // values:Ljava/util/Map;
+  #200 = InterfaceMethodref #93.#201      // java/util/Map.keySet:()Ljava/util/Set;
+  #201 = NameAndType        #202:#203     // keySet:()Ljava/util/Set;
+  #202 = Utf8               keySet
+  #203 = Utf8               ()Ljava/util/Set;
+  #204 = Methodref          #169.#157     // java/util/TreeSet.equals:(Ljava/lang/Object;)Z
+  #205 = String             #206          // HmacSHA256
+  #206 = Utf8               HmacSHA256
+  #207 = Methodref          #208.#209     // javax/crypto/Mac.getInstance:(Ljava/lang/String;)Ljavax/crypto/Mac;
+  #208 = Class              #210          // javax/crypto/Mac
+  #209 = NameAndType        #211:#212     // getInstance:(Ljava/lang/String;)Ljavax/crypto/Mac;
+  #210 = Utf8               javax/crypto/Mac
+  #211 = Utf8               getInstance
+  #212 = Utf8               (Ljava/lang/String;)Ljavax/crypto/Mac;
+  #213 = Class              #214          // javax/crypto/spec/SecretKeySpec
+  #214 = Utf8               javax/crypto/spec/SecretKeySpec
+  #215 = InterfaceMethodref #93.#216      // java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+  #216 = NameAndType        #217:#218     // get:(Ljava/lang/Object;)Ljava/lang/Object;
+  #217 = Utf8               get
+  #218 = Utf8               (Ljava/lang/Object;)Ljava/lang/Object;
+  #219 = Class              #220          // "[B"
+  #220 = Utf8               [B
+  #221 = Methodref          #213.#222     // javax/crypto/spec/SecretKeySpec."<init>":([BLjava/lang/String;)V
+  #222 = NameAndType        #5:#223       // "<init>":([BLjava/lang/String;)V
+  #223 = Utf8               ([BLjava/lang/String;)V
+  #224 = Methodref          #208.#225     // javax/crypto/Mac.init:(Ljava/security/Key;)V
+  #225 = NameAndType        #226:#227     // init:(Ljava/security/Key;)V
+  #226 = Utf8               init
+  #227 = Utf8               (Ljava/security/Key;)V
+  #228 = String             #229          // DASWORK_NATIVE_SECRET_CONTENT
+  #229 = Utf8               DASWORK_NATIVE_SECRET_CONTENT
+  #230 = Methodref          #8.#231       // org/dromara/web/enterprise/credential/NativeSecretContentHmac.part:(Ljavax/crypto/Mac;Ljava/lang/String;)V
+  #231 = NameAndType        #232:#233     // part:(Ljavax/crypto/Mac;Ljava/lang/String;)V
+  #232 = Utf8               part
+  #233 = Utf8               (Ljavax/crypto/Mac;Ljava/lang/String;)V
+  #234 = String             #235          // LITELLM_NATIVE_V1
+  #235 = Utf8               LITELLM_NATIVE_V1
+  #236 = Methodref          #173.#237     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.enterpriseId:()J
+  #237 = NameAndType        #238:#239     // enterpriseId:()J
+  #238 = Utf8               enterpriseId
+  #239 = Utf8               ()J
+  #240 = Methodref          #17.#241      // java/lang/String.valueOf:(J)Ljava/lang/String;
+  #241 = NameAndType        #242:#243     // valueOf:(J)Ljava/lang/String;
+  #242 = Utf8               valueOf
+  #243 = Utf8               (J)Ljava/lang/String;
+  #244 = Methodref          #173.#245     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.actorId:()J
+  #245 = NameAndType        #246:#239     // actorId:()J
+  #246 = Utf8               actorId
+  #247 = Methodref          #173.#248     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.originCommandId:()Ljava/lang/String;
+  #248 = NameAndType        #249:#122     // originCommandId:()Ljava/lang/String;
+  #249 = Utf8               originCommandId
+  #250 = Methodref          #173.#251     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.operationId:()Ljava/lang/String;
+  #251 = NameAndType        #252:#122     // operationId:()Ljava/lang/String;
+  #252 = Utf8               operationId
+  #253 = Methodref          #173.#254     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.providerId:()J
+  #254 = NameAndType        #255:#239     // providerId:()J
+  #255 = Utf8               providerId
+  #256 = Methodref          #173.#257     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.credentialVersion:()J
+  #257 = NameAndType        #258:#239     // credentialVersion:()J
+  #258 = Utf8               credentialVersion
+  #259 = Methodref          #173.#260     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.baseCredentialVersion:()Ljava/lang/Long;
+  #260 = NameAndType        #261:#262     // baseCredentialVersion:()Ljava/lang/Long;
+  #261 = Utf8               baseCredentialVersion
+  #262 = Utf8               ()Ljava/lang/Long;
+  #263 = Methodref          #17.#264      // java/lang/String.valueOf:(Ljava/lang/Object;)Ljava/lang/String;
+  #264 = NameAndType        #242:#265     // valueOf:(Ljava/lang/Object;)Ljava/lang/String;
+  #265 = Utf8               (Ljava/lang/Object;)Ljava/lang/String;
+  #266 = Methodref          #173.#267     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.expectedVersion:()Ljava/lang/String;
+  #267 = NameAndType        #268:#122     // expectedVersion:()Ljava/lang/String;
+  #268 = Utf8               expectedVersion
+  #269 = Methodref          #173.#270     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent.previewId:()Ljava/lang/String;
+  #270 = NameAndType        #271:#122     // previewId:()Ljava/lang/String;
+  #271 = Utf8               previewId
+  #272 = InterfaceMethodref #179.#273     // java/util/List.size:()I
+  #273 = NameAndType        #274:#275     // size:()I
+  #274 = Utf8               size
+  #275 = Utf8               ()I
+  #276 = Methodref          #8.#277       // org/dromara/web/enterprise/credential/NativeSecretContentHmac.length:(Ljavax/crypto/Mac;I)V
+  #277 = NameAndType        #278:#279     // length:(Ljavax/crypto/Mac;I)V
+  #278 = Utf8               length
+  #279 = Utf8               (Ljavax/crypto/Mac;I)V
+  #280 = InterfaceMethodref #179.#281     // java/util/List.iterator:()Ljava/util/Iterator;
+  #281 = NameAndType        #282:#283     // iterator:()Ljava/util/Iterator;
+  #282 = Utf8               iterator
+  #283 = Utf8               ()Ljava/util/Iterator;
+  #284 = InterfaceMethodref #285.#286     // java/util/Iterator.hasNext:()Z
+  #285 = Class              #287          // java/util/Iterator
+  #286 = NameAndType        #288:#21      // hasNext:()Z
+  #287 = Utf8               java/util/Iterator
+  #288 = Utf8               hasNext
+  #289 = InterfaceMethodref #285.#290     // java/util/Iterator.next:()Ljava/lang/Object;
+  #290 = NameAndType        #291:#292     // next:()Ljava/lang/Object;
+  #291 = Utf8               next
+  #292 = Utf8               ()Ljava/lang/Object;
+  #293 = Class              #294          // org/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan
+  #294 = Utf8               org/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan
+  #295 = Methodref          #293.#296     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan.name:()Ljava/lang/String;
+  #296 = NameAndType        #297:#122     // name:()Ljava/lang/String;
+  #297 = Utf8               name
+  #298 = Methodref          #293.#299     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan.action:()Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Action;
+  #299 = NameAndType        #300:#301     // action:()Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Action;
+  #300 = Utf8               action
+  #301 = Utf8               ()Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Action;
+  #302 = Methodref          #303.#296     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Action.name:()Ljava/lang/String;
+  #303 = Class              #304          // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Action
+  #304 = Utf8               org/dromara/web/enterprise/credential/NativeSecretContentHmac$Action
+  #305 = Class              #306          // "[C"
+  #306 = Utf8               [C
+  #307 = Fieldref           #308.#309     // java/nio/charset/StandardCharsets.UTF_8:Ljava/nio/charset/Charset;
+  #308 = Class              #310          // java/nio/charset/StandardCharsets
+  #309 = NameAndType        #311:#312     // UTF_8:Ljava/nio/charset/Charset;
+  #310 = Utf8               java/nio/charset/StandardCharsets
+  #311 = Utf8               UTF_8
+  #312 = Utf8               Ljava/nio/charset/Charset;
+  #313 = Methodref          #314.#315     // java/nio/charset/Charset.newEncoder:()Ljava/nio/charset/CharsetEncoder;
+  #314 = Class              #316          // java/nio/charset/Charset
+  #315 = NameAndType        #317:#318     // newEncoder:()Ljava/nio/charset/CharsetEncoder;
+  #316 = Utf8               java/nio/charset/Charset
+  #317 = Utf8               newEncoder
+  #318 = Utf8               ()Ljava/nio/charset/CharsetEncoder;
+  #319 = Fieldref           #320.#321     // java/nio/charset/CodingErrorAction.REPORT:Ljava/nio/charset/CodingErrorAction;
+  #320 = Class              #322          // java/nio/charset/CodingErrorAction
+  #321 = NameAndType        #323:#324     // REPORT:Ljava/nio/charset/CodingErrorAction;
+  #322 = Utf8               java/nio/charset/CodingErrorAction
+  #323 = Utf8               REPORT
+  #324 = Utf8               Ljava/nio/charset/CodingErrorAction;
+  #325 = Methodref          #326.#327     // java/nio/charset/CharsetEncoder.onMalformedInput:(Ljava/nio/charset/CodingErrorAction;)Ljava/nio/charset/CharsetEncoder;
+  #326 = Class              #328          // java/nio/charset/CharsetEncoder
+  #327 = NameAndType        #329:#330     // onMalformedInput:(Ljava/nio/charset/CodingErrorAction;)Ljava/nio/charset/CharsetEncoder;
+  #328 = Utf8               java/nio/charset/CharsetEncoder
+  #329 = Utf8               onMalformedInput
+  #330 = Utf8               (Ljava/nio/charset/CodingErrorAction;)Ljava/nio/charset/CharsetEncoder;
+  #331 = Methodref          #326.#332     // java/nio/charset/CharsetEncoder.onUnmappableCharacter:(Ljava/nio/charset/CodingErrorAction;)Ljava/nio/charset/CharsetEncoder;
+  #332 = NameAndType        #333:#330     // onUnmappableCharacter:(Ljava/nio/charset/CodingErrorAction;)Ljava/nio/charset/CharsetEncoder;
+  #333 = Utf8               onUnmappableCharacter
+  #334 = Methodref          #335.#336     // java/nio/CharBuffer.wrap:([C)Ljava/nio/CharBuffer;
+  #335 = Class              #337          // java/nio/CharBuffer
+  #336 = NameAndType        #338:#339     // wrap:([C)Ljava/nio/CharBuffer;
+  #337 = Utf8               java/nio/CharBuffer
+  #338 = Utf8               wrap
+  #339 = Utf8               ([C)Ljava/nio/CharBuffer;
+  #340 = Methodref          #326.#341     // java/nio/charset/CharsetEncoder.encode:(Ljava/nio/CharBuffer;)Ljava/nio/ByteBuffer;
+  #341 = NameAndType        #342:#343     // encode:(Ljava/nio/CharBuffer;)Ljava/nio/ByteBuffer;
+  #342 = Utf8               encode
+  #343 = Utf8               (Ljava/nio/CharBuffer;)Ljava/nio/ByteBuffer;
+  #344 = Methodref          #345.#346     // java/nio/ByteBuffer.remaining:()I
+  #345 = Class              #347          // java/nio/ByteBuffer
+  #346 = NameAndType        #348:#275     // remaining:()I
+  #347 = Utf8               java/nio/ByteBuffer
+  #348 = Utf8               remaining
+  #349 = Integer            32768
+  #350 = Methodref          #208.#351     // javax/crypto/Mac.update:(Ljava/nio/ByteBuffer;)V
+  #351 = NameAndType        #352:#353     // update:(Ljava/nio/ByteBuffer;)V
+  #352 = Utf8               update
+  #353 = Utf8               (Ljava/nio/ByteBuffer;)V
+  #354 = Methodref          #345.#355     // java/nio/ByteBuffer.hasArray:()Z
+  #355 = NameAndType        #356:#21      // hasArray:()Z
+  #356 = Utf8               hasArray
+  #357 = Methodref          #345.#358     // java/nio/ByteBuffer.array:()[B
+  #358 = NameAndType        #359:#360     // array:()[B
+  #359 = Utf8               array
+  #360 = Utf8               ()[B
+  #361 = Class              #362          // java/nio/charset/CharacterCodingException
+  #362 = Utf8               java/nio/charset/CharacterCodingException
+  #363 = Methodref          #208.#364     // javax/crypto/Mac.doFinal:()[B
+  #364 = NameAndType        #365:#360     // doFinal:()[B
+  #365 = Utf8               doFinal
+  #366 = Methodref          #138.#367     // java/util/HexFormat.formatHex:([B)Ljava/lang/String;
+  #367 = NameAndType        #368:#369     // formatHex:([B)Ljava/lang/String;
+  #368 = Utf8               formatHex
+  #369 = Utf8               ([B)Ljava/lang/String;
+  #370 = Class              #371          // java/security/GeneralSecurityException
+  #371 = Utf8               java/security/GeneralSecurityException
+  #372 = Methodref          #17.#373      // java/lang/String.getBytes:(Ljava/nio/charset/Charset;)[B
+  #373 = NameAndType        #374:#375     // getBytes:(Ljava/nio/charset/Charset;)[B
+  #374 = Utf8               getBytes
+  #375 = Utf8               (Ljava/nio/charset/Charset;)[B
+  #376 = Methodref          #208.#377     // javax/crypto/Mac.update:([B)V
+  #377 = NameAndType        #352:#378     // update:([B)V
+  #378 = Utf8               ([B)V
+  #379 = Methodref          #345.#380     // java/nio/ByteBuffer.allocate:(I)Ljava/nio/ByteBuffer;
+  #380 = NameAndType        #381:#382     // allocate:(I)Ljava/nio/ByteBuffer;
+  #381 = Utf8               allocate
+  #382 = Utf8               (I)Ljava/nio/ByteBuffer;
+  #383 = Methodref          #345.#384     // java/nio/ByteBuffer.putInt:(I)Ljava/nio/ByteBuffer;
+  #384 = NameAndType        #385:#382     // putInt:(I)Ljava/nio/ByteBuffer;
+  #385 = Utf8               putInt
+  #386 = String             #387          // [A-Za-z0-9._-]{1,64}
+  #387 = Utf8               [A-Za-z0-9._-]{1,64}
+  #388 = Methodref          #169.#389     // java/util/TreeSet.add:(Ljava/lang/Object;)Z
+  #389 = NameAndType        #390:#97      // add:(Ljava/lang/Object;)Z
+  #390 = Utf8               add
+  #391 = Fieldref           #303.#392     // org/dromara/web/enterprise/credential/NativeSecretContentHmac$Action.REPLACE:Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Action;
+  #392 = NameAndType        #393:#394     // REPLACE:Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Action;
+  #393 = Utf8               REPLACE
+  #394 = Utf8               Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Action;
+  #395 = Utf8               ALGORITHM
+  #396 = Utf8               ConstantValue
+  #397 = Utf8               CANONICAL
+  #398 = Utf8               Signature
+  #399 = Utf8               Ljava/util/Map<Ljava/lang/String;[B>;
+  #400 = Utf8               (Ljava/lang/String;Ljava/lang/String;)V
+  #401 = Utf8               Code
+  #402 = Utf8               LineNumberTable
+  #403 = Utf8               LocalVariableTable
+  #404 = Utf8               pair
+  #405 = Utf8               [Ljava/lang/String;
+  #406 = Utf8               key
+  #407 = Utf8               entry
+  #408 = Utf8               failure
+  #409 = Utf8               Ljava/lang/RuntimeException;
+  #410 = Utf8               this
+  #411 = Utf8               Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac;
+  #412 = Utf8               entries
+  #413 = Utf8               parsed
+  #414 = Utf8               Ljava/util/HashMap;
+  #415 = Utf8               ok
+  #416 = Utf8               LocalVariableTypeTable
+  #417 = Utf8               Ljava/util/HashMap<Ljava/lang/String;[B>;
+  #418 = Utf8               StackMapTable
+  #419 = Class              #405          // "[Ljava/lang/String;"
+  #420 = Utf8               MethodParameters
+  #421 = Utf8               createConfigured
+  #422 = Utf8               verificationConfigured
+  #423 = Utf8               create
+  #424 = Utf8               (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;)Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp;
+  #425 = Utf8               intent
+  #426 = Utf8               Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;
+  #427 = Utf8               input
+  #428 = Utf8               Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;
+  #429 = Utf8               verify
+  #430 = Utf8               (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp;)V
+  #431 = Utf8               original
+  #432 = Utf8               Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp;
+  #433 = Utf8               actual
+  #434 = Utf8               Ljava/nio/charset/CharacterCodingException;
+  #435 = Utf8               value
+  #436 = Utf8               encoded
+  #437 = Utf8               Ljava/nio/ByteBuffer;
+  #438 = Utf8               field
+  #439 = Utf8               Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;
+  #440 = Utf8               mac
+  #441 = Utf8               Ljavax/crypto/Mac;
+  #442 = Utf8               Ljava/security/GeneralSecurityException;
+  #443 = Utf8               canonical
+  #444 = Utf8               required
+  #445 = Utf8               Ljava/util/TreeSet;
+  #446 = Utf8               Ljava/util/TreeSet<Ljava/lang/String;>;
+  #447 = Class              #448          // java/lang/Throwable
+  #448 = Utf8               java/lang/Throwable
+  #449 = Utf8               bytes
+  #450 = Utf8               I
+  #451 = Utf8               lambda$hash$2
+  #452 = Utf8               (Ljava/util/TreeSet;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+  #453 = Utf8               lambda$hash$1
+  #454 = Utf8               (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)Z
+  #455 = Utf8               lambda$new$0
+  #456 = Utf8               SourceFile
+  #457 = Utf8               NativeSecretContentHmac.java
+  #458 = Utf8               NestMembers
+  #459 = Utf8               BootstrapMethods
+  #460 = MethodType         #461          //  (Ljava/lang/Object;)V
+  #461 = Utf8               (Ljava/lang/Object;)V
+  #462 = MethodHandle       6:#463        // REF_invokeStatic org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$new$0:([B)V
+  #463 = Methodref          #8.#464       // org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$new$0:([B)V
+  #464 = NameAndType        #455:#378     // lambda$new$0:([B)V
+  #465 = MethodType         #378          //  ([B)V
+  #466 = MethodType         #97           //  (Ljava/lang/Object;)Z
+  #467 = MethodHandle       6:#468        // REF_invokeStatic org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$hash$1:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)Z
+  #468 = Methodref          #8.#469       // org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$hash$1:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)Z
+  #469 = NameAndType        #453:#454     // lambda$hash$1:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)Z
+  #470 = MethodType         #454          //  (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)Z
+  #471 = MethodHandle       6:#472        // REF_invokeStatic org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$hash$2:(Ljava/util/TreeSet;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+  #472 = Methodref          #8.#473       // org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$hash$2:(Ljava/util/TreeSet;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+  #473 = NameAndType        #451:#452     // lambda$hash$2:(Ljava/util/TreeSet;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+  #474 = MethodType         #475          //  (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+  #475 = Utf8               (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+  #476 = MethodHandle       6:#477        // REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+  #477 = Methodref          #478.#479     // java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+  #478 = Class              #480          // java/lang/invoke/LambdaMetafactory
+  #479 = NameAndType        #481:#482     // metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+  #480 = Utf8               java/lang/invoke/LambdaMetafactory
+  #481 = Utf8               metafactory
+  #482 = Utf8               (Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+  #483 = Utf8               InnerClasses
+  #484 = Utf8               Decoder
+  #485 = Utf8               Stamp
+  #486 = Utf8               Intent
+  #487 = Utf8               Input
+  #488 = Utf8               FieldPlan
+  #489 = Utf8               Action
+  #490 = Class              #491          // java/lang/invoke/MethodHandles$Lookup
+  #491 = Utf8               java/lang/invoke/MethodHandles$Lookup
+  #492 = Class              #493          // java/lang/invoke/MethodHandles
+  #493 = Utf8               java/lang/invoke/MethodHandles
+  #494 = Utf8               Lookup
+{
+  public static final java.lang.String ALGORITHM;
+    descriptor: Ljava/lang/String;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    ConstantValue: String HMAC_SHA256
+
+  public static final java.lang.String CANONICAL;
+    descriptor: Ljava/lang/String;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    ConstantValue: String NATIVE_SECRET_CONTENT_V1
+
+  public org.dromara.web.enterprise.credential.NativeSecretContentHmac(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=11, args_size=3
+         0: aload_0
+         1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+         4: aload_0
+         5: aload_1
+         6: putfield      #7                  // Field current:Ljava/lang/String;
+         9: new           #13                 // class java/util/HashMap
+        12: dup
+        13: invokespecial #15                 // Method java/util/HashMap."<init>":()V
+        16: astore_3
+        17: iconst_1
+        18: istore        4
+        20: aload_2
+        21: invokevirtual #16                 // Method java/lang/String.isBlank:()Z
+        24: ifne          146
+        27: aload_2
+        28: ldc           #22                 // String ,
+        30: iconst_m1
+        31: invokevirtual #24                 // Method java/lang/String.split:(Ljava/lang/String;I)[Ljava/lang/String;
+        34: astore        5
+        36: aload         5
+        38: arraylength
+        39: istore        6
+        41: iconst_0
+        42: istore        7
+        44: iload         7
+        46: iload         6
+        48: if_icmpge     146
+        51: aload         5
+        53: iload         7
+        55: aaload
+        56: astore        8
+        58: aload         8
+        60: ldc           #28                 // String :
+        62: iconst_m1
+        63: invokevirtual #24                 // Method java/lang/String.split:(Ljava/lang/String;I)[Ljava/lang/String;
+        66: astore        9
+        68: aload         9
+        70: arraylength
+        71: iconst_2
+        72: if_icmpne     85
+        75: aload         9
+        77: iconst_0
+        78: aaload
+        79: invokestatic  #30                 // Method id:(Ljava/lang/String;)Z
+        82: ifne          93
+        85: new           #34                 // class java/lang/IllegalArgumentException
+        88: dup
+        89: invokespecial #36                 // Method java/lang/IllegalArgumentException."<init>":()V
+        92: athrow
+        93: invokestatic  #37                 // Method java/util/Base64.getDecoder:()Ljava/util/Base64$Decoder;
+        96: aload         9
+        98: iconst_1
+        99: aaload
+       100: invokevirtual #43                 // Method java/util/Base64$Decoder.decode:(Ljava/lang/String;)[B
+       103: astore        10
+       105: aload         10
+       107: arraylength
+       108: bipush        32
+       110: if_icmplt     126
+       113: aload_3
+       114: aload         9
+       116: iconst_0
+       117: aaload
+       118: aload         10
+       120: invokevirtual #49                 // Method java/util/HashMap.putIfAbsent:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+       123: ifnull        140
+       126: aload         10
+       128: iconst_0
+       129: invokestatic  #53                 // Method java/util/Arrays.fill:([BB)V
+       132: new           #34                 // class java/lang/IllegalArgumentException
+       135: dup
+       136: invokespecial #36                 // Method java/lang/IllegalArgumentException."<init>":()V
+       139: athrow
+       140: iinc          7, 1
+       143: goto          44
+       146: goto          172
+       149: astore        5
+       151: aload_3
+       152: invokevirtual #61                 // Method java/util/HashMap.values:()Ljava/util/Collection;
+       155: invokedynamic #65,  0             // InvokeDynamic #0:accept:()Ljava/util/function/Consumer;
+       160: invokeinterface #69,  2           // InterfaceMethod java/util/Collection.forEach:(Ljava/util/function/Consumer;)V
+       165: aload_3
+       166: invokevirtual #75                 // Method java/util/HashMap.clear:()V
+       169: iconst_0
+       170: istore        4
+       172: aload_0
+       173: aload_3
+       174: invokestatic  #78                 // Method java/util/Collections.unmodifiableMap:(Ljava/util/Map;)Ljava/util/Map;
+       177: putfield      #84                 // Field keys:Ljava/util/Map;
+       180: aload_0
+       181: iload         4
+       183: putfield      #88                 // Field valid:Z
+       186: return
+      Exception table:
+         from    to  target type
+            20   146   149   Class java/lang/RuntimeException
+      LineNumberTable:
+        line 55: 0
+        line 56: 4
+        line 57: 20
+        line 58: 58
+        line 59: 93
+        line 57: 140
+        line 60: 146
+        line 61: 172
+        line 62: 186
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+           68      72     9  pair   [Ljava/lang/String;
+          105      35    10   key   [B
+           58      82     8 entry   Ljava/lang/String;
+          151      21     5 failure   Ljava/lang/RuntimeException;
+            0     187     0  this   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac;
+            0     187     1 current   Ljava/lang/String;
+            0     187     2 entries   Ljava/lang/String;
+           17     170     3 parsed   Ljava/util/HashMap;
+           20     167     4    ok   Z
+      LocalVariableTypeTable:
+        Start  Length  Slot  Name   Signature
+           17     170     3 parsed   Ljava/util/HashMap<Ljava/lang/String;[B>;
+      StackMapTable: number_of_entries = 8
+        frame_type = 255 /* full_frame */
+          offset_delta = 44
+          locals = [ class org/dromara/web/enterprise/credential/NativeSecretContentHmac, class java/lang/String, class java/lang/String, class java/util/HashMap, int, class "[Ljava/lang/String;", int, int ]
+          stack = []
+        frame_type = 253 /* append */
+          offset_delta = 40
+          locals = [ class java/lang/String, class "[Ljava/lang/String;" ]
+        frame_type = 7 /* same */
+        frame_type = 252 /* append */
+          offset_delta = 32
+          locals = [ class "[B" ]
+        frame_type = 248 /* chop */
+          offset_delta = 13
+        frame_type = 248 /* chop */
+          offset_delta = 5
+        frame_type = 66 /* same_locals_1_stack_item */
+          stack = [ class java/lang/RuntimeException ]
+        frame_type = 22 /* same */
+    MethodParameters:
+      Name                           Flags
+      current
+      entries
+
+  public boolean createConfigured();
+    descriptor: ()Z
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=2, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #88                 // Field valid:Z
+         4: ifeq          37
+         7: aload_0
+         8: getfield      #7                  // Field current:Ljava/lang/String;
+        11: invokestatic  #30                 // Method id:(Ljava/lang/String;)Z
+        14: ifeq          37
+        17: aload_0
+        18: getfield      #84                 // Field keys:Ljava/util/Map;
+        21: aload_0
+        22: getfield      #7                  // Field current:Ljava/lang/String;
+        25: invokeinterface #92,  2           // InterfaceMethod java/util/Map.containsKey:(Ljava/lang/Object;)Z
+        30: ifeq          37
+        33: iconst_1
+        34: goto          38
+        37: iconst_0
+        38: ireturn
+      LineNumberTable:
+        line 64: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      39     0  this   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac;
+      StackMapTable: number_of_entries = 2
+        frame_type = 37 /* same */
+        frame_type = 64 /* same_locals_1_stack_item */
+          stack = [ int ]
+
+  public boolean verificationConfigured();
+    descriptor: ()Z
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #88                 // Field valid:Z
+         4: ifeq          23
+         7: aload_0
+         8: getfield      #84                 // Field keys:Ljava/util/Map;
+        11: invokeinterface #98,  1           // InterfaceMethod java/util/Map.isEmpty:()Z
+        16: ifne          23
+        19: iconst_1
+        20: goto          24
+        23: iconst_0
+        24: ireturn
+      LineNumberTable:
+        line 65: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      25     0  this   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac;
+      StackMapTable: number_of_entries = 2
+        frame_type = 23 /* same */
+        frame_type = 64 /* same_locals_1_stack_item */
+          stack = [ int ]
+
+  public org.dromara.web.enterprise.credential.NativeSecretContentHmac$Stamp create(org.dromara.web.enterprise.credential.NativeSecretContentHmac$Intent, org.dromara.web.enterprise.credential.NativeSecretContentHmac$Input);
+    descriptor: (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;)Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp;
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=8, locals=3, args_size=3
+         0: aload_0
+         1: getfield      #7                  // Field current:Ljava/lang/String;
+         4: invokestatic  #30                 // Method id:(Ljava/lang/String;)Z
+         7: ifne          14
+        10: invokestatic  #101                // Method org/dromara/web/enterprise/command/CommandDigest.unavailable:()Lorg/dromara/web/enterprise/EnterpriseException;
+        13: athrow
+        14: new           #107                // class org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp
+        17: dup
+        18: aload_0
+        19: aload_1
+        20: aload_2
+        21: aload_0
+        22: getfield      #7                  // Field current:Ljava/lang/String;
+        25: ldc           #109                // String HMAC_SHA256
+        27: ldc           #111                // String NATIVE_SECRET_CONTENT_V1
+        29: invokevirtual #113                // Method hash:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+        32: aload_0
+        33: getfield      #7                  // Field current:Ljava/lang/String;
+        36: ldc           #109                // String HMAC_SHA256
+        38: ldc           #111                // String NATIVE_SECRET_CONTENT_V1
+        40: invokespecial #117                // Method org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+        43: areturn
+      LineNumberTable:
+        line 66: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      44     0  this   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac;
+            0      44     1 intent   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;
+            0      44     2 input   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;
+      StackMapTable: number_of_entries = 1
+        frame_type = 14 /* same */
+    MethodParameters:
+      Name                           Flags
+      intent
+      input
+
+  public void verify(org.dromara.web.enterprise.credential.NativeSecretContentHmac$Intent, org.dromara.web.enterprise.credential.NativeSecretContentHmac$Input, org.dromara.web.enterprise.credential.NativeSecretContentHmac$Stamp);
+    descriptor: (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=6, locals=5, args_size=4
+         0: aload_3
+         1: ifnull        23
+         4: aload_3
+         5: invokevirtual #120                // Method org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.hash:()Ljava/lang/String;
+         8: ifnull        23
+        11: aload_3
+        12: invokevirtual #120                // Method org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.hash:()Ljava/lang/String;
+        15: ldc           #123                // String [0-9a-f]{64}
+        17: invokevirtual #125                // Method java/lang/String.matches:(Ljava/lang/String;)Z
+        20: ifne          27
+        23: invokestatic  #101                // Method org/dromara/web/enterprise/command/CommandDigest.unavailable:()Lorg/dromara/web/enterprise/EnterpriseException;
+        26: athrow
+        27: aload_0
+        28: aload_1
+        29: aload_2
+        30: aload_3
+        31: invokevirtual #128                // Method org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.keyId:()Ljava/lang/String;
+        34: aload_3
+        35: invokevirtual #131                // Method org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.algorithm:()Ljava/lang/String;
+        38: aload_3
+        39: invokevirtual #134                // Method org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.canonicalVersion:()Ljava/lang/String;
+        42: invokevirtual #113                // Method hash:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+        45: astore        4
+        47: invokestatic  #137                // Method java/util/HexFormat.of:()Ljava/util/HexFormat;
+        50: aload         4
+        52: invokevirtual #143                // Method java/util/HexFormat.parseHex:(Ljava/lang/CharSequence;)[B
+        55: invokestatic  #137                // Method java/util/HexFormat.of:()Ljava/util/HexFormat;
+        58: aload_3
+        59: invokevirtual #120                // Method org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp.hash:()Ljava/lang/String;
+        62: invokevirtual #143                // Method java/util/HexFormat.parseHex:(Ljava/lang/CharSequence;)[B
+        65: invokestatic  #147                // Method java/security/MessageDigest.isEqual:([B[B)Z
+        68: ifne          75
+        71: invokestatic  #153                // Method org/dromara/web/enterprise/command/CommandDigest.conflict:()Lorg/dromara/web/enterprise/EnterpriseException;
+        74: athrow
+        75: return
+      LineNumberTable:
+        line 68: 0
+        line 69: 27
+        line 70: 47
+        line 71: 75
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      76     0  this   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac;
+            0      76     1 intent   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent;
+            0      76     2 input   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Input;
+            0      76     3 original   Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp;
+           47      29     4 actual   Ljava/lang/String;
+      StackMapTable: number_of_entries = 3
+        frame_type = 23 /* same */
+        frame_type = 3 /* same */
+        frame_type = 252 /* append */
+          offset_delta = 47
+          locals = [ class java/lang/String ]
+    MethodParameters:
+      Name                           Flags
+      intent
+      input
+      original
+}
+SourceFile: "NativeSecretContentHmac.java"
+NestMembers:
+  org/dromara/web/enterprise/credential/NativeSecretContentHmac$Input
+  org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp
+  org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent
+  org/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan
+  org/dromara/web/enterprise/credential/NativeSecretContentHmac$Action
+BootstrapMethods:
+  0: #476 REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+    Method arguments:
+      #460 (Ljava/lang/Object;)V
+      #462 REF_invokeStatic org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$new$0:([B)V
+      #465 ([B)V
+  1: #476 REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+    Method arguments:
+      #466 (Ljava/lang/Object;)Z
+      #467 REF_invokeStatic org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$hash$1:(Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)Z
+      #470 (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)Z
+  2: #476 REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+    Method arguments:
+      #460 (Ljava/lang/Object;)V
+      #471 REF_invokeStatic org/dromara/web/enterprise/credential/NativeSecretContentHmac.lambda$hash$2:(Ljava/util/TreeSet;Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+      #474 (Lorg/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan;)V
+InnerClasses:
+  public static #484= #44 of #38;         // Decoder=class java/util/Base64$Decoder of class java/util/Base64
+  public static final #485= #107 of #8;   // Stamp=class org/dromara/web/enterprise/credential/NativeSecretContentHmac$Stamp of class org/dromara/web/enterprise/credential/NativeSecretContentHmac
+  public static final #486= #173 of #8;   // Intent=class org/dromara/web/enterprise/credential/NativeSecretContentHmac$Intent of class org/dromara/web/enterprise/credential/NativeSecretContentHmac
+  public static final #487= #160 of #8;   // Input=class org/dromara/web/enterprise/credential/NativeSecretContentHmac$Input of class org/dromara/web/enterprise/credential/NativeSecretContentHmac
+  public static final #488= #293 of #8;   // FieldPlan=class org/dromara/web/enterprise/credential/NativeSecretContentHmac$FieldPlan of class org/dromara/web/enterprise/credential/NativeSecretContentHmac
+  public static final #489= #303 of #8;   // Action=class org/dromara/web/enterprise/credential/NativeSecretContentHmac$Action of class org/dromara/web/enterprise/credential/NativeSecretContentHmac
+  public static final #494= #490 of #492; // Lookup=class java/lang/invoke/MethodHandles$Lookup of class java/lang/invoke/MethodHandles

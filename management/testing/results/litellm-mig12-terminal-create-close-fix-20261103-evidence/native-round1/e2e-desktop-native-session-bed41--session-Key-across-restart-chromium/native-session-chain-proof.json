@@ -1,0 +1,387 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-owned-terminal-action-completes-once-before-model-host-tool-request",
+    "actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval",
+    "renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action",
+    "cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal",
+    "resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output",
+    "ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 2851
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 7485
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 68491
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 70064
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 81353
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 105577
+    },
+    {
+      "checkpoint": "actual-owned-terminal-action-completes-once-before-model-host-tool-request",
+      "elapsedMs": 110492
+    },
+    {
+      "checkpoint": "actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval",
+      "elapsedMs": 121693
+    },
+    {
+      "checkpoint": "renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action",
+      "elapsedMs": 125351
+    },
+    {
+      "checkpoint": "cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal",
+      "elapsedMs": 133157
+    },
+    {
+      "checkpoint": "resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output",
+      "elapsedMs": 147595
+    },
+    {
+      "checkpoint": "ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes",
+      "elapsedMs": 159618
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117479885284388864",
+    "modelVersion": "3",
+    "configurationCommandId": "ad94dab9-2f22-409e-9ada-1190c68043a9",
+    "mappingRevision": "1",
+    "healthCommandId": "8df37813-b47e-45f8-8c34-47264d2d5c7f",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-03T04:52:50.788182Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-03T04:53:00.907196680Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        }
+      ],
+      "protocolEvents": [
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc1-39db-7460-9f07-eacb3d813c6b"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc1-39db-7460-9f07-eacb3d813c6b"
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc1-9eb8-78e0-a13c-9d54ffeaeebb"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc1-9eb8-78e0-a13c-9d54ffeaeebb"
+        }
+      ],
+      "commandEvents": [],
+      "hostToolEvents": [
+        {
+          "method": "item/started",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": null
+        },
+        {
+          "method": "item/tool/call",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": null
+        },
+        {
+          "method": "item/completed",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": true
+        }
+      ],
+      "hostThreadEvents": [
+        {
+          "method": "thread/start",
+          "hasDynamicTools": true,
+          "nativeHostToolNames": [
+            "read_thread_terminal",
+            "load_workspace_dependencies"
+          ]
+        },
+        {
+          "method": "thread/resume",
+          "hasDynamicTools": false,
+          "nativeHostToolNames": []
+        }
+      ],
+      "hostApprovalRequests": 0,
+      "compactionEvents": [],
+      "agentDeltaCount": 2,
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    },
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        }
+      ],
+      "protocolEvents": [
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc2-0333-7e23-ba44-70a3f77d05b9"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc2-0333-7e23-ba44-70a3f77d05b9"
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc2-2f08-7e03-a628-a9c93f41ec2f"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "turnId": "01a19fc2-2f08-7e03-a628-a9c93f41ec2f"
+        }
+      ],
+      "commandEvents": [],
+      "hostToolEvents": [
+        {
+          "method": "item/started",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": null
+        },
+        {
+          "method": "item/tool/call",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": null
+        },
+        {
+          "method": "item/completed",
+          "threadId": "01a19fc1-3484-7b91-89bc-371a3058d7c8",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": true
+        }
+      ],
+      "hostThreadEvents": [
+        {
+          "method": "thread/resume",
+          "hasDynamicTools": false,
+          "nativeHostToolNames": []
+        },
+        {
+          "method": "thread/resume",
+          "hasDynamicTools": false,
+          "nativeHostToolNames": []
+        }
+      ],
+      "hostApprovalRequests": 0,
+      "compactionEvents": [],
+      "agentDeltaCount": 2,
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86398.171966,
+  "syntheticCalls": 2,
+  "hostTools": {
+    "accepted": true,
+    "normalTerminalUi": {
+      "openedByWorkspaceButton": true,
+      "activation": "keyboard",
+      "nativeThreadMatches": true,
+      "canonicalClientIdentityDistinctFromNativeThread": true,
+      "bothAliasesSelectSameSession": true,
+      "conversationIdentityMatchesNativeThread": false,
+      "localBackend": true,
+      "cwdMatches": true
+    },
+    "attachedCall": {
+      "id": "820c2ca2-3dbf-4d6f-8b46-b7a9626a8bd3",
+      "mode": "attached",
+      "callId": "call_native_host_820c2ca23dbf4d6f8b46b7a9626a8bd3",
+      "toolName": "daswork_app__read_thread_terminal",
+      "phase": "ISSUED"
+    },
+    "attachedResult": {
+      "id": "820c2ca2-3dbf-4d6f-8b46-b7a9626a8bd3",
+      "toolResultCount": 1,
+      "schemaValid": true,
+      "terminalAttached": true,
+      "sessionMatches": true,
+      "cwdMatches": true,
+      "markerPresent": true,
+      "ansiControlAbsent": true,
+      "terminalStatus": "exited",
+      "exitCode": 0,
+      "detachedHasNoExtraFields": false
+    },
+    "originalKeysPreservedAfterAttachedRead": true,
+    "actionExecutedOnceAfterAttachedRead": true,
+    "detachedResult": {
+      "id": "61a44998-8e54-4315-a1c6-b31b1ee8e84d",
+      "toolResultCount": 1,
+      "schemaValid": true,
+      "terminalAttached": false,
+      "sessionMatches": false,
+      "cwdMatches": false,
+      "markerPresent": false,
+      "ansiControlAbsent": true,
+      "terminalStatus": null,
+      "exitCode": null,
+      "detachedHasNoExtraFields": true
+    },
+    "actualSyntheticModelCallIncrement": 5,
+    "nativeHostToolRequests": 2,
+    "terminalActionExecutionCount": 1,
+    "noDynamicToolApproval": true,
+    "originalSnapshotNotRepublishedOnResume": true,
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "originalNativeThreadAndWorkspacePreserved": true,
+    "legacyExecutionWrites": 0,
+    "formalAcceptance": false
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

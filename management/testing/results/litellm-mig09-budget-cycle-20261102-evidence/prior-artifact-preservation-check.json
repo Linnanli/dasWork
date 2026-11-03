@@ -1,0 +1,22 @@
+[
+  {
+    "report": "management/testing/results/litellm-mig09-log-deployments-20261101.json",
+    "artifactsChecked": 61,
+    "changedOrMissing": []
+  },
+  {
+    "report": "management/testing/results/litellm-mig09-person-logs-20261102.json",
+    "artifactsChecked": 99,
+    "changedOrMissing": []
+  },
+  {
+    "report": "management/testing/results/litellm-mig09-log-writer-20261102.json",
+    "artifactsChecked": 39,
+    "changedOrMissing": []
+  },
+  {
+    "report": "management/testing/results/litellm-mig09-budget-recovery-20261102.json",
+    "artifactsChecked": 144,
+    "changedOrMissing": []
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "./node_modules/.bin/tsc",
+    "-p",
+    "tests/tsconfig.json"
+  ],
+  "exitCode": 2,
+  "elapsedSeconds": 4.83
+}

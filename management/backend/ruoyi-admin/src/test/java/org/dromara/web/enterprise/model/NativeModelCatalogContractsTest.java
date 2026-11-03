@@ -9,6 +9,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NativeModelCatalogContractsTest {
     private final AiJson json=new AiJson(JsonMapper.builder().build());
+    @Test void currentMappingAcceptsOnlyBusinessFieldsWithoutOldCredentialIdentity(){
+        var value=json.read("{\"providerId\":\"42\",\"providerConfigVersion\":\"1\",\"inputTypes\":[\"TEXT\"]}",SaveMapping.class);
+        assertEquals("42",value.providerId());assertFalse(json.map(value).containsKey("credentialVersion"));
+        for(String field:java.util.List.of("credentialVersion","nativeCredentialName","credentialName","credentialOperationId","operationId","credential_values","apiKey","secretRef"))
+            assertInvalid("{\""+field+"\":\"never-persist\"}",SaveMapping.class);
+        assertInvalid("{\"contextTokens\":\"1024\"}",SaveMapping.class);
+    }
     @Test void revisionRejectsNativeNamesSecretsAndLegacyInputs(){
         for(String field:java.util.List.of("credentialName","credential_values","apiKey","secretRef","priceRevision"))
             assertInvalid("{\""+field+"\":\"never-persist\"}",CreateRevision.class);

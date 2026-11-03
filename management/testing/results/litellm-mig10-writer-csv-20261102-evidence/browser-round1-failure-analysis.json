@@ -1,0 +1,13 @@
+{
+  "state": "FINISHED",
+  "exitCode": 1,
+  "tests": 1,
+  "passed": 0,
+  "failed": 1,
+  "elapsedSeconds": 604.07,
+  "checkpoint": "native-writer-csv.ts:79 second grouping browser selection",
+  "observedFailure": "getByRole(option, name=按日、模型) resolved to hidden AntD virtual accessibility option; error snapshot also contains visible generic option text. Click exceeded 420000ms test timeout.",
+  "provenPartialResult": "daily native/Java/browser file bytes identical; actual writer log and positive inference observed.",
+  "notClaimed": "Full two-group CSV or manager-denial acceptance.",
+  "productionChangesForFix": false
+}

@@ -2,8 +2,7 @@ import { history } from '@umijs/max';
 import { Button, Form, Input, Modal, Typography } from 'antd';
 import { useRef, useState } from 'react';
 import { queryCommand, type DeliveryReference } from '@/api/enterprise';
-import { budgetReceipt } from '@/api/enterprise/budgetManagement';
-import type { BudgetScope } from '@/api/enterprise/budgetTypes';
+import { budgetReceipt, budgetReceiptScope, resolveBudgetReceipt } from '@/api/enterprise/budgetManagement';
 import { nativeSubjectResultReference } from '@/api/enterprise/nativeSubjectTypes';
 import { errorText } from '@/api/enterprise/request';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
@@ -34,7 +33,10 @@ export default function CommandLookup() {
     setResult(undefined);
     try {
       const response = await queryCommand(commandId.trim());
-      if (current()) setResult(response.result);
+      if (!current()) return;
+      if (response.commandId !== commandId.trim()) throw new Error('查询返回的编号不符，请继续查询原编号。');
+      const value = await resolveBudgetReceipt(undefined, commandId.trim(), response.result);
+      if (current()) setResult(value);
     } catch (failure) {
       if (current()) setError(errorText(failure));
     } finally {
@@ -50,9 +52,9 @@ export default function CommandLookup() {
     result.state === 'ACCEPTED'
       ? (result as { operationId: string })
       : undefined;
-  const budgetTarget = result && typeof result === 'object' && 'targetId' in result && typeof result.targetId === 'string' ? /^(ENTERPRISE|DEPARTMENT|USER):([1-9][0-9]{0,18})$/.exec(result.targetId) : null;
-  const budgetScope = budgetTarget ? { subjectType: budgetTarget[1], subjectId: budgetTarget[2] } as BudgetScope : undefined;
-  const budgetAccepted = budgetScope && result && typeof result === 'object' && 'commandId' in result && typeof result.commandId === 'string' && budgetReceipt(budgetScope, result.commandId, result);
+  const budgetScope = budgetReceiptScope(result);
+  const budgetAccepted = Boolean(budgetScope && result && typeof result === 'object' && 'commandId' in result && typeof result.commandId === 'string' && budgetReceipt(budgetScope, result.commandId, result));
+  const budgetResult = Boolean(result && typeof result === 'object' && 'kind' in result && result.kind === 'BUDGET_ADJUST');
   const subjectRef = nativeSubjectResultReference(result);
   const reference =
     result && typeof result === 'object' && 'deliveryId' in result && 'expiresAt' in result
@@ -89,7 +91,7 @@ export default function CommandLookup() {
         {result !== undefined && (
           <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{JSON.stringify(result, null, 2)}</pre>
         )}
-        {accepted && (
+        {accepted && (!budgetResult || budgetAccepted) && (
           <Button
             onClick={() => {
               close();

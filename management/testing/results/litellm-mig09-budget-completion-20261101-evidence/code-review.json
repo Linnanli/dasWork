@@ -1,0 +1,7 @@
+{
+  "correctness": "ACK only after sender returns; invariant readback precedes SUCCEEDED; existing lease/version finish fences persist; terminal reconcile skips newer amount; unknown path no resend or new admission",
+  "performance": "No new queries/locks/jobs or API calls; terminal reconcile avoids native/read work; existing short transaction design retained",
+  "maintainability": "Reuse existing SUCCEEDED and original command/outbox; cache-only error and UI removed; compatibility fields kept honest; no new state machine",
+  "regressionEvidence": "33 adjustment IT + 21 query IT + 24 unit across documented rounds, 25 frontend unit, 13 browser, separate selected actual native round",
+  "limitations": "Unknown native API faults/concurrency protections proven by PG+synthetic native API this turn; actual multi-instance/Redis/formal scope remains open"
+}

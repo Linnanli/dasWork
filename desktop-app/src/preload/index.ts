@@ -111,7 +111,7 @@ import {
   localGitReviewMutationRequestSchema,
   localCommitRequestSchema,
   localCommitMessageRequestSchema,
-  localCommitMessageStateSchema,
+  localCommitMessageCancellationSchema,
   localPushRequestSchema,
   localGitResolveMergeBaseRequestSchema,
   turnPatchRequestSchema
@@ -506,26 +506,8 @@ const desktopGit: DesktopGitApi = {
       gitIpcChannels.commitChanges,
       parseGitPayload(localCommitRequestSchema, input)
     ),
-  readCommitMessage: async (input) =>
-    localCommitMessageStateSchema.parse(
-      await ipcRenderer.invoke(
-        gitIpcChannels.readCommitMessage,
-        parseGitPayload(localCommitMessageRequestSchema, input)
-      ),
-      { jitless: true }
-    ),
-  listCommitMessages: async (input) =>
-    localCommitMessageStateSchema
-      .array()
-      .parse(
-        await ipcRenderer.invoke(
-          gitIpcChannels.listCommitMessages,
-          parseGitPayload(localGitGetPublishStatusRequestSchema, input)
-        ),
-        { jitless: true }
-      ),
   cancelCommitMessage: async (input) =>
-    localCommitMessageStateSchema.parse(
+    localCommitMessageCancellationSchema.parse(
       await ipcRenderer.invoke(
         gitIpcChannels.cancelCommitMessage,
         parseGitPayload(localCommitMessageRequestSchema, input)

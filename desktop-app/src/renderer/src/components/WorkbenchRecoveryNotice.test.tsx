@@ -73,3 +73,10 @@ it('keeps a failed stop retryable and a stale original observation explicit', as
   expect(onRefresh).not.toHaveBeenCalled()
   expect(container.textContent).toContain('暂时无法取得原请求的最新状态')
 })
+it('shows a session Stop as local cache cleanup without claiming shared Key revocation', async () => {
+  await render({ ...status, phase: 'STOP_REQUESTED', localCacheState: 'CLEARED' })
+  expect(button('已请求停止').disabled).toBe(true)
+  expect(container.textContent).toContain('此对话的本地凭据缓存已清除')
+  expect(container.textContent).not.toContain('原凭据清理已确认')
+  expect(container.textContent).toContain('上游是否停止及最终费用尚未确认')
+})

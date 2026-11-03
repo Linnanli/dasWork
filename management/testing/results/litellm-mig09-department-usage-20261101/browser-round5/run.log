@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:64273) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/ai-department-usage-native.spec.ts:11:1 › 固定运行时部门单 Tag 完整分页、同日合并与部门历史权限，预算周期独立 (39.5s)
+
+  1 passed (3.1m)

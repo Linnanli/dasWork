@@ -123,20 +123,31 @@ async function main() {
     const text = plain.subarray(0, split).toString('ascii'),
       header = JSON.parse(text),
       token = plain.subarray(split + 1)
-    if (JSON.stringify(header) !== text || header.v !== 1) throw fail()
+    if (JSON.stringify(header) !== text) throw fail()
     if (purpose === 'PROBE') {
-      if (!exact(header, ['v', 'kind']) || header.kind !== 'READY' || token.length) throw fail()
+      if (
+        !exact(header, ['v', 'kind']) ||
+        header.v !== 1 ||
+        header.kind !== 'READY' ||
+        token.length
+      )
+        throw fail()
       await new Promise((done, reject) =>
         process.stdout.write('READY\n', (error) => (error ? reject(fail()) : done()))
       )
     } else {
+      const session =
+        exact(header, ['v', 'kind', 'profile', 'fingerprint', 'expiresAt']) &&
+        header.v === 2 &&
+        header.profile === 'LITELLM_SESSION_V1'
+      const legacy = exact(header, ['v', 'kind', 'fingerprint', 'expiresAt']) && header.v === 1
       if (
-        !exact(header, ['v', 'kind', 'fingerprint', 'expiresAt']) ||
+        (!session && !legacy) ||
         header.kind !== 'TOKEN' ||
         !hex(header.fingerprint, 64) ||
         !Number.isFinite(Date.parse(header.expiresAt)) ||
         Date.parse(header.expiresAt) <= Date.now() ||
-        Date.parse(header.expiresAt) - Date.now() > 300_000 ||
+        (legacy && Date.parse(header.expiresAt) - Date.now() > 300_000) ||
         token.length < 19 ||
         token.length > 259 ||
         !token.subarray(0, 3).equals(Buffer.from('sk-')) ||

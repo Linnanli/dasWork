@@ -1,0 +1,628 @@
+{
+  "accepted": true,
+  "checkpoints": [
+    "real-native-budget-subjects-and-browser-ready",
+    "known-ACK-read-fault-restart-manual-reconcile-and-next-adjustment",
+    "actual-write-lost-ACK-matching-read-restart-and-zero-resend",
+    "concurrent-same-version-commands-one-accepted-one-conflict-one-native-write"
+  ],
+  "scope": "actual Java/native authenticated budget handlers and management browser; owned transport fault injection",
+  "mockEnterpriseLicense": true,
+  "modelCalls": 0,
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "latestAcceptedReceipt": {
+    "commandId": "262522e8-1618-4040-8771-4fb179f37eb1",
+    "operationId": "87760c2f-c93b-4847-b5f4-e177c16e17bf",
+    "kind": "BUDGET_ADJUST",
+    "targetId": "2117092144453840896",
+    "state": "ACCEPTED",
+    "acceptedAt": "2026-11-02T03:13:16.334130Z",
+    "pollAfterSeconds": 2,
+    "targetType": "DEPARTMENT"
+  },
+  "ackReadRecovery": {
+    "first": {
+      "payload": {
+        "contractVersion": "LITELLM_NATIVE_V1",
+        "executionBackend": "LITELLM_DB_API",
+        "expectedVersion": "1",
+        "action": "LIMIT",
+        "maxBudget": "20",
+        "commandId": "365de753-2708-4004-9574-15f1e76be270",
+        "reason": "明确实际原生预算恢复联验",
+        "previewId": "ccf6d498-5fb5-471c-8d42-c22be69166ed"
+      },
+      "receipt": {
+        "commandId": "365de753-2708-4004-9574-15f1e76be270",
+        "operationId": "3d9b5bad-6541-4afe-b09e-cff97b15112b",
+        "kind": "BUDGET_ADJUST",
+        "targetId": "2117092142868393984",
+        "state": "ACCEPTED",
+        "acceptedAt": "2026-11-02T03:11:39.579165Z",
+        "pollAfterSeconds": 2,
+        "targetType": "DEPARTMENT"
+      }
+    },
+    "second": {
+      "payload": {
+        "contractVersion": "LITELLM_NATIVE_V1",
+        "executionBackend": "LITELLM_DB_API",
+        "expectedVersion": "2",
+        "action": "LIMIT",
+        "maxBudget": "30",
+        "commandId": "1c7f3bd6-0723-48a0-b4c6-b653b2720850",
+        "reason": "明确实际原生预算恢复联验",
+        "previewId": "1e2e92a2-fb21-4e16-8998-40524a3731be"
+      },
+      "receipt": {
+        "commandId": "1c7f3bd6-0723-48a0-b4c6-b653b2720850",
+        "operationId": "b8071342-b2dc-4bbb-be50-8a004d9d2782",
+        "kind": "BUDGET_ADJUST",
+        "targetId": "2117092142868393984",
+        "state": "ACCEPTED",
+        "acceptedAt": "2026-11-02T03:13:09.427115Z",
+        "pollAfterSeconds": 2,
+        "targetType": "DEPARTMENT"
+      }
+    },
+    "firstIntent": {
+      "operationId": "3d9b5bad-6541-4afe-b09e-cff97b15112b",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "14388c4c-154c-400a-ae5b-0bd87733f015",
+      "writeAckPresent": true,
+      "lastCheck": "UNKNOWN",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+        "duration": "1mo",
+        "observedAt": "2026-11-02T03:11:40.759886365Z",
+        "minimumSpend": null
+      }
+    },
+    "recoveredIntent": {
+      "operationId": "3d9b5bad-6541-4afe-b09e-cff97b15112b",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "14388c4c-154c-400a-ae5b-0bd87733f015",
+      "writeAckPresent": true,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+        "duration": "1mo",
+        "observedAt": "2026-11-02T03:11:40.759886365Z",
+        "minimumSpend": null
+      }
+    },
+    "before": {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "budgetId": "dw-budget-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "100.000000000000000000"
+    },
+    "after": {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "budgetId": "dw-budget-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "30.000000000000000000"
+    },
+    "javaRestarted": true,
+    "originalReceiptReplayedWithoutSend": true,
+    "oldRecoveryRejected": true
+  },
+  "lostAck": {
+    "receipt": {
+      "commandId": "262522e8-1618-4040-8771-4fb179f37eb1",
+      "operationId": "87760c2f-c93b-4847-b5f4-e177c16e17bf",
+      "kind": "BUDGET_ADJUST",
+      "targetId": "2117092144453840896",
+      "state": "ACCEPTED",
+      "acceptedAt": "2026-11-02T03:13:16.334130Z",
+      "pollAfterSeconds": 2,
+      "targetType": "DEPARTMENT"
+    },
+    "originalIntent": {
+      "operationId": "87760c2f-c93b-4847-b5f4-e177c16e17bf",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "5edd5c07-a0db-4b5c-9284-7cb0540b86c2",
+      "writeAckPresent": false,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+        "duration": "1mo",
+        "observedAt": "2026-11-02T03:13:16.865447493Z",
+        "minimumSpend": null
+      }
+    },
+    "afterRestart": {
+      "operationId": "87760c2f-c93b-4847-b5f4-e177c16e17bf",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "5edd5c07-a0db-4b5c-9284-7cb0540b86c2",
+      "writeAckPresent": false,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+        "duration": "1mo",
+        "observedAt": "2026-11-02T03:13:16.865447493Z",
+        "minimumSpend": null
+      }
+    },
+    "before": {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "budgetId": "dw-budget-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "100.000000000000000000"
+    },
+    "after": {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "budgetId": "dw-budget-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "40.000000000000000000"
+    },
+    "twoManualReconciliations": true,
+    "transportRestoredWithoutInventingACK": true,
+    "stateRemainsUnknown": true,
+    "newAdjustmentBlocked": true
+  },
+  "concurrent": {
+    "submissions": [
+      {
+        "status": 202,
+        "commandId": "83a95e99-c7b3-485a-ab41-e13402387999",
+        "maxBudget": "50",
+        "receipt": {
+          "commandId": "83a95e99-c7b3-485a-ab41-e13402387999",
+          "operationId": "b943adc4-4e26-44f1-8932-b83de209c6e6",
+          "kind": "BUDGET_ADJUST",
+          "targetId": "2117092144986517504",
+          "state": "ACCEPTED",
+          "acceptedAt": "2026-11-02T03:14:47.384325Z",
+          "pollAfterSeconds": 2,
+          "targetType": "DEPARTMENT"
+        }
+      },
+      {
+        "status": 409,
+        "commandId": "a6d07d52-4f8d-4abe-9d19-514ddce32f9f",
+        "maxBudget": "60",
+        "errorCode": "VERSION_CONFLICT"
+      }
+    ],
+    "before": {
+      "nativeId": "dw-department-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "budgetId": "dw-budget-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "100.000000000000000000"
+    },
+    "after": {
+      "nativeId": "dw-department-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "budgetId": "dw-budget-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "50.000000000000000000"
+    },
+    "irreversibleWrites": 1
+  },
+  "observations": [
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "WRITE",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": null,
+      "deliveredStatus": 503,
+      "injected": true
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": null,
+      "deliveredStatus": 503,
+      "injected": true
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "WRITE",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c06f7b61-ba3b-4094-896e-bf2d8eb19954",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "WRITE",
+      "nativeStatus": 200,
+      "deliveredStatus": 503,
+      "injected": true
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c8bb557c-afe0-4a90-b329-86e1f2c5bf3c",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-c2cf44bd-d7b6-4c02-830f-8bff4c53618f",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "action": "WRITE",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    },
+    {
+      "nativeId": "dw-department-a0f6719c-f8d3-47a6-b7c6-2cc1b760a01d",
+      "action": "READ",
+      "nativeStatus": 200,
+      "deliveredStatus": 200,
+      "injected": false
+    }
+  ]
+}

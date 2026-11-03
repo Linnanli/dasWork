@@ -148,6 +148,7 @@ test('响应夹具：检查凭据只读快照、未知清值、错绑隐藏及�
   });
   await loginPage(page, 'test.admin');
   await page.goto('/admin/models?operationId=' + operationId);
+  await expect(page.getByRole('link', { name: '在桌面打开原检查', exact: true })).toHaveCount(0);
   const card = page
     .locator('.ant-card')
     .filter({ has: page.getByText('执行凭据诊断', { exact: true }) })

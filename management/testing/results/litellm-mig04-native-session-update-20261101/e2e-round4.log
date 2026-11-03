@@ -1,0 +1,35 @@
+
+Running 1 test using 1 worker
+
+(node:8897) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+NATIVE_SESSION_CHECKPOINT same-key-model-revocation-zero-upstream-and-retained-model-success
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry (2.7m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 
+
+    SyntaxError: Unexpected end of JSON input
+
+      386 |         expect(before.models).toEqual([primaryRoute, secondaryRoute].sort());
+      387 |         const snapshot = async () =>
+    > 388 |           JSON.parse(
+          |                ^
+      389 |             await deployment.nativeSql(
+      390 |               'select row_to_json(x) from (select token,key_alias,expires,user_id,organization_id,team_id,models,blocked,metadata from "LiteLLM_VerificationToken" where token=\'' +
+      391 |                 before.token +
+        at snapshot (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:388:16)
+        at expect.poll.timeout (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:513:40)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:513:9
+
+    Error Context: ../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round4/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 

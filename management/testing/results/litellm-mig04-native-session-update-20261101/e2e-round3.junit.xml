@@ -1,0 +1,48 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="242.72956699999997">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-01T03:51:22.241Z" hostname="chromium" tests="1" failures="1" skipped="0" time="138.772" errors="0">
+<testcase name="actual Desktop original Key model and department updates keep identity and expiry" classname="e2e/desktop-native-session.spec.ts" time="138.772">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+
+[[ATTACHMENT|../../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round3/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toHaveCount(expected) failed" type="expect.toHaveCount">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText('session-chain-ok', { exact: true })
+    Expected: 1
+    Received: 0
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText('session-chain-ok', { exact: true }) with timeout 30000ms
+      - waiting for getByText('session-chain-ok', { exact: true })
+        63 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      433 |           const previous = await calls();
+      434 |           await send();
+    > 435 |           await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
+          |                                                                             ^
+      436 |           expect(await calls()).toBeGreaterThan(previous);
+      437 |           await unchanged();
+      438 |         };
+        at success (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:435:77)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:485:9
+
+    Error Context: ../../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round3/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

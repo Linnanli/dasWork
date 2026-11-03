@@ -65,16 +65,20 @@ class DesktopNativeDiagnosticKeyControllerTest {
         verifyNoInteractions(service);
     }
 
-    @Test void gateAllowsOnlyTheTwoFixedDesktopMethodsAndCanonicalPath() throws Exception {
+    @Test void gateKeepsOriginalMetadataButRejectsNewKeyDelivery() throws Exception {
         var sessions = mock(EnterpriseSessions.class);
         when(sessions.resolve(any())).thenReturn(new EnterpriseActor(17, "admin", EnterpriseActor.ADMIN,
             EnterpriseActor.NORMAL, 4, EnterpriseActor.DESKTOP));
         var filter = new EnterpriseGateFilter(mock(EnterpriseAuthService.class), sessions);
-        for (var allowed : List.of(Map.entry("GET", path), Map.entry("POST", path + ":claim"))) {
+        for (var allowed : List.of(Map.entry("GET", path))) {
             var request = request(allowed.getKey(), allowed.getValue(), null);
             var chain = mock(jakarta.servlet.FilterChain.class);
             filter.doFilter(request, new MockHttpServletResponse(), chain); verify(chain).doFilter(eq(request), any());
         }
+        var retired = new MockHttpServletResponse();
+        var retiredChain = mock(jakarta.servlet.FilterChain.class);
+        filter.doFilter(request("POST", path + ":claim", null), retired, retiredChain);
+        assertEquals(410, retired.getStatus()); verifyNoInteractions(retiredChain);
         for (var denied : List.of(Map.entry("POST", path), Map.entry("GET", path + ":claim"),
             Map.entry("GET", "/desktop/ai/native-diagnostic-keys/" + "-".repeat(36)), Map.entry("POST", path + ":retry"))) {
             var chain = mock(jakarta.servlet.FilterChain.class); var response = new MockHttpServletResponse();

@@ -1,0 +1,33 @@
+
+Running 26 tests using 1 worker
+
+  ✓   1 tests/unit/native-budget-management.spec.ts:19:1 › 调额 API 精确投影业务字段，金额保持字符串，拒绝夹带原生、消费及周期字段 (197ms)
+  ✓   2 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"subjectType":"DEPARTMENT"} (184ms)
+  ✓   3 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"subjectId":"24"} (209ms)
+  ✓   4 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"contractVersion":"LEGACY"} (83ms)
+  ✓   5 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"executionBackend":"MOCK"} (77ms)
+  ✓   6 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"version":"0"} (143ms)
+  ✓   7 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"mappingVersion":"0"} (36ms)
+  ✓   8 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"subjectRef":"23"} (36ms)
+  ✓   9 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"operationId":"23"} (43ms)
+  ✓  10 tests/unit/native-budget-management.spec.ts:34:1 › 预览绑定原对象和 control 版本；共享 grant 字段不能误读为 control 字段 (193ms)
+  ✓  11 tests/unit/native-budget-management.spec.ts:42:1 › 受理回执必须匹配原命令、原操作、预算动作及完整业务对象 (25ms)
+  ✓  12 tests/unit/native-budget-management.spec.ts:48:1 › 原操作查询拒绝其他预算对象、旧后端和缺失原命令编号 (134ms)
+  ✓  13 tests/unit/native-budget-management.spec.ts:54:1 › 预算复用只查询命令状态机：500→404→错回执→原回执，始终没有重发入口 (48ms)
+  ✓  14 tests/unit/native-budget-management.spec.ts:67:1 › 旧纯 ID 回执只读查回原操作类型，不改历史且不接受同 ID 的另一类对象 (101ms)
+  ✓  15 tests/unit/native-budget-read.spec.ts:17:1 › 仅发送当前业务对象合同，保留十进制字符串，丢弃调用方附带历史或原生 ID 参数 (4ms)
+  ✓  16 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"cycleMode":"HISTORY"} (4ms)
+  ✓  17 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"contractVersion":"LEGACY"} (5ms)
+  ✓  18 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"scope":{"subjectType":"DEPARTMENT","subjectId":"23"}} (6ms)
+  ✓  19 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"scope":{"subjectType":"USER","subjectId":"24"}} (4ms)
+  ✓  20 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"scope":null} (3ms)
+  ✓  21 tests/unit/native-budget-read.spec.ts:60:3 › 401 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (8ms)
+  ✓  22 tests/unit/native-budget-read.spec.ts:60:3 › 403 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (4ms)
+  ✓  23 tests/unit/native-budget-read.spec.ts:60:3 › 404 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (6ms)
+  ✓  24 tests/unit/native-budget-read.spec.ts:60:3 › 409 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (5ms)
+  ✓  25 tests/unit/native-budget-read.spec.ts:60:3 › 503 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (5ms)
+  ✓  26 tests/unit/native-budget-read.spec.ts:78:1 › 对象或会话切换后迟到结果不可回填，隐藏时不新查 (5ms)
+
+  26 passed (5.2s)
+(node:62404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,0 +1,7 @@
+{
+  "productionArtifactsIdentical": true,
+  "sourceChanges": [
+    "management/frontend/tests/fixtures/native-daily-writer.ts"
+  ],
+  "addedSources": []
+}

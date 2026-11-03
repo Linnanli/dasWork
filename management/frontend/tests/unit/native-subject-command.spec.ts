@@ -27,9 +27,9 @@ function harness(query: (id: string) => Promise<{ commandId: string; result: unk
   return { command, accepted, queries, state: () => state, denied: () => denied, invalidate: () => { current = false; } };
 }
 
-test('精确比较普通输入与 Jackson 科学计数法，拒绝非正数和超出输入合同的金额', () => {
-  for (const amount of ['0.000000000000000001', '12345678901234567890.000000000000000001', '1.00']) expect(types.positiveInitialLimit(amount)).toBe(true);
-  for (const amount of ['0', '0.000', '-1', '1e-18', '.1', '01', '1.', '1,000', '123456789012345678901', '0.0000000000000000001']) expect(types.positiveInitialLimit(amount)).toBe(false);
+test('精确比较普通输入与 Jackson 科学计数法，接受零限额并拒绝负数和超出输入合同的金额', () => {
+  for (const amount of ['0', '0.000', '0.000000000000000001', '12345678901234567890.000000000000000001', '1.00']) expect(types.validBudgetLimit(amount)).toBe(true);
+  for (const amount of ['-1', '1e-18', '.1', '01', '1.', '1,000', '123456789012345678901', '0.0000000000000000001']) expect(types.validBudgetLimit(amount)).toBe(false);
   expect(types.matchesNativePlan(mapping, { subject: 'ORGANIZATION', subjectId: '1', initialLimit: '0.000000000000000001' })).toBe(true);
   expect(types.nativeDecimalIdentity('12345678901234567890.000000000000000001')).not.toBe(types.nativeDecimalIdentity('12345678901234567890'));
   expect(types.nativeDecimalIdentity('1E999999')).toBeUndefined();

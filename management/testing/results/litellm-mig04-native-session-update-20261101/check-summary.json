@@ -1,0 +1,88 @@
+{
+  "desktop-hook-tests-round1.log": {
+    "summary": [
+      "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯",
+      "Test Files  1 failed | 1 passed (2)",
+      "Tests  2 failed | 14 passed (16)"
+    ],
+    "tail": [
+      "   Start at  11:59:00",
+      "   Duration  2.89s (transform 555ms, setup 0ms, import 1.40s, tests 135ms, environment 3.62s)",
+      ""
+    ]
+  },
+  "desktop-hook-tests-round2.log": {
+    "summary": [
+      "Test Files  2 passed (2)",
+      "Tests  16 passed (16)"
+    ],
+    "tail": [
+      "   Start at  12:00:28",
+      "   Duration  2.61s (transform 544ms, setup 0ms, import 1.28s, tests 205ms, environment 3.15s)",
+      ""
+    ]
+  },
+  "desktop-full-test.log": {
+    "summary": [
+      "Test Files  326 passed | 3 skipped (329)",
+      "Tests  3754 passed | 3 skipped (3757)",
+      "# tests 44",
+      "# pass 44",
+      "# fail 0",
+      "# skipped 0",
+      "# tests 10",
+      "# pass 10",
+      "# fail 0",
+      "# skipped 0",
+      "# tests 35",
+      "# pass 35",
+      "# fail 0",
+      "# skipped 0"
+    ],
+    "tail": [
+      "# skipped 0",
+      "# todo 0",
+      "# duration_ms 8300.987371"
+    ]
+  },
+  "desktop-lint.log": {
+    "summary": [
+      "✖ 579 problems (0 errors, 579 warnings)"
+    ],
+    "tail": [
+      "✖ 579 problems (0 errors, 579 warnings)",
+      "  0 errors and 579 warnings potentially fixable with the `--fix` option.",
+      ""
+    ]
+  },
+  "desktop-typecheck.log": {
+    "summary": [],
+    "tail": [
+      "> daswork@1.0.0 typecheck:web",
+      "> tsc --noEmit -p tsconfig.web.json --composite false",
+      ""
+    ]
+  },
+  "desktop-build.log": {
+    "summary": [],
+    "tail": [
+      "../../out/renderer/assets/wardley-L42UT6IY-ooriZyKV.js                      1,209.09 kB",
+      "../../out/renderer/assets/index-D0CRf72V.js                                 9,017.48 kB",
+      "✓ built in 39.94s"
+    ]
+  },
+  "types-final.log": {
+    "summary": [],
+    "tail": []
+  },
+  "lint-final.log": {
+    "summary": [],
+    "tail": []
+  },
+  "python-ast.log": {
+    "summary": [],
+    "tail": [
+      "PASS: management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py"
+    ]
+  }
+}

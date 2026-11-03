@@ -34,7 +34,7 @@ class NativeBaselineIT {
         migrate(db, "/opt/enterprise-database");
         assertEquals(before, history(db));
         assertEquals(identity, sql(db, "select public_id from enterprise_ai_desktop_identity where instance_id=1"));
-        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044",
+        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060",
             sql(db, "select string_agg(version,',' order by version) from enterprise_schema_history"));
         for (String table : List.of("enterprise_ai_task", "enterprise_ai_generation", "enterprise_ai_binding",
             "enterprise_ai_desktop_session", "enterprise_ai_operation", "enterprise_ai_native_subject",
@@ -42,7 +42,8 @@ class NativeBaselineIT {
             "enterprise_ai_native_request_hold", "enterprise_ai_native_model_check_intent", "enterprise_ai_native_model_check_fee_observation",
             "enterprise_ai_native_model_check_cost_source", "enterprise_ai_native_direct_ingress", "enterprise_ai_native_model_check_fleet_source",
             "enterprise_ai_native_model_rollback_intent", "enterprise_ai_native_credential_replacement", "enterprise_ai_credential_replacement_challenge", "enterprise_ai_credential_replacement_receipt", "enterprise_ai_replacement_key_challenge", "enterprise_ai_replacement_key_receipt", "enterprise_ai_native_authenticated_request", "enterprise_ai_native_credential_adoption",
-            "enterprise_ai_native_permission_batch", "enterprise_ai_native_permission_scope", "enterprise_ai_native_permission_head", "enterprise_ai_native_permission_calculation", "enterprise_ai_native_permission_key_revocation", "enterprise_ai_native_permission_team_write", "enterprise_ai_native_permission_authentication")) {
+            "enterprise_ai_native_permission_batch", "enterprise_ai_native_permission_scope", "enterprise_ai_native_permission_head", "enterprise_ai_native_permission_calculation", "enterprise_ai_native_permission_key_revocation", "enterprise_ai_native_permission_team_write", "enterprise_ai_native_permission_authentication",
+            "enterprise_ai_session_key", "enterprise_ai_session_key_access_write", "enterprise_ai_native_model_mapping", "enterprise_ai_native_model_configuration", "enterprise_ai_native_model_health", "enterprise_ai_native_current_activation")) {
             assertEquals("0", sql(db, "select count(*) from " + table), table);
         }
         for (String table : List.of("enterprise_ai_request", "enterprise_ai_attempt", "enterprise_ai_task_attempt_call",
@@ -630,6 +631,51 @@ class NativeBaselineIT {
         assertEquals(before,sql(db,"select string_agg(row_to_json(h)::text,'|' order by version) from enterprise_schema_history h where version<='V040'"));
         assertNotEquals(original,sql(db,source));assertEquals(functions,sql(db,definitions));
         assertEquals("0",sql(db,"select count(*) from enterprise_ai_native_request_registration"));assertEquals("0",sql(db,"select count(*) from enterprise_ai_native_request_admission"));
+    }
+
+    @Test void currentPermissionRouteUpgradeRollsBackAndRetainsHistoricalScopesAndOtherGuards() throws Exception {
+        String db=database(),dir=directory(db);
+        for(String pattern:List.of("V00[1-9]__*.sql","V01[0-9]__*.sql","V02[0-9]__*.sql","V03[0-9]__*.sql","V04[0-9]__*.sql","V05[0-8]__*.sql"))copy(dir,pattern);
+        migrate(db,dir);
+        String original=UUID.randomUUID().toString();
+        sql(db,"begin; insert into enterprise_ai_native_permission_batch(id,control_version,policy_epoch,organization_version,digest,scope_count,eligible_routes,catalog_digest) "
+            +"select '"+original+"',version,policy_epoch,organization_version,repeat('a',64),1,'[]'::jsonb,repeat('b',64) from enterprise_ai_control_state where instance_id=1; "
+            +"insert into enterprise_ai_native_permission_scope(batch_id,subject_type,subject_id,removed,models) values('"+original+"','ENTERPRISE',1,false,'[]'); "
+            +"insert into enterprise_ai_native_permission_head(instance_id,batch_id) values(1,'"+original+"'); commit;");
+        String before=history(db),file="V059__current_configuration_permission_routes.sql";
+        String definitions="select md5(string_agg(pg_get_functiondef(p.oid),'|' order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prokind='f'";
+        String functions=sql(db,definitions),batch=sql(db,"select to_jsonb(b)::text from enterprise_ai_native_permission_batch b"),scope=sql(db,"select to_jsonb(s)::text from enterprise_ai_native_permission_scope s");
+        String unchanged=definitions+" and p.proname not in ('enterprise_ai_native_permission_route','enterprise_ai_native_permission_eligibility_guard','enterprise_ai_native_permission_scope_guard','enterprise_ai_native_permission_team_guard','enterprise_ai_session_key_access_guard')";
+        String others=sql(db,unchanged);
+        assertEquals(0,shell("cp /opt/enterprise-database/migrations/"+file+" "+dir+"/migrations/ && printf '\nselect 1/0;\n' >> "+dir+"/migrations/"+file).getExitCode());
+        assertNotEquals(0,migration(db,dir).getExitCode());assertEquals(before,history(db));assertEquals(functions,sql(db,definitions));
+        assertEquals("",sql(db,"select to_regprocedure('enterprise_ai_native_permission_route(jsonb)')"));
+        assertEquals(0,shell("cp /opt/enterprise-database/migrations/"+file+" "+dir+"/migrations/").getExitCode());migrate(db,dir);migrate(db,dir);
+        assertEquals("59",sql(db,"select count(*) from enterprise_schema_history"));assertEquals(others,sql(db,unchanged));
+        assertEquals(before,sql(db,"select string_agg(row_to_json(h)::text,'|' order by version) from enterprise_schema_history h where version<='V058'"));
+        assertEquals(batch,sql(db,"select to_jsonb(b)::text from enterprise_ai_native_permission_batch b"));assertEquals(scope,sql(db,"select to_jsonb(s)::text from enterprise_ai_native_permission_scope s"));
+        assertNotEquals(0,query(db,"update enterprise_ai_native_permission_scope set models='[]' where batch_id='"+original+"'").getExitCode());
+        assertEquals("dw-model-42",sql(db,"select enterprise_ai_native_permission_route('{\"modelId\":\"42\",\"modelRevision\":\"1\",\"configurationCommandId\":\""+UUID.randomUUID()+"\",\"route\":\"dw-model-42\"}')"));
+    }
+
+    @Test void currentEnableUpgradeIsAtomicAndRetainsHistoricalAuthorities() throws Exception {
+        String db=database(),dir=directory(db);
+        for(String pattern:List.of("V00[1-9]__*.sql","V01[0-9]__*.sql","V02[0-9]__*.sql","V03[0-9]__*.sql","V04[0-9]__*.sql","V05[0-9]__*.sql"))copy(dir,pattern);
+        migrate(db,dir);
+        sql(db,"insert into enterprise_ai_model(id,alias,display_name) values(90,'retained','原模型')");
+        String before=history(db),model=sql(db,"select to_jsonb(m)::text from enterprise_ai_model m where id=90");
+        String definitions="select md5(string_agg(pg_get_functiondef(p.oid),'|' order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prokind='f'";
+        String functions=sql(db,definitions),file="V060__current_native_model_activation.sql";
+        assertEquals(0,shell("cp /opt/enterprise-database/migrations/"+file+" "+dir+"/migrations/ && printf '\nselect 1/0;\n' >> "+dir+"/migrations/"+file).getExitCode());
+        assertNotEquals(0,migration(db,dir).getExitCode());assertEquals(before,history(db));assertEquals(functions,sql(db,definitions));
+        assertEquals(model,sql(db,"select to_jsonb(m)::text from enterprise_ai_model m where id=90"));
+        assertEquals("",sql(db,"select to_regclass('enterprise_ai_native_current_activation')"));
+        assertEquals(0,shell("cp /opt/enterprise-database/migrations/"+file+" "+dir+"/migrations/").getExitCode());migrate(db,dir);migrate(db,dir);
+        assertEquals("60",sql(db,"select count(*) from enterprise_schema_history"));
+        assertEquals(before,sql(db,"select string_agg(row_to_json(h)::text,'|' order by version) from enterprise_schema_history h where version<='V059'"));
+        assertEquals("0",sql(db,"select count(*) from enterprise_ai_native_current_activation"));
+        assertEquals("0",sql(db,"select count(*) from enterprise_ai_model where current_native_activation_command_id is not null"));
+        assertEquals(model,sql(db,"select (to_jsonb(m)-'current_native_activation_command_id')::text from enterprise_ai_model m where id=90"));
     }
 
     @Test void incompatibleHistoriesAreRejectedWithoutDdlOrDataChanges() throws Exception {

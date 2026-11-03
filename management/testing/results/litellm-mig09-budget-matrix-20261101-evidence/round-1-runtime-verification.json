@@ -1,0 +1,1 @@
+{"profileId": "LITELLM_NATIVE_RUNTIME_V1", "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d", "runtimePatch": "daswork-router-cost-replay-v1", "packages": {"litellm": "1.106.0", "litellm-enterprise": "0.1.76", "litellm-proxy-extras": "0.4.108"}, "python": "3.13.16", "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)", "installedDistributionCount": 200, "status": "PASS"}

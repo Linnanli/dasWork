@@ -1,0 +1,82 @@
+info  - [你知道吗？] 遇到难解的配置问题，试试从 Umi FAQ 中寻找答案，详见 https://umijs.org/docs/introduce/faq
+info  - Umi v4.7.16
+info  - Preparing...
+vite v7.3.6 building client environment for production...
+transforming...
+node_modules/.pnpm/react-helmet-async@1.3.0_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/react-helmet-async/lib/index.module.js (1:7186): A comment
+
+"/*#__PURE__*/"
+
+in "node_modules/.pnpm/react-helmet-async@1.3.0_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/react-helmet-async/lib/index.module.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/.pnpm/react-helmet-async@1.3.0_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/react-helmet-async/lib/index.module.js (1:13561): A comment
+
+"/*#__PURE__*/"
+
+in "node_modules/.pnpm/react-helmet-async@1.3.0_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/react-helmet-async/lib/index.module.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+The glob option "as" has been deprecated in favour of "query". Please update `as: 'url'` to `query: '?url', import: 'default'`.
+✓ 6408 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/logo-BCbpRHkf.png                          8.13 kB
+dist/assets/maxkey-BQHOSwiS.svg                        9.49 kB │ gzip:   7.20 kB
+dist/assets/profile-ypoSwBLm.jpg                     275.35 kB
+dist/assets/index-DdB755QO.css                         0.43 kB │ gzip:   0.22 kB
+dist/assets/ModeGate-g_P4dMDo.css                      0.44 kB │ gzip:   0.26 kB
+dist/assets/index-BjvrhZRq.css                         0.51 kB │ gzip:   0.23 kB
+dist/assets/dynamicPage-yKrY9BB3.css                   0.65 kB │ gzip:   0.28 kB
+dist/assets/budgets-CekPOsJR.css                       0.96 kB │ gzip:   0.36 kB
+dist/assets/umi-CDMhhH68.css                          81.05 kB │ gzip:  15.04 kB
+dist/assets/404-F3kUjyLR.js                            0.17 kB │ gzip:   0.18 kB
+dist/assets/EmptyRoute-D8NqGk1y.js                     0.18 kB │ gzip:   0.17 kB
+dist/assets/useLoading-By98WfJB.js                     0.24 kB │ gzip:   0.21 kB
+dist/assets/index-BYOpJZPw.js                          0.29 kB │ gzip:   0.24 kB
+dist/assets/index-lX2HOTAr.js                          0.39 kB │ gzip:   0.26 kB
+dist/assets/index-BPOCca9j.js                          0.60 kB │ gzip:   0.41 kB
+dist/assets/401-D0ZSlYyr.js                            0.61 kB │ gzip:   0.47 kB
+dist/assets/login-CRNvM_kt.js                          0.82 kB │ gzip:   0.35 kB
+dist/assets/AiEditorModal-JrbgYVaY.js                  0.86 kB │ gzip:   0.62 kB
+dist/assets/AiTable-B7mg7qIj.js                        0.87 kB │ gzip:   0.57 kB
+dist/assets/ManagementLayout-BLZ1FgAj.js               1.04 kB │ gzip:   0.57 kB
+dist/assets/AuthLayout-DIQ05q5R.js                     1.16 kB │ gzip:   0.62 kB
+dist/assets/index-DG_maOEo.js                          1.21 kB │ gzip:   0.75 kB
+dist/assets/subjectCommand-C-bMFWN0.js                 1.31 kB │ gzip:   0.70 kB
+dist/assets/useCommand-DRtmm23I.js                     1.88 kB │ gzip:   1.04 kB
+dist/assets/request-DgXZwSQJ.js                        1.98 kB │ gzip:   1.14 kB
+dist/assets/common-HpDWkZ_-.js                         2.04 kB │ gzip:   1.32 kB
+dist/assets/ruoyi-DqDaqxGX.js                          2.10 kB │ gzip:   1.07 kB
+dist/assets/useAiRead-ApYadAfZ.js                      2.22 kB │ gzip:   1.07 kB
+dist/assets/nativeSubjectTypes-12Wut52J.js             2.23 kB │ gzip:   0.94 kB
+dist/assets/index-FDsrlw_7.js                          2.28 kB │ gzip:   0.91 kB
+dist/assets/modalFocus-DYDJj4B2.js                     2.35 kB │ gzip:   1.02 kB
+dist/assets/ModeGate-CBXXfMoM.js                       2.53 kB │ gzip:   1.43 kB
+dist/assets/login-v7HD4Dgj.js                          2.53 kB │ gzip:   1.42 kB
+dist/assets/setup-FRs7ib12.js                          2.57 kB │ gzip:   1.37 kB
+dist/assets/budgetManagement-CJRACNVq.js               2.68 kB │ gzip:   1.26 kB
+dist/assets/change-password-BDB2oync.js                2.87 kB │ gzip:   1.53 kB
+dist/assets/templateAdapter-Crwl6q_s.js                3.41 kB │ gzip:   1.52 kB
+dist/assets/login-BIxa4AxB.js                          4.91 kB │ gzip:   2.39 kB
+dist/assets/register-BQOIEH_g.js                       5.39 kB │ gzip:   2.53 kB
+dist/assets/push-CeylxOWt.js                           5.45 kB │ gzip:   2.55 kB
+dist/assets/zh_CN-Dm8TyjpO.js                          5.56 kB │ gzip:   2.47 kB
+dist/assets/LocaleSelect-DLgqoSL-.js                   5.96 kB │ gzip:   2.43 kB
+dist/assets/request-CxS7VR7o.js                        6.48 kB │ gzip:   2.85 kB
+dist/assets/usageMetrics-Ve7BcLsf.js                   8.57 kB │ gzip:   3.40 kB
+dist/assets/detail-E2L2KImE.js                        11.65 kB │ gzip:   5.09 kB
+dist/assets/index-CPBrQMu-.js                         12.06 kB │ gzip:   5.22 kB
+dist/assets/DeliveryModal-CJ2aPW1g.js                 13.21 kB │ gzip:   5.64 kB
+dist/assets/index-DjZnEZRv.js                         17.53 kB │ gzip:   6.94 kB
+dist/assets/budgets-gefAq12P.js                       18.38 kB │ gzip:   7.18 kB
+dist/assets/index-Dn_xO5hf.js                         21.50 kB │ gzip:   7.36 kB
+dist/assets/index-DKrUXpf1.js                         25.01 kB │ gzip:   9.31 kB
+dist/assets/EnterpriseLayout-DDExxJB1.js              41.76 kB │ gzip:  14.39 kB
+dist/assets/index-DIGDMdLa.js                         46.32 kB │ gzip:  15.70 kB
+dist/assets/enterpriseStore-CpAaOwgy.js               52.84 kB │ gzip:  20.02 kB
+dist/assets/umi-7o7V_Xym.js                           81.46 kB │ gzip:  27.15 kB
+dist/assets/index-wXpo0-55.js                        137.30 kB │ gzip:  41.73 kB
+dist/assets/permissionStore-Cnhsw2as.js              202.58 kB │ gzip:  64.78 kB
+dist/assets/index-aYxV3OhA.js                      1,145.50 kB │ gzip: 385.27 kB
+dist/assets/dynamicPage-B_BKRBRH.js                1,630.38 kB │ gzip: 538.83 kB
+dist/assets/ant-design-pro-components-C2zjQPSF.js  2,053.39 kB │ gzip: 656.24 kB
+✓ built in 43.16s
+info  - Memory Usage: 1404.91 MB (RSS: 1558.54 MB)
+event - Build index.html

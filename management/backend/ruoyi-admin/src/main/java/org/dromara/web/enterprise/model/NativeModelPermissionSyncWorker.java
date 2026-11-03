@@ -12,16 +12,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.native-management.enabled"},havingValue="true")
 public class NativeModelPermissionSyncWorker implements AutoCloseable {
     private final NativeModelPermissionSyncService service;private final NativeModelPermissionEffectivenessService effectiveness;
+    private enum Mode { LEGACY, SESSION }
+    private final Mode mode;
     private final ScheduledExecutorService executor=Executors.newSingleThreadScheduledExecutor(r->{var thread=new Thread(r,"enterprise-native-permission-sync");thread.setDaemon(true);return thread;});
     private final ScheduledExecutorService observations;private final int observationConcurrency;
     private final AtomicBoolean started=new AtomicBoolean(),closed=new AtomicBoolean();
     public NativeModelPermissionSyncWorker(NativeModelPermissionSyncService service){this(service,null,4);}
     public NativeModelPermissionSyncWorker(NativeModelPermissionSyncService service,NativeModelPermissionEffectivenessService effectiveness){this(service,effectiveness,4);}
+    public NativeModelPermissionSyncWorker(NativeModelPermissionSyncService service,NativeModelPermissionEffectivenessService effectiveness,
+        int observationConcurrency){this(service,effectiveness,observationConcurrency,"");}
     @org.springframework.beans.factory.annotation.Autowired
     public NativeModelPermissionSyncWorker(NativeModelPermissionSyncService service,NativeModelPermissionEffectivenessService effectiveness,
-        @org.springframework.beans.factory.annotation.Value("${enterprise.ai.native-management.permission-observation-concurrency:4}") int observationConcurrency){
+        @org.springframework.beans.factory.annotation.Value("${enterprise.ai.native-management.permission-observation-concurrency:4}") int observationConcurrency,
+        @org.springframework.beans.factory.annotation.Value("${enterprise.ai.native-credential.request-admission-profile:}") String profile){
         if(observationConcurrency<1 || observationConcurrency>16)throw new IllegalArgumentException("Permission observation concurrency must be between 1 and 16");
         this.service=service;this.effectiveness=effectiveness;this.observationConcurrency=observationConcurrency;
+        mode=org.dromara.web.enterprise.gateway.NativeSessionAdmissionService.CONTRACT.equals(profile)?Mode.SESSION:Mode.LEGACY;
         var sequence=new AtomicInteger();
         observations=Executors.newScheduledThreadPool(observationConcurrency,r->{var thread=new Thread(r,"enterprise-native-permission-observation-"+sequence.incrementAndGet());thread.setDaemon(true);return thread;});
     }
@@ -38,7 +44,7 @@ public class NativeModelPermissionSyncWorker implements AutoCloseable {
     }
     private void synchronize(){
         if(closed.get())return;
-        try{service.tick();}catch(RuntimeException ignored){/* Original durable claims survive; no error body or implicit resend. */}
+        try{if(mode==Mode.SESSION)service.observeOriginal();else service.tick();}catch(RuntimeException ignored){/* Original durable claims survive; no error body or implicit resend. */}
     }
     private void observe(){
         if(closed.get())return;

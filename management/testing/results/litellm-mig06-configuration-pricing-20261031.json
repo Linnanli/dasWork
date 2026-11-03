@@ -1,0 +1,390 @@
+{
+  "recorded_at": "2026-10-31T13:16:33.657972+00:00",
+  "profile": "MIG06_CURRENT_MODEL_CONFIGURATION_PRICING_V1",
+  "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "status": "DEVELOPMENT_PARTIAL_CONFIGURATION_SAVE_LOCAL_PASSED_COST_FALLBACK_AND_FORMAL_PENDING",
+  "scope": {
+    "development": "Current direct configuration and pricing, stable model identity, existing command/CAS/audit, original write acknowledgement plus readback, old public price registration closed",
+    "local_acceptance": "Only selected checks listed below passed. Original failed mixed Maven commands remain failures; their individually passing reports are selected explicitly.",
+    "formal_acceptance": "NOT_RUN",
+    "model_enabled": false,
+    "deployment_profile_switched": false,
+    "normal_session_seconds": 86400,
+    "expiry_rule": "Same configured duration, separate Java/native clocks. No renewal, replacement or absolute-expiry patch."
+  },
+  "checks": {
+    "pricing_units": {
+      "path": "/tmp/litellm-mig06-public-http-final-reports-20261031/TEST-org.dromara.web.enterprise.gateway.NativeModelPricingTest.xml",
+      "sha256": "8603b398fa9e1f3d70405fee094438b8f19236c35025f1af92e5dbe4b1e57ea6",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "model_adapter_units": {
+      "path": "/tmp/litellm-mig06-public-http-final-reports-20261031/TEST-org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.xml",
+      "sha256": "f19d1056012d20271e5fddd3b2c72a4c011ff39195fab1ac4adb25923fef4b3f",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "configuration_controller_units": {
+      "path": "/tmp/litellm-mig06-public-http-final-reports-20261031/TEST-org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest.xml",
+      "sha256": "a665ef561e1bfe7c9641c1f194ed9154b2311c948e0599cad6d5ee86e9bc9925",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "existing_price_adapter_regression": {
+      "path": "/tmp/litellm-mig06-pricing-final-reports-20261031/TEST-org.dromara.web.enterprise.gateway.NativeModelCostApiAdapterTest.xml",
+      "sha256": "4cbcf0023d4b80bd658946cb2851ffed40540f6353e88d19c9e79941c9ad07a9",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "current_configuration_real_pg": {
+      "path": "/tmp/litellm-mig06-business-final-reports-20261031/TEST-org.dromara.web.enterprise.model.NativeModelConfigurationIT.xml",
+      "sha256": "cc547bcffaa4099933a8dc98b8c698e3693be06528c665ae697fe6caadec4f26",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native_adapter": "EXPLICIT_MOCKITO_FIXTURE"
+    },
+    "current_mapping_real_pg_regression": {
+      "path": "/tmp/litellm-mig06-management-first-reports-20261031/TEST-org.dromara.web.enterprise.model.NativeModelMappingIT.xml",
+      "sha256": "4ca5c7153964f93b2f1da9f3911b3c4f99b5312ed36134ef0d3388270875ff64",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "public_model_contract": {
+      "path": "/tmp/litellm-mig06-business-final-reports-20261031/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml",
+      "sha256": "ac40d8c8093e8ab366a628e3fba7f39322d67c2703be01b9de318e131bb9003e",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "actual_native_public_http": {
+      "path": "/tmp/litellm-mig06-public-http-final-reports-20261031/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml",
+      "sha256": "7475daa53a349f8b6f28c4350ed8cf3b5656664b39bd738315f5ff3435512e6e",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "actual_native_basic_price_and_version_license_contract": {
+      "path": "/tmp/litellm-mig06-pricing-first-reports-20261031/TEST-org.dromara.web.enterprise.gateway.NativeV1SourceContractIT.xml",
+      "sha256": "9caab43267716ab1725af5d446edd76d1f2186974c6a697b3d7516012a4bc080",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "actual_native_advanced_price": {
+      "path": "/tmp/litellm-mig06-management-first-reports-20261031/TEST-org.dromara.web.enterprise.gateway.NativeV1SourceContractIT.xml",
+      "sha256": "71cc3b1ea9692987ebc8052ae5594a068c64f6cccf5fbd4f8579943fe8dddd10",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "owned_policy_components": {
+      "path": "/tmp/litellm-mig06-policy-tests-20261031.log",
+      "sha256": "7e16d5e6aa6874816e260991f2fdfaaadb6b7d6cc44771bb912b04e4ab9c849b",
+      "tests": 190,
+      "status": "PASS"
+    },
+    "frontend_pricing_units": {
+      "path": "/tmp/litellm-mig06-frontend-pricing-unit-complete-20261031.log",
+      "sha256": "fc6fa03ada061a7b847ed7ed1410cbf5fa489ab7dfcc2bb40711e0400eeb4911",
+      "tests": 4,
+      "status": "PASS"
+    },
+    "frontend_lint": {
+      "path": "/tmp/litellm-mig06-frontend-lint-complete-20261031.log",
+      "sha256": "2439d568ef1cf31f93293df72a97de27d2df6d5fc8561e74f456d08a1d44817c",
+      "status": "PASS"
+    },
+    "frontend_test_typecheck": {
+      "path": "/tmp/litellm-mig06-frontend-test-typecheck-final-20261031.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab",
+      "status": "PASS"
+    },
+    "frontend_production_build": {
+      "path": "/tmp/litellm-mig06-frontend-build-20261031.log",
+      "sha256": "4c532cdb886b6381564da4df3aa3c6f684a0ebf2bfacc852cd85776555285d64",
+      "status": "PASS"
+    },
+    "actual_native_browser": {
+      "path": "/tmp/litellm-mig06-browser-native-20261031.xml",
+      "sha256": "558f900323e0f66edac7a675ec1f304abd977780029cc5f582764fdf4b4b7e85",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "scope": "Real Chromium -> Java -> TLS pinned native service, independent business/native PG. No intercepted responses; no activation/inference."
+    },
+    "browser_regression": {
+      "path": "/tmp/litellm-mig06-browser-regression-20261031.xml",
+      "sha256": "ff275261b3f27160a0da4b8707f3b23e25dab1a351b46c71bdfa9f4481a1592d",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "scope": "Three real empty-source/read/rejection cases and three explicitly named response fixtures for mapping CAS/unknown and pricing unknown/read behavior. Fixtures are not native adoption evidence."
+    },
+    "desktop_baseline": "NOT_RUN_NO_DESKTOP_CHANGE_IN_THIS_SLICE"
+  },
+  "native_runtime": {
+    "core": "1.106.0",
+    "enterprise": "0.1.76",
+    "source_commit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "base_image_id": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "proof": {
+      "path": "/tmp/litellm-mig06-native-browser-proof-20261031.json",
+      "sha256": "be79ba7f0780a1b8baf51b41349b4616f0c70c9440e38ac1dfa9aa5b8831ae2d"
+    },
+    "owned_policy_image": "daswork/litellm-native-policy:mig06-model-patch-20261031",
+    "owned_policy_image_id": "sha256:64170fcbdfe0f3c9eb92093c449b54af7f645a7126afe20109159832d79fd220",
+    "owned_ingress_hook_started_in_public_browser_checks": false,
+    "third_party_source_patch": false,
+    "app_server_source_patch": false
+  },
+  "commands": {
+    "java_final_business": "JAVA_HOME=<temurin-21> ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dit.test=NativeModelConfigurationIT,EnterpriseContractIT#aiNativeModelCatalogReadHttpRequiresAnExplicitStrictContract+aiNativeModelCatalogWriteHttpRejectsLegacyFieldsAndUnavailableSources -DskipTests=false -Dtest=NativeModelConfigurationControllerTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false",
+    "java_actual_native_selections": [
+      "./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dit.test=NativeV1SourceContractIT#currentModelUpdatesKeepIdentityAndRoundTripPriceIntentsWithoutInference+importsAreFixedSourceAndOrganizationLicenseCheckRemainsIntact -DskipTests=false -Dtest=NativeModelPricingTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false",
+      "Advanced selection: NativeV1SourceContractIT#currentAdvancedPricingRoundTripsAtNativeLocationsWithoutInference; individual report passed in the first mixed run, which overall failed a later public HTTP test.",
+      "Public selection: NativeManagementPublicHttpIT#publicDirectCredentialsAndNativeSubjectRecoveryEnforceBoundaries; individual report passed in the corrected mixed run, which overall failed a business-test Mockito fixture."
+    ],
+    "browser_positive": "MANAGEMENT_NATIVE_BROWSER=true MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID=sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12 pnpm exec playwright test --project=chromium tests/e2e/ai-native-management-positive.spec.ts",
+    "browser_regression": "MANAGEMENT_NATIVE_BROWSER=true pnpm exec playwright test --project=chromium tests/e2e/ai-native-price-input.spec.ts tests/e2e/ai-native-model-input.spec.ts tests/e2e/ai-native-model-read.spec.ts",
+    "frontend": "pnpm lint; pnpm build; pnpm test:typecheck; pnpm exec playwright test --config=tests/unit/playwright.config.ts tests/unit/native-model-pricing.spec.ts",
+    "policy": "python -m unittest discover -s tests -v; docker build --pull=false --network=none with locally verified base-image alias"
+  },
+  "logs": {
+    "native-roundtrip": {
+      "path": "/tmp/litellm-mig06-native-roundtrip-20261031.log",
+      "sha256": "4684dbc0e5631f9ac5fec0a685c1c45f0c45eb904a7fb404dc3a7f7365da85ed"
+    },
+    "pricing-unit-final": {
+      "path": "/tmp/litellm-mig06-pricing-unit-final-20261031.log",
+      "sha256": "f27d7912c013c41b03cba74eee81e60f558f86306b80a0c477c172d3465cf274"
+    },
+    "management-roundtrip": {
+      "path": "/tmp/litellm-mig06-management-roundtrip-20261031.log",
+      "sha256": "6feda21d8a9eb39f9a84c2fbcb41be4e581ce1e8e99ad3c81e6effd9778dd136"
+    },
+    "management-roundtrip-corrected": {
+      "path": "/tmp/litellm-mig06-management-roundtrip-corrected-20261031.log",
+      "sha256": "15d67711f4b89d3389a04a2ebb46685ba025f261b30aeb2b38a1f527a82da837"
+    },
+    "business-final": {
+      "path": "/tmp/litellm-mig06-business-final-20261031.log",
+      "sha256": "04bf767c843c8afae500d0bb9957c799d199b49945ef6e8d75af24c60ca68d71"
+    },
+    "native-browser": {
+      "path": "/tmp/litellm-mig06-native-browser-20261031.log",
+      "sha256": "2929ea91428ac5db8e16c64060a569244dc60c8e197e2a4606f7d8dc12f510fc"
+    },
+    "native-browser-corrected": {
+      "path": "/tmp/litellm-mig06-native-browser-corrected-20261031.log",
+      "sha256": "4ae7bcc7e2644ee7dbfb93942e5eef8218f6eb8b9098548330ecbbafda6e1a52"
+    },
+    "browser-regression": {
+      "path": "/tmp/litellm-mig06-browser-regression-20261031.log",
+      "sha256": "758aebbbb3102371b99fdae0431d56150d93e414da3889920c2037640d79fafd"
+    },
+    "policy-build-corrected": {
+      "path": "/tmp/litellm-mig06-policy-build-corrected-20261031.log",
+      "sha256": "5800e94254aa9c050720fe539ec665176ba9637d1044b2d668781d7f67787a0b"
+    }
+  },
+  "failure_history": [
+    {
+      "log": "management-roundtrip",
+      "classification": "Real HTTP found large Long IDs serialized as strings by browser JSON, durable protocol read then rejected. Switched durable spec to existing NativeProtocolJson; actual HTTP subsequently passed."
+    },
+    {
+      "log": "management-roundtrip-corrected",
+      "classification": "Public HTTP and 39 selected units passed; one new pre-send revocation test had doNothing on a non-void Mockito method. Corrected to doReturn(null); final 12 business tests and two public contract tests passed."
+    },
+    {
+      "log": "native-browser",
+      "classification": "Ant Select closed-animation left an old identically named option; test scoped selection to each combobox aria-controls list. Actual browser rerun passed without weakening assertions."
+    },
+    {
+      "classification": "Native exploratory tiered roundtrip found null upper bound persisted as string None; fixed native calculator requires finite numeric bounds. Current entry rejects unsupported/unordered bounds with 422; no third-party patch."
+    },
+    {
+      "classification": "First offline Docker build used raw sha FROM and attempted registry resolution. Retried with locally verified base alias; offline build and manifest passed."
+    }
+  ],
+  "preservation": {
+    "head_unchanged": true,
+    "staged_unchanged": true,
+    "staged_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mig06_baseline": {
+      "path": "/tmp/litellm-mig06-before-20261031.json",
+      "sha256": "efa306e16e2dcfc9b30e6dd835712b6906a8e545c1b736c2b59479efe116e5fa"
+    },
+    "baseline_paths": 202,
+    "authorized_changed_baseline_paths": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "docs/specs/litellm-legacy-exit-plan-20261030.md",
+      "docs/specs/litellm-native-current-scope.md",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogContracts.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogController.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementPublicHttpIT.java",
+      "management/frontend/src/api/enterprise/ai.ts",
+      "management/frontend/src/api/enterprise/aiTypes.ts",
+      "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx",
+      "management/frontend/src/pages/admin/ai-catalog/NativeModelRevisionEditor.tsx",
+      "management/frontend/tests/e2e/ai-native-management-positive.spec.ts",
+      "management/frontend/tests/e2e/ai-native-model-input.spec.ts",
+      "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py",
+      "management/litellm-runtime/native-policy-v1/tests/test_process.py"
+    ],
+    "protected_original_paths_unchanged": 70,
+    "historical_result_files_unchanged": 15,
+    "applied_migrations_unchanged": true,
+    "v057_applied_isolated_and_frozen": true,
+    "appserver_unchanged": true,
+    "no_commit_stage_reset_or_shared_deployment_change": true
+  },
+  "migration_sha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+    "management/database/enterprise/migrations/V010__native_diagnostic_worker_cleanup.sql": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+    "management/database/enterprise/migrations/V012__native_model_activation.sql": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+    "management/database/enterprise/migrations/V013__native_check_business_binding.sql": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+    "management/database/enterprise/migrations/V014__native_diagnostic_readiness.sql": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+    "management/database/enterprise/migrations/V015__native_diagnostic_fee_observations.sql": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e",
+    "management/database/enterprise/migrations/V016__native_check_cost_sources.sql": "f5d98575826f849ed4569a0ebf5895d0b644758847cfb018a699d5fda41f51ff",
+    "management/database/enterprise/migrations/V017__native_direct_ingress_observations.sql": "26e4c51b8e7020c9b75d0a364a6f4b1843a329245e70d6650379b313816736fd",
+    "management/database/enterprise/migrations/V018__native_model_rollback.sql": "c5c4c327f0e4da46e18e37732959a257e273cda8c38797bd10ae600e01651886",
+    "management/database/enterprise/migrations/V019__native_usage_exports.sql": "3842d54aeaf8d1df769e8552f1520158fdb647a855aa0854439e1112f2ed8f7a",
+    "management/database/enterprise/migrations/V020__native_credential_replacement_intents.sql": "1a7e16ef1c55cf6411924b0a2f38f6a274c9b16aa77980d08779cb7a89835ac3",
+    "management/database/enterprise/migrations/V021__signed_credential_replacement.sql": "de37c132768d35de30474169b6e9ff31dece176c34ab66aaa51b5a0646276b6e",
+    "management/database/enterprise/migrations/V022__signed_replacement_key_delivery.sql": "8fe5bfaaeb31cd91c0045903e60d1f485d69fcb7382731bf90877c60c007a82b",
+    "management/database/enterprise/migrations/V023__native_authenticated_request_observation.sql": "8a1df96b59d6618f6763e2033416c1e0cd9fac9a78ade8684ad5fd74e929e133",
+    "management/database/enterprise/migrations/V024__native_credential_adoption.sql": "f1e9a9d1ff2b79ffa4417f56664243eb65d2c1ddc0deca081fea4f7d9ab8ac0c",
+    "management/database/enterprise/migrations/V025__native_replacement_key_cleanup.sql": "8fa340b1763b4f1dbf6e4d043e74bcc3db5ba329040af1ee680565dbe0306cd1",
+    "management/database/enterprise/migrations/V026__native_lease_pending_request_barrier.sql": "3febe0f51aed45872c5a9693b781686a44cc3674340bd08fd4da200dd2ae6f5e",
+    "management/database/enterprise/migrations/V027__claimed_candidate_independent_expiry.sql": "e58dac226875885c1ef5a47b678aa1441c45d5cfdfe7e18bd151920849f569b5",
+    "management/database/enterprise/migrations/V028__bounded_prepared_authorization_planning.sql": "2377a44bfc95b9d1a857d304f11bff48102f9ed5c8a0d4d0894a84f45d13f7e3",
+    "management/database/enterprise/migrations/V029__native_credential_cleanup_retry.sql": "e085a442b9281772c225b2887a0c1468ee61328e75b49045eae150dc8b7d2355",
+    "management/database/enterprise/migrations/V030__native_credential_successor_chain.sql": "f06d61c8214a5ce9a2979c0f8d447178f4a8306b0ef34287242b0dd4fbac1cad",
+    "management/database/enterprise/migrations/V031__native_model_permission_projection.sql": "be3fcce4a8d0decbf9a4f0d2f5d6819227bd707cb78b10c606a5a73c5a68b15a",
+    "management/database/enterprise/migrations/V032__native_permission_key_revocation.sql": "90fdf68085ed6d7dd41e1fe99f6808d2d6b640ddf93890d92201cc168c0eb61e",
+    "management/database/enterprise/migrations/V033__native_team_permission_sync.sql": "ee3dd020f0746755709869d5b5c8693f3b2d2a62b7e89d8fbfe038d233d17b6c",
+    "management/database/enterprise/migrations/V034__native_team_permission_sender_process.sql": "e59386b5cc50f5f4149c56959760352c804967f76c6080a0ebbf21a1bcf305d4",
+    "management/database/enterprise/migrations/V035__native_permission_eligibility_poll.sql": "d2be8433801ab5c778a5ee7305efc68f9339015ba6fa2ce116bc88dc3e08116e",
+    "management/database/enterprise/migrations/V036__native_permission_reader_process.sql": "be883e3fd1cc56eeb62913304ffa9326287bbf30c4068e93e5ef1e549150bc64",
+    "management/database/enterprise/migrations/V037__native_permission_authentication_observation.sql": "40aad7dd33450ef0ad237441b316ee6af1354217a04a1487d84f75a032f79b24",
+    "management/database/enterprise/migrations/V038__native_permission_authentication_failure.sql": "9d158ff11e4255881e0156ce44616fcaa0d8c519e20745f31ed117863be796b2",
+    "management/database/enterprise/migrations/V039__native_request_registration.sql": "6a0421da3dc5e62140d0ae228d2341f3adf4500e9275b31a18605851d44de7e9",
+    "management/database/enterprise/migrations/V040__native_request_atomic_admission.sql": "446fd4e235acd5448b6ad53614cd5f725ab88d7160bdb6e5c4ee2e47c90ab924",
+    "management/database/enterprise/migrations/V041__native_registration_task_deadline.sql": "50995009661a44672ba4856c556b1edae128d503ffe7ad594c2a6b07ddaa1482",
+    "management/database/enterprise/migrations/V042__bounded_native_registration_planning.sql": "0e66f3cd56772e0bbc6e9ccfa4762b98f1e8be6fad3b991bd5f4b2526a88ea4c",
+    "management/database/enterprise/migrations/V043__native_permission_directory_projection.sql": "5730675c091216ec09aca0e9b8c47bda01da993ec8a43d161f590d93d4b16c64",
+    "management/database/enterprise/migrations/V044__reuse_native_source_check_plans.sql": "0e65b6547c8cdde8dfd5039da4d7a0ae0c17a17826f6f990821ba73397acb400",
+    "management/database/enterprise/migrations/V045__native_permission_change_confirmation.sql": "57a3e7ae8c3bca7fe7be6acfefeb6b82294039a43a268cfcea420a68847a7bbc",
+    "management/database/enterprise/migrations/V046__native_managed_configuration_source.sql": "b5ecba5d3fea30c4850c2b1c3eef5d62c69c2ec5c66f509400583150b2716764",
+    "management/database/enterprise/migrations/V047__native_execution_terminal_closure.sql": "d080c5ee0d63edb9fa8747fd76a9dd503bd8fa998349fdba804c44a4f5b26c91",
+    "management/database/enterprise/migrations/V048__native_zero_budget_limits.sql": "a01994850a4ce91958079f482a317f4fc952f09ef00ef3cf9543979e7cd0fa5e",
+    "management/database/enterprise/migrations/V049__desktop_session_configured_duration.sql": "052da4af2229a2330030f1edb8c23bc2f3442f005dbda115a9a66850050bfccb",
+    "management/database/enterprise/migrations/V050__desktop_session_native_key.sql": "24b89eb7910a83f53eab17eeeb7c575f272b69b6116d628896e5a933956c64b2",
+    "management/database/enterprise/migrations/V051__session_key_access_write.sql": "cca1d26eddef58c51fa61f8bfecc7bcfce78061952882c1d51254f7f23c5f738",
+    "management/database/enterprise/migrations/V052__session_access_first_attempt.sql": "408011ae010bb7486ab84edb267cc0a78b8aba1c6b00b3c4feaf7cf11d99cab8",
+    "management/database/enterprise/migrations/V053__session_access_calculated_change.sql": "bd58dc330d969b77bd9620dd2ea037483191430524085a65d2f6364ba5e1477c",
+    "management/database/enterprise/migrations/V054__session_key_security_cleanup.sql": "fa4932ed9cf7ed0f0cc044e2a358252e21eae468debab711230b4c7d7409f86c",
+    "management/database/enterprise/migrations/V055__provider_native_credential_association.sql": "79a71abfe2a67958d914cb139c0f5fe3c5212c202c2b349bd2e9011c693626c2",
+    "management/database/enterprise/migrations/V056__current_native_model_credential_binding.sql": "42f119eb2746bd785d0e4524cc0eb3ddc1a6b785f102fea478f009246a203294",
+    "management/database/enterprise/migrations/V057__current_native_model_configuration.sql": "9f4f7d0ac3b06a6e219d8a1c5392bd8e30103c882fe6f01d69cb5117433f77f7"
+  },
+  "source_sha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelPricing.java": "0d53b0ba611827cb4088bc737c5d1bcef615f88ef8064bd171d65316f908872b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java": "48e71b57aa32a0000103298f9117f9eb72899ff2ee468d2caac7f117007ba1cf",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java": "ba7b8b1d93ed568f534ab718f225f836fcab394d1d2f5a7c5e51d266e022631b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelConfigurationService.java": "247125d3ccfe37a2c666126ddc09abf7f55ca12323025ec25424897488db81eb",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelConfigurationController.java": "f04e08f2304cf3e1eba870d2aff9292e7e9c7e7292a318f40b352bd13db18d1e",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogContracts.java": "db827880c839593842f6e0f021953c392c33b71dbf060a1afe1975d04afb8182",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogController.java": "89ad033af26c6490817c4d70e04f697e897cb82b2c37e65992a95ea1b1a7a39b",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelPriceFields.tsx": "13834c5e133e8ae4cfe68ab6cf8f70e69827d3b8c9efe4810e40806dbd133290",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelRevisionEditor.tsx": "e52926b5976132911747fded407c81a84639e77b7a66107475a8e1366522e9fd",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx": "18971a8066a4cb22fc580958234132dadb0a1300e74b11962029f985a692848b",
+    "management/frontend/src/api/enterprise/ai.ts": "988ad39081aaecdf1eeb2b173bbc8f14edb9f89ff2e2dfa76067e692b8088a63",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "aefda58cb0c143805bdb61580263128cf7155cde879bb602bc0006e2949ff8e1",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "f4850344c036b7082959e0e696d6adda23efa6b9dfe25c3aeeb1449552f9f7d0",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelPricingTest.java": "ca44be8ff7e431086432f9d1100da677118b39ef38fb457f8dd6d6f048d6f743",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapterTest.java": "e2ca7956bbb3e6c3f2f325efcf5f6343dce31ef3c27af1456ccfd1ebc7728f5f",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java": "6f19d1cd109eecf5f4f0e08d5daf662a3ed265e9eecee898223df34377d91bc7",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementPublicHttpIT.java": "dc83015143bd66ad4dae453c13ad6db67d0154bb33b5cc973b569855f6d2f05d",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java": "989663647c5c52fa89badfa788de15e3a1ad7d67244b3d8e60e00f297c88f357",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationControllerTest.java": "25bf60f6eef58e248e8fe44d2df7b9d4e75509cca928bc5a59759b1526848545",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "3e1f76f16ad049c84911bb75d073cff076a66a93ab40cc7211a719fe5f06ea94",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py": "e20211faea08a584091a6de9181998329e394c4fa25ed6633306c617e1e2c3f2",
+    "management/frontend/tests/unit/native-model-pricing.spec.ts": "60ff21ab365ddb5232f2bf50fb10bda4053b47ea0a62c0a330a8b241805cf38e",
+    "management/frontend/tests/e2e/ai-native-management-positive.spec.ts": "43df7ff6fd724e3753703590cdad251dcd1edfc855381d4080ec7bec1bf6ac3e",
+    "management/frontend/tests/e2e/ai-native-price-input.spec.ts": "5ee32b5d054297200145ce9db0e975e1d4a1a4630b73118475ca15b3b1a9252e",
+    "management/frontend/tests/e2e/ai-native-model-input.spec.ts": "ca0af910750e30dca80cac9701e8578ec936197e5cb69b46193ca271cfb30b52",
+    "management/frontend/tests/e2e/ai-native-model-read.spec.ts": "2fe8514ed03dda3040ae712b978aeb3e4f0492b40d76b271cf88e7b3f1834063",
+    "docs/specs/litellm-mig06-development-20261031.md": "9ecbe17c235da1f69c1cc97d377e4b0730ebe7fef5b63699c5656239bae6044f",
+    "docs/specs/litellm-a04-implementation-plan.md": "19f21e2a6b07d2259068329bfc127696e2234e6d39a9bdf3e3cc2a8a6227e52e",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "c1c460baddaa59a0e778627b0b9a9b60c6e56c3613e6d4ed5e8e2d1d54bc4111",
+    "docs/specs/litellm-native-current-scope.md": "d64d1f9fb998a51f39220bb88bc62b6c52f2aa32e2644570ae3bfdd64803be68",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": "746e91d38170f97c53efae02ff41a7dbb07bf276dae5d982949b34402d48ea75"
+  },
+  "build_artifacts": {
+    "jar_sha256": "86441a6fa28a8bcd83c5d0e24592bceb5d3dfcdd4366651928edc7086d060386",
+    "frontend_dist_files": 61,
+    "frontend_dist_manifest_sha256": "1caf898827cee00df376f1cd3f5e5b8b07cb5b4d1b11e66bc239a97c917bee35"
+  },
+  "cleanup": {
+    "checked_at": "2026-10-31T13:16:24.529995+00:00",
+    "owned_test_containers_remaining": [],
+    "owned_test_networks_remaining": [],
+    "owned_test_volumes_remaining": [],
+    "existing_himarket_running": [
+      "dascowork-himarket-himarket-frontend-1",
+      "dascowork-himarket-himarket-admin-1",
+      "dascowork-himarket-higress",
+      "dascowork-himarket-himarket-server-1",
+      "dascowork-himarket-sandbox",
+      "dascowork-himarket-nacos",
+      "dascowork-himarket-mysql",
+      "dascowork-himarket-redis"
+    ],
+    "cleanup": "Fixture-managed teardown; no unrelated containers removed; built runtime/policy image artifacts retained."
+  },
+  "cost": {
+    "paid_inference_calls": 0,
+    "incremental_cny": "0",
+    "previous_cumulative_cap_cny": "1.00",
+    "formal_supplier_cny_cost_verified": false
+  },
+  "remaining": [
+    "MIG06 applicable native cost calculation/spend-log and absent-override fallback CNY source; synthetic configuration readback is not supplier billing evidence.",
+    "MIG07 basic checks/enable/default/disable/recovery and legacy diagnostic/adoption coupling exit.",
+    "MIG08 explicit deletion and MIG11 old worker/internal configuration exit with history/unknown/security cleanup retained.",
+    "MIG04 full Tags in-place Key update remains dependent on valid enterprise license; no replacement flow built.",
+    "Formal license, real supplier CNY/budgets, actual process caches and Java/Main/helper/app-server same-run chain."
+  ]
+}

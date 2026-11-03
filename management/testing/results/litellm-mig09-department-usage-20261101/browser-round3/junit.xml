@@ -1,0 +1,73 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="125.35878699999999">
+<testsuite name="e2e/ai-department-usage-native.spec.ts" timestamp="2026-10-31T21:36:09.879Z" hostname="chromium" tests="1" failures="1" skipped="0" time="7.248" errors="0">
+<testcase name="固定运行时部门单 Tag 完整分页、同日合并与部门历史权限，预算周期独立" classname="e2e/ai-department-usage-native.spec.ts" time="7.248">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/public-tag-view-json-b5753322a021060e5a7b5cbdd06812b7991066e8.json]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/native-tag-source-probe-json-b46fd02e2a36f3d1377159e511cf9e49f21758d0.json]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/backend-sha256-txt-aa23493838de46e6d684bc8e3cdf114ad11235bd.txt]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="{&quot;reasonCodes&quot;:[&quot;CURRENCY_UNVERIFIED&quot;,&quot;NATIVE_DAILY_BOUNDARY_UNVERIFIED&quot;,&quot;DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF&quot;,&quot;COMPLETENESS_UNCONFIRMED&quot;,&quot;PAGINATION_NOT_ATOMIC&quot;,&quot;NON_MODEL_KIND_NOT_EXCLUDED&quot;,&quot;NOT_A_CURRENT_BUDGET_COUNTER&quot;,&quot;NATIVE_SOURCE_UNAVAILABLE&quot;],&quot;probe&quot;:{&quot;status&quot;:200,&quot;bytes&quot;:288302,&quot;metadata&quot;:{&quot;total_spend&quot;:12.5,&quot;total_flat_cost&quot;:0,&quot;total_prompt_tokens&quot;:10000,&quot;total_completion_tokens&quot;:2000,&quot;total_tokens&quot;:12000,&quot;total_api_requests&quot;:100,&quot;total_successful_requests&quot;:100,&quot;total_failed_requests&quot;:0,&quot;total_cache_read_input_tokens&quot;:700,&quot;total_cache_creation_input_tokens&quot;:200,&quot;total_compression_saved_tokens&quot;:0,&quot;total_compression_savings_spend&quot;:0,&quot;total_prompt_caching_savings_spend&quot;:0,&quot;total_gateway_injected_caching_savings_spend&quot;:0,&quot;total_autorouter_savings_spend&quot;:0,&quot;total_response_time_ms&quot;:0,&quot;total_timed_requests&quot;:0,&quot;page&quot;:1,&quot;total_pages&quot;:3,&quot;has_more&quot;:true,&quot;api_key_limit&quot;:null,&quot;total_api_keys&quot;:null,&quot;entity_total_api_keys&quot;:null},&quot;days&quot;:[{&quot;date&quot;:&quot;2026-10-22&quot;,&quot;metrics&quot;:{&quot;spend&quot;:12.5,&quot;flat_cost&quot;:0,&quot;prompt_tokens&quot;:10000,&quot;completion_tokens&quot;:2000,&quot;cache_read_input_tokens&quot;:700,&quot;cache_creation_input_tokens&quot;:200,&quot;compression_saved_tokens&quot;:0,&quot;compression_savings_spend&quot;:0,&quot;prompt_caching_savings_spend&quot;:0,&quot;gateway_injected_caching_savings_spend&quot;:0,&quot;autorouter_savings_spend&quot;:0,&quot;total_tokens&quot;:12000,&quot;successful_requests&quot;:100,&quot;failed_requests&quot;:0,&quot;api_requests&quot;:100,&quot;total_response_time_ms&quot;:0,&quot;timed_requests&quot;:0},&quot;entities&quot;:[&quot;dw-tag-parent&quot;]}]}}" type="expect.toMatchObject">
+<![CDATA[  [chromium] › e2e/ai-department-usage-native.spec.ts:11:1 › 固定运行时部门单 Tag 完整分页、同日合并与部门历史权限，预算周期独立 ──
+
+    Error: {"reasonCodes":["CURRENCY_UNVERIFIED","NATIVE_DAILY_BOUNDARY_UNVERIFIED","DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF","COMPLETENESS_UNCONFIRMED","PAGINATION_NOT_ATOMIC","NON_MODEL_KIND_NOT_EXCLUDED","NOT_A_CURRENT_BUDGET_COUNTER","NATIVE_SOURCE_UNAVAILABLE"],"probe":{"status":200,"bytes":288302,"metadata":{"total_spend":12.5,"total_flat_cost":0,"total_prompt_tokens":10000,"total_completion_tokens":2000,"total_tokens":12000,"total_api_requests":100,"total_successful_requests":100,"total_failed_requests":0,"total_cache_read_input_tokens":700,"total_cache_creation_input_tokens":200,"total_compression_saved_tokens":0,"total_compression_savings_spend":0,"total_prompt_caching_savings_spend":0,"total_gateway_injected_caching_savings_spend":0,"total_autorouter_savings_spend":0,"total_response_time_ms":0,"total_timed_requests":0,"page":1,"total_pages":3,"has_more":true,"api_key_limit":null,"total_api_keys":null,"entity_total_api_keys":null},"days":[{"date":"2026-10-22","metrics":{"spend":12.5,"flat_cost":0,"prompt_tokens":10000,"completion_tokens":2000,"cache_read_input_tokens":700,"cache_creation_input_tokens":200,"compression_saved_tokens":0,"compression_savings_spend":0,"prompt_caching_savings_spend":0,"gateway_injected_caching_savings_spend":0,"autorouter_savings_spend":0,"total_tokens":12000,"successful_requests":100,"failed_requests":0,"api_requests":100,"total_response_time_ms":0,"timed_requests":0},"entities":["dw-tag-parent"]}]}}
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 13
+    + Received  +  2
+
+      Object {
+        "currencyEvidence": "UNVERIFIED",
+        "dayBoundary": "UNVERIFIED",
+        "historicalScope": "ENTERPRISE_WIDE",
+    -   "nativeReference": Object {
+    -     "pages": 3,
+    -     "totals": Object {
+    -       "cacheCreationInputTokens": "402",
+    -       "cacheReadInputTokens": "1407",
+    -       "inputTokens": "20100",
+    -       "nativeCalls": "201",
+    -       "outputTokens": "4020",
+    -       "rawSpend": "25.125",
+    -       "totalTokens": "24120",
+    -     },
+    -   },
+    +   "nativeReference": null,
+        "paginationConsistency": "UNCONFIRMED",
+    -   "state": "OBSERVED",
+    +   "state": "UNKNOWN",
+      }
+
+      52 |   const backendShaPath = testInfo.outputPath('backend-sha256.txt');await writeFile(backendShaPath, await deployment.compose(['exec', '-T', 'backend', 'sha256sum', '/app/app.jar']));
+      53 |   await testInfo.attach('backend-sha256.txt', { path: backendShaPath, contentType: 'text/plain' });
+    > 54 |   expect(view, JSON.stringify({ reasonCodes: view.reasonCodes, probe: JSON.parse(probe) })).toMatchObject({ state: 'OBSERVED', historicalScope: 'ENTERPRISE_WIDE', dayBoundary: 'UNVERIFIED', currencyEvidence: 'UNVERIFIED', paginationConsistency: 'UNCONFIRMED',
+         |                                                                                             ^
+      55 |     nativeReference: { pages: 3, totals: { nativeCalls: '201', inputTokens: '20100', outputTokens: '4020', totalTokens: '24120', cacheReadInputTokens: '1407', cacheCreationInputTokens: '402', rawSpend: '25.125' } } });
+      56 |   expect(view.nativeReference!.days.map(day => [day.nativeDate, day.counters.nativeCalls])).toEqual([['2026-10-21', '100'], ['2026-10-22', '101']]);
+      57 |   expect(raw).not.toContain('synthetic-private');expect(raw).not.toContain('dw-tag-parent');
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-department-usage-native.spec.ts:54:93
+
+    attachment #1: public-tag-view.json (application/json) ─────────────────────────────────────────
+    ../test-results/playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/public-tag-view-json-b5753322a021060e5a7b5cbdd06812b7991066e8.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: native-tag-source-probe.json (application/json) ─────────────────────────────────
+    ../test-results/playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/native-tag-source-probe-json-b46fd02e2a36f3d1377159e511cf9e49f21758d0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: backend-sha256.txt (text/plain) ─────────────────────────────────────────────────
+    ../test-results/playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/backend-sha256-txt-aa23493838de46e6d684bc8e3cdf114ad11235bd.txt
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../test-results/playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

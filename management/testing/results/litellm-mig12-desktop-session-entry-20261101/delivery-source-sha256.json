@@ -1,0 +1,13 @@
+{
+  "desktop-app/package.json": "3e1b5a6188fa299cad37bd888160143ff3eb34e76b795c8bb3a15a7e66828045",
+  "desktop-app/playwright.config.ts": "64261f5f40f76518fc0ca0d3b08aed06e13b94714e1346ebae5cbd2b60bcafab",
+  "desktop-app/scripts/run-enterprise-auth-e2e.mjs": "e3def4e7bf453ac12e2ecef68b24d01e2d16402d84c3a641ecc54f0d3d548888",
+  "desktop-app/tests/e2e/support/enterpriseBackend.ts": "98cf127aa2fd9ee9a66234dbb85f7ddc6ecc6595147040d987a54f72d0230fb0",
+  "desktop-app/src/main/index.ts": "0a08f14d033b012939d7b26313d5e18bb35e8f55dbd0c0c425b676f946a4f4fa",
+  "docs/specs/litellm-a04-implementation-plan.md": "4f87953af4af8439dd4799c4f944e8f872c60f3cbb557c02de9816728fb392ee",
+  "docs/specs/litellm-legacy-exit-plan-20261030.md": "4b165d84ad36bd88f473eecde85471d2486d4257b53e70f12b6e966b64bb1ed5",
+  "management/testing/README.md": "f16ed2554934951111593ed6f66891822d7d8375045dab5e9fe97832f69416af",
+  "desktop-app/tests/e2e/enterprise-session.e2e.ts": "430edd972829c098cad657071ddcdafd5eb957cccf0bf1afed5dc8c7d59c04ad",
+  "management/testing/compose.desktop-session.yml": "35cd92cc51ead8b9077a6ea5be0f7c57b0be07d99652869825235011af11acb6",
+  "docs/specs/litellm-mig12-desktop-session-entry-development-20261101.md": "7a9db6e799a58463106697c4560c3941897276d6027a12566e50601d70cd988c"
+}

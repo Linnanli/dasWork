@@ -21,7 +21,7 @@ export interface NativeSubjectReceipt extends Omit<NativeSubjectMutation, 'reaso
   subjectRef: string; action: NativeSubjectAction; state: 'ACCEPTED';
 }
 export const nativeSubjectUuid = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
-export const positiveInitialLimit = (value: string) => /^(?:0|[1-9][0-9]{0,19})(?:\.[0-9]{1,18})?$/.test(value) && !/^0(?:\.0+)?$/.test(value);
+export const validBudgetLimit = (value: string) => /^(?:0|[1-9][0-9]{0,19})(?:\.[0-9]{1,18})?$/.test(value);
 
 /** Compare a plain input with Jackson BigDecimal's exact string, including scientific notation. No monetary Number conversion. */
 export function nativeDecimalIdentity(value: string | null): string | null | undefined {

@@ -1,0 +1,151 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "git-before-turn-actual-rpc-held-before-main-completion"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 2615
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 6288
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 114573
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 116261
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 128786
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 148043
+    },
+    {
+      "checkpoint": "git-before-turn-actual-rpc-held-before-main-completion",
+      "elapsedMs": 157305
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117354522553663488",
+    "modelVersion": "3",
+    "configurationCommandId": "7aece784-d7fd-4ecb-90ff-0515012cdd77",
+    "mappingRevision": "1",
+    "healthCommandId": "e4cf159b-f9b0-42ba-afc0-1d363de548d8",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-02T20:35:23.767783Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-02T20:35:39.446611614Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "gitRpcGateScriptSha256": "10e33074e081a46552641e52528ca44267d76e6a78ad71308279273a405c4025",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "agentDeltaCount": 1,
+      "workflowFailures": [
+        {
+          "checkpoint": "NATIVE_TURN",
+          "category": "OPERATION_UNCONFIRMED"
+        }
+      ],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86397.067953,
+  "syntheticCalls": 2,
+  "gitRaces": {
+    "accepted": false,
+    "rpcBarriers": [
+      {
+        "id": "ffc0ba63-1954-416b-a8bb-b6ed9d49bd2b",
+        "arrived": {
+          "mode": "before-turn",
+          "proxyPid": 8751,
+          "nativePid": 8752,
+          "method": "turn/start",
+          "terminalStatus": null
+        },
+        "settled": {
+          "mode": "before-turn",
+          "reason": "TRANSPORT_CLOSED_WITHOUT_FORWARDING"
+        }
+      }
+    ]
+  },
+  "primaryFailure": {
+    "name": "Error",
+    "sourceFrames": [
+      "    at read (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-races.ts:53:63)",
+      "    at verifyNativeGitRaces (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-races.ts:89:30)",
+      "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:587:9"
+    ]
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopFailureText": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/3 04:36:09\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\nReview\n未提交\n+1 -1\n提交或推送\nnotes.txt\n+1 -1\n已请求取消，请核对原任务状态。\n账户\n提交或推送\nmain\n包含未暂存的更改\n+1 -1\n\n已请求取消，请查询原任务确认状态。\n\n查询原结果\n\n已请求取消，请核对原任务状态。\n\n提交\n⌘↵\n提交并推送\n推送",
+  "desktopFailureTexts": [
+    {
+      "client": 1,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/3 04:36:09\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\nReview\n未提交\n+1 -1\n提交或推送\nnotes.txt\n+1 -1\n已请求取消，请核对原任务状态。\n账户\n提交或推送\nmain\n包含未暂存的更改\n+1 -1\n\n已请求取消，请查询原任务确认状态。\n\n查询原结果\n\n已请求取消，请核对原任务状态。\n\n提交\n⌘↵\n提交并推送\n推送"
+    }
+  ],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [
+    "\"POST /v1/responses HTTP/1.1\" 200"
+  ],
+  "nativeFailureClasses": [
+    "fastapi.exceptions.HTTPException"
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

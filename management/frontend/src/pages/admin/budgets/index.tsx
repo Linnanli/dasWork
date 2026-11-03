@@ -3,6 +3,7 @@ import { useLocation } from '@umijs/max';
 import { nativeSubjectUuid } from '@/api/enterprise/nativeSubjectTypes';
 import BudgetView from './BudgetView';
 import BudgetManagement from './BudgetManagement';
+import DepartmentUsage from './DepartmentUsage';
 import { Alert, Button, Card, Empty, Form, Input, Pagination, Radio, Result, Select, Space, Spin, Typography } from 'antd';
 import { listDepartments, listPeople } from '@/api/enterprise';
 import { getCurrentBudget, type BudgetSubjectType, type CurrentBudgetView } from '@/api/enterprise/budgets';
@@ -82,6 +83,7 @@ function BudgetPage({ administrator }: { administrator: boolean }) {
       initialOperation={initialScope?.type === type && initialScope.id === subjectId && nativeSubjectUuid(queryOperation) ? queryOperation : undefined}
       onRefresh={() => void budget.refresh()} onDenied={() => setDenied(true)} />}
     {budget.data && <BudgetView view={budget.data} retained={!!budget.error} />}
+    {type === 'DEPARTMENT' && subjectId && <DepartmentUsage key={subjectId} departmentId={subjectId} onClear={clear} />}
     {!subjectId && !notice && <Empty description="请选择一个可见业务对象" />}
   </main>;
 }

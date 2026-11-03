@@ -1,0 +1,629 @@
+--- original/docs/specs/litellm-a04-implementation-plan.md
++++ docs/specs/litellm-a04-implementation-plan.md
+@@ -72,7 +72,7 @@
+ | MIG-08 手动删除，L17/L18/L19 | MIG-05 关联及 MIG-07 停用 | 开发已交付，见[本机页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；复用模型/凭据原生删除；当前停用/绑定保护和并发复核；退出自动退役及复杂排空门禁 | 启用模型拒绝删除、停用绑定仍保护凭据、解绑后手动删、未知查询及并发竞态；本机分层证据已记录，正式验收未执行 |
+ | MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、选定本机分轮验证通过）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读；实际 writer 后原生/Java/浏览器两种 CSV 选定同次核对已通过，见[本批](litellm-mig10-writer-csv-development-20261102.md) | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+-| MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
++| MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+ | MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ 2026-11-02 MIG-10 实际 writer CSV 增量：复用现有正向 Desktop/app-server 场景，只增实际日聚合的私有入口、Java 和浏览器文件核对，无合成日表插入，无新 API/表/任务。测试类型/lint通过，前两轮失败保留，第三轮 1 项实际 writer/CSV/Java/浏览器两种下载同次通过；原生日标签、金额和完整性仍保持未核验，正式未验，见[本批三阶段记录](litellm-mig10-writer-csv-development-20261102.md)。
+@@ -196,3 +196,5 @@
+ 2026-11-03 MIG-11 V1 旧请求写增量：观察、Main 确认及发送领取生产者裁除，现行入口认证后明确 410；28 个读/清理方法及 17 个历史写方法及辅助方法体核对保持。第一轮同次 37 单元、59 PG、1 公共 HTTP 通过，另 1 项可选旧发送演示因未启用参数跳过；PG 含当前 V1/V2 实际 mTLS，未发送模型。其他旧组件、实际部署/SQL 退出和正式验收仍开放，见[本批三阶段记录](litellm-mig11-hold-write-retirement-development-20261103.md)。
+ 
+ 2026-11-03 MIG-11 旧任务写增量：四个 task/generation challenge/create 停写、删除旧 preparation，移除额外任务限额配置解析和初始化；原归属、操作、期限及历史 guard 保持。各轮失败保留；第四轮 17 单元、81 PG、1 公共 HTTP 通过、另 1 PG 夹具失败；第五轮仅重跑该用例通过，无跳过或模型发送。其他旧组件、部署配置/SQL 依赖及正式验收仍开放，见[本批记录](litellm-mig11-task-write-retirement-development-20261103.md)。
++
++2026-11-03 MIG-11 旧激活写增量：删除旧 turn/goal-turn 激活服务、候选接纳写及其依赖，历史来源/期限方法保持。首轮测试参数编译失败保留；第二轮同次 1 单元、33 PG、1 公共 HTTP 通过，无跳过及模型发送。其他旧组件、部署/SQL 与正式验收仍开放，见[本批记录](litellm-mig11-activation-write-retirement-development-20261103.md)。
+--- original/docs/specs/litellm-legacy-exit-plan-20261030.md
++++ docs/specs/litellm-legacy-exit-plan-20261030.md
+@@ -14,6 +14,7 @@
+ | [hooks.py](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py)、[atomic_admission.py](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/atomic_admission.py) | pre-call observe → 等待 Main 证明 → deployment claim | 替换整段依赖，不能只跳过 observe 仍让 claim 依赖旧状态；注册/轮询/任务 deadline 退出 | 原生认证对象一致性、用户会话检查、原生权限预算及网络超时 |
+ | [NativeExecution](../../desktop-app/src/main/taskExecution/NativeExecution.ts)、[NativeRequestRegistration](../../desktop-app/src/main/taskExecution/NativeRequestRegistration.ts)、[NativeRequestHoldProof](../../desktop-app/src/main/taskExecution/NativeRequestHoldProof.ts)、[TaskService](../../desktop-app/src/main/taskExecution/TaskService.ts) | Main 查找/签名、任务 Key、候选交接、累计期限；各受管入口共用编排 | MIG-03 删除专用发现/证明/轮换/任务计时调用及新记录；同步 preload/shared/前端状态消费 | 真实 thread/turn、owner、journal/原结果、Stop、工作区/工具/审批及有界恢复 |
+ | [DesktopTaskService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopTaskService.java)、[DesktopGenerationService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationService.java) | 旧 task/generation challenge/create 与 preparation | 2026-11-03 [写生产者退出](litellm-mig11-task-write-retirement-development-20261103.md)：四入口认证后 410，旧 preparation 生产类已删除并归档；本机第四轮其余检查通过、第五轮失败用例定向通过，部署实际存量及正式验收待核对 | 原 task/thread 归属、operation 回执、期限与受权历史读取；历史写只在显式测试夹具中保留 |
++| [NativeBusinessRequestAuthority](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java) | 旧 turn/goal-turn 激活、候选 adoption 与 dispatch 回调 | 2026-11-03 [旧激活写退出](litellm-mig11-activation-write-retirement-development-20261103.md)：删除激活生产类、确认/接纳写，保留协议回调明确 410；第二轮本机选定验证通过，实际部署/存量及正式验收待核对 | 原当前来源、归属/授权、已发送期限和历史解释；L07 原地会话 Key 更新及安全清理保持 |
+ | [TaskExecutionLimitService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java) | TASK_LIMITS_V1 配置/初始化、旧累计/期限与 SQL guard | 2026-11-03 [配置与初始化退出](litellm-mig11-task-write-retirement-development-20261103.md)：生产不再解析配置或 freezeConfigured；历史读取、原期限及 guard 保留，待实际调用方/存量/SQL 依赖逐一核对后退出 | task/thread 永久归属、真实执行/未知事实与必要安全清理；不删除 app-server 原有执行管理 |
+ | [NativeModelPermissionSyncWorker](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncWorker.java)、[NativeModelPermissionRevocations](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionRevocations.java) | Team 同步/观察定时、旧/候选 Key 撤销 | MIG-04 改会话 Key 原地更新；若证实更新不足，停止相关开发并提交替换设计待用户确认，不沿用旧候选替换链作为默认回退；同步失败停在可见未完成，管理员核对重试；核查已有自动失败推进，不能沿用为隐式重试 | D01 计算/版本、最新授权覆盖、必要状态；L10 安全失效清理单独保留 |
+ | [NativeCredentialCleanupWorker](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialCleanupWorker.java) | 不依赖旧会话仍登录的原 Key 清理重试 | 适配会话撤销与存量旧 Key 精确目标；任务终态不再清理共享 Key | 退出/禁用后原生撤销未确认的继续清理、脱敏错误及结果 |
+--- original/docs/specs/litellm-mig11-activation-write-retirement-development-20261103.md
++++ docs/specs/litellm-mig11-activation-write-retirement-development-20261103.md
+@@ -0,0 +1,32 @@
++# MIG-11 旧 turn 激活与候选凭据接纳写生产者退出（2026-11-03）
++
++当前结论：**本批旧 turn/goal-turn 激活及候选凭据 adoption 写生产者已从生产源码移除；第二轮选定本机检查同次通过，首轮测试编译失败保留；正式验收未执行，MIG-11 整包仍未完成。** 接续[旧任务/代际写退出](litellm-mig11-task-write-retirement-development-20261103.md)。[机器报告](../../management/testing/results/litellm-mig11-activation-write-retirement-20261103.json)、[原始证据](../../management/testing/results/litellm-mig11-activation-write-retirement-20261103-evidence/)记录本批范围，整包状态见[实施计划](litellm-a04-implementation-plan.md)。
++
++## 开发交付
++
++确认 NativeTurnActivationService 只由旧 V1/V2 确认生产者调用，当前会话 Key 链路不依赖它。本批删除该生产服务及其 Spring 注册，移除 NativeBusinessRequestAuthority 的 confirmRegisteredTurnCommit 和 adoptCommit；原 Authority 协议保留的 confirmTurnCommit/requireDispatchCommit 直接返回既有 `410 / LEGACY_EXECUTION_WRITE_RETIRED`，不访问来源、写入激活或候选接纳，也不注册发送检查。没有改变原公开认证和四类旧入口的关闭规则。
++
++生产授权实例和工厂各收缩为 7 个参数，不再注入旧激活服务及仅为 adoption 所需的权限依赖。13 个保留的当前来源/原期限方法（含三种 currentSource 重载）与基线逐字一致，保持原会话归属、授权、已发送请求期限和原结果解释；没有续期或恢复发送机会。旧 replacement preparation 的只读来源校验仍为历史与必要清理保留，其余生产者及 SQL 依赖后续逐一退出。
++
++新增两个显式历史夹具：HistoricalNativeTurnActivationFixture 保留原完整实现，仅改类身份并移除 Spring 注解；HistoricalNativeBusinessRequestAuthorityFixture 保留 5 个确认/接纳/错误方法体，其当前来源和期限读取委托实际生产授权实例。它们只供旧合同及历史事实测试，不注册为生产组件或进入 JAR。诊断测试工作台已改为显式历史引用，本批未重跑其完整交互，全部测试源码已编译。删除服务的原源码与三个旧构建类均先归档，再精确移除失效 class，没有清理其他工作区成果。
++
++本批退出的是旧执行凭据候选接纳。L07 原地更新现有会话 Key 的规则、当前会话 Key/原生认证授权预算、Hook 检查、安全撤销及清理保持。没有新增 API、表、SQL 迁移、持久化状态、后台任务或模型客户端，已应用 SQL 不改写。
++
++## 本机验收
++
++| 轮次/检查 | 实际结果及边界 |
++| --- | --- |
++| 第一轮 | 生产编译通过，测试编译失败：一处旧 replacement 夹具把历史授权对象传给生产构造器；无应用测试执行。原日志和源码保留。 |
++| 第二轮单元 | 1 项通过：通过实际生产工厂构造授权对象，两个旧回调对空值/伪造来源均 410，七个依赖无任何交互。 |
++| 第二轮 PG | 33 项通过、无跳过，来自 26 个选定方法。历史夹具验证原激活/候选接纳、权限及晚期失败回滚、并发与 UNKNOWN；当前生产服务验证实际 mTLS 的 V1/V2 原结果恢复/安全收尾、原任务只读和已发送期限。新增当前回调用例在原发送事实上直接调用生产授权，确认两种旧写均拒绝、期限不变且十二张表不变。 |
++| 第二轮公共 HTTP | 1 项通过：完整 Spring 测试应用、PG/Redis 与固定 LiteLLM HTTPS；实际原生容器镜像 ID 核对一致。证明移除 Bean 后公开认证、关闭旧写和受权原结果恢复仍工作；只验证未授权许可拒绝，没有有效正式许可或模型发送结论。 |
++| 源码与产物 | 13 个保留方法、5 个历史方法体及旧激活夹具完整实现核对一致；4 个相关生产 class 与 JAR 字节一致。旧激活类及内层类不在源码/target/JAR，所有历史夹具不进 JAR；生产授权没有 adoption 写入/旧撤销服务依赖。第二轮源码与最终一致，生产源码自首轮编译通过后未改变。完整 Spring 从编译类启动，没有单独启动封装 JAR。 |
++| 工作区及资源 | 独立基线核对暂存区、HEAD、其他既有修改和历史证据，原删除源码逐字归档；SQL、Desktop、管理前端、Hook、app-server 保持。原有 28 个容器、8 个运行实例的身份/镜像/状态/配置端口保持，本批无资源残留；最终链接、差异及摘要见证据。 |
++
++第二轮同一 Maven 命令耗时 346.0 秒，1 单元、33 PG、1 公共 HTTP 通过，无失败或跳过。只修复一处测试参数后开始第二轮，首轮结果独立保留。历史激活/候选接纳断言不代表恢复已取消的逐请求准入或允许替换会话 Key；没有模型/付费调用，也不是完整新链正式验收。Desktop、前端、Hook 与会话 Key 实现未变，未重复其无关基线。
++
++## 正式验收、用户操作与下一步
++
++正式未执行。旧确认与 dispatch 回调不能再新增激活、接纳候选或撤销旧 Key；用户仍可在当前权限下查询原任务、原操作及期限，并执行既有必要安全收尾。本批没有新增用户表单，新客户端继续使用当前会话 Key。
++
++实际部署的旧任务、Key、UNKNOWN 和待清理存量未核实，不删除旧表或 SQL guard。下一步核对旧 replacement preparation、其他内部生产者及部署配置的实际调用/退出条件，保留历史证据与清理。有效企业许可、完整 Desktop 同次推理、真实人民币 writer/日界、多实例及剩余正式表单闭环仍待验；本批未发现需改变已确认业务规则的冲突。
+--- original/docs/specs/litellm-native-current-scope.md
++++ docs/specs/litellm-native-current-scope.md
+@@ -84,3 +84,5 @@
+ 2026-11-03 MIG-11 V1 旧请求写增量：观察/确认/claim 生产者已裁除，现行入口认证后关闭，原历史查询、期限、UNKNOWN、取消/完成及两种认证失败收尾保持。第一轮 37 单元、59 PG、1 公共 HTTP 同次通过，另 1 项可选旧发送演示跳过；包含当前 V1/V2 实际 mTLS，无模型发送。其他旧组件、部署存量、真实 CNY 和正式验收继续开放，见[本批记录](litellm-mig11-hold-write-retirement-development-20261103.md)。
+ 
+ 2026-11-03 MIG-11 旧任务写增量：task/generation challenge/create、旧 preparation 和额外任务限额配置初始化已裁除，原归属/回执/期限/UNKNOWN 与必要历史 guard 保留。各轮失败分别保留；第四轮 17 单元、81 PG、1 公共 HTTP 通过、另 1 PG 夹具失败；第五轮该用例定向通过，无跳过及模型调用。部署存量、其他旧组件/SQL 退出和正式验收继续开放，见[本批记录](litellm-mig11-task-write-retirement-development-20261103.md)。
++
++2026-11-03 MIG-11 旧激活写增量：旧 turn 激活/候选接纳生产者已移除，原来源授权/期限与必要安全收尾保持，L07 原地会话 Key 更新不变。首轮测试编译失败保留；第二轮同次 1 单元、33 PG、1 公共 HTTP 通过，无跳过或模型调用。其他旧组件、实际部署/SQL 退出与正式验收继续开放，见[本批记录](litellm-mig11-activation-write-retirement-development-20261103.md)。
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeTurnActivationService.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeTurnActivationService.java
+@@ -1,113 +0,0 @@
+-package org.dromara.web.enterprise.execution;
+-
+-import org.dromara.web.enterprise.*;
+-import org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.Hold;
+-import org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.Owner;
+-import org.dromara.web.enterprise.integration.AiJson;
+-import org.dromara.web.enterprise.model.DesktopModelCatalogService;
+-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+-import org.springframework.stereotype.Service;
+-import org.springframework.transaction.support.*;
+-import java.sql.Timestamp;
+-import java.time.Instant;
+-import java.util.*;
+-
+-/** Internal activation owner, called after the store verifies the Main signature. Supplies no HTTP, process or logical-request authority. */
+-@Service
+-@ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+-public final class NativeTurnActivationService {
+-    public record Receipt(String taskId,String generation,String preparationOperationId,String holdId,String versionBefore,String versionAfter,
+-        String nativeThreadId,String nativeTurnId,String confirmationHash,Instant activatedAt) { }
+-    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
+-    private final ExecutionAdmissionPolicy admissionPolicy;private final DesktopModelCatalogService catalog;
+-    private final TaskExecutionLimitService limits;private final AiJson json;
+-    public NativeTurnActivationService(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
+-        ExecutionAdmissionPolicy admissionPolicy,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
+-        this.store=store;this.sessions=sessions;this.instances=instances;this.admissionPolicy=admissionPolicy;this.catalog=catalog;this.limits=limits;this.json=json;
+-    }
+-    /** Caller verifies the current authenticated request owner and live Desktop bearer before the signed hold transaction. */
+-    public Receipt activateCommit(Hold confirmed){return activate(confirmed,false);}
+-    /** V2 final owner has verified a retained proof and reserved the slot in this same transaction. */
+-    public Receipt activateRegisteredCommit(Hold confirmed){return activate(confirmed,true);}
+-    private Receipt activate(Hold confirmed,boolean registered){
+-        transaction();var p=current(confirmed,false,registered);var prior=receiptRows(confirmed);
+-        if(prior.isEmpty()){
+-            long version=EnterpriseStore.number(p.get("task_version"));
+-            store.jdbc().update("""
+-                insert into enterprise_ai_native_turn_activation(task_id,generation,preparation_operation_id,hold_id,task_version_before,task_version_after,native_thread_id,native_turn_id,confirmation_hash)
+-                values(?::uuid,?,?::uuid,?::uuid,?,?,?,?,?)
+-                """,confirmed.owner().taskId(),AiJson.version(confirmed.owner().generation(),false),p.get("operation_id").toString(),confirmed.id(),version,Math.addExact(version,1),confirmed.owner().nativeThreadId(),confirmed.nativeTurnId(),confirmed.confirmationHash());
+-            if(store.jdbc().update("update enterprise_ai_generation set state='RUNNING',native_turn_id=? where task_id=?::uuid and generation=? and state='PREPARED' and native_turn_id is null",confirmed.nativeTurnId(),confirmed.owner().taskId(),AiJson.version(confirmed.owner().generation(),false))!=1)throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
+-            if(store.jdbc().update("update enterprise_ai_binding set state='ACTIVE' where id=?::uuid and state='PENDING'",confirmed.owner().bindingId())!=1)throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
+-            if(store.jdbc().update("update enterprise_ai_task set state='RUNNING',version=version+1 where id=?::uuid and version=? and state='READY'",confirmed.owner().taskId(),version)!=1)throw denied("TASK_VERSION_CONFLICT");
+-        }
+-        else if(!Objects.equals(prior.getFirst().get("native_turn_id"),confirmed.nativeTurnId())&&goalRows(confirmed).isEmpty()){
+-            store.jdbc().update("""
+-                insert into enterprise_ai_goal_turn_activation(task_id,generation,native_thread_id,native_turn_id,hold_id,confirmation_hash)
+-                values(?::uuid,?,?,?,?,?)
+-                """,confirmed.owner().taskId(),AiJson.version(confirmed.owner().generation(),false),confirmed.owner().nativeThreadId(),confirmed.nativeTurnId(),UUID.fromString(confirmed.id()),confirmed.confirmationHash());
+-        }
+-        // V2 commits activation and SEND_CLAIMED together. Its beforeCommit check observes both,
+-        // so another complete check before that state transition repeats the same locked sources.
+-        if(!registered)current(confirmed,true,false);
+-        limits.requireNativeDispatchCommit(confirmed.id());recheckBeforeCommit(confirmed,registered);
+-        return receipt(receiptRows(confirmed).getFirst());
+-    }
+-    /** Check the reserved slot now; revalidate the complete original turn and permissions before committing the one-way claim. */
+-    public void requireDispatchCommit(Hold confirmed){
+-        // The hold owner already checked admission under the root/control locks. No send permission
+-        // escapes its transaction; the full current() check still runs after SEND_CLAIMED, before commit.
+-        transaction();limits.requireNativeDispatchCommit(confirmed.id());recheckBeforeCommit(confirmed);
+-    }
+-    private Map<String,Object> current(Hold original,boolean requireActive){return current(original,requireActive,false);}
+-    private Map<String,Object> current(Hold original,boolean requireActive,boolean registered){
+-        if(original==null)throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");AiJson.uuid(original.id());
+-        store.lockInstance();store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");
+-        var rows=store.jdbc().queryForList("select * from enterprise_ai_native_request_hold where id=?::uuid for update",original.id());
+-        if(rows.size()!=1)throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");var h=rows.getFirst();
+-        if(!Set.of("CONFIRMED","SEND_CLAIMED").contains(h.get("state"))||!json.read(h.get("owner").toString(),Owner.class).equals(original.owner())
+-            ||!Objects.equals(h.get("service_id"),original.serviceId())||!Objects.equals(h.get("gateway_id"),original.gatewayId())
+-            ||!Objects.equals(h.get("native_turn_id"),original.nativeTurnId())||!Objects.equals(h.get("request_digest"),original.requestDigest())
+-            ||!Objects.equals(h.get("owner_hash"),original.ownerHash())||!Objects.equals(h.get("nonce"),original.nonce())
+-            ||!Objects.equals(h.get("confirmation_hash"),original.confirmationHash())||original.confirmationHash()==null
+-            ||!EnterpriseStore.instant(h.get("issued_at")).equals(original.issuedAt())||!EnterpriseStore.instant(h.get("expires_at")).equals(original.expiresAt()))throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
+-        boolean hasRegistration=Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_request_admission where hold_id=?::uuid)",Boolean.class,original.id()));
+-        if(hasRegistration!=registered)throw denied("NATIVE_REQUEST_REGISTRATION_PROFILE_CONFLICT");
+-        var preparations=store.jdbc().queryForList("select p.*,g.model_id,g.model_revision from enterprise_ai_generation_preparation p join enterprise_ai_generation g using(task_id,generation) where p.task_id=?::uuid and p.generation=? for update of g",original.owner().taskId(),AiJson.version(original.owner().generation(),false));
+-        if(preparations.size()!=1)throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");var p=preparations.getFirst();
+-        var first=receiptRows(original);
+-        boolean active=!first.isEmpty()&&(Objects.equals(first.getFirst().get("native_turn_id"),original.nativeTurnId())||!goalRows(original).isEmpty());
+-        if(requireActive&&!active)throw denied("NATIVE_TURN_ACTIVATION_UNAVAILABLE");
+-        if(!Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_native_turn_hold_source_is_current(?::uuid,?)",Boolean.class,original.id(),active)))throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");
+-        // V2 materializes only local, reversible facts under the admission owner's locks.
+-        // Its complete Java checks run once after SEND_CLAIMED, before the transaction
+-        // can publish any result. PG origin/activation guards still check each write.
+-        if(registered&&!requireActive)return p;
+-        long actor=EnterpriseStore.number(p.get("runtime_actor_id")),auth=EnterpriseStore.number(p.get("runtime_auth_version"));
+-        EnterpriseSessions.DesktopOrigin origin;
+-        if(registered)origin=instances.requireCurrentProofOriginCommit(actor,auth,p.get("runtime_session_ref").toString(),p.get("runtime_execution_instance_id").toString());
+-        else {
+-            origin=sessions.requireDesktopOriginCommit(actor,auth,p.get("runtime_session_ref").toString());
+-            instances.requireCurrentProofCommit(actor,auth,origin.reference(),p.get("runtime_execution_instance_id").toString());
+-        }
+-        Instant now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
+-        admissionPolicy.requireCurrent(new ExecutionAdmissionPolicy.Scope(origin.enterpriseId(),actor,auth,origin.reference(),original.owner().executionInstanceId(),p.get("runtime_key_fingerprint").toString(),now),p);
+-        if(registered)catalog.requireSelectedCommit(p.get("model_id").toString(),p.get("model_revision").toString(),p.get("price_revision").toString(),p.get("capability_digest").toString());
+-        else {
+-            var allowed=catalog.currentCommit(origin);var model=allowed.models().stream().filter(item->item.id().equals(p.get("model_id").toString())).findFirst();
+-            if(model.isEmpty()||!allowed.policyEpoch().equals(p.get("policy_epoch").toString())||!allowed.catalogVersion().equals(p.get("catalog_version").toString())
+-                ||!model.get().revision().equals(p.get("model_revision").toString())||!model.get().priceRevision().equals(p.get("price_revision").toString())
+-                ||!model.get().capabilityDigest().equals(p.get("capability_digest")))throw denied("MODEL_RESELECT_REQUIRED");
+-        }
+-        limits.snapshotCommit(original.owner().taskId());return p;
+-    }
+-    private void recheckBeforeCommit(Hold original){recheckBeforeCommit(original,false);}
+-    private void recheckBeforeCommit(Hold original,boolean registered){TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
+-        @Override public void beforeCommit(boolean readOnly){current(original,true,registered);}
+-    });}
+-    private List<Map<String,Object>> receiptRows(Hold hold){return store.jdbc().queryForList("select * from enterprise_ai_native_turn_activation where task_id=?::uuid and generation=?",hold.owner().taskId(),AiJson.version(hold.owner().generation(),false));}
+-    private List<Map<String,Object>> goalRows(Hold hold){return store.jdbc().queryForList("select * from enterprise_ai_goal_turn_activation where task_id=?::uuid and generation=? and native_turn_id=?",hold.owner().taskId(),AiJson.version(hold.owner().generation(),false),hold.nativeTurnId());}
+-    private static Receipt receipt(Map<String,Object> row){return new Receipt(row.get("task_id").toString(),row.get("generation").toString(),row.get("preparation_operation_id").toString(),row.get("hold_id").toString(),row.get("task_version_before").toString(),row.get("task_version_after").toString(),row.get("native_thread_id").toString(),row.get("native_turn_id").toString(),row.get("confirmation_hash").toString(),EnterpriseStore.instant(row.get("activated_at")));}
+-    private static void transaction(){if(!TransactionSynchronizationManager.isActualTransactionActive()||!TransactionSynchronizationManager.isSynchronizationActive())throw new IllegalStateException("Native turn activation requires the signed hold owner's short transaction");}
+-    private static EnterpriseException denied(String code){return new EnterpriseException(code,409,"真实 turn、原准备来源或当前授权无法核对");}
+-}
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java
+@@ -31,9 +31,8 @@
+     }
+     @Bean
+     NativeBusinessRequestAuthority nativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
+-        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,NativeTurnActivationService activation,AiJson json,
+-        org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
+-        return new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,activation,json,permissions);
++        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
++        return new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,json);
+     }
+     @Bean GatewayRequestHoldStore gatewayRequestHoldStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,ObjectProvider<GatewayRequestHoldStore.Authority> authority){
+         // Absence denies admission; multiple authorities are a configuration error, never arbitrarily selected.
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java
+@@ -10,22 +10,14 @@
+ import java.util.*;
+ import static org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.*;
+ 
+-/** First-phase business admission. Main's registered signing key proves possession, never OS/process provenance. */
++/** Original business scope and sent-request deadlines only; legacy activation/adoption producers have exited. */
+ public final class NativeBusinessRequestAuthority implements Authority {
+     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
+     private final ExecutionAdmissionPolicy admission;private final DesktopModelCatalogService catalog;
+-    private final TaskExecutionLimitService limits;private final NativeTurnActivationService activation;private final AiJson json;
+-    private final org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions;
++    private final TaskExecutionLimitService limits;private final AiJson json;
+     public NativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
+-        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,
+-        NativeTurnActivationService activation,AiJson json){
+-        this(store,sessions,instances,admission,catalog,limits,activation,json,null);
+-    }
+-    public NativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
+-        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,
+-        NativeTurnActivationService activation,AiJson json,org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
+-        this.store=store;this.sessions=sessions;this.instances=instances;this.admission=admission;this.catalog=catalog;
+-        this.limits=limits;this.activation=activation;this.json=json;this.permissions=permissions;
++        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
++        this.store=store;this.sessions=sessions;this.instances=instances;this.admission=admission;this.catalog=catalog;this.limits=limits;this.json=json;
+     }
+     /** The authenticated gateway allocates one ID per actual HTTP request; caller metadata grants no authority. */
+     @Override public Owner currentCommit(String credentialId,String logicalRequestId,Phase phase){
+@@ -41,43 +33,10 @@
+             @Override public void beforeCommit(boolean readOnly){authenticatedSource(credentialId);}
+         });return observed;
+     }
+-    /** The store verifies the retained Main signature before this atomic real-turn activation. */
+-    @Override public void confirmTurnCommit(Hold original){
+-        activation.activateCommit(original);adoptCommit(original,false);
+-    }
+-    /** Only the V2 final admission owner materializes this confirmed fact; no second confirm/claim transaction. */
+-    void confirmRegisteredTurnCommit(Hold original){
+-        activation.activateRegisteredCommit(original);adoptCommit(original,true);
+-    }
+-    private void adoptCommit(Hold original,boolean finalAdmission){
+-        var replacements=store.jdbc().queryForList("""
+-            select r.replaces_credential_id,c.delivery_id,p.runtime_actor_id,u.user_name
+-            from enterprise_ai_native_credential_replacement r
+-            join enterprise_ai_native_credential c on c.id=r.replaces_credential_id
+-            join enterprise_ai_generation_preparation p on p.binding_id=r.binding_id and p.lease_id=r.lease_id
+-            join sys_user u on u.user_id=p.runtime_actor_id
+-            where r.credential_id=?::uuid and not exists(select 1 from enterprise_ai_native_credential_adoption a where a.credential_id=r.credential_id)
+-            """,original.owner().credentialId());
+-        if(replacements.isEmpty())return;if(replacements.size()!=1)throw denied();var source=replacements.getFirst();
+-        if(permissions==null)throw denied();
+-        var candidate=store.jdbc().queryForMap("select native_user_id,route,native_binding from enterprise_ai_native_credential where id=?::uuid",original.owner().credentialId());
+-        long user=EnterpriseStore.number(candidate.get("native_user_id"));String route=candidate.get("route").toString();
+-        var binding=json.read(candidate.get("native_binding").toString(),NativeV1Contracts.KeyBinding.class);
+-        // V2 publishes no result until all DB-only adoption, withdrawal and send facts pass beforeCommit.
+-        if(finalAdmission)permissions.requireCurrentBeforeCommit(user,route,binding);
+-        else permissions.requireCurrentCommit(user,route,binding);
+-        store.jdbc().update("""
+-            insert into enterprise_ai_native_credential_adoption(credential_id,replaces_credential_id,hold_id,task_id,generation,binding_id,lease_id,lease_sequence,native_key_fingerprint,confirmation_hash)
+-            values(?::uuid,?::uuid,?::uuid,?::uuid,?,?::uuid,?::uuid,?,?,?)
+-            """,original.owner().credentialId(),source.get("replaces_credential_id").toString(),original.id(),original.owner().taskId(),
+-            AiJson.version(original.owner().generation(),false),original.owner().bindingId(),original.owner().leaseId(),AiJson.version(original.owner().leaseSequence(),false),original.owner().nativeKeyFingerprint(),original.confirmationHash());
+-        new GatewayCredentialRevocationService(store).revokeCommit(source.get("replaces_credential_id").toString(),source.get("delivery_id").toString());
+-        var actor=new EnterpriseActor(EnterpriseStore.number(source.get("runtime_actor_id")),source.get("user_name").toString(),EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,AiJson.version(original.owner().authVersion(),false),EnterpriseActor.DESKTOP);
+-        store.audit(actor,"ADOPT_NATIVE_CREDENTIAL","AI_TASK",original.owner().taskId(),null,
+-            Map.of("holdId",original.id(),"nativeCredentialId",original.owner().credentialId(),"replacesNativeCredentialId",source.get("replaces_credential_id").toString(),"state","ADOPTED"),"Main 签名确认实际原生认证的候选，原子撤销旧 Key 新请求权限");
+-    }
+-    /** Activation rechecks the frozen preparation, actual turn and task-wide limits before the single send claim. */
+-    @Override public void requireDispatchCommit(Hold original){activation.requireDispatchCommit(original);}
++    /** Retained protocol callback is closed; it cannot activate, adopt or withdraw any Key. */
++    @Override public void confirmTurnCommit(Hold original){throw retired();}
++    /** Retained protocol callback cannot grant a dispatch or register a commit hook. */
++    @Override public void requireDispatchCommit(Hold original){throw retired();}
+     record ReplacementScope(String bindingId,String leaseId,long leaseSequence) { }
+     /** Internal preparation only. The signed control owner must separately authenticate its caller; this grants no issue, claim or send permission. */
+     ReplacementScope requireReplacementSourceCommit(String credentialId,long expectedLeaseSequence){
+@@ -302,4 +261,5 @@
+     }
+     private static void transaction(){if(!TransactionSynchronizationManager.isActualTransactionActive()||!TransactionSynchronizationManager.isSynchronizationActive())throw new IllegalStateException("Business admission requires the hold owner's short transaction");}
+     private static EnterpriseException denied(){return new EnterpriseException("REQUEST_HOLD_BUSINESS_SOURCE_UNAVAILABLE",409,"当前业务归属、授权或原准备来源无法核对");}
++    private static EnterpriseException retired(){return new EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧执行写入口已退出，请使用当前会话 Key");}
+ }
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalNativeTurnActivationFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalNativeTurnActivationFixture.java
+@@ -0,0 +1,109 @@
++package org.dromara.web.enterprise.execution;
++
++import org.dromara.web.enterprise.*;
++import org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.Hold;
++import org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.Owner;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.dromara.web.enterprise.model.DesktopModelCatalogService;
++import org.springframework.transaction.support.*;
++import java.sql.Timestamp;
++import java.time.Instant;
++import java.util.*;
++
++/** Explicit historical activation fixture. Never a Spring bean or production send authority. */
++public final class HistoricalNativeTurnActivationFixture {
++    public record Receipt(String taskId,String generation,String preparationOperationId,String holdId,String versionBefore,String versionAfter,
++        String nativeThreadId,String nativeTurnId,String confirmationHash,Instant activatedAt) { }
++    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
++    private final ExecutionAdmissionPolicy admissionPolicy;private final DesktopModelCatalogService catalog;
++    private final TaskExecutionLimitService limits;private final AiJson json;
++    public HistoricalNativeTurnActivationFixture(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
++        ExecutionAdmissionPolicy admissionPolicy,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
++        this.store=store;this.sessions=sessions;this.instances=instances;this.admissionPolicy=admissionPolicy;this.catalog=catalog;this.limits=limits;this.json=json;
++    }
++    /** Caller verifies the current authenticated request owner and live Desktop bearer before the signed hold transaction. */
++    public Receipt activateCommit(Hold confirmed){return activate(confirmed,false);}
++    /** V2 final owner has verified a retained proof and reserved the slot in this same transaction. */
++    public Receipt activateRegisteredCommit(Hold confirmed){return activate(confirmed,true);}
++    private Receipt activate(Hold confirmed,boolean registered){
++        transaction();var p=current(confirmed,false,registered);var prior=receiptRows(confirmed);
++        if(prior.isEmpty()){
++            long version=EnterpriseStore.number(p.get("task_version"));
++            store.jdbc().update("""
++                insert into enterprise_ai_native_turn_activation(task_id,generation,preparation_operation_id,hold_id,task_version_before,task_version_after,native_thread_id,native_turn_id,confirmation_hash)
++                values(?::uuid,?,?::uuid,?::uuid,?,?,?,?,?)
++                """,confirmed.owner().taskId(),AiJson.version(confirmed.owner().generation(),false),p.get("operation_id").toString(),confirmed.id(),version,Math.addExact(version,1),confirmed.owner().nativeThreadId(),confirmed.nativeTurnId(),confirmed.confirmationHash());
++            if(store.jdbc().update("update enterprise_ai_generation set state='RUNNING',native_turn_id=? where task_id=?::uuid and generation=? and state='PREPARED' and native_turn_id is null",confirmed.nativeTurnId(),confirmed.owner().taskId(),AiJson.version(confirmed.owner().generation(),false))!=1)throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
++            if(store.jdbc().update("update enterprise_ai_binding set state='ACTIVE' where id=?::uuid and state='PENDING'",confirmed.owner().bindingId())!=1)throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
++            if(store.jdbc().update("update enterprise_ai_task set state='RUNNING',version=version+1 where id=?::uuid and version=? and state='READY'",confirmed.owner().taskId(),version)!=1)throw denied("TASK_VERSION_CONFLICT");
++        }
++        else if(!Objects.equals(prior.getFirst().get("native_turn_id"),confirmed.nativeTurnId())&&goalRows(confirmed).isEmpty()){
++            store.jdbc().update("""
++                insert into enterprise_ai_goal_turn_activation(task_id,generation,native_thread_id,native_turn_id,hold_id,confirmation_hash)
++                values(?::uuid,?,?,?,?,?)
++                """,confirmed.owner().taskId(),AiJson.version(confirmed.owner().generation(),false),confirmed.owner().nativeThreadId(),confirmed.nativeTurnId(),UUID.fromString(confirmed.id()),confirmed.confirmationHash());
++        }
++        // V2 commits activation and SEND_CLAIMED together. Its beforeCommit check observes both,
++        // so another complete check before that state transition repeats the same locked sources.
++        if(!registered)current(confirmed,true,false);
++        limits.requireNativeDispatchCommit(confirmed.id());recheckBeforeCommit(confirmed,registered);
++        return receipt(receiptRows(confirmed).getFirst());
++    }
++    /** Check the reserved slot now; revalidate the complete original turn and permissions before committing the one-way claim. */
++    public void requireDispatchCommit(Hold confirmed){
++        // The hold owner already checked admission under the root/control locks. No send permission
++        // escapes its transaction; the full current() check still runs after SEND_CLAIMED, before commit.
++        transaction();limits.requireNativeDispatchCommit(confirmed.id());recheckBeforeCommit(confirmed);
++    }
++    private Map<String,Object> current(Hold original,boolean requireActive){return current(original,requireActive,false);}
++    private Map<String,Object> current(Hold original,boolean requireActive,boolean registered){
++        if(original==null)throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");AiJson.uuid(original.id());
++        store.lockInstance();store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");
++        var rows=store.jdbc().queryForList("select * from enterprise_ai_native_request_hold where id=?::uuid for update",original.id());
++        if(rows.size()!=1)throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");var h=rows.getFirst();
++        if(!Set.of("CONFIRMED","SEND_CLAIMED").contains(h.get("state"))||!json.read(h.get("owner").toString(),Owner.class).equals(original.owner())
++            ||!Objects.equals(h.get("service_id"),original.serviceId())||!Objects.equals(h.get("gateway_id"),original.gatewayId())
++            ||!Objects.equals(h.get("native_turn_id"),original.nativeTurnId())||!Objects.equals(h.get("request_digest"),original.requestDigest())
++            ||!Objects.equals(h.get("owner_hash"),original.ownerHash())||!Objects.equals(h.get("nonce"),original.nonce())
++            ||!Objects.equals(h.get("confirmation_hash"),original.confirmationHash())||original.confirmationHash()==null
++            ||!EnterpriseStore.instant(h.get("issued_at")).equals(original.issuedAt())||!EnterpriseStore.instant(h.get("expires_at")).equals(original.expiresAt()))throw denied("NATIVE_TURN_ACTIVATION_CONFLICT");
++        boolean hasRegistration=Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_request_admission where hold_id=?::uuid)",Boolean.class,original.id()));
++        if(hasRegistration!=registered)throw denied("NATIVE_REQUEST_REGISTRATION_PROFILE_CONFLICT");
++        var preparations=store.jdbc().queryForList("select p.*,g.model_id,g.model_revision from enterprise_ai_generation_preparation p join enterprise_ai_generation g using(task_id,generation) where p.task_id=?::uuid and p.generation=? for update of g",original.owner().taskId(),AiJson.version(original.owner().generation(),false));
++        if(preparations.size()!=1)throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");var p=preparations.getFirst();
++        var first=receiptRows(original);
++        boolean active=!first.isEmpty()&&(Objects.equals(first.getFirst().get("native_turn_id"),original.nativeTurnId())||!goalRows(original).isEmpty());
++        if(requireActive&&!active)throw denied("NATIVE_TURN_ACTIVATION_UNAVAILABLE");
++        if(!Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_native_turn_hold_source_is_current(?::uuid,?)",Boolean.class,original.id(),active)))throw denied("NATIVE_TURN_ACTIVATION_SOURCE_UNAVAILABLE");
++        // V2 materializes only local, reversible facts under the admission owner's locks.
++        // Its complete Java checks run once after SEND_CLAIMED, before the transaction
++        // can publish any result. PG origin/activation guards still check each write.
++        if(registered&&!requireActive)return p;
++        long actor=EnterpriseStore.number(p.get("runtime_actor_id")),auth=EnterpriseStore.number(p.get("runtime_auth_version"));
++        EnterpriseSessions.DesktopOrigin origin;
++        if(registered)origin=instances.requireCurrentProofOriginCommit(actor,auth,p.get("runtime_session_ref").toString(),p.get("runtime_execution_instance_id").toString());
++        else {
++            origin=sessions.requireDesktopOriginCommit(actor,auth,p.get("runtime_session_ref").toString());
++            instances.requireCurrentProofCommit(actor,auth,origin.reference(),p.get("runtime_execution_instance_id").toString());
++        }
++        Instant now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
++        admissionPolicy.requireCurrent(new ExecutionAdmissionPolicy.Scope(origin.enterpriseId(),actor,auth,origin.reference(),original.owner().executionInstanceId(),p.get("runtime_key_fingerprint").toString(),now),p);
++        if(registered)catalog.requireSelectedCommit(p.get("model_id").toString(),p.get("model_revision").toString(),p.get("price_revision").toString(),p.get("capability_digest").toString());
++        else {
++            var allowed=catalog.currentCommit(origin);var model=allowed.models().stream().filter(item->item.id().equals(p.get("model_id").toString())).findFirst();
++            if(model.isEmpty()||!allowed.policyEpoch().equals(p.get("policy_epoch").toString())||!allowed.catalogVersion().equals(p.get("catalog_version").toString())
++                ||!model.get().revision().equals(p.get("model_revision").toString())||!model.get().priceRevision().equals(p.get("price_revision").toString())
++                ||!model.get().capabilityDigest().equals(p.get("capability_digest")))throw denied("MODEL_RESELECT_REQUIRED");
++        }
++        limits.snapshotCommit(original.owner().taskId());return p;
++    }
++    private void recheckBeforeCommit(Hold original){recheckBeforeCommit(original,false);}
++    private void recheckBeforeCommit(Hold original,boolean registered){TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
++        @Override public void beforeCommit(boolean readOnly){current(original,true,registered);}
++    });}
++    private List<Map<String,Object>> receiptRows(Hold hold){return store.jdbc().queryForList("select * from enterprise_ai_native_turn_activation where task_id=?::uuid and generation=?",hold.owner().taskId(),AiJson.version(hold.owner().generation(),false));}
++    private List<Map<String,Object>> goalRows(Hold hold){return store.jdbc().queryForList("select * from enterprise_ai_goal_turn_activation where task_id=?::uuid and generation=? and native_turn_id=?",hold.owner().taskId(),AiJson.version(hold.owner().generation(),false),hold.nativeTurnId());}
++    private static Receipt receipt(Map<String,Object> row){return new Receipt(row.get("task_id").toString(),row.get("generation").toString(),row.get("preparation_operation_id").toString(),row.get("hold_id").toString(),row.get("task_version_before").toString(),row.get("task_version_after").toString(),row.get("native_thread_id").toString(),row.get("native_turn_id").toString(),row.get("confirmation_hash").toString(),EnterpriseStore.instant(row.get("activated_at")));}
++    private static void transaction(){if(!TransactionSynchronizationManager.isActualTransactionActive()||!TransactionSynchronizationManager.isSynchronizationActive())throw new IllegalStateException("Native turn activation requires the signed hold owner's short transaction");}
++    private static EnterpriseException denied(String code){return new EnterpriseException(code,409,"真实 turn、原准备来源或当前授权无法核对");}
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeBusinessRequestAuthorityFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeBusinessRequestAuthorityFixture.java
+@@ -0,0 +1,68 @@
++package org.dromara.web.enterprise.gateway;
++
++import org.dromara.web.enterprise.*;
++import org.dromara.web.enterprise.execution.*;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.dromara.web.enterprise.model.DesktopModelCatalogService;
++import org.springframework.transaction.support.*;
++import java.sql.Timestamp;
++import java.time.Instant;
++import java.util.*;
++import static org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.*;
++
++/** Historical confirmation/adoption only; current scope and original deadline reads delegate production. */
++public final class HistoricalNativeBusinessRequestAuthorityFixture implements Authority {
++    private final EnterpriseStore store;private final HistoricalNativeTurnActivationFixture activation;private final AiJson json;
++    private final org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions;
++    private final NativeBusinessRequestAuthority current;
++    public HistoricalNativeBusinessRequestAuthorityFixture(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
++        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,
++        HistoricalNativeTurnActivationFixture activation,AiJson json){this(store,sessions,instances,admission,catalog,limits,activation,json,null);}
++    public HistoricalNativeBusinessRequestAuthorityFixture(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
++        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,
++        HistoricalNativeTurnActivationFixture activation,AiJson json,org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
++        this.store=store;this.activation=activation;this.json=json;this.permissions=permissions;
++        this.current=new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,json);
++    }
++    NativeBusinessRequestAuthority currentAuthority(){return current;}
++    @Override public Owner currentCommit(String credentialId,String logicalRequestId,Phase phase){return current.currentCommit(credentialId,logicalRequestId,phase);}
++    @Override public Owner authenticatedObserveCommit(String credentialId,String logicalRequestId){return current.authenticatedObserveCommit(credentialId,logicalRequestId);}
++    @Override public void confirmTurnCommit(Hold original){
++        activation.activateCommit(original);adoptCommit(original,false);
++    }
++    void confirmRegisteredTurnCommit(Hold original){
++        activation.activateRegisteredCommit(original);adoptCommit(original,true);
++    }
++    private void adoptCommit(Hold original,boolean finalAdmission){
++        var replacements=store.jdbc().queryForList("""
++            select r.replaces_credential_id,c.delivery_id,p.runtime_actor_id,u.user_name
++            from enterprise_ai_native_credential_replacement r
++            join enterprise_ai_native_credential c on c.id=r.replaces_credential_id
++            join enterprise_ai_generation_preparation p on p.binding_id=r.binding_id and p.lease_id=r.lease_id
++            join sys_user u on u.user_id=p.runtime_actor_id
++            where r.credential_id=?::uuid and not exists(select 1 from enterprise_ai_native_credential_adoption a where a.credential_id=r.credential_id)
++            """,original.owner().credentialId());
++        if(replacements.isEmpty())return;if(replacements.size()!=1)throw denied();var source=replacements.getFirst();
++        if(permissions==null)throw denied();
++        var candidate=store.jdbc().queryForMap("select native_user_id,route,native_binding from enterprise_ai_native_credential where id=?::uuid",original.owner().credentialId());
++        long user=EnterpriseStore.number(candidate.get("native_user_id"));String route=candidate.get("route").toString();
++        var binding=json.read(candidate.get("native_binding").toString(),NativeV1Contracts.KeyBinding.class);
++        // V2 publishes no result until all DB-only adoption, withdrawal and send facts pass beforeCommit.
++        if(finalAdmission)permissions.requireCurrentBeforeCommit(user,route,binding);
++        else permissions.requireCurrentCommit(user,route,binding);
++        store.jdbc().update("""
++            insert into enterprise_ai_native_credential_adoption(credential_id,replaces_credential_id,hold_id,task_id,generation,binding_id,lease_id,lease_sequence,native_key_fingerprint,confirmation_hash)
++            values(?::uuid,?::uuid,?::uuid,?::uuid,?,?::uuid,?::uuid,?,?,?)
++            """,original.owner().credentialId(),source.get("replaces_credential_id").toString(),original.id(),original.owner().taskId(),
++            AiJson.version(original.owner().generation(),false),original.owner().bindingId(),original.owner().leaseId(),AiJson.version(original.owner().leaseSequence(),false),original.owner().nativeKeyFingerprint(),original.confirmationHash());
++        new GatewayCredentialRevocationService(store).revokeCommit(source.get("replaces_credential_id").toString(),source.get("delivery_id").toString());
++        var actor=new EnterpriseActor(EnterpriseStore.number(source.get("runtime_actor_id")),source.get("user_name").toString(),EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,AiJson.version(original.owner().authVersion(),false),EnterpriseActor.DESKTOP);
++        store.audit(actor,"ADOPT_NATIVE_CREDENTIAL","AI_TASK",original.owner().taskId(),null,
++            Map.of("holdId",original.id(),"nativeCredentialId",original.owner().credentialId(),"replacesNativeCredentialId",source.get("replaces_credential_id").toString(),"state","ADOPTED"),"Main 签名确认实际原生认证的候选，原子撤销旧 Key 新请求权限");
++    }
++    @Override public void requireDispatchCommit(Hold original){activation.requireDispatchCommit(original);}
++    NativeBusinessRequestAuthority.ReplacementScope requireReplacementSourceCommit(String credentialId,long expectedLeaseSequence){return current.requireReplacementSourceCommit(credentialId,expectedLeaseSequence);}
++    NativeRequestAdmissionStore.ExecutionDeadline registeredExecutionDeadlineCommit(Hold original){return current.registeredExecutionDeadlineCommit(original);}
++    @Override public ExecutionDeadline executionDeadlineCommit(Hold original){return current.executionDeadlineCommit(original);}
++    private static EnterpriseException denied(){return new EnterpriseException("REQUEST_HOLD_BUSINESS_SOURCE_UNAVAILABLE",409,"当前业务归属、授权或原准备来源无法核对");}
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestAdmissionFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestAdmissionFixture.java
+@@ -15,12 +15,12 @@
+ /** Test-only historical admission producer; original reads, cancellation, completion and deadlines use production. */
+ public final class HistoricalNativeRequestAdmissionFixture {
+     private final EnterpriseStore store;private final AiJson json;private final GatewayServiceIdentity identities;
+-    private final HistoricalTaskExecutionLimitFixture limits;private final NativeBusinessRequestAuthority authority;
++    private final HistoricalTaskExecutionLimitFixture limits;private final HistoricalNativeBusinessRequestAuthorityFixture authority;
+     private final NativeRequestAdmissionStore current;
+     public HistoricalNativeRequestAdmissionFixture(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
+-        HistoricalTaskExecutionLimitFixture limits,NativeBusinessRequestAuthority authority){
++        HistoricalTaskExecutionLimitFixture limits,HistoricalNativeBusinessRequestAuthorityFixture authority){
+         this.store=store;this.json=json;this.identities=identities;this.limits=limits;this.authority=authority;
+-        this.current=new NativeRequestAdmissionStore(store,json,identities,authority);
++        this.current=new NativeRequestAdmissionStore(store,json,identities,authority.currentAuthority());
+     }
+     /** Main proof, current business checks, count, activation, candidate adoption/revocation and send occupancy commit once. */
+     public Result admit(GatewayServiceIdentity.Principal principal,String id){
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/LegacyNativeActivationWriteRetirementTest.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/LegacyNativeActivationWriteRetirementTest.java
+@@ -0,0 +1,24 @@
++package org.dromara.web.enterprise.gateway;
++
++import org.dromara.web.enterprise.*;
++import org.dromara.web.enterprise.execution.*;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.dromara.web.enterprise.model.DesktopModelCatalogService;
++import org.junit.jupiter.api.*;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.Mockito.*;
++
++@Tag("unit")
++class LegacyNativeActivationWriteRetirementTest {
++    @Test void originalConfirmationAndDispatchCallbacksCannotTouchAnySourceOrActivateAnything(){
++        var store=mock(EnterpriseStore.class);var sessions=mock(EnterpriseSessions.class);var instances=mock(ExecutionInstanceService.class);
++        var admission=mock(ExecutionAdmissionPolicy.class);var catalog=mock(DesktopModelCatalogService.class);var limits=mock(TaskExecutionLimitService.class);var json=mock(AiJson.class);
++        var authority=new GatewayServiceConfiguration().nativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,json);
++        for(var original:Arrays.asList(null,mock(GatewayRequestHoldStore.Hold.class))){
++            var confirmation=assertThrows(EnterpriseException.class,()->authority.confirmTurnCommit(original));assertEquals(410,confirmation.status());assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",confirmation.code());
++            var dispatch=assertThrows(EnterpriseException.class,()->authority.requireDispatchCommit(original));assertEquals(410,dispatch.status());assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",dispatch.code());
++        }
++        verifyNoInteractions(store,sessions,instances,admission,catalog,limits,json);
++    }
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java
+@@ -133,10 +133,10 @@
+         // This opt-in harness exercises original V1 execution maintenance, not the current session catalog.
+         var originalCatalog=store.tx(()->models.currentProjectionCommit(sessions.requireDesktopOriginCommit(42,1,session)));
+         evidence.put("catalog",originalCatalog);assertEquals(List.of("100"),originalCatalog.models().stream().map(DesktopModelCatalogService.Model::id).toList());
+-        var turn=new NativeTurnActivationService(store,sessions,instances,admission,models,limits.currentService(),json);
+-        authority.set(new NativeBusinessRequestAuthority(store,sessions,instances,admission,models,limits.currentService(),turn,json,effectiveness));
++        var turn=new HistoricalNativeTurnActivationFixture(store,sessions,instances,admission,models,limits.currentService(),json);
++        authority.set(new HistoricalNativeBusinessRequestAuthorityFixture(store,sessions,instances,admission,models,limits.currentService(),turn,json,effectiveness));
+         registrations=new HistoricalNativeRequestRegistrationFixture(store,json,runtime.identities(),sessions,instances);
+-        admissions=new HistoricalNativeRequestAdmissionFixture(store,json,runtime.identities(),limits,(NativeBusinessRequestAuthority)authority.get());
++        admissions=new HistoricalNativeRequestAdmissionFixture(store,json,runtime.identities(),limits,(HistoricalNativeBusinessRequestAuthorityFixture)authority.get());
+         var ownership=new GatewayCredentialOwnership(store,"diagnostic-fixture",runtime.origin(),NativeDiagnosticWorkbenchRuntime.serverPin(tls));
+         byte[] encryption=new byte[32];new java.security.SecureRandom().nextBytes(encryption);
+         var credentialAuthorityFailures=new CopyOnWriteArrayList<Map<String,Object>>();evidence.put("credentialAuthorityFailures",credentialAuthorityFailures);
+@@ -163,8 +163,8 @@
+         }).when(coordinator).withCurrentAuthority(any(Runnable.class));
+         var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",resolver);providers.registerSingleton("ownership",ownership);
+         providers.registerSingleton("runtime",(NativeCredentialRuntime)()->coordinator);
+-        providers.registerSingleton("authority",authority.get());
+-        providers.registerSingleton("replacementIntents",new NativeCredentialReplacementIntentService(store,(NativeBusinessRequestAuthority)authority.get(),new GatewayBindingLeaseService(store),resolver,ownership));
++        providers.registerSingleton("authority",((HistoricalNativeBusinessRequestAuthorityFixture)authority.get()).currentAuthority());
++        providers.registerSingleton("replacementIntents",new NativeCredentialReplacementIntentService(store,((HistoricalNativeBusinessRequestAuthorityFixture)authority.get()).currentAuthority(),new GatewayBindingLeaseService(store),resolver,ownership));
+         var preparation=new HistoricalDesktopGenerationPreparationFixture(store,limits,json,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
+         var beans=new LinkedHashMap<String,Object>();beans.put("json",json);beans.put("instances",instances);beans.put("models",models);beans.put("redisson",redis);
+         var httpFailures=new CopyOnWriteArrayList<Map<String,Object>>();evidence.put("httpFailures",httpFailures);
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java
+@@ -60,9 +60,9 @@
+     private NativeKeyBindingResolver keyBindings;private GatewayCredentialOwnership gatewayOwner;
+     private GatewayServiceIdentity identities;private GatewayServiceIdentity.Principal principal;
+     private DesktopPreparedCredentialFixture.Prepared prepared;private HistoricalGatewayRequestHoldFixture holds;
+-    private NativeTurnActivationService activation;private DesktopModelCatalogService catalog;private EnterpriseSessions sessions;
++    private HistoricalNativeTurnActivationFixture activation;private DesktopModelCatalogService catalog;private EnterpriseSessions sessions;
+     private final Map<String,Owner> owners=new ConcurrentHashMap<>();
+-    private final AtomicReference<NativeTurnActivationService.Receipt> receipt=new AtomicReference<>();
++    private final AtomicReference<HistoricalNativeTurnActivationFixture.Receipt> receipt=new AtomicReference<>();
+     private Runnable afterActivation=()->{};
+     private int originalFixtureKeySeconds=240;
+     private int firstReplacementFixtureKeySeconds=300;
+@@ -115,7 +115,7 @@
+         if(method.startsWith("businessActualAtomicV2Sent"))issueAndClaimMetadata("sk-explicit-unused-prewarm-fixture");
+         else if(!method.startsWith("businessRetirementUnsent")&&!method.startsWith("businessRetirementDelivery")&&!test.getTestMethod().orElseThrow().getName().startsWith("businessSignedCredential")&&!test.getTestMethod().orElseThrow().getName().startsWith("businessLifecycleUnsentCredential")&&!test.getTestMethod().orElseThrow().getName().startsWith("businessClosureUnissued"))issueAndClaimMetadata();
+         sessions=new EnterpriseSessions(store);catalog=new DesktopModelCatalogService(store,sessions,new ModelGrantPolicy(store,JSON,List.of(binding->List.of())),JSON);
+-        activation=new NativeTurnActivationService(store,sessions,new ExecutionInstanceService(store,sessions),new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1"),catalog,new HistoricalTaskExecutionLimitFixture(store,"3","120","2").currentService(),JSON);
++        activation=new HistoricalNativeTurnActivationFixture(store,sessions,new ExecutionInstanceService(store,sessions),new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1"),catalog,new HistoricalTaskExecutionLimitFixture(store,"3","120","2").currentService(),JSON);
+         
+         if(business)store.tx(()->{catalog.currentCommit(sessions.requireDesktopOriginCommit(42,1,prepared.session()));return null;});
+         holds=new HistoricalGatewayRequestHoldFixture(store,JSON,identities,new Authority(){
+@@ -532,14 +532,14 @@
+         doAnswer(call->store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()))).when(main).requireDesktopOrigin(42,1,prepared.session());
+         return new HistoricalDesktopRequestHoldServiceFixture(store,main,new ExecutionInstanceService(store,main),holds);
+     }
+-    private NativeBusinessRequestAuthority businessAuthority(){
+-        var authority=new NativeBusinessRequestAuthority(store,sessions,new ExecutionInstanceService(store,sessions),
++    private HistoricalNativeBusinessRequestAuthorityFixture businessAuthority(){
++        var authority=new HistoricalNativeBusinessRequestAuthorityFixture(store,sessions,new ExecutionInstanceService(store,sessions),
+             new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1"),catalog,
+             new HistoricalTaskExecutionLimitFixture(store,"3","120","2").currentService(),activation,JSON,permissionGate);
+         holds=new HistoricalGatewayRequestHoldFixture(store,JSON,identities,authority);return authority;
+     }
+     private NativeCredentialReplacementIntentService replacements(){
+-        return new NativeCredentialReplacementIntentService(store,businessAuthority(),new GatewayBindingLeaseService(store),keyBindings,gatewayOwner);
++        return new NativeCredentialReplacementIntentService(store,businessAuthority().currentAuthority(),new GatewayBindingLeaseService(store),keyBindings,gatewayOwner);
+     }
+     private Hold replacementRunning(boolean finish){
+         businessAuthority();var first=businessObserve(uuid());confirm(first);assertTrue(holds.claim(principal,first.id()).maySend());
+@@ -561,7 +561,7 @@
+         when(api.lookup(any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return Optional.ofNullable(nativeKeys.get(((KeySpecification)call.getArgument(0)).credentialId()));});
+         when(api.delete(any(),any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());KeySpecification spec=call.getArgument(0);var key=nativeKeys.get(spec.credentialId());if(key!=null)assertEquals(key.fingerprint(),call.getArgument(1));nativeKeys.remove(spec.credentialId());return true;});
+         var coordinator=new GatewayCredentialService(store,new GatewayBindingLeaseService(store),api,new GatewayCredentialDeliveryStore(replacementCache,new byte[32]),keyBindings,gatewayOwner);
+-        var beans=new DefaultListableBeanFactory();beans.registerSingleton("authority",businessAuthority());beans.registerSingleton("runtime",(NativeCredentialRuntime)()->coordinator);
++        var beans=new DefaultListableBeanFactory();beans.registerSingleton("authority",businessAuthority().currentAuthority());beans.registerSingleton("runtime",(NativeCredentialRuntime)()->coordinator);
+         var service=new DesktopReplacementKeyService(store,main,new ExecutionInstanceService(store,main),beans.getBeanProvider(NativeBusinessRequestAuthority.class),beans.getBeanProvider(NativeCredentialRuntime.class));
+         return new ReplacementKeys(service,coordinator,api,sends,nativeKeys,during);
+     }
+@@ -1316,8 +1316,8 @@
+         var main=spy(new EnterpriseSessions(store));var actor=new EnterpriseActor(42,"prepared.credential.fixture",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP);
+         doReturn(actor).when(main).requireDesktop();doReturn(prepared.session()).when(main).desktopOriginReference();
+         doAnswer(call->store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()))).when(main).requireDesktopOrigin(42,1,prepared.session());
+-        var authority=businessAuthority();var beans=new DefaultListableBeanFactory();beans.registerSingleton("authority",authority);
+-        beans.registerSingleton("replacements",new NativeCredentialReplacementIntentService(store,authority,new GatewayBindingLeaseService(store),keyBindings,gatewayOwner));
++        var authority=businessAuthority();var beans=new DefaultListableBeanFactory();beans.registerSingleton("authority",authority.currentAuthority());
++        beans.registerSingleton("replacements",new NativeCredentialReplacementIntentService(store,authority.currentAuthority(),new GatewayBindingLeaseService(store),keyBindings,gatewayOwner));
+         return new DesktopCredentialReplacementService(store,main,new ExecutionInstanceService(store,main),beans.getBeanProvider(NativeBusinessRequestAuthority.class),beans.getBeanProvider(NativeCredentialReplacementIntentService.class));
+     }
+     private DesktopCredentialReplacementProof.Intent replacementIntent(){return new DesktopCredentialReplacementProof.Intent(1,uuid(),prepared.task(),"1",
+@@ -4151,7 +4151,17 @@
+         String taskPath="/desktop/ai/tasks/"+prepared.task();var read=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(taskPath).servletPath(taskPath)).andReturn().getResponse();assertEquals(200,read.getStatus(),read.getContentAsString());var data=JSON.map(JSON.read(read.getContentAsString(),Map.class).get("data"));assertEquals(prepared.task(),data.get("taskId"));assertEquals(false,data.get("runtimeQualified"));assertFalse(data.containsKey("maySend"));
+         var first=tasks.executionDeadline(prepared.task());var second=tasks.executionDeadline(prepared.task());assertEquals(first.get("expiresAt"),second.get("expiresAt"));assertEquals(false,first.get("executionAuthorized"));for(String table:tables)assertEquals(before.get(table),all(table),table);
+     }
+-    private record AtomicAdmissionFixture(HistoricalNativeRequestAdmissionFixture store,ModelGrantPolicy policy,DesktopModelCatalogService catalog,NativeTurnActivationService activation) { }
++    @Test void businessCurrentAuthorityRetirementRejectsActivationAndDispatchWithoutChangingOriginalFacts(){
++        var history=businessAuthority();var held=businessObserve(uuid());confirm(held);assertTrue(holds.claim(principal,held.id()).maySend());var original=holds.get(principal,held.id());var current=history.currentAuthority();
++        var tables=List.of("enterprise_ai_native_turn_activation","enterprise_ai_goal_turn_activation","enterprise_ai_native_credential_adoption","enterprise_ai_native_request_hold","enterprise_ai_native_authenticated_request","enterprise_ai_native_credential","enterprise_ai_generation","enterprise_ai_binding","enterprise_ai_task","enterprise_ai_task_execution_limit","enterprise_ai_task_execution_pointer","enterprise_ai_task_generation_clock");
++        var before=new LinkedHashMap<String,String>();for(String table:tables)before.put(table,all(table));
++        var deadline=store.tx(()->current.executionDeadlineCommit(original));
++        for(boolean dispatch:List.of(false,true)){
++            var denied=assertThrows(EnterpriseException.class,()->store.tx(()->{if(dispatch)current.requireDispatchCommit(original);else current.confirmTurnCommit(original);return null;}));assertEquals(410,denied.status());assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",denied.code());
++        }
++        var after=store.tx(()->current.executionDeadlineCommit(original));assertEquals(deadline.expiresAt(),after.expiresAt());assertFalse(after.maySend());for(String table:tables)assertEquals(before.get(table),all(table),table);
++    }
++    private record AtomicAdmissionFixture(HistoricalNativeRequestAdmissionFixture store,ModelGrantPolicy policy,DesktopModelCatalogService catalog,HistoricalNativeTurnActivationFixture activation) { }
+     private AtomicAdmissionFixture atomicAdmission(){return atomicAdmission(binding->List.of());}
+     private AtomicAdmissionFixture atomicAdmission(org.dromara.web.enterprise.model.AiModelQualification qualification){
+         var policy=spy(new ModelGrantPolicy(store,JSON,List.of(qualification)));
+@@ -4160,8 +4170,8 @@
+         var selected=spy(new DesktopModelCatalogService(store,sessions,policy,JSON));
+         doThrow(new AssertionError("V2 final admission must not compute D01")).when(selected).currentCommit(any());
+         var limits=new HistoricalTaskExecutionLimitFixture(store,"3","120","2");var instance=new ExecutionInstanceService(store,sessions);var admission=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1");
+-        var turn=spy(new NativeTurnActivationService(store,sessions,instance,admission,selected,limits.currentService(),JSON));
+-        var authority=new NativeBusinessRequestAuthority(store,sessions,instance,admission,selected,limits.currentService(),turn,JSON,permissionGate);
++        var turn=spy(new HistoricalNativeTurnActivationFixture(store,sessions,instance,admission,selected,limits.currentService(),JSON));
++        var authority=new HistoricalNativeBusinessRequestAuthorityFixture(store,sessions,instance,admission,selected,limits.currentService(),turn,JSON,permissionGate);
+         return new AtomicAdmissionFixture(new HistoricalNativeRequestAdmissionFixture(store,JSON,identities,limits,authority),policy,selected,turn);
+     }
+     private NativeRequestRegistrationStore.Registration provedRegistration(String credential,String turn){

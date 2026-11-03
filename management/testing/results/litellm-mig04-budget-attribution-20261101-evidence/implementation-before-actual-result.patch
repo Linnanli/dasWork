@@ -1,0 +1,383 @@
+--- before/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
++++ after/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
+@@ -213,6 +213,8 @@
+ 
+         result = {'status': None, 'sessionCheckRejected': False, 'nativeAuthenticationRejected': False,
+                   'nativeModelAuthorizationRejected': False}
++        if os.environ.get('DASWORK_NATIVE_SESSION_BUDGET_TEST') == 'true':
++            result['nativeBudgetRejected'] = False
+         (self.root / (identity + '.arrived')).write_text('{}')
+         deadline = asyncio.get_running_loop().time() + 110
+         while not (self.root / (identity + '.release')).exists():
+@@ -230,6 +232,8 @@
+                 # Production deliberately replaces native authentication details with this public reason.
+                 result['nativeAuthenticationRejected'] |= b'NATIVE_AUTHENTICATION_TERMINATED' in body
+                 result['nativeModelAuthorizationRejected'] |= b'not available for this API key, or the model name is invalid' in body
++                if 'nativeBudgetRejected' in result:
++                    result['nativeBudgetRejected'] |= b'budget_exceeded' in body or b'Budget has been exceeded' in body
+             await send(message)
+ 
+         try:
+--- before/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
++++ after/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
+@@ -1,9 +1,39 @@
+ """Local synthetic OpenAI Chat stream. No external network or price calculation."""
+ import json
++import os
+ import ssl
+ import time
+ import uuid
+ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++from threading import Lock
++
++
++gate_lock = Lock()
++
++
++def wait_for_budget_response_release():
++    if os.environ.get("DASWORK_NATIVE_SESSION_BUDGET_TEST") != "true":
++        return
++    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
++            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
++        raise RuntimeError("Response barrier requires the explicit owned synthetic fixture")
++    root = Path("/test-native-faults")
++    with gate_lock:
++        try:
++            marker = root / "budget-response-arm.json"
++            identity = json.loads(marker.read_text())["id"]
++            if str(uuid.UUID(identity)) != identity:
++                raise ValueError("Invalid owned response barrier identity")
++            marker.unlink()
++        except FileNotFoundError:
++            return
++    (root / (identity + ".upstream-arrived")).write_text("{}")
++    deadline = time.monotonic() + 110
++    while not (root / (identity + ".upstream-release")).exists():
++        if time.monotonic() >= deadline:
++            raise RuntimeError("Owned upstream response release timed out")
++        time.sleep(0.025)
+ 
+ 
+ class SessionFixture(BaseHTTPRequestHandler):
+@@ -21,6 +51,7 @@
+         body = json.loads(self.rfile.read(size))
+         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
+         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
++        wait_for_budget_response_release()
+         identity = {"id": "chatcmpl-session-" + str(uuid.uuid4()), "created": int(time.time()), "model": body["model"]}
+         usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+         self.send_response(200)
+--- before/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ after/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -14,13 +14,18 @@
+ 
+ const faults = process.env.MANAGEMENT_NATIVE_SESSION_FAULTS === 'true';
+ const access = process.env.MANAGEMENT_NATIVE_SESSION_ACCESS === 'true';
++const budget = process.env.MANAGEMENT_NATIVE_SESSION_BUDGET === 'true';
+ if (faults && access) throw new Error('Run session expiry faults and authorization updates independently');
++if (budget && (!access || faults))
++  throw new Error('Budget attribution requires the owned default-duration access mode');
+ test(
+-  access
+-    ? 'actual Desktop multi-client original Keys survive partial department update and administrator retry'
+-    : faults
+-      ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
+-      : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
++  budget
++    ? 'actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer'
++    : access
++      ? 'actual Desktop multi-client original Keys survive partial department update and administrator retry'
++      : faults
++        ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
++        : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
+   async ({ admin, deployment, page: managementPage }, testInfo) => {
+     test.setTimeout(faults || access ? 600_000 : 420_000);
+     const proof: Record<string, any> = {
+@@ -33,6 +38,7 @@
+       positiveInferenceAccepted: false,
+       faultMatrixAccepted: false,
+       accessUpdatesAccepted: false,
++      budgetAttributionAccepted: false,
+       configuredDurationSeconds: faults ? 90 : 86400
+     };
+     const checkpoint = (value: string) => {
+@@ -59,6 +65,7 @@
+     const clients: ElectronApplication[] = [];
+     let backendPaused = false;
+     let activeGate: string | undefined;
++    let activeBudgetGate: string | undefined;
+     const root = await mkdtemp(join(tmpdir(), 'daswork-native-session-desktop-'));
+     try {
+       const department = await admin.department('SESSION');
+@@ -525,6 +532,213 @@
+           expect(await calls()).toBeGreaterThan(previous);
+           await unchanged();
+         };
++        if (budget) {
++          const nativeState = async () => {
++            const state = JSON.parse(
++              await deployment.nativeSql(`select json_build_object(
++                'tags',(select json_agg(x order by x.tag_name) from
++                  (select t.tag_name,t.spend,t.budget_id,b.max_budget,b.budget_duration,b.budget_reset_at
++                   from "LiteLLM_TagTable" t join "LiteLLM_BudgetTable" b using(budget_id)) x),
++                'organizations',(select json_agg(x) from
++                  (select organization_id,spend,budget_id from "LiteLLM_OrganizationTable") x),
++                'users',(select json_agg(x) from (select user_id,spend from "LiteLLM_UserTable") x),
++                'teams',(select json_agg(x) from (select team_id,spend,max_budget from "LiteLLM_TeamTable") x),
++                'keys',(select json_agg(x order by x.token) from (select token,spend from "LiteLLM_VerificationToken") x),
++                'logs',(select coalesce(json_agg(x order by x.request_id),'[]'::json) from
++                  (select request_id,api_key,spend,prompt_tokens,completion_tokens,team_id,organization_id,"user",request_tags
++                   from "LiteLLM_SpendLogs" where spend>0 and api_key in
++                     (select token from "LiteLLM_VerificationToken")) x))`)
++            );
++            for (const row of state.logs) {
++              if (typeof row.request_tags === 'string') row.request_tags = JSON.parse(row.request_tags);
++              expect(Array.isArray(row.request_tags)).toBe(true);
++            }
++            proof.budgetObservedState = state;
++            return state;
++          };
++          const tag = (state: any, name: string) => state.tags.find((row: any) => row.tag_name === name);
++          const oldTag = before.metadata.tags.at(-1);
++          expect(oldTag).toBeTruthy();
++          const expected = JSON.parse(
++            await deployment.sql(
++              "select row_to_json(x) from (select native_id,team_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=" +
++                destination!.id +
++                ') x'
++            )
++          );
++          const newTags = [...before.metadata.tags.slice(0, -1), expected.native_id];
++          const accounted = async (count: number) => {
++            await expect
++              .poll(
++                async () => {
++                  const state = await nativeState();
++                  if (state.logs.length !== count) return false;
++                  for (const row of state.tags) {
++                    const sum = state.logs
++                      .filter((log: any) => log.request_tags.includes(row.tag_name))
++                      .reduce((value: number, log: any) => value + log.spend, 0);
++                    if (Math.abs(row.spend - sum) > 1e-12) return false;
++                  }
++                  for (const [rows, identity, logIdentity] of [
++                    [state.organizations, 'organization_id', 'organization_id'],
++                    [state.users.filter((row: any) => row.user_id === before.user_id), 'user_id', 'user'],
++                    [state.teams, 'team_id', 'team_id'],
++                    [state.keys, 'token', 'api_key']
++                  ]) {
++                    for (const row of rows) {
++                      const sum = state.logs
++                        .filter((log: any) => log[logIdentity] === row[identity])
++                        .reduce((value: number, log: any) => value + log.spend, 0);
++                      if (Math.abs(row.spend - sum) > 1e-12) return false;
++                    }
++                  }
++                  return true;
++                },
++                { timeout: 45_000, intervals: [500, 1000, 2000] }
++              )
++              .toBe(true);
++            return nativeState();
++          };
++          const initial = await accounted(1);
++          expect(tag(initial, oldTag).spend).toBeGreaterThan(0);
++          expect(tag(initial, expected.native_id).spend).toBe(0);
++          proof.budgetInitial = initial;
++          await conversation(primary.model.displayName, false, page);
++          const sentBefore = await calls();
++          activeBudgetGate = await deployment.armBudgetResponseGate();
++          await send();
++          await expect.poll(() => deployment.budgetUpstreamArrived(activeBudgetGate!), { timeout: 30_000 }).toBe(true);
++          expect(await calls()).toBe(sentBefore + 1);
++          expect((await nativeState()).logs).toEqual(initial.logs);
++          checkpoint('original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream');
++          const person = await admin.get('/enterprise/people/' + employee.id);
++          await admin.api('PUT', '/enterprise/people/' + employee.id, {
++            commandId: randomUUID(),
++            reason: '实际在途费用与原会话 Key 调岗验证',
++            expectedVersion: person.version,
++            name: person.name,
++            departmentId: destination!.id
++          });
++          await expect
++            .poll(
++              async () =>
++                (await snapshots()).map(key => ({ team: key.team_id, tags: key.metadata.tags, blocked: key.blocked })),
++              { timeout: 45_000 }
++            )
++            .toEqual(originals.map(() => ({ team: expected.team_id, tags: newTags, blocked: false })));
++          await unchanged();
++          const held = await nativeState();
++          expect(held.logs).toEqual(initial.logs);
++          expect(held.tags).toEqual(initial.tags);
++          proof.budgetTransferWhileResponseHeld = { keysMoved: 2, sameSessionsAndKeys: true, oldSpendUnchanged: true };
++          await deployment.releaseBudgetResponseGate(activeBudgetGate);
++          activeBudgetGate = undefined;
++          await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
++          const late = await accounted(2);
++          const originalLate = late.logs.filter(
++            (row: any) => !initial.logs.some((old: any) => old.request_id === row.request_id)
++          );
++          expect(originalLate).toHaveLength(1);
++          expect(originalLate[0].team_id).toBe(before.team_id);
++          expect(originalLate[0].request_tags).toEqual(before.metadata.tags);
++          expect(originalLate[0].api_key).toBe(before.token);
++          expect(originalLate[0].organization_id).toBe(before.organization_id);
++          expect(originalLate[0].user).toBe(before.user_id);
++          expect(tag(late, expected.native_id).spend).toBe(0);
++          expect(tag(late, oldTag).spend - tag(initial, oldTag).spend).toBeCloseTo(originalLate[0].spend, 12);
++          proof.budgetLateOriginalRequest = { log: originalLate[0], state: late };
++          checkpoint('native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags');
++          await success(primary.model.displayName, true, secondPage);
++          const moved = await accounted(3);
++          const newLog = moved.logs.filter(
++            (row: any) => !late.logs.some((old: any) => old.request_id === row.request_id)
++          );
++          expect(newLog).toHaveLength(1);
++          expect(newLog[0].team_id).toBe(expected.team_id);
++          expect(newLog[0].request_tags).toEqual(newTags);
++          expect(newLog[0].api_key).toBe(secondKey.token);
++          expect(tag(moved, oldTag).spend).toBe(tag(late, oldTag).spend);
++          expect(tag(moved, expected.native_id).spend).toBeCloseTo(newLog[0].spend, 12);
++          for (const shared of before.metadata.tags.slice(0, -1))
++            expect(tag(moved, shared).spend - tag(late, shared).spend).toBeCloseTo(newLog[0].spend, 12);
++          proof.budgetNewPathRequest = { log: newLog[0], state: moved };
++          const adjust = async (departmentId: string, amount: string, nativeTag: string) => {
++            const path = '/budgets/DEPARTMENT/' + departmentId + '/control';
++            const control = await native('GET', path);
++            const proposal = { ...contract, expectedVersion: control.version, action: 'LIMIT', maxBudget: amount };
++            const preview = await native('POST', path + ':preview', proposal);
++            expect(preview.blockedReasons).toEqual([]);
++            const accepted = await native(
++              'POST',
++              path + ':adjust',
++              {
++                ...proposal,
++                commandId: randomUUID(),
++                reason: '实际预算归属验证，不重置消费和周期',
++                previewId: preview.previewId
++              },
++              202
++            );
++            await expect
++              .poll(
++                async () => {
++                  const observed = await native('GET', path);
++                  return observed.operationId === accepted.operationId && observed.writeState === 'VERIFIED';
++                },
++                { timeout: 45_000 }
++              )
++              .toBe(true);
++            const observed = await nativeState();
++            const same = tag(observed, nativeTag);
++            const prior = tag(moved, nativeTag);
++            expect(same.max_budget).toBe(Number(amount));
++            expect(same.budget_id).toBe(prior.budget_id);
++            expect(same.budget_duration).toBe(prior.budget_duration);
++            expect(same.budget_reset_at).toBe(prior.budget_reset_at);
++            expect(same.spend).toBeGreaterThanOrEqual(prior.spend);
++            (proof.budgetAdjustments ??= []).push({
++              departmentId,
++              amount,
++              operationId: accepted.operationId,
++              observed: same
++            });
++          };
++          const belowRecordedSpend = '0.000000001';
++          await adjust(department.id, belowRecordedSpend, oldTag);
++          await success(primary.model.displayName, true, page);
++          const oldLimited = await accounted(4);
++          expect(tag(oldLimited, oldTag).spend).toBe(tag(late, oldTag).spend);
++          checkpoint('new-department-request-allowed-while-old-department-budget-is-exceeded');
++          await adjust(destination!.id, belowRecordedSpend, expected.native_id);
++          await conversation(primary.model.displayName, false, page);
++          const beforeRejected = await calls();
++          activeGate = await deployment.armInferenceGate();
++          await send();
++          await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
++          await deployment.releaseInferenceGate(activeGate);
++          await expect.poll(() => deployment.gateResult(activeGate!), { timeout: 20_000 }).not.toBeNull();
++          const rejected = (await deployment.gateResult(activeGate))!;
++          proof.budgetRejection = rejected;
++          expect(rejected.nativeBudgetRejected).toBe(true);
++          expect(rejected.status).toBeGreaterThanOrEqual(400);
++          expect(await calls()).toBe(beforeRejected);
++          await unchanged();
++          activeGate = undefined;
++          const rejectedState = await accounted(4);
++          expect(rejectedState.logs).toEqual(oldLimited.logs);
++          await adjust(destination!.id, String(tag(initial, expected.native_id).max_budget), expected.native_id);
++          await success(primary.model.displayName, false, page);
++          const restored = await accounted(5);
++          expect(tag(restored, oldTag).spend).toBe(tag(late, oldTag).spend);
++          for (const historical of late.logs)
++            expect(restored.logs.find((row: any) => row.request_id === historical.request_id)).toEqual(historical);
++          expect(restored.logs.filter((row: any) => row.team_id === expected.team_id)).toHaveLength(3);
++          expect(restored.logs.filter((row: any) => row.team_id === before.team_id)).toHaveLength(2);
++          proof.budgetFinal = restored;
++          proof.budgetAttributionAccepted = true;
++          checkpoint('new-native-tag-budget-rejects-zero-upstream-and-explicit-increase-retains-spend-and-cycle');
++          return;
++        }
+         const changeGrants = async (ids: string[], subjectType = 'ENTERPRISE', subjectId = '1') => {
+           const current = await admin.get('/enterprise/ai/grants/' + subjectType + '/' + subjectId);
+           const selection = {
+@@ -1239,13 +1453,14 @@
+     } finally {
+       if (backendPaused) await deployment.compose(['unpause', 'backend']).catch(() => undefined);
+       if (activeGate) await deployment.releaseInferenceGate(activeGate).catch(() => undefined);
++      if (activeBudgetGate) await deployment.releaseBudgetResponseGate(activeBudgetGate).catch(() => undefined);
+       if (faults) await deployment.setDeleteUnavailable(false).catch(() => undefined);
+       if (access) await deployment.setKeyUpdateRejection(null).catch(() => undefined);
+       if (access) await deployment.setKeyResultUnavailable(null).catch(() => undefined);
+       if (
+         !proof.positiveInferenceAccepted ||
+         (faults && !proof.faultMatrixAccepted) ||
+-        (access && !proof.accessUpdatesAccepted)
++        (access && !(budget ? proof.budgetAttributionAccepted : proof.accessUpdatesAccepted))
+       ) {
+         if (app)
+           proof.desktopFailureText = await app
+--- before/management/frontend/tests/fixtures/native-session.ts
++++ after/management/frontend/tests/fixtures/native-session.ts
+@@ -166,11 +166,28 @@
+   async releaseInferenceGate(id: string) {
+     await writeFile(this.faultPath(id + '.release'), '', { mode: 0o600 });
+   }
++  async armBudgetResponseGate() {
++    if (process.env.MANAGEMENT_NATIVE_SESSION_BUDGET !== 'true')
++      throw new Error('Explicit owned budget attribution fixture required');
++    const id = randomUUID();
++    await writeFile(this.faultPath('budget-response-arm.json'), JSON.stringify({ id }), { mode: 0o600 });
++    return id;
++  }
++  async budgetUpstreamArrived(id: string) {
++    return readFile(this.faultPath(id + '.upstream-arrived')).then(
++      () => true,
++      () => false
++    );
++  }
++  async releaseBudgetResponseGate(id: string) {
++    await writeFile(this.faultPath(id + '.upstream-release'), '', { mode: 0o600 });
++  }
+   async gateResult(id: string): Promise<{
+     status: number;
+     sessionCheckRejected: boolean;
+     nativeAuthenticationRejected: boolean;
+     nativeModelAuthorizationRejected: boolean;
++    nativeBudgetRejected?: boolean;
+   } | null> {
+     return readFile(this.faultPath(id + '.done'), 'utf8').then(
+       value => JSON.parse(value),
+--- before/management/testing/compose.native-session.yml
++++ after/management/testing/compose.native-session.yml
+@@ -9,6 +9,7 @@
+       DASWORK_NATIVE_CONTRACT_MOCK_LICENSE: '1'
+       DASWORK_NATIVE_SESSION_FAULTS_TEST: ${MANAGEMENT_NATIVE_SESSION_FAULTS:-false}
+       DASWORK_NATIVE_SESSION_ACCESS_TEST: ${MANAGEMENT_NATIVE_SESSION_ACCESS:-false}
++      DASWORK_NATIVE_SESSION_BUDGET_TEST: ${MANAGEMENT_NATIVE_SESSION_BUDGET:-false}
+     volumes:
+       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py:/tests/session-server.py:ro
+       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro

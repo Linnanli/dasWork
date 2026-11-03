@@ -1,0 +1,14 @@
+
+> daswork@1.0.0 test:unit
+> vitest run src/renderer/src/App.test.tsx src/renderer/src/components/images/ImagePreviewDialog.test.tsx src/main/taskExecution/NativeTurn.test.ts src/renderer/src/components/right-workspace/review/ReviewCommitControl.test.tsx --maxWorkers=1 --no-file-parallelism
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+ Test Files  4 passed (4)
+      Tests  186 passed (186)
+   Start at  20:03:38
+   Duration  85.58s (transform 7.19s, setup 0ms, import 15.29s, tests 59.63s, environment 8.27s)
+

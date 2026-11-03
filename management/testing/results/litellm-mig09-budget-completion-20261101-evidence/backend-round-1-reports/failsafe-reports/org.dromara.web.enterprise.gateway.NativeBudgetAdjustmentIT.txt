@@ -1,0 +1,14 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT
+-------------------------------------------------------------------------------
+Tests run: 33, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 203.7 s <<< FAILURE! -- in org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT
+org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT.completedHistoryAndLateQueuedReconcileCannotTouchANewerAdjustment -- Time elapsed: 4.688 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <200> but was: <200.000000000000000000>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:201)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:184)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:179)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1188)
+	at org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT.completedHistoryAndLateQueuedReconcileCannotTouchANewerAdjustment(NativeBudgetAdjustmentIT.java:182)
+

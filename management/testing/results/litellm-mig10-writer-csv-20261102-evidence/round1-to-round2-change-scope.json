@@ -1,0 +1,7 @@
+{
+  "changedSources": [
+    "management/frontend/tests/fixtures/native-writer-csv.ts"
+  ],
+  "productionSourcesAndArtifactsUnchanged": true,
+  "change": "Click visible dropdown text, retain visible assertion, bound click to 15 seconds."
+}

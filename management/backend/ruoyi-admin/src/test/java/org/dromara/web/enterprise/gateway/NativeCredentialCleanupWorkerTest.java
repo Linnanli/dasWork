@@ -9,6 +9,20 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.*;
 
 class NativeCredentialCleanupWorkerTest {
+    @SuppressWarnings("unchecked") @Test void sessionCleanupUsesExistingSchedulerEvenWhenLegacyCleanupFails(){
+        var cleanup=mock(NativeCredentialCleanupStore.class);var runtime=mock(NativeCredentialRuntime.class);
+        when(runtime.coordinator()).thenThrow(new IllegalStateException("legacy unavailable"));
+        var sessions=mock(NativeSessionKeyCleanupService.class);ObjectProvider<NativeSessionKeyCleanupService> provider=mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(sessions);
+        try(var worker=new NativeCredentialCleanupWorker(cleanup,provider(runtime),provider)){assertDoesNotThrow(worker::tick);verify(sessions).tick();worker.close();worker.tick();}
+        verifyNoMoreInteractions(sessions);
+    }
+    @SuppressWarnings("unchecked") @Test void sessionCleanupRemainsAvailableWithoutLegacyRuntime(){
+        var cleanup=mock(NativeCredentialCleanupStore.class);var sessions=mock(NativeSessionKeyCleanupService.class);
+        ObjectProvider<NativeSessionKeyCleanupService> provider=mock(ObjectProvider.class);when(provider.getIfAvailable()).thenReturn(sessions);
+        try(var worker=new NativeCredentialCleanupWorker(cleanup,provider(null),provider)){worker.tick();}
+        verify(sessions).tick();verifyNoInteractions(cleanup);
+    }
     @Test void lifecycleStartsTheBackgroundScheduler(){
         var cleanup=mock(NativeCredentialCleanupStore.class);var coordinator=mock(GatewayCredentialService.class);when(cleanup.claim()).thenReturn(Optional.empty());
         try(var worker=new NativeCredentialCleanupWorker(cleanup,provider(()->coordinator))){worker.start();verify(cleanup,timeout(5000)).claim();}

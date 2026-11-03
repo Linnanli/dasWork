@@ -1,0 +1,11 @@
+{
+  "checkedOn": "2026-11-02",
+  "documents": 7,
+  "localTargetsChecked": 270,
+  "missingTargets": [],
+  "newT01AnchorVerified": "47-人员详情原生日志2026-11-02-增量",
+  "diffCheckExitCode": 0,
+  "diffCheckOutput": "",
+  "documentTrailingWhitespace": [],
+  "existingHistoricalAnchors": "Target files checked; no unrelated anchor rewrite"
+}

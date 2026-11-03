@@ -1,0 +1,32 @@
+
+> daswork@1.0.0 pretypecheck
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 typecheck
+> npm run typecheck:node && npm run typecheck:web
+
+
+> daswork@1.0.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json --composite false
+
+
+> daswork@1.0.0 typecheck:web
+> tsc --noEmit -p tsconfig.web.json --composite false
+
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(199,18): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(217,16): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(244,37): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(249,18): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(262,37): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(275,37): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(282,18): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.
+src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts(292,16): error TS2741: Property 'inputModalities' is missing in type '{ id: string; displayName: string; isDefault: false; }' but required in type 'CodexModel'.

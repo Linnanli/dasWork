@@ -22,6 +22,16 @@ public final class NativeProviderCredentialContracts {
             if(value.length()>8192)throw AiJson.invalid();return value.toCharArray();
         }
     }
+    public record Save(String contractVersion,ExecutionBackend executionBackend,String reason,
+                       @JsonDeserialize(using=SecretChars.class) char[] apiKey) implements AutoCloseable {
+        @Override public void close(){if(apiKey!=null)Arrays.fill(apiKey,'\0');}
+        @Override public String toString(){return "NativeCredentialSave[secret=<redacted>]";}
+    }
+    /** Only the response to this particular native write can produce a SAVED receipt. */
+    public record Saved(String contractVersion,ExecutionBackend executionBackend,String providerId,String nativeCredentialName,
+                        String state,String acknowledgedAt) { }
+    public record Current(String contractVersion,ExecutionBackend executionBackend,String providerId,String nativeCredentialName,
+                          String presence,List<String> fieldNames,String scope,String observedAt,boolean submittedValueConfirmed) { }
     public record Field(String name,FieldAction action,@JsonDeserialize(using=SecretChars.class) char[] value) {
         @Override public String toString(){return "NativeCredentialField[name="+name+",action="+action+",value=<redacted>]";}
     }

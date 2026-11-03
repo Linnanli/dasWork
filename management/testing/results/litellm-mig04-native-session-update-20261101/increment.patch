@@ -1,0 +1,668 @@
+--- a/desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts
++++ b/desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts
+@@ -131,6 +131,61 @@
+     expect(state!.models).toEqual([])
+     expect(state!.selectedModelId).toBeUndefined()
+     expect(state!.modelSelectionError).toContain('模型目录暂时无法核验')
++  })
++
++  it('refreshes changed choices after a rejected selection and waits for explicit reselection', async () => {
++    vi.mocked(window.desktopApp.codex.listModels)
++      .mockResolvedValueOnce({
++        models: [{ id: '41', displayName: '旧模型', inputModalities: ['text'], isDefault: false }],
++        selectedModelId: '41'
++      })
++      .mockResolvedValue({
++        models: [{ id: '42', displayName: '保留模型', inputModalities: ['text'], isDefault: false }]
++      })
++    vi.mocked(window.desktopApp.codex.setSelectedModel).mockRejectedValueOnce(
++      new Error('模型授权已变化')
++    )
++    await renderProbe()
++
++    await act(async () => {
++      await expect(state!.setSelectedModelId('41')).rejects.toThrow('模型授权已变化')
++    })
++
++    expect(state!.models.map((model) => model.id)).toEqual(['42'])
++    // Preserve the conversation's historical choice until explicit reselection.
++    expect(state!.selectedModelId).toBe('41')
++    expect(state!.modelSelectionError).toBe('模型授权已变化')
++    expect(window.desktopApp.codex.setSelectedModel).toHaveBeenCalledTimes(1)
++    expect(window.desktopApp.chat.startChatStream).not.toHaveBeenCalled()
++
++    await act(async () => state!.setSelectedModelId('42'))
++    expect(state!.selectedModelId).toBe('42')
++    expect(state!.modelSelectionError).toBeUndefined()
++    expect(window.desktopApp.codex.setSelectedModel).toHaveBeenCalledTimes(2)
++  })
++
++  it('clears stale choices when the refresh after a rejected selection is unavailable', async () => {
++    vi.mocked(window.desktopApp.codex.listModels)
++      .mockResolvedValueOnce({
++        models: [{ id: '41', displayName: '旧模型', inputModalities: ['text'], isDefault: false }],
++        selectedModelId: '41'
++      })
++      .mockRejectedValue(new Error('catalog transport unavailable'))
++    vi.mocked(window.desktopApp.codex.setSelectedModel).mockRejectedValueOnce(
++      new Error('模型授权已变化')
++    )
++    await renderProbe()
++
++    await act(async () => {
++      await expect(state!.setSelectedModelId('41')).rejects.toThrow('模型授权已变化')
++    })
++
++    expect(state!.models).toEqual([])
++    // Preserve the conversation's historical choice until explicit reselection.
++    expect(state!.selectedModelId).toBe('41')
++    expect(state!.modelSelectionError).toBe('模型授权已变化')
++    expect(window.desktopApp.codex.setSelectedModel).toHaveBeenCalledTimes(1)
++    expect(window.desktopApp.chat.startChatStream).not.toHaveBeenCalled()
+   })
+ 
+   async function renderProbe(): Promise<void> {
+--- a/desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.ts
++++ b/desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.ts
+@@ -256,6 +256,20 @@
+         registry.applyDefaultModel(response.selectedModelId)
+         registry.setSelectedModel(targetEntry, response.selectedModelId)
+       } catch (error) {
++        // Main invalidates the displayed catalog when a concurrent policy/configuration
++        // change rejects selection. Refresh choices so the next explicit choice can
++        // use that catalog; never retry selection or inference on the user's behalf.
++        try {
++          const list = await window.desktopApp.codex.listModels()
++          setModels(toModelOptions(list))
++          setSelectedModelIdState(list.selectedModelId)
++          setModelCatalogError(list.unavailableReason)
++          registry.applyDefaultModel(list.selectedModelId)
++        } catch {
++          setModels([])
++          setSelectedModelIdState(undefined)
++          setModelCatalogError('模型目录暂时无法核验，请稍后重试。')
++        }
+         registry.setModelSelectionError(targetEntry, errorMessage(error))
+         throw error
+       }
+--- a/docs/specs/litellm-a04-implementation-plan.md
++++ b/docs/specs/litellm-a04-implementation-plan.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行实施与验收计划
+ 
+-更新：2026-10-31。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：文档目标已统一，运行时代码已按实施包部分接通；新链整体验收及正式验收未完成。原执行计划、PF/K/H 过程和历史任务号见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
++更新：2026-11-01。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：运行时代码已按实施包部分接通，新链整体验收及正式验收未完成；MIG-04 实测发现员工调岗递增认证版本、删除原 Key 与 L07 原地更新目标冲突，相关修复停止待用户确认，详见[本批记录](litellm-mig04-native-session-update-development-20261101.md)。原执行计划、PF/K/H 过程和历史任务号见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
+ 
+ ## 1 执行边界
+ 
+@@ -33,9 +33,9 @@
+ | L04 | 模型/供应商凭据配置管理 | 已接凭据直接保存/覆盖、当前模型业务名称关联及旧公开写入口关闭；已接当前原生模型/价格配置、基础检查及配置资格查询，Provider 显式启用和模型启用已接；恢复及更新按 L16 继续核对；[MIG-05](litellm-mig05-development-20261031.md)、[MIG-06](litellm-mig06-development-20261031.md) | 直接凭据/业务关联及原生配置公共 HTTP 检查通过；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际 Provider 启用和桌面正向推理通过，完整变更/故障仍待验 | 按部署核对 |
+ | L05 | 保留组织/预算主体映射实现，补实际发现缺口 | 待集成 | 复用已有局部，补 EB | 待验 |
+ | L06 | 原生预算生效与异常验收，不新建预算系统 | 保留实现，定向修配置/接线 | 复用原范围，补适用 EB | 待验 |
+-| L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、保存后的首次同步、管理员核对重试及部分/未知状态页面；已补接资格变化首次同步和共享会话 Key 安全清理；[MIG-04](litellm-mig04-development-20261031.md) | Java/固定版 ASGI/页面定向组件检查见开发记录；完整 Tags 更新受环境许可阻碍，实际原生 API/缓存/预算及同次桌面整链待验 | 待验 |
++| L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；资格变化和安全清理保留；本批修复 Desktop 撤权后目录恢复；普通调岗递增认证版本与原 Key 更新目标冲突，相关修复待用户确认，见[本批](litellm-mig04-native-session-update-development-20261101.md) | 第四轮实际双模型、原生撤权 403 零上游、保留模型明确重选后成功；随后调岗原 Key 消失，整组失败，Team/Tags、零授权、恢复、缓存/预算和完整故障矩阵未通过；明确模拟许可不代表正式条件 | 待验 |
+ | L08 | Hook 用户/会话/Key 归属＋原生权限预算；取消登记/签名/任务限额 | 已接 Java 检查、新 Hook factory 及开发镜像；Main 普通入口已实际接通，其他入口和正式部署待验；旧内部依赖按 MIG-11 退出；[MIG-02 记录](litellm-mig02-development-20261031.md) | Java HTTP/PG/Redis/mTLS 与固定版 Router 组件检查保留原范围；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际原生认证/授权/预算主体和会话 Hook 的桌面正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际两种到期顺序、Hook 不可用及注销失败清理同次通过，完整拒绝/故障矩阵待验 | 待验 |
+-| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；多模型、全部入口及完整故障矩阵未验 | 待验 |
++| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[本批](litellm-mig04-native-session-update-development-20261101.md)同 Key 双模型步骤有实际证据，但所在 L07 整组因调岗冲突失败；全部入口及完整故障矩阵未验 | 待验 |
+ | L10 | 退出/禁用撤销、单对话 Stop、app-server 中断和恢复 | 新 Main 已接本地 Stop、单连接缓存清理、冷观察零补发；MIG-04 已接共享 Key 原目标安全清理及原授权更新排序 | 本地真实 app-server Stop 不影响其它对话已验；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际页面注销、原生删除 503 后 PENDING、原 Key 重试 CONFIRMED 及零新推理同次通过；禁用/重置/恢复及完整故障整链待验 | 待验 |
+ | L11 | Git 生成复用同一新链 | Main Git 生成/读取/归档已接当前会话入口，未提交 Git | 当前 TaskService/真实 app-server 配合隔离模型通过；实际桌面及 LiteLLM 待验 | 许可/CNY/预算待验 |
+ | L12/L13 | 诊断命令/专用 Key/套件 | 延期，保留组件和清理 | 不列本期专项 | 不列本期前置 |
+@@ -75,7 +75,9 @@
+ 
+ MIG-01/02/03 必须协调发布，不能仅跳过旧门禁留下后续依赖。MIG-05/06/07 先解除凭据/价格/报告耦合再收口页面；删除待当前绑定可可靠判断。MIG-09/10 可先独立开发，最终按实际影响联验。没有本期 L12/L13/S02/A09 产品化或自动退役实施包。
+ 
+-2026-11-01 MIG-12 当前增量：本批只增强独占测试设施，第五轮真实 Java/LiteLLM/Hook/Electron/固定 app-server 同次选定故障组通过：Hook 不可用零上游、恢复后原 Key 跨新对话成功、原生 Key 先到期和 Java 先到期分别拒绝、页面注销后删除 503 从 PENDING 经原 Key 重试至 CONFIRMED。测试使用明确的 90 秒配置及受控传输故障，不更改生产默认 24 小时，不添加续期/绝对到期补丁/替换 Key。关闭故障开关后的默认 24 小时正向复验另轮通过；原生许可、上游/价格为明确本机夹具，不代表完整故障矩阵、L07 更新或正式验收。前批 Desktop 全量单测一项失败仍未全绿，整包目标继续开放。详见[本批三阶段结论及分轮证据](litellm-mig12-session-faults-development-20261101.md)。
++2026-11-01 MIG-04 当前增量：Desktop 撤权后刷新脱敏目录、保留原错误并允许用户明确重选；第四轮同 Key 双模型、撤权原生拒绝且零上游、保留模型继续调用有实际证据，随后员工调岗原 Key 消失，整组失败。定位到普通调岗递增 `auth_version`，Java 会话检查及安全清理因此失效，与 L07 组织更新目标冲突；按用户指令停止相关修复待确认，未认定原生更新能力不足，也未实施替换。Desktop lint/类型/完整测试本轮退出码均为 0（Vitest 3754 通过、3 跳过；lint 579 警告、0 错误）；前批冷工作流失败本轮未复现，原失败及根因未知保留。详见[本批交付、失败证据和三阶段结论](litellm-mig04-native-session-update-development-20261101.md)，默认 24 小时不变，MIG-04 和整包目标继续开放。
++
++2026-11-01 MIG-12 前批增量（选定失效范围）：本批只增强独占测试设施，第五轮真实 Java/LiteLLM/Hook/Electron/固定 app-server 同次选定故障组通过：Hook 不可用零上游、恢复后原 Key 跨新对话成功、原生 Key 先到期和 Java 先到期分别拒绝、页面注销后删除 503 从 PENDING 经原 Key 重试至 CONFIRMED。测试使用明确的 90 秒配置及受控传输故障，不更改生产默认 24 小时，不添加续期/绝对到期补丁/替换 Key。关闭故障开关后的默认 24 小时正向复验另轮通过；原生许可、上游/价格为明确本机夹具，不代表完整故障矩阵、L07 更新或正式验收。当时 Desktop 全量单测一项失败；当前后续基线见上段，不改写原失败。详见[当批三阶段结论及分轮证据](litellm-mig12-session-faults-development-20261101.md)。
+ 
+ 2026-11-01 MIG-07/12 前批增量（正向范围）：Provider 明确启用接口/页面和当前模型的 LiteLLM 原生 Responses 转 Chat 配置已接；第八轮实际 Java/原生会话 Hook/Electron/固定 app-server 同次正向场景通过，Key 配置时长为 86400 秒、Renderer 收到回答且无旧链新写。许可和上游/价格为明确本机夹具，不代表正式 CNY、到期/撤销/授权更新故障或全部桌面入口通过。最终 36 项后端单元/HTTP、57 项 PG 配置检查及分轮前端检查通过；前批 Desktop 全量单测的一项失败仍保持未全绿。详见[本批三阶段结论与原始证据](litellm-mig12-native-session-chain-development-20261101.md)，整包目标继续开放。
+ 
+--- a/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
++++ b/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
+@@ -29,7 +29,7 @@
+         if scope['type'] != 'http' or scope['method'] != 'POST':
+             return await self.app(scope, receive, send)
+         path = scope['path']
+-        if path == '/key/generate':
++        if path == '/key/generate' and os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true':
+             # Both original durations stay equal. Actual native issuance happens later than Java issuance.
+             await asyncio.sleep(8)
+         if path == '/key/delete' and (self.root / 'delete-unavailable').exists():
+@@ -68,7 +68,8 @@
+                 return buffered.pop(0)
+             return await receive()
+ 
+-        result = {'status': None, 'sessionCheckRejected': False, 'nativeAuthenticationRejected': False}
++        result = {'status': None, 'sessionCheckRejected': False, 'nativeAuthenticationRejected': False,
++                  'nativeModelAuthorizationRejected': False}
+         (self.root / (identity + '.arrived')).write_text('{}')
+         deadline = asyncio.get_running_loop().time() + 110
+         while not (self.root / (identity + '.release')).exists():
+@@ -85,6 +86,7 @@
+                 result['sessionCheckRejected'] |= b'NATIVE_SESSION_CHECK_UNAVAILABLE' in body
+                 # Production deliberately replaces native authentication details with this public reason.
+                 result['nativeAuthenticationRejected'] |= b'NATIVE_AUTHENTICATION_TERMINATED' in body
++                result['nativeModelAuthorizationRejected'] |= b'not available for this API key, or the model name is invalid' in body
+             await send(message)
+ 
+         try:
+@@ -96,7 +98,8 @@
+ print("DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE", flush=True)
+ with patch.object(LicenseCheck, "is_premium", return_value=True):
+     app = create_app()
+-    if os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true':
++    if (os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true'
++            or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true'):
+         app = SessionFaultBoundary(app)
+     uvicorn.run(app, host="0.0.0.0", port=4000, lifespan="on",
+                 ssl_keyfile="/test-native/server.key", ssl_certfile="/test-native/server.crt")
+--- a/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ b/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -13,12 +13,16 @@
+ test.skip(process.env.MANAGEMENT_NATIVE_SESSION !== 'true', 'Explicit owned native desktop chain only');
+ 
+ const faults = process.env.MANAGEMENT_NATIVE_SESSION_FAULTS === 'true';
++const access = process.env.MANAGEMENT_NATIVE_SESSION_ACCESS === 'true';
++if (faults && access) throw new Error('Run session expiry faults and authorization updates independently');
+ test(
+-  faults
+-    ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
+-    : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
++  access
++    ? 'actual Desktop original Key model and department updates keep identity and expiry'
++    : faults
++      ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
++      : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
+   async ({ admin, deployment, page: managementPage }, testInfo) => {
+-    test.setTimeout(faults ? 600_000 : 420_000);
++    test.setTimeout(faults || access ? 600_000 : 420_000);
+     const proof: Record<string, any> = {
+       scope:
+         'actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider',
+@@ -28,6 +32,7 @@
+       checkpoints: [],
+       positiveInferenceAccepted: false,
+       faultMatrixAccepted: false,
++      accessUpdatesAccepted: false,
+       configuredDurationSeconds: faults ? 90 : 86400
+     };
+     const checkpoint = (value: string) => {
+@@ -88,6 +93,8 @@
+       await provision('DEPARTMENT', rootDepartment);
+       await provision('DEPARTMENT', department.id);
+       await provision('USER', employee.id);
++      const destination = access ? await admin.department('SESSION-DEST') : null;
++      if (destination) await provision('DEPARTMENT', destination.id);
+       checkpoint('actual-native-budget-subjects-verified');
+ 
+       const provider = await admin.post('/enterprise/ai/providers', {
+@@ -102,77 +109,87 @@
+         reason: '本地合成凭据',
+         apiKey: 'native-price-fixture'
+       });
+-      const model = await admin.post('/enterprise/ai/models', {
+-        commandId: randomUUID(),
+-        reason: '显式本地会话整链',
+-        alias: 'session-' + randomUUID().slice(0, 8),
+-        displayName: '本地会话整链模型'
+-      });
+-      const path = '/models/' + model.id + '/configuration';
+-      const priceSource = '显式本地合成价格，不证明真实供应商人民币费用';
+-      const saved = await native('PUT', path, {
+-        ...contract,
+-        commandId: randomUUID(),
+-        reason: '隔离会话模型配置',
+-        expectedVersion: model.version,
+-        mapping: {
++      const configureModel = async (displayName: string) => {
++        const model = await admin.post('/enterprise/ai/models', {
++          commandId: randomUUID(),
++          reason: '显式本地会话整链',
++          alias: 'session-' + randomUUID().slice(0, 8),
++          displayName
++        });
++        const path = '/models/' + model.id + '/configuration';
++        const priceSource = '显式本地合成价格，不证明真实供应商人民币费用';
++        const saved = await native('PUT', path, {
++          ...contract,
++          commandId: randomUUID(),
++          reason: '隔离会话模型配置',
++          expectedVersion: model.version,
++          mapping: {
++            providerId: provider.id,
++            providerConfigVersion: '1',
++            upstreamModel: 'session-synthetic',
++            upstreamVersionOrAlias: 'session-synthetic-v1',
++            inputTypes: ['TEXT'],
++            contextTokens: 128000,
++            maxOutputTokens: 4096,
++            requiredCapabilities: []
++          },
++          pricing: {
++            currency: 'CNY',
++            changes: {
++              input_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '1.01' },
++              output_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '2.02' }
++            }
++          },
++          priceSource
++        });
++        expect(saved.state).toBe('SAVED');
++        const sample = await native('GET', path + '/effective-cost');
++        expect(sample.state).toBe('AVAILABLE');
++        expect(sample.pricing).toEqual({ input_cost_per_token: '0.00000101', output_cost_per_token: '0.00000202' });
++        const schema = JSON.parse(
++          await readFile(
++            new URL(
++              '../../../backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json',
++              import.meta.url
++            ),
++            'utf8'
++          )
++        );
++        const pricingDigest = createHash('sha256')
++          .update(
++            'LITELLM_NATIVE_OBSERVED_PRICING_V1\n' +
++              schema.catalogSha256 +
++              '\n{"input_cost_per_token":0.00000101,"output_cost_per_token":0.00000202}\n'
++          )
++          .digest('hex');
++        const priceEntry = {
++          modelId: model.id,
+           providerId: provider.id,
+           providerConfigVersion: '1',
+-          upstreamModel: 'session-synthetic',
+-          upstreamVersionOrAlias: 'session-synthetic-v1',
+-          inputTypes: ['TEXT'],
+-          contextTokens: 128000,
+-          maxOutputTokens: 4096,
+-          requiredCapabilities: []
+-        },
+-        pricing: {
++          upstreamModel: 'openai/session-synthetic',
++          priceSource,
++          pricingDigest,
++          sourceDigests: [createHash('sha256').update(priceSource).digest('hex')],
+           currency: 'CNY',
+-          changes: {
+-            input_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '1.01' },
+-            output_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '2.02' }
+-          }
+-        },
+-        priceSource
+-      });
+-      expect(saved.state).toBe('SAVED');
+-      const sample = await native('GET', path + '/effective-cost');
+-      expect(sample.state).toBe('AVAILABLE');
+-      expect(sample.pricing).toEqual({ input_cost_per_token: '0.00000101', output_cost_per_token: '0.00000202' });
+-      const schema = JSON.parse(
+-        await readFile(
+-          new URL(
+-            '../../../backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json',
+-            import.meta.url
+-          ),
+-          'utf8'
+-        )
+-      );
+-      const pricingDigest = createHash('sha256')
+-        .update(
+-          'LITELLM_NATIVE_OBSERVED_PRICING_V1\n' +
+-            schema.catalogSha256 +
+-            '\n{"input_cost_per_token":0.00000101,"output_cost_per_token":0.00000202}\n'
+-        )
+-        .digest('hex');
+-      await deployment.pinSyntheticCurrentPrice({
+-        modelId: model.id,
+-        providerId: provider.id,
+-        providerConfigVersion: '1',
+-        upstreamModel: 'openai/session-synthetic',
+-        priceSource,
+-        pricingDigest,
+-        sourceDigests: [createHash('sha256').update(priceSource).digest('hex')],
+-        currency: 'CNY',
+-        coverage: 'ALL_APPLICABLE_NATIVE_COST_FIELDS'
+-      });
+-      const health = await native('POST', path + '/health', {
+-        ...contract,
+-        commandId: randomUUID(),
+-        reason: '明确当前基础检查',
+-        expectedVersion: saved.modelVersion,
+-        configurationCommandId: saved.commandId
+-      });
+-      expect(health.state).toBe('PASSED');
++          coverage: 'ALL_APPLICABLE_NATIVE_COST_FIELDS'
++        };
++        return { model, path, saved, priceEntry };
++      };
++      const primary = await configureModel('本地会话整链模型');
++      const secondary = access ? await configureModel('本地会话保留模型') : null;
++      const configurations = secondary ? [primary, secondary] : [primary];
++      const { model } = primary;
++      await deployment.pinSyntheticCurrentPrice(configurations.map(value => value.priceEntry));
++      for (const { path, saved } of configurations) {
++        const health = await native('POST', path + '/health', {
++          ...contract,
++          commandId: randomUUID(),
++          reason: '明确当前基础检查',
++          expectedVersion: saved.modelVersion,
++          configurationCommandId: saved.commandId
++        });
++        expect(health.state).toBe('PASSED');
++      }
+       await loginPage(managementPage, 'test.admin');
+       await managementPage.goto('/admin/models?tab=providers&providerId=' + provider.id);
+       await managementPage.getByRole('button', { name: '启用 Provider', exact: true }).click();
+@@ -200,22 +217,24 @@
+       expect((await admin.get('/enterprise/ai/providers/' + provider.id)).state).toBe('ENABLED');
+       expect((await admin.get('/enterprise/ai/models/' + model.id)).enabled).toBe(false);
+       checkpoint('actual-management-provider-enable-without-model-activation');
+-      const qualification = await native('GET', path + '/qualification');
+-      proof.qualification = qualification;
+-      expect(qualification.state, qualification.blockedReasons.join(',')).toBe('CONFIGURATION_READY');
+-      const enabled = await native('POST', path + '/enable', {
+-        ...contract,
+-        commandId: randomUUID(),
+-        reason: '明确本地模型启用',
+-        expectedVersion: qualification.modelVersion,
+-        configurationCommandId: saved.commandId
+-      });
+-      expect(enabled.state).toBe('CONFIRMED');
++      for (const { path, saved } of configurations) {
++        const qualification = await native('GET', path + '/qualification');
++        proof.qualification = qualification;
++        expect(qualification.state, qualification.blockedReasons.join(',')).toBe('CONFIGURATION_READY');
++        const enabled = await native('POST', path + '/enable', {
++          ...contract,
++          commandId: randomUUID(),
++          reason: '明确本地模型启用',
++          expectedVersion: qualification.modelVersion,
++          configurationCommandId: saved.commandId
++        });
++        expect(enabled.state).toBe('CONFIRMED');
++      }
+       const grant = await admin.get('/enterprise/ai/grants/ENTERPRISE/1');
+       const selection = {
+         expectedVersion: grant.version,
+         allowMode: 'EXPLICIT',
+-        allowModelIds: [model.id],
++        allowModelIds: configurations.map(value => value.model.id),
+         denyModelIds: []
+       };
+       const preview = await admin.post('/enterprise/ai/grants:preview', {
+@@ -354,6 +373,180 @@
+         expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
+       proof.positiveInferenceAccepted = true;
+       checkpoint('actual-renderer-native-response-and-zero-legacy-writes');
++      if (access) {
++        const before = JSON.parse(
++          await deployment.nativeSql(
++            'select row_to_json(x) from (select token,key_alias,expires,user_id,organization_id,team_id,models,blocked,metadata from "LiteLLM_VerificationToken") x'
++          )
++        );
++        expect(before.token).toMatch(/^[a-f0-9]{64}$/);
++        expect(before.models).toHaveLength(2);
++        const primaryRoute = 'dw-model-' + model.id;
++        const secondaryRoute = 'dw-model-' + secondary!.model.id;
++        expect(before.models).toEqual([primaryRoute, secondaryRoute].sort());
++        const snapshot = async () =>
++          JSON.parse(
++            await deployment.nativeSql(
++              'select row_to_json(x) from (select token,key_alias,expires,user_id,organization_id,team_id,models,blocked,metadata from "LiteLLM_VerificationToken" where token=\'' +
++                before.token +
++                "') x"
++            )
++          );
++        const unchanged = async () => {
++          const current = await snapshot();
++          for (const field of ['token', 'key_alias', 'expires', 'user_id', 'organization_id'])
++            expect(current[field], field).toEqual(before[field]);
++          expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe('1');
++          expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('1');
++          expect(
++            await deployment.sql(
++              'select revoked_at is null and expires_at>clock_timestamp() from enterprise_ai_desktop_session'
++            )
++          ).toBe('t');
++          expect((await page.evaluate(() => (window as any).desktopApp.enterprise.getState())).state.status).toBe(
++            'authenticated'
++          );
++          return current;
++        };
++        const calls = async () =>
++          (
++            (await deployment.compose(['logs', '--no-color', 'native-management'])).match(
++              /DASWORK_SESSION_SYNTHETIC_CALL /g
++            ) ?? []
++          ).length;
++        const conversation = async (name: string, reselect = false) => {
++          await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, { timeout: 30_000 });
++          await page
++            .locator('[data-slot="codex-sidebar"]')
++            .getByRole('button', { name: '新对话', exact: true })
++            .click();
++          await page.locator('[data-slot="model-selector-trigger"]').click();
++          await page.getByRole('option', { name, exact: true }).click();
++          const changed = page.getByText(/模型授权或配置已变化，请刷新模型目录后重新选择。/).last();
++          if (reselect) {
++            await expect(changed).toBeVisible();
++            await page.locator('[data-slot="model-selector-trigger"]').click();
++            await page.getByRole('option', { name, exact: true }).click();
++          }
++          await expect(page.locator('[data-slot="model-selector-trigger"]')).toContainText(name);
++          await expect(changed).toHaveCount(0);
++        };
++        const send = async () => {
++          await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok.');
++          await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
++          await page.getByRole('button', { name: '发送消息', exact: true }).click();
++        };
++        const success = async (name: string, reselect = false) => {
++          await conversation(name, reselect);
++          const previous = await calls();
++          await send();
++          await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
++          expect(await calls()).toBeGreaterThan(previous);
++          await unchanged();
++        };
++        const changeGrants = async (ids: string[]) => {
++          const current = await admin.get('/enterprise/ai/grants/ENTERPRISE/1');
++          const selection = {
++            expectedVersion: current.version,
++            allowMode: 'EXPLICIT',
++            allowModelIds: ids,
++            denyModelIds: []
++          };
++          const preview = await admin.post('/enterprise/ai/grants:preview', {
++            subjectType: 'ENTERPRISE',
++            subjectId: '1',
++            ...selection
++          });
++          await native('PUT', '/grants/ENTERPRISE/1', {
++            ...selection,
++            commandId: randomUUID(),
++            reason: '实际原 Key 授权更新验证',
++            previewId: preview.previewId
++          });
++        };
++        const rejectedAfterChange = async (name: string, ids: string[], targetRoutes: string[]) => {
++          await conversation(name);
++          const previous = await calls();
++          activeGate = await deployment.armInferenceGate();
++          await send();
++          await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
++          await changeGrants(ids);
++          await expect.poll(async () => (await snapshot()).models, { timeout: 30_000 }).toEqual(targetRoutes);
++          const current = await unchanged();
++          expect(current.blocked).toBe(targetRoutes.length === 0);
++          await deployment.releaseInferenceGate(activeGate);
++          await expect.poll(() => deployment.gateResult(activeGate!), { timeout: 20_000 }).not.toBeNull();
++          const result = (await deployment.gateResult(activeGate))!;
++          (proof.accessGateResults ??= []).push(result);
++          expect(result.status).toBeGreaterThanOrEqual(400);
++          if (targetRoutes.length) expect(result.nativeModelAuthorizationRejected).toBe(true);
++          else expect(result.nativeAuthenticationRejected).toBe(true);
++          expect(result.sessionCheckRejected).toBe(false);
++          expect(await calls()).toBe(previous);
++          activeGate = undefined;
++          await unchanged();
++          return result;
++        };
++        await success('本地会话保留模型');
++        proof.sameKeyTwoModels = true;
++        checkpoint('original-key-two-models-through-actual-app-server');
++        proof.revokedModel = await rejectedAfterChange('本地会话整链模型', [secondary!.model.id], [secondaryRoute]);
++        await success('本地会话保留模型', true);
++        proof.retainedModelAfterRevocation = true;
++        checkpoint('same-key-model-revocation-zero-upstream-and-retained-model-success');
++
++        const person = await admin.get('/enterprise/people/' + employee.id);
++        await admin.api('PUT', '/enterprise/people/' + employee.id, {
++          commandId: randomUUID(),
++          reason: '实际原 Key 部门更新验证',
++          expectedVersion: person.version,
++          name: person.name,
++          departmentId: destination!.id
++        });
++        const expected = JSON.parse(
++          await deployment.sql(
++            "select row_to_json(x) from (select native_id,team_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=" +
++              destination!.id +
++              ') x'
++          )
++        );
++        await expect.poll(async () => (await snapshot()).team_id, { timeout: 30_000 }).toBe(expected.team_id);
++        const moved = await unchanged();
++        expect(moved.metadata.tags).toContain(expected.native_id);
++        expect(moved.metadata.tags).not.toEqual(before.metadata.tags);
++        expect(moved.models).toEqual([secondaryRoute]);
++        await success('本地会话保留模型', true);
++        proof.departmentUpdate = {
++          sameKey: true,
++          originalExpiry: true,
++          teamChanged: moved.team_id !== before.team_id,
++          tagsChanged: true,
++          actualChatAccepted: true
++        };
++        expect(proof.departmentUpdate.teamChanged).toBe(true);
++        checkpoint('original-key-team-tags-updated-actual-session-hook-and-chat-pass');
++
++        proof.zeroAuthorization = await rejectedAfterChange('本地会话保留模型', [], []);
++        await changeGrants([secondary!.model.id]);
++        await expect.poll(async () => (await snapshot()).models, { timeout: 30_000 }).toEqual([secondaryRoute]);
++        await success('本地会话保留模型', true);
++        const final = await unchanged();
++        proof.authorizationRestoredSameKey = final.blocked === false;
++        expect(proof.authorizationRestoredSameKey).toBe(true);
++        proof.originalIdentityAndExpiryPreserved = true;
++        for (const table of [
++          'enterprise_ai_execution_instance',
++          'enterprise_ai_task',
++          'enterprise_ai_generation',
++          'enterprise_ai_binding',
++          'enterprise_ai_binding_lease',
++          'enterprise_ai_native_credential'
++        ])
++          expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
++        proof.zeroLegacyWritesAfterAccessUpdates = true;
++        proof.accessUpdatesAccepted = true;
++        checkpoint('zero-authorization-native-rejection-and-restoration-original-key');
++      }
+       if (faults) {
+         const send = async (text: string) => {
+           await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0);
+@@ -543,7 +736,11 @@
+       if (backendPaused) await deployment.compose(['unpause', 'backend']).catch(() => undefined);
+       if (activeGate) await deployment.releaseInferenceGate(activeGate).catch(() => undefined);
+       if (faults) await deployment.setDeleteUnavailable(false).catch(() => undefined);
+-      if (!proof.positiveInferenceAccepted || (faults && !proof.faultMatrixAccepted)) {
++      if (
++        !proof.positiveInferenceAccepted ||
++        (faults && !proof.faultMatrixAccepted) ||
++        (access && !proof.accessUpdatesAccepted)
++      ) {
+         if (app)
+           proof.desktopFailureText = await app
+             .windows()[0]
+@@ -566,6 +763,13 @@
+           ...new Set([...nativeLog.matchAll(/[\w.]+(?:Exception|Error)(?=:)/g)].map(match => match[0]))
+         ];
+       }
++      if (access)
++        proof.accessWrites = await deployment
++          .sql(
++            "select coalesce(json_agg(x),'[]'::json) from (select state,read_state,native_status,failure_code from enterprise_ai_session_key_access_write order by created_at,id) x"
++          )
++          .then(value => JSON.parse(value))
++          .catch(() => null);
+       if (app) await app.close();
+       const pids = (await readFile(join(root, 'native-pids'), 'utf8').catch(() => ''))
+         .trim()
+--- a/management/frontend/tests/fixtures/native-session.ts
++++ b/management/frontend/tests/fixtures/native-session.ts
+@@ -98,7 +98,7 @@
+     env.TEST_NATIVE_MANAGEMENT_JSON = JSON.stringify(config);
+   }
+   /** Deployment review fixture only. It is never presented as real supplier currency or fee evidence. */
+-  async pinSyntheticCurrentPrice(entry: Record<string, unknown>) {
++  async pinSyntheticCurrentPrice(entries: Record<string, unknown>[]) {
+     if (!this.tlsRoot) throw new Error('Owned TLS fixture unavailable');
+     const enterpriseId = await this.sql(
+       'select public_id::text from enterprise_ai_desktop_identity where instance_id=1'
+@@ -111,7 +111,7 @@
+       issuedAt: new Date(Date.now() - 60_000).toISOString(),
+       validUntil: new Date(Date.now() + 3_600_000).toISOString(),
+       prices: [],
+-      currentPrices: [entry]
++      currentPrices: entries
+     });
+     await writeFile(join(this.tlsRoot, 'cny-review.json'), raw, { mode: 0o600 });
+     const env = this.env as NodeJS.ProcessEnv;
+@@ -144,7 +144,11 @@
+     );
+   }
+   private faultPath(name: string) {
+-    if (!this.tlsRoot || process.env.MANAGEMENT_NATIVE_SESSION_FAULTS !== 'true')
++    if (
++      !this.tlsRoot ||
++      (process.env.MANAGEMENT_NATIVE_SESSION_FAULTS !== 'true' &&
++        process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true')
++    )
+       throw new Error('Explicit owned session fault fixture required');
+     return join(this.tlsRoot, 'session-faults', name);
+   }
+@@ -162,9 +166,12 @@
+   async releaseInferenceGate(id: string) {
+     await writeFile(this.faultPath(id + '.release'), '', { mode: 0o600 });
+   }
+-  async gateResult(
+-    id: string
+-  ): Promise<{ status: number; sessionCheckRejected: boolean; nativeAuthenticationRejected: boolean } | null> {
++  async gateResult(id: string): Promise<{
++    status: number;
++    sessionCheckRejected: boolean;
++    nativeAuthenticationRejected: boolean;
++    nativeModelAuthorizationRejected: boolean;
++  } | null> {
+     return readFile(this.faultPath(id + '.done'), 'utf8').then(
+       value => JSON.parse(value),
+       () => null
+--- a/management/testing/README.md
++++ b/management/testing/README.md
+@@ -1,4 +1,6 @@
+ # 管理端自动化测试
++
++2026-11-01 MIG-04 当前增量：[交付、冲突位置及三阶段结论](../../docs/specs/litellm-mig04-native-session-update-development-20261101.md)、[分轮证据](results/litellm-mig04-native-session-update-20261101.json)。增加显式 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`，与到期故障模式互斥、保持默认 24 小时。第四轮实际同 Key 双模型、撤权原生 403 且零上游、修复目录后保留模型明确重选成功；随后员工调岗原 Key 消失，整组失败。既有调岗递增认证版本与 L07 原地更新目标冲突，相关修复等待用户确认，未实施替换。Team/Tags、零授权、恢复与完整矩阵未通过。Desktop 完整基线本轮通过，历史失败保持各自原结论；模拟许可和合成上游不代表正式验收。
+ 
+ 2026-11-01 MIG-12 会话失效与清理增量：[开发及三阶段结论](../../docs/specs/litellm-mig12-session-faults-development-20261101.md)、[分轮结果与原始证据](results/litellm-mig12-session-faults-20261101.json)。第五轮真实 Java/LiteLLM/Hook/Electron/固定 app-server 同次通过选定故障组：Hook 不可用及两种到期先后拒绝且零上游、恢复后原 Key 跨新对话成功、实际页面注销后删除 503 为 PENDING 并重试原 Key 至 CONFIRMED。前四轮失败独立保留；没有生产代码修改，默认 24 小时不变。关闭故障开关后的默认 24 小时正向复验另轮通过；完整故障矩阵和正式验收仍未完成。
+ 
+--- a/management/testing/compose.native-session.yml
++++ b/management/testing/compose.native-session.yml
+@@ -8,6 +8,7 @@
+       DASWORK_NATIVE_SESSION_CHAIN_TEST: '1'
+       DASWORK_NATIVE_CONTRACT_MOCK_LICENSE: '1'
+       DASWORK_NATIVE_SESSION_FAULTS_TEST: ${MANAGEMENT_NATIVE_SESSION_FAULTS:-false}
++      DASWORK_NATIVE_SESSION_ACCESS_TEST: ${MANAGEMENT_NATIVE_SESSION_ACCESS:-false}
+     volumes:
+       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py:/tests/session-server.py:ro
+       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro

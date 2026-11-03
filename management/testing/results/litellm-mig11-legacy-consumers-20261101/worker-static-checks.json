@@ -1,0 +1,21 @@
+{
+  "model/NativeModelRegistrationHandler.java": {
+    "sha256": "6eb6e880cb91375dd1b103733dbee446d94f1be2c5870a9bd98beb6258401487",
+    "createCalls": 0,
+    "sendClaimCalls": 0,
+    "oldBindingApplyCalls": 0
+  },
+  "model/NativeModelActivationHandler.java": {
+    "sha256": "8058bff1054bf59dfe9b34939c5921cea504ff5b37eb1fe865a53250b846437d",
+    "createCalls": 0,
+    "sendClaimCalls": 0,
+    "oldBindingApplyCalls": 0
+  },
+  "credential/NativeProviderCredentialHandler.java": {
+    "sha256": "e2fcbf16fa9693f81140ec8367399d367772669ab609e3a157fbd2f11d59bb0e",
+    "createCalls": 0,
+    "sendClaimCalls": 0,
+    "oldBindingApplyCalls": 0
+  },
+  "mainImportsHistoricalFixture": false
+}

@@ -13,10 +13,42 @@ public final class NativeModelCatalogContracts {
     public record CreateRevision(String contractVersion,ExecutionBackend executionBackend,String commandId,String reason,String expectedVersion,
         String baseRevision,String providerId,String providerConfigVersion,String credentialVersion,String upstreamModel,String upstreamVersionOrAlias,
         List<String> inputTypes,Long contextTokens,Long maxOutputTokens,List<String> requiredCapabilities) { }
+    /** Current binding resolves the provider's native identifier on the server; no old credential operation is accepted. */
+    public record SaveMapping(String contractVersion,ExecutionBackend executionBackend,String commandId,String reason,String expectedVersion,
+        String baseRevision,String providerId,String providerConfigVersion,String upstreamModel,String upstreamVersionOrAlias,
+        List<String> inputTypes,Long contextTokens,Long maxOutputTokens,List<String> requiredCapabilities) { }
     public record RevisionView(String contractVersion,ExecutionBackend executionBackend,String modelId,String revision,String providerId,
         String providerConfigVersion,String credentialVersion,String upstreamModel,String upstreamVersionOrAlias,List<String> inputTypes,
         Long contextTokens,Long maxOutputTokens,List<String> requiredCapabilities,String configDigest,List<String> missingFields,String retiredAt,
-        String credentialSourceState) { }
+        String credentialSourceState,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String nativeCredentialName) {
+        public RevisionView(String contractVersion,ExecutionBackend executionBackend,String modelId,String revision,String providerId,
+            String providerConfigVersion,String credentialVersion,String upstreamModel,String upstreamVersionOrAlias,List<String> inputTypes,
+            Long contextTokens,Long maxOutputTokens,List<String> requiredCapabilities,String configDigest,List<String> missingFields,String retiredAt,
+            String credentialSourceState){
+            this(contractVersion,executionBackend,modelId,revision,providerId,providerConfigVersion,credentialVersion,upstreamModel,upstreamVersionOrAlias,
+                inputTypes,contextTokens,maxOutputTokens,requiredCapabilities,configDigest,missingFields,retiredAt,credentialSourceState,null);
+        }
+    }
+    public record CurrentMapping(String contractVersion,ExecutionBackend executionBackend,String modelId,String modelVersion,RevisionView mapping) { }
+    public record MappingFields(String providerId,String providerConfigVersion,String upstreamModel,String upstreamVersionOrAlias,
+        List<String> inputTypes,Long contextTokens,Long maxOutputTokens,List<String> requiredCapabilities) { }
+    public record SaveConfiguration(String contractVersion,ExecutionBackend executionBackend,String commandId,String reason,
+        String expectedVersion,String mappingRevision,org.dromara.web.enterprise.gateway.NativeModelPricing.Edit pricing,String priceSource,
+        MappingFields mapping) {
+        public SaveConfiguration(String contractVersion,ExecutionBackend executionBackend,String commandId,String reason,String expectedVersion,
+            String mappingRevision,org.dromara.web.enterprise.gateway.NativeModelPricing.Edit pricing,String priceSource){
+            this(contractVersion,executionBackend,commandId,reason,expectedVersion,mappingRevision,pricing,priceSource,null);
+        }
+    }
+    /** Save result and last process-local sample; neither grants enablement nor verifies the currency of charged fees. */
+    public record ConfigurationView(String contractVersion,ExecutionBackend executionBackend,String modelId,String modelVersion,
+        String commandId,String mappingRevision,String state,boolean current,String readState,String observedAt,
+        Map<String,Object> overrides,String priceSource,String errorCode) { }
+    /** Fresh process-local prices in native units; absent values and unverified currency never become zero/CNY. */
+    public record EffectiveCostView(String contractVersion,ExecutionBackend executionBackend,String modelId,String commandId,
+        String mappingRevision,String state,String observedAt,String currencyEvidence,String scope,
+        Map<String,Object> pricing,Map<String,String> sources,String errorCode) { }
     public record RevisionResult(String contractVersion,ExecutionBackend executionBackend,String modelVersion,RevisionView revision) { }
     /** Input amount is already CNY per token; a source index points into sourceRefs. Zero needs a recorded explanation. */
     public record CostField(String name,String unit,String amount,Integer sourceIndex,String zeroPriceReason) { }

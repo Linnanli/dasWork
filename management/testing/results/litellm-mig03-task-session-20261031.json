@@ -1,0 +1,625 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-31T08:24:02.539703+00:00",
+  "date": "2026-10-31",
+  "scope": "MIG-03 actual Main TaskService cutover, explicit closed V1 thread adoption, local Stop and current Git generation; local actual app-server with isolated Java/model fixtures",
+  "stages": {
+    "developmentDelivery": "PARTIAL_MIG03_ACTUAL_MAIN_ENTRY_CUT_OVER",
+    "localComponents": "PASS",
+    "localNativeCurrentTaskService": "PASS_ISOLATED_JAVA_AND_MODEL_FIXTURES",
+    "desktopBaseline": "FAILED",
+    "sameRunJavaLiteLlmMainRendererAcceptance": "NOT_RUN",
+    "formalAcceptance": "NOT_RUN",
+    "migrationPackageComplete": false
+  },
+  "delivered": [
+    "Actual Main TaskService uses V3 bootstrap, private original session Key, production NativeThreadHost and versioned session journal. Ordinary start, continuation, Goal/steer orchestration, recovery and Git generation share this entry; no new normal legacy signing/registration/prepare/claim/rotation/task quotas.",
+    "Durable original metadata before bootstrap/create/install/turn, immutable account/task/thread/layout and selected model, same-ID observation only, actual bounded terminal evidence before closure. Cold OPEN is conservatively UNKNOWN/ABANDONED, original known-turn observation never grants replay or closure.",
+    "Explicit closed V1 adoption retains original typed page and current V2 head within the existing manifest. Original global reservations and permanent identity remain. Bounded history exposes a legacy boundary; retained old Stop updates cannot overwrite the V2 head.",
+    "Local Stop is explicit SESSION_LOCAL_STOP_V1 with localCacheState, not shared-Key revocation. Failed durable Stop still aborts the original local connection without acknowledging a persisted receipt. Same login Key remains usable by other connections.",
+    "ExecutionIdentity no longer auto-registers at ordinary Main login; exact retained credential cleanup and explicit administrator diagnostic readiness lazily establish their original maintenance proof.",
+    "Actual current TaskService probe completed six native turns, same-thread continuation, different model/dialog, local Stop isolation, Git original-output read/archive and cold observation/attach without replay; zero old control-plane calls."
+  ],
+  "notDelivered": [
+    "Coordinated deployment profile switch and same-run actual Java/LiteLLM/Main/Renderer inference",
+    "Actual native Goal/steer, tools/approvals, compression/auxiliary requests and continuous execution beyond the old 300-second boundary",
+    "Actual native V1 adoption qualification beyond component fixtures",
+    "MIG-11 removal of unreachable old normal write/rotation/task-limit implementation after exit conditions; retained legacy code is currently isolated behind original read/Stop/cleanup facade",
+    "MIG-04 onward remaining authorization, revocation, management, pricing, native statistics/export and formal licensed/CNY/budget/production release acceptance"
+  ],
+  "configuration": {
+    "defaultSessionHours": 24,
+    "independentOriginalSessionAndNativeKeyExpiries": true,
+    "noRenewalOrReplacement": true,
+    "absoluteExpiryPatchAdded": false,
+    "mainApplicationUsesSessionWorkflow": true,
+    "defaultDeploymentProfileChanged": false,
+    "newSqlOrBackgroundTaskThisBatch": false,
+    "newModelClient": false,
+    "protectedAppServerModified": false
+  },
+  "complexity": {
+    "newPersistentServiceOrTable": false,
+    "reused": "Existing encrypted pages, serial publication queue, manifest and global operation reservations; same NativeThreadHost/client/helper.",
+    "legacyReferenceNecessity": "One immutable manifest entry must retain both original typed V1 cleanup/history data and current V2 execution metadata for the same permanent native thread. Reinterpreting old fields or allocating a different owner would lose original responsibilities.",
+    "temporaryLegacyService": "Original implementation is isolated for historical read, Stop and cleanup; its unreachable normal write methods remain a MIG-11 removal item. New normal entry rejects those writes."
+  },
+  "checks": {
+    "directedCombined": {
+      "status": "PASS",
+      "passed": 198,
+      "files": 6,
+      "note": "SessionTaskService, NativeSessionWorkflow, ExecutionIdentity, NativeDiagnosticReadiness, WorkbenchRecoveryNotice and ManagedGit adapter. Before final two fault cases and cold OPEN reconciliation; not added to later counts."
+    },
+    "finalFaultAndDiagnosticRegression": {
+      "command": "./node_modules/.bin/vitest run src/main/taskExecution/SessionTaskService.test.ts src/main/taskExecution/NativeDiagnosticReadiness.test.ts",
+      "status": "PASS",
+      "passed": 37,
+      "currentSessionCases": 29,
+      "diagnosticCases": 8
+    },
+    "explicitLegacyAdoption": {
+      "status": "PASS",
+      "passed": 1,
+      "skippedHistoricalCases": 257,
+      "note": "Current TaskService adopts a production-store V1 fixture. Dedicated 30-second filesystem test; original legacy/global timeout rules unchanged. Tests original cold history, explicit pagination boundary, retained Stop update and subsequent current continuation."
+    },
+    "desktopBaseline": {
+      "command": "npm test",
+      "summaryLines": [
+        "Test Files  2 failed | 324 passed | 3 skipped (329)",
+        "Tests  3 failed | 3974 passed | 3 skipped (3980)",
+        "Duration  1163.57s (transform 45.77s, setup 0ms, import 172.96s, tests 1740.88s, environment 166.00s)"
+      ],
+      "failuresPrinted": [
+        "reads complete UTF-8 source files for inline unchanged-context expansion 5684ms",
+        "executes three workflows on one permanent task and native thread with each original bootstrap/preparation/claim/turn 5242ms",
+        "stops the latest workflow and closes every bootstrap cache under the permanent task 5263ms"
+      ],
+      "status": "FAILED",
+      "note": "Full run includes 257 historical LegacyTaskService cases; those are historical regression only and are not new-chain acceptance. It started before the final Git cancellation projections, lazy maintenance cleanup wiring and catalog preflight queue fix; those final changes pass their own affected regression and full node/web typecheck. Do not combine directed outcomes into a full baseline PASS."
+    },
+    "lint": {
+      "command": "npm run lint",
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 579
+    },
+    "finalChangedLint": {
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 0,
+      "files": 20
+    },
+    "finalCurrentEntryAndWorkflow": {
+      "command": "./node_modules/.bin/vitest run src/main/taskExecution/SessionTaskService.test.ts src/main/taskExecution/NativeSessionWorkflow.test.ts",
+      "status": "PASS",
+      "passed": 67,
+      "sessionCases": 30,
+      "workflowCases": 37,
+      "scope": "Final current code, including remote catalog lookup not blocking Stop; production encrypted-page publication with fixture codec and Java/native stubs."
+    },
+    "legacyCleanupRegression": {
+      "status": "PASS",
+      "passed": 34,
+      "skipped": 225,
+      "scope": "Retained original Stop/cleanup plus current facade lazy-maintenance wiring. Final two current-entry adoption/cleanup cases separately pass against final preflight code."
+    },
+    "finalAdoptionAndMaintenanceWiring": {
+      "status": "PASS",
+      "passed": 2,
+      "skippedHistorical": 257,
+      "scope": "Final TaskService/LegacyTaskService, actual production filesystem store and historical native/control fixtures; not actual Java or LiteLLM."
+    },
+    "gitCancellationProjection": {
+      "command": "./node_modules/.bin/vitest run src/main/localGit/LocalCommitService.test.ts src/renderer/src/components/right-workspace/review/CommitOrPushDialog.test.tsx",
+      "status": "PASS",
+      "summaryLines": [
+        "Test Files  2 passed (2)",
+        "Tests  28 passed (28)",
+        "Duration  20.39s (transform 1.78s, setup 0ms, import 4.00s, tests 10.81s, environment 4.39s)"
+      ],
+      "scope": "Actual local Git fixtures and Renderer component. Pre-admission cancellation has explicit local cache state, never reports shared-Key cleanup, never stages or commits."
+    },
+    "nodeAndWebTypecheck": {
+      "command": "npm run typecheck",
+      "status": "PASS",
+      "note": "Full node/web pass, repeated after the final Git, legacy cleanup and catalog preflight changes."
+    },
+    "releaseContract": {
+      "status": "PASS",
+      "passed": 44
+    },
+    "referenceContract": {
+      "status": "PASS",
+      "passed": 10
+    },
+    "verifierContract": {
+      "status": "PASS",
+      "passed": 35
+    },
+    "runtimeBoundaries": {
+      "status": "PASS",
+      "productionFiles": 1414,
+      "violations": 0
+    },
+    "protocol": {
+      "status": "PASS",
+      "runtimeVersion": "0.158.0-alpha.2.1",
+      "treeSha256": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451"
+    },
+    "baselineDirectedRetest": {
+      "status": "FAILED",
+      "summaryLines": [
+        "Test Files  1 failed | 1 passed (2)",
+        "Tests  2 failed | 1 passed | 259 skipped (262)",
+        "Duration  14.54s (transform 2.78s, setup 0ms, import 4.47s, tests 11.32s, environment 1ms)"
+      ],
+      "scope": "Only failures from the full baseline, default existing timeouts; file read passes, both historical multi-workflow/Stop cases still exceed 5000 ms. Recorded separately without rewriting the full-run result."
+    }
+  },
+  "realNativeCurrentTaskServiceProbe": {
+    "command": "node scripts/verify-enterprise-session-task-service.mjs",
+    "evidence": {
+      "path": "/tmp/litellm-mig03-task-session-real-latest-20261031.json",
+      "sha256": "e8f0c2b6ab1c5744ed9862ef3a5194b1cb4d005bb7f0e5c5a59e4fafa782c522",
+      "bytes": 5392
+    },
+    "stderr": {
+      "path": "/tmp/litellm-mig03-task-session-real-latest-20261031.stderr",
+      "sha256": "0a969c54d5da27ec372d6a441774a0d1c7245948347abb356376d32af986bd7f",
+      "bytes": 142
+    },
+    "result": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-31T08:21:13.864Z",
+      "scope": "production-current-task-service-owner-reader-helper-native-host-pinned-app-server-local-tls-model-fixture",
+      "checks": [
+        "current_entry_real_turn_and_same_thread_continuation_without_legacy_signing_or_key_rotation",
+        "local_stop_clears_only_original_connection_other_dialog_continues_with_same_login_key",
+        "git_uses_current_entry_same_login_key_actual_original_output_and_archive_without_commit_or_shared_revoke",
+        "cold_original_read_and_attach_never_send_or_install_key_again",
+        "private_login_and_model_keys_absent_from_configuration_history_and_durable_workflows"
+      ],
+      "failures": [],
+      "actualThreads": [
+        "01a1910c-8794-79e3-af7d-aecf95d2f722",
+        "01a1910c-aa88-73c2-aeae-78a1b457da56",
+        "01a1910c-b911-7cf0-bbeb-444426de0848",
+        "01a1910c-d84a-7092-a98b-0a4a3b93749d"
+      ],
+      "actualTurns": [
+        {
+          "requestId": "c2d4cb8a-a11a-4eff-b27c-fb9358e8c1af",
+          "nativeThreadId": "01a1910c-8794-79e3-af7d-aecf95d2f722",
+          "nativeTurnId": "01a1910c-9b22-7ef1-8a14-eb2ac87bc509",
+          "nativeResult": "COMPLETED",
+          "state": "CLOSED"
+        },
+        {
+          "requestId": "42278144-b9ae-46ce-ac50-125575ed7499",
+          "nativeThreadId": "01a1910c-8794-79e3-af7d-aecf95d2f722",
+          "nativeTurnId": "01a1910c-8964-78e1-b991-adcd58cdf78d",
+          "nativeResult": "COMPLETED",
+          "state": "CLOSED"
+        },
+        {
+          "requestId": "f02a13c4-5395-4239-8b1e-e96dbc6b2fce",
+          "nativeThreadId": "01a1910c-aa88-73c2-aeae-78a1b457da56",
+          "nativeTurnId": "01a1910c-abf8-7fc2-8aab-d3a1d6271cb8",
+          "nativeResult": null,
+          "state": "UNKNOWN"
+        },
+        {
+          "requestId": "095856a2-f058-4202-a391-59c79c5df0d5",
+          "nativeThreadId": "01a1910c-b911-7cf0-bbeb-444426de0848",
+          "nativeTurnId": "01a1910c-cc35-7f60-a4a4-df50b61fa275",
+          "nativeResult": "COMPLETED",
+          "state": "CLOSED"
+        },
+        {
+          "requestId": "17f296a0-ee27-4fea-9f1a-b7d49c49512e",
+          "nativeThreadId": "01a1910c-b911-7cf0-bbeb-444426de0848",
+          "nativeTurnId": "01a1910c-bb38-7881-a604-cd911153f230",
+          "nativeResult": "COMPLETED",
+          "state": "CLOSED"
+        },
+        {
+          "requestId": "ad6fd880-37e2-4f6a-970b-395d1321ade6",
+          "nativeThreadId": "01a1910c-d84a-7092-a98b-0a4a3b93749d",
+          "nativeTurnId": "01a1910c-da0d-7120-8a13-bce8d802fa35",
+          "nativeResult": "COMPLETED",
+          "state": "CLOSED"
+        }
+      ],
+      "observedNativeMethods": [
+        "thread/start",
+        "turn/start",
+        "thread/read",
+        "thread/turns/list",
+        "thread/read",
+        "thread/resume",
+        "thread/read",
+        "thread/turns/list",
+        "thread/read",
+        "turn/start",
+        "thread/read",
+        "thread/turns/list",
+        "thread/read",
+        "thread/start",
+        "turn/start",
+        "thread/start",
+        "turn/start",
+        "thread/read",
+        "thread/turns/list",
+        "thread/read",
+        "thread/resume",
+        "thread/read",
+        "thread/turns/list",
+        "thread/read",
+        "turn/start",
+        "thread/read",
+        "thread/turns/list",
+        "thread/read",
+        "thread/start",
+        "turn/start",
+        "thread/read",
+        "thread/turns/list",
+        "thread/read",
+        "thread/archive",
+        "thread/list",
+        "thread/turns/list"
+      ],
+      "productionTaskServiceUsed": true,
+      "productionNativeHostUsed": true,
+      "productionOwnerJournalUsed": true,
+      "productionHelperUsed": true,
+      "javaServiceUsed": false,
+      "liteLlmUsed": false,
+      "rendererUsed": false,
+      "credentialProfile": "LITELLM_SESSION_V1",
+      "legacyControlCalls": 0,
+      "bootstrapReads": 6,
+      "nativeTurnStarts": 6,
+      "fixtureModelRequests": 6,
+      "paidProviderCalls": 0,
+      "paidProviderCost": "0.00",
+      "currency": "CNY",
+      "originalCnyCap": "1.00",
+      "capReset": false,
+      "resourcesClosed": true,
+      "processExitAudit": [
+        {
+          "pid": 41915,
+          "exited": true
+        },
+        {
+          "pid": 41924,
+          "exited": true
+        },
+        {
+          "pid": 41955,
+          "exited": true
+        },
+        {
+          "pid": 41997,
+          "exited": true
+        },
+        {
+          "pid": 42010,
+          "exited": true
+        },
+        {
+          "pid": 42064,
+          "exited": true
+        },
+        {
+          "pid": 42072,
+          "exited": true
+        }
+      ],
+      "scratchRemoved": true,
+      "runtimeQualified": false,
+      "executionAuthorized": false,
+      "secretStorageFixture": "EPHEMERAL_AES_256_GCM_NOT_OS_KEYCHAIN",
+      "limitations": [
+        "Uses actual production Main TaskService, reader, journal, helper and pinned app-server. Java login, model catalog and TLS inference are isolated local fixtures; no actual LiteLLM, upstream paid model or Renderer acceptance.",
+        "Tests current new dialogs, same-thread continuation, model switch, local Stop isolation, Git generation/archive and cold observation. Goal, approvals/tools, compression, legacy V1 adoption and long-duration execution are not qualified by this probe.",
+        "Temporary native launcher trusts an ephemeral local CA. AES fixture storage is not OS secure storage. PID exit audit does not qualify packaged distribution, independent peer attestation or production TLS deployment."
+      ],
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "verifierSha256": "dcef48b6c9dee5b1ffb7e18b748fc5a22cc51f4c93d25e52aa5f63ecf322c0f1",
+      "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+      "scannedPrivateFiles": 321,
+      "ok": true
+    },
+    "finalSourceScope": "This repeat probe uses the final TaskService, LegacyTaskService and verifier source. The final LocalCommitService/Renderer initial-state projections do not run in this TaskService-only probe; they pass separate affected tests.",
+    "initialFailure": {
+      "path": "/tmp/litellm-mig03-task-session-real-initial-20261031.json",
+      "sha256": "d84f5029c83f3ff02f60ea06bb93a424164b1302a01601625f25dc0ce1e7f531",
+      "bytes": 3829
+    },
+    "initialFailureDisposition": "The isolated Responses fixture incorrectly counted native model-discovery 404 requests as model contract failures. Corrected to return 404 for non-model routes as existing fixtures do; POST Responses contract and production behavior were not relaxed. Final probe uses current production source and final verifier hash."
+  },
+  "failureHistory": [
+    "Initial session fixture invalidly replaced a READY delivery with PENDING or a malformed short Key; fixtures now start a distinct login context or provide a schema-valid different Key to exercise rejection. Same-session replacement remains rejected.",
+    "Initial adoption fixture had a short private Key, missing assistant output, then attempted an immutable legacy receipt edit. Fixture now uses the original accepted V1 Stop update, retaining immutable receipt and native closure checks.",
+    "Initial lint caught empty probe callbacks and a mutable local that can be const; corrected locally, final changed-file lint has no warnings.",
+    "New filesystem cases use explicit local test waits; no global or historical test timeout, production expiry, authorization check or native closure assertion was relaxed."
+  ],
+  "logs": {
+    "litellm-mig03-task-session-adoption-cleanup-latest-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-adoption-cleanup-latest-20261031.log",
+      "sha256": "d9a77b96ae05a2fecf4bc6052084b441507a1ac7931896db0d751d4a975f0dd7",
+      "bytes": 253
+    },
+    "litellm-mig03-task-session-adoption-fourth-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-adoption-fourth-20261031.log",
+      "sha256": "12ed0aba656a4b0171ce3f514b42083c338d10c2c25d79c8b7064e997a8e2b8c",
+      "bytes": 252
+    },
+    "litellm-mig03-task-session-adoption-initial-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-adoption-initial-20261031.log",
+      "sha256": "d46c6b85b37fad88afe4f161dcb349385dacf604f5a7b600a58caef2cc35fb74",
+      "bytes": 1320
+    },
+    "litellm-mig03-task-session-adoption-second-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-adoption-second-20261031.log",
+      "sha256": "c74847650784ee5cdcb33b367c5836fd63b957ffd960d77a916804d1d4cb82f2",
+      "bytes": 1688
+    },
+    "litellm-mig03-task-session-adoption-third-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-adoption-third-20261031.log",
+      "sha256": "a23f357675d0a7bdf51c069a9e944ca2a76033a904d32ae6a39be4120c56a8b3",
+      "bytes": 1206
+    },
+    "litellm-mig03-task-session-baseline-failures-retest-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-baseline-failures-retest-20261031.log",
+      "sha256": "bc173efe1ab9a1a5661021765f8d5fcfee9942660b5ce7ae75b77f367c8f7ede",
+      "bytes": 2849
+    },
+    "litellm-mig03-task-session-baseline-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-baseline-final-20261031.log",
+      "sha256": "78f6a65c143096a78a48f81c5c29583d3f88dade09dfee37ff570ce719dcd44d",
+      "bytes": 8286
+    },
+    "litellm-mig03-task-session-boundaries-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-boundaries-final-20261031.log",
+      "sha256": "79f0692eb7fd207e0f240fbc8d0a3625b29e04417552dd963ec62e2f060a537c",
+      "bytes": 1623
+    },
+    "litellm-mig03-task-session-boundaries-latest-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-boundaries-latest-20261031.log",
+      "sha256": "79f0692eb7fd207e0f240fbc8d0a3625b29e04417552dd963ec62e2f060a537c",
+      "bytes": 1623
+    },
+    "litellm-mig03-task-session-changed-lint-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-changed-lint-final-20261031.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "litellm-mig03-task-session-changed-lint-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-changed-lint-last-20261031.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "litellm-mig03-task-session-changed-lint-latest-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-changed-lint-latest-20261031.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "litellm-mig03-task-session-current-entry-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-current-entry-last-20261031.log",
+      "sha256": "a19bbcb6a6fdcf595f8b8823032adeaee14ab6402304ebcdc1b816532e4f4e27",
+      "bytes": 240
+    },
+    "litellm-mig03-task-session-directed-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-directed-final-20261031.log",
+      "sha256": "41e5ba473eac480ee13f4f8ffb6f80723c472d34d767eecd1216d44008bf2f9d",
+      "bytes": 244
+    },
+    "litellm-mig03-task-session-directed-second-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-directed-second-20261031.log",
+      "sha256": "ca77463f4a29aa4c9aad13070ab4b4d03629d0ff253a9c51928da423c039161b",
+      "bytes": 3942
+    },
+    "litellm-mig03-task-session-directed-third-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-directed-third-20261031.log",
+      "sha256": "5f8e6ea74788653313d775cf17304c0c325a0139204d182fd5da61f9b70f4866",
+      "bytes": 240
+    },
+    "litellm-mig03-task-session-faults-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-faults-final-20261031.log",
+      "sha256": "cd539204f9d0a40cfd165122650297de01e23a9ceb000e4408922fb79512fb86",
+      "bytes": 240
+    },
+    "litellm-mig03-task-session-format-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-format-20261031.log",
+      "sha256": "093cdd354361d08de483e8ff81afd86335c47bdf81ce2f8ae3241fa080a9d73d",
+      "bytes": 809
+    },
+    "litellm-mig03-task-session-format-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-format-final-20261031.log",
+      "sha256": "d975e8153eb1a3f321a2d03d2268e4cfbfb3d9dff4360a63f9f2e00f9882fc44",
+      "bytes": 186
+    },
+    "litellm-mig03-task-session-format-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-format-last-20261031.log",
+      "sha256": "cc15bf19fd3189f403f934ed69aaa6cffe30b0bc00026030f2389df54c210181",
+      "bytes": 44
+    },
+    "litellm-mig03-task-session-format-second-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-format-second-20261031.log",
+      "sha256": "bedba850188afcdee859900b92ef3fb12758f6ffb19d4fd2c4d67a9a76d5a16e",
+      "bytes": 118
+    },
+    "litellm-mig03-task-session-git-projection-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-git-projection-last-20261031.log",
+      "sha256": "b270fef4f4dc320b3a14769ce435b309990bd7f506837b32020f6d2882d72fa2",
+      "bytes": 242
+    },
+    "litellm-mig03-task-session-legacy-cleanup-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-legacy-cleanup-last-20261031.log",
+      "sha256": "fca93b2f2236e29a4c24233a426902639b745016cba9fb46f337c8f605cf78e2",
+      "bytes": 255
+    },
+    "litellm-mig03-task-session-lint-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-lint-final-20261031.log",
+      "sha256": "906aaac218295aa19221f59eabc07ac1e2849e1292f999e7d384cf0b8b674ada",
+      "bytes": 170333
+    },
+    "litellm-mig03-task-session-lint-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-lint-last-20261031.log",
+      "sha256": "1ea243a32f54addeba6dc0a4431ee32e1c2e07fe91f98b0c394191f8d9e861b6",
+      "bytes": 169879
+    },
+    "litellm-mig03-task-session-lint-latest-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-lint-latest-20261031.log",
+      "sha256": "1ea243a32f54addeba6dc0a4431ee32e1c2e07fe91f98b0c394191f8d9e861b6",
+      "bytes": 169879
+    },
+    "litellm-mig03-task-session-protocol-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-protocol-final-20261031.log",
+      "sha256": "c3292e8f0a79b4f5b87319eb63d99d9c7c1fe15c55ff43439ad4b4ba3b0ad52a",
+      "bytes": 380
+    },
+    "litellm-mig03-task-session-reference-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-reference-final-20261031.log",
+      "sha256": "213e36623e82d6f029d4db59dafa026763b1be0aba82d0208e0f1e792261ac42",
+      "bytes": 2266
+    },
+    "litellm-mig03-task-session-release-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-release-final-20261031.log",
+      "sha256": "736cf7f035ac63a76dcbef7bf2278f21e636a75c2bc082f52f3683b7af080f24",
+      "bytes": 10519
+    },
+    "litellm-mig03-task-session-tests-initial-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-tests-initial-20261031.log",
+      "sha256": "5fcb7ce88f8ab30b477da8e4fa8dabc84ee41dfa90cef5cc44e47a036ed15a4b",
+      "bytes": 240
+    },
+    "litellm-mig03-task-session-type-fifth-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-fifth-20261031.log",
+      "sha256": "5e41a66648b51fd8cea981ebf47d3a894e791a3d921a331305a17fddfca1ec2c",
+      "bytes": 199
+    },
+    "litellm-mig03-task-session-type-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-final-20261031.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    "litellm-mig03-task-session-type-fourth-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-fourth-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "litellm-mig03-task-session-type-initial-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-initial-20261031.log",
+      "sha256": "2d87cdb6003cbcfdf04df6a5374335632b76575dfc81f541a75d5d1eea6f9edb",
+      "bytes": 1096
+    },
+    "litellm-mig03-task-session-type-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-last-20261031.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    "litellm-mig03-task-session-type-latest-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-latest-20261031.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    "litellm-mig03-task-session-type-node-last-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-node-last-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "litellm-mig03-task-session-type-second-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-second-20261031.log",
+      "sha256": "2c27405ab0039a51c05f577b40ccdde8ceab8a5a13ffe7927832d469d98f5ab2",
+      "bytes": 659
+    },
+    "litellm-mig03-task-session-type-sixth-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-sixth-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "litellm-mig03-task-session-type-third-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-type-third-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "litellm-mig03-task-session-verifiers-final-20261031.log": {
+      "path": "/tmp/litellm-mig03-task-session-verifiers-final-20261031.log",
+      "sha256": "ba117d2759c4ec40ae66be44d14b6c770f9f03fe5a0b3886a57752a01a5f4552",
+      "bytes": 7596
+    }
+  },
+  "sourceSha256": {
+    "desktop-app/src/main/taskExecution/TaskService.ts": "51018d6c51ea6032d1c5f972a9888e84aa8fbcaf92d9d4ef862733024ff2ee31",
+    "desktop-app/src/main/taskExecution/LegacyTaskService.ts": "73cc8084d763726712ca4b8cd936bb8e4fe98c2429e5058c210fa6dc0819303d",
+    "desktop-app/src/main/taskExecution/SessionTaskService.test.ts": "afd1de004bd0c80b98bf45b0b39a8feddcd74ea09da576b98f938272a8651493",
+    "desktop-app/src/main/taskExecution/TaskService.test.ts": "433fab4eaf6f21f9935b4b1165c23768521603686a70c243f2b15a2c2c72bfc2",
+    "desktop-app/src/main/taskExecution/NativeSessionWorkflow.ts": "64d33245274c19feed8264597869504f50a09e3adc8886fab1582134ac046180",
+    "desktop-app/src/main/taskExecution/ThreadOwnerStore.ts": "040e369cf24f09155f0c652fa612cdf4b9f22f35eb01746f1d069d49375e4eba",
+    "desktop-app/src/main/taskExecution/ExecutionIdentity.ts": "3efe9230fb2508451b09cd88a30774df110c29c223dd5b2281f6d2c3c7d997ce",
+    "desktop-app/src/main/taskExecution/ExecutionIdentity.test.ts": "9e36fe2a9740285fc3f297ee2d1823c6edf7f6e7e258e7e2eb44f384b9e62c4a",
+    "desktop-app/src/main/taskExecution/NativeDiagnosticReadiness.test.ts": "1a1d98227d54493fb662226de0b2b729de186bfab6d2a012c3916e22f67b179b",
+    "desktop-app/src/main/taskExecution/NativeChatContracts.ts": "d1031758c5016a0739469cef63a7d08c928916c3550e85d70cf68c26208686ee",
+    "desktop-app/src/main/index.ts": "665ec2eb6ba0fa74cfc0c17de94ab07d586083f0289777a945e676d101a56d7c",
+    "desktop-app/src/shared/codexIpcApi.ts": "1c1b4bd0e6e8cba023f8c3a45ff1ec8f6c78b3ce6933b116ac1df2674ce4b8d5",
+    "desktop-app/src/shared/localGitApi.ts": "ceda5ba74cfe79e29dbfd6aee4e16904b2ea09e998381613b1e3c6bc6e69c7d6",
+    "desktop-app/src/main/localGit/ManagedGitCommitMessageService.ts": "638262cae6b7646ea04bdb7540c4d569f5b31d9a6aa6db7894a29aaa140e5375",
+    "desktop-app/src/renderer/src/components/WorkbenchRecoveryNotice.tsx": "b47e130128225d4f76712a7176f8b322edaf32bfd87585e4a78decb0df1c4bb8",
+    "desktop-app/src/renderer/src/components/WorkbenchRecoveryNotice.test.tsx": "350376b77a634aaa892e477241edca07a0c7fa24318edfa7222353f928f34199",
+    "desktop-app/scripts/verify-enterprise-session-task-service.mjs": "dcef48b6c9dee5b1ffb7e18b748fc5a22cc51f4c93d25e52aa5f63ecf322c0f1",
+    "docs/specs/litellm-mig03-development-20261031.md": "64fa758f0fadbaa90c0295aa78eacf3738a1d606eb6a3baa50782c5e63fc7ad5",
+    "docs/specs/litellm-a04-implementation-plan.md": "49689ac36e6a3b4e6eb08318c7fdc9bf58b708a1e15b52651a39dd4ddb40e98f",
+    "desktop-app/src/main/localGit/LocalCommitService.ts": "27c9d389a4712d4b40db2f6868779722b9d45d8c0899cab6020dc9a3b2856875",
+    "desktop-app/src/main/localGit/LocalCommitService.test.ts": "2ca96f0b2531b4be369a8d095c0b0d23a42f1e9f8b3560e94007258b659749d6",
+    "desktop-app/src/renderer/src/components/right-workspace/review/CommitOrPushDialog.tsx": "da1629820e57c6aeb75b0656829d119a4b72620e1f39b01fc1ca1d8ef1413af1"
+  },
+  "preservation": {
+    "head": "73b32fef87ffe5b9c0bf03e9db499f3f0d8fb8eb",
+    "stagedBinaryDiffSha256": "196ae21af9e5a905d50ea5043dd1963712db2a3a00bc519575bbb7329012d5f4",
+    "stagedBytesUnchanged": true,
+    "originalProtectedManifest": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-session-design-20261031-xt67lgxe/before.json",
+    "originalProtectedFiles": 70,
+    "originalProtectedChanged": [],
+    "beforeManifest": "/tmp/litellm-mig03-task-session-before-20261031.json",
+    "existingFilesCompared": 147,
+    "existingFilesChanged": [
+      "desktop-app/src/main/taskExecution/ThreadOwnerStore.ts",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "desktop-app/src/main/taskExecution/NativeSessionWorkflow.ts",
+      "docs/specs/litellm-mig03-development-20261031.md"
+    ],
+    "trackedAppliedSqlUnchanged": true,
+    "appServerAndAiFreeClientSourceUnchanged": true,
+    "priorReportSha256": {
+      "management/testing/results/litellm-mig01-login-main-20261031.json": "88c9e945d51b8fe1b64f5537aba42cc2a5037a941c9cbc1d008437878a7150f0",
+      "management/testing/results/litellm-mig01-native-expiry-20261031.json": "353fb1919effe28e506cf5de887d9bd799a0c9f7f4edadae4570abc7f058ca2b",
+      "management/testing/results/litellm-mig01-session-delivery-20261031.json": "d722f41cec0f0f756105dd991d98c13876611976c0e5d4471b782b881128cd7d",
+      "management/testing/results/litellm-mig01-session-foundation-20261031.json": "abd9dd2149667c5ffddc457a30aaa1fec000f8b9714539f7539a3f58dd227273",
+      "management/testing/results/litellm-mig02-session-hook-20261031.json": "8a2ac96f679ccd8702091852706f45fae7d544c7e9f89b7a2964c0761c4d09b1",
+      "management/testing/results/litellm-mig03-main-host-20261031.json": "ab6a2de852d05770f10b9b1aa41a3e12153ea759dff09b88c913efc300babc43",
+      "management/testing/results/litellm-mig03-session-channel-20261031.json": "21cfc503aac1428b9ff1de805bef051a242c4cde14fbfe1e0031a326afc10f68",
+      "management/testing/results/litellm-mig03-session-workflow-20261031.json": "44c1d528f4b66a26e4a186cf82a97d09c981aa71ad351d35574f2ad6a26a3a52"
+    }
+  },
+  "cleanup": {
+    "actualHostShutdownAwaited": true,
+    "probeScratchRemoved": true,
+    "nativeProcessExitIndependentlyAudited": true,
+    "nativeProcessesAudited": 7,
+    "testContainersStartedThisBatch": false,
+    "unrelatedContainersChanged": false
+  },
+  "cost": {
+    "paidProviderCalls": 0,
+    "incrementCny": "0.00",
+    "existingCumulativeCnyLimit": "1.00",
+    "limitReset": false
+  },
+  "noNewBusinessDecisionRequired": true
+}

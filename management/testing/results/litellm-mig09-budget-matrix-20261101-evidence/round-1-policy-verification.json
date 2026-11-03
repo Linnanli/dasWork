@@ -1,0 +1,33 @@
+{
+  "containerId": "ca3a26a7911776b53ac1e4754927b3bd8f426bc8574207110964b075835efc8c",
+  "imageId": "sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b",
+  "installed": {
+    "credential.py": "94cddc273b1f8f481747fcd20868c8e9e1936d216eb92bda74c36abd95f5ab03",
+    "session.py": "004fd8d9904db9560ebf9ec737e61de351ecae61537f50c7398fe06e2f293260",
+    "control.py": "29628cab9d4ba977eef6cc2e7dbc20c8faf3f3523820eaffe0a15e545e65ae14",
+    "__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+    "team_permission.py": "6af11a478fa285184a8c8b90c313b53ebfa51cf4d314970e5fc4ab084971e45c",
+    "key_permission.py": "4f0ec84eaff2ada1b532d1947406f50f2c796ae77b2dddb09982173425266f9f",
+    "process.py": "1528f193e34620a3ec16d258a2316f6674dc951e04b653a4de91ba80e3bba0d3",
+    "atomic_admission.py": "e47526bc8c0e0b8b364cb0f94b293fe4735a04b95787c1ec3920549361533620",
+    "admission.py": "c20d86e6baaffdfef0f133cdc34966af44689b1d0e2886a642a948ff207e1b0f",
+    "context.py": "27a317ca3e762403d9f9e833478276b07585ac204208a45748ecc6fdcb51c6b8",
+    "app.py": "cf657e8f901e0b24fac141afa61a3c9b4ce0167066fb2b93f19bb58dac89682a",
+    "hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540"
+  },
+  "expected": {
+    "atomic_admission.py": "e47526bc8c0e0b8b364cb0f94b293fe4735a04b95787c1ec3920549361533620",
+    "hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+    "control.py": "29628cab9d4ba977eef6cc2e7dbc20c8faf3f3523820eaffe0a15e545e65ae14",
+    "session.py": "004fd8d9904db9560ebf9ec737e61de351ecae61537f50c7398fe06e2f293260",
+    "__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+    "team_permission.py": "6af11a478fa285184a8c8b90c313b53ebfa51cf4d314970e5fc4ab084971e45c",
+    "context.py": "27a317ca3e762403d9f9e833478276b07585ac204208a45748ecc6fdcb51c6b8",
+    "key_permission.py": "4f0ec84eaff2ada1b532d1947406f50f2c796ae77b2dddb09982173425266f9f",
+    "app.py": "cf657e8f901e0b24fac141afa61a3c9b4ce0167066fb2b93f19bb58dac89682a",
+    "process.py": "1528f193e34620a3ec16d258a2316f6674dc951e04b653a4de91ba80e3bba0d3",
+    "admission.py": "c20d86e6baaffdfef0f133cdc34966af44689b1d0e2886a642a948ff207e1b0f",
+    "credential.py": "94cddc273b1f8f481747fcd20868c8e9e1936d216eb92bda74c36abd95f5ab03"
+  },
+  "matched": true
+}

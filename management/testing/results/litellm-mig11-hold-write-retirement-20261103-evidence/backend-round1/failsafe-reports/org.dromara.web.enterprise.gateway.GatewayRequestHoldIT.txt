@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.gateway.GatewayRequestHoldIT
+-------------------------------------------------------------------------------
+Tests run: 45, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 238.9 s -- in org.dromara.web.enterprise.gateway.GatewayRequestHoldIT

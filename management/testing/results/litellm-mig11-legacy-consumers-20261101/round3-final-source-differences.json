@@ -1,0 +1,8 @@
+{
+  "round3": "Ran compiled code from before the final edits listed below. Final production-worker checks must be rerun in round4.",
+  "differences": [
+    "Remove redundant second immutable model-plan read after send creation was retired",
+    "Drive both the stale original event and the cancellation event in the new queued-activation cancellation test",
+    "Clarify historical source-contract test setup comment"
+  ]
+}

@@ -23,6 +23,8 @@ import {
 } from './NativeCreation'
 import { NativeThreadHost } from './NativeThreadHost'
 import type { CredentialClaimScope } from './TaskService'
+import type { PrivateSession } from '../auth/SessionStore'
+import { localNativeSessionThreadBootstrapSchema } from './NativeThreadBootstrap'
 
 const mocks = vi.hoisted(() => ({
   hosts: [] as Array<{
@@ -234,7 +236,9 @@ async function fixture(admissionV2 = false): Promise<{
     }
   }
 }
-async function start(f: Awaited<ReturnType<typeof fixture>>): Promise<NativeCreation> {
+async function start(
+  f: Pick<Awaited<ReturnType<typeof fixture>>, 'root' | 'input'>
+): Promise<NativeCreation> {
   const creation = await NativeCreation.start(f.root, paths, process.env, f.input)
   creations.push(creation)
   return creation
@@ -1937,5 +1941,324 @@ describe('fresh native cache with original-thread resume', () => {
     expect(f.history.length).toBe(initial)
     expect(mocks.hosts).toHaveLength(2)
     expect(mocks.hosts[0].shutdown).not.toHaveBeenCalled()
+  })
+})
+
+function sessionSource(
+  source: NativeCreationSource,
+  expiresAt: string
+): ReturnType<typeof localNativeSessionThreadBootstrapSchema.parse> {
+  const intent = {
+    schemaVersion: 3,
+    profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V3',
+    creationOperationId: source.intent.creationOperationId,
+    clientTaskId: source.intent.clientTaskId,
+    enterpriseId: source.intent.enterpriseId,
+    subjectId: source.intent.subjectId,
+    sessionRef: source.intent.sessionRef,
+    sessionExpiresAt: expiresAt
+  }
+  const receipt: Record<string, unknown> = {
+    ...source.receipt,
+    ...intent,
+    profile: 'NATIVE_THREAD_BOOTSTRAP_CONFIG_V3',
+    credentialContract: 'LITELLM_SESSION_V1',
+    requestAdmissionProfile: 'LITELLM_SESSION_ADMISSION_V1'
+  }
+  delete receipt.executionInstanceId
+  delete receipt.proofKeyFingerprint
+  return localNativeSessionThreadBootstrapSchema.parse({ intent, receipt })
+}
+function privateLogin(source: ReturnType<typeof sessionSource>): PrivateSession {
+  return {
+    baseUrl: 'https://enterprise.fixture.invalid',
+    token: 'private-desktop-bearer',
+    enterpriseId: source.intent.enterpriseId,
+    sessionRef: source.intent.sessionRef,
+    purpose: 'NORMAL',
+    expiresAt: source.intent.sessionExpiresAt,
+    user: {
+      id: source.intent.subjectId,
+      login: 'member',
+      name: 'Member',
+      role: 'EMPLOYEE',
+      state: 'ACTIVE',
+      version: 1
+    },
+    modelCredential: {
+      contract: 'LITELLM_SESSION_V1',
+      state: 'READY',
+      key: `sk-${randomUUID()}`,
+      expiresAt: new Date(Date.parse(source.intent.sessionExpiresAt) + 1_000).toISOString()
+    }
+  }
+}
+async function sessionFixture(login?: PrivateSession): Promise<{
+  root: string
+  source: ReturnType<typeof sessionSource>
+  input: NativeCreationStart
+  controller: AbortController
+  session: PrivateSession
+}> {
+  const legacy = await fixture()
+  if (login)
+    Object.assign(legacy.source.intent, {
+      enterpriseId: login.enterpriseId,
+      subjectId: login.user.id,
+      sessionRef: login.sessionRef
+    })
+  Object.assign(legacy.source.receipt!, legacy.source.intent)
+  const source = sessionSource(
+    legacy.source,
+    login?.expiresAt ?? new Date(Date.now() + 86_400_000).toISOString()
+  )
+  return {
+    ...legacy,
+    source,
+    session: login ?? privateLogin(source),
+    input: {
+      ...legacy.input,
+      bootstrap: source,
+      authorityExpiresAt: source.intent.sessionExpiresAt
+    }
+  }
+}
+
+describe('one-shot native generation', () => {
+  it('uses an ephemeral read-only thread, releases the original process and removes only its temporary layout', async () => {
+    const f = await sessionFixture()
+    f.input.lifetime = 'ephemeral'
+    const manager = new NativeThreadHost(f.root, process.env, paths)
+    managers.push(manager)
+    const thread = await manager.start(f.input)
+    await manager.consumeSession(thread, f.source, f.session, f.controller.signal)
+    const host = mocks.hosts[0]
+    expect(host.request).toHaveBeenCalledWith(
+      'thread/start',
+      expect.objectContaining({
+        ephemeral: true,
+        approvalPolicy: 'never',
+        sandbox: 'read-only',
+        dynamicTools: []
+      })
+    )
+    expect(host.request.mock.calls[0][1]).not.toHaveProperty('historyMode')
+    host.request.mockImplementation(async () => ({ turn: { id: 'one', status: 'completed' } }))
+    await expect(
+      manager.turn(thread, f.source, {
+        text: 'Generate one subject',
+        model: 'dw-model-1',
+        signal: f.controller.signal,
+        requireCurrent: () => undefined,
+        onKnownTurn: async () => undefined,
+        onTerminal: () => undefined
+      })
+    ).resolves.toEqual({ id: 'one', status: 'completed' })
+    const config = join(host.launch.env!.CODEX_HOME!, 'config.toml')
+    await manager.releaseEphemeral(f.source)
+    await expect(readFile(config)).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(host.shutdown).toHaveBeenCalledOnce()
+    await expect(manager.turn(thread, f.source, {} as never)).rejects.toThrow()
+    expect(host.request.mock.calls.map(([method]) => method)).toEqual([
+      'thread/start',
+      'turn/start'
+    ])
+  })
+  it('attempts to interrupt the known turn when its one-shot signal is cancelled', async () => {
+    const f = await sessionFixture()
+    f.input.lifetime = 'ephemeral'
+    const creation = await start(f),
+      host = mocks.hosts[0]
+    creation.consumeSession(creation.id, f.session, f.controller.signal)
+    host.request.mockImplementation(async (method) => {
+      if (method === 'turn/start') {
+        await host.notify('turn/started', {
+          threadId: creation.id,
+          turn: { id: 'cancelled', status: 'inProgress' }
+        })
+        f.controller.abort()
+        return { turn: { id: 'cancelled', status: 'inProgress' } }
+      }
+      return {}
+    })
+    await expect(
+      creation.turn(creation.id, {
+        text: 'Generate',
+        model: 'dw-model-1',
+        signal: f.controller.signal,
+        requireCurrent: () => undefined,
+        onKnownTurn: async () => undefined,
+        onTerminal: () => undefined
+      })
+    ).rejects.toThrow()
+    expect(host.request).toHaveBeenCalledWith(
+      'turn/interrupt',
+      { threadId: creation.id, turnId: 'cancelled' },
+      1000
+    )
+    await creation.disposeEphemeral()
+  })
+})
+
+describe('session bootstrap on the original native connection', () => {
+  it('uses the same private provider configuration with no login Key persisted or task claim exposed', async () => {
+    const f = await sessionFixture(),
+      creation = await start(f),
+      host = mocks.hosts[0]
+    expect(host.request.mock.calls.map(([method]) => method)).toEqual(['thread/start'])
+    expect(() => creation.recipient(creation.id)).toThrow()
+    creation.consumeSession(creation.id, f.session, f.controller.signal)
+    const result = await run(process.execPath, [helper, '--get'], {
+      env: host.launch.env,
+      timeout: 5000
+    })
+    expect(result.stdout).toBe(
+      f.session.modelCredential!.state === 'READY' ? f.session.modelCredential!.key : ''
+    )
+    expect(result.stderr).toBe('')
+    const config = await readFile(join(host.launch.env!.CODEX_HOME!, 'config.toml'), 'utf8')
+    expect(config).not.toContain(result.stdout)
+    expect(config).not.toContain(f.session.token)
+    expect(config).not.toContain('proofKeyFingerprint')
+    expect(parse(config)).toMatchObject({
+      model_provider: 'daswork_enterprise',
+      model_providers: { daswork_enterprise: { request_max_retries: 0, stream_max_retries: 0 } }
+    })
+    expect(() => creation.consumeSession(creation.id, f.session, f.controller.signal)).toThrow()
+  })
+  it('does not send or consume a turn attempt before the session Key is installed', async () => {
+    const f = await sessionFixture(),
+      creation = await start(f),
+      host = mocks.hosts[0]
+    const input: NativeCreationTurn = {
+      text: 'private text',
+      model: 'dw-model-42',
+      signal: f.controller.signal,
+      requireCurrent: vi.fn(),
+      onKnownTurn: vi.fn(),
+      onTerminal: vi.fn()
+    }
+    await expect(creation.turn(creation.id, input)).rejects.toThrow()
+    expect(host.request.mock.calls.map(([method]) => method)).toEqual(['thread/start'])
+    creation.consumeSession(creation.id, f.session, f.controller.signal)
+    host.request.mockImplementation(async (method: string) => {
+      expect(method).toBe('turn/start')
+      await host.notify('turn/completed', {
+        threadId: creation.id,
+        turn: { id: 'actual-turn', status: 'completed' }
+      })
+      return { turn: { id: 'actual-turn', status: 'inProgress' } }
+    })
+    await expect(creation.turn(creation.id, input)).resolves.toMatchObject({
+      id: 'actual-turn',
+      status: 'completed'
+    })
+    await expect(creation.turn(creation.id, input)).rejects.toThrow()
+    expect(host.request.mock.calls.filter(([method]) => method === 'turn/start')).toHaveLength(1)
+  })
+  it('shares the original login Key across two live threads and stopping one leaves the other usable', async () => {
+    const a = await sessionFixture(),
+      b = await sessionFixture(a.session)
+    const manager = new NativeThreadHost(a.root, process.env, paths)
+    managers.push(manager)
+    const first = await manager.start(a.input),
+      second = await manager.start(b.input)
+    await manager.consumeSession(first, a.source, a.session, a.controller.signal)
+    await manager.consumeSession(second, b.source, b.session, b.controller.signal)
+    const firstEnv = mocks.hosts[0].launch.env!,
+      secondEnv = mocks.hosts[1].launch.env!
+    expect(firstEnv.DASWORK_NATIVE_CREDENTIAL_KEY).not.toBe(secondEnv.DASWORK_NATIVE_CREDENTIAL_KEY)
+    const key = (await run(process.execPath, [helper, '--get'], { env: firstEnv, timeout: 5000 }))
+      .stdout
+    expect(
+      (await run(process.execPath, [helper, '--get'], { env: secondEnv, timeout: 5000 })).stdout
+    ).toBe(key)
+    await manager.abortCreation(a.source)
+    expect(mocks.hosts[0].shutdown).toHaveBeenCalledTimes(1)
+    expect(mocks.hosts[1].shutdown).not.toHaveBeenCalled()
+    await expect(
+      run(process.execPath, [helper, '--get'], { env: firstEnv, timeout: 5000 })
+    ).rejects.toMatchObject({ stdout: '' })
+    expect(
+      (await run(process.execPath, [helper, '--get'], { env: secondEnv, timeout: 5000 })).stdout
+    ).toBe(key)
+    b.controller.abort()
+    await expect(
+      run(process.execPath, [helper, '--get'], { env: secondEnv, timeout: 5000 })
+    ).rejects.toMatchObject({ stdout: '' })
+  })
+  it.each(['owner', 'thread', 'bootstrap', 'caller-abort'])(
+    'rejects installation from another %s and leaves the actual Key uninstalled',
+    async (kind) => {
+      const f = await sessionFixture(),
+        manager = new NativeThreadHost(f.root, process.env, paths)
+      managers.push(manager)
+      const thread = await manager.start(f.input),
+        changed = structuredClone(f.source)
+      const login = structuredClone(f.session),
+        caller = new AbortController()
+      if (kind === 'owner') login.sessionRef = randomUUID()
+      if (kind === 'bootstrap') changed.receipt!.authVersion = '4'
+      if (kind === 'caller-abort') caller.abort()
+      await expect(
+        manager.consumeSession(
+          kind === 'thread' ? 'foreign-thread' : thread,
+          changed,
+          login,
+          caller.signal
+        )
+      ).rejects.toThrow()
+      await expect(
+        run(process.execPath, [helper, '--get'], { env: mocks.hosts[0].launch.env, timeout: 5000 })
+      ).rejects.toMatchObject({ stdout: '' })
+      await manager.consumeSession(thread, f.source, f.session, f.controller.signal)
+    }
+  )
+  it('rejects a V3 authority duration change before private layout or native startup', async () => {
+    const f = await sessionFixture()
+    f.input.authorityExpiresAt = new Date(Date.parse(f.session.expiresAt) + 1_000).toISOString()
+    await expect(start(f)).rejects.toThrow()
+    expect(mocks.hosts).toHaveLength(0)
+  })
+  it('uses cold session layout for metadata only without installing credentials or starting a turn', async () => {
+    const f = await sessionFixture(),
+      first = new NativeThreadHost(f.root, process.env, paths)
+    managers.push(first)
+    const thread = await first.start(f.input)
+    await first.consumeSession(thread, f.source, f.session, f.controller.signal)
+    await first.shutdown()
+    const cold = new NativeThreadHost(f.root, process.env, paths)
+    managers.push(cold)
+    await cold.read(thread, f.source)
+    const host = mocks.hosts[1]
+    expect(host.request.mock.calls.map(([method]) => method)).toEqual(['thread/read'])
+    expect(host.launch.env).not.toHaveProperty('DASWORK_NATIVE_CREDENTIAL_KEY')
+    await expect(
+      cold.consumeSession(thread, f.source, f.session, f.controller.signal)
+    ).rejects.toThrow()
+    await expect(cold.start(f.input)).rejects.toThrow()
+  })
+  it('resumes an explicitly closed account thread with a fresh V3 session and no legacy claim', async () => {
+    const f = await resumeFixture(),
+      first = await f.manager.turn(f.thread, f.f.source, f.input())
+    const next = f.successor(first.activityEvidence!)
+    const source = sessionSource(
+      next.bootstrap as NativeCreationSource,
+      new Date(Date.now() + 86_400_000).toISOString()
+    )
+    next.bootstrap = source
+    next.authorityExpiresAt = source.intent.sessionExpiresAt
+    const login = privateLogin(source)
+    await f.manager.resume(next)
+    expect(mocks.hosts[0].shutdown).toHaveBeenCalledTimes(1)
+    await expect(f.manager.recipient(f.thread, source)).rejects.toThrow()
+    await f.manager.consumeSession(f.thread, source, login, f.f.controller.signal)
+    const second = await f.manager.turn(f.thread, source, f.input())
+    expect(second.activityEvidence?.nativeTurnId).toBe(second.id)
+    expect(f.history).toHaveLength(2)
+    await expect(f.manager.turn(f.thread, source, f.input())).rejects.toThrow()
+    expect(
+      mocks.hosts[1].request.mock.calls.filter(([method]) => method === 'turn/start')
+    ).toHaveLength(1)
   })
 })

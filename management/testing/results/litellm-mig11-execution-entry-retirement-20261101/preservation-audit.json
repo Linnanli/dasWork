@@ -1,0 +1,304 @@
+{
+  "headBefore": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "headAfter": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "headUnchanged": true,
+  "stagedBefore": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stagedAfter": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stagedUnchanged": true,
+  "baselineFileCount": 6397,
+  "unchangedBaselineFileCount": 6389,
+  "changedExistingFiles": {
+    "docs/specs/litellm-a04-implementation-plan.md": {
+      "before": "35822bd6bfa985f38276cdf096ef963eb65034ebf517e7b975007b357a5bacac",
+      "after": "4f98537e65a548d2168fe5fc84082f7a5ec6256592810aa78ef801ef9ae30fa3"
+    },
+    "docs/specs/litellm-a04-t01-contract-checklist.md": {
+      "before": "77c11f52ce9223d101a79eb4a45d5353a3ae9a104f4a88f0aea24bcd4a9c21f2",
+      "after": "bc922cf5a6f46d6a0103cb165dd3f3f6062bf4b9e50306b98ebc66bade68fee2"
+    },
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": {
+      "before": "729c7efca1390c8c995f70cb842d58caf1acc9277a4dfd2724af4b582a05afce",
+      "after": "9b71ca086f3426e8520883300895e9c3f463398ec945e7aaa57c7745fe5f7c10"
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": {
+      "before": "63d34fc5dcfb175ae59b515c8333da5cfc7672db568ef94bd56e6a155c901b1a",
+      "after": "3d13970dd9d62e62eeac40466cc9fd6e3ba52d5ac8f2b9dd00b4023d8c448210"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldControllerTest.java": {
+      "before": "a5fb7d76da91c14731dae1cb60983a92859fff32098a4412bdb17449a1e4b5ad",
+      "after": "aee7693e15bba394a012a76b3f1b18e9168ec598a53b679363a73c668e0daa45"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopSessionLoginIT.java": {
+      "before": "8da9879178a847d27342ff83eceeb414e491d012d1e6cc5bb5fd4c4040ee0ea9",
+      "after": "b1065723551f49f4d490f03f2a8ddbef2a0a0c149f55f2997140b59be36dc86f"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationControllerTest.java": {
+      "before": "034ed4ab5293cb048d03a3c8652530ac31af736672369fe1a23f5c6e4c76fd6f",
+      "after": "482f92b697b5fef4d20b6b67d553ced57ea952cf11658fd64ee0fd64c6aceca8"
+    },
+    "management/testing/README.md": {
+      "before": "79d52113f76592588b20aebda70d38b51b76bc0e0075840d70eac9dd29e97f8c",
+      "after": "8167d38873ae1e2001788932f80257a94c92bd96441f908ea8e72e2dbca0b2a1"
+    }
+  },
+  "unexpectedChangedFiles": [],
+  "missingSinceBaseline": [],
+  "sqlMigrationCount": 62,
+  "sqlMigrationHashes": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": {
+      "before": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+      "after": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459"
+    },
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": {
+      "before": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+      "after": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396"
+    },
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": {
+      "before": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+      "after": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e"
+    },
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": {
+      "before": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+      "after": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51"
+    },
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": {
+      "before": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+      "after": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae"
+    },
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": {
+      "before": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+      "after": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559"
+    },
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": {
+      "before": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+      "after": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba"
+    },
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": {
+      "before": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+      "after": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437"
+    },
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": {
+      "before": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+      "after": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1"
+    },
+    "management/database/enterprise/migrations/V010__native_diagnostic_worker_cleanup.sql": {
+      "before": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+      "after": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6"
+    },
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": {
+      "before": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+      "after": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be"
+    },
+    "management/database/enterprise/migrations/V012__native_model_activation.sql": {
+      "before": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+      "after": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae"
+    },
+    "management/database/enterprise/migrations/V013__native_check_business_binding.sql": {
+      "before": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+      "after": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce"
+    },
+    "management/database/enterprise/migrations/V014__native_diagnostic_readiness.sql": {
+      "before": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+      "after": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269"
+    },
+    "management/database/enterprise/migrations/V015__native_diagnostic_fee_observations.sql": {
+      "before": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e",
+      "after": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e"
+    },
+    "management/database/enterprise/migrations/V016__native_check_cost_sources.sql": {
+      "before": "f5d98575826f849ed4569a0ebf5895d0b644758847cfb018a699d5fda41f51ff",
+      "after": "f5d98575826f849ed4569a0ebf5895d0b644758847cfb018a699d5fda41f51ff"
+    },
+    "management/database/enterprise/migrations/V017__native_direct_ingress_observations.sql": {
+      "before": "26e4c51b8e7020c9b75d0a364a6f4b1843a329245e70d6650379b313816736fd",
+      "after": "26e4c51b8e7020c9b75d0a364a6f4b1843a329245e70d6650379b313816736fd"
+    },
+    "management/database/enterprise/migrations/V018__native_model_rollback.sql": {
+      "before": "c5c4c327f0e4da46e18e37732959a257e273cda8c38797bd10ae600e01651886",
+      "after": "c5c4c327f0e4da46e18e37732959a257e273cda8c38797bd10ae600e01651886"
+    },
+    "management/database/enterprise/migrations/V019__native_usage_exports.sql": {
+      "before": "3842d54aeaf8d1df769e8552f1520158fdb647a855aa0854439e1112f2ed8f7a",
+      "after": "3842d54aeaf8d1df769e8552f1520158fdb647a855aa0854439e1112f2ed8f7a"
+    },
+    "management/database/enterprise/migrations/V020__native_credential_replacement_intents.sql": {
+      "before": "1a7e16ef1c55cf6411924b0a2f38f6a274c9b16aa77980d08779cb7a89835ac3",
+      "after": "1a7e16ef1c55cf6411924b0a2f38f6a274c9b16aa77980d08779cb7a89835ac3"
+    },
+    "management/database/enterprise/migrations/V021__signed_credential_replacement.sql": {
+      "before": "de37c132768d35de30474169b6e9ff31dece176c34ab66aaa51b5a0646276b6e",
+      "after": "de37c132768d35de30474169b6e9ff31dece176c34ab66aaa51b5a0646276b6e"
+    },
+    "management/database/enterprise/migrations/V022__signed_replacement_key_delivery.sql": {
+      "before": "8fe5bfaaeb31cd91c0045903e60d1f485d69fcb7382731bf90877c60c007a82b",
+      "after": "8fe5bfaaeb31cd91c0045903e60d1f485d69fcb7382731bf90877c60c007a82b"
+    },
+    "management/database/enterprise/migrations/V023__native_authenticated_request_observation.sql": {
+      "before": "8a1df96b59d6618f6763e2033416c1e0cd9fac9a78ade8684ad5fd74e929e133",
+      "after": "8a1df96b59d6618f6763e2033416c1e0cd9fac9a78ade8684ad5fd74e929e133"
+    },
+    "management/database/enterprise/migrations/V024__native_credential_adoption.sql": {
+      "before": "f1e9a9d1ff2b79ffa4417f56664243eb65d2c1ddc0deca081fea4f7d9ab8ac0c",
+      "after": "f1e9a9d1ff2b79ffa4417f56664243eb65d2c1ddc0deca081fea4f7d9ab8ac0c"
+    },
+    "management/database/enterprise/migrations/V025__native_replacement_key_cleanup.sql": {
+      "before": "8fa340b1763b4f1dbf6e4d043e74bcc3db5ba329040af1ee680565dbe0306cd1",
+      "after": "8fa340b1763b4f1dbf6e4d043e74bcc3db5ba329040af1ee680565dbe0306cd1"
+    },
+    "management/database/enterprise/migrations/V026__native_lease_pending_request_barrier.sql": {
+      "before": "3febe0f51aed45872c5a9693b781686a44cc3674340bd08fd4da200dd2ae6f5e",
+      "after": "3febe0f51aed45872c5a9693b781686a44cc3674340bd08fd4da200dd2ae6f5e"
+    },
+    "management/database/enterprise/migrations/V027__claimed_candidate_independent_expiry.sql": {
+      "before": "e58dac226875885c1ef5a47b678aa1441c45d5cfdfe7e18bd151920849f569b5",
+      "after": "e58dac226875885c1ef5a47b678aa1441c45d5cfdfe7e18bd151920849f569b5"
+    },
+    "management/database/enterprise/migrations/V028__bounded_prepared_authorization_planning.sql": {
+      "before": "2377a44bfc95b9d1a857d304f11bff48102f9ed5c8a0d4d0894a84f45d13f7e3",
+      "after": "2377a44bfc95b9d1a857d304f11bff48102f9ed5c8a0d4d0894a84f45d13f7e3"
+    },
+    "management/database/enterprise/migrations/V029__native_credential_cleanup_retry.sql": {
+      "before": "e085a442b9281772c225b2887a0c1468ee61328e75b49045eae150dc8b7d2355",
+      "after": "e085a442b9281772c225b2887a0c1468ee61328e75b49045eae150dc8b7d2355"
+    },
+    "management/database/enterprise/migrations/V030__native_credential_successor_chain.sql": {
+      "before": "f06d61c8214a5ce9a2979c0f8d447178f4a8306b0ef34287242b0dd4fbac1cad",
+      "after": "f06d61c8214a5ce9a2979c0f8d447178f4a8306b0ef34287242b0dd4fbac1cad"
+    },
+    "management/database/enterprise/migrations/V031__native_model_permission_projection.sql": {
+      "before": "be3fcce4a8d0decbf9a4f0d2f5d6819227bd707cb78b10c606a5a73c5a68b15a",
+      "after": "be3fcce4a8d0decbf9a4f0d2f5d6819227bd707cb78b10c606a5a73c5a68b15a"
+    },
+    "management/database/enterprise/migrations/V032__native_permission_key_revocation.sql": {
+      "before": "90fdf68085ed6d7dd41e1fe99f6808d2d6b640ddf93890d92201cc168c0eb61e",
+      "after": "90fdf68085ed6d7dd41e1fe99f6808d2d6b640ddf93890d92201cc168c0eb61e"
+    },
+    "management/database/enterprise/migrations/V033__native_team_permission_sync.sql": {
+      "before": "ee3dd020f0746755709869d5b5c8693f3b2d2a62b7e89d8fbfe038d233d17b6c",
+      "after": "ee3dd020f0746755709869d5b5c8693f3b2d2a62b7e89d8fbfe038d233d17b6c"
+    },
+    "management/database/enterprise/migrations/V034__native_team_permission_sender_process.sql": {
+      "before": "e59386b5cc50f5f4149c56959760352c804967f76c6080a0ebbf21a1bcf305d4",
+      "after": "e59386b5cc50f5f4149c56959760352c804967f76c6080a0ebbf21a1bcf305d4"
+    },
+    "management/database/enterprise/migrations/V035__native_permission_eligibility_poll.sql": {
+      "before": "d2be8433801ab5c778a5ee7305efc68f9339015ba6fa2ce116bc88dc3e08116e",
+      "after": "d2be8433801ab5c778a5ee7305efc68f9339015ba6fa2ce116bc88dc3e08116e"
+    },
+    "management/database/enterprise/migrations/V036__native_permission_reader_process.sql": {
+      "before": "be883e3fd1cc56eeb62913304ffa9326287bbf30c4068e93e5ef1e549150bc64",
+      "after": "be883e3fd1cc56eeb62913304ffa9326287bbf30c4068e93e5ef1e549150bc64"
+    },
+    "management/database/enterprise/migrations/V037__native_permission_authentication_observation.sql": {
+      "before": "40aad7dd33450ef0ad237441b316ee6af1354217a04a1487d84f75a032f79b24",
+      "after": "40aad7dd33450ef0ad237441b316ee6af1354217a04a1487d84f75a032f79b24"
+    },
+    "management/database/enterprise/migrations/V038__native_permission_authentication_failure.sql": {
+      "before": "9d158ff11e4255881e0156ce44616fcaa0d8c519e20745f31ed117863be796b2",
+      "after": "9d158ff11e4255881e0156ce44616fcaa0d8c519e20745f31ed117863be796b2"
+    },
+    "management/database/enterprise/migrations/V039__native_request_registration.sql": {
+      "before": "6a0421da3dc5e62140d0ae228d2341f3adf4500e9275b31a18605851d44de7e9",
+      "after": "6a0421da3dc5e62140d0ae228d2341f3adf4500e9275b31a18605851d44de7e9"
+    },
+    "management/database/enterprise/migrations/V040__native_request_atomic_admission.sql": {
+      "before": "446fd4e235acd5448b6ad53614cd5f725ab88d7160bdb6e5c4ee2e47c90ab924",
+      "after": "446fd4e235acd5448b6ad53614cd5f725ab88d7160bdb6e5c4ee2e47c90ab924"
+    },
+    "management/database/enterprise/migrations/V041__native_registration_task_deadline.sql": {
+      "before": "50995009661a44672ba4856c556b1edae128d503ffe7ad594c2a6b07ddaa1482",
+      "after": "50995009661a44672ba4856c556b1edae128d503ffe7ad594c2a6b07ddaa1482"
+    },
+    "management/database/enterprise/migrations/V042__bounded_native_registration_planning.sql": {
+      "before": "0e66f3cd56772e0bbc6e9ccfa4762b98f1e8be6fad3b991bd5f4b2526a88ea4c",
+      "after": "0e66f3cd56772e0bbc6e9ccfa4762b98f1e8be6fad3b991bd5f4b2526a88ea4c"
+    },
+    "management/database/enterprise/migrations/V043__native_permission_directory_projection.sql": {
+      "before": "5730675c091216ec09aca0e9b8c47bda01da993ec8a43d161f590d93d4b16c64",
+      "after": "5730675c091216ec09aca0e9b8c47bda01da993ec8a43d161f590d93d4b16c64"
+    },
+    "management/database/enterprise/migrations/V044__reuse_native_source_check_plans.sql": {
+      "before": "0e65b6547c8cdde8dfd5039da4d7a0ae0c17a17826f6f990821ba73397acb400",
+      "after": "0e65b6547c8cdde8dfd5039da4d7a0ae0c17a17826f6f990821ba73397acb400"
+    },
+    "management/database/enterprise/migrations/V045__native_permission_change_confirmation.sql": {
+      "before": "57a3e7ae8c3bca7fe7be6acfefeb6b82294039a43a268cfcea420a68847a7bbc",
+      "after": "57a3e7ae8c3bca7fe7be6acfefeb6b82294039a43a268cfcea420a68847a7bbc"
+    },
+    "management/database/enterprise/migrations/V046__native_managed_configuration_source.sql": {
+      "before": "b5ecba5d3fea30c4850c2b1c3eef5d62c69c2ec5c66f509400583150b2716764",
+      "after": "b5ecba5d3fea30c4850c2b1c3eef5d62c69c2ec5c66f509400583150b2716764"
+    },
+    "management/database/enterprise/migrations/V047__native_execution_terminal_closure.sql": {
+      "before": "d080c5ee0d63edb9fa8747fd76a9dd503bd8fa998349fdba804c44a4f5b26c91",
+      "after": "d080c5ee0d63edb9fa8747fd76a9dd503bd8fa998349fdba804c44a4f5b26c91"
+    },
+    "management/database/enterprise/migrations/V048__native_zero_budget_limits.sql": {
+      "before": "a01994850a4ce91958079f482a317f4fc952f09ef00ef3cf9543979e7cd0fa5e",
+      "after": "a01994850a4ce91958079f482a317f4fc952f09ef00ef3cf9543979e7cd0fa5e"
+    },
+    "management/database/enterprise/migrations/V049__desktop_session_configured_duration.sql": {
+      "before": "052da4af2229a2330030f1edb8c23bc2f3442f005dbda115a9a66850050bfccb",
+      "after": "052da4af2229a2330030f1edb8c23bc2f3442f005dbda115a9a66850050bfccb"
+    },
+    "management/database/enterprise/migrations/V050__desktop_session_native_key.sql": {
+      "before": "24b89eb7910a83f53eab17eeeb7c575f272b69b6116d628896e5a933956c64b2",
+      "after": "24b89eb7910a83f53eab17eeeb7c575f272b69b6116d628896e5a933956c64b2"
+    },
+    "management/database/enterprise/migrations/V051__session_key_access_write.sql": {
+      "before": "cca1d26eddef58c51fa61f8bfecc7bcfce78061952882c1d51254f7f23c5f738",
+      "after": "cca1d26eddef58c51fa61f8bfecc7bcfce78061952882c1d51254f7f23c5f738"
+    },
+    "management/database/enterprise/migrations/V052__session_access_first_attempt.sql": {
+      "before": "408011ae010bb7486ab84edb267cc0a78b8aba1c6b00b3c4feaf7cf11d99cab8",
+      "after": "408011ae010bb7486ab84edb267cc0a78b8aba1c6b00b3c4feaf7cf11d99cab8"
+    },
+    "management/database/enterprise/migrations/V053__session_access_calculated_change.sql": {
+      "before": "bd58dc330d969b77bd9620dd2ea037483191430524085a65d2f6364ba5e1477c",
+      "after": "bd58dc330d969b77bd9620dd2ea037483191430524085a65d2f6364ba5e1477c"
+    },
+    "management/database/enterprise/migrations/V054__session_key_security_cleanup.sql": {
+      "before": "fa4932ed9cf7ed0f0cc044e2a358252e21eae468debab711230b4c7d7409f86c",
+      "after": "fa4932ed9cf7ed0f0cc044e2a358252e21eae468debab711230b4c7d7409f86c"
+    },
+    "management/database/enterprise/migrations/V055__provider_native_credential_association.sql": {
+      "before": "79a71abfe2a67958d914cb139c0f5fe3c5212c202c2b349bd2e9011c693626c2",
+      "after": "79a71abfe2a67958d914cb139c0f5fe3c5212c202c2b349bd2e9011c693626c2"
+    },
+    "management/database/enterprise/migrations/V056__current_native_model_credential_binding.sql": {
+      "before": "42f119eb2746bd785d0e4524cc0eb3ddc1a6b785f102fea478f009246a203294",
+      "after": "42f119eb2746bd785d0e4524cc0eb3ddc1a6b785f102fea478f009246a203294"
+    },
+    "management/database/enterprise/migrations/V057__current_native_model_configuration.sql": {
+      "before": "9f4f7d0ac3b06a6e219d8a1c5392bd8e30103c882fe6f01d69cb5117433f77f7",
+      "after": "9f4f7d0ac3b06a6e219d8a1c5392bd8e30103c882fe6f01d69cb5117433f77f7"
+    },
+    "management/database/enterprise/migrations/V058__current_native_model_health.sql": {
+      "before": "e563a149893eae153f5bf750052823012a3a57eaa996f3be3aa84135b75efa8c",
+      "after": "e563a149893eae153f5bf750052823012a3a57eaa996f3be3aa84135b75efa8c"
+    },
+    "management/database/enterprise/migrations/V059__current_configuration_permission_routes.sql": {
+      "before": "6f835d20a81a255301903aff6be42e24775c6bbaa2c4f20276d69dd0edbccd6c",
+      "after": "6f835d20a81a255301903aff6be42e24775c6bbaa2c4f20276d69dd0edbccd6c"
+    },
+    "management/database/enterprise/migrations/V060__current_native_model_activation.sql": {
+      "before": "21b7e7e9973034e15f694a24fa68c925f80ff3c7b087151dd8dfb7079e6861ed",
+      "after": "21b7e7e9973034e15f694a24fa68c925f80ff3c7b087151dd8dfb7079e6861ed"
+    },
+    "management/database/enterprise/migrations/V061__current_native_model_manual_deletion.sql": {
+      "before": "52618a58e4ce5bcc0cf169c9bea5872d24d43d08426283f037667d480917e623",
+      "after": "52618a58e4ce5bcc0cf169c9bea5872d24d43d08426283f037667d480917e623"
+    },
+    "management/database/enterprise/migrations/V062__current_native_credential_manual_deletion.sql": {
+      "before": "d800237d6e5e8e94691e1238b61080a6ca22fbf4921c5ae14e6a399c25c42893",
+      "after": "d800237d6e5e8e94691e1238b61080a6ca22fbf4921c5ae14e6a399c25c42893"
+    }
+  },
+  "sqlBytesUnchanged": true,
+  "oldEvidenceFileCount": 1380,
+  "oldEvidenceAggregateSha256Before": "396c6cba3625d308dddf3ec92118b4f1465ac638c399c13fd4c9661334946558",
+  "oldEvidenceAggregateSha256After": "396c6cba3625d308dddf3ec92118b4f1465ac638c399c13fd4c9661334946558",
+  "oldEvidenceBytesUnchanged": true,
+  "oldEvidenceScope": "Original files under management/testing/results/ only; source hashes inside older manifests still describe their original versions, not this build.",
+  "desktopAndAppServerFilesUnchanged": true
+}

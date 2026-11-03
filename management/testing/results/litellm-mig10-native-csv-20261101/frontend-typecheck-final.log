@@ -1,0 +1,4 @@
+
+> daswork-management-web@6.0.0 test:typecheck /Users/nallylin/Documents/code/dasCowork/management/frontend
+> tsc -p tests/tsconfig.json
+

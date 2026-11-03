@@ -1,0 +1,224 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "original-key-two-models-through-actual-app-server",
+    "same-key-model-revocation-zero-upstream-and-retained-model-success",
+    "two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key",
+    "original-key-team-tags-updated-actual-session-hook-and-chat-pass",
+    "actual-import-transfer-updates-both-original-keys-and-app-server-chats",
+    "zero-authorization-native-rejection-and-restoration-original-key"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": true,
+  "configuredDurationSeconds": 86400,
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2116807509092048896",
+    "modelVersion": "3",
+    "configurationCommandId": "304cfc3e-3091-49f1-865d-213e88ca1af0",
+    "mappingRevision": "1",
+    "healthCommandId": "1b821a6c-4ca5-4b6e-aa61-eb34b9a27163",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-01T08:20:50.488683Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-01T08:21:00.546411909Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86398.319124,
+  "syntheticCalls": 3,
+  "realDesktopClients": 2,
+  "sameKeyTwoModels": true,
+  "accessGateResults": [
+    {
+      "status": 403,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": true
+    },
+    {
+      "status": 400,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": true,
+      "nativeModelAuthorizationRejected": false
+    }
+  ],
+  "revokedModel": {
+    "status": 403,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": false,
+    "nativeModelAuthorizationRejected": true
+  },
+  "retainedModelAfterRevocation": true,
+  "syncReadiness": [
+    {
+      "status": 409,
+      "code": "SESSION_ACCESS_SOURCE_UNAVAILABLE"
+    },
+    {
+      "status": 200,
+      "code": 200
+    }
+  ],
+  "partialDepartmentUpdate": {
+    "sessions": 2,
+    "matched": 1,
+    "retryRequired": 1,
+    "failureCodes": [
+      "NATIVE_KEY_UPDATE_REJECTED"
+    ],
+    "injectedTransportStatus": 403,
+    "bothSessionsAndKeysPreserved": true,
+    "refreshAndWaitingDidNotResend": true,
+    "administratorRetriedThroughActualPage": true,
+    "completedKeysNotRewritten": true,
+    "originalFailedBatchSuperseded": true,
+    "latestAuthorizationModelCount": 2,
+    "afterRetry": {
+      "sessions": 2,
+      "matched": 2,
+      "retryRequired": 0
+    }
+  },
+  "departmentUpdate": {
+    "sameKey": true,
+    "originalExpiry": true,
+    "teamChanged": true,
+    "completeAncestorTags": true,
+    "newTeamMembershipConfirmed": true,
+    "javaSessionAndExpiryPreserved": true,
+    "clients": 2,
+    "oldTeamMembershipRetained": true,
+    "actualChatAccepted": true
+  },
+  "importDepartmentUpdate": {
+    "counts": {
+      "moved": 1,
+      "updated": 1,
+      "added": 0,
+      "errors": 0
+    },
+    "clients": 2,
+    "originalSessionsKeysAndExpiriesPreserved": true,
+    "originalTeamAndCompleteTagsRestored": true,
+    "bothActualAppServersAccepted": true
+  },
+  "zeroAuthorization": {
+    "status": 400,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": true,
+    "nativeModelAuthorizationRejected": false
+  },
+  "authorizationRestoredSameKey": true,
+  "originalIdentityAndExpiryPreserved": true,
+  "zeroLegacyWritesAfterAccessUpdates": true,
+  "accessWrites": [
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "REJECTED",
+      "read_state": "UNOBSERVED",
+      "native_status": 403,
+      "failure_code": "NATIVE_KEY_UPDATE_REJECTED"
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "REJECTED",
+      "read_state": "UNOBSERVED",
+      "native_status": 403,
+      "failure_code": "NATIVE_KEY_UPDATE_REJECTED"
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true
+}

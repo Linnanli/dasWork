@@ -1,0 +1,7 @@
+{
+  "rawFilesScanned": 35,
+  "fixedFixturePasswordOccurrences": 0,
+  "literalBearerHeaderOccurrences": 0,
+  "longNativeKeyOccurrences": 0,
+  "jwtLikeOccurrences": 0
+}

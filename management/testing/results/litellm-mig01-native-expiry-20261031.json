@@ -1,0 +1,24 @@
+{
+  "fractionalDuration": {
+    "accepted": false,
+    "errorType": "ValueError"
+  },
+  "generateRetainsAbsoluteExpiry": false,
+  "integerDurationSeconds": 59,
+  "profile": "MIG01_NATIVE_SESSION_EXPIRY_CAPABILITY_V1",
+  "providerRequests": 0,
+  "schemaVersion": 1,
+  "scope": "Installed request types and parser; no HTTP or database acceptance",
+  "sources": {
+    "litellm_core_utils/duration_parser.py": "9303d357f50155deab6a1aafd6ad83e503b0cb8233b421fed69826bca8f124b8",
+    "proxy/management_endpoints/key_management_endpoints.py": "97572285edefc650b174576276ae23640f86d8a4086f4ec08dc94f3af855b117",
+    "types/proxy/management_endpoints/key_requests.py": "97290d9b6ee277ce15046b2672220419b0834fc7d24c183a7a4757f6836fa13e",
+    "types/proxy/management_endpoints/request_base.py": "ccb4e449c54840938395fa80782703d12ea04b05366fcfd813ec0f6549a95dfc"
+  },
+  "status": "CAPABILITY_GAP",
+  "updateRetainsAbsoluteExpiry": false,
+  "versions": {
+    "litellm": "1.106.0",
+    "litellm-enterprise": "0.1.76"
+  }
+}

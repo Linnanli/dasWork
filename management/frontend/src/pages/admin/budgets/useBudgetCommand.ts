@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { queryCommand } from '@/api/enterprise';
-import { budgetReceipt } from '@/api/enterprise/budgetManagement';
+import { budgetReceipt, resolveBudgetReceipt } from '@/api/enterprise/budgetManagement';
 import type { BudgetScope } from '@/api/enterprise/budgetTypes';
 import type { AiAccepted } from '@/api/enterprise/aiTypes';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
@@ -24,7 +24,11 @@ export function useBudgetCommand(scope: BudgetScope, onAccepted: (value: AiAccep
   const subjectType = scope.subjectType, subjectId = scope.subjectId;
   useEffect(() => {
     alive.current = true;
-    command.current = nativeSubjectCommand<AiAccepted>({ current, nextId: () => crypto.randomUUID(), query: queryCommand,
+    command.current = nativeSubjectCommand<AiAccepted>({ current, nextId: () => crypto.randomUUID(), query: async id => {
+      const response = await queryCommand(id);
+      if (response.commandId !== id || !current()) return response;
+      return { ...response, result: await resolveBudgetReceipt({ subjectType, subjectId }, id, response.result, operationId) };
+    },
       valid: (id, value): value is AiAccepted => budgetReceipt({ subjectType, subjectId }, id, value, operationId),
       changed: setState, accepted: value => accepted(value), denied: () => denied() });
     return () => { alive.current = false; command.current?.stop(); };

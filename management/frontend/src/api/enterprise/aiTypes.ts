@@ -86,6 +86,19 @@ export interface ProviderFields {
   protocolProfileId: string;
   endpoint: string;
 }
+export interface EnableNativeProvider extends AiVersionCommand, NativeCatalogContract {
+  modelId: string;
+  modelExpectedVersion: string;
+  configurationCommandId: string;
+}
+export interface NativeProviderActivationView {
+  providerId: string;
+  commandId: string;
+  providerVersion: string;
+  state: 'ENABLED';
+  checkedModelId: string;
+  configurationCommandId: string;
+}
 export interface ModelFields {
   displayName: string;
   description?: string;
@@ -96,7 +109,7 @@ export interface ModelView extends ModelFields {
   enabled: boolean;
   version: string;
   isDefault: boolean;
-  active: { revision: string; priceRevision: string } | null;
+  active: { revision: string; priceRevision: string | null } | null;
   candidate: { revision: string; checkId: string | null; checkStatus: string | null } | null;
   configuration: {
     businessState: string;
@@ -229,6 +242,7 @@ export interface AiAccepted {
   operationId: string;
   kind: OperationKind;
   targetId: string;
+  targetType?: 'PROVIDER' | 'MODEL' | 'ENTERPRISE' | 'DEPARTMENT' | 'USER';
   state: 'ACCEPTED';
   acceptedAt: string;
   pollAfterSeconds: number;
@@ -239,6 +253,7 @@ export interface OperationView {
   id: string;
   kind: OperationKind;
   targetId: string;
+  targetType?: 'PROVIDER' | 'MODEL' | 'ENTERPRISE' | 'DEPARTMENT' | 'USER';
   version: string;
   state: OperationState;
   phase: string;
@@ -342,19 +357,30 @@ export interface DefaultModelView {
   policyEpoch: string;
   asOf: string;
 }
-export interface NativeCredentialInput extends AiCommand {
+export interface SaveNativeCredential {
   contractVersion: 'LITELLM_NATIVE_V1';
   executionBackend: 'LITELLM_DB_API';
-  fields: Array<{ name: 'apiKey'; action: 'REPLACE'; value: string }>;
+  reason: string;
+  apiKey: string;
 }
-export interface ReplaceNativeCredentials extends NativeCredentialInput {
-  expectedVersion: string;
-  baseCredentialVersion: string | null;
-  previewId: string;
+export interface SavedNativeCredential {
+  contractVersion: 'LITELLM_NATIVE_V1';
+  executionBackend: 'LITELLM_DB_API';
+  providerId: string;
+  nativeCredentialName: string;
+  state: 'SAVED';
+  acknowledgedAt: string;
 }
-export interface ResubmitNativeCredentials extends NativeCredentialInput {
-  originCommandId: string;
-  expectedVersion: string;
+export interface CurrentNativeCredential {
+  contractVersion: 'LITELLM_NATIVE_V1';
+  executionBackend: 'LITELLM_DB_API';
+  providerId: string;
+  nativeCredentialName: string;
+  presence: 'PRESENT' | 'ABSENT';
+  fieldNames: string[];
+  scope: 'WORKER_LOCAL';
+  observedAt: string;
+  submittedValueConfirmed: false;
 }
 
 /** Native catalog has an explicit contract and never uses PRICE_V1 or secret-volume fields. */
@@ -368,13 +394,111 @@ export interface NativeRevisionFields extends Omit<
 > {
   providerId: string;
   providerConfigVersion: string;
-  credentialVersion: string;
 }
-export interface CreateNativeRevision extends AiVersionCommand, NativeCatalogContract, NativeRevisionFields {
+export interface SaveNativeMapping extends AiVersionCommand, NativeCatalogContract, NativeRevisionFields {
   baseRevision?: string | null;
 }
 export interface NativeRevisionView extends NativeCatalogContract, ModelRevisionSnapshot {
-  credentialSourceState: 'UNRECONCILED' | 'CLOSED' | 'ACKNOWLEDGED_ADOPTION_UNVERIFIED';
+  credentialSourceState:
+    | 'UNRECONCILED'
+    | 'CLOSED'
+    | 'ACKNOWLEDGED_ADOPTION_UNVERIFIED'
+    | 'BOUND_CONFIGURATION_UNVERIFIED';
+  nativeCredentialName?: string;
+}
+export interface CurrentNativeMapping extends NativeCatalogContract {
+  modelId: string;
+  modelVersion: string;
+  mapping: NativeRevisionView | null;
+}
+export type NativePriceAction = 'KEEP' | 'SET' | 'CLEAR' | 'INHERIT_INPUT';
+export interface NativePriceChange {
+  action: NativePriceAction;
+  unit?: 'CNY_PER_MILLION_TOKENS' | 'CNY_PER_SECOND' | 'NATIVE';
+  amount?: string;
+  value?: unknown;
+}
+export interface SaveNativeConfiguration extends AiVersionCommand, NativeCatalogContract {
+  mappingRevision?: string;
+  mapping?: NativeRevisionFields;
+  pricing: { currency: 'CNY'; changes: Record<string, NativePriceChange> };
+  priceSource: string;
+}
+export interface NativeConfigurationView extends NativeCatalogContract {
+  modelId: string;
+  modelVersion: string | null;
+  commandId: string | null;
+  mappingRevision: string | null;
+  state: 'NOT_SAVED' | 'SENDING' | 'SAVED' | 'UNKNOWN' | 'REJECTED';
+  current: boolean;
+  readState: 'NOT_CHECKED' | 'MATCHED' | 'UNAVAILABLE' | 'SUPERSEDED';
+  observedAt: string | null;
+  overrides: Record<string, unknown>;
+  priceSource: string | null;
+  errorCode: string | null;
+}
+export interface NativeEffectiveCostView extends NativeCatalogContract {
+  modelId: string;
+  commandId: string | null;
+  mappingRevision: string | null;
+  state: 'NOT_SAVED' | 'CONFIGURATION_UNCONFIRMED' | 'AVAILABLE' | 'UNAVAILABLE' | 'SUPERSEDED';
+  observedAt: string | null;
+  currencyEvidence: 'UNVERIFIED';
+  scope: 'MANAGEMENT_CHANNEL_SAMPLE';
+  pricing: Record<string, unknown>;
+  sources: Record<string, 'EXPLICIT_OVERRIDE' | 'NATIVE_FALLBACK'>;
+  errorCode: string | null;
+}
+
+/** One explicit provider probe; reads and an unconfirmed command never send it again. */
+export interface NativeModelHealthView extends NativeCatalogContract {
+  modelId: string;
+  commandId: string | null;
+  configurationCommandId: string | null;
+  state: 'NOT_CHECKED' | 'SENDING' | 'PASSED' | 'FAILED' | 'UNVERIFIED' | 'REJECTED' | 'SUPERSEDED';
+  current: boolean;
+  observedAt: string | null;
+  errorCode: string | null;
+  scope: 'MANAGEMENT_CHANNEL_ENDPOINT_CHECK';
+}
+export interface CheckNativeModelHealth extends NativeCatalogContract {
+  commandId: string;
+  reason: string;
+  expectedVersion: string;
+  configurationCommandId: string;
+}
+export interface NativeCurrentModelQualificationView extends NativeCatalogContract {
+  modelId: string;
+  modelVersion: string;
+  configurationCommandId: string | null;
+  mappingRevision: string | null;
+  healthCommandId: string | null;
+  healthState: NativeModelHealthView['state'];
+  healthObservedAt: string | null;
+  state: 'CONFIGURATION_READY' | 'BLOCKED' | 'SUPERSEDED';
+  blockedReasons: string[];
+  priceEvidence: 'REVIEWED_CNY' | 'UNVERIFIED';
+  observedAt: string | null;
+  scope: 'MANAGEMENT_CHANNEL_CONFIGURATION';
+}
+export type EnableNativeCurrentModel = CheckNativeModelHealth;
+export interface NativeCurrentModelActivationView extends NativeCatalogContract {
+  modelId: string;
+  commandId: string;
+  configurationCommandId: string;
+  modelVersion: string;
+  state: 'VERIFYING' | 'CONFIRMED' | 'UNVERIFIED';
+  errorCode: string | null;
+  current: boolean;
+}
+export interface NativePricingSchema {
+  catalogId: string;
+  catalogVersion: string;
+  catalogSha256: string;
+  fields: string[];
+  clearableFields: string[];
+  offPeakDatesSupported: boolean;
+  offPeakDatesState: 'SUPPORTED' | 'NOT_PRESENT' | 'UNAVAILABLE';
 }
 export interface NativeRevisionResult extends NativeCatalogContract {
   modelVersion: string;

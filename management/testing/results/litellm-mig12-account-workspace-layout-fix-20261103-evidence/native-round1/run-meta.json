@@ -1,0 +1,34 @@
+{
+  "state": "FINISHED",
+  "label": "ea3fc61a",
+  "command": [
+    "/Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.bin/playwright",
+    "test",
+    "--config",
+    "/private/tmp/dascowork-account-layout-fix-20261103/playwright.config.ts",
+    "--project=chromium",
+    "--workers=1",
+    "--retries=0"
+  ],
+  "settings": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "true",
+    "MANAGEMENT_NATIVE_SESSION": "true",
+    "MANAGEMENT_NATIVE_SESSION_SCENARIO": "DEFAULT",
+    "MANAGEMENT_TEST_RUN_ID": "ea3fc61a",
+    "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "MANAGEMENT_NATIVE_CALENDAR": "false",
+    "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+    "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+    "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+    "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+    "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+    "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+    "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+    "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE"
+  },
+  "scope": "Actual complete Electron existing conversation normal mouse click; account layout CSS fix; no paid supplier calls",
+  "exitCode": 1,
+  "elapsedSeconds": 462.44
+}

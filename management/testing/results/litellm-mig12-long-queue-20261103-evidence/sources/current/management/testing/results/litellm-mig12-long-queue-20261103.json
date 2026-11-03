@@ -1,0 +1,306 @@
+{
+  "date": "2026-11-03",
+  "package": "MIG-03 / MIG-12 / L09 selected AC-05",
+  "increment": "actual active execution beyond 300 seconds and same-Key queued continuation",
+  "development": {
+    "status": "DELIVERED_SELECTED_TEST_INFRASTRUCTURE",
+    "productionSourceChanges": false,
+    "newProductionApisTablesJobsOrModelClients": 0,
+    "implementation": [
+      "independent existing native session LONG_QUEUE mode",
+      "owned synthetic SSE content every 15 seconds with real monotonic elapsed time",
+      "existing UI queue and read-only preload state",
+      "ordinary continuation, renderer reload and cold Main restart"
+    ]
+  },
+  "localAcceptance": {
+    "status": "PASSED_SELECTED_CURRENT_CHAIN",
+    "rounds": [
+      {
+        "round": 1,
+        "terminalExitCodeObserved": 0,
+        "elapsedSeconds": 614.36,
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "proof": "native-round1/e2e-desktop-native-session-7c3fc-ps-the-original-session-Key-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "actual-long-stream-and-ui-follow-up-queued-without-extra-model-call",
+          "active-stream-and-original-key-preserved-at-60-seconds",
+          "active-stream-and-original-key-preserved-at-120-seconds",
+          "active-stream-and-original-key-preserved-at-180-seconds",
+          "active-stream-and-original-key-preserved-at-240-seconds",
+          "active-stream-and-original-key-preserved-at-300-seconds",
+          "single-actual-active-stream-exceeded-old-300-seconds-without-key-replacement",
+          "queued-follow-up-drained-on-original-thread-after-actual-long-terminal",
+          "ordinary-continuation-after-long-and-queued-turns-keeps-original-key-and-thread",
+          "long-and-queued-history-read-without-model-replay-renderer-reload",
+          "long-and-queued-history-read-without-model-replay-cold-main-restart",
+          "actual-chat-after-restart-preserves-original-key-and-zero-legacy-writes"
+        ],
+        "positiveInferenceAccepted": true,
+        "longQueue": {
+          "accepted": true,
+          "streamGate": "4c0f3ab4-635e-424b-9abd-51b5d1292d66",
+          "actualActiveStreamStarted": true,
+          "queuedItemId": "cbee2fba-31d0-4d91-8d10-7f2652894a03",
+          "activeChecks": [
+            {
+              "elapsedSeconds": 61,
+              "modelCallIncrement": 1,
+              "queueDepth": 1,
+              "originalKeysUnchanged": true
+            },
+            {
+              "elapsedSeconds": 122,
+              "modelCallIncrement": 1,
+              "queueDepth": 1,
+              "originalKeysUnchanged": true
+            },
+            {
+              "elapsedSeconds": 181,
+              "modelCallIncrement": 1,
+              "queueDepth": 1,
+              "originalKeysUnchanged": true
+            },
+            {
+              "elapsedSeconds": 241,
+              "modelCallIncrement": 1,
+              "queueDepth": 1,
+              "originalKeysUnchanged": true
+            },
+            {
+              "elapsedSeconds": 301,
+              "modelCallIncrement": 1,
+              "queueDepth": 1,
+              "originalKeysUnchanged": true
+            }
+          ],
+          "clientActiveElapsedSeconds": 306.003997722,
+          "streamSettled": {
+            "state": "RELEASED",
+            "elapsedSeconds": 306.309,
+            "contentBeats": 20
+          },
+          "readStages": [
+            "renderer-reload",
+            "cold-main-restart"
+          ],
+          "actualSyntheticModelCallIncrement": 4,
+          "originalSessionKeyAndBothDeadlinesPreserved": true,
+          "originalNativeThreadPreserved": true,
+          "legacyExecutionWrites": 0,
+          "formalAcceptance": false
+        },
+        "primaryFailure": null,
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      }
+    ],
+    "testChecks": {
+      "test-typecheck": [
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 4.6
+        }
+      ],
+      "test-lint": [
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-long-queue.ts",
+            "tests/fixtures/native-session.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.3
+        }
+      ],
+      "python-syntax": [
+        {
+          "command": [
+            "python3",
+            "-c",
+            "import ast,pathlib;ast.parse(pathlib.Path('management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py').read_text());print('Python AST syntax OK')"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.07
+        }
+      ]
+    },
+    "dockerFinalIndependentCheck": {
+      "status": "PASSED",
+      "originalContainers": 28,
+      "originalRunning": 8,
+      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+      "allRoundOpeningSnapshotsEqual": true,
+      "newContainersRemaining": [],
+      "finalLabelResourceQueries": {
+        "com.daswork.test-run=e512c37b": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      }
+    },
+    "unaffectedTestsNotRerun": [
+      "previous Git positive/fault/races tests",
+      "backend/frontend application tests and builds",
+      "full Desktop baseline/build"
+    ]
+  },
+  "formalAcceptance": {
+    "status": "NOT_RUN",
+    "reasons": [
+      "explicit mock enterprise licence",
+      "synthetic upstream, usage and price",
+      "real supplier CNY, shared deployment and multi-instance not verified"
+    ]
+  },
+  "currentAcceptedFacts": {
+    "accepted": true,
+    "streamGate": "4c0f3ab4-635e-424b-9abd-51b5d1292d66",
+    "actualActiveStreamStarted": true,
+    "queuedItemId": "cbee2fba-31d0-4d91-8d10-7f2652894a03",
+    "activeChecks": [
+      {
+        "elapsedSeconds": 61,
+        "modelCallIncrement": 1,
+        "queueDepth": 1,
+        "originalKeysUnchanged": true
+      },
+      {
+        "elapsedSeconds": 122,
+        "modelCallIncrement": 1,
+        "queueDepth": 1,
+        "originalKeysUnchanged": true
+      },
+      {
+        "elapsedSeconds": 181,
+        "modelCallIncrement": 1,
+        "queueDepth": 1,
+        "originalKeysUnchanged": true
+      },
+      {
+        "elapsedSeconds": 241,
+        "modelCallIncrement": 1,
+        "queueDepth": 1,
+        "originalKeysUnchanged": true
+      },
+      {
+        "elapsedSeconds": 301,
+        "modelCallIncrement": 1,
+        "queueDepth": 1,
+        "originalKeysUnchanged": true
+      }
+    ],
+    "clientActiveElapsedSeconds": 306.003997722,
+    "streamSettled": {
+      "state": "RELEASED",
+      "elapsedSeconds": 306.309,
+      "contentBeats": 20
+    },
+    "readStages": [
+      "renderer-reload",
+      "cold-main-restart"
+    ],
+    "actualSyntheticModelCallIncrement": 4,
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "originalNativeThreadPreserved": true,
+    "legacyExecutionWrites": 0,
+    "formalAcceptance": false
+  },
+  "paidSupplierCalls": 0,
+  "paidSupplierCostCny": "0.00",
+  "limitations": [
+    "One active turn and queued continuation selected; complete AC-05 entrance/fault matrix remains open",
+    "Unconfirmed Git turn original-query business gap still awaits user confirmation; no production fix in this batch",
+    "Synthetic usage does not prove complete token/fee accounting or supplier currency",
+    "No native, business, host or browser clock changed; production default duration remains 86400 seconds"
+  ],
+  "closure": {
+    "status": "PASSED",
+    "workspace": {
+      "baselineFiles": 12505,
+      "changedExistingFiles": [
+        "docs/specs/litellm-a04-implementation-plan.md",
+        "docs/specs/litellm-native-current-scope.md",
+        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
+        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+        "management/frontend/tests/fixtures/native-session.ts",
+        "management/testing/README.md"
+      ],
+      "newExternalFiles": [
+        "management/frontend/tests/fixtures/native-long-queue.ts",
+        "docs/specs/litellm-mig12-long-queue-development-20261103.md",
+        "management/testing/results/litellm-mig12-long-queue-20261103.json"
+      ],
+      "missingOriginalFiles": [],
+      "unexpectedNewFiles": [],
+      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "indexStagedAndHeadUnchanged": true,
+      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "appServerClean": true,
+      "protectedGroups": {
+        "appliedSql": {
+          "files": 78,
+          "unchanged": true
+        },
+        "desktop": {
+          "files": 1968,
+          "unchanged": true
+        },
+        "frontendExceptSelectedTest": {
+          "files": 546,
+          "unchanged": true
+        },
+        "nativeRuntime": {
+          "files": 45,
+          "unchanged": true
+        },
+        "previousEvidence": {
+          "files": 7345,
+          "unchanged": true
+        },
+        "backendExceptSelectedFixture": {
+          "files": 1468,
+          "unchanged": true
+        }
+      },
+      "markdownLinksChecked": 539,
+      "diffCheckPassed": true,
+      "newFileWhitespacePassed": true,
+      "priorEvidenceAndUnchangedExternalVerified": true,
+      "frozenSeal": "seal-before-native-round1.json",
+      "frozenSourcesAndArtifactsUnchanged": {
+        "sources": 2399,
+        "artifacts": 566
+      }
+    },
+    "evidenceManifest": "SHA256SUMS.json"
+  }
+}

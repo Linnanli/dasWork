@@ -1,0 +1,45 @@
+Compiled from "DesktopGenerationController.java"
+public final class org.dromara.web.enterprise.execution.DesktopGenerationController {
+  private final org.dromara.web.enterprise.EnterpriseSessions sessions;
+
+  public org.dromara.web.enterprise.execution.DesktopGenerationController(org.dromara.web.enterprise.EnterpriseSessions);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+       9: return
+
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> challenge(java.lang.String, java.lang.String);
+    Code:
+       0: invokestatic  #13                 // InterfaceMethod java/util/Set.of:()Ljava/util/Set;
+       3: invokestatic  #19                 // Method org/dromara/web/enterprise/integration/AiJson.query:(Ljava/util/Set;)V
+       6: aload_0
+       7: getfield      #7                  // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+      10: invokevirtual #25                 // Method org/dromara/web/enterprise/EnterpriseSessions.requireDesktop:()Lorg/dromara/web/enterprise/EnterpriseActor;
+      13: pop
+      14: invokestatic  #31                 // Method retired:()Lorg/dromara/web/enterprise/EnterpriseException;
+      17: athrow
+
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> create(java.lang.String, java.lang.String);
+    Code:
+       0: invokestatic  #13                 // InterfaceMethod java/util/Set.of:()Ljava/util/Set;
+       3: invokestatic  #19                 // Method org/dromara/web/enterprise/integration/AiJson.query:(Ljava/util/Set;)V
+       6: aload_0
+       7: getfield      #7                  // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+      10: invokevirtual #25                 // Method org/dromara/web/enterprise/EnterpriseSessions.requireDesktop:()Lorg/dromara/web/enterprise/EnterpriseActor;
+      13: pop
+      14: invokestatic  #31                 // Method retired:()Lorg/dromara/web/enterprise/EnterpriseException;
+      17: athrow
+
+  private static org.dromara.web.enterprise.EnterpriseException retired();
+    Code:
+       0: new           #35                 // class org/dromara/web/enterprise/EnterpriseException
+       3: dup
+       4: ldc           #37                 // String LEGACY_EXECUTION_WRITE_RETIRED
+       6: sipush        410
+       9: ldc           #39                 // String 旧任务凭据与请求准入已停止写入，请更新客户端使用当前会话链路
+      11: invokespecial #41                 // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      14: areturn
+}

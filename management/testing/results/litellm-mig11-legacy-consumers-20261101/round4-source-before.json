@@ -1,0 +1,17 @@
+{
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "b482367dbca3a4cb58f23945ffd226da2a04279fefed43f53aabb6d8b01b79f6",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialHandler.java": "e2fcbf16fa9693f81140ec8367399d367772669ab609e3a157fbd2f11d59bb0e",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelActivationHandler.java": "8058bff1054bf59dfe9b34939c5921cea504ff5b37eb1fe865a53250b846437d",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelRegistrationHandler.java": "6eb6e880cb91375dd1b103733dbee446d94f1be2c5870a9bd98beb6258401487",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "061beb4d3b1a54aaf6f7de304999c215939d3ff51f46f0ce54fc7cd8bb587e94",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/HistoricalProviderCredentialFixture.java": "50442a3b4da250524f245bed559402c40ad3a76b0d2c5ff7078f195f68dcacf4",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java": "81490e39f7d951144b19f71fd56ffc67647c777377a37a1038e16eb527104cde",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/LegacyModelCommandGateTest.java": "917db311954dcac43266df86b7ca9eef58e0a7b826fa357a93581a778ed2d82c",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchActivation.java": "2dfb4a558588f47311d408d6ba2dfb7ee1a607626a4d18bab2ffb15024e86d5b",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java": "2f8078f7fea228aa4c1d0c15e62882caba95f7f04a2a60ccce1a454d302cf27e",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/integration/LegacyNativeWorkerRetirementTest.java": "87a592f56659fbf3295831d8b3bc6072469a3d3ce7b3cf983bdb21f6a63f1ec0",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/HistoricalModelActivationFixture.java": "10c0da56463923ab40864fc5bd4899eae4a42fd3e6cf6f724ae56bf2c08068c0",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/HistoricalModelRegistrationFixture.java": "1b83bc7646c7f8c820527bb7ca78d9c806065ceced04b40a545986774937524b",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationIT.java": "699e9813e5416a50f5793b7162c0cb916ea7227ce34c727d650612065c4e2933",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java": "6e3b571f35e7bafd74b002916455eb23f62143f2f8b7e8e41499b335b0cae065"
+}

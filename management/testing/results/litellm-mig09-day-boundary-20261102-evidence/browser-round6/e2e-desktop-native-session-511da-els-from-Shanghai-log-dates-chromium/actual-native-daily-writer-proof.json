@@ -1,0 +1,268 @@
+{
+  "accepted": false,
+  "formalAcceptance": false,
+  "naturalCalendarWait": false,
+  "clockMode": "RUNNING_RELATIVE_OFFSET",
+  "mockEnterpriseLicense": true,
+  "syntheticUpstream": true,
+  "syntheticPrice": true,
+  "paidSupplierCalls": 0,
+  "spendRowsInsertedByTest": 0,
+  "dailyRowsInsertedByTest": 0,
+  "countersWrittenByTest": 0,
+  "checkpoints": [
+    "actual-pre-boundary-and-late-response-daily-writes-reach-original-start-date",
+    "actual-post-Shanghai-midnight-request-still-belongs-to-original-native-date-label"
+  ],
+  "range": {
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-01"
+  },
+  "lastObserved": {
+    "organization": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "department": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "employee": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-ef5f8e66-14c0-444c-84e2-294950e398fb",
+        "start_time": "2026-11-30 15:33:05.671",
+        "end_time": "2026-11-30 15:33:06.174",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-67ef2595-f7ec-4a9e-bc5b-10005785effe",
+        "start_time": "2026-11-30 15:33:26.772",
+        "end_time": "2026-11-30 16:00:04.94",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-2b008b46-134b-4929-855d-eb6b0300a9b1",
+        "start_time": "2026-11-30 16:00:37.373",
+        "end_time": "2026-11-30 16:00:37.619",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      }
+    ],
+    "keys": [
+      {
+        "token_fingerprint": "af5d43572cd239904849d89aee03ce2f",
+        "key_alias": "dw-session-e32685e9-1843-47d3-944f-62b9b67408d4",
+        "expires": "2026-12-01 15:32:53.496",
+        "user_id": "dw-user-61a7be2e-1c85-4c84-89f4-269952278230",
+        "organization_id": "dw-organization-fe9bc11a-04a5-4b61-91b6-ac75b9fee51c",
+        "team_id": "dw-team-4c97f15a-2f66-403c-8098-336334793712",
+        "models": [
+          "dw-model-2127425409586163712"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-f8fc28ac-c4d5-4ea5-b13f-4cb3f72a303f",
+            "dw-department-4c97f15a-2f66-403c-8098-336334793712"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "e32685e9-1843-47d3-944f-62b9b67408d4",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ]
+  },
+  "beforeNewRequest": {
+    "organization": [
+      {
+        "date": "2026-11-30",
+        "calls": "2",
+        "successful": "2",
+        "failed": "0",
+        "input_tokens": "20",
+        "output_tokens": "10",
+        "amount": "4.04e-05"
+      }
+    ],
+    "department": [
+      {
+        "date": "2026-11-30",
+        "calls": "2",
+        "successful": "2",
+        "failed": "0",
+        "input_tokens": "20",
+        "output_tokens": "10",
+        "amount": "4.04e-05"
+      }
+    ],
+    "employee": [
+      {
+        "date": "2026-11-30",
+        "calls": "2",
+        "successful": "2",
+        "failed": "0",
+        "input_tokens": "20",
+        "output_tokens": "10",
+        "amount": "4.04e-05"
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-ef5f8e66-14c0-444c-84e2-294950e398fb",
+        "start_time": "2026-11-30 15:33:05.671",
+        "end_time": "2026-11-30 15:33:06.174",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-67ef2595-f7ec-4a9e-bc5b-10005785effe",
+        "start_time": "2026-11-30 15:33:26.772",
+        "end_time": "2026-11-30 16:00:04.94",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      }
+    ],
+    "keys": [
+      {
+        "token_fingerprint": "af5d43572cd239904849d89aee03ce2f",
+        "key_alias": "dw-session-e32685e9-1843-47d3-944f-62b9b67408d4",
+        "expires": "2026-12-01 15:32:53.496",
+        "user_id": "dw-user-61a7be2e-1c85-4c84-89f4-269952278230",
+        "organization_id": "dw-organization-fe9bc11a-04a5-4b61-91b6-ac75b9fee51c",
+        "team_id": "dw-team-4c97f15a-2f66-403c-8098-336334793712",
+        "models": [
+          "dw-model-2127425409586163712"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-f8fc28ac-c4d5-4ea5-b13f-4cb3f72a303f",
+            "dw-department-4c97f15a-2f66-403c-8098-336334793712"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "e32685e9-1843-47d3-944f-62b9b67408d4",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ]
+  },
+  "afterNewRequest": {
+    "organization": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "department": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "employee": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-ef5f8e66-14c0-444c-84e2-294950e398fb",
+        "start_time": "2026-11-30 15:33:05.671",
+        "end_time": "2026-11-30 15:33:06.174",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-67ef2595-f7ec-4a9e-bc5b-10005785effe",
+        "start_time": "2026-11-30 15:33:26.772",
+        "end_time": "2026-11-30 16:00:04.94",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-2b008b46-134b-4929-855d-eb6b0300a9b1",
+        "start_time": "2026-11-30 16:00:37.373",
+        "end_time": "2026-11-30 16:00:37.619",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      }
+    ],
+    "keys": [
+      {
+        "token_fingerprint": "af5d43572cd239904849d89aee03ce2f",
+        "key_alias": "dw-session-e32685e9-1843-47d3-944f-62b9b67408d4",
+        "expires": "2026-12-01 15:32:53.496",
+        "user_id": "dw-user-61a7be2e-1c85-4c84-89f4-269952278230",
+        "organization_id": "dw-organization-fe9bc11a-04a5-4b61-91b6-ac75b9fee51c",
+        "team_id": "dw-team-4c97f15a-2f66-403c-8098-336334793712",
+        "models": [
+          "dw-model-2127425409586163712"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-f8fc28ac-c4d5-4ea5-b13f-4cb3f72a303f",
+            "dw-department-4c97f15a-2f66-403c-8098-336334793712"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "e32685e9-1843-47d3-944f-62b9b67408d4",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ]
+  }
+}

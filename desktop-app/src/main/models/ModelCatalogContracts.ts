@@ -2,15 +2,44 @@ import { z } from 'zod'
 
 // Main-only backend catalog and current-selection validation.
 
-const version = z.string().regex(/^[1-9][0-9]{0,18}$/)
+const version = z
+  .string()
+  .regex(/^[1-9][0-9]{0,18}$/)
+  .refine((value) => BigInt(value) <= 9223372036854775807n)
 const capability = z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/)
+const configuration = z
+  .string()
+  .uuid()
+  .refine((value) => value === value.toLowerCase())
+export const enterpriseNativeModelRouteSchema = z
+  .string()
+  .regex(/^dw-model-[1-9][0-9]*(-r[1-9][0-9]*-p[1-9][0-9]*)?$/)
+const routeMatches = (value: { modelId: string; route: string }): boolean =>
+  value.route === `dw-model-${value.modelId}` ||
+  value.route.startsWith(`dw-model-${value.modelId}-r`)
+/** New Main session work binds the saved configuration and exact server-selected route, never a price version. */
+export const nativeSessionModelSelectionSchema = z
+  .object({
+    schemaVersion: z.literal(2),
+    modelId: version,
+    revision: version,
+    configurationCommandId: configuration,
+    route: enterpriseNativeModelRouteSchema,
+    policyEpoch: version,
+    catalogVersion: version,
+    capabilityDigest: z.string().regex(/^[0-9a-f]{64}$/)
+  })
+  .strict()
+  .refine(routeMatches)
+export type NativeSessionModelSelection = z.infer<typeof nativeSessionModelSelectionSchema>
 export const enterpriseCatalogModelSchema = z
   .object({
     id: version,
     alias: z.string().min(1).max(80),
     displayName: z.string().min(1).max(120),
     revision: version,
-    priceRevision: version,
+    configurationCommandId: configuration,
+    route: enterpriseNativeModelRouteSchema,
     capabilityDigest: z.string().regex(/^[0-9a-f]{64}$/),
     capabilities: z
       .object({
@@ -22,9 +51,10 @@ export const enterpriseCatalogModelSchema = z
       .strict()
   })
   .strict()
+  .refine((value) => routeMatches({ modelId: value.id, route: value.route }))
 export const enterpriseCatalogSchema = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(2),
     enterpriseId: z.string().uuid(),
     policyEpoch: version,
     catalogVersion: version,

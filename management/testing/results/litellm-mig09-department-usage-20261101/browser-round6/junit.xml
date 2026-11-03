@@ -1,0 +1,21 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="179.23233100000002">
+<testsuite name="e2e/ai-department-usage-native.spec.ts" timestamp="2026-10-31T21:52:52.559Z" hostname="chromium" tests="1" failures="0" skipped="0" time="45.081" errors="0">
+<testcase name="固定运行时部门单 Tag 完整分页、同日合并与部门历史权限，预算周期独立" classname="e2e/ai-department-usage-native.spec.ts" time="45.081">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/public-tag-view-json-b5753322a021060e5a7b5cbdd06812b7991066e8.json]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/native-tag-source-probe-json-b46fd02e2a36f3d1377159e511cf9e49f21758d0.json]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/backend-sha256-txt-aa23493838de46e6d684bc8e3cdf114ad11235bd.txt]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/department-usage-png-86815113997769a60e793b4bdbfcaa7657065a92.png]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/native-tag-usage-proof-json-2569ab2ffc0726687944e225c11664d1ecda9bfc.json]]
+
+[[ATTACHMENT|playwright/e2e-ai-department-usage-na-3e64a-Tag-完整分页、同日合并与部门历史权限，预算周期独立-chromium/attachments/department-usage-unknown-png-8befeda6a9cedd40a0c1af638ecbb600c9235419.png]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

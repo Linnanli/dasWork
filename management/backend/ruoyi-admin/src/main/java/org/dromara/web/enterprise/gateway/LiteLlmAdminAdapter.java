@@ -19,6 +19,11 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     @FunctionalInterface public interface KeyConsumer {void accept(NativeKey metadata,char[] key);}
     private final URI origin;private final SSLContext tls;private final String certificatePin;private final AiJson json;private final char[] master;private volatile boolean closed;
     private static final int MAX_BODY=262144,MAX_HEADERS=16384,TIMEOUT_MS=10000;
+    private enum Reply {
+        JSON("application/json",MAX_BODY,4096,MAX_HEADERS), CSV("text/csv",4*1024*1024,16384,262144);
+        final String mediaType;final int maxBody,maxChunks,maxFraming;
+        Reply(String mediaType,int maxBody,int maxChunks,int maxFraming){this.mediaType=mediaType;this.maxBody=maxBody;this.maxChunks=maxChunks;this.maxFraming=maxFraming;}
+    }
     public LiteLlmAdminAdapter(URI origin,SSLContext tls,String certificatePin,char[] master,AiJson json) {
         if(origin==null || !"https".equals(origin.getScheme()) || origin.getHost()==null || origin.getRawUserInfo()!=null || origin.getRawQuery()!=null
             || origin.getRawFragment()!=null || !Set.of("","/").contains(origin.getRawPath()) || origin.getPort()==0 || origin.getPort()<-1
@@ -26,7 +31,10 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
         for(char c:master)if(c<33 || c>126)throw AiJson.invalid();
         this.origin=origin;this.tls=tls;this.certificatePin=certificatePin;this.master=master.clone();this.json=json;
     }
-    record Response(int status,byte[] body) { }
+    record Response(int status,byte[] body,Map<String,String> headers) {
+        Response(int status,byte[] body){this(status,body,Map.of());}
+        Response {headers=Map.copyOf(headers);}
+    }
     /** Non-secret identity of the configured pinned endpoint. It is not a fleet or process identity. */
     String channelDigest() {
         return org.dromara.web.enterprise.integration.AiContentHash.sha256(("DASWORK_NATIVE_MANAGEMENT_CHANNEL_V1\n"+origin.getHost().toLowerCase(Locale.ROOT)+"\n"
@@ -37,6 +45,14 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     }
     /** Bound this individual native request by the caller's remaining observation budget. */
     Response exchange(String method,String path,String body,java.time.Duration timeout) {
+        return exchange(method,path,body,timeout,Reply.JSON);
+    }
+    /** Only the closed Organization CSV adapter may opt in to the larger binary reply budget. */
+    Response exportCsv(String path) {
+        if(path==null || !path.startsWith("/organization/daily/activity/export?") || path.contains("\r") || path.contains("\n"))throw AiJson.invalid();
+        return exchange("GET",path,null,Duration.ofMillis(TIMEOUT_MS),Reply.CSV);
+    }
+    private Response exchange(String method,String path,String body,Duration timeout,Reply reply) {
         external();if(closed)throw unknown();
         if(timeout==null || timeout.isZero() || timeout.isNegative()
             || timeout.compareTo(java.time.Duration.ofMillis(TIMEOUT_MS))>0)throw AiJson.invalid();
@@ -49,7 +65,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
             socket.connect(new InetSocketAddress(origin.getHost(),port),remaining(deadline));socket.setSoTimeout(remaining(deadline));socket.startHandshake();
             var peer=(X509Certificate)socket.getSession().getPeerCertificates()[0];if(!certificatePin.equals(GatewayServiceIdentity.fingerprint(peer)))throw unknown();
             var output=socket.getOutputStream();String authority=origin.getHost()+":"+port;
-            output.write((method+" "+path+" HTTP/1.1\r\nHost: "+authority+"\r\nAuthorization: Bearer "+new String(master)+"\r\nConnection: close\r\nAccept: application/json\r\nContent-Type: application/json\r\nContent-Length: "+payload.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));output.write(payload);output.flush();
+            output.write((method+" "+path+" HTTP/1.1\r\nHost: "+authority+"\r\nAuthorization: Bearer "+new String(master)+"\r\nConnection: close\r\nAccept: "+reply.mediaType+"\r\nContent-Type: application/json\r\nContent-Length: "+payload.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));output.write(payload);output.flush();
             var input=new BufferedInputStream(new FilterInputStream(socket.getInputStream()){
                 @Override public int read() throws IOException {socket.setSoTimeout(remaining(deadline));return super.read();}
                 @Override public int read(byte[] bytes,int offset,int length) throws IOException {socket.setSoTimeout(remaining(deadline));return in.read(bytes,offset,length);}
@@ -58,19 +74,21 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
             var headers=new HashMap<String,String>();String header;
             while(!(header=line(input,headerBytes,MAX_HEADERS)).isEmpty()){int colon=header.indexOf(':');if(colon<1 || Character.isWhitespace(header.charAt(0)))throw unknown();String name=header.substring(0,colon).toLowerCase(Locale.ROOT);if(headers.putIfAbsent(name,header.substring(colon+1).strip())!=null)throw unknown();}
             if(headers.containsKey("content-encoding") && !"identity".equals(headers.get("content-encoding")))throw unknown();
-            if(!headers.getOrDefault("content-type","").toLowerCase(Locale.ROOT).startsWith("application/json"))throw unknown();
+            String media=headers.getOrDefault("content-type","").split(";",2)[0].strip().toLowerCase(Locale.ROOT);
+            if(!media.equals(code>=200 && code<300?reply.mediaType:"application/json"))throw unknown();
+            Reply budget=code>=200 && code<300?reply:Reply.JSON;int bodyLimit=budget.maxBody;
             byte[] bytes;
             if(headers.containsKey("transfer-encoding")) {
                 if(headers.containsKey("content-length") || !"chunked".equalsIgnoreCase(headers.get("transfer-encoding")))throw unknown();
                 var captured=new ByteArrayOutputStream();int[] framing={0};
-                for(int chunks=0;;chunks++){if(chunks>4096)throw unknown();String size=line(input,framing,MAX_HEADERS);if(!size.matches("[0-9a-fA-F]{1,8}"))throw unknown();long length=Long.parseLong(size,16);
-                    if(length==0){if(!line(input,framing,MAX_HEADERS).isEmpty())throw unknown();break;}
-                    if(length>MAX_BODY-captured.size())throw unknown();captured.write(exact(input,(int)length));if(!line(input,framing,MAX_HEADERS).isEmpty())throw unknown();}
+                for(int chunks=0;;chunks++){if(chunks>reply.maxChunks)throw unknown();String size=line(input,framing,reply.maxFraming);if(!size.matches("[0-9a-fA-F]{1,8}"))throw unknown();long length=Long.parseLong(size,16);
+                    if(length==0){if(!line(input,framing,reply.maxFraming).isEmpty())throw unknown();break;}
+                    if(length>bodyLimit-captured.size())throw bodyLimit(budget);captured.write(exact(input,(int)length));if(!line(input,framing,reply.maxFraming).isEmpty())throw unknown();}
                 bytes=captured.toByteArray();
             }else if(headers.containsKey("content-length")) {
-                String length=headers.get("content-length");if(!length.matches("0|[1-9][0-9]{0,6}") || Long.parseLong(length)>MAX_BODY)throw unknown();bytes=exact(input,Integer.parseInt(length));
-            }else{bytes=input.readNBytes(MAX_BODY+1);if(bytes.length>MAX_BODY)throw unknown();}
-            return new Response(code,bytes);
+                String length=headers.get("content-length");if(!length.matches("0|[1-9][0-9]{0,9}"))throw unknown();if(Long.parseLong(length)>bodyLimit)throw bodyLimit(budget);bytes=exact(input,Integer.parseInt(length));
+            }else{bytes=input.readNBytes(bodyLimit+1);if(bytes.length>bodyLimit)throw bodyLimit(budget);}
+            return new Response(code,bytes,headers);
         }catch(EnterpriseException failure){throw failure;}catch(Exception ignored){throw unknown();}finally{Arrays.fill(payload,(byte)0);}
     }
     private static int remaining(long deadline) throws SocketTimeoutException {
@@ -92,4 +110,5 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     @Override public void close(){closed=true;Arrays.fill(master,'\0');}
     private static void external(){if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Native key management must run outside PG transactions");}
     private static EnterpriseException unknown(){return new EnterpriseException("NATIVE_CREDENTIAL_RESULT_UNKNOWN",503,"网关凭据结果待核对");}
+    private static EnterpriseException bodyLimit(Reply reply){return reply==Reply.CSV?new EnterpriseException("NATIVE_USAGE_EXPORT_LIMIT",413,"原生 CSV 超过 4 MiB，请缩小日期范围"):unknown();}
 }

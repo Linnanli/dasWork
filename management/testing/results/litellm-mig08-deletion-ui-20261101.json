@@ -1,0 +1,158 @@
+{
+  "date": "2026-11-01",
+  "scope": "MIG-08 模型与凭据手动删除管理页面及本机真实闭环",
+  "phases": {
+    "development": "本包已交付，适用检查完成",
+    "localAcceptance": "分层通过，真实公共 API/浏览器/固定镜像同次删除闭环通过",
+    "formalAcceptance": "未执行，完整新链及正式许可/多实例仍待验"
+  },
+  "checks": {
+    "frontendLint": "passed",
+    "testTypecheck": "passed",
+    "targetedTestLint": "passed",
+    "productionBuild": "passed",
+    "backendPackage": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "tests": {
+    "frontendUnit": 115,
+    "newDeletionContractUnit": 21,
+    "backendCapabilitiesUnit": 3,
+    "browserFailureFixtures": 9,
+    "realNativeBrowserDeletion": 1,
+    "aggregation": "各层独立，不累计前批 PG 或原生测试；失败及中断轮次不计通过"
+  },
+  "failuresPreserved": [
+    {
+      "scope": "初轮前端单元与类型",
+      "reason": "跨 VM Promise 断言和运行时类型导入；修正后 115 项及类型通过"
+    },
+    {
+      "scope": "browser-input-round1",
+      "exitCode": 130,
+      "reason": "一例按钮可访问名称失败后中断；固定名称后完整 9 项通过"
+    },
+    {
+      "scope": "native-browser-round1",
+      "exitCode": 1,
+      "reason": "镜像摘要参数抄录错误，启动前被拒绝；直接读取准确摘要后通过"
+    }
+  ],
+  "native": {
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "licenseMock": false,
+    "paidInferenceCalls": 0,
+    "spendLogsRemaining": 0,
+    "formalLicensedEnterpriseAcceptance": false,
+    "proof": "management/testing/results/litellm-mig08-deletion-ui-20261101/native-browser-round2/native-deletion-proof.json"
+  },
+  "limits": {
+    "inference": "未执行",
+    "enterpriseLicense": "未正式验收",
+    "multiInstance": "未验收",
+    "fullNewChain": "未验收",
+    "desktopBaseline": "本批未修改 Desktop，未重跑；前批超时结论保留",
+    "paidCapCnyUnchanged": "1.00",
+    "defaultSessionHours": 24
+  },
+  "preservation": {
+    "baselineFiles": 6141,
+    "missingFiles": [],
+    "priorMigrationFiles": 62,
+    "priorMigrationsUnchanged": true,
+    "priorEvidenceFiles": 1166,
+    "priorEvidenceUnchanged": true,
+    "headUnchanged": true,
+    "stagedUnchanged": true
+  },
+  "rawEvidence": [
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/TEST-org.dromara.web.enterprise.credential.NativeProviderCredentialCapabilitiesTest.xml",
+      "sha256": "9addc457758c70c99453f7bc08bb0c0fc844b75d48c928dc8d285578acbc9ad1"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/backend-build.log",
+      "sha256": "75cc17277a6f249cbccb217e34bf337054a438e919c27af814046191f37a02da"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/browser-input-round1/error-context-1.md",
+      "sha256": "71ae2613b629c634c71221d473540ec6cfdeb53185d3340d36749fecfbe53e4a"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/browser-input-round1/error-context-2.md",
+      "sha256": "53b5611e3328ff76ab56f0d92dc8abfa515e5e9be0ba77f6017b936ccb5e6af6"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/browser-input-round1/run-interrupted.log",
+      "sha256": "a0e15bf828252ae275937b69f8c3441457d6e0a93f0b094c8821b291634f18d8"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/browser-input-round2/junit.xml",
+      "sha256": "7d42abbd64b3c95dc0b210eda29939019fc2b3958c10dfac8877e92ecba9d4a1"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/browser-input-round2/run.log",
+      "sha256": "08bd7a535297691d80707741539e4bad6b524df5e63ef6c4ea9e2532f098c0b5"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/build.log",
+      "sha256": "85cf3bf0fa5ec6d9f3901c0b1c36a31ca50a9f68859c33591b4b94c1ff4c9b4e"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/final-validation.json",
+      "sha256": "cfb94415789fb224db52ea0b31aabb7ef44d7dff1714df3a2506dce5a8b1b4b9"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/lint.log",
+      "sha256": "60b8b38f8d86bfb160283c5caae6a8242b8e596811da7698d85edb722a0c48af"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/native-browser-round1/image-argument-rejected.log",
+      "sha256": "929fd4f6ffd8774dba1dbfc2ac26f0444b768f7e6b375dddb1b51fbda7304c35"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/native-browser-round1/junit.xml",
+      "sha256": "fbf611df53fe6f714afa682e35e41f9a924e14ecfde23ef291e998f60456fb74"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/native-browser-round2/junit.xml",
+      "sha256": "63a21763b60e615c1298342016eb6d921bbf6e0426636167d2b28ef683a19390"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/native-browser-round2/native-deletion-proof.json",
+      "sha256": "d8b0d599d0ceda65166bbf01b296dc427aca763c6211ada470198b39ffbc1688"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/native-browser-round2/run.log",
+      "sha256": "51a9c553f0d77ec19e64b0a3ee9f56608b5c27ddd0f77c370f6ad03383a6531c"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/preservation.json",
+      "sha256": "b09cc9a4970b2940d20ce81e82039e0fc2db5c2f4439b2978aeadf517c3470a9"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/source-and-build-sha256.json",
+      "sha256": "38fef591ce3ab317402581729bc41760f66ce07ed769dd43d9b55d5c0247d2cf"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/test-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/test-typecheck-initial-failure.log",
+      "sha256": "30c96829da8922ee4b8f1938b38d02e3862df9096d99e5c6260483ce6f0a333a"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/test-typecheck.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/unit-initial-failure.log",
+      "sha256": "8d8f4860d5c6feb4c882e23638be5a693cb548f102d213ff782ff5771bcab7c7"
+    },
+    {
+      "path": "management/testing/results/litellm-mig08-deletion-ui-20261101/unit.log",
+      "sha256": "25ea1552a1a9eba452451b136079e8ba42c43eac09d2b985b562e18f3e5d5284"
+    }
+  ]
+}

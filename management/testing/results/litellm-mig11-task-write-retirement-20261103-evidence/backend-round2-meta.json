@@ -1,0 +1,25 @@
+{
+  "command": [
+    "./mvnw",
+    "-o",
+    "-B",
+    "-ntp",
+    "-Pdev,gen,integration-tests",
+    "-pl",
+    "ruoyi-admin",
+    "-am",
+    "-Dtest=LegacyDesktopWriteRetirementTest,TaskExecutionLimitServiceTest,NativeRequestFixtureIsolationTest,LegacyExecutionEntryGateTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dit.test=TaskExecutionLimitIT,TaskExecutionCommitSourceIT,DesktopGenerationPreparationIT,NativeTurnActivationIT#businessCurrentTaskHistoryRemainsReadableAfterAllFourCreationWritesRetire+businessDeadlineReadIsStableReadOnlyAndNeverAdoptsConfigurationChanges+businessContinuationPreparesNextGenerationWithoutResettingOriginalPolicyOrClosedSources+businessContinuationHttpCreatesOneOriginalReceiptAndRejectsWrongTaskAndReplay+businessCurrentV1RetirementKeepsOriginalRecoveryAndSecurityCleanupOnActualMtls+businessCurrentV2RetirementKeepsOriginalRecoveryAndCleanupOnActualMtls,NativeSessionKeyIT,NativeSessionAccessIT,NativeManagementPublicHttpIT",
+    "-Ddaswork.native.public-http=true",
+    "-Ddaswork.native.public-http.image=daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "-Ddaswork.native.expected-image-id=sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "-Dfailsafe.failIfNoSpecifiedTests=false",
+    "verify"
+  ],
+  "cwd": "management/backend",
+  "state": "FINISHED",
+  "exitCode": 1,
+  "seconds": 36.34,
+  "copiedReports": []
+}

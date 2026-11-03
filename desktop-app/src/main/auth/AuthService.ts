@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import {
   enterpriseUserSchema,
+  enterpriseModelCredentialStateSchema,
   enterpriseMessages,
   type EnterpriseState,
   type EnterpriseResult,
@@ -11,9 +12,11 @@ import {
   AuthError,
   SessionStore,
   privateSessionSchema,
+  privateModelCredentialSchema,
   type SessionDocument,
   type PendingLogout,
-  type PrivateSession
+  type PrivateSession,
+  type PrivateModelCredential
 } from './SessionStore'
 
 export type AuthAction =
@@ -23,7 +26,10 @@ export type AuthAction =
   | 'changePassword'
   | 'ownPassword'
   | 'logout'
-const loginResultSchema = privateSessionSchema.omit({ baseUrl: true })
+// Account identity is validated independently: an invalid/unavailable model credential never becomes a failed login.
+const loginResultSchema = privateSessionSchema
+  .omit({ baseUrl: true })
+  .extend({ modelCredential: z.unknown().optional() })
 const meSchema = enterpriseUserSchema
   .extend({
     purpose: z.enum(['NORMAL', 'PASSWORD_CHANGE']),
@@ -116,8 +122,10 @@ export class AuthService {
           await this.reconcileLogout()
         } else {
           await this.reconcileLogout()
-          if (action === 'getState') await this.refresh(controller.signal)
-          else if (action === 'login' || action === 'resetLogin') {
+          if (action === 'getState') {
+            await this.refresh(controller.signal)
+            await this.recoverCredential(controller.signal)
+          } else if (action === 'login' || action === 'resetLogin') {
             await this.retireActive()
             await this.reconcileLogout()
             await this.issue(
@@ -296,7 +304,7 @@ export class AuthService {
     const current =
       !this.closing && this.state.status === 'authenticated' ? this.document?.active : null
     try {
-      this.options.onSession?.(current ? { ...current, user: { ...current.user } } : null)
+      this.options.onSession?.(current ? structuredClone(current) : null)
     } catch {
       /* Runtime/identity degradation cannot break account actions. */
     }
@@ -346,12 +354,18 @@ export class AuthService {
         state: me.state,
         version: me.version
       }
-      await this.save({ ...this.document!, active: { ...current, user } })
+      const modelCredential =
+        current.purpose === 'NORMAL' ? this.currentCredential(current.modelCredential) : undefined
+      await this.save({
+        ...this.document!,
+        active: { ...current, user, ...(modelCredential ? { modelCredential } : {}) }
+      })
       this.state = {
         status: current.purpose === 'NORMAL' ? 'authenticated' : 'password-change',
         user,
         expiresAt: current.expiresAt,
-        errorCode: null
+        errorCode: null,
+        ...(modelCredential ? { modelCredential: this.credentialState(modelCredential) } : {})
       }
     } catch (error) {
       if (error instanceof AuthError && error.code === 'AUTH_REVOKED') {
@@ -380,6 +394,7 @@ export class AuthService {
       const issued = loginResultSchema.parse(raw)
       if (
         Date.parse(issued.expiresAt) <= this.now() ||
+        (issued.purpose === 'PASSWORD_CHANGE' && issued.modelCredential !== undefined) ||
         (path === '/reset-login' && issued.purpose !== 'PASSWORD_CHANGE') ||
         ((path === '/change-password' || path === '/own-password') &&
           issued.purpose !== 'NORMAL') ||
@@ -390,8 +405,15 @@ export class AuthService {
       )
         throw new AuthError('INVALID_RESPONSE')
       this.checkCancelled(requestId)
+      const { modelCredential: rawCredential, ...identity } = issued
+      const modelCredential =
+        issued.purpose === 'NORMAL' ? this.readCredential(rawCredential) : undefined
       await this.save({
-        active: { ...issued, baseUrl: this.baseUrl! },
+        active: {
+          ...identity,
+          baseUrl: this.baseUrl!,
+          ...(modelCredential ? { modelCredential } : {})
+        },
         pendingLogout: this.document!.pendingLogout
       })
       this.adoptedRequestId = requestId
@@ -424,8 +446,95 @@ export class AuthService {
     }
   }
 
+  private readCredential(value: unknown): PrivateModelCredential {
+    const parsed = privateModelCredentialSchema.safeParse(value)
+    return parsed.success
+      ? this.currentCredential(parsed.data)
+      : {
+          contract: 'LITELLM_SESSION_V1',
+          state: 'UNAVAILABLE',
+          expiresAt: null,
+          reasonCode:
+            value === undefined ? 'SESSION_KEY_NOT_DELIVERED' : 'SESSION_KEY_INVALID_RESPONSE'
+        }
+  }
+  /** Existing account refresh may retry delivery of the original session Key; it never extends a deadline. */
+  private async recoverCredential(signal: AbortSignal): Promise<void> {
+    const current = this.document!.active
+    if (!current || current.purpose !== 'NORMAL') return
+    const original = this.currentCredential(current.modelCredential)
+    if (original.state === 'READY' || original.state === 'EXPIRED') return
+    let modelCredential: PrivateModelCredential
+    try {
+      modelCredential = this.readCredential(
+        await this.request('/session-key:deliver', {}, current, signal)
+      )
+      if (original.expiresAt && modelCredential.expiresAt !== original.expiresAt)
+        modelCredential = {
+          contract: original.contract,
+          state: 'UNAVAILABLE',
+          expiresAt: original.expiresAt,
+          reasonCode: 'SESSION_KEY_INVALID_RESPONSE'
+        }
+    } catch (error) {
+      if (error instanceof AuthError && error.code === 'AUTH_REVOKED') {
+        await this.retireActive()
+        throw error
+      }
+      if (signal.aborted) throw new AuthError('CANCELLED')
+      modelCredential = {
+        contract: original.contract,
+        state: 'UNAVAILABLE',
+        expiresAt: original.expiresAt,
+        reasonCode:
+          error instanceof AuthError && error.code === 'INVALID_RESPONSE'
+            ? 'SESSION_KEY_INVALID_RESPONSE'
+            : 'SESSION_KEY_DELIVERY_UNAVAILABLE'
+      }
+    }
+    if (signal.aborted) throw new AuthError('CANCELLED')
+    if (Date.parse(current.expiresAt) <= this.now()) {
+      await this.retireActive()
+      throw new AuthError('AUTH_REVOKED')
+    }
+    await this.save({ ...this.document!, active: { ...current, modelCredential } })
+    this.state = { ...this.state, modelCredential: this.credentialState(modelCredential) }
+  }
+  private currentCredential(value: PrivateModelCredential | undefined): PrivateModelCredential {
+    if (!value) return this.readCredential(undefined)
+    if (value.state === 'READY' && Date.parse(value.expiresAt) <= this.now())
+      return {
+        contract: value.contract,
+        state: 'EXPIRED',
+        expiresAt: value.expiresAt,
+        reasonCode: 'SESSION_KEY_EXPIRED'
+      }
+    return value
+  }
+  private credentialState(value: PrivateModelCredential): EnterpriseState['modelCredential'] {
+    const parsed = enterpriseModelCredentialStateSchema.safeParse({
+      state: value.state,
+      expiresAt: value.expiresAt,
+      reasonCode: value.reasonCode ?? null
+    })
+    return parsed.success
+      ? parsed.data
+      : {
+          state: value.state,
+          expiresAt: value.expiresAt,
+          reasonCode: 'SESSION_KEY_DELIVERY_UNAVAILABLE'
+        }
+  }
+
   private async request(
-    path: '/me' | '/logout' | '/login' | '/reset-login' | '/change-password' | '/own-password',
+    path:
+      | '/me'
+      | '/logout'
+      | '/login'
+      | '/reset-login'
+      | '/change-password'
+      | '/own-password'
+      | '/session-key:deliver',
     body: Record<string, string> | undefined,
     credential: PendingLogout | undefined,
     callerSignal: AbortSignal | undefined
@@ -440,17 +549,22 @@ export class AuthService {
     callerSignal?.addEventListener('abort', abort, { once: true })
     if (callerSignal?.aborted) controller.abort()
     try {
-      const response = await (this.options.fetch ?? fetch)(`${base}/desktop/auth${path}`, {
-        method: path === '/me' ? 'GET' : 'POST',
-        redirect: 'error',
-        credentials: 'omit',
-        signal: controller.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(credential ? { Authorization: `Bearer ${credential.token}` } : {})
-        },
-        ...(body ? { body: JSON.stringify(body) } : {})
-      })
+      const sessionKey = path === '/session-key:deliver'
+      const response = await (this.options.fetch ?? fetch)(
+        `${base}/desktop/${sessionKey ? 'ai' : 'auth'}${path}`,
+        {
+          method: path === '/me' ? 'GET' : 'POST',
+          redirect: 'error',
+          credentials: 'omit',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(sessionKey ? { 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' } : {}),
+            ...(credential ? { Authorization: `Bearer ${credential.token}` } : {})
+          },
+          ...(body ? { body: JSON.stringify(body) } : {})
+        }
+      )
       const reader = response.body?.getReader()
       if (!reader) throw new AuthError('INVALID_RESPONSE')
       const chunks: Uint8Array[] = []

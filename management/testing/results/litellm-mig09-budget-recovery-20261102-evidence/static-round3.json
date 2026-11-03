@@ -1,0 +1,6 @@
+{
+  "change": "Read subject.state from NativeSubjectManagementContracts.View instead of nonexistent top-level state",
+  "lintExitCode": 0,
+  "typesExitCode": 0,
+  "additionalReview": "Before starting round 2, align blocked preview rejection with existing AiImpactService IMPACT_BLOCKED HTTP 422 (literal-only test expectation change)."
+}

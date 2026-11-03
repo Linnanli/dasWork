@@ -1,0 +1,55 @@
+{
+  "kind": "STATIC_SOURCE_AND_MAPPING_EVIDENCE",
+  "notRuntimeAcceptance": true,
+  "sources": [
+    {
+      "path": "reference-projects/litellm/litellm/proxy/spend_tracking/spend_tracking_utils.py",
+      "startLine": 798,
+      "endLine": 812,
+      "sha256": "02bf106f79f1832e165553ea56cfd4257cc9945e2dc53cbe9f479f969f151e67",
+      "claim": "Writer stores authenticated request user/team/organization metadata",
+      "excerpt": "            cache_hit=str(cache_hit),\n            startTime=_ensure_datetime_utc(start_time),\n            endTime=_ensure_datetime_utc(end_time),\n            completionStartTime=_ensure_datetime_utc(completion_start_time),\n            model=model_name,\n            user=metadata.get(\"user_api_key_user_id\", \"\") or \"\",\n            team_id=metadata.get(\"user_api_key_team_id\", \"\") or \"\",\n            organization_id=metadata.get(\"user_api_key_org_id\") or \"\",\n            metadata=safe_dumps(clean_metadata),\n            cache_key=cache_key,\n            spend=kwargs.get(\"response_cost\", 0),\n            total_tokens=usage.get(\"total_tokens\", standard_logging_total_tokens),\n            prompt_tokens=usage.get(\"prompt_tokens\", standard_logging_prompt_tokens),\n            completion_tokens=usage.get(\"completion_tokens\", standard_logging_completion_tokens),\n            request_tags=request_tags,"
+    },
+    {
+      "path": "reference-projects/litellm/litellm/proxy/spend_tracking/spend_management_endpoints.py",
+      "startLine": 109,
+      "endLine": 120,
+      "sha256": "8bc11677910676eddf2f3383bc94d8dc7c55b1365c324cf55170ef73edf2bb8c",
+      "claim": "Spend v2 projection includes original team/organization/tags",
+      "excerpt": "_SPEND_LOG_LIST_COLUMNS: Final = \"\"\"\n                request_id, call_type, api_key, spend, total_tokens,\n                prompt_tokens, completion_tokens, \"startTime\", \"endTime\",\n                \"completionStartTime\", model, model_id, model_group,\n                custom_llm_provider, api_base, \"user\", metadata,\n                cache_hit, cache_key, request_tags, team_id,\n                organization_id, end_user, requester_ip_address,\n                session_id, status, mcp_namespaced_tool_name, agent_id,\n                litellm_call_id,\n                COALESCE(request_duration_ms,\n                    (EXTRACT(EPOCH FROM (\"endTime\" - \"startTime\")) * 1000)::INTEGER) AS request_duration_ms\n\"\"\""
+    },
+    {
+      "path": "management/database/enterprise/migrations/V009__litellm_native_baseline.sql",
+      "startLine": 4980,
+      "endLine": 4997,
+      "sha256": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+      "claim": "Subject identities including original department Team cannot be replaced",
+      "excerpt": "CREATE OR REPLACE FUNCTION public.enterprise_ai_native_subject_guard()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nbegin\n    perform id from enterprise_instance where id=1 for update;\n    if tg_op='DELETE' then raise exception 'retained native subject'; end if;\n    if tg_op='INSERT' then\n        if new.state<>'PLANNED' or new.version<>1 then raise exception 'native mapping must start unverified'; end if;\n    elsif (to_jsonb(new)-array['state','version','verified_at'])<>(to_jsonb(old)-array['state','version','verified_at'])\n        or old.state<>'PLANNED' or new.state<>'VERIFIED' or new.version<>old.version+1 then\n        raise exception 'stable native subject identity cannot be replaced';\n    end if;\n    if new.subject_type<>'ORGANIZATION' and not exists(select 1 from enterprise_ai_native_subject s\n        where s.native_id=new.organization_id and s.subject_type='ORGANIZATION' and s.instance_id=new.instance_id) then\n        raise exception 'native subject requires same enterprise organization';\n    end if;\n    if new.state='VERIFIED' and (new.verified_at>clock_timestamp() or new.verified_at<clock_timestamp()-interval '10 seconds') then raise exception 'verification must use current database time'; end if;"
+    },
+    {
+      "path": "management/database/enterprise/migrations/V009__litellm_native_baseline.sql",
+      "startLine": 6210,
+      "endLine": 6230,
+      "sha256": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+      "claim": "Department subject and native Team uniqueness",
+      "excerpt": "    ADD CONSTRAINT enterprise_ai_native_subject_budget_id_key UNIQUE (budget_id);\n\n\nALTER TABLE ONLY public.enterprise_ai_native_subject\n    ADD CONSTRAINT enterprise_ai_native_subject_instance_id_subject_type_subje_key UNIQUE (instance_id, subject_type, subject_id);\n\n\nALTER TABLE ONLY public.enterprise_ai_native_subject\n    ADD CONSTRAINT enterprise_ai_native_subject_native_id_key UNIQUE (native_id);\n\n\nALTER TABLE ONLY public.enterprise_ai_native_subject\n    ADD CONSTRAINT enterprise_ai_native_subject_pkey PRIMARY KEY (id);\n\n\nALTER TABLE ONLY public.enterprise_ai_native_subject\n    ADD CONSTRAINT enterprise_ai_native_subject_team_id_key UNIQUE (team_id);\n\n\nALTER TABLE ONLY public.enterprise_ai_native_turn_activation\n    ADD CONSTRAINT enterprise_ai_native_turn_activati_preparation_operation_id_key UNIQUE (preparation_operation_id);"
+    }
+  ],
+  "authenticatedMetadataSource": {
+    "source": "reference-projects/litellm/litellm/proxy/litellm_pre_call_utils.py",
+    "sha256": "b655628ad74d7a4bcea1b6048dde72a254fa10480a6e43bb006146ecb649f142",
+    "ranges": [
+      {
+        "start": 1711,
+        "end": 1722,
+        "text": "            user_api_key_spend=user_api_key_dict.spend,\n            user_api_key_max_budget=user_api_key_dict.max_budget,\n            user_api_key_user_spend=user_api_key_dict.user_spend,\n            user_api_key_user_max_budget=user_api_key_dict.user_max_budget,\n            user_api_key_team_spend=user_api_key_dict.team_spend,\n            user_api_key_team_max_budget=user_api_key_dict.team_max_budget,\n            user_api_key_team_id=user_api_key_dict.team_id,\n            user_api_key_project_id=user_api_key_dict.project_id,\n            user_api_key_project_alias=user_api_key_dict.project_alias,\n            user_api_key_user_id=user_api_key_dict.user_id,\n            user_api_key_org_id=user_api_key_dict.org_id,\n            user_api_key_org_alias=user_api_key_dict.organization_alias,"
+      },
+      {
+        "start": 1743,
+        "end": 1748,
+        "text": "        user_api_key_logged_metadata: Final = LiteLLMProxyRequestSetup.get_sanitized_user_information_from_key(\n            user_api_key_dict=user_api_key_dict\n        )\n        data[_metadata_variable_name].update(user_api_key_logged_metadata)\n        data[_metadata_variable_name][\"user_api_key\"] = LiteLLMProxyRequestSetup.get_logged_api_key(user_api_key_dict)\n"
+      }
+    ],
+    "observation": "Auth-owned Team/User/Organization metadata is assigned from UserAPIKeyAuth and updates request metadata before writer attribution; this is bounded fixed-source evidence, not exhaustive writer acceptance."
+  }
+}

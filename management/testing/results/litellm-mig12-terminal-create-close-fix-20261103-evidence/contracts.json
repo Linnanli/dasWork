@@ -1,0 +1,17 @@
+[
+  {
+    "name": "verify:codex-native-runtime-boundaries",
+    "exitCode": 0,
+    "log": "boundaries-early.log"
+  },
+  {
+    "name": "verify:codex-app-server-protocol-contract",
+    "exitCode": 0,
+    "elapsedSeconds": 2.44
+  },
+  {
+    "name": "verify:real-codex-app-server-contract",
+    "exitCode": 0,
+    "elapsedSeconds": 10.16
+  }
+]

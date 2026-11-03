@@ -1,0 +1,65 @@
+
+Running 6 tests using 1 worker
+
+(node:33128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/ai-native-logs.spec.ts:8:1 › 独立原生日志实际分页、历史归属、筛选及安全输出，无任务和 Key 前置 (23.2s)
+  ✓  2 [chromium] › tests/e2e/ai-native-logs.spec.ts:127:1 › 日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查 (24.5s)
+(node:37496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [chromium] › tests/e2e/person-ai-read.spec.ts:4:1 › 真实后端：人员详情读取当前有效模型和逐层预算，缺失来源保持未知且刷新只读 (15.5s)
+  ✘  4 [chromium] › tests/e2e/person-ai-read.spec.ts:38:1 › 真实后端：部门管理员的人员模型隐藏上级明细，人员移出范围后清除原详情 (1.5m)
+(node:43698) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  5 [chromium] › tests/e2e/person-ai-read.spec.ts:70:1 › 响应夹具：可用模型显示原读取时间，暂时失败标旧，失权清除，串人响应不能显示 (16.9s)
+  ✘  6 [chromium] › tests/e2e/person-native-logs.spec.ts:4:1 › 人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除 (1.5m)
+
+
+  1) [chromium] › tests/e2e/person-ai-read.spec.ts:38:1 › 真实后端：部门管理员的人员模型隐藏上级明细，人员移出范围后清除原详情 ───────
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: '刷新预算', exact: true })
+        - locator resolved to <button type="button" class="ant-btn css-u6izyw css-var-_r_2_ ant-btn-default ant-btn-color-default ant-btn-variant-outlined">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is not stable
+      - retrying click action
+        - waiting for element to be visible, enabled and stable
+      - element was detached from the DOM, retrying
+
+
+      62 |   await page.getByRole('tab', { name: '有效模型与预算', exact: true }).click();
+      63 |   await admin.api('PUT', `/enterprise/people/${person.id}`, command({ expectedVersion: person.version, name: person.name, departmentId: outside.id }));
+    > 64 |   await page.getByRole('button', { name: '刷新预算', exact: true }).click();
+         |                                                                 ^
+      65 |   await expect(page.getByText('此人员已经不存在', { exact: true })).toBeVisible();
+      66 |   await expect(page.getByRole('region', { name: '人员有效模型', exact: true })).toHaveCount(0);
+      67 |   await expect(page.locator('.budget-layer')).toHaveCount(0);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/person-ai-read.spec.ts:64:65
+
+    Error Context: ../testing/results/litellm-mig09-person-logs-20261102-evidence/browser-round2/e2e-person-ai-read-真实后端：部门管理员的人员模型隐藏上级明细，人员移出范围后清除原详情-chromium/error-context.md
+
+  2) [chromium] › tests/e2e/person-native-logs.spec.ts:4:1 › 人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除 ───
+
+    Test timeout of 90000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 90000ms exceeded.
+
+      46 |   await panel.getByLabel('人员日志结束日期', { exact: true }).fill('2026-10-23');
+      47 |   await expect(panel).not.toContainText(`fixture-${first.id}`);expect(requests).toHaveLength(2);
+    > 48 |   mode = 'DELAY';const response = page.waitForResponse(r => r.url().includes('/enterprise/ai/native-logs?'));
+         |                                        ^
+      49 |   await panel.getByRole('button', { name: '查询原生日志', exact: true }).click();await started;
+      50 |   await page.goto(`/system/user/${second.id}?tab=usage`);release();await (await response).finished();
+      51 |   await expect(panel.getByLabel('日志员工编号', { exact: true })).toHaveValue(second.id);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/person-native-logs.spec.ts:48:40
+
+    Error Context: ../testing/results/litellm-mig09-person-logs-20261102-evidence/browser-round2/e2e-person-native-logs-人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除-chromium/error-context.md
+
+  2 failed
+    [chromium] › tests/e2e/person-ai-read.spec.ts:38:1 › 真实后端：部门管理员的人员模型隐藏上级明细，人员移出范围后清除原详情 ────────
+    [chromium] › tests/e2e/person-native-logs.spec.ts:4:1 › 人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除 ────
+  4 passed (10.3m)

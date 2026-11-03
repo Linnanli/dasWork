@@ -1,0 +1,37 @@
+
+Running 1 test using 1 worker
+
+(node:81223) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT hook-outage-zero-upstream-and-explicit-recovery-same-key
+NATIVE_SESSION_CHECKPOINT native-key-expired-live-java-session-zero-upstream
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:16:1 › actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults (3.8m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:16:1 › actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      387 |           const result = (await deployment.gateResult(id))!;
+      388 |           (proof.gateResults ??= []).push(result);
+    > 389 |           expect(result[kind]).toBe(true);
+          |                                ^
+      390 |           expect(result.status).toBeGreaterThanOrEqual(400);
+      391 |           activeGate = undefined;
+      392 |           return result;
+        at rejected (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:389:32)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:495:34
+
+    Error Context: ../../../../../../../tmp/litellm-mig12-session-faults-20261101/round3/e2e-desktop-native-session-77137-e-and-logout-cleanup-faults-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:16:1 › actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults 

@@ -1,0 +1,11 @@
+{
+  "comparedWithBrowserRound1": true,
+  "checkedFiles": 63,
+  "mismatches": [],
+  "backendJar": {
+    "bytes": 144865015,
+    "sha256": "77af583c0243e3fc7274f799be52ada92f00b8a5127845dcb9398bff792e3458"
+  },
+  "scope": "backend JAR + management frontend assets; Desktop artifacts were separately captured after the run",
+  "desktopArtifacts": "desktop-artifacts-after-run.json"
+}

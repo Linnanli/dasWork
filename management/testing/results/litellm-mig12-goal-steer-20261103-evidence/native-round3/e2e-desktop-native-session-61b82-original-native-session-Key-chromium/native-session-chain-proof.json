@@ -1,0 +1,266 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call",
+    "actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 3064
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 7089
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 60506
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 63469
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 72849
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 87988
+    },
+    {
+      "checkpoint": "actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call",
+      "elapsedMs": 100290
+    },
+    {
+      "checkpoint": "actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests",
+      "elapsedMs": 103254
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117365453298708480",
+    "modelVersion": "3",
+    "configurationCommandId": "6ca75db4-a1eb-49d2-87c3-ea4ce0b1879c",
+    "mappingRevision": "1",
+    "healthCommandId": "b67122df-bcf5-4ae6-9794-95abb7e5388b",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-02T21:18:01.136026Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-02T21:18:10.644476706Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        }
+      ],
+      "protocolEvents": [
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": "01a19e20-c5a7-7d23-9fa9-155fce35bef9"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": "01a19e20-c5a7-7d23-9fa9-155fce35bef9"
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": "01a19e20-fe7c-7923-9446-33f539594f62"
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/steer",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": "01a19e20-fe7c-7923-9446-33f539594f62"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": "01a19e20-fe7c-7923-9446-33f539594f62"
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "thread/goal/set",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/updated",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": "01a19e21-33ef-7371-885a-0aaac40a8972"
+        },
+        {
+          "direction": "outbound",
+          "method": "thread/goal/clear",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/updated",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19e20-bf52-7062-a072-2def695d9feb",
+          "turnId": "01a19e21-33ef-7371-885a-0aaac40a8972"
+        }
+      ],
+      "agentDeltaCount": 4,
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86397.974629,
+  "syntheticCalls": 2,
+  "goalSteer": {
+    "accepted": false,
+    "streamGates": [
+      "06fa80fc-089a-4841-8aa1-ba7d6ca0c085",
+      "3156fa52-91c0-47ec-a135-6e3303aafa12"
+    ],
+    "steerOriginalTurnId": "01a19e20-fe7c-7923-9446-33f539594f62",
+    "failureCleanupGoalClear": [
+      "fulfilled"
+    ],
+    "streamCleanupReleaseFailures": 0
+  },
+  "primaryFailure": {
+    "name": "Error",
+    "sourceFrames": [
+      "    at goal (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:43:27)",
+      "    at verifyNativeGoalSteer (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:118:5)",
+      "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:585:9"
+    ]
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopFailureText": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\nRunning\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\nStart this explicit synthetic turn and wait for my running-turn guidance.\n\nsession-chain-ok\n\nUse this explicitly selected queued guidance in the same active turn.\n\nsession-chain-ok\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\n账户",
+  "desktopFailureTexts": [
+    {
+      "client": 1,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\nRunning\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\nStart this explicit synthetic turn and wait for my running-turn guidance.\n\nsession-chain-ok\n\nUse this explicitly selected queued guidance in the same active turn.\n\nsession-chain-ok\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\n账户"
+    }
+  ],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200"
+  ],
+  "nativeFailureClasses": [
+    "fastapi.exceptions.HTTPException"
+  ],
+  "nativeFailureCodes": [],
+  "nativeFailureFrames": [
+    {
+      "package": "litellm",
+      "file": "proxy/credential_endpoints/endpoints.py",
+      "line": 923,
+      "function": "update_credential"
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { localNativeThreadBootstrapSchema } from './NativeThreadBootstrap'
 import { desktopGenerationSelectionSchema } from './DesktopGenerationProof'
+import { nativeSessionModelSelectionSchema } from '../models/ModelCatalogContracts'
 
 /** Main-only business binding. Reuses the original workflow journal; contains no repository contents. */
 export const gitCommitMessageBindingSchema = z
   .object({
     repositoryHash: z.string().regex(/^[a-f0-9]{64}$/),
-    selection: desktopGenerationSelectionSchema
+    selection: z.union([nativeSessionModelSelectionSchema, desktopGenerationSelectionSchema])
   })
   .strict()
 export type GitCommitMessageBinding = z.infer<typeof gitCommitMessageBindingSchema>

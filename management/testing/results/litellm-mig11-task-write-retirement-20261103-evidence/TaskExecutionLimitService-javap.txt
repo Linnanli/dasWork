@@ -1,0 +1,23 @@
+Compiled from "TaskExecutionLimitService.java"
+public final class org.dromara.web.enterprise.execution.TaskExecutionLimitService {
+  private final org.dromara.web.enterprise.EnterpriseStore store;
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService(org.dromara.web.enterprise.EnterpriseStore);
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot snapshot(java.lang.String);
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot requirePreparationCommit(java.lang.String);
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Preparation requirePreparationCommit(java.lang.String, java.lang.String, java.lang.String);
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot snapshotCommit(java.lang.String);
+  public java.time.Instant capActiveDeadlineCommit(java.lang.String, java.time.Instant);
+  public java.time.Instant readActiveDeadlineCommit(java.lang.String, long, java.lang.String, java.lang.String, java.time.Instant);
+  private static java.time.Instant capDeadline(long, java.util.Map<java.lang.String, java.lang.Object>, java.time.Instant);
+  public void requireNativeHoldCommit(java.lang.String, long);
+  public void requireNativeDispatchCommit(java.lang.String);
+  private static void requireRoom(org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot, long, boolean);
+  private void task(java.lang.String);
+  private void runnable(java.lang.String);
+  private void control();
+  private static void transaction();
+  private static long number(java.util.Map<java.lang.String, java.lang.Object>, java.lang.String);
+  private static org.dromara.web.enterprise.EnterpriseException unavailable(java.lang.String);
+  private static org.dromara.web.enterprise.EnterpriseException denied(java.lang.String);
+  private org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot lambda$snapshot$0(java.lang.String);
+}

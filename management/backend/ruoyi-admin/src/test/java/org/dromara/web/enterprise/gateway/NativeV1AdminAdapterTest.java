@@ -236,6 +236,168 @@ class NativeV1AdminAdapterTest {
         var row=new LinkedHashMap<String,Object>();row.put("team_id","dw-team");row.put("organization_id","dw-org");
         row.put("models",List.of());row.put("blocked",false);row.put("access_group_ids",List.of());return row;
     }
+    @Test void sessionCreateUsesFrozenDurationAndReturnsActualNativeExpiryWithoutTaskKeyClamp() throws Exception {
+        var spec=sessionSpec(List.of("dw-model-42-r3-p2","dw-model-1-r2-p1"));
+        String key="sk-"+"s".repeat(32);var expiry=NOW.plusSeconds(86405);var row=sessionRow(spec,key,expiry);
+        start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/generate")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of("key",key));}
+            else reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1));});
+        adapter.generateSession(spec,(metadata,material)->{assertEquals(key,new String(material));assertEquals(expiry,metadata.expiresAt());callback.set(material);});
+        assertEquals(1,posts.get());assertEquals("86400s",payload.get().get("duration"));
+        assertEquals(spec.routes(),payload.get().get("models"));assertEquals("\0".repeat(key.length()),new String(callback.get()));
+        assertEquals(expiry,adapter.lookupSession(spec).orElseThrow().expiresAt());assertEquals(1,posts.get());
+    }
+    @Test void lostSessionCreateReplyIsNeverRetriedByTransportAndCanOnlyBeQueried() throws Exception {
+        var spec=sessionSpec(List.of("dw-model-42-r3-p2"));String key="sk-"+"t".repeat(32);
+        start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/generate")){posts.incrementAndGet();body(exchange);exchange.close();}
+            else reply(exchange,Map.of("keys",List.of(sessionRow(spec,key,NOW.plusSeconds(86400))),"total_count",1,"current_page",1));});
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.generateSession(spec,(a,b)->fail())).code());
+        assertTrue(adapter.lookupSession(spec).isPresent());assertEquals(1,posts.get());
+    }
+    @Test void sessionReadbackRejectsWrongOwnerScopeAndImplicitTaskBudgetBeforeDelivery() throws Exception {
+        var spec=sessionSpec(List.of("dw-model-42-r3-p2"));String key="sk-"+"u".repeat(32);
+        var source=new AtomicReference<Map<String,Object>>(sessionRow(spec,key,NOW.plusSeconds(86400)));
+        start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/generate")){posts.incrementAndGet();body(exchange);reply(exchange,Map.of("key",key));}
+            else reply(exchange,Map.of("keys",List.of(source.get()),"total_count",1,"current_page",1));});
+        for(var change:List.<Map<String,Object>>of(Map.of("models",List.of()),Map.of("user_id","another-user"),
+            Map.of("team_id","another-team"),Map.of("org_id","another-org"),Map.of("allowed_routes",List.of("/key/generate")),
+            Map.of("blocked",true),Map.of("auto_rotate",true),Map.of("max_budget",0),Map.of("budget_duration","1mo"),
+            Map.of("expires",NOW.toString()),Map.of("metadata",Map.of()),Map.of("access_group_ids",List.of("unmanaged")))){
+            var row=sessionRow(spec,key,NOW.plusSeconds(86400));row.putAll(change);source.set(row);
+            assertThrows(EnterpriseException.class,()->adapter.generateSession(spec,(a,b)->fail("Unverified key must not be delivered")));
+        }
+        assertEquals(12,posts.get());
+    }
+    @Test void blockedZeroAuthorizationKeyIsReadableButUnblockedEmptyModelsAreRejected() throws Exception {
+        var spec=sessionSpec(List.of());var row=sessionRow(spec,"sk-"+"v".repeat(32),NOW.minusSeconds(1));
+        start(exchange->reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1)));
+        assertEquals(NOW.minusSeconds(1),adapter.lookupSession(spec).orElseThrow().expiresAt());
+        row.put("blocked",false);assertThrows(EnterpriseException.class,()->adapter.lookupSession(spec));assertEquals(0,posts.get());
+    }
+    private static NativeSessionKeyContract.Specification sessionSpec(List<String> routes){
+        return new NativeSessionKeyContract.Specification(UUID.randomUUID().toString(),86400,spec().binding(),routes);
+    }
+    @Test void sessionAccessUpdateUsesOriginalKeyAndReadbackRetainsExpiryAfterDepartmentAndModelChange() throws Exception {
+        var original=sessionSpec(List.of("dw-model-42-r3-p2","dw-model-1-r2-p1"));String secret="sk-"+"w".repeat(32);
+        var metadata=new LiteLlmAdminAdapter.NativeKey(org.dromara.web.enterprise.integration.AiContentHash.sha256(secret.getBytes(StandardCharsets.UTF_8)),original.alias(),NOW.plusSeconds(86405));
+        var previous=original.binding();var binding=new KeyBinding(previous.organizationId(),previous.userId(),"dw-team-new",List.of("dw-root","dw-new"),previous.organizationVersion()+1,previous.policyEpoch()+1);
+        var update=new NativeSessionKeyContract.AccessUpdate(original,metadata,binding,List.of("dw-model-1-r2-p1"));
+        var source=new AtomicReference<>(sessionRow(original,secret,metadata.expiresAt()));
+        start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/update")){
+            posts.incrementAndGet();payload.set(body(exchange));source.set(sessionRow(update.target(),secret,metadata.expiresAt()));reply(exchange,Map.of("key",metadata.fingerprint()));
+        }else{assertEquals("GET",exchange.getRequestMethod());reply(exchange,Map.of("keys",List.of(source.get()),"total_count",1,"current_page",1));}});
+        adapter.sendSessionAccessUpdate(update);
+        assertEquals(metadata.fingerprint(),payload.get().get("key"));
+        assertTrue(Collections.disjoint(payload.get().keySet(),Set.of("duration","expires","new_key","key_alias","max_budget","spend")));
+        assertEquals(metadata,adapter.observeSessionAccessUpdate(update).orElseThrow());assertEquals(1,posts.get());
+    }
+    @Test void sessionDeletionUsesOriginalIdentityAfterInPlaceAuthorizationChanges() throws Exception {
+        var original=sessionSpec(List.of("dw-model-42-r3-p2"));String secret="sk-"+"d".repeat(32);var expiry=NOW.plusSeconds(86400);
+        var changed=new NativeSessionKeyContract.Specification(original.sessionRef(),original.durationSeconds(),original.binding(),List.of());
+        var row=sessionRow(changed,secret,expiry);var key=new LiteLlmAdminAdapter.NativeKey(row.get("token").toString(),original.alias(),expiry);
+        var present=new AtomicBoolean(true);
+        start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/delete")){
+            posts.incrementAndGet();payload.set(body(exchange));present.set(false);reply(exchange,Map.of("deleted_keys",List.of(key.fingerprint())));
+        }else reply(exchange,Map.of("keys",present.get()?List.of(row):List.of(),"total_count",present.get()?1:0,"current_page",1));});
+        assertTrue(adapter.deleteSession(original,key));assertEquals(Map.of("keys",List.of(key.fingerprint())),payload.get());
+        assertTrue(adapter.deleteSession(original,key));assertEquals(1,posts.get());
+    }
+    @Test void lostSessionDeletionReplyIsRecoveredByOriginalAbsenceWithoutAnotherPost() throws Exception {
+        var spec=sessionSpec(List.of("dw-model-42-r3-p2"));String secret="sk-"+"e".repeat(32);var expiry=NOW.plusSeconds(86400);
+        var row=sessionRow(spec,secret,expiry);var key=new LiteLlmAdminAdapter.NativeKey(row.get("token").toString(),spec.alias(),expiry);
+        var present=new AtomicBoolean(true);
+        start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/delete")){posts.incrementAndGet();body(exchange);present.set(false);exchange.close();}
+            else reply(exchange,Map.of("keys",present.get()?List.of(row):List.of(),"total_count",present.get()?1:0,"current_page",1));});
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.deleteSession(spec,key)).code());
+        assertTrue(adapter.deleteSession(spec,key));assertEquals(1,posts.get());
+    }
+    @Test void sessionDeletionRejectsChangedIdentityAndExpiryBeforeWriting() throws Exception {
+        var spec=sessionSpec(List.of("dw-model-42-r3-p2"));String secret="sk-"+"f".repeat(32);var expiry=NOW.plusSeconds(86400);
+        var row=sessionRow(spec,secret,expiry);start(exchange->reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1)));
+        for(var key:List.of(new LiteLlmAdminAdapter.NativeKey("0".repeat(64),spec.alias(),expiry),
+            new LiteLlmAdminAdapter.NativeKey(row.get("token").toString(),spec.alias(),expiry.plusSeconds(1))))
+            assertThrows(EnterpriseException.class,()->adapter.deleteSession(spec,key));
+        assertEquals(0,posts.get());
+    }
+    @Test void sessionAccessLostReplyCanBeObservedWithoutResendingOrReplacingTheKey() throws Exception {
+        var original=sessionSpec(List.of("dw-model-42-r3-p2"));String secret="sk-"+"z".repeat(32);
+        var row=sessionRow(original,secret,NOW.plusSeconds(86400));
+        var metadata=new LiteLlmAdminAdapter.NativeKey(row.get("token").toString(),original.alias(),NOW.plusSeconds(86400));
+        var update=new NativeSessionKeyContract.AccessUpdate(original,metadata,original.binding(),List.of());
+        start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/update")){posts.incrementAndGet();body(exchange);exchange.close();}
+            else reply(exchange,Map.of("keys",List.of(sessionRow(update.target(),secret,metadata.expiresAt())),"total_count",1,"current_page",1));});
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.sendSessionAccessUpdate(update)).code());
+        assertEquals(metadata,adapter.observeSessionAccessUpdate(update).orElseThrow());assertEquals(1,posts.get());
+    }
+    @Test void sessionAccessReadbackRejectsChangedKeyExpiryOrIncompleteAuthorizationWithoutWriting() throws Exception {
+        var original=sessionSpec(List.of("dw-model-42-r3-p2"));String secret="sk-"+"q".repeat(32);
+        var row=sessionRow(original,secret,NOW.plusSeconds(86400));
+        var metadata=new LiteLlmAdminAdapter.NativeKey(row.get("token").toString(),original.alias(),NOW.plusSeconds(86400));
+        var update=new NativeSessionKeyContract.AccessUpdate(original,metadata,original.binding(),List.of());
+        var source=new AtomicReference<Map<String,Object>>(row);
+        start(exchange->{assertEquals("GET",exchange.getRequestMethod());reply(exchange,Map.of("keys",List.of(source.get()),"total_count",1,"current_page",1));});
+        for(var change:List.<Map<String,Object>>of(Map.of("token","c".repeat(64)),Map.of("expires",NOW.plusSeconds(86401).toString()),
+            Map.of("blocked",false),Map.of("models",original.routes()),Map.of("team_id","dw-other"),Map.of("metadata",Map.of()))){
+            var changed=sessionRow(update.target(),secret,metadata.expiresAt());changed.putAll(change);source.set(changed);
+            assertThrows(EnterpriseException.class,()->adapter.observeSessionAccessUpdate(update));
+        }
+        assertEquals(0,posts.get());
+    }
+    @Test void sessionAccessReadbackOfMissingKeyDoesNotIssueAReplacement() throws Exception {
+        var original=sessionSpec(List.of("dw-model-42-r3-p2"));
+        var metadata=new LiteLlmAdminAdapter.NativeKey("d".repeat(64),original.alias(),NOW.plusSeconds(86400));
+        var update=new NativeSessionKeyContract.AccessUpdate(original,metadata,original.binding(),List.of());
+        start(exchange->{assertEquals("GET",exchange.getRequestMethod());reply(exchange,Map.of("keys",List.of(),"total_count",0,"current_page",1));});
+        assertTrue(adapter.observeSessionAccessUpdate(update).isEmpty());assertEquals(0,posts.get());
+    }
+    @Test void trackedSessionWriteBindsOriginalSenderAndExactPayloadAndRecoversWithoutLegacyFallback() throws Exception {
+        var original=sessionSpec(List.of("dw-model-42-r3-p2"));
+        var update=new NativeSessionKeyContract.AccessUpdate(original,new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),NOW.plusSeconds(86405)),original.binding(),List.of());
+        String process=UUID.randomUUID().toString(),intent=UUID.randomUUID().toString(),token=UUID.randomUUID().toString();
+        start(exchange->{assertTrue(exchange.getRequestURI().getPath().startsWith("/daswork/native-session-key-permission:"));
+            var request=body(exchange);payload.set(request);
+            if(exchange.getRequestURI().getPath().endsWith(":ready"))reply(exchange,Map.of("schemaVersion",1,"profile","DASWORK_NATIVE_SESSION_KEY_WRITE_V1",
+                "requestId",request.get("requestId"),"processId",process,"state","READY","observedAt",NOW.toString()));
+            else {if(exchange.getRequestURI().getPath().endsWith(":write")){posts.incrementAndGet();exchange.close();}
+                else reply(exchange,sessionReceipt(request,"SUCCEEDED",200));}});
+        assertEquals(process,adapter.sessionAccessWriterProcess());
+        assertThrows(EnterpriseException.class,()->adapter.sendTrackedSessionAccessUpdate(process,intent,token,update));
+        assertEquals(JSON.read(JSON.write(update.updateBody()),Map.class),payload.get().get("scope"));
+        assertTrue(adapter.observeTrackedSessionAccessUpdate(process,intent,token,update).succeeded());assertEquals(1,posts.get());
+    }
+    @Test void trackedSessionRejectsForgedOwnershipDigestStateAndStaleReceipt() throws Exception {
+        var original=sessionSpec(List.of());var update=new NativeSessionKeyContract.AccessUpdate(original,
+            new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),NOW.plusSeconds(86405)),original.binding(),List.of());
+        var mutation=new AtomicReference<Map<String,Object>>(Map.of());
+        start(exchange->{var response=sessionReceipt(body(exchange),"SUCCEEDED",200);response.putAll(mutation.get());reply(exchange,response);});
+        for(var change:List.<Map<String,Object>>of(Map.of("processId",UUID.randomUUID().toString()),Map.of("intentId",UUID.randomUUID().toString()),
+            Map.of("sendToken",UUID.randomUUID().toString()),Map.of("scopeDigest","0".repeat(64)),Map.of("nativeStatus",500),Map.of("state","APPROVED"),
+            Map.of("profile","DASWORK_NATIVE_TEAM_WRITE_V1"),Map.of("schemaVersion",true),Map.of("extra",true),Map.of("observedAt",NOW.minusSeconds(31).toString()))){
+            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeTrackedSessionAccessUpdate(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),update));
+        }
+    }
+    @Test void completedSessionDenialAndUnknownReceiptRemainDistinctFromSuccess() throws Exception {
+        var original=sessionSpec(List.of());var update=new NativeSessionKeyContract.AccessUpdate(original,
+            new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),NOW.plusSeconds(86405)),original.binding(),List.of());
+        var state=new AtomicReference<>("REJECTED");
+        start(exchange->reply(exchange,sessionReceipt(body(exchange),state.get(),state.get().equals("REJECTED")?403:null)));
+        var denied=adapter.observeTrackedSessionAccessUpdate(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),update);
+        assertTrue(denied.rejected());assertFalse(denied.succeeded());
+        for(String value:List.of("NOT_FOUND","RUNNING","UNKNOWN")){state.set(value);
+            var unknown=adapter.observeTrackedSessionAccessUpdate(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),update);
+            assertFalse(unknown.succeeded());assertFalse(unknown.rejected());}
+    }
+    @SuppressWarnings("unchecked")
+    private static Map<String,Object> sessionReceipt(Map<String,Object> request,String state,Integer status){
+        var response=teamReceipt(request,state,status);response.put("profile","DASWORK_NATIVE_SESSION_KEY_WRITE_V1");
+        var sorted=new TreeMap<>((Map<String,Object>)request.get("scope"));sorted.put("metadata",new TreeMap<>((Map<String,Object>)sorted.get("metadata")));
+        response.put("scopeDigest",org.dromara.web.enterprise.integration.AiContentHash.sha256(JSON.write(sorted).getBytes(StandardCharsets.UTF_8)));return response;
+    }
+    private static Map<String,Object> sessionRow(NativeSessionKeyContract.Specification spec,String key,Instant expiry){
+        var row=new LinkedHashMap<String,Object>();row.put("token",org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8)));
+        row.put("key_alias",spec.alias());row.put("models",spec.routes());row.put("allowed_routes",spec.endpoints());
+        row.put("metadata",spec.metadata());row.put("org_id",spec.binding().organizationId());row.put("user_id",spec.binding().userId());
+        row.put("team_id",spec.binding().teamId());row.put("blocked",spec.blocked());row.put("expires",expiry.toString());return row;
+    }
     @Test void keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial() throws Exception {
         var spec=spec();String key="sk-"+"x".repeat(32);var row=keyRow(spec,key);
         start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/generate")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of("key",key));}

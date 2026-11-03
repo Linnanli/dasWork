@@ -1,0 +1,209 @@
+{
+  "date": "2026-11-02",
+  "package": "MIG-09",
+  "scope": "Native read-only monetary decimal compatibility and uniform display",
+  "stages": {
+    "development": "DELIVERED",
+    "localAcceptance": "SELECTED_SAME_BUILD_ROUND3_PASS",
+    "formalAcceptance": "NOT_RUN"
+  },
+  "businessContract": {
+    "nativeInputSignificantDigits": 38,
+    "nativeScaleMin": -308,
+    "nativeScaleMax": 324,
+    "nativeIntegerDigitsMax": 309,
+    "sumIntegerDigitsMax": 313,
+    "frontendFractionalPlaces": 8,
+    "rounding": "HALF_UP",
+    "positiveBelowDisplayUnit": "<0.00000001",
+    "budgetWritesChanged": false,
+    "newPersistence": false,
+    "nativeCsvChanged": false
+  },
+  "checks": {
+    "backendRound1": {
+      "tests": 37,
+      "failures": 0,
+      "errors": 31,
+      "skipped": 0,
+      "result": "FAIL_SANDBOX",
+      "metadata": "results/litellm-mig09-amount-compatibility-20261102-evidence/backend-unit-round1-meta.json"
+    },
+    "backendRound2": {
+      "unit": {
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "postgresql": {
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "metadata": "results/litellm-mig09-amount-compatibility-20261102-evidence/backend-round2-meta.json",
+      "countScope": "Only selected 5 unit and 2 integration classes; stale archived XML is explicitly excluded in backend-report-counts.json"
+    },
+    "frontendLatest": {
+      "unitTests": 33,
+      "unitMetadata": "results/litellm-mig09-amount-compatibility-20261102-evidence/frontend-unit-round3-meta.json",
+      "checksRound4": [
+        "test types",
+        "test lint",
+        "app types",
+        "app lint",
+        "production build"
+      ],
+      "latestFixtureChecks": "round3",
+      "earlierFailuresRetained": [
+        "pnpm test:typecheck hung and was terminated",
+        "NodeNext test type import TS2835",
+        "application build unresolved runtime .js import"
+      ]
+    },
+    "browserRounds": [
+      {
+        "round": 1,
+        "exitCode": 1,
+        "elapsedSeconds": 415.29,
+        "outcome": "Isolated environment operation timeout before scenario checkpoints; exact operation/root cause not proven",
+        "metadata": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round1-meta.json",
+        "log": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round1.log",
+        "junit": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round1-junit.xml",
+        "dockerPreservation": "results/litellm-mig09-amount-compatibility-20261102-evidence/round1-docker-preservation-check.json",
+        "junitCounts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 1,
+          "skipped": 0
+        }
+      },
+      {
+        "round": 2,
+        "exitCode": 1,
+        "elapsedSeconds": 472.42,
+        "outcome": "Date-detail locator repeated region scoping; native raw amount, display and tooltip passed before later failure",
+        "metadata": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round2-meta.json",
+        "log": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round2.log",
+        "junit": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round2-junit.xml",
+        "dockerPreservation": "results/litellm-mig09-amount-compatibility-20261102-evidence/round2-docker-preservation-check.json",
+        "junitCounts": {
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "round": 3,
+        "exitCode": 0,
+        "elapsedSeconds": 483.13,
+        "outcome": "Selected actual same-build scenario passed after fixture-only reset ordering and locator correction",
+        "metadata": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round3-meta.json",
+        "log": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round3.log",
+        "junit": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round3-junit.xml",
+        "dockerPreservation": "results/litellm-mig09-amount-compatibility-20261102-evidence/round3-docker-preservation-check.json",
+        "junitCounts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ]
+  },
+  "actualRound3": {
+    "proof": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round3/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/actual-native-daily-writer-proof.json",
+    "checkpoints": [
+      "actual-pre-boundary-and-late-response-daily-writes-reach-original-start-date",
+      "actual-post-Shanghai-midnight-request-still-belongs-to-original-native-date-label",
+      "actual-private-Java-organization-Tag-native-dates-and-Shanghai-log-filters-do-not-mix",
+      "actual-management-browser-keeps-native-trend-and-Shanghai-log-details-separate"
+    ],
+    "original": "0.000060599999999999996",
+    "displayed": "0.0000606",
+    "tooltipVerified": true,
+    "nativeOrganizationRaw": "0.000060599999999999996",
+    "nativeDepartmentRaw": "0.0000606",
+    "javaOrganizationRaw": "0.000060599999999999996",
+    "javaDepartmentRaw": "0.0000606",
+    "nativeOrganizationDateLabels": [
+      "2026-11-30"
+    ],
+    "shanghaiLogRows": [
+      2,
+      1
+    ],
+    "paidSupplierCalls": 0,
+    "insertedSpendRows": 0,
+    "insertedDailyRows": 0,
+    "testWrittenCounters": 0,
+    "syntheticUpstream": true,
+    "syntheticPrice": true,
+    "mockEnterpriseLicense": true,
+    "naturalCalendarWait": false,
+    "fixedNativeSourceHashes": {
+      "proxy/db/db_spend_update_writer.py": "26af6692e69467a85fc7d9fdf27bd86d5719c376241899a9134ae4ed929f9640",
+      "proxy/management_endpoints/common_daily_activity.py": "535ec0e1a97ae191657dd76b1c35466902510fdb1e539f10903e1010ef512cb7",
+      "repositories/daily_activity_sql.py": "d6fcf4991bb83396e64dc7eed8c0fc470c7bfbac0d1b7848680e7938ef0df5af",
+      "repositories/daily_activity_repository.py": "c5a3a7932172f1462b00344e911b68e5f3a663b26c1a91b50d23fb92bf05d41c",
+      "proxy/management_endpoints/tag_management_endpoints.py": "d1fc3c16e0cc898e3927c51e1d5644c345739d9d4361a9dc8a849e9eced008da"
+    }
+  },
+  "preservation": {
+    "sourceSeal": "results/litellm-mig09-amount-compatibility-20261102-evidence/seal-before-browser-round3.json",
+    "finalSealVerification": "results/litellm-mig09-amount-compatibility-20261102-evidence/seal-final-verification.json",
+    "sourceFiles": 1099,
+    "artifacts": 66,
+    "jarClassComparisons": 5,
+    "containersEachRound": 28,
+    "runningBaselineContainers": 8,
+    "ownedResourcesRemaining": [],
+    "workspaceCheck": "results/litellm-mig09-amount-compatibility-20261102-evidence/workspace-preservation-check.json",
+    "appServerCheck": "results/litellm-mig09-amount-compatibility-20261102-evidence/app-server-gitlink-check.json",
+    "appServerFinalCheck": "results/litellm-mig09-amount-compatibility-20261102-evidence/app-server-final-check.json",
+    "indexEntriesUnchanged": true,
+    "stagedDiffUnchanged": true,
+    "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+    "protectedRegularFiles": {
+      "sql": {
+        "count": 78,
+        "changedOrMissing": []
+      },
+      "priorResults": {
+        "count": 4043,
+        "changedOrMissing": []
+      },
+      "desktop": {
+        "count": 1968,
+        "changedOrMissing": []
+      },
+      "budgetAndGlobalJson": {
+        "count": 67,
+        "changedOrMissing": []
+      }
+    },
+    "missingBaselineFiles": 0
+  },
+  "notValidated": [
+    "Formal license and production deployment",
+    "Real currency/CNY and exact upstream monetary accounting",
+    "Shanghai organization daily aggregation",
+    "Full writer branches, all entry points and complete historical authorization",
+    "Natural month rollover, automatic scheduling and multiple instances",
+    "New actual native CSV export end-to-end; existing raw Blob unit regression only"
+  ],
+  "priorFailures": "All 8 prior daily-writer rounds and current failed rounds remain unchanged; no cross-round whole-chain claim",
+  "pathBase": "management/testing, relative to repository root",
+  "closure": {
+    "documents": 11,
+    "localLinksChecked": 750,
+    "linkFailures": [],
+    "scopedDiffCheckExitCode": 0,
+    "incrementPatchSha256": "4487dfa285cd49d91e5f40cfdbdb25fdd9e90fdeac5c6c840ff6c20e0e473275",
+    "verification": "results/litellm-mig09-amount-compatibility-20261102-evidence/document-and-diff-verification.json",
+    "screenshotManuallyViewed": "results/litellm-mig09-amount-compatibility-20261102-evidence/browser-round3/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/actual-native-daily-and-Shanghai-log-dates.png",
+    "applicationChecksNotRepeatedForDocuments": true
+  }
+}

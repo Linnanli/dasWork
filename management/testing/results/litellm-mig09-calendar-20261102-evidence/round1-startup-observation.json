@@ -1,0 +1,8 @@
+{
+  "origin": "Observed read-only docker logs --tail100 before fixture teardown; complete raw startup log not exported by round1 fixture",
+  "stage": "Java NativeCredentialConfiguration.nativeCredentialRuntime",
+  "exceptionClass": "java.lang.IllegalStateException",
+  "message": "Native credential runtime configuration or isolated delivery unavailable",
+  "specificCause": "NOT_RETAINED_BY_EXISTING_PRODUCTION_WRAPPER",
+  "businessStepsStarted": false
+}

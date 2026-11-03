@@ -1,0 +1,15 @@
+Compiled from "DesktopRequestHoldService.java"
+public final class org.dromara.web.enterprise.gateway.DesktopRequestHoldService {
+  private final org.dromara.web.enterprise.EnterpriseStore store;
+  private final org.dromara.web.enterprise.EnterpriseSessions sessions;
+  private final org.dromara.web.enterprise.execution.ExecutionInstanceService instances;
+  private final org.dromara.web.enterprise.gateway.GatewayRequestHoldStore holds;
+  public org.dromara.web.enterprise.gateway.DesktopRequestHoldService(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.EnterpriseSessions, org.dromara.web.enterprise.execution.ExecutionInstanceService, org.dromara.web.enterprise.gateway.GatewayRequestHoldStore);
+  public java.util.Map<java.lang.String, java.lang.Object> discover(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$DiscoveryScope);
+  public java.util.Map<java.lang.String, java.lang.Object> get(java.lang.String);
+  private org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin live();
+  private org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin commit(org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin);
+  static java.util.Map<java.lang.String, java.lang.Object> view(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold);
+  private java.util.Map lambda$get$1(java.lang.String, org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin);
+  private java.util.Map lambda$discover$0(org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin, org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$DiscoveryScope);
+}

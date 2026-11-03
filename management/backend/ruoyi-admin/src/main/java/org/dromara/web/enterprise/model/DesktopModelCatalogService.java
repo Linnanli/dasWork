@@ -20,20 +20,67 @@ public final class DesktopModelCatalogService {
     public DesktopModelCatalogService(EnterpriseStore store,EnterpriseSessions sessions,ModelGrantPolicy policy,AiJson json) {
         this.store=store;this.sessions=sessions;this.policy=policy;this.json=json;
     }
-    public Catalog current() {
+    public SessionCatalog current() {
         var actor=sessions.requireDesktop();
         var live=sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference());
-        return store.tx(()->currentProjectionCommit(live));
+        return store.tx(()->currentSessionCommit(live));
     }
-    /** Desktop display reuses current immutable D01 results; it never publishes permissions on read. */
-    public Catalog currentProjectionCommit(EnterpriseSessions.DesktopOrigin live) {
+    /** Login and display share the exact current D01 routes; reading never publishes permissions. */
+    public NativeModelPermissionProjection.Scope currentScopeCommit(EnterpriseSessions.DesktopOrigin live) {
         if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Desktop catalog requires a short transaction");
         var origin=sessions.requireDesktopOriginCommit(live.userId(),live.authVersion(),live.reference());
         var permissions=new NativeModelPermissionRepository(store,json);
         var desired=permissions.desired(new Subject(SubjectType.USER,Long.toString(origin.userId())))
             .filter(value->!value.removed()&&value.scope().reasonCodes()!=null&&value.scope().evaluationDigest()!=null).orElseThrow(DesktopModelCatalogService::pending);
         if(!permissions.matchesCatalog(policy.catalog()))throw pending();
-        return render(origin,desired.scope().source(),desired.scope().modelIds(),desired.scope().reasonCodes());
+        return desired.scope();
+    }
+    /** V2 exposes only saved current bindings. Historical price/diagnostic routes cannot start new work. */
+    public SessionCatalog currentSessionCommit(EnterpriseSessions.DesktopOrigin live) {
+        var scope=currentScopeCommit(live);
+        List<SessionModel> models=new ArrayList<>();var reasons=new TreeSet<>(scope.reasonCodes());
+        var routes=scope.models().stream().filter(route->route.configurationCommandId()!=null).toList();
+        if(routes.size()!=scope.models().size())reasons.add("NATIVE_CURRENT_CONFIGURATION_REQUIRED");
+        if(routes.size()>2048)throw new EnterpriseException("DESKTOP_CATALOG_LIMIT",503,"目录过大，需要部署负责人核对");
+        if(!routes.isEmpty()){
+            // Read capabilities in one batch, then compare every identity with the same immutable D01 result.
+            var rows=store.jdbc().queryForList("""
+                select m.id,m.alias,m.display_name,m.active_revision,m.active_price_revision,m.native_configuration_command_id,
+                    c.mapping_revision,c.state,c.specification,r.snapshot
+                from enterprise_ai_model m join enterprise_ai_native_model_configuration c
+                    on c.model_id=m.id and c.command_id=m.native_configuration_command_id
+                join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=c.mapping_revision
+                where m.id=any(?::bigint[])
+                ""","{"+String.join(",",routes.stream().map(NativeModelPermissionProjection.Route::modelId).toList())+"}");
+            Map<String,Map<String,Object>> byId=new HashMap<>();for(var row:rows)byId.put(row.get("id").toString(),row);
+            for(var route:routes){
+                var row=byId.get(route.modelId());
+                if(row==null || !"SAVED".equals(row.get("state")) || row.get("active_price_revision")!=null
+                    || !route.modelRevision().equals(Objects.toString(row.get("active_revision"),null))
+                    || !route.modelRevision().equals(Objects.toString(row.get("mapping_revision"),null))
+                    || !route.configurationCommandId().equals(Objects.toString(row.get("native_configuration_command_id"),null)))throw pending();
+                var specification=org.dromara.web.enterprise.gateway.NativeProtocolJson.read(row.get("specification").toString(),org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);
+                if(!route.nativeRoute().equals(specification.identity().route()))throw pending();
+                var revision=json.read(row.get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
+                var capabilities=capabilities(revision);
+                String digest=hash(json.write(List.of(2,route.modelId(),route.modelRevision(),route.configurationCommandId(),route.nativeRoute(),capabilities)));
+                models.add(new SessionModel(route.modelId(),row.get("alias").toString(),row.get("display_name").toString(),
+                    route.modelRevision(),route.configurationCommandId(),route.nativeRoute(),digest,capabilities));
+            }
+        }
+        String version=store.jdbc().queryForObject("select catalog_version::text from enterprise_ai_control_state where instance_id=1",String.class);
+        var defaults=store.jdbc().queryForMap("select model_id from enterprise_ai_model_default where instance_id=1");
+        String defaultId=Objects.toString(defaults.get("model_id"),null);
+        final String selectedDefault=defaultId;
+        if(defaultId!=null&&models.stream().noneMatch(model->model.id().equals(selectedDefault)))defaultId=null;
+        var observed=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",java.sql.Timestamp.class)).toInstant();
+        return new SessionCatalog(2,live.enterpriseId(),scope.source().policyEpoch(),version,scope.source().organizationVersion(),
+            defaultId,List.copyOf(models),List.copyOf(reasons),observed.toString(),false);
+    }
+    /** Retained V1 projection for original execution consumers; not the public session directory. */
+    public Catalog currentProjectionCommit(EnterpriseSessions.DesktopOrigin live) {
+        var scope=currentScopeCommit(live);
+        return render(live,scope.source(),scope.modelIds(),scope.reasonCodes());
     }
     /** Legacy V1 execution checks retain fresh D01 calculation and commit validation. */
     public Catalog currentCommit(EnterpriseSessions.DesktopOrigin live) {
@@ -54,10 +101,9 @@ public final class DesktopModelCatalogService {
                     """,Long.valueOf(id));
                 if(rows.size()!=1)throw unavailable();
                 var row=rows.getFirst();var revision=json.read(row.get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
-                if(!revision.missingFields().isEmpty()||revision.contextTokens()==null||revision.maxOutputTokens()==null
-                    ||revision.contextTokens()<=0||revision.maxOutputTokens()<=0||row.get("active_price_revision")==null)throw unavailable();
-                var capabilities=new Capabilities(revision.inputTypes(),revision.requiredCapabilities(),revision.contextTokens(),revision.maxOutputTokens());
-                String modelRevision=row.get("active_revision").toString(),priceRevision=row.get("active_price_revision").toString();
+                if(row.get("active_price_revision")==null)throw unavailable();
+                var capabilities=capabilities(revision);
+                String modelRevision=Objects.toString(row.get("active_revision"),null),priceRevision=row.get("active_price_revision").toString();
                 String digest=hash(json.write(List.of(id,modelRevision,priceRevision,capabilities)));
                 models.add(new Model(id,row.get("alias").toString(),row.get("display_name").toString(),modelRevision,priceRevision,digest,capabilities));
             }
@@ -76,16 +122,14 @@ public final class DesktopModelCatalogService {
         if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Selected model requires the admission transaction");
         var selected=policy.selectedCatalog(modelId);
         if(selected.eligibleRoutes().stream().noneMatch(route->route.modelId().equals(modelId)
-            &&route.modelRevision().equals(modelRevision)&&route.priceRevision().equals(priceRevision)))throw unavailable();
+            &&route.modelRevision().equals(modelRevision)&&Objects.equals(route.priceRevision(),priceRevision)))throw unavailable();
         var rows=store.jdbc().queryForList("""
             select r.snapshot from enterprise_ai_model m join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=m.active_revision
             where m.id=? and m.active_revision=? and m.active_price_revision=?
             """,AiJson.version(modelId,false),AiJson.version(modelRevision,false),AiJson.version(priceRevision,false));
         if(rows.size()!=1)throw unavailable();
         var revision=json.read(rows.getFirst().get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
-        if(!revision.missingFields().isEmpty()||revision.contextTokens()==null||revision.maxOutputTokens()==null
-            ||revision.contextTokens()<=0||revision.maxOutputTokens()<=0)throw unavailable();
-        var capabilities=new Capabilities(revision.inputTypes(),revision.requiredCapabilities(),revision.contextTokens(),revision.maxOutputTokens());
+        var capabilities=capabilities(revision);
         if(!hash(json.write(List.of(modelId,modelRevision,priceRevision,capabilities))).equals(capabilityDigest))throw unavailable();
     }
     private static String hash(String value) {
@@ -93,6 +137,14 @@ public final class DesktopModelCatalogService {
         catch(java.security.NoSuchAlgorithmException unavailable){throw new IllegalStateException(unavailable);}
     }
     private static EnterpriseException unavailable(){return new EnterpriseException("MODEL_CATALOG_UNAVAILABLE",503,"当前模型目录无法核对");}
+    private static Capabilities capabilities(AiCatalogContracts.ModelRevisionSnapshot revision){
+        if(!revision.missingFields().isEmpty()||revision.contextTokens()==null||revision.maxOutputTokens()==null
+            ||revision.contextTokens()<=0||revision.maxOutputTokens()<=0)throw unavailable();
+        return new Capabilities(revision.inputTypes(),revision.requiredCapabilities(),revision.contextTokens(),revision.maxOutputTokens());
+    }
+    public record SessionModel(String id,String alias,String displayName,String revision,String configurationCommandId,String route,String capabilityDigest,Capabilities capabilities) { }
+    public record SessionCatalog(int schemaVersion,String enterpriseId,String policyEpoch,String catalogVersion,String organizationVersion,String defaultModelId,
+        List<SessionModel> models,List<String> reasonCodes,String observedAt,boolean runtimeQualified) { }
     public record Capabilities(List<String> inputTypes,List<String> requiredCapabilities,long contextTokens,long maxOutputTokens) { }
     public record Model(String id,String alias,String displayName,String revision,String priceRevision,String capabilityDigest,Capabilities capabilities) { }
     public record Catalog(int schemaVersion,String enterpriseId,String policyEpoch,String catalogVersion,String organizationVersion,String defaultModelId,

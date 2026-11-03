@@ -1,0 +1,118 @@
+<testsuites id="" name="" tests="16" failures="0" skipped="8" errors="2" time="554.7018909999999">
+<testsuite name="e2e/ai-command-recovery.spec.ts" timestamp="2026-10-31T17:53:45.331Z" hostname="chromium" tests="2" failures="0" skipped="0" time="187.629" errors="0">
+<testcase name="提交前强制终止 Java，没有半成功；浏览器查询 404 后显式重传原编号" classname="e2e/ai-command-recovery.spec.ts" time="43.454">
+</testcase>
+<testcase name="真实 PG 不可用保持待确认；恢复后先查询再原编号重试" classname="e2e/ai-command-recovery.spec.ts" time="144.175">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-default-model.spec.ts" timestamp="2026-10-31T17:53:45.331Z" hostname="chromium" tests="4" failures="0" skipped="0" time="37.871" errors="0">
+<testcase name="真实后台：未取得业务资格的候选不能设默认，清除经预览提交且刷新无新增写入" classname="e2e/ai-default-model.spec.ts" time="9.871">
+</testcase>
+<testcase name="响应夹具：选择搜索结果、修改后重新预览，回执丢失仅查询原命令且不重发" classname="e2e/ai-default-model.spec.ts" time="8.736">
+</testcase>
+<testcase name="响应夹具：版本冲突必须重读重做预览，失权清除默认表单" classname="e2e/ai-default-model.spec.ts" time="8.665">
+</testcase>
+<testcase name="响应夹具：受阻或过期的影响预览不能提交默认配置" classname="e2e/ai-default-model.spec.ts" time="10.599">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-current-enable-input.spec.ts" timestamp="2026-10-31T17:53:45.331Z" hostname="chromium" tests="4" failures="0" skipped="2" time="180.142" errors="2">
+<testcase name="当前启用：专用 GET 确认终态，刷新后按原编号查回，查询失败隐藏旧结果" classname="e2e/ai-native-current-enable-input.spec.ts" time="90.074">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|playwright/e2e-ai-native-current-enab-82433-ET-确认终态，刷新后按原编号查回，查询失败隐藏旧结果-chromium/error-context.md]]
+]]>
+</system-out>
+<error message="Test timeout of 90000ms exceeded." type="Error">
+<![CDATA[  [chromium] › e2e/ai-native-current-enable-input.spec.ts:139:1 › 当前启用：专用 GET 确认终态，刷新后按原编号查回，查询失败隐藏旧结果 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByTestId('native-current-qualification').getByRole('button', { name: '查询原启用结果', exact: true })
+
+
+      152 |   const query = card.getByRole('button', { name: '查询原启用结果', exact: true });
+      153 |   h.read = 'CONFIRMED';
+    > 154 |   await query.click();
+          |               ^
+      155 |   await expect(card.getByText('原启用已确认，仍为当前绑定', { exact: true })).toBeVisible();
+      156 |   h.read = 'FAILURE';
+      157 |   await query.click();
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-current-enable-input.spec.ts:154:15
+
+    Error Context: ../test-results/playwright/e2e-ai-native-current-enab-82433-ET-确认终态，刷新后按原编号查回，查询失败隐藏旧结果-chromium/error-context.md
+]]>
+</error>
+</testcase>
+<testcase name="当前启用丢响应：404 与错误命令回执均不能重发，未确认后须明确新命令重核" classname="e2e/ai-native-current-enable-input.spec.ts" time="90.063">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|playwright/e2e-ai-native-current-enab-bd620-4-与错误命令回执均不能重发，未确认后须明确新命令重核-chromium/error-context.md]]
+]]>
+</system-out>
+<error message="Test timeout of 90000ms exceeded." type="Error">
+<![CDATA[  [chromium] › e2e/ai-native-current-enable-input.spec.ts:172:1 › 当前启用丢响应：404 与错误命令回执均不能重发，未确认后须明确新命令重核 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByTestId('native-current-qualification').getByRole('button', { name: '查询原启用结果', exact: true })
+
+
+      192 |   await expect(card.getByText('原启用仍待核对', { exact: true })).toBeVisible();
+      193 |   h.read = 'UNVERIFIED';
+    > 194 |   await card.getByRole('button', { name: '查询原启用结果', exact: true }).click();
+          |                                                                    ^
+      195 |   await expect(card.getByText('原启用未确认', { exact: true })).toBeVisible();
+      196 |   await card.getByRole('button', { name: '查询当前配置资格', exact: true }).click();
+      197 |   await expect(submit).toBeEnabled();
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-current-enable-input.spec.ts:194:68
+
+    Error Context: ../test-results/playwright/e2e-ai-native-current-enab-bd620-4-与错误命令回执均不能重发，未确认后须明确新命令重核-chromium/error-context.md
+]]>
+</error>
+</testcase>
+<testcase name="当前启用冲突：须重查当前版本和配置再明确提交，不回退旧激活入口" classname="e2e/ai-native-current-enable-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="当前启用：资格失败隐藏旧通过并禁止提交，原结果查询撤权后清除表单" classname="e2e/ai-native-current-enable-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-health-input.spec.ts" timestamp="2026-10-31T17:53:45.331Z" hostname="chromium" tests="1" failures="0" skipped="1" time="0" errors="0">
+<testcase name="显式检查响应夹具：查询失败隐藏旧通过，未知提交只查询原命令且不自动补发" classname="e2e/ai-native-health-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-model-input.spec.ts" timestamp="2026-10-31T17:53:45.331Z" hostname="chromium" tests="2" failures="0" skipped="2" time="0" errors="0">
+<testcase name="原生映射真实提交在缺少 Provider 原生关联时拒绝且不产生旧意图" classname="e2e/ai-native-model-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="响应夹具：原生关联、版本冲突重读及未知结果原编号恢复均使用原生映射合同" classname="e2e/ai-native-model-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-price-input.spec.ts" timestamp="2026-10-31T17:53:45.331Z" hostname="chromium" tests="2" failures="0" skipped="2" time="0" errors="0">
+<testcase name="当前价格合并到模型配置，无可用供应商时不发送保存，旧价格登记入口退出" classname="e2e/ai-native-price-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="显式响应夹具：原生结果未知保留十进制输入，查询原命令只读且不自动重发" classname="e2e/ai-native-price-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-qualification-input.spec.ts" timestamp="2026-10-31T17:53:45.331Z" hostname="chromium" tests="1" failures="0" skipped="1" time="0" errors="0">
+<testcase name="显式资格响应夹具：当前条件、独立价格未核验及变化分别展示，查询失败隐藏旧结果" classname="e2e/ai-native-qualification-input.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+</testsuites>

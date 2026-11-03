@@ -1,0 +1,203 @@
+Compiled from "DesktopRequestRegistrationController.java"
+public final class org.dromara.web.enterprise.gateway.DesktopRequestRegistrationController {
+  private final org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore registrations;
+
+  private final org.dromara.web.enterprise.EnterpriseSessions sessions;
+
+  public org.dromara.web.enterprise.gateway.DesktopRequestRegistrationController(org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore, org.dromara.web.enterprise.EnterpriseSessions);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field registrations:Lorg/dromara/web/enterprise/gateway/NativeRequestRegistrationStore;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+      14: return
+
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> discover(java.util.Map<java.lang.String, java.lang.String>, jakarta.servlet.http.HttpServletRequest);
+    Code:
+       0: ldc           #17                 // String taskId
+       2: ldc           #19                 // String generation
+       4: ldc           #21                 // String credentialId
+       6: ldc           #23                 // String bindingId
+       8: ldc           #25                 // String leaseId
+      10: ldc           #27                 // String executionInstanceId
+      12: ldc           #29                 // String nativeThreadId
+      14: ldc           #31                 // String nativeTurnId
+      16: invokestatic  #33                 // InterfaceMethod java/util/Set.of:(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Set;
+      19: astore_3
+      20: new           #39                 // class java/util/HashSet
+      23: dup
+      24: aload_3
+      25: invokespecial #41                 // Method java/util/HashSet."<init>":(Ljava/util/Collection;)V
+      28: astore        4
+      30: aload         4
+      32: ldc           #44                 // String additionalCredentialIds
+      34: invokevirtual #46                 // Method java/util/HashSet.add:(Ljava/lang/Object;)Z
+      37: pop
+      38: aload         4
+      40: invokestatic  #50                 // Method org/dromara/web/enterprise/integration/AiJson.query:(Ljava/util/Set;)V
+      43: aload_1
+      44: invokeinterface #56,  1           // InterfaceMethod java/util/Map.keySet:()Ljava/util/Set;
+      49: aload_3
+      50: invokeinterface #62,  2           // InterfaceMethod java/util/Set.equals:(Ljava/lang/Object;)Z
+      55: ifne          74
+      58: aload_1
+      59: invokeinterface #56,  1           // InterfaceMethod java/util/Map.keySet:()Ljava/util/Set;
+      64: aload         4
+      66: invokeinterface #62,  2           // InterfaceMethod java/util/Set.equals:(Ljava/lang/Object;)Z
+      71: ifeq          103
+      74: aload_2
+      75: invokeinterface #65,  1           // InterfaceMethod jakarta/servlet/http/HttpServletRequest.getParameterMap:()Ljava/util/Map;
+      80: invokeinterface #71,  1           // InterfaceMethod java/util/Map.values:()Ljava/util/Collection;
+      85: invokeinterface #75,  1           // InterfaceMethod java/util/Collection.stream:()Ljava/util/stream/Stream;
+      90: invokedynamic #81,  0             // InvokeDynamic #0:test:()Ljava/util/function/Predicate;
+      95: invokeinterface #85,  2           // InterfaceMethod java/util/stream/Stream.anyMatch:(Ljava/util/function/Predicate;)Z
+     100: ifeq          107
+     103: invokestatic  #91                 // Method org/dromara/web/enterprise/integration/AiJson.invalid:()Lorg/dromara/web/enterprise/EnterpriseException;
+     106: athrow
+     107: new           #95                 // class org/dromara/web/enterprise/gateway/GatewayRequestHoldStore$DiscoveryScope
+     110: dup
+     111: aload_1
+     112: ldc           #17                 // String taskId
+     114: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     119: checkcast     #101                // class java/lang/String
+     122: aload_1
+     123: ldc           #19                 // String generation
+     125: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     130: checkcast     #101                // class java/lang/String
+     133: aload_1
+     134: ldc           #21                 // String credentialId
+     136: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     141: checkcast     #101                // class java/lang/String
+     144: aload_1
+     145: ldc           #23                 // String bindingId
+     147: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     152: checkcast     #101                // class java/lang/String
+     155: aload_1
+     156: ldc           #25                 // String leaseId
+     158: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     163: checkcast     #101                // class java/lang/String
+     166: aload_1
+     167: ldc           #27                 // String executionInstanceId
+     169: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     174: checkcast     #101                // class java/lang/String
+     177: aload_1
+     178: ldc           #29                 // String nativeThreadId
+     180: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     185: checkcast     #101                // class java/lang/String
+     188: aload_1
+     189: ldc           #31                 // String nativeTurnId
+     191: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     196: checkcast     #101                // class java/lang/String
+     199: invokespecial #103                // Method org/dromara/web/enterprise/gateway/GatewayRequestHoldStore$DiscoveryScope."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+     202: astore        5
+     204: aload_1
+     205: ldc           #44                 // String additionalCredentialIds
+     207: invokeinterface #106,  2          // InterfaceMethod java/util/Map.containsKey:(Ljava/lang/Object;)Z
+     212: ifne          231
+     215: aload_0
+     216: getfield      #7                  // Field registrations:Lorg/dromara/web/enterprise/gateway/NativeRequestRegistrationStore;
+     219: aload         5
+     221: invokevirtual #109                // Method org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.desktopDiscover:(Lorg/dromara/web/enterprise/gateway/GatewayRequestHoldStore$DiscoveryScope;)Ljava/util/List;
+     224: invokestatic  #115                // Method org/dromara/web/enterprise/gateway/NativeRequestProtocol.discovery:(Ljava/util/List;)Ljava/util/Map;
+     227: invokestatic  #121                // Method org/dromara/common/core/domain/R.ok:(Ljava/lang/Object;)Lorg/dromara/common/core/domain/R;
+     230: areturn
+     231: aload_1
+     232: ldc           #44                 // String additionalCredentialIds
+     234: invokeinterface #97,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     239: checkcast     #101                // class java/lang/String
+     242: ldc           #127                // String ,
+     244: iconst_m1
+     245: invokevirtual #129                // Method java/lang/String.split:(Ljava/lang/String;I)[Ljava/lang/String;
+     248: invokestatic  #133                // Method java/util/Arrays.asList:([Ljava/lang/Object;)Ljava/util/List;
+     251: astore        6
+     253: aload         6
+     255: invokeinterface #139,  1          // InterfaceMethod java/util/List.size:()I
+     260: bipush        15
+     262: if_icmpgt     336
+     265: aload         6
+     267: invokeinterface #145,  1          // InterfaceMethod java/util/List.stream:()Ljava/util/stream/Stream;
+     272: invokedynamic #146,  0            // InvokeDynamic #1:apply:()Ljava/util/function/Function;
+     277: invokeinterface #150,  2          // InterfaceMethod java/util/stream/Stream.map:(Ljava/util/function/Function;)Ljava/util/stream/Stream;
+     282: aload         5
+     284: invokedynamic #154,  0            // InvokeDynamic #2:test:(Lorg/dromara/web/enterprise/gateway/GatewayRequestHoldStore$DiscoveryScope;)Ljava/util/function/Predicate;
+     289: invokeinterface #85,  2           // InterfaceMethod java/util/stream/Stream.anyMatch:(Ljava/util/function/Predicate;)Z
+     294: ifne          336
+     297: aload         6
+     299: invokeinterface #145,  1          // InterfaceMethod java/util/List.stream:()Ljava/util/stream/Stream;
+     304: invokedynamic #146,  0            // InvokeDynamic #1:apply:()Ljava/util/function/Function;
+     309: invokeinterface #150,  2          // InterfaceMethod java/util/stream/Stream.map:(Ljava/util/function/Function;)Ljava/util/stream/Stream;
+     314: invokeinterface #157,  1          // InterfaceMethod java/util/stream/Stream.distinct:()Ljava/util/stream/Stream;
+     319: invokeinterface #160,  1          // InterfaceMethod java/util/stream/Stream.count:()J
+     324: aload         6
+     326: invokeinterface #139,  1          // InterfaceMethod java/util/List.size:()I
+     331: i2l
+     332: lcmp
+     333: ifeq          340
+     336: invokestatic  #91                 // Method org/dromara/web/enterprise/integration/AiJson.invalid:()Lorg/dromara/web/enterprise/EnterpriseException;
+     339: athrow
+     340: aload         6
+     342: invokedynamic #164,  0            // InvokeDynamic #3:accept:()Ljava/util/function/Consumer;
+     347: invokeinterface #168,  2          // InterfaceMethod java/util/List.forEach:(Ljava/util/function/Consumer;)V
+     352: aload_0
+     353: getfield      #7                  // Field registrations:Lorg/dromara/web/enterprise/gateway/NativeRequestRegistrationStore;
+     356: aload         5
+     358: aload         6
+     360: invokevirtual #172                // Method org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.desktopDiscover:(Lorg/dromara/web/enterprise/gateway/GatewayRequestHoldStore$DiscoveryScope;Ljava/util/List;)Ljava/util/List;
+     363: invokestatic  #115                // Method org/dromara/web/enterprise/gateway/NativeRequestProtocol.discovery:(Ljava/util/List;)Ljava/util/Map;
+     366: invokestatic  #121                // Method org/dromara/common/core/domain/R.ok:(Ljava/lang/Object;)Lorg/dromara/common/core/domain/R;
+     369: areturn
+
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> get(java.lang.String);
+    Code:
+       0: invokestatic  #175                // InterfaceMethod java/util/Set.of:()Ljava/util/Set;
+       3: invokestatic  #50                 // Method org/dromara/web/enterprise/integration/AiJson.query:(Ljava/util/Set;)V
+       6: aload_0
+       7: getfield      #7                  // Field registrations:Lorg/dromara/web/enterprise/gateway/NativeRequestRegistrationStore;
+      10: aload_1
+      11: invokestatic  #177                // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+      14: invokevirtual #181                // Method java/util/UUID.toString:()Ljava/lang/String;
+      17: invokevirtual #187                // Method org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.desktopGet:(Ljava/lang/String;)Lorg/dromara/web/enterprise/gateway/NativeRequestRegistrationStore$Snapshot;
+      20: invokestatic  #191                // Method org/dromara/web/enterprise/gateway/NativeRequestProtocol.snapshot:(Lorg/dromara/web/enterprise/gateway/NativeRequestRegistrationStore$Snapshot;)Ljava/util/Map;
+      23: invokestatic  #121                // Method org/dromara/common/core/domain/R.ok:(Ljava/lang/Object;)Lorg/dromara/common/core/domain/R;
+      26: areturn
+
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> prove(java.lang.String, jakarta.servlet.http.HttpServletRequest);
+    Code:
+       0: invokestatic  #175                // InterfaceMethod java/util/Set.of:()Ljava/util/Set;
+       3: invokestatic  #50                 // Method org/dromara/web/enterprise/integration/AiJson.query:(Ljava/util/Set;)V
+       6: aload_0
+       7: getfield      #13                 // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+      10: invokevirtual #195                // Method org/dromara/web/enterprise/EnterpriseSessions.requireDesktop:()Lorg/dromara/web/enterprise/EnterpriseActor;
+      13: pop
+      14: new           #201                // class org/dromara/web/enterprise/EnterpriseException
+      17: dup
+      18: ldc           #203                // String LEGACY_EXECUTION_WRITE_RETIRED
+      20: sipush        410
+      23: ldc           #205                // String 旧任务凭据与请求准入已停止写入，请更新客户端使用当前会话链路
+      25: invokespecial #207                // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      28: athrow
+
+  private static boolean lambda$discover$1(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$DiscoveryScope, java.util.UUID);
+    Code:
+       0: aload_1
+       1: aload_0
+       2: invokevirtual #210                // Method org/dromara/web/enterprise/gateway/GatewayRequestHoldStore$DiscoveryScope.credentialId:()Ljava/lang/String;
+       5: invokestatic  #177                // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       8: invokevirtual #212                // Method java/util/UUID.equals:(Ljava/lang/Object;)Z
+      11: ireturn
+
+  private static boolean lambda$discover$0(java.lang.String[]);
+    Code:
+       0: aload_0
+       1: arraylength
+       2: iconst_1
+       3: if_icmpeq     10
+       6: iconst_1
+       7: goto          11
+      10: iconst_0
+      11: ireturn
+}

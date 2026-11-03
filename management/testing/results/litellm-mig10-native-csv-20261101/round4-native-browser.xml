@@ -1,0 +1,19 @@
+<testsuites id="" name="" tests="2" failures="0" skipped="0" errors="0" time="180.75843400000002">
+<testsuite name="e2e/ai-usage-native-csv.spec.ts" timestamp="2026-10-31T22:16:01.828Z" hostname="chromium" tests="2" failures="0" skipped="0" time="40.304" errors="0">
+<testcase name="原生 CSV 两种分组原文下载、筛选和旧入口退出，安全失败与只读重试不创建文件" classname="e2e/ai-usage-native-csv.spec.ts" time="30.942">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|playwright/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-daily-csv-783cb2f75bc5fcad867d901f27f0205195d4caf0.csv]]
+
+[[ATTACHMENT|playwright/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-daily-with-models-csv-0ed132a7ee1a6eb1a6308d2663806fb56999ee34.csv]]
+
+[[ATTACHMENT|playwright/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-csv-proof-json-c60695b6ee4b5c814f04bed3520a2f3a9787a17c.json]]
+
+[[ATTACHMENT|playwright/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-csv-png-57595cc6c41e17db3d5d35446d97f99f9b27d3f4.png]]
+]]>
+</system-out>
+</testcase>
+<testcase name="响应夹具：只读导出允许手动重试，日期切换和离开页面丢弃迟到文件" classname="e2e/ai-usage-native-csv.spec.ts" time="9.362">
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "./mvnw",
+    "-B",
+    "-ntp",
+    "-Pdev,gen,integration-tests",
+    "-pl",
+    "ruoyi-admin",
+    "-am",
+    "-Dtest=NativeLogApiAdapterTest,NativeLogReadControllerTest,NativeLogManagementGateTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dit.test=NativeUsageReadIT,NativeDepartmentUsageReadIT",
+    "-Ddaswork.test.run-id=adca1102",
+    "verify"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 294.23
+}

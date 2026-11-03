@@ -1,6 +1,6 @@
 # LiteLLM PF01–PF08 当前源码验收
 
-> 2026-10-30 当前适用范围：本文是 PF01–PF08 原构建与本机环境的历史验收；不证明八小时会话 Key、无登记准入或其他本次新目标已实现/通过。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+> 2026-10-31 当前适用范围：本文是 PF01–PF08 原构建与本机环境的历史验收；不证明默认 24 小时且同一时长分别计时的会话 Key、无登记准入或其他本次新目标已实现/通过。详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
 
 > 2026-10-27 历史证据边界：本文仍证明原 PF01–PF08 本机范围；持续进程来源门禁的目标已变更，本记录不证明新设计已实现或通过。 以[任务 Key 解耦 ADR](2026-10-27-litellm-task-key-without-continuous-process-evidence.md)为准；设计已采纳，代码迁移和新验收待完成，见[计划 3.2](../specs/litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳)。
 

@@ -1,0 +1,49 @@
+[
+  {
+    "label": "frontend-format-check-round2",
+    "args": [
+      "pnpm",
+      "exec",
+      "prettier",
+      "--check",
+      "--single-quote",
+      "--print-width",
+      "120",
+      "--trailing-comma",
+      "none",
+      "src/pages/admin/ai-catalog/ModelDetail.tsx",
+      "src/pages/admin/ai-catalog/NativeModelCatalog.tsx",
+      "src/pages/admin/ai-catalog/OperationDetail.tsx",
+      "tests/e2e/ai-diagnostic-retirement.spec.ts"
+    ],
+    "exitCode": 0,
+    "seconds": 4.492
+  },
+  {
+    "label": "frontend-lint-round2",
+    "args": [
+      "pnpm",
+      "lint"
+    ],
+    "exitCode": 0,
+    "seconds": 43.02
+  },
+  {
+    "label": "frontend-test-typecheck-round2",
+    "args": [
+      "pnpm",
+      "test:typecheck"
+    ],
+    "exitCode": 0,
+    "seconds": 8.63
+  },
+  {
+    "label": "frontend-build-round2",
+    "args": [
+      "pnpm",
+      "build"
+    ],
+    "exitCode": 0,
+    "seconds": 73.052
+  }
+]

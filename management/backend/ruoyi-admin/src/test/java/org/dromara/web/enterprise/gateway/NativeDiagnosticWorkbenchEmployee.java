@@ -34,9 +34,9 @@ final class NativeDiagnosticWorkbenchEmployee {
     }
     private final EnterpriseStore store;
     private final AiJson json;
-    private final GatewayRequestHoldStore holds;
-    private NativeRequestRegistrationStore registrations;
-    private NativeRequestAdmissionStore admissions;
+    private final HistoricalGatewayRequestHoldFixture holds;
+    private HistoricalNativeRequestRegistrationFixture registrations;
+    private HistoricalNativeRequestAdmissionFixture admissions;
     private final AtomicReference<GatewayRequestHoldStore.Authority> authority=new AtomicReference<>();
     private final Map<String,Object> evidence=new LinkedHashMap<>();
     private final List<Map<String,Object>> authorityFailures=new CopyOnWriteArrayList<>();
@@ -51,7 +51,7 @@ final class NativeDiagnosticWorkbenchEmployee {
         this.store=store;this.json=json;entries=new NativeWorkbenchEntryProvider(json);
         assertFalse(entries.enabled()&&(rotation||Boolean.getBoolean("daswork.native.desktop-diagnostic-git-commit")),"Entry probes are separate from rotation and Git probes");
         assertFalse(entries.enabled()&&!atomicAdmission,"Managed entry probes require V2 atomic admission");
-        holds=new GatewayRequestHoldStore(store,json,identities,new GatewayRequestHoldStore.Authority(){
+        holds=new HistoricalGatewayRequestHoldFixture(store,json,identities,new GatewayRequestHoldStore.Authority(){
             private GatewayRequestHoldStore.Authority current(){return Objects.requireNonNull(authority.get(),"Employee services not initialized");}
             public GatewayRequestHoldStore.Owner currentCommit(String credential,String logical,GatewayRequestHoldStore.Phase phase){return current().currentCommit(credential,logical,phase);}
             public GatewayRequestHoldStore.Owner authenticatedObserveCommit(String credential,String logical){return current().authenticatedObserveCommit(credential,logical);}
@@ -69,9 +69,9 @@ final class NativeDiagnosticWorkbenchEmployee {
         evidence.put("qualificationAuthorityMocked",false);evidence.put("authenticationFixture",true);
         evidence.put("authorityFailures",authorityFailures);evidence.put("qualificationDenials",qualificationDenials);
     }
-    GatewayRequestHoldStore holds(){return holds;}
-    NativeRequestRegistrationStore registrations(){return Objects.requireNonNull(registrations,"Employee registration services not initialized");}
-    NativeRequestAdmissionStore admissions(){return Objects.requireNonNull(admissions,"Employee admission services not initialized");}
+    HistoricalGatewayRequestHoldFixture holds(){return holds;}
+    HistoricalNativeRequestRegistrationFixture registrations(){return Objects.requireNonNull(registrations,"Employee registration services not initialized");}
+    HistoricalNativeRequestAdmissionFixture admissions(){return Objects.requireNonNull(admissions,"Employee admission services not initialized");}
     boolean atomicAdmission(){return atomicAdmission;}
     boolean running(){return running;}
     Map<String,Object> evidence(){return evidence;}
@@ -129,12 +129,14 @@ final class NativeDiagnosticWorkbenchEmployee {
         var instances=new ExecutionInstanceService(store,sessions);var admission=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1");
         // Every native send retains an unresolved slot even after transport completion.
         // Entry probes freeze enough test-policy room for their declared request count; no counter is cleared.
-        var models=new DesktopModelCatalogService(store,sessions,policy,json);var limits=new TaskExecutionLimitService(store,entries.enabled()?Integer.toString(expectedRequests()):"3",successorChain?"840":rotation||entries.longTool()?"600":"120",entries.enabled()?Integer.toString(expectedRequests()):successorChain?"3":"2");
-        evidence.put("catalog",models.current());assertEquals(List.of("100"),models.current().models().stream().map(DesktopModelCatalogService.Model::id).toList());
-        var turn=new NativeTurnActivationService(store,sessions,instances,admission,models,limits,json);
-        authority.set(new NativeBusinessRequestAuthority(store,sessions,instances,admission,models,limits,turn,json,effectiveness));
-        registrations=new NativeRequestRegistrationStore(store,json,runtime.identities(),sessions,instances);
-        admissions=new NativeRequestAdmissionStore(store,json,runtime.identities(),limits,(NativeBusinessRequestAuthority)authority.get());
+        var models=new DesktopModelCatalogService(store,sessions,policy,json);var limits=new HistoricalTaskExecutionLimitFixture(store,entries.enabled()?Integer.toString(expectedRequests()):"3",successorChain?"840":rotation||entries.longTool()?"600":"120",entries.enabled()?Integer.toString(expectedRequests()):successorChain?"3":"2");
+        // This opt-in harness exercises original V1 execution maintenance, not the current session catalog.
+        var originalCatalog=store.tx(()->models.currentProjectionCommit(sessions.requireDesktopOriginCommit(42,1,session)));
+        evidence.put("catalog",originalCatalog);assertEquals(List.of("100"),originalCatalog.models().stream().map(DesktopModelCatalogService.Model::id).toList());
+        var turn=new HistoricalNativeTurnActivationFixture(store,sessions,instances,admission,models,limits.currentService(),json);
+        authority.set(new HistoricalNativeBusinessRequestAuthorityFixture(store,sessions,instances,admission,models,limits.currentService(),turn,json,effectiveness));
+        registrations=new HistoricalNativeRequestRegistrationFixture(store,json,runtime.identities(),sessions,instances);
+        admissions=new HistoricalNativeRequestAdmissionFixture(store,json,runtime.identities(),limits,(HistoricalNativeBusinessRequestAuthorityFixture)authority.get());
         var ownership=new GatewayCredentialOwnership(store,"diagnostic-fixture",runtime.origin(),NativeDiagnosticWorkbenchRuntime.serverPin(tls));
         byte[] encryption=new byte[32];new java.security.SecureRandom().nextBytes(encryption);
         var credentialAuthorityFailures=new CopyOnWriteArrayList<Map<String,Object>>();evidence.put("credentialAuthorityFailures",credentialAuthorityFailures);
@@ -148,7 +150,7 @@ final class NativeDiagnosticWorkbenchEmployee {
             catch(RuntimeException failure){observation.put("state","FAILED");observation.put("causes",NativeDiagnosticWorkbenchAdmission.failureMetadata(failure));throw failure;}
             finally{observation.put("finishedAt",java.time.Instant.now().toString());deliveryObservations.add(observation);}
         }).when(deliveries).take(any(GatewayCredentialDeliveryStore.Context.class),anyString());
-        var originalCoordinator=new GatewayCredentialService(store,new GatewayBindingLeaseService(store),runtime.admin(),deliveries,resolver,ownership);
+        var originalCoordinator=new HistoricalGatewayCredentialFixture(store,new HistoricalGatewayBindingLeaseFixture(store),runtime.admin(),deliveries,resolver,ownership);
         var coordinator=spy(originalCoordinator);
         // Observe the real owner's failure before the coordinator replaces it with the public delivery error.
         doAnswer(call->{
@@ -160,10 +162,10 @@ final class NativeDiagnosticWorkbenchEmployee {
             });
         }).when(coordinator).withCurrentAuthority(any(Runnable.class));
         var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",resolver);providers.registerSingleton("ownership",ownership);
-        providers.registerSingleton("runtime",(NativeCredentialRuntime)()->coordinator);
-        providers.registerSingleton("authority",authority.get());
-        providers.registerSingleton("replacementIntents",new NativeCredentialReplacementIntentService(store,(NativeBusinessRequestAuthority)authority.get(),new GatewayBindingLeaseService(store),resolver,ownership));
-        var preparation=new DesktopGenerationPreparationService(store,limits,json,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
+        providers.registerSingleton("runtime",(HistoricalNativeCredentialRuntimeFixture)()->coordinator);
+        providers.registerSingleton("authority",((HistoricalNativeBusinessRequestAuthorityFixture)authority.get()).historicalScope());
+        providers.registerSingleton("replacementIntents",new HistoricalNativeCredentialReplacementIntentFixture(store,((HistoricalNativeBusinessRequestAuthorityFixture)authority.get()).historicalScope(),new HistoricalGatewayBindingLeaseFixture(store),resolver,ownership));
+        var preparation=new HistoricalDesktopGenerationPreparationFixture(store,limits,json,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
         var beans=new LinkedHashMap<String,Object>();beans.put("json",json);beans.put("instances",instances);beans.put("models",models);beans.put("redisson",redis);
         var httpFailures=new CopyOnWriteArrayList<Map<String,Object>>();evidence.put("httpFailures",httpFailures);
         beans.put("failureObservation",new org.springframework.web.servlet.config.annotation.WebMvcConfigurer(){
@@ -174,20 +176,20 @@ final class NativeDiagnosticWorkbenchEmployee {
                 });
             }
         });
-        beans.put("tasks",new DesktopTaskService(store,sessions,instances,limits));
-        beans.put("generations",new DesktopGenerationService(store,sessions,instances,admission,models,json,limits,preparation));
-        beans.put("credentials",new DesktopCredentialService(store,sessions,instances,admission,models,providers.getBeanProvider(NativeCredentialRuntime.class)));
+        beans.put("tasks",new HistoricalDesktopTaskServiceFixture(store,sessions,instances,limits));
+        beans.put("generations",new HistoricalDesktopGenerationServiceFixture(store,sessions,instances,new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),models,json,limits,preparation));
+        beans.put("credentials",new HistoricalDesktopCredentialServiceFixture(store,sessions,instances,admission,models,providers.getBeanProvider(NativeCredentialRuntime.class)));
         beans.put("bootstrap",new NativeThreadBootstrapService(store,sessions,instances,ownership,runtime.origin()+"/v1",
             atomicAdmission?NativeRequestAdmissionStore.PROFILE:"NATIVE_REQUEST_HOLD_STORE_V1"));
-        beans.put("requestHolds",new DesktopRequestHoldService(store,sessions,instances,holds));
+        beans.put("requestHolds",new HistoricalDesktopRequestHoldServiceFixture(store,sessions,instances,holds));
         beans.put("requestRegistrations",registrations);
         beans.put("lifecycle",new DesktopGenerationLifecycleService(store,sessions,instances));
         beans.put("closure",new DesktopGenerationClosureService(store,sessions,instances));
         beans.put("cleanup",new DesktopCredentialCleanupService(store,sessions,instances,providers.getBeanProvider(NativeCredentialRuntime.class)));
-        beans.put("replacement",new DesktopCredentialReplacementService(store,sessions,instances,providers.getBeanProvider(NativeBusinessRequestAuthority.class),providers.getBeanProvider(NativeCredentialReplacementIntentService.class)));
-        beans.put("replacementKeys",new DesktopReplacementKeyService(store,sessions,instances,providers.getBeanProvider(NativeBusinessRequestAuthority.class),providers.getBeanProvider(NativeCredentialRuntime.class)));
+        beans.put("replacement",new HistoricalDesktopCredentialReplacementServiceFixture(store,sessions,instances,providers.getBeanProvider(HistoricalNativeBusinessRequestScopeFixture.class),providers.getBeanProvider(HistoricalNativeCredentialReplacementIntentFixture.class)));
+        beans.put("replacementKeys",new HistoricalDesktopReplacementKeyServiceFixture(store,sessions,instances,providers.getBeanProvider(HistoricalNativeBusinessRequestScopeFixture.class),providers.getBeanProvider(NativeCredentialRuntime.class)));
         beans.put("credentialCleanupStore",new NativeCredentialCleanupStore(store));
-        beans.put("nativeCredentialRuntime",(NativeCredentialRuntime)()->coordinator);
+        beans.put("nativeCredentialRuntime",(HistoricalNativeCredentialRuntimeFixture)()->coordinator);
         beans.put("permissionCalculation",permissions);beans.put("permissionSync",permissionSync);beans.put("permissionEffectiveness",effectiveness);
         var application=new org.springframework.web.context.support.AnnotationConfigWebApplicationContext();
         application.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource("employee-workbench",Map.of("enterprise.enabled","true","enterprise.ai.gateway.enabled","true","enterprise.ai.native-credential.enabled","true","enterprise.ai.native-management.enabled","true")));
@@ -341,7 +343,7 @@ final class NativeDiagnosticWorkbenchEmployee {
                 if(successorChain){
                     evidence.put("successorChain",true);
                     String taskId=jdbc.queryForObject("select task_id::text from enterprise_ai_generation",String.class);
-                    assertEquals(3,new TaskExecutionLimitService(store,"3","840","3").snapshot(taskId).consumedCalls());
+                    assertEquals(3,new HistoricalTaskExecutionLimitFixture(store,"3","840","3").snapshot(taskId).consumedCalls());
                     assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_generation where state='CLOSED'",Integer.class));
                     assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_request_hold where state<>'UPSTREAM_FINISHED'",Integer.class));
                 }
@@ -424,6 +426,6 @@ final class NativeDiagnosticWorkbenchEmployee {
 
     @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods=false)
     @org.springframework.web.servlet.config.annotation.EnableWebMvc
-    @org.springframework.context.annotation.Import({ExecutionInstanceController.class,DesktopModelCatalogController.class,DesktopTaskController.class,DesktopGenerationController.class,DesktopCredentialController.class,NativeThreadBootstrapController.class,DesktopRequestHoldController.class,DesktopRequestRegistrationController.class,DesktopGenerationLifecycleController.class,DesktopGenerationClosureController.class,DesktopCredentialCleanupController.class,DesktopCredentialReplacementController.class,DesktopReplacementKeyController.class,NativeCredentialCleanupWorker.class,NativeModelPermissionWorker.class,NativeModelPermissionSyncWorker.class,EnterpriseGateConfig.Errors.class})
+    @org.springframework.context.annotation.Import({ExecutionInstanceController.class,DesktopModelCatalogController.class,HistoricalDesktopTaskControllerFixture.class,HistoricalDesktopGenerationControllerFixture.class,HistoricalDesktopCredentialControllerFixture.class,NativeThreadBootstrapController.class,HistoricalDesktopRequestHoldControllerFixture.class,HistoricalDesktopRequestRegistrationControllerFixture.class,DesktopGenerationLifecycleController.class,DesktopGenerationClosureController.class,DesktopCredentialCleanupController.class,HistoricalDesktopCredentialReplacementControllerFixture.class,HistoricalDesktopReplacementKeyControllerFixture.class,NativeCredentialCleanupWorker.class,NativeModelPermissionWorker.class,NativeModelPermissionSyncWorker.class,EnterpriseGateConfig.Errors.class})
     static class HttpConfiguration { }
 }

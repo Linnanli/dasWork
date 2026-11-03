@@ -14,6 +14,7 @@ export function field(data: Record<string, unknown>, key: string): string {
 export class EnterpriseBackend {
   readonly project = `daswork-desktop-auth-${randomUUID().slice(0, 8)}`
   private readonly env: NodeJS.ProcessEnv
+  private readonly composeFiles = ['testing/compose.yml']
   baseUrl = ''
   private proxy?: Server
   private held?: { arrived(): void; release: Promise<void> }
@@ -91,8 +92,7 @@ export class EnterpriseBackend {
         '/dev/null',
         '--project-name',
         this.project,
-        '-f',
-        'testing/compose.yml',
+        ...this.composeFiles.flatMap((file) => ['-f', file]),
         ...args
       ],
       input
@@ -101,6 +101,40 @@ export class EnterpriseBackend {
   async start(): Promise<void> {
     await this.compose(['up', '--detach', '--build', 'backend'])
     this.baseUrl = `http://${await this.compose(['port', 'backend', '8080'])}`
+    await this.waitReady()
+    const migrationRoot = resolve(
+      __dirname,
+      '../../../../management/database/enterprise/migrations'
+    )
+    const migrations = (await readdir(migrationRoot))
+      .filter((name) => /^V[0-9]+__[a-z0-9_]+\.sql$/.test(name))
+      .sort()
+    expect(migrations.length).toBeGreaterThan(0)
+    const expected = await Promise.all(
+      migrations.map(async (name) => {
+        const checksum = createHash('sha256')
+          .update(await readFile(resolve(migrationRoot, name)))
+          .digest('hex')
+        return `${name.split('__')[0]}:${checksum}`
+      })
+    )
+    expect(
+      await this.sql(
+        "select version||':'||checksum from enterprise_schema_history order by version"
+      )
+    ).toBe(expected.join('\n'))
+  }
+  /** Reconfigure only this fixture's backend; PG/Redis and existing session rows survive. */
+  async restartWithDesktopSessionDuration(seconds: number): Promise<void> {
+    if (!Number.isSafeInteger(seconds) || seconds <= 0) throw new Error('Invalid fixture duration')
+    this.env.TEST_DESKTOP_SESSION_DURATION_SECONDS = String(seconds)
+    if (!this.composeFiles.includes('testing/compose.desktop-session.yml'))
+      this.composeFiles.push('testing/compose.desktop-session.yml')
+    await this.compose(['up', '--detach', '--no-deps', '--force-recreate', 'backend'])
+    this.baseUrl = `http://${await this.compose(['port', 'backend', '8080'])}`
+    await this.waitReady()
+  }
+  private async waitReady(): Promise<void> {
     await expect
       .poll(
         async () => {
@@ -128,27 +162,6 @@ export class EnterpriseBackend {
           cause: error
         })
       })
-    const migrationRoot = resolve(
-      __dirname,
-      '../../../../management/database/enterprise/migrations'
-    )
-    const migrations = (await readdir(migrationRoot))
-      .filter((name) => /^V[0-9]+__[a-z0-9_]+\.sql$/.test(name))
-      .sort()
-    expect(migrations.length).toBeGreaterThan(0)
-    const expected = await Promise.all(
-      migrations.map(async (name) => {
-        const checksum = createHash('sha256')
-          .update(await readFile(resolve(migrationRoot, name)))
-          .digest('hex')
-        return `${name.split('__')[0]}:${checksum}`
-      })
-    )
-    expect(
-      await this.sql(
-        "select version||':'||checksum from enterprise_schema_history order by version"
-      )
-    ).toBe(expected.join('\n'))
   }
   sql(statement: string): Promise<string> {
     return this.compose(
@@ -211,10 +224,19 @@ export class EnterpriseBackend {
         (request.method === 'GET' &&
           /^\/desktop\/ai\/(?:tasks|operations)\/[0-9a-f-]{36}$/.test(path))
       const catalogRoute = request.method === 'GET' && path === '/desktop/ai/models'
+      const sessionKeyRoute =
+        request.method === 'POST' && path === '/desktop/ai/session-key:deliver'
       const generationRoute =
         request.method === 'POST' &&
         /^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations(?:\/challenges)?$/.test(path)
-      if (!authRoute && !proofRoute && !taskRoute && !catalogRoute && !generationRoute) {
+      if (
+        !authRoute &&
+        !proofRoute &&
+        !taskRoute &&
+        !catalogRoute &&
+        !generationRoute &&
+        !sessionKeyRoute
+      ) {
         response.writeHead(403).end()
         return
       }
@@ -231,6 +253,9 @@ export class EnterpriseBackend {
           signal: AbortSignal.timeout(20_000),
           headers: {
             'Content-Type': 'application/json',
+            ...(typeof request.headers['x-daswork-ai-contract'] === 'string'
+              ? { 'X-Daswork-AI-Contract': request.headers['x-daswork-ai-contract'] }
+              : {}),
             ...(request.headers.authorization
               ? { Authorization: request.headers.authorization }
               : {})

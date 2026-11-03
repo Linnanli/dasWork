@@ -1,0 +1,31 @@
+{
+  "beforeCount": 28,
+  "afterCount": 28,
+  "runningBefore": 8,
+  "runningAfter": 8,
+  "missingOriginalContainers": [],
+  "newRemainingContainers": [],
+  "changedOriginalRows": [],
+  "ownedResourcesRemaining": {
+    "statistics-groups-20261101-r1": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "ed8bf8eb": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "d1c7859d": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "4cbac85b": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  }
+}

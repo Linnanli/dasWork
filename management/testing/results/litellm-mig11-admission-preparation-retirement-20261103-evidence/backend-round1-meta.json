@@ -1,0 +1,22 @@
+{
+  "command": [
+    "./mvnw",
+    "-o",
+    "-B",
+    "-ntp",
+    "-Pdev,gen,integration-tests",
+    "-pl",
+    "ruoyi-admin",
+    "-am",
+    "-Dtest=ExecutionAdmissionPolicyTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dit.test=DesktopGenerationPreparationIT,NativeTurnActivationIT#businessCurrentAuthorityRetirementRejectsActivationAndDispatchWithoutChangingOriginalFacts",
+    "-Dfailsafe.failIfNoSpecifiedTests=false",
+    "verify"
+  ],
+  "cwd": "management/backend",
+  "state": "FINISHED",
+  "exitCode": 1,
+  "seconds": 43.15,
+  "copiedReports": []
+}

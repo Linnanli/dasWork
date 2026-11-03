@@ -1,0 +1,12 @@
+{
+  "checkedOn": "2026-11-02",
+  "comparedTo": "seal-before-browser-round5.json",
+  "sources": {
+    "count": 6,
+    "changedOrMissing": []
+  },
+  "artifacts": {
+    "count": 66,
+    "changedOrMissing": []
+  }
+}

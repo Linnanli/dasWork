@@ -6,12 +6,14 @@ import json
 import os
 import re
 import threading
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from .context import RESPONSES_PATHS, presented_fingerprint
+from .context import RESPONSES_PATHS, presented_fingerprint, management_health_check
 from .control import DenialUnavailable, _strict_object, _invalid_constant
 from .team_permission import TeamPermissionWrites, PREFIX as TEAM_PERMISSION_PREFIX
+from .key_permission import SessionKeyPermissionWrites, PREFIX as KEY_PERMISSION_PREFIX
 
 PROFILE = "DASWORK_NATIVE_PROCESS_V1"
 PREFIX = "/daswork/native-process"
@@ -29,14 +31,19 @@ ADOPTION_FIELDS = frozenset((
 
 # Only the management contracts used by the fixed-source thin adapters are
 # exposed. Native authentication/authorization still runs for every such call.
+PRIVATE_READS = frozenset((
+    ("GET", "/spend/logs/v2"),
+    ("GET", "/organization/daily/activity/aggregated"),
+    ("GET", "/tag/daily/activity"),
+    ("GET", "/organization/daily/activity/export"),
+))
 READS = frozenset((
     ("GET", "/health/liveliness"), ("GET", "/model/info"),
     ("GET", "/utils/model_info"), ("GET", "/model/cost_map/source"),
     ("GET", "/key/list"), ("GET", "/team/info"),
-    ("GET", "/spend/logs/v2"),
     ("GET", "/organization/info"), ("GET", "/user/info"),
     ("POST", "/budget/info"), ("POST", "/tag/info"),
-))
+)) | PRIVATE_READS
 WRITES = frozenset((
     ("POST", "/model/new"), ("POST", "/model/delete"),
     ("POST", "/reload/model_cost_map"),
@@ -178,12 +185,16 @@ async def _reply(send, status, value):
 
 class ProcessIngress:
     def __init__(self, app, control, model_adoption=None, credential_adoption=None, cost_adoption=None,
-                 team_permission_writes=False, team_auth_object=None):
+                 team_permission_writes=False, team_auth_object=None, key_permission_writes=False, pricing_extensions=None,
+                 live_health=None):
         self._app, self._control = app, control
         self._model_adoption = model_adoption
         self._credential_adoption = credential_adoption
         self._cost_adoption = cost_adoption
+        self._pricing_extensions = pricing_extensions
+        self._live_health = live_health
         self._team_permission = TeamPermissionWrites(app, control, team_auth_object=team_auth_object) if team_permission_writes else None
+        self._key_permission = SessionKeyPermissionWrites(app, control) if key_permission_writes else None
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "lifespan":
@@ -206,23 +217,90 @@ class ProcessIngress:
             else:
                 await self._team_permission(scope, receive, send)
             return
+        if path.startswith(KEY_PERMISSION_PREFIX):
+            if not self._control.authenticate(scope.get("headers", ())):
+                await _reply(send, 401, {"error": "NATIVE_MANAGEMENT_UNAUTHORIZED"})
+            elif self._key_permission is None:
+                await _reply(send, 409, {"error": "NATIVE_SESSION_KEY_WRITE_UNAVAILABLE"})
+            else:
+                await self._key_permission(scope, receive, send)
+            return
         if path.startswith(PREFIX):
             await self._command(scope, receive, send)
             return
         method = scope.get("method", "")
         route = (method, path)
-        credential_read = method == "GET" and re.fullmatch(r"/credentials/by_name/dw-provider-[1-9][0-9]*-c[1-9][0-9]*", path)
+        endpoint_health = route == ("GET", "/health")
+        credential_read = method == "GET" and re.fullmatch(r"/credentials/by_name/dw-provider-[1-9][0-9]*-(managed|c[1-9][0-9]*)", path)
+        credential_update = method == "PATCH" and re.fullmatch(r"/credentials/dw-provider-[1-9][0-9]*-(managed|c[1-9][0-9]*)", path)
         credential_delete = method == "DELETE" and re.fullmatch(r"/credentials/dw-provider-[1-9][0-9]*-c[1-9][0-9]*", path)
+        model_update = method == "PATCH" and re.fullmatch(r"/model/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/update", path)
         response = method == "POST" and path in RESPONSES_PATHS
-        if not (response or route in READS or route in WRITES or credential_read or credential_delete):
+        if not (response or endpoint_health or route in READS or route in WRITES or credential_read or credential_update or credential_delete or model_update):
             await _reply(send, 404, {"error": "NATIVE_INGRESS_NOT_ALLOWED"})
             return
-        # Team projections are owned by Java; logs and cost reload are also
-        # private management operations. Native authorization still runs next.
-        if route in (("GET", "/spend/logs/v2"), ("POST", "/reload/model_cost_map"), ("POST", "/team/update")) \
+        if endpoint_health:
+            if not self._control.authenticate(scope.get("headers", ())):
+                await _reply(send, 401, {"error": "NATIVE_MANAGEMENT_UNAUTHORIZED"})
+                return
+            try:
+                query = scope.get("query_string", b"").decode("ascii")
+                if not query.startswith("model_id=") or query != "model_id=" + _uuid(query[9:]):
+                    raise ValueError()
+            except (UnicodeError, ValueError, TypeError):
+                await _reply(send, 400, {"error": "NATIVE_MODEL_HEALTH_TARGET_INVALID"})
+                return
+            # This worker must execute the native live branch. Never certify a background cache.
+            if self._live_health is None or self._live_health() is not True:
+                await _reply(send, 409, {"error": "NATIVE_MODEL_HEALTH_LIVE_UNAVAILABLE"})
+                return
+        # Java scopes private logs/statistics/exports and Team projections.
+        # Native authentication and authorization still run after this boundary.
+        if (route in PRIVATE_READS or route in (("POST", "/reload/model_cost_map"), ("POST", "/team/update"))) \
                 and not self._control.authenticate(scope.get("headers", ())):
             await _reply(send, 401, {"error": "NATIVE_MANAGEMENT_UNAUTHORIZED"})
             return
+        if route == ("POST", "/model/new") or model_update:
+            if not self._control.authenticate(scope.get("headers", ())):
+                await _reply(send, 401, {"error": "NATIVE_MANAGEMENT_UNAUTHORIZED"})
+                return
+            try:
+                body = bytearray()
+                async with asyncio.timeout(2):
+                    for _ in range(64):
+                        message = await receive()
+                        if message["type"] != "http.request":
+                            raise ValueError()
+                        body.extend(message.get("body", b""))
+                        if len(body) > 1_048_576:
+                            raise ValueError()
+                        if not message.get("more_body", False):
+                            break
+                    else:
+                        raise ValueError()
+                data = json.loads(body.decode("utf-8", errors="strict"), object_pairs_hook=_strict_object, parse_constant=_invalid_constant)
+                if type(data) is not dict:
+                    raise ValueError()
+                dates = any(isinstance(part, dict) and isinstance(part.get("off_peak_pricing"), dict)
+                            and "off_peak_dates" in part["off_peak_pricing"]
+                            for part in (data.get("model_info"), data.get("litellm_params")))
+                # The receiving worker is authoritative even if a prior Java capability read reached another worker.
+                if dates and (self._pricing_extensions is None or self._pricing_extensions() != {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}):
+                    await _reply(send, 422, {"error": "NATIVE_PRICE_RUNTIME_UNSUPPORTED"})
+                    return
+                raw_body = bytes(body)
+                replayed = False
+                original_receive = receive
+                async def replay():
+                    nonlocal replayed
+                    if replayed:
+                        return await original_receive()
+                    replayed = True
+                    return {"type": "http.request", "body": raw_body, "more_body": False}
+                receive = replay
+            except (ValueError, TypeError, KeyError, DenialUnavailable, TimeoutError):
+                await _reply(send, 400, {"error": "NATIVE_MODEL_CONFIGURATION_INVALID"})
+                return
         health = route == ("GET", "/health/liveliness")
         entered = False
         if not health:
@@ -237,13 +315,20 @@ class ProcessIngress:
 
         async def response_send(message):
             nonlocal finished
+            if endpoint_health and message["type"] == "http.response.start":
+                message = dict(message)
+                message["headers"] = [(name, value) for name, value in message.get("headers", ())
+                                      if name.lower() not in (b"x-daswork-native-health-mode", b"cache-control")]
+                message["headers"].extend(((b"x-daswork-native-health-mode", b"LIVE_TARGETED_V1"),
+                                           (b"cache-control", b"no-store")))
             await send(message)
             if message["type"] == "http.response.body" and not message.get("more_body", False):
                 finished = True
 
         complete = False
         try:
-            await self._app(scope, receive, response_send)
+            with management_health_check(query[9:]) if endpoint_health else nullcontext():
+                await self._app(scope, receive, response_send)
             complete = finished
         finally:
             if entered:
@@ -280,15 +365,24 @@ class ProcessIngress:
             adoption = scope["path"].endswith(":model-adoption")
             credential = scope["path"].endswith(":credential-adoption")
             cost = scope["path"].endswith(":cost-adoption")
+            pricing = scope["path"].endswith(":observe") and type(data) is dict and data.get("includePricingExtensions") is True
             keys = ({"schemaVersion", "requestId", "expectedProcessId", "quiesceId"} if quiesce else
                     {"schemaVersion", "requestId", "expectedProcessId", "deploymentId", "contentProof"} if credential else
                     {"schemaVersion", "requestId", "expectedProcessId", "deploymentId"} if adoption or cost else
+                    {"schemaVersion", "requestId", "includePricingExtensions"} if pricing else
                     {"schemaVersion", "requestId"})
             if type(data) is not dict or set(data) != keys or type(data["schemaVersion"]) is not int or data["schemaVersion"] != 1:
                 raise ValueError()
             result = self._control.snapshot(_uuid(data["requestId"]),
                 _uuid(data["expectedProcessId"]) if quiesce or adoption or credential or cost else None,
                 _uuid(data["quiesceId"]) if quiesce else None)
+            if pricing:
+                if result["state"] != "ACCEPTING":
+                    raise DenialUnavailable()
+                extensions = self._pricing_extensions() if self._pricing_extensions is not None else {}
+                if extensions not in ({}, {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}):
+                    raise DenialUnavailable()
+                result["pricingExtensions"] = dict(extensions)
             if adoption or credential or cost:
                 callback = self._credential_adoption if credential else self._cost_adoption if cost else self._model_adoption
                 if result["state"] != "ACCEPTING" or callback is None:

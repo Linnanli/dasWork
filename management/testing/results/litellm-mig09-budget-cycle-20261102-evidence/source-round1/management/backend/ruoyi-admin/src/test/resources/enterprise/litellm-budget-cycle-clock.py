@@ -1,0 +1,107 @@
+"""Owned reset-job clock only. Serving, auth, writer and host clocks remain real."""
+import asyncio
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+from unittest.mock import patch
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+
+SOURCES = {
+    'reset_budget_job': '98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684',
+    'timezone_utils': '44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89',
+}
+
+
+class BudgetCycleClockBoundary:
+    def __init__(self, app):
+        if (os.environ.get('DASWORK_NATIVE_BUDGET_CYCLE_TEST') != 'true'
+                or os.environ.get('DASWORK_NATIVE_SESSION_CHAIN_TEST') != '1'
+                or os.environ.get('DASWORK_NATIVE_CONTRACT_MOCK_LICENSE') != '1'):
+            raise RuntimeError('Explicit owned budget cycle fixture required')
+        self.app = app
+        self.root = Path('/test-native-faults')
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'lifespan':
+            return await self.app(scope, receive, send)
+        task = None
+
+        async def startup(message):
+            nonlocal task
+            if message['type'] == 'lifespan.startup.complete':
+                task = asyncio.create_task(self.watch())
+            await send(message)
+
+        try:
+            await self.app(scope, receive, startup)
+        finally:
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    async def watch(self):
+        while True:
+            marker = self.root / 'budget-cycle-tick.json'
+            try:
+                raw = marker.read_bytes()
+            except FileNotFoundError:
+                await asyncio.sleep(0.025)
+                continue
+            marker.unlink()
+            if len(raw) > 1024:
+                raise RuntimeError('Owned cycle command exceeded limit')
+            request = json.loads(raw)
+            if set(request) != {'id', 'phase', 'boundary'} or str(UUID(request['id'])) != request['id']:
+                raise ValueError('Invalid owned cycle command')
+            result = {'id': request['id'], 'phase': request['phase'], 'boundary': request['boundary'],
+                      'clockScope': 'RESET_JOB_ONLY', 'realCalendarRollover': False, 'state': 'FAILED'}
+            try:
+                result.update(await self.tick(request))
+                result['state'] = 'FINISHED'
+            except Exception as failure:
+                # No database, request body or credential-bearing exception text.
+                result['failureClass'] = type(failure).__name__
+            (self.root / (request['id'] + '.budget-cycle-done')).write_text(json.dumps(result))
+
+    async def tick(self, request):
+        from litellm.proxy import proxy_server
+        from litellm.proxy.common_utils import reset_budget_job, timezone_utils
+
+        boundary = datetime.fromisoformat(request['boundary'].replace('Z', '+00:00'))
+        local = boundary.astimezone(ZoneInfo('Asia/Shanghai'))
+        if (boundary.tzinfo is None or local.day != 1 or (local.hour, local.minute, local.second, local.microsecond) != (0, 0, 0, 0)
+                or not timedelta(0) < boundary - datetime.now(timezone.utc) < timedelta(days=62)
+                or request['phase'] not in ('BEFORE', 'AFTER')):
+            raise ValueError('Only the owned upcoming Shanghai month boundary is allowed')
+        modules = {'reset_budget_job': reset_budget_job, 'timezone_utils': timezone_utils}
+        for name, module in modules.items():
+            if hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest() != SOURCES[name]:
+                raise RuntimeError('Unreviewed native reset source')
+        scheduled = proxy_server.scheduler.get_job('reset_budget_job')
+        if scheduled is None or not isinstance(scheduled.func.__self__, reset_budget_job.ResetBudgetJob):
+            raise RuntimeError('Real registered native reset job unavailable')
+        settings = scheduled.func.__self__.reset_settings
+        if settings.timezone != 'Asia/Shanghai' or settings.reset_time_of_day.isoformat() != '00:00:00':
+            raise RuntimeError('Native reset settings differ from the owned contract')
+        cutoff = boundary + timedelta(seconds=-1 if request['phase'] == 'BEFORE' else 1)
+
+        class ResetClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cutoff.astimezone(tz) if tz else cutoff.replace(tzinfo=None)
+
+        # Invoke the actual registered job with its live DB/cache/lease dependencies.
+        # No spend, reset timestamp, DB clock, key expiry or write result is fabricated.
+        proxy_server.scheduler.pause_job(scheduled.id)
+        try:
+            with patch.object(reset_budget_job, 'datetime', ResetClock), patch.object(timezone_utils, 'datetime', ResetClock):
+                await scheduled.func()
+                next_reset = timezone_utils.compute_budget_reset_at('1mo', settings).isoformat()
+        finally:
+            proxy_server.scheduler.resume_job(scheduled.id)
+        return {'cutoff': cutoff.isoformat(), 'nextReset': next_reset, 'jobId': scheduled.id,
+                'nativeSources': SOURCES, 'timezone': settings.timezone}

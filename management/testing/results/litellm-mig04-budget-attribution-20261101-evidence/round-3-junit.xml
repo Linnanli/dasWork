@@ -1,0 +1,46 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="271.09689499999996">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-01T10:18:29.529Z" hostname="chromium" tests="1" failures="1" skipped="0" time="164.694" errors="0">
+<testcase name="actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer" classname="e2e/desktop-native-session.spec.ts" time="164.694">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream
+NATIVE_SESSION_CHECKPOINT native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags
+NATIVE_SESSION_CHECKPOINT new-department-request-allowed-while-old-department-budget-is-exceeded
+
+[[ATTACHMENT|round-3/e2e-desktop-native-session-7e576-tment-budget-after-transfer-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "BUDGET_OPERATION_IN_PROGRESS",
+    + ]
+
+      671 |             const preview = await native('POST', path + ':preview', proposal);
+      672 |             (proof.budgetPreviews ??= []).push({ departmentId, amount, control, preview });
+    > 673 |             expect(preview.blockedReasons).toEqual([]);
+          |                                            ^
+      674 |             const accepted = await native(
+      675 |               'POST',
+      676 |               path + ':adjust',
+        at adjust (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:673:44)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:733:11
+
+    Error Context: ../../../../../../../../var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-mig04-budget-work-20261101-a7ldzxle/round-3/e2e-desktop-native-session-7e576-tment-budget-after-transfer-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

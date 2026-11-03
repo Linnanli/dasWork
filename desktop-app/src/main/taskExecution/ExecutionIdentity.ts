@@ -324,6 +324,8 @@ export class ExecutionIdentity {
   constructor(
     private readonly options: {
       allowLoopback: boolean
+      /** Ordinary login performs no V1 registration; retained cleanup/administrator diagnostics may establish it. */
+      legacyMaintenanceOnly?: true
       fetch?: typeof fetch
       now?: () => number
     }
@@ -332,6 +334,23 @@ export class ExecutionIdentity {
   get currentProof(): Readonly<ExecutionIdentityProof> | undefined {
     return this.proof ? Object.freeze({ ...this.proof }) : undefined
   }
+  private async establishForMaintenance(): Promise<void> {
+    if (this.options.legacyMaintenanceOnly) {
+      const session = this.session,
+        signal = this.controller?.signal,
+        generation = this.generation
+      if (!session || !signal) throw new Error('Maintenance identity unavailable')
+      this.requireCurrent(generation, signal)
+      if (!this.privateKey)
+        this.pending = this.establish(session, generation, signal).catch(() => {
+          if (generation === this.generation) {
+            this.privateKey = undefined
+            this.proof = undefined
+          }
+        })
+    }
+    await this.pending
+  }
   /** Main supplies an actual local probe; this signs only its bounded readiness observation, never model success. */
   async publishNativeDiagnosticReadiness(
     state: NativeDiagnosticReadiness['state'],
@@ -339,7 +358,9 @@ export class ExecutionIdentity {
     caller: AbortSignal
   ): Promise<void> {
     const generation = this.generation
-    await this.pending
+    if (this.session?.user.role !== 'ENTERPRISE_ADMIN' || caller.aborted)
+      throw new Error('Current diagnostic administrator unavailable')
+    await this.establishForMaintenance()
     const session = this.session,
       signal = this.controller?.signal,
       proof = this.proof,
@@ -1398,6 +1419,7 @@ export class ExecutionIdentity {
     persistIntent: (intent: DesktopCredentialCleanupIntent) => Promise<void>
   ): Promise<Readonly<DesktopCredentialCleanupReceipt>> {
     const input = desktopCredentialCleanupInputSchema.parse(raw)
+    await this.establishForMaintenance()
     const operation = this.cleanupCredentialControl(input, persistIntent)
     this.taskRequests.add(operation)
     try {
@@ -2787,6 +2809,10 @@ export class ExecutionIdentity {
     this.clear()
     this.session = { ...session, user: { ...session.user } }
     this.controller = new AbortController()
+    if (this.options.legacyMaintenanceOnly) {
+      this.pending = Promise.resolve()
+      return
+    }
     const generation = this.generation,
       signal = this.controller.signal
     this.pending = this.establish(this.session, generation, signal).catch(() => {

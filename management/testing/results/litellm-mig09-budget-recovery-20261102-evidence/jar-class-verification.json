@@ -1,0 +1,26 @@
+[
+  {
+    "class": "org/dromara/web/enterprise/integration/AiContracts$Accepted.class",
+    "sha256": "2951c2e99220c76f0fa81591c559ae38f713bbca8da58c56b48a85df8b3667fd",
+    "matchesCompiledOutput": true,
+    "typeMarker": "targetType"
+  },
+  {
+    "class": "org/dromara/web/enterprise/integration/AiContracts$OperationView.class",
+    "sha256": "61b6457ac9098d636d2f51071aa00e423cbe7f50ab518133c02dbcce34d7afb2",
+    "matchesCompiledOutput": true,
+    "typeMarker": "targetType"
+  },
+  {
+    "class": "org/dromara/web/enterprise/integration/AiOperationService.class",
+    "sha256": "56c907d2b51e91e424e537802d3fd58be8a67add29c8a23b88385510ca3db9c0",
+    "matchesCompiledOutput": true,
+    "typeMarker": "targetType"
+  },
+  {
+    "class": "org/dromara/web/enterprise/credential/NativeProviderCredentialService.class",
+    "sha256": "737d8933c3431e12807afb665755d5ddc18bf9c1da16116506af4717e77701d2",
+    "matchesCompiledOutput": true,
+    "typeMarker": "TargetType"
+  }
+]

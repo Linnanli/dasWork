@@ -1,0 +1,43 @@
+[
+  {
+    "command": [
+      "pnpm",
+      "test:typecheck"
+    ],
+    "exitCode": 0,
+    "seconds": 10.73,
+    "log": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-completion-20261101-ug5x3_c6/frontend-1.log"
+  },
+  {
+    "command": [
+      "pnpm",
+      "lint"
+    ],
+    "exitCode": 0,
+    "seconds": 66.78,
+    "log": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-completion-20261101-ug5x3_c6/frontend-2.log"
+  },
+  {
+    "command": [
+      "pnpm",
+      "exec",
+      "playwright",
+      "test",
+      "--config=tests/unit/playwright.config.ts",
+      "tests/unit/native-budget-management.spec.ts",
+      "tests/unit/native-budget-read.spec.ts"
+    ],
+    "exitCode": 0,
+    "seconds": 12.92,
+    "log": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-completion-20261101-ug5x3_c6/frontend-3.log"
+  },
+  {
+    "command": [
+      "pnpm",
+      "build:prod"
+    ],
+    "exitCode": 0,
+    "seconds": 77.85,
+    "log": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-completion-20261101-ug5x3_c6/frontend-4.log"
+  }
+]

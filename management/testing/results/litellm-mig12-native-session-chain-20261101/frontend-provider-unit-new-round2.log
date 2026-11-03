@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+(node:46116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/unit/native-provider-enable.spec.ts:49:1 › Provider 启用只提交显式对象和当前配置，不携带调用方价格证明或隐式模型激活 (1.2s)
+  ✓  2 tests/unit/native-provider-enable.spec.ts:66:1 › 错 Provider、原命令或所选配置的回执不能作为启用成功 (1.0s)
+  ✓  3 tests/unit/native-provider-enable.spec.ts:81:1 › 启用响应丢失只保留未知结果，不自动重发 (102ms)
+
+  3 passed (9.2s)

@@ -1,0 +1,152 @@
+{
+  "date": "2026-11-01",
+  "scope": "MIG-09 企业基础派生指标及四类原生日期趋势页面增量，整包未完成",
+  "phases": {
+    "development": "本批页面增量已交付，MIG-09 整包未完成",
+    "localAcceptance": "适用页面检查通过；HTTP 与响应夹具按轮独立，新原生统计整链未执行",
+    "formalAcceptance": "未执行"
+  },
+  "checks": {
+    "unitFull": 123,
+    "unitFinalTargeted": 8,
+    "targetedIncludedInFull": true,
+    "browserRounds": {
+      "browser-round1": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 1,
+        "skipped": 0
+      },
+      "browser-round2": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "gitDiffCheck": "passed",
+    "applicationLintAndTypes": "passed",
+    "testTypes": "passed",
+    "targetedTestLint": "passed",
+    "productionBuild": "passed",
+    "preservation": "passed"
+  },
+  "browserEvidence": {
+    "realBusinessHttpPassed": 2,
+    "finalExplicitNonemptyResponseFixturePassed": 1,
+    "nativeRuntimeUsed": false,
+    "sameRunNativeStatisticsChain": false,
+    "aggregation": "不累计定向复验或失败；首轮失败保留，后轮只重跑受影响夹具"
+  },
+  "limits": {
+    "paidInferenceCalls": 0,
+    "paidCapCnyUnchanged": "1.00",
+    "defaultSessionHours": 24,
+    "budgetFullChain": "未执行",
+    "tagDateHistoryScope": "待接线",
+    "cacheTokensAndGrouping": "待接线",
+    "shanghaiBoundary": "未核验",
+    "actualCnyFees": "未验收",
+    "desktopBaseline": "本批无改动，未重跑；前批独立结论保留",
+    "nativeCsvV2": "MIG-10 待接线"
+  },
+  "failuresPreserved": [
+    {
+      "round": "browser-round1",
+      "passed": 2,
+      "errors": 1,
+      "reason": "Ant Design 默认虚拟选项不可见导致点击超时，四项列表关闭虚拟化后定向复验通过"
+    }
+  ],
+  "preservation": {
+    "baselineFiles": 6171,
+    "changed": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "management/frontend/src/pages/admin/ai-overview/index.tsx",
+      "management/frontend/tests/e2e/ai-usage-overview.spec.ts",
+      "management/testing/README.md"
+    ],
+    "missing": [],
+    "unexpectedChanges": [],
+    "previousMigrations": 62,
+    "previousEvidenceFiles": 1189,
+    "priorMigrationsUnchanged": true,
+    "priorEvidenceUnchanged": true,
+    "headUnchanged": true,
+    "stagedUnchanged": true,
+    "originalContainers": 28,
+    "originalRunning": 8,
+    "originalContainerChanges": [],
+    "ownResourcesRemaining": {
+      "e1091101": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e1091102": {
+        "container": [],
+        "network": [],
+        "volume": []
+      }
+    }
+  },
+  "rawEvidence": [
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/browser-round1/error-context-1.md",
+      "sha256": "0894148fdeff20419fa3fb2c451b0879029ef887e0dfd5354aeb70e94fc73d21"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/browser-round1/junit.xml",
+      "sha256": "d9d1247fee6fa020f45d4a604cb8d30543f407b45edc0d2cd3830156f18b29ec"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/browser-round1/run.log",
+      "sha256": "8038d20805cf614d9aac7de577fab0bd42593ee07cc6b5658b6fc36854d605b7"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/browser-round2/junit.xml",
+      "sha256": "ede48b0f9d08b2a610d3eda1b6aa4e8fdbb7b2736f026e4dfb266ece6d33fabc"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/browser-round2/run.log",
+      "sha256": "a60312d978bc8b63ca84af20c05eed93cb1f4ff2f7d9b225ba9634bc5d1c5430"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/build.log",
+      "sha256": "c04ec13883493a280035f53f5acb95e7b6df3fb0212c04bf7c4a328c272673cd"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/final-validation.json",
+      "sha256": "d128ac0cc4700b2f81bdde425d5976a4f222202c9ba3f63c0af5589529237cb2"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/lint.log",
+      "sha256": "15d132db14eb7c796fb4e580b39caca49a5f780d5ddf7a1955672e4e8227b1cc"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/preservation.json",
+      "sha256": "f32b4d973c3f11426202159bb1d562def395fe8e860ff3d264d82adbd94601b2"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/source-and-build-sha256.json",
+      "sha256": "64f154ef193c71c8b268ecd220a110e5650ba76e2cc652aedad484d26afbdb9e"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/test-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/test-typecheck.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/unit-final-targeted.log",
+      "sha256": "6b4a4089593b46299084d9372ef3bfbcf78a78489c457a74860394f8efd176bd"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-basic-trends-20261101/unit.log",
+      "sha256": "5ffe6faa245c98e945e9e94e5bbe42389bcb284acd933b24106ccaeed0ea074f"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+(node:1815) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2615}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6288}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":114573}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":116261}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":128786}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":148043}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"git-before-turn-actual-rpc-held-before-main-completion","elapsedMs":157305}
+NATIVE_SESSION_CHECKPOINT git-before-turn-actual-rpc-held-before-main-completion
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at read (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-races.ts:53:63)","    at verifyNativeGitRaces (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-races.ts:89:30)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:587:9"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:55:1 › actual Desktop Git before-send and completed-native cancellation never commit or replay (2.8m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:55:1 › actual Desktop Git before-send and completed-native cancellation never commit or replay 
+
+    Error: page.evaluate: Error: Error invoking remote method 'git:read-commit-message': JsonRpcError: thread not loaded: 01a19dfa-2a3b-7ae3-bcc2-1e026a8eaa01
+
+       at fixtures/native-git-races.ts:53
+
+      51 |   const list = (): Promise<Original[]> => page.evaluate(value =>
+      52 |     (window as any).desktopApp.git.listCommitMessages({ target: value }), target);
+    > 53 |   const read = (requestId: string): Promise<Original> => page.evaluate(value =>
+         |                                                               ^
+      54 |     (window as any).desktopApp.git.readCommitMessage(value), { target, requestId });
+      55 |   const originalIds: string[] = [];
+      56 |   const marker = async (id: string, suffix: string) => {
+        at read (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-races.ts:53:63)
+        at verifyNativeGitRaces (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-races.ts:89:30)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:587:9
+
+    Error Context: ../testing/results/litellm-mig12-git-races-20261103-evidence/native-round2/e2e-desktop-native-session-de255-tion-never-commit-or-replay-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:55:1 › actual Desktop Git before-send and completed-native cancellation never commit or replay 

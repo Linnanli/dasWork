@@ -1,0 +1,72 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="236.54162699999998">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T21:58:09.887Z" hostname="chromium" tests="1" failures="1" skipped="0" time="102.813" errors="0">
+<testcase name="actual native host tools read owned terminal output and retain original session Key across restart" classname="e2e/desktop-native-session.spec.ts" time="102.813">
+<system-out>
+<![CDATA[NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3427}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7369}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":60872}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":62462}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":70453}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":84103}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-owned-terminal-action-completes-once-before-model-host-tool-request","elapsedMs":88432}
+NATIVE_SESSION_CHECKPOINT actual-owned-terminal-action-completes-once-before-model-host-tool-request
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:108:20)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"]}
+
+[[ATTACHMENT|../../testing/results/litellm-mig12-host-tools-20261103-evidence/native-round3/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:71:1 › actual native host tools read owned terminal output and retain original session Key across restart 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 7
+    + Received  + 7
+
+      Object {
+        "ansiControlAbsent": true,
+    -   "cwdMatches": true,
+    -   "detachedHasNoExtraFields": false,
+    -   "exitCode": 0,
+    +   "cwdMatches": false,
+    +   "detachedHasNoExtraFields": true,
+    +   "exitCode": null,
+        "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
+    -   "markerPresent": true,
+    +   "markerPresent": false,
+        "schemaValid": true,
+    -   "sessionMatches": true,
+    -   "terminalAttached": true,
+    -   "terminalStatus": "exited",
+    +   "sessionMatches": false,
+    +   "terminalAttached": false,
+    +   "terminalStatus": null,
+        "toolResultCount": 1,
+      }
+
+       at fixtures/native-host-tools.ts:108
+
+      106 |     proof.originalKeysPreservedAfterAttachedRead = (JSON.stringify(await keys()) === JSON.stringify(originalKeys));
+      107 |     proof.actionExecutedOnceAfterAttachedRead = (await readFile(actionFile, 'utf8')) === 'HOST_TERMINAL_ACTION\n';
+    > 108 |     expect(result).toEqual({ id, toolResultCount: 1, schemaValid: true, terminalAttached: true,
+          |                    ^
+      109 |       sessionMatches: true, cwdMatches: true, markerPresent: true, ansiControlAbsent: true,
+      110 |       terminalStatus: 'exited', exitCode: 0, detachedHasNoExtraFields: false });
+      111 |     await expect.poll(() => requests().length).toBe(1);
+        at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:108:20)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9
+
+    Error Context: ../../testing/results/litellm-mig12-host-tools-20261103-evidence/native-round3/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

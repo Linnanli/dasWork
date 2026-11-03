@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-03",
+  "package": "MIG-11",
+  "increment": "Optional enterprise backend connection to an operator-owned native deployment",
+  "currentConclusion": "DELIVERED_CONFIG_VALIDATED_DEPLOYMENT_AND_FORMAL_NOT_RUN",
+  "development": {
+    "status": "DELIVERED",
+    "files": [
+      "management/compose.enterprise-native.yml",
+      "management/backend/ruoyi-admin/src/main/resources/application-enterprise-native.yml",
+      "management/scripts/enterprise-native-compose.sh",
+      "management/.env.enterprise-native.example",
+      "management/.gitignore",
+      "management/docs/enterprise-native-deployment.md"
+    ],
+    "currentAdmissionContract": "LITELLM_SESSION_ADMISSION_V1",
+    "newApiOrTableOrWorkerOrModelClient": false,
+    "newInfrastructureService": false,
+    "nativeDelivery": "existing nonpersistent isolated delivery-redis DB 1",
+    "duration": "existing server duration setting, default 86400; no extension or absolute expires change"
+  },
+  "localAcceptance": {
+    "status": "PASSED_WITH_RETAINED_HELPER_FAILURE",
+    "springRounds": [
+      {
+        "round": 1,
+        "exitCode": 0,
+        "seconds": 44.06,
+        "unitTests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "phase": "package"
+      },
+      {
+        "round": 2,
+        "exitCode": 0,
+        "seconds": 38.69,
+        "unitTests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "phase": "test-only host-environment isolation"
+      }
+    ],
+    "unitCountIsNotSumAcrossRounds": true,
+    "composeRounds": [
+      {
+        "round": 1,
+        "status": "FAILED",
+        "phase": "raw dollar rendering assertion",
+        "evidence": "compose-round1-failure.json"
+      },
+      {
+        "round": 2,
+        "status": "PASSED",
+        "checks": 19,
+        "placeholderCoverage": 9,
+        "limitation": "variable-name regex omitted digits, fixed in final round",
+        "evidence": "compose-config-check-round2.json"
+      },
+      {
+        "round": 3,
+        "status": "PASSED",
+        "checks": 19,
+        "placeholderCoverage": 14,
+        "evidence": "compose-config-check.json"
+      }
+    ],
+    "composeChecks": [
+      {
+        "name": "resolved-overlay",
+        "exitCode": 0,
+        "passed": true
+      },
+      {
+        "name": "default-quiet-config",
+        "exitCode": 0,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_AI_SETTLEMENT_CURRENCY",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_DEPLOYMENT_ROOT",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_ADMIN_ORIGIN",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_ADMIN_MASTER_KEY",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_INFERENCE_BASE_URL",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_SERVICE_IDENTITIES",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_FLEET_TRUST_SHA256",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_DIRECT_ROUTE_SHA256",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-ENTERPRISE_NATIVE_WORKER_CHANNELS_SHA256",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "missing-native-file",
+        "exitCode": 1,
+        "passed": true
+      },
+      {
+        "name": "dotenv-not-shell",
+        "exitCode": 0,
+        "passed": true
+      }
+    ],
+    "bashSyntax": "PASSED",
+    "productionJarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+    "nativeProfileMatchesJar": true,
+    "previousProductionClassesByteIdentical": 11,
+    "javaApplicationBootedSeparately": false,
+    "noPgOrBrowserOrDesktopIntegrationRerun": true,
+    "nativeStarted": false,
+    "providerOrPaidCalls": 0,
+    "docker": {
+      "originalContainers": 28,
+      "originalRunning": 8,
+      "missingOriginalContainers": [],
+      "changedOriginalContainers": [],
+      "newRemainingContainers": [],
+      "preserved": true
+    },
+    "closureHelperFailures": [
+      "closure-round1-failure.json",
+      "closure-round2-failure.json"
+    ]
+  },
+  "formalAcceptance": {
+    "status": "NOT_RUN",
+    "packageCompleted": false,
+    "sharedDeploymentSwitched": false,
+    "requirements": [
+      "actual operator-owned native runtime and certificates",
+      "valid enterprise licence",
+      "verified CNY pricing and native budgets",
+      "valid current fleet/PID/direct ingress and worker-channel documents",
+      "coordinated Java/Main/Hook/helper verification",
+      "complete current-chain normal and failure matrix",
+      "old objects and UNKNOWN cleanup plus database compatibility"
+    ]
+  },
+  "remainingUserOperations": "Cannot infer production inference availability, native service qualification or migration completion from configuration checks. Existing shared deployment was not switched.",
+  "next": "Validate supplied real deployment inputs in an isolated environment; continue independent unfinished implementation packages.",
+  "evidenceDirectory": "management/testing/results/litellm-mig11-native-deployment-wiring-20261103-evidence",
+  "record": "docs/specs/litellm-mig11-native-deployment-wiring-development-20261103.md",
+  "closure": {
+    "status": "PASSED",
+    "workspace": {
+      "baselineFiles": 12035,
+      "changedExistingFiles": [
+        "docs/specs/litellm-a04-implementation-plan.md",
+        "docs/specs/litellm-legacy-exit-plan-20261030.md",
+        "docs/specs/litellm-native-current-scope.md",
+        "management/.gitignore",
+        "management/README.md"
+      ],
+      "newExternalFiles": [
+        "management/compose.enterprise-native.yml",
+        "management/scripts/enterprise-native-compose.sh",
+        "management/.env.enterprise-native.example",
+        "management/backend/ruoyi-admin/src/main/resources/application-enterprise-native.yml",
+        "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/EnterpriseNativeProfileTest.java",
+        "management/docs/enterprise-native-deployment.md",
+        "docs/specs/litellm-mig11-native-deployment-wiring-development-20261103.md",
+        "management/testing/results/litellm-mig11-native-deployment-wiring-20261103.json"
+      ],
+      "missingOriginalFiles": [],
+      "unexpectedNewFiles": [],
+      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "indexStagedAndHeadUnchanged": true,
+      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "appServerClean": true,
+      "protectedGroups": {
+        "appliedSql": {
+          "files": 78,
+          "unchanged": true
+        },
+        "desktop": {
+          "files": 1968,
+          "unchanged": true
+        },
+        "frontend": {
+          "files": 544,
+          "unchanged": true
+        },
+        "nativeRuntime": {
+          "files": 45,
+          "unchanged": true
+        },
+        "previousEvidence": {
+          "files": 6891,
+          "unchanged": true
+        },
+        "existingBackend": {
+          "files": 1467,
+          "unchanged": true
+        }
+      },
+      "markdownLinksChecked": 315,
+      "diffCheckPassed": true,
+      "newFileWhitespacePassed": true,
+      "realNativeEnvIgnoredAndExampleVisible": true,
+      "originalEntryPointUnchanged": true
+    },
+    "evidenceManifest": "SHA256SUMS.json"
+  }
+}

@@ -1,0 +1,46 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="267.78125100000005">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T21:14:45.025Z" hostname="chromium" tests="1" failures="0" skipped="0" time="116.594" errors="1">
+<testcase name="actual Desktop Goal continuation and running-turn steer preserve the original native session Key" classname="e2e/desktop-native-session.spec.ts" time="116.594">
+<system-out>
+<![CDATA[NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3064}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7089}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":60506}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":63469}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":72849}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":87988}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call","elapsedMs":100290}
+NATIVE_SESSION_CHECKPOINT actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests","elapsedMs":103254}
+NATIVE_SESSION_CHECKPOINT actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at goal (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:43:27)","    at verifyNativeGoalSteer (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:118:5)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:585:9"]}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+
+[[ATTACHMENT|../../testing/results/litellm-mig12-goal-steer-20261103-evidence/native-round3/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/error-context.md]]
+]]>
+</system-out>
+<error message="page.evaluate: Error: Original native Goal read unavailable: unsupported" type="Error">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:63:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 
+
+    Error: page.evaluate: Error: Original native Goal read unavailable: unsupported
+        at eval (eval at evaluate (:370:30), <anonymous>:5:43)
+        at async <anonymous>:396:30
+        at eval (eval at evaluate (:370:30), <anonymous>:5:43)
+        at async <anonymous>:396:30
+        at goal (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:43:27)
+        at verifyNativeGoalSteer (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:118:5)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:585:9
+
+    Error Context: ../../testing/results/litellm-mig12-goal-steer-20261103-evidence/native-round3/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/error-context.md
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

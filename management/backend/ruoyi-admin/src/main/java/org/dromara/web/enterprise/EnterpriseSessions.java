@@ -10,6 +10,8 @@ import org.dromara.common.redis.utils.RedisUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.api.domain.RoleDTO;
 import java.util.List;
@@ -30,11 +32,23 @@ import java.util.Set;
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public class EnterpriseSessions {
     public static final String REQUEST_ACTOR = EnterpriseSessions.class.getName() + ".actor";
-    private static final long NORMAL_SECONDS = 8 * 3600;
+    private static final long WEB_NORMAL_SECONDS = 8 * 3600;
     private static final long IDLE_SECONDS = 30 * 60;
     private final EnterpriseStore store;
+    private final long desktopNormalSeconds;
 
-    public EnterpriseSessions(EnterpriseStore store) { this.store = store; }
+    public EnterpriseSessions(EnterpriseStore store) { this(store, 24 * 3600); }
+
+    @Autowired
+    public EnterpriseSessions(EnterpriseStore store,
+        @Value("${enterprise.desktop-session-duration-seconds:86400}") long desktopNormalSeconds) {
+        if (desktopNormalSeconds <= 0) throw new IllegalArgumentException("Desktop session duration must be positive");
+        // Sa-Token and Redis also represent TTLs in milliseconds. Reject overflow at startup.
+        Math.multiplyExact(desktopNormalSeconds, 1000L);
+        Instant.now().plusSeconds(desktopNormalSeconds);
+        this.store = store;
+        this.desktopNormalSeconds = desktopNormalSeconds;
+    }
 
     public EnterpriseActor requireActor() {
         Object actor = ServletUtils.getRequest().getAttribute(REQUEST_ACTOR);
@@ -182,7 +196,7 @@ public class EnterpriseSessions {
     private Map<String, Object> issueForAudience(Map<String, Object> user, String purpose, String audience) {
         boolean desktop = EnterpriseActor.DESKTOP.equals(audience);
         Instant now = desktop ? EnterpriseStore.instant(store.jdbc().queryForObject("select clock_timestamp()", java.sql.Timestamp.class)) : Instant.now();
-        Instant expires = EnterpriseActor.NORMAL.equals(purpose) ? now.plusSeconds(NORMAL_SECONDS)
+        Instant expires = EnterpriseActor.NORMAL.equals(purpose) ? now.plusSeconds(desktop ? desktopNormalSeconds : WEB_NORMAL_SECONDS)
             : EnterpriseStore.instant(user.get("credential_expires_at"));
         long timeout = expires.getEpochSecond() - now.getEpochSecond();
         if (timeout <= 0) throw unauthorized();
@@ -249,6 +263,14 @@ public class EnterpriseSessions {
 
     public String desktopOriginReference() {
         requireDesktop(); return Objects.toString(StpUtil.getTokenSession().get("enterpriseDesktopOrigin"), "");
+    }
+
+    /** Login/changed-password responses use the newly issued Sa-Token, not an absent or stale request actor. */
+    public DesktopOrigin requireIssuedDesktopOrigin(String reference) {
+        SaSession issued = StpUtil.getTokenSession();
+        if (issued == null || !Objects.equals(reference, issued.get("enterpriseDesktopOrigin"))) throw unauthorized();
+        return requireDesktopOrigin(EnterpriseStore.number(issued.get("enterpriseUserId")),
+            EnterpriseStore.number(issued.get("enterpriseAuthVersion")), reference);
     }
 
     /** Rechecks live token storage before entering the short PG commit check. No Redis call runs with a PG lock. */

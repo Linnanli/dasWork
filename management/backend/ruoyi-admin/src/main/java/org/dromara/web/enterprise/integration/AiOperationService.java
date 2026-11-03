@@ -286,7 +286,7 @@ public class AiOperationService {
         SafeError error = row.errorCode() == null ? null : new SafeError(row.errorCode(), "操作需要核对，请查看恢复动作和接入状态");
         return new OperationView(row.id(), row.kind(), row.targetId(), String.valueOf(row.version()), row.state(), row.phase(), row.desiredRevision(),
             row.previousRevision(), row.result(), error, row.cleanupState(), row.updatedAt().toString(),
-            row.state() == State.ACCEPTED || row.state() == State.RUNNING ? 2 : 0, allowed(row),row.executionBackend(),row.originCommandId());
+            row.state() == State.ACCEPTED || row.state() == State.RUNNING ? 2 : 0, allowed(row),row.executionBackend(),row.originCommandId(), row.targetType());
     }
     private List<String> allowed(Snapshot operation) {
         if (operation.state() == State.FAILED || operation.state() == State.CANCELLED) return List.of();
@@ -376,7 +376,7 @@ public class AiOperationService {
         store.jdbc().update("update enterprise_ai_integration_outbox set state='DONE',completed_at=now(),lease_until=null where id=?::uuid", eventId);
     }
     private static Accepted accepted(String commandId, Snapshot operation) {
-        return new Accepted(commandId, operation.id(), operation.kind(), operation.targetId(), State.ACCEPTED, operation.createdAt().toString(), 2);
+        return new Accepted(commandId, operation.id(), operation.kind(), operation.targetId(), State.ACCEPTED, operation.createdAt().toString(), 2, operation.targetType());
     }
     private void authorize(EnterpriseActor actor) { actor.requireAiAdmin(); store.requireCurrentActor(actor); }
     private static void validateCommand(String id, String reason, String version) { AiJson.uuid(id); EnterpriseStore.requireReason(reason); AiJson.version(version, false); }

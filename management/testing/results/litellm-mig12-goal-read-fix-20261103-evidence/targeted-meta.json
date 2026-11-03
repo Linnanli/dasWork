@@ -1,0 +1,17 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "run",
+    "test:unit",
+    "--",
+    "src/main/conversations/ConversationApiService.test.ts",
+    "src/main/conversations/AppServerThreadClient.test.ts",
+    "src/main/taskExecution/SessionTaskService.test.ts",
+    "src/renderer/src/runtime/ConversationChatRegistry.test.ts"
+  ],
+  "state": "FINISHED",
+  "exitCode": 0,
+  "elapsedSeconds": 32.82
+}

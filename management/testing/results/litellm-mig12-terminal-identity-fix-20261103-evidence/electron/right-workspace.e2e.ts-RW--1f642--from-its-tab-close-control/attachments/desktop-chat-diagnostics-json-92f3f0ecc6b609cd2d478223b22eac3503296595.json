@@ -1,0 +1,10 @@
+{
+  "backendRequests": [],
+  "logs": [
+    "[main:stderr] Error occurred in handler for 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'",
+    "[main:stderr] \u001b[90m    at Session.<anonymous> (node:electron/js2c/browser_init:2:112875)\u001b[39m",
+    "[main:stderr] \u001b[90m    at Session.emit (node:events:519:28)\u001b[39m",
+    "[main:stderr] Debugger ending on ws://127.0.0.1:51232/d54ce72b-ff88-48ca-9eeb-ab03fcbea142",
+    "[main:stderr] For help, see: https://nodejs.org/en/docs/inspector"
+  ]
+}

@@ -297,6 +297,8 @@ type ComposerProps = {
   models: readonly ModelOption[]
   selectedModelId: string | undefined
   modelSelectionError?: string
+  modelCatalogRefreshing: boolean
+  onRefreshModelCatalog: () => Promise<void>
   onSelectedModelChange: (modelId: string) => void
   projectState: ProjectStateController
   disabled?: boolean
@@ -535,6 +537,8 @@ function App(): React.JSX.Element {
     models,
     selectedModelId,
     modelSelectionError,
+    modelCatalogRefreshing,
+    refreshModelCatalog,
     setSelectedModelId,
     activeConversation,
     startNewConversation,
@@ -872,6 +876,8 @@ function App(): React.JSX.Element {
                           models={models}
                           selectedModelId={selectedModelId}
                           modelSelectionError={modelSelectionError}
+                          modelCatalogRefreshing={modelCatalogRefreshing}
+                          onRefreshModelCatalog={refreshModelCatalog}
                           onDraftChange={setActiveDraft}
                           onDraftAttachmentsChange={setActiveDraftAttachments}
                           onComposerModeKindChange={setActiveComposerModeKind}
@@ -918,6 +924,8 @@ function ActiveConversationPane({
   models,
   selectedModelId,
   modelSelectionError,
+  modelCatalogRefreshing,
+  onRefreshModelCatalog,
   onDraftChange,
   onDraftAttachmentsChange,
   onComposerModeKindChange,
@@ -944,6 +952,8 @@ function ActiveConversationPane({
   models: readonly ModelOption[]
   selectedModelId: string | undefined
   modelSelectionError?: string
+  modelCatalogRefreshing: boolean
+  onRefreshModelCatalog: () => Promise<void>
   onDraftChange: (draft: string) => void
   onDraftAttachmentsChange: (attachments: readonly ConversationDraftAttachment[]) => void
   onComposerModeKindChange: (composerModeKind: ConversationChatEntry['composerModeKind']) => void
@@ -1154,6 +1164,8 @@ function ActiveConversationPane({
         models={models}
         selectedModelId={selectedModelId}
         modelSelectionError={modelSelectionError}
+        modelCatalogRefreshing={modelCatalogRefreshing}
+        onRefreshModelCatalog={onRefreshModelCatalog}
         onSteerFollowUp={steerFollowUp}
         onRetryLoad={onRetryLoad}
         onOpenConversation={onOpenConversation}
@@ -1798,6 +1810,8 @@ function ChatThread({
   models,
   selectedModelId,
   modelSelectionError,
+  modelCatalogRefreshing,
+  onRefreshModelCatalog,
   onRetryLoad,
   onOpenConversation,
   onSelectedModelChange,
@@ -2069,6 +2083,8 @@ function ChatThread({
                       models={models}
                       selectedModelId={selectedModelId}
                       modelSelectionError={modelSelectionError}
+                      modelCatalogRefreshing={modelCatalogRefreshing}
+                      onRefreshModelCatalog={onRefreshModelCatalog}
                       onSelectedModelChange={onSelectedModelChange}
                       onSteerFollowUp={onSteerFollowUp}
                       onStartCodeReview={onStartCodeReview}
@@ -3152,6 +3168,8 @@ function ComposerBody({
   models,
   selectedModelId,
   modelSelectionError,
+  modelCatalogRefreshing,
+  onRefreshModelCatalog,
   onSelectedModelChange,
   onSteerFollowUp,
   onStartCodeReview,
@@ -3917,6 +3935,8 @@ function ComposerBody({
                 models={models}
                 value={selectedModelId ?? null}
                 onValueChange={onSelectedModelChange}
+                onRefresh={onRefreshModelCatalog}
+                refreshing={modelCatalogRefreshing}
                 variant="ghost"
                 size="sm"
               />

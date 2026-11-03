@@ -1,0 +1,100 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "hook-outage-zero-upstream-and-explicit-recovery-same-key",
+    "native-key-expired-live-java-session-zero-upstream",
+    "actual-java-expiry-still-valid-native-key-hook-zero-upstream",
+    "logout-native-delete-failure-retried-original-key-without-new-inference"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": true,
+  "configuredDurationSeconds": 90,
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2116732432640704512",
+    "modelVersion": "3",
+    "configurationCommandId": "a4a44834-edce-43c3-992f-8129080a7187",
+    "mappingRevision": "1",
+    "healthCommandId": "88fbf95a-764e-4376-b425-881167b1b369",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-01T03:22:29.755164Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-01T03:22:38.785149142Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 90
+  },
+  "nativeKeyRemainingSeconds": 88.268234,
+  "syntheticCalls": 2,
+  "independentNativeExpiryGapSeconds": 8.278035,
+  "gateResults": [
+    {
+      "status": 400,
+      "sessionCheckRejected": true,
+      "nativeAuthenticationRejected": false
+    },
+    {
+      "status": 400,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": true
+    },
+    {
+      "status": 400,
+      "sessionCheckRejected": true,
+      "nativeAuthenticationRejected": false
+    }
+  ],
+  "hookUnavailable": {
+    "status": 400,
+    "sessionCheckRejected": true,
+    "nativeAuthenticationRejected": false
+  },
+  "javaLiveAfterHookRecovery": "t",
+  "hookRecoverySameKey": true,
+  "nativeRemainingWhenNativeExpired": -1.571339,
+  "nativeExpiresFirst": {
+    "status": 400,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": true
+  },
+  "nativeRemainingWhenJavaExpired": 6.672018,
+  "javaExpiresFirst": {
+    "status": 400,
+    "sessionCheckRejected": true,
+    "nativeAuthenticationRejected": false
+  },
+  "logoutFailedCleanup": {
+    "state": "PENDING",
+    "code": "NATIVE_RESULT_UNKNOWN"
+  },
+  "zeroLegacyWritesAfterFaults": true,
+  "logoutRetryCleanupConfirmed": true,
+  "logoutThroughActualDesktopUi": true,
+  "explicitNormalLogins": 3,
+  "appServerProcessesExited": true
+}

@@ -1,0 +1,8 @@
+{
+  "stage": "Source comparison before application tests",
+  "assertion": "retired",
+  "cause": "Old helper matched a call in an annotated inline method instead of the method declaration.",
+  "productionFailure": false,
+  "repair": "Only identify the declared method name before the first opening parenthesis, after annotations and before body braces; use a new helper, preserve earlier sealed scripts.",
+  "rerun": "retained-source-before-tests.json"
+}

@@ -72,6 +72,8 @@ class NativeManagementConfigurationTest {
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("native-test",properties));
         context.registerBean(AiJson.class,()->new AiJson(JsonMapper.builder().addModule(new org.dromara.common.json.config.JacksonConfig().registerJavaTimeModule()).build()));
         context.getBeanFactory().registerSingleton("enterpriseStore",store);context.getBeanFactory().registerSingleton("catalogPolicy",mock(AiCatalogPolicy.class));
+        context.registerBean(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class,
+            ()->mock(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class));
         context.register(NativeManagementConfiguration.class);return context;
     }
 }

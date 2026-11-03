@@ -1,0 +1,77 @@
+[
+  {
+    "name": "lint",
+    "command": [
+      "npm",
+      "run",
+      "lint"
+    ],
+    "cwd": "desktop-app",
+    "exitCode": 0,
+    "elapsedSeconds": 7.53
+  },
+  {
+    "name": "typecheck",
+    "command": [
+      "npm",
+      "run",
+      "typecheck"
+    ],
+    "cwd": "desktop-app",
+    "exitCode": 0,
+    "elapsedSeconds": 68.55
+  },
+  {
+    "name": "test",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "cwd": "desktop-app",
+    "exitCode": 0,
+    "elapsedSeconds": 468.86
+  },
+  {
+    "name": "build",
+    "command": [
+      "./node_modules/.bin/electron-vite",
+      "build"
+    ],
+    "cwd": "desktop-app",
+    "exitCode": 0,
+    "elapsedSeconds": 48.48
+  },
+  {
+    "name": "management-test-typecheck",
+    "command": [
+      "./node_modules/.bin/tsc",
+      "-p",
+      "tests/tsconfig.json"
+    ],
+    "cwd": "management/frontend",
+    "exitCode": 0,
+    "elapsedSeconds": 6.37
+  },
+  {
+    "name": "management-fixture-lint",
+    "command": [
+      "./node_modules/.bin/eslint",
+      "tests/fixtures/native-host-tools.ts"
+    ],
+    "cwd": "management/frontend",
+    "exitCode": 2,
+    "elapsedSeconds": 0.94,
+    "state": "WRONG_LINTER_COMMAND_NOT_PROJECT_FAILURE"
+  },
+  {
+    "name": "management-fixture-oxlint",
+    "command": [
+      "./node_modules/.bin/oxlint",
+      "tests/e2e/desktop-native-session.spec.ts",
+      "tests/fixtures/native-host-tools.ts",
+      "tests/fixtures/native-session.ts"
+    ],
+    "cwd": "management/frontend",
+    "exitCode": 0
+  }
+]

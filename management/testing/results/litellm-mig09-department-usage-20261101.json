@@ -1,0 +1,543 @@
+{
+  "date": "2026-11-01",
+  "scope": "MIG-09 部门单 Tag 日期统计、缓存计数、完整分页与页面增量；整包未完成",
+  "phases": {
+    "development": "本批增量完成，MIG-09 整包及后续 MIG-10–12 未完成",
+    "localAcceptance": "分轮单元/真实PG通过；第五轮原生公共HTTP/页面同次链通过，最终中文提示变更后第六轮同一场景复验通过",
+    "formalAcceptance": "未执行"
+  },
+  "implementation": {
+    "route": "GET /enterprise/ai/usage/departments/{businessDepartmentId}?startDate&endDate",
+    "contract": "LITELLM_NATIVE_DEPARTMENT_USAGE_V1",
+    "nativeSource": "GET /tag/daily/activity，单可信Tag；按原始行分页，各页metadata为本页总计，同日跨页合并",
+    "pageSize": 50,
+    "maxPages": 100,
+    "totalDeadlineSeconds": 10,
+    "transportResponseBytesLimit": 262144,
+    "maxRangeDays": 31,
+    "overLimit": "UNKNOWN/null，不返回截断总计",
+    "newLedgerOrTableOrWorker": false,
+    "modelInferenceClientAdded": false,
+    "appliedSqlModified": false
+  },
+  "checks": {
+    "backendDistinctPassed": 57,
+    "backendBreakdown": {
+      "unitTlsAndHttp": 15,
+      "realPostgres": 42,
+      "newPackageDistinct": 13,
+      "existingRegressionDistinct": 44
+    },
+    "backendFinalXmlAcrossRounds": {
+      "TEST-org.dromara.web.enterprise.gateway.NativeUsageReadIT.xml": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageReadIT.xml": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "TEST-org.dromara.web.enterprise.gateway.NativeUsageApiAdapterTest.xml": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "TEST-org.dromara.web.enterprise.gateway.NativeUsageExportControllerTest.xml": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.xml": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageControllerTest.xml": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "TEST-org.dromara.web.enterprise.gateway.NativeBudgetQueryIT.xml": {
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "TEST-org.dromara.web.enterprise.gateway.NativeUsageReadControllerTest.xml": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "backendPage50Final": {
+      "unitPassed": 5,
+      "postgresPassed": 7
+    },
+    "frontendUnitFirst": {
+      "tests": 127,
+      "passed": 124,
+      "failed": 3
+    },
+    "frontendUnitFinalTargeted": 4,
+    "frontendDistinctPassedAcrossRounds": 127,
+    "repeatTestsNotAdded": true,
+    "singleFullRunAllGreenClaimed": false,
+    "applicationLintAndTypes": "passed",
+    "testTypes": "passed",
+    "targetedTestLint": "passed",
+    "productionBuild": "passed",
+    "browserRounds": {
+      "browser-round1": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "browser-round2": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "browser-round3": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "browser-round4": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "browser-round5": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "browser-round6": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "gitDiffCheck": "passed"
+  },
+  "nativeBrowserEvidence": {
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "packages": {
+      "litellm": "1.106.0",
+      "litellm-enterprise": "0.1.76",
+      "litellm-proxy-extras": "0.4.108"
+    },
+    "actualNativePublicQuery": true,
+    "sameRunAdminBrowserJavaTlsNativeQuery": true,
+    "explicitBusinessMappingFixtures": true,
+    "explicitSyntheticDailyRows": true,
+    "diagnosticIsolation": "独立组织配置映射夹具；没有诊断流量，不证明实际生产隔离",
+    "licenseMock": false,
+    "paidInferenceCalls": 0,
+    "pagesRead": 5,
+    "observedCounters": {
+      "nativeCalls": "201",
+      "successfulCalls": "201",
+      "failedCalls": "0",
+      "inputTokens": "20100",
+      "outputTokens": "4020",
+      "totalTokens": "24120",
+      "cacheReadInputTokens": "1407",
+      "cacheCreationInputTokens": "402",
+      "rawSpend": "25.125"
+    },
+    "page50FirstReplyBytes": 145778,
+    "page100FailureBytes": 288302,
+    "stateOnNativeFailure": "UNKNOWN，旧数值清除，中文原因提示",
+    "historicalDepartmentManager": "真实Web鉴权返回UNSUPPORTED/null；当前授权不冒充历史权限来源",
+    "currentBudgetDateIsolation": "日期查询后公开预算接口仍CURRENT、缺来源仍null；没有实际原生预算对象，不证明完整周期执行",
+    "browserJarMatchesCurrent": true,
+    "formalLicensedEnterpriseAcceptance": false
+  },
+  "failuresPreserved": [
+    {
+      "round": "backend initial/controller round2",
+      "reason": "JSON静态bean初始化缺失、MockMvc servletPath与真实容器不一致；只修夹具"
+    },
+    {
+      "round": "backend PG round3/final",
+      "reason": "直接插入VERIFIED被原约束拒绝；改用主体服务后Mockito/JDBC可变参数推断错误；只修测试，最终7项通过"
+    },
+    {
+      "round": "frontend unit first",
+      "reason": "跨VM Promise断言3失败，修正宿主Promise接纳方式后新增4项定向通过"
+    },
+    {
+      "round": "browser 1–3",
+      "reason": "每页100条实际返回288302字节，超过262144字节上限；缩为50条，不提高上限"
+    },
+    {
+      "round": "browser 4",
+      "reason": "公开查询/权限通过；测试将URL误传为登录账号导致页面失败，改用test.admin"
+    },
+    {
+      "round": "browser 5–6",
+      "reason": "第五轮通过；最终页面把内部原因码改成中文后，仅复验同一受影响场景，第六轮通过，重复不累计"
+    }
+  ],
+  "limits": {
+    "defaultDesktopSessionHours": 24,
+    "javaAndNativeKeyExpires": "同一配置时长、分别计时，不续期、不加绝对expires补丁",
+    "paidCapCnyUnchanged": "1.00",
+    "actualInferenceWriterAndUsageCompleteness": "未验证，不能由合成日记录证明",
+    "shanghaiDayBoundary": "未核验",
+    "currency": "原始金额币种未核验，不标CNY或余额",
+    "atomicPaginationSnapshot": "原生无快照游标，稳定页数也不保证完整性",
+    "reliableHistoricalScopedSource": "当前固定接口不足，部门管理员显式不支持，不新建采集链",
+    "diagnosticProductionFlowIsolation": "现有旧解析器与统计隔离接线仍待协调；本批不修改延期诊断流程",
+    "otherGroupingAndNativeCsv": "尚未交付，CSV属于MIG-10",
+    "fullBudgetZeroResetAndMultiInstance": "未执行完整验收",
+    "desktopBaseline": "本批未修改Desktop/app-server且未重跑；前批独立结论保留",
+    "formalLicenseAndDomesticProviderCny": "未验收"
+  },
+  "preservation": {
+    "baselineFiles": 6190,
+    "changed": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java",
+      "management/frontend/src/pages/admin/budgets/index.tsx",
+      "management/frontend/tests/fixtures/native-management.ts",
+      "management/testing/README.md"
+    ],
+    "missing": [],
+    "unexpectedChanges": [],
+    "previousMigrations": 62,
+    "previousEvidenceFiles": 1204,
+    "priorMigrationsUnchanged": true,
+    "priorEvidenceUnchanged": true,
+    "headUnchanged": true,
+    "stagedUnchanged": true,
+    "originalContainers": 28,
+    "originalRunning": 8,
+    "finalContainers": 28,
+    "originalContainerChanges": [],
+    "extraContainers": [],
+    "ownResourcesRemaining": {
+      "e3091101": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e3091102": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e3091103": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e3091104": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e3091105": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e3091106": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e3091107": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "e3091108": {
+        "container": [],
+        "network": [],
+        "volume": []
+      }
+    }
+  },
+  "sourceAndDocsAdded": [
+    "docs/specs/litellm-mig09-department-usage-development-20261101.md",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapter.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageController.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageReadService.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapterTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageControllerTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageReadIT.java",
+    "management/frontend/src/api/enterprise/departmentUsage.ts",
+    "management/frontend/src/api/enterprise/departmentUsageTypes.ts",
+    "management/frontend/src/pages/admin/budgets/DepartmentUsage.tsx",
+    "management/frontend/tests/e2e/ai-department-usage-native.spec.ts",
+    "management/frontend/tests/unit/native-department-usage.spec.ts"
+  ],
+  "rawEvidence": [
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-controller-round2.log",
+      "sha256": "d88dac3e7a2368a045a27f097936bb5b1d037b789b7731dfbdc4bd4feb0f06ee"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeBudgetQueryIT.xml",
+      "sha256": "40d604fdece5fe61d13835055f145495f6009f4892d3454eb4fa602b8d308e38"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.xml",
+      "sha256": "716dd8707088132edec68eb8c2bdbdebe015ea05c3e4e8fb5cf7053d59cc23fe"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageControllerTest.xml",
+      "sha256": "6cb834545ffe6b627673d83c505a5431c45d767d807dd4f49db4669f793748ca"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageReadIT.xml",
+      "sha256": "93b335e5dea89565c4a7b08445ae12ebd0a310f8c6f8e14eaf8338b3a47aeac4"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeUsageApiAdapterTest.xml",
+      "sha256": "4b116cf75de02dc88cb3d749bdf46779a8c3f054581e09391f43bb50b81f63a5"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeUsageExportControllerTest.xml",
+      "sha256": "abef720b9397a4085eb1ef2214ae15b0c76b2385fb86905f22fbd2c47da9c44c"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeUsageReadControllerTest.xml",
+      "sha256": "43665491d451ff6fa572e4dbb250e3a10feab7f7119bfd50c62d0a9e5ae1e819"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-final-junit/TEST-org.dromara.web.enterprise.gateway.NativeUsageReadIT.xml",
+      "sha256": "c112fffdf91532d7eac23b9b757773e59305042b4e1d1fb007e422dd5b8851c6"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-page50-final.log",
+      "sha256": "08938ab00db0c2e1440ae88495d6cc81cdbd578911f1304e538b646469934dfd"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-pg-fixture-failure.log",
+      "sha256": "d705539b5f9a49b1eea2cfafef73184ad22d5f4d00c6ce9e02ed675da5f66cb4"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-pg-fixture-final.log",
+      "sha256": "14a7493b83160abc0aca77129ec0446082d89f9c4748b2c34910695fe25004ea"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-pg-round3.log",
+      "sha256": "561a929589c4f62576628165ee4cba1e44cfb3b6b79819c33bd35c04166d19a5"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/backend-unit-first.log",
+      "sha256": "4fc802bd86623478dcce172f6de0cba7a22a5e06df599ad28fca5eff79faf80d"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round1/error-context.md",
+      "sha256": "bda0940b6e0ee21b75b131665097f8b2f2dd97727a74985830ec0003cb6a1b25"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round1/junit.xml",
+      "sha256": "92d4584c43faf8fdc651ca929e23bf7d31786d4e96ad8b3fa61302105ec3e9b2"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round1/run.log",
+      "sha256": "66a1e0830df7d19ff93dc9aa2cddda96031094d5933efb0103dec7c3514b1c31"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round2/error-context.md",
+      "sha256": "6758e3b6ec1027d1b3c8ef0a2aa99adc5f66e407912d89b6759d118332c5bf86"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round2/junit.xml",
+      "sha256": "6a43fdfd4392c507e5581cce910192b94d837ca5aa1ed913e14ecc983b23cda8"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round2/run.log",
+      "sha256": "e5b93e77da7a8a9b5d89367bf865402ec358c3b7c1943c7cc18bb14dfb0b917e"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round3/backend-sha256.txt",
+      "sha256": "b966c627fa5013a80e389feecabdae0dc86ab35b2793c2b15b667a7ccdbb836a"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round3/error-context.md",
+      "sha256": "ff4c31d649dc4e88222c865f85c654be7602b0527ce8517774b88bbe7bafab33"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round3/junit.xml",
+      "sha256": "442c130499eed5fcbf92545cf22e8344205fba7764fc653dcab5c9d95590ef66"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round3/native-tag-source-probe.json",
+      "sha256": "6e5479dfc4cf6bd30606fb55809d7679ddc016a3f87f01fd10ec019cad9d076b"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round3/public-tag-view.json",
+      "sha256": "6f790d3c8b0cff7fe3133d02349fdb6b88868b011d2b28a074085b6ef6a14e83"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round3/run.log",
+      "sha256": "7435ec197b64d81e5de5442847fadc6a18df61b16e55c622efaa8f272ae6f448"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round4/backend-sha256.txt",
+      "sha256": "4ceb24387a96a835390c86e0a1ce6c9ede40bac7ef2a7e9b5bfce81e73e6b5a7"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round4/error-context.md",
+      "sha256": "f9be885276e9b66b25f50b867d3af80026c8703b1e435fe5375481d42c941fd4"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round4/junit.xml",
+      "sha256": "1c8631c3bd47aeee8f71dcd0aaa0e9b94565db99a2af354bb24591b617e8b1c7"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round4/native-tag-source-probe.json",
+      "sha256": "cd21a7790ee1bf56c029defff3a91052e96c87f8578c9da8c4029238abc9e710"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round4/public-tag-view.json",
+      "sha256": "55c76b03c467ccce33828c23fc2889e3526966df6c38834d5a81a03e32b4aff3"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round4/run.log",
+      "sha256": "58f85c4802358472decc4022007968b50f46e743f646abdfe4cb7da98d9365cf"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round4/test-source.ts",
+      "sha256": "8c9852acbdbe993128428aa8a09b513623f721d8aa8e8ac5d6c63c2844076d56"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/backend-sha256.txt",
+      "sha256": "4ceb24387a96a835390c86e0a1ce6c9ede40bac7ef2a7e9b5bfce81e73e6b5a7"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/department-usage-unknown.png",
+      "sha256": "06bea6ccf3231ade23157ffb8480ab9ec670738a12727ab847a750c23fdfe179"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/department-usage.png",
+      "sha256": "e9cef82e1c5b739670af3e650ba046fb44805faf5fecbe1f62589fb1d2b1619f"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/junit.xml",
+      "sha256": "3d8950fe64b0b06cb0d2f1896109e947b2bf77b630ecce80838c2c066120b754"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/native-tag-source-probe.json",
+      "sha256": "cd21a7790ee1bf56c029defff3a91052e96c87f8578c9da8c4029238abc9e710"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/native-tag-usage-proof.json",
+      "sha256": "0db93d4656ab035225bc3973d87cc088528d5c2ccdd04243fbdf28c4cf66264c"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/public-tag-view.json",
+      "sha256": "c9b61cc57638d19efd462c41e3bfb3cb286d37a1facb5fcc68e3a4d491b100a8"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round5/run.log",
+      "sha256": "7ce3adbb7e51b026208eed2fc6defaeaf0ec13fe76140705730775b36e2bdf47"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/backend-sha256.txt",
+      "sha256": "4ceb24387a96a835390c86e0a1ce6c9ede40bac7ef2a7e9b5bfce81e73e6b5a7"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/department-usage-unknown.png",
+      "sha256": "cf7ae6c82b2879a65f63e829e765ea5c4fffdfcf5eca067e421116a8f00ede6c"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/department-usage.png",
+      "sha256": "60d73caa84c5a41f7dbc2db44f011f280a7088f1d098808b438a5b7fda0472fc"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/junit.xml",
+      "sha256": "636bcb3e8224dd69a016e90e5d5dea6778d4d25b7f8e780cd146234f3e351fc2"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/native-tag-source-probe.json",
+      "sha256": "cd21a7790ee1bf56c029defff3a91052e96c87f8578c9da8c4029238abc9e710"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/native-tag-usage-proof.json",
+      "sha256": "bd98bf1ab2622098b5a4c21adf5861897557e956ac02ad45f4fca494ae79b6cf"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/public-tag-view.json",
+      "sha256": "744febafc115307160eae2e301c961cd0a43d7c5c89347ce07701a20cdf71251"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/browser-round6/run.log",
+      "sha256": "5d67498f890ec483f49be2bcfebc2b0e7eae34080f87767c12bd84b6d47db54b"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/final-validation.json",
+      "sha256": "54259f47e507ac54919f3cd4b0d5b6f595130bbb50e926b54fd0a43f0b763e4f"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/fixed-native-source-identities.json",
+      "sha256": "5ebd2bea3e0bd3a1bf1486038d93cd53a8843c80db37e8230b3c2f3bf91527e2"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-build.log",
+      "sha256": "8dd3bd108f376dd7605df39ab2ddf75bc83631953f26f4b9e3c3a552ec85195d"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-final-build.log",
+      "sha256": "0f988fa0e968df072a9c00f542c148f07f2ae2e39dff9d9fadf964c78db7e3fa"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-final-lint-types.log",
+      "sha256": "f858890ed38274c8ca327625450bfe011b37603980e901089a8e0ed278f8b2c6"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-lint-types.log",
+      "sha256": "9dd3648cded540a33b696fb2aa431d0843f41246242960ed7571ba9aa39e02ef"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-test-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-test-types.log",
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-unit-final-targeted.log",
+      "sha256": "42eb5e0777480890e2aac433213b8eea440e45a46c51735d8e245ebfa0d91125"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/frontend-unit-first.log",
+      "sha256": "e2b14a2852334cb94ce5ab58460c60cf1a702f7c5f01a2f0beded1a2b39294df"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/preservation.json",
+      "sha256": "b59e20934a6f6e145b2ab1f8c7245e4744bd60f78ea902fca0df6e6977e5c2f2"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-department-usage-20261101/source-and-build-sha256.json",
+      "sha256": "561a3761af7dea10b5e75da0cbf9a948938decdf0e8ebea48531689d00b6cc3c"
+    }
+  ]
+}

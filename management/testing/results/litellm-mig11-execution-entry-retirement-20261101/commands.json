@@ -1,0 +1,33 @@
+{
+  "cwd": "management/backend",
+  "rounds": [
+    {
+      "round": 1,
+      "command": "./mvnw -o -B -ntp -Pdev,gen -pl ruoyi-admin -am test -Dtest=LegacyExecutionEntryGateTest,DesktopRequestHoldControllerTest,NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,DesktopSessionKeyControllerTest,NativeSessionAdmissionControllerTest,NativeThreadBootstrapControllerTest,DesktopCredentialCleanupProofTest,NativeCredentialCleanupWorkerTest,NativeSessionKeyCleanupServiceTest,NativeSessionAdmissionServiceTest,DesktopAuthSessionKeyTest -Dsurefire.failIfNoSpecifiedTests=false",
+      "log": "backend-unit-round1.log",
+      "result": "FAILED_TEST_COMPILATION",
+      "reason": "Certificate read throws checked Exception inside transaction Supplier; moved before callback."
+    },
+    {
+      "round": 2,
+      "command": "./mvnw -o -B -ntp -Pdev,gen -pl ruoyi-admin -am test -Dtest=LegacyExecutionEntryGateTest,DesktopRequestHoldControllerTest,NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,DesktopSessionKeyControllerTest,NativeSessionAdmissionControllerTest,NativeThreadBootstrapControllerTest,DesktopCredentialCleanupProofTest,NativeCredentialCleanupWorkerTest,NativeSessionKeyCleanupServiceTest,NativeSessionAdmissionServiceTest,DesktopAuthSessionKeyTest -Dsurefire.failIfNoSpecifiedTests=false",
+      "log": "backend-unit-round2.log",
+      "result": "FAILED_SANDBOX_MOCKITO_ATTACH",
+      "xmlPrefix": "round2-"
+    },
+    {
+      "round": 3,
+      "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=LegacyExecutionEntryGateTest,DesktopRequestHoldControllerTest,NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,DesktopSessionKeyControllerTest,NativeSessionAdmissionControllerTest,NativeThreadBootstrapControllerTest,DesktopCredentialCleanupProofTest,NativeCredentialCleanupWorkerTest,NativeSessionKeyCleanupServiceTest,NativeSessionAdmissionServiceTest,DesktopAuthSessionKeyTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=DesktopSessionLoginIT,NativeExecutionCredentialIT#revokedNativeCredentialUsesOriginalAdapterEvenWithNoCurrentResolver+replyLossAndAbsenceAcrossReconstructionNeverPermitAnotherGenerate+originalNativeKeyCleanupStillRunsAfterGatewayCertificateRevocation+credentialAuthenticationDenialCannotConsumeDeliveryAndStillAllowsOriginalCleanup+permissionRevocationOfUnknownCreateNeverRegeneratesAndAbsenceRemainsPending' -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110101",
+      "log": "backend-verify-round3.log",
+      "result": "UNIT_81_AND_LEGACY_PG_5_PASS_LOGIN_7_PASS_1_ERROR",
+      "reason": "New test reused then revoked the existing physical-hook immutable service identity; fixture conflict, not a gate assertion failure."
+    },
+    {
+      "round": 4,
+      "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NoMig11UnitRerun -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=DesktopSessionLoginIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110102",
+      "log": "backend-verify-round4.log",
+      "result": "BUILD_SUCCESS_LOGIN_8_PASS",
+      "reason": "Independent new-test identity; strengthened history business-error assertion; only affected full IT class rerun."
+    }
+  ]
+}

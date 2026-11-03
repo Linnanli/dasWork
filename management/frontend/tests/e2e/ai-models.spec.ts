@@ -103,7 +103,8 @@ test('新增模型保留独立状态，旧映射与价格编辑入口已移除',
   await page.getByRole('button', { name: '浏览器完整草稿', exact: true }).click();
   for (const title of ['配置状态', '服务可用性', '有效授权'])
     await expect(page.getByText(title, { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '执行检查', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '检查当前端点', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '执行检查', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '新建映射', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '追加价格', exact: true })).toHaveCount(0);
   const current = (await admin.get('/enterprise/ai/models')).items[0];

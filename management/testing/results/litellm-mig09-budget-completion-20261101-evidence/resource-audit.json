@@ -1,0 +1,19 @@
+{
+  "originalContainerCount": 28,
+  "afterContainerCount": 28,
+  "originalMissing": [],
+  "originalChanged": [],
+  "additionalContainers": [],
+  "remainingOwnedResources": {
+    "daswork-test-3703a720": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "daswork-test-783657a1": {
+      "container": [],
+      "network": [],
+      "volume": []
+    }
+  }
+}

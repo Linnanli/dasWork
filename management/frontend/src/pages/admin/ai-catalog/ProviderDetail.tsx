@@ -12,6 +12,7 @@ import type { ProviderEditMode } from './ProviderEditor';
 import AiTable from './AiTable';
 import { providerStates } from './labels';
 import NativeCredentialVersions from './NativeCredentialVersions';
+import NativeProviderEnableEditor from './NativeProviderEnableEditor';
 import { useAiRead } from './useAiRead';
 
 function BoundModel({ modelId }: { modelId: string }) {
@@ -57,6 +58,7 @@ export default function ProviderDetail({
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [modelId, setModelId] = useState<string>();
+  const [enabling, setEnabling] = useState(false);
   const provider = useAiRead('provider:' + providerId, () => getAiProvider(providerId));
   const configs = useAiRead(`configs:${providerId}:${page}:${size}:${tab}`, async () =>
     tab === 'configs' ? listAiProviderConfigs(providerId, { page, pageSize: size as 20 | 50 | 100 }) : undefined
@@ -116,7 +118,7 @@ export default function ProviderDetail({
             <Button disabled={value.state === 'ARCHIVED'} onClick={() => onEdit('CONFIG', value)}>
               编辑配置
             </Button>
-            <Button disabled title="在线资格尚未接入">
+            <Button disabled={!['DRAFT', 'DISABLED'].includes(value.state)} onClick={() => setEnabling(true)}>
               启用 Provider
             </Button>
             <Button disabled={value.state === 'ARCHIVED'} onClick={() => onEdit('DISABLE', value)}>
@@ -126,6 +128,13 @@ export default function ProviderDetail({
               删除 Provider（保留历史）
             </Button>
           </Space>
+          {enabling && (
+            <NativeProviderEnableEditor
+              provider={value}
+              onClose={() => setEnabling(false)}
+              onSaved={provider.refresh}
+            />
+          )}
           <Tabs
             activeKey={tab}
             onChange={next => {
@@ -161,7 +170,13 @@ export default function ProviderDetail({
                 key: 'native-credentials',
                 label: 'LiteLLM 凭据',
                 children: tab === 'native-credentials' && (
-                  <NativeCredentialVersions providerId={providerId} provider={value} capabilities={capabilities} onOperation={onOperation} />
+                  <NativeCredentialVersions
+                    providerId={providerId}
+                    provider={value}
+                    capabilities={capabilities}
+                    onOperation={onOperation}
+                    onChanged={provider.refresh}
+                  />
                 )
               },
               {

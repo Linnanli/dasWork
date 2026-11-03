@@ -1,0 +1,27 @@
+{
+  "observedAtUtc": "2026-11-02T15:56:00.100621+00:00",
+  "imageMatchesPinnedId": true,
+  "native": {
+    "id": "d420426785e49d69a525f383185730248517ce271beb7367f3ef28e755107baf",
+    "name": "/gifted_lewin",
+    "image": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "imageTag": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "status": "running",
+    "running": true,
+    "ports": {
+      "4000/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "55756"
+        }
+      ]
+    },
+    "testcontainersLabels": {
+      "org.testcontainers": "true",
+      "org.testcontainers.lang": "java",
+      "org.testcontainers.sessionId": "be17f1ce-6306-4252-b214-f29abcecb913",
+      "org.testcontainers.version": "2.0.5"
+    }
+  },
+  "scope": "Actual public HTTP test native container; environment values excluded"
+}

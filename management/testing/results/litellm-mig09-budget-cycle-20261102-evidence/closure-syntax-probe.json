@@ -1,0 +1,14 @@
+{
+  "firstAttempt": {
+    "command": "python3 -m py_compile /tmp/litellm-continuation-20261102/close-budget-cycle.py",
+    "observedException": "PermissionError",
+    "path": "/Users/nallylin/Library/Caches/com.apple.python/tmp",
+    "reason": "Default Python cache target is outside permitted write roots",
+    "applicationTestsRun": false
+  },
+  "safeAlternative": {
+    "operation": "compile(source, filename, exec) in memory",
+    "result": "PASSED",
+    "cacheFilesWritten": false
+  }
+}

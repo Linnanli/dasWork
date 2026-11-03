@@ -1,0 +1,19 @@
+{
+  "GatewayRequestHoldStore.cancel": true,
+  "GatewayRequestHoldStore.cancelCommit": true,
+  "GatewayRequestHoldStore.finish": true,
+  "GatewayRequestHoldStore.failAuthentication": true,
+  "GatewayRequestHoldStore.failCredentialAuthentication": true,
+  "GatewayRequestHoldStore.get": true,
+  "GatewayRequestHoldStore.executionDeadline": true,
+  "GatewayRequestHoldStore.desktopGetCommit": true,
+  "GatewayRequestHoldStore.desktopDiscoverCommit": true,
+  "GatewayRequestHoldStore.desktopDiscoverySourceCommit": true,
+  "GatewayRequestHoldStore.desktopOwned": true,
+  "GatewayRequestHoldStore.confirmationPayload": true,
+  "DesktopRequestHoldService.discover": true,
+  "DesktopRequestHoldService.get": true,
+  "DesktopRequestHoldService.live": true,
+  "DesktopRequestHoldService.commit": true,
+  "DesktopRequestHoldService.view": true
+}

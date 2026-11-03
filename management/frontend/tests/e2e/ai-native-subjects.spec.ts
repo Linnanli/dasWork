@@ -51,7 +51,7 @@ test('真实后端：部门管理员没有主体菜单和直接页面权限', as
   await page.goto('/admin/native-subjects'); await expect(page.getByText('无原生主体管理权限', { exact: true })).toBeVisible(); expect(calls).toBe(0);
 });
 
-test('页面响应夹具：创建保留十进制精度，零值不提交，原生关联只读', async ({ page, admin }) => {
+test('页面响应夹具：创建保留十进制精度，负值不提交，原生关联只读', async ({ page, admin }) => {
   void admin; let present = false; const current = view(decimal); const writes: object[] = [];
   page.on('pageerror', error => console.log('SUBJECT_UI_PAGEERROR: ' + error.message));
   await fixture(page, () => current);
@@ -61,8 +61,8 @@ test('页面响应夹具：创建保留十进制精度，零值不提交，原�
     return route.fallback();
   });
   await loginPage(page, 'test.admin'); await page.goto('/admin/native-subjects'); const dialog = await openPlan(page);
-  await dialog.getByLabel(/^初始化额度声明/).fill('0'); await dialog.getByLabel('原因', { exact: true }).fill('精度页面夹具');
-  await dialog.getByRole('button', { name: '确认创建计划', exact: true }).click(); await expect(dialog.getByText(/请输入正数普通十进制/)).toBeVisible(); expect(writes).toEqual([]);
+  await dialog.getByLabel(/^初始化额度声明/).fill('-1'); await dialog.getByLabel('原因', { exact: true }).fill('精度页面夹具');
+  await dialog.getByRole('button', { name: '确认创建计划', exact: true }).click(); await expect(dialog.getByText(/请输入非负普通十进制/)).toBeVisible(); expect(writes).toEqual([]);
   await expect(dialog.getByRole('button', { name: '确认创建计划', exact: true })).toBeVisible({ timeout: 10_000 });
   await dialog.getByLabel(/^初始化额度声明/).fill(decimal); await dialog.getByRole('button', { name: '确认创建计划', exact: true }).click();
   await expect(dialog).toHaveCount(0); await expect(page).toHaveURL(new RegExp('subjectRef=' + ref));

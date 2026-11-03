@@ -1,0 +1,285 @@
+{
+  "package": "MIG-04",
+  "date": "2026-11-01",
+  "scope": "actual two-client lost-success receipt, original operation lookup before explicit latest authorization update, and same-run transfer/partial rejection/import/restore regression",
+  "currentConclusion": "SELECTED_UNKNOWN_RECEIPT_LOCAL_GROUP_PASSED",
+  "packageComplete": false,
+  "goalComplete": false,
+  "phases": {
+    "development": {
+      "status": "PARTIAL",
+      "thisBatch": "test facilities and evidence only; production runtime reused unchanged",
+      "additionalBusinessApiTableOrBackgroundTask": false,
+      "replacementKeyFlow": false,
+      "oldTeamMemberDeletionAdded": false
+    },
+    "localAcceptance": {
+      "status": "SELECTED_TWO_CLIENT_GROUP_PASSED",
+      "actualFinalRound": 1,
+      "realDesktopClients": 2,
+      "fixtureEnterpriseLicence": true,
+      "syntheticProviderAndPrices": true,
+      "notWholePackage": true
+    },
+    "formalAcceptance": {
+      "status": "NOT_EXECUTED"
+    }
+  },
+  "checks": {
+    "frontendTestTypes": {
+      "exitCode": 0,
+      "evidence": "test-types.log"
+    },
+    "scopedLint": {
+      "exitCode": 0,
+      "evidence": "test-lint.log"
+    },
+    "testFormat": {
+      "exitCode": 0,
+      "evidence": "test-format.log"
+    },
+    "pythonAstSyntax": {
+      "exitCode": 0
+    },
+    "actualRounds": [
+      {
+        "round": 1,
+        "exitCode": 0,
+        "result": "PASSED",
+        "tests": 1,
+        "skipped": 0,
+        "testSeconds": 294.623,
+        "wholeRunMinutesFromReporter": 6.8,
+        "proof": "round-1-proof.json",
+        "log": "round-1.log",
+        "sources": "round-1-source"
+      }
+    ],
+    "documentationLinks": {
+      "documents": 3,
+      "localLinksChecked": 92,
+      "missing": [],
+      "check": "local file existence; remote URLs and anchors not fetched"
+    },
+    "gitDiffCheck": {
+      "exitCode": 0
+    }
+  },
+  "actualAcceptance": {
+    "unknownResultReconciliation": {
+      "nativeWriteCommittedBeforeReceiptLoss": true,
+      "originalIntentId": "255737df-fe93-46c9-b8c3-2be0b8e2c25a",
+      "originalProcessId": "44b014e0-461d-4cf0-ab7d-46e4307e67f1",
+      "originalBatchId": "bf7a11c1-4117-49cd-a29c-9684a1d1dfa4",
+      "latestBatchId": "0e93de53-0da9-4eca-aa0b-cb7c41814506",
+      "originalReceiptQuerySequence": [
+        {
+          "sessionRef": "fc216daa-6eeb-4148-b319-08d483314798",
+          "intentId": "255737df-fe93-46c9-b8c3-2be0b8e2c25a",
+          "processId": "44b014e0-461d-4cf0-ab7d-46e4307e67f1",
+          "action": ":write",
+          "originalState": "SUCCEEDED",
+          "nativeStatus": 200,
+          "deliveredStatus": 503
+        },
+        {
+          "sessionRef": "fc216daa-6eeb-4148-b319-08d483314798",
+          "intentId": "255737df-fe93-46c9-b8c3-2be0b8e2c25a",
+          "processId": "44b014e0-461d-4cf0-ab7d-46e4307e67f1",
+          "action": ":observe",
+          "originalState": "SUCCEEDED",
+          "nativeStatus": 200,
+          "deliveredStatus": 503
+        },
+        {
+          "sessionRef": "fc216daa-6eeb-4148-b319-08d483314798",
+          "intentId": "255737df-fe93-46c9-b8c3-2be0b8e2c25a",
+          "processId": "44b014e0-461d-4cf0-ab7d-46e4307e67f1",
+          "action": ":observe",
+          "originalState": "SUCCEEDED",
+          "nativeStatus": 200,
+          "deliveredStatus": 200
+        }
+      ],
+      "noAutomaticWriteWhileUnknown": true,
+      "manualUnavailableQueryDidNotWrite": true,
+      "oldSuccessNotReportedAsLatestMatch": true,
+      "furtherExplicitActionAppliedLatestOnly": true,
+      "alreadyMatchedKeyNotRewritten": true,
+      "originalSessionsKeysAndExpiriesPreserved": true,
+      "clients": 2,
+      "bothActualAppServersAccepted": true
+    },
+    "partialDepartmentUpdate": {
+      "sessions": 2,
+      "matched": 1,
+      "retryRequired": 1,
+      "failureCodes": [
+        "NATIVE_KEY_UPDATE_REJECTED"
+      ],
+      "injectedTransportStatus": 403,
+      "bothSessionsAndKeysPreserved": true,
+      "refreshAndWaitingDidNotResend": true,
+      "administratorRetriedThroughActualPage": true,
+      "completedKeysNotRewritten": true,
+      "originalFailedBatchSuperseded": true,
+      "latestAuthorizationModelCount": 2,
+      "afterRetry": {
+        "sessions": 2,
+        "matched": 2,
+        "retryRequired": 0
+      }
+    },
+    "departmentUpdate": {
+      "sameKey": true,
+      "originalExpiry": true,
+      "teamChanged": true,
+      "completeAncestorTags": true,
+      "newTeamMembershipConfirmed": true,
+      "javaSessionAndExpiryPreserved": true,
+      "clients": 2,
+      "oldTeamMembershipRetained": true,
+      "actualChatAccepted": true
+    },
+    "importDepartmentUpdate": {
+      "counts": {
+        "errors": 0,
+        "moved": 1,
+        "updated": 1,
+        "added": 0
+      },
+      "clients": 2,
+      "originalSessionsKeysAndExpiriesPreserved": true,
+      "originalTeamAndCompleteTagsRestored": true,
+      "bothActualAppServersAccepted": true
+    },
+    "syncReadiness": [
+      {
+        "status": 409,
+        "code": "SESSION_ACCESS_SOURCE_UNAVAILABLE"
+      },
+      {
+        "status": 200,
+        "code": 200
+      }
+    ],
+    "revokedModel": {
+      "status": 403,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": true
+    },
+    "zeroAuthorization": {
+      "status": 400,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": true,
+      "nativeModelAuthorizationRejected": false
+    },
+    "authorizationRestoredSameKey": true,
+    "originalIdentityAndExpiryPreserved": true,
+    "zeroLegacyWritesAfterAccessUpdates": true,
+    "accessWriteCounts": [
+      {
+        "state": "SUCCEEDED",
+        "readState": "MATCHED",
+        "nativeStatus": 200,
+        "count": 15
+      },
+      {
+        "state": "REJECTED",
+        "readState": "UNOBSERVED",
+        "nativeStatus": 403,
+        "count": 2
+      }
+    ],
+    "keyUpdateObservationCount": 17,
+    "keyResultObservationCount": 19,
+    "desktopClientsClosed": true,
+    "appServerProcessesExited": true
+  },
+  "nativeImage": {
+    "tag": "daswork/litellm-native-policy:mig04-team-membership-20261101-ohp-glk7-r2",
+    "id": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df"
+  },
+  "appServer": {
+    "version": "codex-cli 0.158.0-alpha.2.1",
+    "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e"
+  },
+  "configuredDurationSeconds": 86400,
+  "javaAndNativeExpiryComputedSeparately": true,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "previousCumulativeCnyLimit": "1.00",
+  "actualRemaining": [
+    "disjoint target Team and old Key model sets",
+    "complete timeout, internal native UNKNOWN, original process restart and multi-instance matrix",
+    "new budget execution attribution and unchanged historical usage including late costs",
+    "complete actual disable/reset/recovery security chain",
+    "conditional old Team member cleanup only after all related Keys migrated or safety-cleaned if needed"
+  ],
+  "nextWork": [
+    "MIG-04 actual disjoint target Team model-set transfer",
+    "MIG-04 budget/cache/full unknown and security acceptance",
+    "corresponding MIG-11 legacy exit conditions and MIG-12 integrated acceptance"
+  ],
+  "resources": {
+    "originalContainerCount": 28,
+    "currentContainerCount": 28,
+    "originalRunningCount": 8,
+    "currentRunningCount": 8,
+    "baselineFieldsUnchanged": true,
+    "changedBaselineContainers": [],
+    "missingBaselineContainers": [],
+    "unexpectedContainers": [],
+    "ownedProjects": {
+      "daswork-test-6c1bec63": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    "comparison": "same docker ps -a JSON format; ignores uptime and health text",
+    "fixedImage": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df"
+  },
+  "report": "../../../docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+  "evidenceDirectory": "litellm-mig04-unknown-result-20261101-evidence",
+  "evidenceManifest": "litellm-mig04-unknown-result-20261101-evidence/manifest.sha256.json",
+  "limitations": [
+    "controlled outer HTTP503 replaces a completed production success receipt; not literal network packet loss, timeout, internal unknown or process restart",
+    "explicit mock enterprise licence and synthetic provider/prices; no formal acceptance",
+    "default duration checked without real 24-hour elapsed wait",
+    "same original operation queried twice without another native write; latest source requires further explicit action",
+    "production runtime unchanged this batch; earlier component/full checks are not counted again",
+    "no commit, deployment or staged-content change"
+  ],
+  "preservation": {
+    "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+    "headUnchanged": true,
+    "indexSha256": "1b3625921212d7851e29cd2f4998e3f92a5833459bbc11f60721b4319c123963",
+    "indexUnchanged": true,
+    "baselineFileCount": 7196,
+    "changedFilesFromBatchStart": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-mig04-multiclient-reconciliation-development-20261101.md",
+      "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+      "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "management/frontend/tests/fixtures/native-session.ts"
+    ],
+    "missingBaselineFiles": [],
+    "existingEvidenceCount": 2149,
+    "existingEvidenceUnchanged": true,
+    "allSqlCount": 78,
+    "allSqlUnchanged": true,
+    "appliedSqlCount": 62,
+    "appliedSqlUnchanged": true,
+    "protectedAppServer": {
+      "repository": "codex",
+      "head": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "matchesRootIndexPin": true,
+      "trackedFileCount": 183,
+      "statusEmptyIncludingUntracked": true,
+      "check": "separate Git repository clean at unchanged root index pin"
+    },
+    "protectedAppServerUnchanged": true
+  }
+}

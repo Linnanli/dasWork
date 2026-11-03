@@ -70,9 +70,14 @@ export async function enterpriseRequest<T>(config: AxiosRequestConfig, anonymous
       throw error;
     }
     if (axios.isAxiosError(error)) {
-      const payload = error.response?.data;
+      let payload = error.response?.data;
       const status = error.response?.status;
       if (status === 401) clearRequestSession();
+      // CSV downloads still use the same session client. Decode only a bounded public JSON error, never CSV/native content.
+      if (typeof Blob !== 'undefined' && payload instanceof Blob) {
+        try { payload = payload.size <= 16384 && /^application\/json(?:;|$)/i.test(payload.type) ? JSON.parse(await payload.text()) : undefined; }
+        catch { payload = undefined; }
+      }
       // Do not expose Axios config: it contains submitted passwords and authorization headers.
       throw new EnterpriseError(
         payload?.msg ||

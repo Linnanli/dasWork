@@ -1,0 +1,7 @@
+{
+  "rootIndexEntry": "160000 451c0a437f2434a95c5e3893613f8afb192f4781 0\tcodex",
+  "submoduleHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+  "headMatchesUnchangedIndex": true,
+  "appServerStatus": "",
+  "explanation": "Root tracks codex as a gitlink; protected-file count zero is not a source-file audit. Index unchanged, submodule HEAD matches it, and protected path has no local changes."
+}

@@ -1,0 +1,335 @@
+{
+  "date": "2026-11-03",
+  "package": "MIG-12 / L11 current native session",
+  "increment": "Git partial-stream cancellation and actual owned app-server interruption",
+  "development": {
+    "status": "DELIVERED_SELECTED_TEST_INFRASTRUCTURE",
+    "productionSourceChanges": false,
+    "implementation": [
+      "existing native session scenario GIT_FAULTS",
+      "owned synthetic partial SSE barrier",
+      "existing redacted app-server delta count only",
+      "actual Git UI cancellation and own child process SIGKILL",
+      "same original IDs read live, after renderer reload and cold Main restart"
+    ],
+    "newProductionApiTablesJobsOrModelClients": 0
+  },
+  "localAcceptance": {
+    "status": "PASSED_SELECTED_CURRENT_CHAIN",
+    "rounds": [
+      {
+        "round": 1,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 239.75,
+        "tests": 1,
+        "failures": 0,
+        "errors": 1,
+        "proof": "native-round1/e2e-desktop-native-session-da9fe-ts-without-replay-or-commit-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes"
+        ],
+        "gitFaults": {
+          "accepted": false
+        },
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at list (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-faults.ts:50:48)",
+            "    at verifyNativeGitFaults (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-faults.ts:65:29)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:553:9"
+          ]
+        },
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      },
+      {
+        "round": 2,
+        "terminalExitCodeObserved": 0,
+        "elapsedSeconds": 262.15,
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "proof": "native-round2/e2e-desktop-native-session-da9fe-ts-without-replay-or-commit-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "git-cancel-partial-actual-agent-delta-before-terminal",
+          "git-cancel-partial-no-stage-commit-partial-subject-or-replay",
+          "git-crash-partial-actual-agent-delta-before-terminal",
+          "git-crash-partial-no-stage-commit-partial-subject-or-replay",
+          "git-fault-originals-read-without-model-or-git-effects-live",
+          "git-fault-originals-read-without-model-or-git-effects-renderer-reload",
+          "git-fault-originals-read-without-model-or-git-effects-cold-main-restart",
+          "git-faults-preserve-shared-key-for-actual-chat-after-cold-restart"
+        ],
+        "gitFaults": {
+          "accepted": true,
+          "originals": [
+            {
+              "mode": "cancel-partial",
+              "requestId": "8b9ea839-a89a-408a-9c9b-2f4c3523cb4a",
+              "status": "cancel-requested",
+              "localCacheState": "CLEARED",
+              "credentialCleanupState": null,
+              "actualPartialAgentDelta": true,
+              "generatedSubjectExposed": false,
+              "automaticRetryCalls": 0
+            },
+            {
+              "mode": "crash-partial",
+              "requestId": "6aa8137f-6f68-4b38-9fc8-c35e145104c9",
+              "status": "unknown",
+              "localCacheState": null,
+              "credentialCleanupState": null,
+              "actualPartialAgentDelta": true,
+              "generatedSubjectExposed": false,
+              "automaticRetryCalls": 0
+            }
+          ],
+          "ownedAppServerInterrupted": true,
+          "originalQueryStages": [
+            "live",
+            "renderer-reload",
+            "cold-main-restart"
+          ],
+          "syntheticGitCalls": 2,
+          "actualChatAfterRestartCalls": 1,
+          "originalSessionKeyAndBothDeadlinesPreserved": true,
+          "legacyExecutionWrites": 0,
+          "currency": "UNVERIFIED",
+          "formalAcceptance": false
+        },
+        "primaryFailure": null,
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      }
+    ],
+    "testChecks": {
+      "test-typecheck": [
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 4.4
+        },
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 4.25
+        }
+      ],
+      "test-lint": [
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-session.ts",
+            "tests/fixtures/native-git-session.ts",
+            "tests/fixtures/native-git-faults.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.28
+        },
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-session.ts",
+            "tests/fixtures/native-git-session.ts",
+            "tests/fixtures/native-git-faults.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.23
+        }
+      ]
+    },
+    "pythonSyntax": {
+      "parser": "ast.parse",
+      "status": "PASSED"
+    },
+    "dockerFinalIndependentCheck": {
+      "status": "PASSED",
+      "originalContainers": 28,
+      "originalRunning": 8,
+      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+      "allRoundOpeningSnapshotsEqual": true,
+      "newContainersRemaining": [],
+      "finalLabelResourceQueries": {
+        "com.daswork.test-run=b1b7ff31": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.test-run=654e9a20": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      }
+    },
+    "unaffectedTestsNotRerun": [
+      "previous Git positive scenario",
+      "backend and frontend application tests/build",
+      "full Desktop baseline/build"
+    ]
+  },
+  "formalAcceptance": {
+    "status": "NOT_RUN",
+    "reasons": [
+      "explicit mock enterprise licence",
+      "local synthetic upstream and price",
+      "real supplier CNY and shared or multi-instance topology not verified"
+    ]
+  },
+  "summaryHelperRepair": "docs-helper-repair.json",
+  "failureHistory": {
+    "round1": "The test used an unresolved macOS temporary directory alias; trusted repository validation rejected the original query before cancellation assertions. Corrected only the test realpath and waited for UI query completion; raw failure and per-round sources retained."
+  },
+  "currentAcceptedFacts": {
+    "accepted": true,
+    "originals": [
+      {
+        "mode": "cancel-partial",
+        "requestId": "8b9ea839-a89a-408a-9c9b-2f4c3523cb4a",
+        "status": "cancel-requested",
+        "localCacheState": "CLEARED",
+        "credentialCleanupState": null,
+        "actualPartialAgentDelta": true,
+        "generatedSubjectExposed": false,
+        "automaticRetryCalls": 0
+      },
+      {
+        "mode": "crash-partial",
+        "requestId": "6aa8137f-6f68-4b38-9fc8-c35e145104c9",
+        "status": "unknown",
+        "localCacheState": null,
+        "credentialCleanupState": null,
+        "actualPartialAgentDelta": true,
+        "generatedSubjectExposed": false,
+        "automaticRetryCalls": 0
+      }
+    ],
+    "ownedAppServerInterrupted": true,
+    "originalQueryStages": [
+      "live",
+      "renderer-reload",
+      "cold-main-restart"
+    ],
+    "syntheticGitCalls": 2,
+    "actualChatAfterRestartCalls": 1,
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "legacyExecutionWrites": 0,
+    "currency": "UNVERIFIED",
+    "formalAcceptance": false
+  },
+  "paidSupplierCalls": 0,
+  "paidSupplierCostCny": "0.00",
+  "limitations": [
+    "An already received partial request may remain billable; upstream cancellation and settlement are UNKNOWN",
+    "Selected cancel and process interruption do not cover the entire Git fault matrix or full migration",
+    "No production feature or business rule changed; old per-task Key evidence is not substituted",
+    "Formal licence, real CNY, full inference entry matrix and shared deployment acceptance remain open"
+  ],
+  "closure": {
+    "status": "PASSED",
+    "workspace": {
+      "baselineFiles": 12310,
+      "changedExistingFiles": [
+        "management/frontend/tests/fixtures/native-git-session.ts",
+        "docs/specs/litellm-a04-implementation-plan.md",
+        "docs/specs/litellm-native-current-scope.md",
+        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
+        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+        "management/frontend/tests/fixtures/native-session.ts",
+        "management/testing/README.md"
+      ],
+      "newExternalFiles": [
+        "management/frontend/tests/fixtures/native-git-faults.ts",
+        "docs/specs/litellm-mig12-git-faults-development-20261103.md",
+        "management/testing/results/litellm-mig12-git-faults-20261103.json"
+      ],
+      "missingOriginalFiles": [],
+      "unexpectedNewFiles": [],
+      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "indexStagedAndHeadUnchanged": true,
+      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "appServerClean": true,
+      "protectedGroups": {
+        "appliedSql": {
+          "files": 78,
+          "unchanged": true
+        },
+        "desktop": {
+          "files": 1968,
+          "unchanged": true
+        },
+        "frontendExceptSelectedTest": {
+          "files": 542,
+          "unchanged": true
+        },
+        "nativeRuntime": {
+          "files": 45,
+          "unchanged": true
+        },
+        "previousEvidence": {
+          "files": 7155,
+          "unchanged": true
+        },
+        "backendExceptSelectedFixture": {
+          "files": 1468,
+          "unchanged": true
+        }
+      },
+      "markdownLinksChecked": 527,
+      "diffCheckPassed": true,
+      "newFileWhitespacePassed": true,
+      "priorEvidenceAndUnchangedExternalVerified": true,
+      "frozenSeal": "seal-before-native-round2.json",
+      "frozenSourcesAndArtifactsUnchanged": {
+        "sources": 2396,
+        "artifacts": 566
+      }
+    },
+    "evidenceManifest": "SHA256SUMS.json"
+  }
+}

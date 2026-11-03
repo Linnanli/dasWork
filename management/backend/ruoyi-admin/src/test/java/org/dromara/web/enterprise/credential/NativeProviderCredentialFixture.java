@@ -14,11 +14,11 @@ import static org.dromara.web.enterprise.gateway.NativeV1Contracts.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** Production credential intent/send guards with a synthetic native ACK; this never establishes serving adoption or model qualification. */
+/** Historical credential intent/send setup with a synthetic native ACK; never current serving or qualification evidence. */
 public final class NativeProviderCredentialFixture {
     private NativeProviderCredentialFixture() { }
     public static AiContracts.PreviewRequest replacementPreview(String providerId,String expectedVersion,Long baseVersion){
-        return NativeProviderCredentialService.preview(providerId,expectedVersion,baseVersion);
+        return HistoricalNativeProviderCredentialServiceFixture.preview(providerId,expectedVersion,baseVersion);
     }
     public static NativeCredentialApiAdapter.Reference acknowledged(EnterpriseStore store,AiJson json,long provider,String allowedHost){
         var jdbc=store.jdbc();
@@ -36,9 +36,9 @@ public final class NativeProviderCredentialFixture {
         var operations=new AiOperationService(store,sessions,json,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         var digest=new CommandDigest(JsonMapper.builder().build(),"fixture","fixture:"+key);
         var impacts=new AiImpactService(store,json,digest,List.of(new ProviderCredentialImpactSource(store,json,new AiCatalogPolicy(allowedHost,"CNY"),new NativeProviderCredentialQueryService(store))));
-        var credentials=new NativeProviderCredentialService(store,json,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
+        var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,json,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         String id=Long.toString(provider),expected=jdbc.queryForObject("select version::text from enterprise_ai_provider where id=?",String.class,provider);
-        var preview=impacts.preview(actor,NativeProviderCredentialService.preview(id,expected,null));
+        var preview=impacts.preview(actor,HistoricalNativeProviderCredentialServiceFixture.preview(id,expected,null));
         var accepted=credentials.replace(actor,origin,id,new NativeProviderCredentialContracts.Replace(VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"建立明确的原生凭据测试来源",expected,null,preview.previewId(),
             List.of(new NativeProviderCredentialContracts.Field("apiKey",AiContracts.FieldAction.REPLACE,"synthetic-native-key".toCharArray()))));
         try(var worker=new AiOperationWorker(operations)){for(int i=0;i<16;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}

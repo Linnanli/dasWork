@@ -1,0 +1,13 @@
+
+> daswork@1.0.0 verify:real-codex-app-server-contract
+> npm run build:codex-app-server-client && node scripts/verify-real-codex-app-server-contract.mjs
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+{"ok":true,"modelCount":7,"threadId":"01a1934b-adaa-7d52-a181-7d058090de30"}

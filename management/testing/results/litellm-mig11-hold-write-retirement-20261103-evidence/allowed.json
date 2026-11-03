@@ -1,0 +1,19 @@
+[
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldService.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldController.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldController.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeExecutionCredentialIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticJdbcObservation.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldControllerTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldControllerTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldDiscoveryControllerTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java",
+  "docs/specs/litellm-a04-implementation-plan.md",
+  "docs/specs/litellm-native-current-scope.md",
+  "docs/specs/litellm-legacy-exit-plan-20261030.md"
+]

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "./node_modules/.bin/oxlint",
+    "tests/fixtures/native-session.ts",
+    "tests/fixtures/native-daily-writer.ts"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.38
+}

@@ -341,12 +341,12 @@ class ModelGrantIT {
         save(department,AllowMode.INHERIT,List.of(),List.of());save(child,AllowMode.INHERIT,List.of(),List.of());
         var repository=new NativeModelPermissionRepository(store,json);var observed=spy(policy);
         var service=new NativeModelPermissionService(store,observed,repository);
-        doThrow(new IllegalStateException("synthetic dependency unavailable")).doCallRealMethod().when(observed).snapshot();
+        doThrow(new IllegalStateException("synthetic dependency unavailable")).doCallRealMethod().when(observed).snapshot(any(ModelGrantPolicy.Catalog.class));
         try(var worker=new NativeModelPermissionWorker(service)){
             worker.tick();assertTrue(repository.latest().isEmpty());assertEquals(0L,count("enterprise_ai_native_permission_calculation"));
             worker.tick();assertEquals(1L,count("enterprise_ai_native_permission_batch"));worker.tick();
         }
-        verify(observed,times(2)).snapshot();
+        verify(observed,times(2)).snapshot(any(ModelGrantPolicy.Catalog.class));
         assertEquals(count("enterprise_ai_control_outbox"),count("enterprise_ai_native_permission_calculation"));
         assertTrue(new NativeModelPermissionService(store,policy,new NativeModelPermissionRepository(store,json)).calculatePending().isEmpty());
     }
@@ -496,7 +496,7 @@ class ModelGrantIT {
         }));
         assertTrue(ready.await(10,java.util.concurrent.TimeUnit.SECONDS));start.countDown();
         int winners=0;for(var attempt:attempts)if(attempt.get(20,java.util.concurrent.TimeUnit.SECONDS).isPresent())winners++;
-        assertEquals(1,winners);verify(observed,times(1)).snapshot();assertEquals(1L,count("enterprise_ai_native_permission_batch"));
+        assertEquals(1,winners);verify(observed,times(1)).snapshot(any(ModelGrantPolicy.Catalog.class));assertEquals(1L,count("enterprise_ai_native_permission_batch"));
         assertEquals(count("enterprise_ai_control_outbox"),count("enterprise_ai_native_permission_calculation"));
         assertEquals(8,repository.latest().orElseThrow().entries().size());
     }
@@ -590,7 +590,7 @@ class ModelGrantIT {
         var nativeOperations=new AiOperationService(store,sessions,json,List.of(new NativeProviderCredentialHandler(repository,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         var digest=new CommandDigest(JSON,"key","key:"+Base64.getEncoder().encodeToString(new byte[32]));
         var credentialImpacts=new AiImpactService(store,json,digest,List.of(new ProviderCredentialImpactSource(store,json,new AiCatalogPolicy("api.provider.test","CNY"),new NativeProviderCredentialQueryService(store))));
-        var credentials=new NativeProviderCredentialService(store,json,sessions,credentialImpacts,nativeOperations,new NativeSecretContentHmac("fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32])),repository,beans.getBeanProvider(NativeCredentialApiAdapter.class));
+        var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,json,sessions,credentialImpacts,nativeOperations,new NativeSecretContentHmac("fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32])),repository,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=credentialImpacts.preview(actor,json.read(json.write(Map.of("action","CREDENTIAL_REPLACE","targetId","20","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),PreviewRequest.class));
         var receipt=credentials.replace(actor,origin,"20",new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,command(),"合成原生授权算术凭据","1",null,preview.previewId(),List.of(new NativeProviderCredentialContracts.Field("apiKey",FieldAction.REPLACE,"synthetic-grant-key".toCharArray()))));
         try(var worker=new AiOperationWorker(nativeOperations)) {for(int i=0;i<4;i++){var work=nativeOperations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}

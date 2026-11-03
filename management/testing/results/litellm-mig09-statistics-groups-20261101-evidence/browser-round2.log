@@ -1,0 +1,28 @@
+
+Running 1 test using 1 worker
+
+(node:72676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/ai-usage-groups-native.spec.ts:11:1 › 企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，页面排行明细及来源丢失 (15.1s)
+
+
+  1) [chromium] › tests/e2e/ai-usage-groups-native.spec.ts:11:1 › 企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，页面排行明细及来源丢失 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "0.0000000010"
+    Received: "0.000000001"
+
+      77 |         const raw = source.groupings[field][group.value];
+      78 |         expect(String(raw.api_requests)).toBe(item.counters.nativeCalls);expect(String(raw.total_tokens)).toBe(item.counters.totalTokens);
+    > 79 |         expect(String(raw.spend)).toBe(item.counters.rawSpend);expect(String(raw.cache_creation_input_tokens)).toBe(item.cacheTokens.creationInputTokens);
+         |                                   ^
+      80 |       }
+      81 |     }
+      82 |   }
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-usage-groups-native.spec.ts:79:35
+
+    Error Context: ../testing/results/litellm-mig09-statistics-groups-20261101-evidence/browser-round2/e2e-ai-usage-groups-native-11bda-筛选，跨日多-Key-不截总计，页面排行明细及来源丢失-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/ai-usage-groups-native.spec.ts:11:1 › 企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，页面排行明细及来源丢失 

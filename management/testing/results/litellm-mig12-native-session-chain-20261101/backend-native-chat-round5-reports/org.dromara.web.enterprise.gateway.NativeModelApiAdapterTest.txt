@@ -1,0 +1,16 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.879 s <<< FAILURE! -- in org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest
+org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest -- Time elapsed: 0.879 s <<< ERROR!
+java.lang.IllegalStateException: Cannot create isolated TLS test certificates
+	at org.dromara.web.enterprise.deployment.DeploymentTestTls.<init>(DeploymentTestTls.java:28)
+	at org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.certificates(NativeModelApiAdapterTest.java:33)
+	Suppressed: java.lang.NullPointerException: Cannot invoke "org.dromara.web.enterprise.deployment.DeploymentTestTls.close()" because "org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.tls" is null
+		at org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.closeCertificates(NativeModelApiAdapterTest.java:34)
+Caused by: java.lang.IllegalStateException: TLS test certificate command failed; diagnostic=command-failure-12396326847930724475.txt
+	at org.dromara.web.enterprise.deployment.DeploymentTestTls.command(DeploymentTestTls.java:56)
+	at org.dromara.web.enterprise.deployment.DeploymentTestTls.certificate(DeploymentTestTls.java:33)
+	at org.dromara.web.enterprise.deployment.DeploymentTestTls.<init>(DeploymentTestTls.java:25)
+	... 1 more
+

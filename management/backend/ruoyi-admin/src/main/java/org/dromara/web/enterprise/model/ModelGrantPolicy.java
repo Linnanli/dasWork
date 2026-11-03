@@ -14,9 +14,13 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class ModelGrantPolicy {
-    private final EnterpriseStore store;private final AiJson json;private final List<AiModelQualification> qualification;
+    private final EnterpriseStore store;private final AiJson json;private final List<AiModelQualification> qualification;private final NativeCurrentModelEligibility currentEligibility;
     public ModelGrantPolicy(EnterpriseStore store,AiJson json,List<AiModelQualification> qualification) {
-        this.store=store;this.json=json;this.qualification=List.copyOf(qualification);
+        this(store,json,qualification,null);
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public ModelGrantPolicy(EnterpriseStore store,AiJson json,List<AiModelQualification> qualification,NativeCurrentModelEligibility currentEligibility) {
+        this.store=store;this.json=json;this.qualification=List.copyOf(qualification);this.currentEligibility=currentEligibility;
     }
     public Snapshot snapshot() {
         return snapshot(catalog());
@@ -65,14 +69,19 @@ public class ModelGrantPolicy {
                 where source.operation_id=native_ref.credential_operation_id and native_ref.provider_id=r.provider_id and source.provider_id=r.provider_id and source.credential_version=native_ref.credential_version and source.send_state='SEND_CLAIMED' and source.write_ack_at is not null
                 and not operation.cancel_requested and operation.state not in ('FAILED','CANCELLED')
                 and not exists(select 1 from enterprise_ai_native_credential_reference_fence fence where fence.provider_id=source.provider_id and fence.credential_version=source.credential_version)) as native_credential_current
-            from enterprise_ai_model m left join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=m.active_revision
+            from enterprise_ai_model m left join enterprise_ai_model_revision r on r.model_id=m.id and r.revision=coalesce(m.current_native_mapping_revision,m.active_revision)
             left join enterprise_ai_provider p on p.id=r.provider_id
             left join enterprise_ai_price_revision pr on pr.model_id=m.id and pr.revision=m.active_price_revision
             left join enterprise_ai_native_model_credential native_ref on native_ref.model_id=m.id and native_ref.model_revision=m.active_revision and native_ref.price_revision=m.active_price_revision
             """+(modelId==null?" order by m.id":" where m.id=? order by m.id"),modelId==null?new Object[0]:new Object[]{modelId}).forEach(row->{
             String id=row.get("id").toString();List<DenialReason> reasons=new ArrayList<>();names.put(id,row.get("display_name").toString());
             if(!(Boolean)row.get("enabled"))reasons.add(reason("MODEL_DISABLED","MODEL",id));
-            if(row.get("active_revision")==null)reasons.add(reason("ACTIVE_BINDING_MISSING","MODEL",id));
+            boolean current=row.get("current_native_mapping_revision")!=null || row.get("native_configuration_command_id")!=null;
+            if(current){
+                if(row.get("provider_id")!=null)providerIds.put(id,row.get("provider_id").toString());
+                var blocked=currentEligibility==null?List.of("QUALIFICATION_NOT_CONNECTED"):currentEligibility.blockedReasons(Long.parseLong(id));
+                blocked.forEach(code->reasons.add(reason(code,"MODEL",id)));
+            }else if(row.get("active_revision")==null)reasons.add(reason("ACTIVE_BINDING_MISSING","MODEL",id));
             else {
                 String provider=row.get("provider_id").toString();providerIds.put(id,provider);
                 if(row.get("retired_at")!=null)reasons.add(reason("MAPPING_RETIRED","MODEL",id));
@@ -98,9 +107,11 @@ public class ModelGrantPolicy {
                 }
                 if(AiModelQualification.priceIncomplete(missing,qualifiedPrice))reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
             }
-            if(qualification.size()!=1)reasons.add(reason("QUALIFICATION_NOT_CONNECTED","MODEL",id));
+            if(!current && qualification.size()!=1)reasons.add(reason("QUALIFICATION_NOT_CONNECTED","MODEL",id));
             universe.put(id,List.copyOf(reasons));
-            if(reasons.isEmpty())eligible.add(new NativeModelPermissionProjection.Route(id,row.get("active_revision").toString(),row.get("active_price_revision").toString()));
+            if(reasons.isEmpty())eligible.add(current
+                ?NativeModelPermissionProjection.Route.current(id,row.get("active_revision").toString(),row.get("native_configuration_command_id").toString(),row.get("native_model_route").toString())
+                :new NativeModelPermissionProjection.Route(id,row.get("active_revision").toString(),row.get("active_price_revision").toString()));
         });
         return new Catalog(Collections.unmodifiableMap(universe),Map.copyOf(names),Map.copyOf(providerIds),List.copyOf(eligible));
     }

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "test-lint",
+    "command": [
+      "./node_modules/.bin/oxlint",
+      "tests/fixtures/native-session.ts"
+    ],
+    "exitCode": 0,
+    "seconds": 0.3
+  },
+  {
+    "name": "test-types",
+    "command": [
+      "./node_modules/.bin/tsc",
+      "-p",
+      "tests/tsconfig.json"
+    ],
+    "exitCode": 0,
+    "seconds": 3.91
+  },
+  {
+    "name": "python-compile",
+    "exitCode": 0,
+    "files": 1
+  }
+]

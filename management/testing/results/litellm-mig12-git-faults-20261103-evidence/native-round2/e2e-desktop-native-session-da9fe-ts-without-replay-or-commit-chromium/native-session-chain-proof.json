@@ -1,0 +1,199 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "git-cancel-partial-actual-agent-delta-before-terminal",
+    "git-cancel-partial-no-stage-commit-partial-subject-or-replay",
+    "git-crash-partial-actual-agent-delta-before-terminal",
+    "git-crash-partial-no-stage-commit-partial-subject-or-replay",
+    "git-fault-originals-read-without-model-or-git-effects-live",
+    "git-fault-originals-read-without-model-or-git-effects-renderer-reload",
+    "git-fault-originals-read-without-model-or-git-effects-cold-main-restart",
+    "git-faults-preserve-shared-key-for-actual-chat-after-cold-restart"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 2531
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 8048
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 60690
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 61981
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 70518
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 86815
+    },
+    {
+      "checkpoint": "git-cancel-partial-actual-agent-delta-before-terminal",
+      "elapsedMs": 95796
+    },
+    {
+      "checkpoint": "git-cancel-partial-no-stage-commit-partial-subject-or-replay",
+      "elapsedMs": 99781
+    },
+    {
+      "checkpoint": "git-crash-partial-actual-agent-delta-before-terminal",
+      "elapsedMs": 106535
+    },
+    {
+      "checkpoint": "git-crash-partial-no-stage-commit-partial-subject-or-replay",
+      "elapsedMs": 109789
+    },
+    {
+      "checkpoint": "git-fault-originals-read-without-model-or-git-effects-live",
+      "elapsedMs": 112000
+    },
+    {
+      "checkpoint": "git-fault-originals-read-without-model-or-git-effects-renderer-reload",
+      "elapsedMs": 116140
+    },
+    {
+      "checkpoint": "git-fault-originals-read-without-model-or-git-effects-cold-main-restart",
+      "elapsedMs": 124426
+    },
+    {
+      "checkpoint": "git-faults-preserve-shared-key-for-actual-chat-after-cold-restart",
+      "elapsedMs": 138143
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117349865923481600",
+    "modelVersion": "3",
+    "configurationCommandId": "79fffc26-7bca-41b3-8fa5-f61a9d276384",
+    "mappingRevision": "1",
+    "healthCommandId": "c0c1bef7-5d32-4bb3-9fac-57fc2b73ea4f",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-02T20:16:04.949867Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-02T20:16:13.607839472Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "agentDeltaCount": 3,
+      "workflowFailures": [
+        {
+          "checkpoint": "NATIVE_TURN",
+          "category": "OPERATION_UNCONFIRMED"
+        },
+        {
+          "checkpoint": "NATIVE_TURN",
+          "category": "OPERATION_UNCONFIRMED"
+        }
+      ],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    },
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "agentDeltaCount": 1,
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86398.09197,
+  "syntheticCalls": 2,
+  "gitFaults": {
+    "accepted": true,
+    "originals": [
+      {
+        "mode": "cancel-partial",
+        "requestId": "8b9ea839-a89a-408a-9c9b-2f4c3523cb4a",
+        "status": "cancel-requested",
+        "localCacheState": "CLEARED",
+        "credentialCleanupState": null,
+        "actualPartialAgentDelta": true,
+        "generatedSubjectExposed": false,
+        "automaticRetryCalls": 0
+      },
+      {
+        "mode": "crash-partial",
+        "requestId": "6aa8137f-6f68-4b38-9fc8-c35e145104c9",
+        "status": "unknown",
+        "localCacheState": null,
+        "credentialCleanupState": null,
+        "actualPartialAgentDelta": true,
+        "generatedSubjectExposed": false,
+        "automaticRetryCalls": 0
+      }
+    ],
+    "ownedAppServerInterrupted": true,
+    "originalQueryStages": [
+      "live",
+      "renderer-reload",
+      "cold-main-restart"
+    ],
+    "syntheticGitCalls": 2,
+    "actualChatAfterRestartCalls": 1,
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "legacyExecutionWrites": 0,
+    "currency": "UNVERIFIED",
+    "formalAcceptance": false
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

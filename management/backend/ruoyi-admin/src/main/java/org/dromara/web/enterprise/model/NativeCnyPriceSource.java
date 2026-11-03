@@ -16,15 +16,24 @@ import static org.dromara.web.enterprise.model.NativeModelCatalogContracts.*;
 /** Deployment-pinned review of exact CNY prices and their retained supplier evidence. No charge calculation. */
 public final class NativeCnyPriceSource {
     public static final String KIND="DASWORK_NATIVE_CNY_PRICE_SOURCE_V1";
+    public static final String CURRENT_KIND="DASWORK_NATIVE_CNY_PRICE_SOURCE_V2";
     public static final String COVERAGE="ALL_APPLICABLE_NATIVE_COST_FIELDS";
     public record Entry(String modelId,String modelRevision,String priceRevision,String configDigest,
         String effectiveCostDigest,String pricingDigest,List<String> sourceDigests,String currency,String coverage) { }
+    /** Current reviews bind actual rates and supplier identity, without inventing a frozen price revision. */
+    public record CurrentEntry(String modelId,String providerId,String providerConfigVersion,String upstreamModel,String pricingDigest,String priceSource,
+        List<String> sourceDigests,String currency,String coverage) { }
     public record Document(Integer schemaVersion,String kind,String enterpriseId,String revision,String issuedAt,
-        String validUntil,List<Entry> prices) { }
+        String validUntil,List<Entry> prices,List<CurrentEntry> currentPrices) {
+        public Document(Integer schemaVersion,String kind,String enterpriseId,String revision,String issuedAt,String validUntil,List<Entry> prices){
+            this(schemaVersion,kind,enterpriseId,revision,issuedAt,validUntil,prices,null);
+        }
+    }
     /** Internal proof bound to the pinned review entry; never a settlement or freeze proof. */
     public record Source(String documentSha256,int entryIndex,String enterpriseId,String modelId,
         String modelRevision,String priceRevision,String configDigest,String effectiveCostDigest,
         String pricingDigest,Instant validUntil) { }
+    public record CurrentSource(String documentSha256,int entryIndex,String enterpriseId,CurrentEntry entry,Instant validUntil) { }
     private final Document document;
     private final String documentSha256;
     private NativeCnyPriceSource(Document document,String hash){this.document=document;this.documentSha256=hash;}
@@ -40,13 +49,18 @@ public final class NativeCnyPriceSource {
             byte[] raw=Files.readAllBytes(path);require(raw.length<=1_048_576 && hash(raw).equals(pin));
             String text=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString();
             var value=json.read(text,Document.class);
-            require(Objects.equals(value.schemaVersion(),1) && KIND.equals(value.kind()));
+            boolean legacy=Objects.equals(value.schemaVersion(),1) && KIND.equals(value.kind());
+            boolean current=Objects.equals(value.schemaVersion(),2) && CURRENT_KIND.equals(value.kind());
+            require(legacy || current);
             AiJson.uuid(value.enterpriseId());
             require(value.revision()!=null && value.revision().matches("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}"));
             require(Instant.parse(value.issuedAt()).isBefore(Instant.parse(value.validUntil())));
-            require(value.prices()!=null && !value.prices().isEmpty() && value.prices().size()<=256);
+            require(legacy?value.prices()!=null && !value.prices().isEmpty() && value.currentPrices()==null
+                :value.currentPrices()!=null && !value.currentPrices().isEmpty());
+            var legacyPrices=value.prices()==null?List.<Entry>of():value.prices();
+            require(legacyPrices.size()<=256);
             var identities=new HashSet<String>();var entries=new ArrayList<Entry>();
-            for(var entry:value.prices()) {
+            for(var entry:legacyPrices) {
                 AiJson.version(entry.modelId(),false);AiJson.version(entry.modelRevision(),false);AiJson.version(entry.priceRevision(),false);
                 require(identities.add(entry.modelId()+":"+entry.modelRevision()+":"+entry.priceRevision()));
                 for(String digest:new String[]{entry.configDigest(),entry.effectiveCostDigest(),entry.pricingDigest()})require(digest!=null && digest.matches("[0-9a-f]{64}"));
@@ -56,9 +70,49 @@ public final class NativeCnyPriceSource {
                 entries.add(new Entry(entry.modelId(),entry.modelRevision(),entry.priceRevision(),entry.configDigest(),
                     entry.effectiveCostDigest(),entry.pricingDigest(),entry.sourceDigests().stream().sorted().toList(),entry.currency(),entry.coverage()));
             }
+            var currentEntries=new ArrayList<CurrentEntry>();identities.clear();
+            if(value.currentPrices()!=null){
+                require(value.currentPrices().size()<=256);
+                for(var entry:value.currentPrices()){
+                    AiJson.version(entry.modelId(),false);AiJson.version(entry.providerId(),false);AiJson.version(entry.providerConfigVersion(),false);
+                    require(identities.add(entry.modelId()) && entry.upstreamModel()!=null && entry.upstreamModel().matches("openai/[A-Za-z0-9][A-Za-z0-9._/-]{0,255}")
+                        && entry.pricingDigest()!=null && entry.pricingDigest().matches("[a-f0-9]{64}")
+                        && entry.priceSource()!=null && !entry.priceSource().isBlank() && entry.priceSource().length()<=2000
+                        && "CNY".equals(entry.currency()) && COVERAGE.equals(entry.coverage())
+                        && entry.sourceDigests()!=null && !entry.sourceDigests().isEmpty() && entry.sourceDigests().size()<=128);
+                    for(String digest:entry.sourceDigests())require(digest!=null && digest.matches("[a-f0-9]{64}"));
+                    currentEntries.add(new CurrentEntry(entry.modelId(),entry.providerId(),entry.providerConfigVersion(),entry.upstreamModel(),entry.pricingDigest(),entry.priceSource(),
+                        entry.sourceDigests().stream().distinct().sorted().toList(),entry.currency(),entry.coverage()));
+                }
+            }
             return new NativeCnyPriceSource(new Document(value.schemaVersion(),value.kind(),value.enterpriseId(),value.revision(),
-                value.issuedAt(),value.validUntil(),List.copyOf(entries)),pin);
+                value.issuedAt(),value.validUntil(),List.copyOf(entries),List.copyOf(currentEntries)),pin);
         }catch(Exception invalid){throw new IllegalStateException("Native CNY price source deployment configuration unavailable");}
+    }
+
+    /** Called only with a fresh, matched native sample. This is a review, never a charge calculation or a freeze. */
+    public CurrentSource observeCurrent(String enterpriseId,String modelId,String providerId,String providerConfigVersion,String upstreamModel,String priceSource,
+        Map<String,Object> pricing,Instant now){
+        try{
+            require(document!=null && document.enterpriseId().equals(enterpriseId) && !pricing.isEmpty()
+                && !now.isBefore(Instant.parse(document.issuedAt())) && now.isBefore(Instant.parse(document.validUntil())));
+            String digest=NativeCostSchema.pricingDigest(pricing);
+            for(int index=0;index<document.currentPrices().size();index++){
+                var entry=document.currentPrices().get(index);
+                if(entry.modelId().equals(modelId) && entry.providerId().equals(providerId) && entry.providerConfigVersion().equals(providerConfigVersion) && entry.upstreamModel().equals(upstreamModel)
+                    && entry.priceSource().equals(priceSource) && entry.pricingDigest().equals(digest))
+                    return new CurrentSource(documentSha256,index,enterpriseId,entry,Instant.parse(document.validUntil()));
+            }
+        }catch(RuntimeException invalid){throw unavailable();}
+        throw unavailable();
+    }
+    public void requireCurrent(CurrentSource source,Instant now){
+        try{
+            require(source!=null && document!=null && documentSha256.equals(source.documentSha256()) && document.enterpriseId().equals(source.enterpriseId())
+                && !now.isBefore(Instant.parse(document.issuedAt())) && now.isBefore(Instant.parse(document.validUntil()))
+                && source.validUntil().equals(Instant.parse(document.validUntil())) && source.entryIndex()>=0 && source.entryIndex()<document.currentPrices().size()
+                && source.entry().equals(document.currentPrices().get(source.entryIndex())));
+        }catch(RuntimeException invalid){throw unavailable();}
     }
 
     /** Call only after this exact effective price was observed in the native process configuration. */

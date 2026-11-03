@@ -1,0 +1,73 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="533.62556">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T14:17:42.404Z" hostname="chromium" tests="1" failures="0" skipped="0" time="382.457" errors="1">
+<testcase name="actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions" classname="e2e/desktop-native-session.spec.ts" time="382.457">
+<system-out>
+<![CDATA[NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3964}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":8886}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":62028}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":64081}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":81418}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":107367}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-two-employee-clients-and-independent-control-app-server-ready","elapsedMs":149485}
+NATIVE_SESSION_CHECKPOINT security-two-employee-clients-and-independent-control-app-server-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-ui-logout-one-original-key-hook-rejection-other-client-survives","elapsedMs":196939}
+NATIVE_SESSION_CHECKPOINT security-ui-logout-one-original-key-hook-rejection-other-client-survives
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-ui-disable-both-original-keys-and-enable-never-restores-old-sessions","elapsedMs":259611}
+NATIVE_SESSION_CHECKPOINT security-ui-disable-both-original-keys-and-enable-never-restores-old-sessions
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-ui-password-reset-both-original-keys-hook-rejection-and-exact-cleanup","elapsedMs":336699}
+NATIVE_SESSION_CHECKPOINT security-ui-password-reset-both-original-keys-hook-rejection-and-exact-cleanup
+NATIVE_SESSION_TIMING {"checkpoint":"security-reset-code-login-restricted-without-native-key","elapsedMs":338293}
+NATIVE_SESSION_CHECKPOINT security-reset-code-login-restricted-without-native-key
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"TimeoutError","sourceFrames":["    at conversation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:115:70)","    at success (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:123:5)","    at verifyNativeSecurityRevocation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:341:5)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:526:9"]}
+
+[[ATTACHMENT|../../testing/results/litellm-mig04-security-revocation-20261102-evidence/native-round3/e2e-desktop-native-session-f29e5-ecting-independent-sessions-chromium/error-context.md]]
+]]>
+</system-out>
+<error message="locator.click: Timeout 30000ms exceeded." type="TimeoutError">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:46:1 › actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions 
+
+    TimeoutError: locator.click: Timeout 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('option', { name: '本地会话整链模型', exact: true })
+
+
+       at fixtures/native-security-revocation.ts:115
+
+      113 |     await page.locator('[data-slot="codex-sidebar"]').getByRole('button', { name: '新对话', exact: true }).click();
+      114 |     await page.locator('[data-slot="model-selector-trigger"]').click();
+    > 115 |     await page.getByRole('option', { name: modelName, exact: true }).click();
+          |                                                                      ^
+      116 |   };
+      117 |   const send = async (page: Page) => {
+      118 |     await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok.');
+        at conversation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:115:70)
+        at success (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:123:5)
+        at verifyNativeSecurityRevocation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:341:5)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:526:9
+
+    Error Context: ../../testing/results/litellm-mig04-security-revocation-20261102-evidence/native-round3/e2e-desktop-native-session-f29e5-ecting-independent-sessions-chromium/error-context.md
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

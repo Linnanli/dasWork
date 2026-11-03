@@ -1,0 +1,45 @@
+[
+  {
+    "name": "unit",
+    "command": [
+      "./node_modules/.bin/playwright",
+      "test",
+      "--config=tests/unit/playwright.config.ts",
+      "tests/unit/native-budget-management.spec.ts",
+      "tests/unit/native-budget-read.spec.ts"
+    ],
+    "exitCode": 0,
+    "seconds": 6.59
+  },
+  {
+    "name": "test-lint",
+    "command": [
+      "./node_modules/.bin/oxlint",
+      "tests/e2e/ai-native-budget-recovery.spec.ts",
+      "tests/e2e/ai-native-budget-adjustment.spec.ts",
+      "tests/unit/native-budget-management.spec.ts",
+      "tests/fixtures/native-session.ts"
+    ],
+    "exitCode": 0,
+    "seconds": 0.77
+  },
+  {
+    "name": "test-types",
+    "command": [
+      "./node_modules/.bin/tsc",
+      "-p",
+      "tests/tsconfig.json"
+    ],
+    "exitCode": 0,
+    "seconds": 6.29
+  },
+  {
+    "name": "app-lint",
+    "command": [
+      "pnpm",
+      "lint"
+    ],
+    "exitCode": -15,
+    "seconds": 202.2
+  }
+]

@@ -719,7 +719,8 @@ describe('Main private native credential recipient', () => {
       f.scope,
       {
         ...f.metadata,
-        expiresAt: new Date(Date.parse(f.metadata.expiresAt) - 59_800).toISOString()
+        // Issue after the real helper handshake; a slow probe must not consume this fixture's TTL.
+        expiresAt: new Date(Date.now() + 200).toISOString()
       },
       f.material,
       f.delivery.signal

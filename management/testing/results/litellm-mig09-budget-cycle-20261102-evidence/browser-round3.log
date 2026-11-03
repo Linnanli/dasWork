@@ -1,0 +1,19 @@
+
+Running 1 test using 1 worker
+
+(node:41633) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_BUDGET_CYCLE actual-native-before-boundary-tick-preserves-positive-shared-counters
+NATIVE_BUDGET_CYCLE actual-native-reset-zeroes-linked-counters-and-advances-calendar-month-without-changing-key
+NATIVE_BUDGET_CYCLE actual-original-app-server-response-after-reset-retains-identity-and-increments-current-counters
+NATIVE_BUDGET_CYCLE second-same-boundary-tick-does-not-erase-late-positive-spend
+NATIVE_SESSION_CHECKPOINT actual-native-reset-job-and-late-app-server-response-under-reset-only-month-clock
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:32:1 › actual Desktop request settles after the registered native budget job crosses a controlled month boundary (1.8m)
+
+  1 passed (3.8m)

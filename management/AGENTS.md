@@ -16,6 +16,10 @@ A09 任务追踪本期延期，不继续开发、产品化或专项验收，保�
 
 L07 组织、Team、Tags 和授权变更按原地更新现有会话 Key 实施，失败报错并由管理员核对重试，不因同步失败强退会话。若实际核实发现原地更新不能满足具体场景，停止相关开发，带上证据和替换 Key 的设计通知用户，待确认后再实施；不得直接开发替换流程或将其列为本期默认验收项。详见[业务审查第 5.8 节](../docs/specs/litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)。
 
+2026-11-01 已确认：普通编辑/导入调岗不递增 `auth_version`，保留数据/组织版本，复用现有 D01 与会话 Key 服务更新全部相关有效会话；Key 身份、秘密及各自原期限保持。需要清理旧 Team 成员时，先确认相关 Key 已迁出或完成必要安全清理，再按需调用会删除旧 Team Key 的 `/team/member_delete`；失败/未知/部分成功不得提前删成员。退出/禁用/重置等安全撤销、认证版本校验和必要清理独立保留，管理角色/范围收窄等既有安全规则不变。实际开发、本机及正式阶段状态统一见[实施计划](../docs/specs/litellm-a04-implementation-plan.md)。
+
+正常 Desktop 会话与会话 Key 使用同一服务端时长配置，默认 24 小时，Java 与 LiteLLM 各自计算到期；不要求精确同刻到期，不增加绝对到期兼容补丁。状态核对、交付重试、组织授权更新均不延长既有会话或 Key，配置变化只影响新会话；原生 Key 认证和 Hook 会话检查任一失效均拒绝请求。Web/受限会话仍按原合同执行。合同详见[T01 会话合同](../docs/specs/litellm-a04-t01-contract-checklist.md#2-desktop-与-hook-目标合同)，实际交付和未验范围统一见实施计划。
+
 ## 开发技能
 
 - 修改管理端后端 CRUD、查询、权限、公共模块或配套 React 页面、API、类型时，先读取项目内的 [ruoyi-plus-ai-coding 技能](../.agents/skills/ruoyi-plus-ai-coding/SKILL.md)。技能来自官方 RuoYi-Vue-Plus `6.X` 分支，使用时以 `upstream.json` 固定版本和本项目真实代码为准。

@@ -1,0 +1,58 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="289.010467">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T11:37:53.856Z" hostname="chromium" tests="1" failures="0" skipped="0" time="0.009" errors="1">
+<testcase name="actual Desktop one-shot Git generation shares the native session Key and never recovers after restart" classname="e2e/desktop-native-session.spec.ts" time="0.009">
+<error message="Isolated Docker compose failed (1):  Image daswork-test-759086ec-backend Building" type="Error">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:75:1 › actual Desktop one-shot Git generation shares the native session Key and never recovers after restart 
+
+    Error: Isolated Docker compose failed (1):  Image daswork-test-759086ec-backend Building 
+     Image daswork-test-759086ec-frontend Building 
+     Image daswork-test-759086ec-backend Built 
+     Image daswork-test-759086ec-frontend Built 
+     Volume daswork-test-759086ec_test-database Creating 
+     Volume daswork-test-759086ec_test-database Created 
+     Container daswork-test-759086ec-postgres-1 Creating 
+     Container daswork-test-759086ec-delivery-redis-1 Creating 
+     Container daswork-test-759086ec-redis-1 Creating 
+     Container daswork-test-759086ec-native-postgres-1 Running 
+     Container daswork-test-759086ec-native-management-1 Running 
+     Container daswork-test-759086ec-delivery-redis-1 Created 
+     Container daswork-test-759086ec-redis-1 Created 
+     Container daswork-test-759086ec-postgres-1 Created 
+     Container daswork-test-759086ec-backend-1 Creating 
+     Container daswork-test-759086ec-backend-1 Created 
+     Container daswork-test-759086ec-frontend-1 Creating 
+     Container daswork-test-759086ec-frontend-1 Created 
+     Container daswork-test-759086ec-delivery-redis-1 Starting 
+     Container daswork-test-759086ec-postgres-1 Starting 
+     Container daswork-test-759086ec-native-postgres-1 Waiting 
+     Container daswork-test-759086ec-redis-1 Starting 
+     Container daswork-test-759086ec-native-postgres-1 Healthy 
+     Container daswork-test-759086ec-delivery-redis-1 Started 
+     Container daswork-test-759086ec-postgres-1 Started 
+     Container daswork-test-759086ec-redis-1 Started 
+     Container daswork-test-759086ec-delivery-redis-1 Waiting 
+     Container daswork-test-759086ec-postgres-1 Waiting 
+     Container daswork-test-759086ec-redis-1 Waiting 
+     Container daswork-test-759086ec-native-management-1 Waiting 
+     Container daswork-test-759086ec-delivery-redis-1 Healthy 
+     Container daswork-test-759086ec-redis-1 Healthy 
+     Container daswork-test-759086ec-postgres-1 Healthy 
+     Container daswork-test-759086ec-native-management-1 Error dependency native-management failed to start
+    dependency failed to start: container daswork-test-759086ec-native-management-1 is unhealthy
+
+
+       at fixtures/enterprise.ts:58
+
+      56 |       code === 0
+      57 |         ? resolve(output.trim())
+    > 58 |         : reject(new Error(`Isolated Docker ${args[0]} failed (${code}): ${safeError()}`));
+         |                  ^
+      59 |     });
+      60 |     child.stdin.end(input);
+      61 |   });
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

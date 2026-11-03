@@ -1,0 +1,268 @@
+Compiled from "GatewayServiceConfiguration.java"
+public class org.dromara.web.enterprise.gateway.GatewayServiceConfiguration {
+  public org.dromara.web.enterprise.gateway.GatewayServiceConfiguration();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  org.dromara.web.enterprise.gateway.GatewayTlsTransport gatewayTlsTransport(java.lang.String, int, java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+    Code:
+       0: new           #7                  // class org/dromara/web/enterprise/gateway/GatewayTlsTransport
+       3: dup
+       4: aload_1
+       5: iload_2
+       6: aload_3
+       7: aload         4
+       9: aload         5
+      11: aload         6
+      13: invokespecial #9                  // Method org/dromara/web/enterprise/gateway/GatewayTlsTransport."<init>":(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+      16: areturn
+
+  org.springframework.boot.web.server.WebServerFactoryCustomizer<org.springframework.boot.jetty.servlet.JettyServletWebServerFactory> gatewayConnector(org.dromara.web.enterprise.gateway.GatewayTlsTransport);
+    Code:
+       0: aload_1
+       1: invokedynamic #12,  0             // InvokeDynamic #0:customize:(Lorg/dromara/web/enterprise/gateway/GatewayTlsTransport;)Lorg/springframework/boot/web/server/WebServerFactoryCustomizer;
+       6: areturn
+
+  org.dromara.web.enterprise.gateway.GatewayServiceIdentity gatewayServiceIdentity(org.dromara.web.enterprise.EnterpriseStore);
+    Code:
+       0: new           #16                 // class org/dromara/web/enterprise/gateway/GatewayServiceIdentity
+       3: dup
+       4: aload_1
+       5: invokespecial #18                 // Method org/dromara/web/enterprise/gateway/GatewayServiceIdentity."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;)V
+       8: areturn
+
+  org.dromara.web.enterprise.gateway.NativeSessionAdmissionService nativeSessionAdmission(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.EnterpriseSessions, org.dromara.web.enterprise.gateway.GatewayServiceIdentity);
+    Code:
+       0: new           #21                 // class org/dromara/web/enterprise/gateway/NativeSessionAdmissionService
+       3: dup
+       4: aload_1
+       5: aload_2
+       6: aload_3
+       7: invokespecial #23                 // Method org/dromara/web/enterprise/gateway/NativeSessionAdmissionService."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;Lorg/dromara/web/enterprise/EnterpriseSessions;Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;)V
+      10: areturn
+
+  org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority nativeBusinessRequestAuthority(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.EnterpriseSessions, org.dromara.web.enterprise.execution.ExecutionInstanceService, org.dromara.web.enterprise.execution.ExecutionAdmissionPolicy, org.dromara.web.enterprise.model.DesktopModelCatalogService, org.dromara.web.enterprise.execution.TaskExecutionLimitService, org.dromara.web.enterprise.execution.NativeTurnActivationService, org.dromara.web.enterprise.integration.AiJson, org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService);
+    Code:
+       0: new           #26                 // class org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority
+       3: dup
+       4: aload_1
+       5: aload_2
+       6: aload_3
+       7: aload         4
+       9: aload         5
+      11: aload         6
+      13: aload         7
+      15: aload         8
+      17: aload         9
+      19: invokespecial #28                 // Method org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;Lorg/dromara/web/enterprise/EnterpriseSessions;Lorg/dromara/web/enterprise/execution/ExecutionInstanceService;Lorg/dromara/web/enterprise/execution/ExecutionAdmissionPolicy;Lorg/dromara/web/enterprise/model/DesktopModelCatalogService;Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService;Lorg/dromara/web/enterprise/execution/NativeTurnActivationService;Lorg/dromara/web/enterprise/integration/AiJson;Lorg/dromara/web/enterprise/model/NativeModelPermissionEffectivenessService;)V
+      22: areturn
+
+  org.dromara.web.enterprise.gateway.GatewayRequestHoldStore gatewayRequestHoldStore(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.integration.AiJson, org.dromara.web.enterprise.gateway.GatewayServiceIdentity, org.springframework.beans.factory.ObjectProvider<org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Authority>);
+    Code:
+       0: new           #31                 // class org/dromara/web/enterprise/gateway/GatewayRequestHoldStore
+       3: dup
+       4: aload_1
+       5: aload_2
+       6: aload_3
+       7: aload         4
+       9: invokeinterface #33,  1           // InterfaceMethod org/springframework/beans/factory/ObjectProvider.getIfAvailable:()Ljava/lang/Object;
+      14: checkcast     #39                 // class org/dromara/web/enterprise/gateway/GatewayRequestHoldStore$Authority
+      17: invokespecial #41                 // Method org/dromara/web/enterprise/gateway/GatewayRequestHoldStore."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;Lorg/dromara/web/enterprise/integration/AiJson;Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;Lorg/dromara/web/enterprise/gateway/GatewayRequestHoldStore$Authority;)V
+      20: areturn
+
+  org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore nativeRequestRegistrationStore(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.integration.AiJson, org.dromara.web.enterprise.gateway.GatewayServiceIdentity, org.dromara.web.enterprise.EnterpriseSessions, org.dromara.web.enterprise.execution.ExecutionInstanceService);
+    Code:
+       0: new           #44                 // class org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore
+       3: dup
+       4: aload_1
+       5: aload_2
+       6: aload_3
+       7: aload         4
+       9: aload         5
+      11: invokespecial #46                 // Method org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;Lorg/dromara/web/enterprise/integration/AiJson;Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;Lorg/dromara/web/enterprise/EnterpriseSessions;Lorg/dromara/web/enterprise/execution/ExecutionInstanceService;)V
+      14: areturn
+
+  org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore nativeRequestAdmissionStore(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.integration.AiJson, org.dromara.web.enterprise.gateway.GatewayServiceIdentity, org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority);
+    Code:
+       0: new           #49                 // class org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore
+       3: dup
+       4: aload_1
+       5: aload_2
+       6: aload_3
+       7: aload         4
+       9: invokespecial #51                 // Method org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;Lorg/dromara/web/enterprise/integration/AiJson;Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;Lorg/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority;)V
+      12: areturn
+
+  org.dromara.web.enterprise.gateway.NativeCredentialReplacementIntentService nativeCredentialReplacementIntents(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.gateway.NativeBusinessRequestAuthority, org.springframework.beans.factory.ObjectProvider<org.dromara.web.enterprise.gateway.NativeKeyBindingResolver>, org.dromara.web.enterprise.gateway.GatewayCredentialOwnership);
+    Code:
+       0: new           #54                 // class org/dromara/web/enterprise/gateway/NativeCredentialReplacementIntentService
+       3: dup
+       4: aload_1
+       5: aload_2
+       6: new           #56                 // class org/dromara/web/enterprise/gateway/GatewayBindingLeaseService
+       9: dup
+      10: aload_1
+      11: invokespecial #58                 // Method org/dromara/web/enterprise/gateway/GatewayBindingLeaseService."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;)V
+      14: aload_3
+      15: invokeinterface #59,  1           // InterfaceMethod org/springframework/beans/factory/ObjectProvider.getIfUnique:()Ljava/lang/Object;
+      20: checkcast     #62                 // class org/dromara/web/enterprise/gateway/NativeKeyBindingResolver
+      23: aload         4
+      25: invokespecial #64                 // Method org/dromara/web/enterprise/gateway/NativeCredentialReplacementIntentService."<init>":(Lorg/dromara/web/enterprise/EnterpriseStore;Lorg/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority;Lorg/dromara/web/enterprise/gateway/GatewayBindingLeaseService;Lorg/dromara/web/enterprise/gateway/NativeKeyBindingResolver;Lorg/dromara/web/enterprise/gateway/GatewayCredentialOwnership;)V
+      28: areturn
+
+  org.springframework.boot.web.servlet.FilterRegistrationBean<org.dromara.web.enterprise.gateway.GatewayServiceFilter> gatewayServiceFilter(org.dromara.web.enterprise.gateway.GatewayTlsTransport, org.dromara.web.enterprise.gateway.GatewayServiceIdentity);
+    Code:
+       0: new           #67                 // class org/springframework/boot/web/servlet/FilterRegistrationBean
+       3: dup
+       4: new           #69                 // class org/dromara/web/enterprise/gateway/GatewayServiceFilter
+       7: dup
+       8: aload_1
+       9: aload_2
+      10: invokespecial #71                 // Method org/dromara/web/enterprise/gateway/GatewayServiceFilter."<init>":(Lorg/dromara/web/enterprise/gateway/GatewayTlsTransport;Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;)V
+      13: iconst_0
+      14: anewarray     #74                 // class org/springframework/boot/web/servlet/ServletRegistrationBean
+      17: invokespecial #76                 // Method org/springframework/boot/web/servlet/FilterRegistrationBean."<init>":(Ljakarta/servlet/Filter;[Lorg/springframework/boot/web/servlet/ServletRegistrationBean;)V
+      20: astore_3
+      21: aload_3
+      22: ldc           #79                 // String gatewayServiceGate
+      24: invokevirtual #81                 // Method org/springframework/boot/web/servlet/FilterRegistrationBean.setName:(Ljava/lang/String;)V
+      27: aload_3
+      28: iconst_1
+      29: anewarray     #85                 // class java/lang/String
+      32: dup
+      33: iconst_0
+      34: ldc           #87                 // String /*
+      36: aastore
+      37: invokevirtual #89                 // Method org/springframework/boot/web/servlet/FilterRegistrationBean.addUrlPatterns:([Ljava/lang/String;)V
+      40: aload_3
+      41: ldc           #95                 // int -2147483648
+      43: invokevirtual #96                 // Method org/springframework/boot/web/servlet/FilterRegistrationBean.setOrder:(I)V
+      46: aload_3
+      47: iconst_1
+      48: invokevirtual #100                // Method org/springframework/boot/web/servlet/FilterRegistrationBean.setAsyncSupported:(Z)V
+      51: aload_3
+      52: ldc           #104                // class jakarta/servlet/DispatcherType
+      54: invokestatic  #106                // Method java/util/EnumSet.allOf:(Ljava/lang/Class;)Ljava/util/EnumSet;
+      57: invokevirtual #112                // Method org/springframework/boot/web/servlet/FilterRegistrationBean.setDispatcherTypes:(Ljava/util/EnumSet;)V
+      60: aload_3
+      61: areturn
+
+  org.springframework.boot.ApplicationRunner gatewayIdentityProvisioning(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.gateway.GatewayServiceIdentity, java.lang.String);
+    Code:
+       0: aload_1
+       1: aload_3
+       2: aload_2
+       3: invokedynamic #116,  0            // InvokeDynamic #1:run:(Lorg/dromara/web/enterprise/EnterpriseStore;Ljava/lang/String;Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;)Lorg/springframework/boot/ApplicationRunner;
+       8: areturn
+
+  private static void lambda$gatewayIdentityProvisioning$2(org.dromara.web.enterprise.EnterpriseStore, java.lang.String, org.dromara.web.enterprise.gateway.GatewayServiceIdentity, org.springframework.boot.ApplicationArguments) throws java.lang.Exception;
+    Code:
+       0: aload_0
+       1: aload_0
+       2: aload_1
+       3: aload_2
+       4: invokedynamic #120,  0            // InvokeDynamic #2:get:(Lorg/dromara/web/enterprise/EnterpriseStore;Ljava/lang/String;Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;)Ljava/util/function/Supplier;
+       9: invokevirtual #124                // Method org/dromara/web/enterprise/EnterpriseStore.tx:(Ljava/util/function/Supplier;)Ljava/lang/Object;
+      12: pop
+      13: goto          33
+      16: astore        4
+      18: new           #132                // class org/dromara/web/enterprise/EnterpriseException
+      21: dup
+      22: ldc           #134                // String GATEWAY_SERVICE_CONFIGURATION_UNAVAILABLE
+      24: sipush        503
+      27: ldc           #136                // String 独立网关服务身份配置尚不可用
+      29: invokespecial #138                // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      32: athrow
+      33: return
+    Exception table:
+       from    to  target type
+           0    13    16   Class java/lang/Exception
+
+  private static java.lang.Object lambda$gatewayIdentityProvisioning$1(org.dromara.web.enterprise.EnterpriseStore, java.lang.String, org.dromara.web.enterprise.gateway.GatewayServiceIdentity);
+    Code:
+       0: aload_0
+       1: invokevirtual #141                // Method org/dromara/web/enterprise/EnterpriseStore.lockInstance:()Ljava/util/Map;
+       4: pop
+       5: new           #145                // class java/util/ArrayList
+       8: dup
+       9: invokespecial #147                // Method java/util/ArrayList."<init>":()V
+      12: astore_3
+      13: aload_1
+      14: ldc           #148                // String ,
+      16: iconst_m1
+      17: invokevirtual #150                // Method java/lang/String.split:(Ljava/lang/String;I)[Ljava/lang/String;
+      20: astore        4
+      22: aload         4
+      24: arraylength
+      25: istore        5
+      27: iconst_0
+      28: istore        6
+      30: iload         6
+      32: iload         5
+      34: if_icmpge     99
+      37: aload         4
+      39: iload         6
+      41: aaload
+      42: astore        7
+      44: aload         7
+      46: ldc           #154                // String :
+      48: iconst_m1
+      49: invokevirtual #150                // Method java/lang/String.split:(Ljava/lang/String;I)[Ljava/lang/String;
+      52: astore        8
+      54: aload         8
+      56: arraylength
+      57: iconst_3
+      58: if_icmpeq     69
+      61: new           #156                // class java/lang/IllegalArgumentException
+      64: dup
+      65: invokespecial #158                // Method java/lang/IllegalArgumentException."<init>":()V
+      68: athrow
+      69: aload_3
+      70: new           #159                // class org/dromara/web/enterprise/gateway/GatewayServiceIdentity$Registration
+      73: dup
+      74: aload         8
+      76: iconst_0
+      77: aaload
+      78: aload         8
+      80: iconst_1
+      81: aaload
+      82: aload         8
+      84: iconst_2
+      85: aaload
+      86: invokespecial #161                // Method org/dromara/web/enterprise/gateway/GatewayServiceIdentity$Registration."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+      89: invokevirtual #164                // Method java/util/ArrayList.add:(Ljava/lang/Object;)Z
+      92: pop
+      93: iinc          6, 1
+      96: goto          30
+      99: aload_3
+     100: invokevirtual #168                // Method java/util/ArrayList.stream:()Ljava/util/stream/Stream;
+     103: invokedynamic #172,  0            // InvokeDynamic #3:apply:()Ljava/util/function/Function;
+     108: invokestatic  #176                // InterfaceMethod java/util/Comparator.comparing:(Ljava/util/function/Function;)Ljava/util/Comparator;
+     111: invokeinterface #182,  2          // InterfaceMethod java/util/stream/Stream.sorted:(Ljava/util/Comparator;)Ljava/util/stream/Stream;
+     116: aload_2
+     117: dup
+     118: invokestatic  #188                // Method java/util/Objects.requireNonNull:(Ljava/lang/Object;)Ljava/lang/Object;
+     121: pop
+     122: invokedynamic #194,  0            // InvokeDynamic #4:accept:(Lorg/dromara/web/enterprise/gateway/GatewayServiceIdentity;)Ljava/util/function/Consumer;
+     127: invokeinterface #198,  2          // InterfaceMethod java/util/stream/Stream.forEach:(Ljava/util/function/Consumer;)V
+     132: aconst_null
+     133: areturn
+
+  private static void lambda$gatewayConnector$0(org.dromara.web.enterprise.gateway.GatewayTlsTransport, org.springframework.boot.jetty.servlet.JettyServletWebServerFactory);
+    Code:
+       0: aload_1
+       1: iconst_1
+       2: anewarray     #202                // class org/springframework/boot/jetty/JettyServerCustomizer
+       5: dup
+       6: iconst_0
+       7: aload_0
+       8: dup
+       9: invokestatic  #188                // Method java/util/Objects.requireNonNull:(Ljava/lang/Object;)Ljava/lang/Object;
+      12: pop
+      13: invokedynamic #204,  0            // InvokeDynamic #5:customize:(Lorg/dromara/web/enterprise/gateway/GatewayTlsTransport;)Lorg/springframework/boot/jetty/JettyServerCustomizer;
+      18: aastore
+      19: invokevirtual #207                // Method org/springframework/boot/jetty/servlet/JettyServletWebServerFactory.addServerCustomizers:([Lorg/springframework/boot/jetty/JettyServerCustomizer;)V
+      22: return
+}

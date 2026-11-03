@@ -1,0 +1,18 @@
+Compiled from "GatewayRequestHoldController.java"
+public final class org.dromara.web.enterprise.gateway.GatewayRequestHoldController {
+  private final org.dromara.web.enterprise.gateway.GatewayRequestHoldStore holds;
+  private final org.dromara.web.enterprise.integration.AiJson json;
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldController(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore, org.dromara.web.enterprise.integration.AiJson);
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> observe(jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> get(java.lang.String, jakarta.servlet.http.HttpServletRequest);
+  public org.dromara.common.core.domain.R<org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$ExecutionDeadline> executionDeadline(java.lang.String, jakarta.servlet.http.HttpServletRequest);
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> claim(java.lang.String, jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> cancel(java.lang.String, jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> finish(java.lang.String, jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> authenticationFailed(java.lang.String, jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> credentialAuthenticationFailed(jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  private void control(jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  private <T> T read(jakarta.servlet.http.HttpServletRequest, java.lang.Class<T>) throws java.io.IOException;
+  private static org.dromara.web.enterprise.EnterpriseException oversized();
+  private static org.dromara.web.enterprise.EnterpriseException legacyWriteRetired();
+}

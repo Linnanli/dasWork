@@ -1,0 +1,516 @@
+
+> daswork@1.0.0 pretest
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 test
+> vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > loads the current account plugin store through native config without changing the provider file
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > keeps native chat available when the account plugin store cannot be bound
+[workbench-native] PLUGIN_STORE_UNAVAILABLE
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > keeps native chat available when the account plugin store cannot be bound
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > registers account skill roots before thread creation without changing private provider config
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > does not create a thread when native skill registration fails
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > uses original workspace, attachments, tool snapshot and approval routes with V3 terminal metadata
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > rejects foreign approvals and withdraws a pending approval response after logout
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > steers only the original active workbench turn and never lets extra fields replace its thread
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > preserves an unknown steer result after lost-reply without resending
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > preserves an unknown steer result after logout-during-reply without resending
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > keeps the Main workbench directory and instructions while the private model configuration stays isolated
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > persists fixed provider config before thread/start, retains one connection and exposes metadata only
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > isolates two native homes/channels and delivers only the original Key to each helper
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > isolates two native homes/channels and delivers only the original Key to each helper
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > ends the original cache/native connection once on logout and cannot return a recipient again
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > transport termination closes the original cache instead of acquiring a replacement connection
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > waits for a pending initialization before stopping its native connection after logout
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+ ❯ |unit| src/main/taskExecution/NativeCredentialChannel.test.ts (67 tests | 66 failed) 5533ms
+     × atomically replaces RAM material for the same owner and erases the retired private copy 92ms
+     × rejects a second consumption of the original claim without disturbing the installed candidate 16ms
+     × lets the original execution owner invalidate the entire channel after replacement 4ms
+     × uses the new material deadline but retains the original creation authority ceiling 2ms
+     × replaces the prior expiry timer without treating a delivery timeout as cache revocation 3ms
+     × rejects different predecessor and retains the original material 8ms
+     × rejects different lease and retains the original material 2ms
+     × rejects different candidate and retains the original material 2ms
+     × rejects different delivery and retains the original material 6ms
+     × rejects different session and retains the original material 7ms
+     × rejects different task and retains the original material 23ms
+     × rejects different enterprise and retains the original material 15ms
+     × rejects different instance and retains the original material 3ms
+     × rejects different generation and retains the original material 7ms
+     × rejects corrupt renewal digest and retains the original material 2ms
+     × rejects corrupt claim digest and retains the original material 3ms
+     × rejects different sequence and retains the original material 10ms
+     × rejects different version and retains the original material 2ms
+     × rejects not durably consuming and retains the original material 5ms
+     × rejects already consumed and retains the original material 2ms
+     × rejects cleanup required and retains the original material 5ms
+     × rejects inactive candidate and retains the original material 4ms
+     × rejects expired material and retains the original material 1ms
+     × rejects invalid material and retains the original material 3ms
+     × rejects same material and retains the original material 2ms
+     × does not publish a candidate after aborted delivery 4ms
+     × does not publish a candidate after revoked source 2ms
+     × does not publish a candidate after expired original 2ms
+     × does not publish a candidate after unbound original 2ms
+     × authenticates the actual helper before permitting a claim; no Key is returned before delivery 2ms
+     × delivers exactly the claimed bytes and reuses only the same RAM credential for native cache refresh 2ms
+     × does not mistake the delivery request timeout for native cache lifetime 2ms
+     × closes and invokes its native-cache owner exactly once on original source logout 3ms
+     × closes the cache owner when live business authority is revoked 2ms
+     × rejects foreign enterpriseId before claim 2ms
+     × rejects foreign subjectId before claim 2ms
+     × rejects foreign sessionRef before claim 10ms
+     × rejects foreign executionInstanceId before claim 2ms
+     × rejects foreign nativeThreadId before claim 8ms
+     × cannot retarget an original claim operationId 7ms
+     × cannot retarget an original claim taskId 3ms
+     × cannot retarget an original claim generation 2ms
+     × cannot retarget an original claim bindingId 2ms
+     × cannot retarget an original claim credentialId 10ms
+     × cannot retarget an original claim deliveryId 2ms
+     × cannot retarget an original claim leaseId 15ms
+     × cannot retarget an original claim expiresAt 8ms
+     × requires the actual attached native thread and never allows replacement 2ms
+     × rejects malformed delivery wrong-fingerprint without publishing material 2ms
+     × rejects malformed delivery wrong-operation without publishing material 1ms
+     × rejects malformed delivery expired without publishing material 1ms
+     × rejects malformed delivery too-long without publishing material 13ms
+     × rejects malformed delivery wrong-bytes without publishing material 1ms
+     × rejects malformed delivery secret-field without publishing material 1ms
+     × refuses expiry extension and expired source before a listener can be used 2ms
+     × denies material after its original expiry even before a scheduled timer runs 4ms
+     × invokes the native cache owner when the original Key timer expires without a further request 2ms
+     × prevents cross-creation bearer-cache mixing and rejects the wrong channel secret 3ms
+     × rejects replay of an authenticated request on a fresh server challenge 2ms
+     × rejects malformed wire request wrong-mac 2ms
+     × rejects malformed wire request extra-field 1ms
+     × rejects malformed wire request multiple-frames 1ms
+     × rejects malformed wire request oversize 1ms
+     × rejects malformed wire request high-bit-alias 1ms
+     × rejects forged server authentication and corrupt encrypted replies without stdout material 5003ms
+     × rejects missing/noncanonical launch data and unexpected command arguments 2ms
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > preserves a known actual thread response after logout while closing its cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > denies a replacement thread/start in an existing original creation directory
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original production native creation > rejects a foreign actual thread ID and a revoked current business context
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > retains original creation tombstones, rejects foreign source/ID and closes only the original cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > cold metadata has no launch secret/recipient and sends only thread/read
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > registry shutdown cancels pending initialization and awaits its final cleanup
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > registry shutdown cancels pending initialization and awaits its final cleanup
+Promise returned by `expect(actual).rejects.toThrow()` was not awaited. Vitest currently auto-awaits hanging assertions at the end of the test, but this will cause the test to fail in the next Vitest major. Please remember to await the assertion.
+    at /Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/NativeCreation.test.ts:991:34
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > keeps one Goal stream across automatic turns (existing goal control=false)
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > keeps one Goal stream across automatic turns (existing goal control=true)
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > collects metadata from the original leased native connection without another turn (history failure=false)
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > collects metadata from the original leased native connection without another turn (history failure=true)
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > serializes real messages behind durable turn identity and scopes the existing normalizer to that turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe receiver stream without replacing the original turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe early-message stream without replacing the original turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe capacity stream without replacing the original turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe auth stream without replacing the original turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes an unsafe invalid-status stream without replacing the original turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > preserves actual failed outcome while projecting safe error and finish messages
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > preserves actual interrupted outcome while projecting safe error and finish messages
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > starts one typed actual turn and persists its notification once (V2 admission=false)
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > starts one typed actual turn and persists its notification once (V2 admission=true)
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > retains a known actual response after logout and never starts a replacement
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after disk without a retry
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after conflict without a retry
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after auth without a retry
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > closes the original connection after transport without a retry
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > original native connection turn entry > rejects a simultaneous turn, a foreign thread and an arbitrary model before issuing another RPC
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > retires the original process/cache before one typed resume and current-history turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > keeps a slow workbench resume pending without starting or duplicating a turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid enterpriseId before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid subjectId before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid clientTaskId before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid creationOperationId before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid serviceId before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid gatewayId before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid inferenceBaseUrl before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid missing-receipt before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid missing-position before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid wrong-turn before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid foreign-thread before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid expired before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > rejects invalid authority before retiring a valid old cache
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > accepts changed older items and paginated history while keeping reads bounded to the accepted tail
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > keeps the resume observation fence until the next execution handoff
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > cannot repeat one native turn with the same cached credential
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > serializes concurrent successors on the same immutable home
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed unknown-rpc resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed wrong-thread resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed settings resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed history resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed activity resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed authentication resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-root resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-cwd resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-id resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-extra resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > closes a failed environment-missing resume and retains its tombstone
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > awaits current reads, blocks new layout reads and closes cold metadata before resume
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > uses expired original bootstrap only as immutable layout metadata after a registry restart
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > fresh native cache with original-thread resume > refuses a new process when the live predecessor lacks its actual terminal snapshot
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > uses the same private provider configuration with no login Key persisted or task claim exposed
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > does not send or consume a turn attempt before the session Key is installed
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > shares the original login Key across two live threads and stopping one leaves the other usable
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > rejects installation from another owner and leaves the actual Key uninstalled
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+ ❯ |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts (18 tests | 18 failed) 100ms
+     × delivers the original 24-hour Key beyond 300 seconds without a task, claim, signature or replacement 41ms
+     × requires an authenticated helper and an actual attached thread before any delivery 9ms
+     × rejects a foreign or invalid enterprise without publishing material 3ms
+     × rejects a foreign or invalid user without publishing material 2ms
+     × rejects a foreign or invalid session without publishing material 2ms
+     × rejects a foreign or invalid expiry without publishing material 2ms
+     × rejects a foreign or invalid restricted without publishing material 2ms
+     × rejects a foreign or invalid disabled without publishing material 3ms
+     × rejects a foreign or invalid pending without publishing material 4ms
+     × rejects a foreign or invalid expired without publishing material 4ms
+     × rejects a foreign or invalid secret-format without publishing material 2ms
+     × closes at the earlier independent expiry: session-first 2ms
+     × closes at the earlier independent expiry: key-first 2ms
+     × closing one conversation does not revoke or modify the shared Key used by another 3ms
+     × stops the original cache exactly once after logout 4ms
+     × stops the original cache exactly once after revoked 2ms
+     × supports configured sessions beyond the signed 32-bit timer range without immediate expiry 5ms
+     × a wall-clock rollback cannot extend the original session even without another helper read 3ms
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > rejects installation from another thread and leaves the actual Key uninstalled
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > rejects installation from another bootstrap and leaves the actual Key uninstalled
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > rejects installation from another caller-abort and leaves the actual Key uninstalled
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > uses cold session layout for metadata only without installing credentials or starting a turn
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > session bootstrap on the original native connection > resumes an explicitly closed account thread with a fresh V3 session and no legacy claim
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+ ❯ |unit| src/main/taskExecution/NativeCreation.test.ts (96 tests | 83 failed) 24718ms
+     × loads the current account plugin store through native config without changing the provider file 107ms
+     × keeps native chat available when the account plugin store cannot be bound 51ms
+     × registers account skill roots before thread creation without changing private provider config 62ms
+     × does not create a thread when native skill registration fails 206ms
+     × uses original workspace, attachments, tool snapshot and approval routes with V3 terminal metadata 240ms
+     × rejects foreign approvals and withdraws a pending approval response after logout 274ms
+     × steers only the original active workbench turn and never lets extra fields replace its thread 268ms
+     × preserves an unknown steer result after lost-reply without resending 167ms
+     × preserves an unknown steer result after logout-during-reply without resending 181ms
+     × keeps the Main workbench directory and instructions while the private model configuration stays isolated 113ms
+     × persists fixed provider config before thread/start, retains one connection and exposes metadata only 81ms
+     × isolates two native homes/channels and delivers only the original Key to each helper 172ms
+     × ends the original cache/native connection once on logout and cannot return a recipient again 248ms
+     × transport termination closes the original cache instead of acquiring a replacement connection 273ms
+     × waits for a pending initialization before stopping its native connection after logout 1069ms
+     × preserves a known actual thread response after logout while closing its cache 1113ms
+     × denies a replacement thread/start in an existing original creation directory 333ms
+     × rejects a foreign actual thread ID and a revoked current business context 288ms
+     × retains original creation tombstones, rejects foreign source/ID and closes only the original cache 297ms
+     × cold metadata has no launch secret/recipient and sends only thread/read 186ms
+     × registry shutdown cancels pending initialization and awaits its final cleanup 1152ms
+     × keeps one Goal stream across automatic turns (existing goal control=false) 245ms
+     × keeps one Goal stream across automatic turns (existing goal control=true) 212ms
+     × collects metadata from the original leased native connection without another turn (history failure=false) 305ms
+     × collects metadata from the original leased native connection without another turn (history failure=true) 504ms
+     × serializes real messages behind durable turn identity and scopes the existing normalizer to that turn 299ms
+     × closes an unsafe receiver stream without replacing the original turn 320ms
+     × closes an unsafe early-message stream without replacing the original turn 310ms
+     × closes an unsafe capacity stream without replacing the original turn 183ms
+     × closes an unsafe auth stream without replacing the original turn 232ms
+     × closes an unsafe invalid-status stream without replacing the original turn 381ms
+     × preserves actual failed outcome while projecting safe error and finish messages 354ms
+     × preserves actual interrupted outcome while projecting safe error and finish messages 317ms
+     × starts one typed actual turn and persists its notification once (V2 admission=false) 287ms
+     × starts one typed actual turn and persists its notification once (V2 admission=true) 334ms
+     × retains a known actual response after logout and never starts a replacement 315ms
+     × closes the original connection after disk without a retry 319ms
+     × closes the original connection after conflict without a retry 244ms
+     × closes the original connection after auth without a retry 189ms
+     × closes the original connection after transport without a retry 387ms
+     × rejects a simultaneous turn, a foreign thread and an arbitrary model before issuing another RPC 291ms
+     × retires the original process/cache before one typed resume and current-history turn 220ms
+     × keeps a slow workbench resume pending without starting or duplicating a turn 309ms
+     × rejects invalid enterpriseId before retiring a valid old cache 302ms
+     × rejects invalid subjectId before retiring a valid old cache 286ms
+     × rejects invalid clientTaskId before retiring a valid old cache 242ms
+     × rejects invalid creationOperationId before retiring a valid old cache 304ms
+     × rejects invalid serviceId before retiring a valid old cache 243ms
+     × rejects invalid gatewayId before retiring a valid old cache 147ms
+     × rejects invalid inferenceBaseUrl before retiring a valid old cache 248ms
+     × rejects invalid missing-receipt before retiring a valid old cache 311ms
+     × rejects invalid missing-position before retiring a valid old cache 241ms
+     × rejects invalid wrong-turn before retiring a valid old cache 287ms
+     × rejects invalid foreign-thread before retiring a valid old cache 282ms
+     × rejects invalid expired before retiring a valid old cache 355ms
+     × rejects invalid authority before retiring a valid old cache 357ms
+     × accepts changed older items and paginated history while keeping reads bounded to the accepted tail 288ms
+     × keeps the resume observation fence until the next execution handoff 161ms
+     × cannot repeat one native turn with the same cached credential 333ms
+     × serializes concurrent successors on the same immutable home 276ms
+     × closes a failed unknown-rpc resume and retains its tombstone 114ms
+     × closes a failed wrong-thread resume and retains its tombstone 154ms
+     × closes a failed settings resume and retains its tombstone 166ms
+     × closes a failed history resume and retains its tombstone 352ms
+     × closes a failed activity resume and retains its tombstone 204ms
+     × closes a failed authentication resume and retains its tombstone 172ms
+     × closes a failed environment-root resume and retains its tombstone 228ms
+     × closes a failed environment-cwd resume and retains its tombstone 219ms
+     × closes a failed environment-id resume and retains its tombstone 295ms
+     × closes a failed environment-extra resume and retains its tombstone 254ms
+     × closes a failed environment-missing resume and retains its tombstone 275ms
+     × awaits current reads, blocks new layout reads and closes cold metadata before resume 132ms
+     × uses expired original bootstrap only as immutable layout metadata after a registry restart 149ms
+     × refuses a new process when the live predecessor lacks its actual terminal snapshot 313ms
+     × uses the same private provider configuration with no login Key persisted or task claim exposed 237ms
+     × does not send or consume a turn attempt before the session Key is installed 286ms
+     × shares the original login Key across two live threads and stopping one leaves the other usable 199ms
+     × rejects installation from another owner and leaves the actual Key uninstalled 107ms
+     × rejects installation from another thread and leaves the actual Key uninstalled 290ms
+     × rejects installation from another bootstrap and leaves the actual Key uninstalled 283ms
+     × rejects installation from another caller-abort and leaves the actual Key uninstalled 225ms
+     × uses cold session layout for metadata only without installing credentials or starting a turn 274ms
+     × resumes an explicitly closed account thread with a fresh V3 session and no legacy claim 216ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > routes the actual bound tool request through the shared registry before returning its result
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an unexpected tool call during a plain diagnostic case without executing the tool
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > keeps material in the authenticated helper channel and binds real connection callbacks in order
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > reads a final native message without duplicating streamed text (deltas: false)
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > reads a final native message without duplicating streamed text (deltas: true)
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an invalid completed message without retry: foreign-turn
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an invalid completed message without retry: oversized-output
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > does not send an oversized input and closes an interrupted original without retry
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes on transport loss instead of reconnecting or starting another turn
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > awaits lease release before host shutdown and shares repeated close calls
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > rejects changed Key identity before any material enters the channel
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+ ❯ |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts (13 tests | 11 failed) 4392ms
+     × routes the actual bound tool request through the shared registry before returning its result 374ms
+     × closes an unexpected tool call during a plain diagnostic case without executing the tool 523ms
+     × keeps material in the authenticated helper channel and binds real connection callbacks in order 280ms
+     × reads a final native message without duplicating streamed text (deltas: false) 192ms
+     × reads a final native message without duplicating streamed text (deltas: true) 404ms
+     × closes an invalid completed message without retry: foreign-turn 392ms
+     × closes an invalid completed message without retry: oversized-output 118ms
+     × does not send an oversized input and closes an interrupted original without retry 477ms
+     × closes on transport loss instead of reconnecting or starting another turn 470ms
+     × awaits lease release before host shutdown and shares repeated close calls 358ms
+     × rejects changed Key identity before any material enters the channel 409ms
+ ❯ |unit| src/main/taskExecution/TaskService.test.ts (28 tests | 1 failed) 24832ms
+     × stops a cold workflow once, retains its original outcome and signs only safety cleanup 3063ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Switched to a new branch 'feature/preview'
+ ❯ |unit| src/renderer/src/App.test.tsx (126 tests | 1 failed) 52227ms
+     × renders every completed command and wait item in a historical commentary replay 5139ms
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+ ❯ |unit| src/main/localGit/reviewFileContent.test.ts (3 tests | 1 failed) 16300ms
+     × reads complete UTF-8 source files for inline unchanged-context expansion 5385ms
+ ❯ |unit| src/renderer/src/components/images/ImagePreviewDialog.test.tsx (12 tests | 1 failed) 2942ms
+     × converts an owned File to its original MIME data only when save is clicked 465ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |unit| src/main/appTools/bundledAppToolsCompatibility.test.ts (3 tests | 2 failed) 59ms
+     × uses the packaged launcher and MCP stdio server to call the main-owned Pipe 25ms
+     × forwards MCP cancellation to the active main-owned tool call 4ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package

@@ -1,0 +1,73 @@
+{
+  "accepted": true,
+  "source": "ACTUAL_NATIVE_DAILY_WRITER",
+  "explicitDailyRowsInserted": 0,
+  "range": {
+    "startDate": "2026-11-02",
+    "endDate": "2026-11-02"
+  },
+  "dayBoundary": "UNVERIFIED",
+  "currencyEvidence": "UNVERIFIED",
+  "groups": [
+    {
+      "grouping": "daily",
+      "rows": [
+        {
+          "date": "2026-11-02",
+          "entity_id": "dw-organization-fe1af52c-716d-41d5-ac10-6c41cd83e447",
+          "entity_alias": "dw-organization-fe1af52c-716d-41d5-ac10-6c41cd83e447",
+          "api_key": "",
+          "key_alias": "",
+          "user_id": "",
+          "user_email": "",
+          "model": "",
+          "spend": "2.02e-05",
+          "flat_cost": "0.0",
+          "prompt_tokens": "10",
+          "completion_tokens": "5",
+          "api_requests": "1",
+          "successful_requests": "1",
+          "failed_requests": "0",
+          "cache_read_input_tokens": "0",
+          "cache_creation_input_tokens": "0"
+        }
+      ],
+      "bytes": 372,
+      "nativeSha256": "0e6357f56984bccec41e157f3d68fe3a4c04b4d519e97d635c3068d8693c5de4",
+      "javaSha256": "0e6357f56984bccec41e157f3d68fe3a4c04b4d519e97d635c3068d8693c5de4",
+      "browserSha256": "0e6357f56984bccec41e157f3d68fe3a4c04b4d519e97d635c3068d8693c5de4",
+      "byteIdentical": true
+    },
+    {
+      "grouping": "daily_with_models",
+      "rows": [
+        {
+          "date": "2026-11-02",
+          "entity_id": "dw-organization-fe1af52c-716d-41d5-ac10-6c41cd83e447",
+          "entity_alias": "dw-organization-fe1af52c-716d-41d5-ac10-6c41cd83e447",
+          "api_key": "",
+          "key_alias": "",
+          "user_id": "",
+          "user_email": "",
+          "model": "openai/session-synthetic",
+          "spend": "2.02e-05",
+          "flat_cost": "0.0",
+          "prompt_tokens": "10",
+          "completion_tokens": "5",
+          "api_requests": "1",
+          "successful_requests": "1",
+          "failed_requests": "0",
+          "cache_read_input_tokens": "0",
+          "cache_creation_input_tokens": "0"
+        }
+      ],
+      "bytes": 396,
+      "nativeSha256": "166f28a8a7a30a4189bd86378035e56eb5f2b34766df9194170b0fdbadc5fe0b",
+      "javaSha256": "166f28a8a7a30a4189bd86378035e56eb5f2b34766df9194170b0fdbadc5fe0b",
+      "browserSha256": "166f28a8a7a30a4189bd86378035e56eb5f2b34766df9194170b0fdbadc5fe0b",
+      "byteIdentical": true
+    }
+  ],
+  "newPersistentExportFiles": 0,
+  "newRequestHolds": 0
+}

@@ -4,6 +4,7 @@ import type { AiCapabilities, NativeCredentialVersionView, ProviderView } from '
 import { listAiNativeCredentialVersions } from '@/api/enterprise/ai';
 import AiTable from './AiTable';
 import NativeCredentialEditor from './NativeCredentialEditor';
+import NativeDeletionCard from './NativeDeletionCard';
 import { useAiRead } from './useAiRead';
 
 const states: Record<NativeCredentialVersionView['state'], string> = {
@@ -20,12 +21,14 @@ export default function NativeCredentialVersions({
   providerId,
   provider,
   capabilities,
-  onOperation
+  onOperation,
+  onChanged
 }: {
   providerId: string;
   provider: ProviderView;
   capabilities: AiCapabilities;
   onOperation: (id: string) => void;
+  onChanged: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   const [page, setPage] = useState(1);
@@ -37,8 +40,8 @@ export default function NativeCredentialVersions({
     <Space orientation="vertical" style={{ width: '100%' }}>
       <Alert
         type="info"
-        title="凭据写入后仍需核验模型采用情况"
-        description="最近一次查询仅反映接收查询的服务进程。完整引用尚未核清，暂不可删除。"
+        title="原生凭据直接保存，历史版本记录保留查询"
+        description="保存允许覆盖同一凭据。查询仅反映当前服务进程，不能证明本次输入值或模型采用情况。"
       />
       {versions.error && <Alert type="error" title={versions.error} />}
       <Button
@@ -51,18 +54,29 @@ export default function NativeCredentialVersions({
           !capabilities.nativeCredentials.protocolProfiles.includes(provider.protocolProfileId)
         }
       >
-        新建凭据版本
+        保存凭据
       </Button>
       {editing && (
         <NativeCredentialEditor
           provider={provider}
-          onClose={() => setEditing(false)}
-          onAccepted={receipt => onOperation(receipt.operationId)}
+          onClose={() => {
+            setEditing(false);
+            void onChanged();
+          }}
+          onSaved={() => void versions.refresh()}
         />
       )}
       <Button onClick={() => void versions.refresh()} disabled={versions.loading}>
         刷新凭据记录
       </Button>
+      <NativeDeletionCard
+        key={providerId}
+        target={{ kind: 'CREDENTIAL', id: providerId, version: provider.version }}
+        onChanged={async () => {
+          await versions.refresh();
+          await onChanged();
+        }}
+      />
       <AiTable
         data={versions.data}
         loading={versions.loading}

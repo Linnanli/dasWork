@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.util.*;
 
-/** Physical gateway mTLS only. Final admission is the last business operation before native dispatch. */
+/** Physical gateway mTLS history and cleanup; old register/admit endpoints remain explicitly closed. */
 @SaIgnore @RestController @RequestMapping("/enterprise/internal/ai/native-request-registrations")
 @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.gateway.enabled"},havingValue="true")
 public final class GatewayRequestRegistrationController {
@@ -24,9 +24,7 @@ public final class GatewayRequestRegistrationController {
         this.registrations=registrations;this.admissions=admissions;this.json=json;
     }
     @PostMapping(consumes="application/json") public R<Map<String,Object>> register(HttpServletRequest request) throws IOException {
-        AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);var input=NativeRequestProtocol.read(request,json,Registration.class);
-        NativeRequestProtocol.require(input.schemaVersion(),input.profile(),NativeRequestRegistrationStore.PROFILE);
-        return R.ok(NativeRequestProtocol.registration(registrations.register(principal,input.authenticatedKeyFingerprint(),input.logicalRequestId(),input.nativeThreadId(),input.nativeTurnId(),input.route(),input.requestDigest())));
+        AiJson.query(Set.of());GatewayServiceIdentity.principal(request);throw legacyWriteRetired();
     }
     @GetMapping("/{id}") public R<Map<String,Object>> get(@PathVariable String id,HttpServletRequest request){
         AiJson.query(Set.of());return R.ok(NativeRequestProtocol.snapshot(registrations.snapshot(GatewayServiceIdentity.principal(request),AiJson.uuid(id).toString())));
@@ -35,8 +33,7 @@ public final class GatewayRequestRegistrationController {
         AiJson.query(Set.of());return R.ok(admissions.executionDeadline(GatewayServiceIdentity.principal(request),AiJson.uuid(id).toString()));
     }
     @PostMapping(value="/{id}:admit",consumes="application/json") public R<Map<String,Object>> admit(@PathVariable String id,HttpServletRequest request) throws IOException {
-        AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);control(request);
-        return R.ok(NativeRequestProtocol.admission(admissions.admit(principal,AiJson.uuid(id).toString())));
+        AiJson.query(Set.of());GatewayServiceIdentity.principal(request);throw legacyWriteRetired();
     }
     @PostMapping(value="/{id}:cancel",consumes="application/json") public R<Map<String,Object>> cancel(@PathVariable String id,HttpServletRequest request) throws IOException {
         AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);control(request);
@@ -49,5 +46,8 @@ public final class GatewayRequestRegistrationController {
     }
     private void control(HttpServletRequest request) throws IOException {
         var input=NativeRequestProtocol.read(request,json,Control.class);NativeRequestProtocol.require(input.schemaVersion(),input.profile(),NativeRequestAdmissionStore.PROFILE);
+    }
+    private static org.dromara.web.enterprise.EnterpriseException legacyWriteRetired() {
+        return new org.dromara.web.enterprise.EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧任务凭据与请求准入已停止写入，请更新客户端使用当前会话链路");
     }
 }

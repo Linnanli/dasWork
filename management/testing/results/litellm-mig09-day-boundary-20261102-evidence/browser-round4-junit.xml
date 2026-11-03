@@ -1,0 +1,44 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="214.242909">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T05:04:29.417Z" hostname="chromium" tests="1" failures="1" skipped="0" time="106.986" errors="0">
+<testcase name="actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates" classname="e2e/desktop-native-session.spec.ts" time="106.986">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_BUDGET_CYCLE actual-native-before-boundary-tick-preserves-positive-shared-counters
+
+[[ATTACHMENT|../../testing/results/litellm-mig09-day-boundary-20261102-evidence/browser-round4/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="{&quot;id&quot;:&quot;4d1c09c5-8b0e-4d64-803e-746afc4b4a3e&quot;,&quot;phase&quot;:&quot;AFTER&quot;,&quot;boundary&quot;:&quot;2026-11-30T16:00:00.000Z&quot;,&quot;clockScope&quot;:&quot;CONTAINER_REALTIME&quot;,&quot;realCalendarRollover&quot;:false,&quot;state&quot;:&quot;FAILED&quot;,&quot;failureClass&quot;:&quot;RuntimeError&quot;,&quot;failureCheckpoint&quot;:&quot;WALL_CLOCK_PHASE&quot;,&quot;clockObservation&quot;:{&quot;observedAt&quot;:&quot;2026-11-30T15:33:20.493198+00:00&quot;,&quot;boundary&quot;:&quot;2026-11-30T16:00:00+00:00&quot;,&quot;distanceSeconds&quot;:-1599.506802}}" type="expect.toBe">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:40:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates 
+
+    Error: {"id":"4d1c09c5-8b0e-4d64-803e-746afc4b4a3e","phase":"AFTER","boundary":"2026-11-30T16:00:00.000Z","clockScope":"CONTAINER_REALTIME","realCalendarRollover":false,"state":"FAILED","failureClass":"RuntimeError","failureCheckpoint":"WALL_CLOCK_PHASE","clockObservation":{"observedAt":"2026-11-30T15:33:20.493198+00:00","boundary":"2026-11-30T16:00:00+00:00","distanceSeconds":-1599.506802}}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "FINISHED"
+    Received: "FAILED"
+
+       at fixtures/native-session.ts:267
+
+      265 |       )
+      266 |       .not.toBeUndefined();
+    > 267 |     expect(result?.state, JSON.stringify(result)).toBe('FINISHED');
+          |                                                   ^
+      268 |     return result!;
+      269 |   }
+      270 |   async gateResult(id: string): Promise<{
+        at NativeSessionDeployment.budgetCycleTick (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-session.ts:267:51)
+        at verifyNativeBudgetCycle (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-budget-cycle.ts:156:23)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:455:29
+
+    Error Context: ../../testing/results/litellm-mig09-day-boundary-20261102-evidence/browser-round4/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

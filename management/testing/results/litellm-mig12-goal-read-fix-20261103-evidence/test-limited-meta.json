@@ -1,0 +1,11 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "test"
+  ],
+  "state": "FINISHED",
+  "exitCode": 1,
+  "elapsedSeconds": 970.63
+}

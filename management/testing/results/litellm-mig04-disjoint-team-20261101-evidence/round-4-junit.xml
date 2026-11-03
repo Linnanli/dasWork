@@ -1,0 +1,8 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="1" errors="0" time="130.496994">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-01T09:24:52.727Z" hostname="chromium" tests="1" failures="0" skipped="1" time="0.013" errors="0">
+<testcase name="actual Desktop multi-client original Keys survive partial department update and administrator retry" classname="e2e/desktop-native-session.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+</testsuites>

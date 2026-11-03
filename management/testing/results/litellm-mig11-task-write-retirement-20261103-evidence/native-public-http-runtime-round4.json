@@ -1,0 +1,27 @@
+{
+  "observedAtUtc": "2026-11-02T17:19:42.872732+00:00",
+  "imageMatchesPinnedId": true,
+  "native": {
+    "id": "83e16a353f8bec1a98323c6948c046a0b58fbf2077fc3681da6840df1638dfdf",
+    "name": "/flamboyant_poincare",
+    "image": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "imageTag": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "status": "running",
+    "running": true,
+    "ports": {
+      "4000/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "55776"
+        }
+      ]
+    },
+    "testcontainersLabels": {
+      "org.testcontainers": "true",
+      "org.testcontainers.lang": "java",
+      "org.testcontainers.sessionId": "40fb677c-616a-4d11-a4c4-c95f9e6ed09b",
+      "org.testcontainers.version": "2.0.5"
+    }
+  },
+  "scope": "Actual public HTTP test native container; environment values excluded"
+}

@@ -1,0 +1,530 @@
+--- before/docs/specs/litellm-a04-implementation-plan.md
++++ after/docs/specs/litellm-a04-implementation-plan.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行实施与验收计划
+ 
+-更新：2026-11-02。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。最新[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)已交付直属部门日志子集，第三轮 5 项浏览器回归及第四轮实际 writer/受权查询分别通过；完整人员聚合、移出员工页面和全部历史仍开放。前批[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)已实现原生金额只读兼容、统一最多 8 位显示及原值提示；第三轮同一构建的选定实际 app-server/writer → 原生 API → Java → 页面通过。该批第一轮环境超时、第二轮定位器失败，以及前批[每日 writer](litellm-mig09-day-boundary-development-20261102.md)八轮失败各自保留，不回写通过。完整受权历史、完整 writer、真实 CNY、上海日聚合、多实例和其他实施包剩余项继续开放；各批独立保留，不拼成完整整链。
++更新：2026-11-02。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。最新[历史日志入口增量](litellm-mig09-history-entry-development-20261102.md)已接独立菜单及移出员工的固定编号查询，复用原受权日志 API，选定本机验收分轮通过，原失败保留，正式未验。前批[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)已交付直属部门日志子集，第三轮 5 项浏览器回归及第四轮实际 writer/受权查询分别通过；完整人员聚合和全部历史仍开放；移出员工页面由上述入口增量接线。前批[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)已实现原生金额只读兼容、统一最多 8 位显示及原值提示；第三轮同一构建的选定实际 app-server/writer → 原生 API → Java → 页面通过。该批第一轮环境超时、第二轮定位器失败，以及前批[每日 writer](litellm-mig09-day-boundary-development-20261102.md)八轮失败各自保留，不回写通过。完整受权历史、完整 writer、真实 CNY、上海日聚合、多实例和其他实施包剩余项继续开放；各批独立保留，不拼成完整整链。
+ 
+ 前批[调额完成修复](litellm-mig09-budget-completion-development-20261101.md)、原[三轮预算失败记录](litellm-mig04-budget-attribution-development-20261101.md)及[不相交模型调岗](litellm-mig04-disjoint-team-development-20261101.md)保持各自范围和结论。完整安全/全部入口及正式条件继续开放，前批一次首回复超时仍未定位。原执行计划和旧证据保留其历史范围，见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
+ 
+@@ -47,7 +47,7 @@
+ | L18 | 当前模型绑定保护，解除后手动删凭据 | 后端及确认页面、修改代次核对、原结果查询和后来保存与旧删除隔离已接，见[本批页面闭环](litellm-mig08-deletion-ui-development-20261101.md) | 真实链覆盖停用绑定拒绝、模型删除释放绑定、凭据删除及明确重新保存后的再次确认；未知/冲突由独立交互夹具覆盖；正式未验 | 按部署核对 |
+ | L19 | 上述管理页面和状态来源闭环，不重建业务逻辑 | 删除页及 Provider 明确启用页已接通，见[原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)；其他页面按对应实施包记录，不据此认定完整新链完成 | 删除页及本批 Provider 启用真实 API/页面通过，完整新链及正式验收待执行 | 按部署核对 |
+ | L20 | 当前预算、零/REMOVE、Tag 日期统计、受权历史用量 | 已补零值合同/读写/表单及 V048；部门单 Tag 日期与缓存 token 参考已接，无可靠历史权限来源返回不支持，见[部门增量](litellm-mig09-department-usage-development-20261101.md)；调额已按确认条件完成并释放占用，预算缓存说明已移除，见[前批记录](litellm-mig09-budget-completion-development-20261101.md) | 查询、权限及固定镜像分页分轮核对；前批实际预算下调、连续明确上调及新请求恢复通过，原消费/周期保持；企业/部门/员工连续调额、未知不重发及旧核对隔离由 PG＋原生 API 夹具验证；[后续三级矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验正消费下实际零值及部门/员工 REMOVE；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)补验实际原生 ACK/回读故障、Java 重建、页面核对及同版本并发，丢 ACK 保持未知；跨月周期、受权历史、原生崩溃/在途租约及多实例仍待验；前批[任务时钟月界](litellm-mig09-budget-cycle-development-20261102.md)后，最新[整体服务日历](litellm-mig09-calendar-development-20261102.md)补验 Java 新周期查询/页面调额及实际迟到 writer；自然月、自动调度及多实例仍待验 | CNY/预算待验 |
+-| L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势及部门单 Tag 日期表已接；企业缓存 token、模型名/模型组/Provider 分组、排行及日明细见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)；部署分组已复用独立日志，覆盖业务分页前匹配结果，见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；企业管理员人员日志参考已复用同一入口，见[人员增量](litellm-mig09-person-logs-development-20261102.md)，部门受权日志子集及当前可查看员工页面已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)；移出员工页面、完整人员聚合及全部历史仍开放；2026-11-02 金额兼容与统一显示已接通，选定本机同次结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md) | 单元、PG、页面/HTTP 与固定原生镜像按增量分轮记录，详见各批；[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)另轮同次核对真实 Desktop 推理产生的记录至 Java/人员页面，未插入日志；日志分组不与日聚合混算，选定路径不证明完整 writer 分支、完整性、CNY 或组织聚合上海日界 | CNY/实际部署待验 |
++| L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势及部门单 Tag 日期表已接；企业缓存 token、模型名/模型组/Provider 分组、排行及日明细见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)；部署分组已复用独立日志，覆盖业务分页前匹配结果，见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；企业管理员人员日志参考已复用同一入口，见[人员增量](litellm-mig09-person-logs-development-20261102.md)，部门受权日志子集及当前可查看员工页面已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)；移出员工独立页面已接，见[入口增量](litellm-mig09-history-entry-development-20261102.md)，选定本机分轮验证通过；完整人员聚合及全部历史仍开放；2026-11-02 金额兼容与统一显示已接通，选定本机同次结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md) | 单元、PG、页面/HTTP 与固定原生镜像按增量分轮记录，详见各批；[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)另轮同次核对真实 Desktop 推理产生的记录至 Java/人员页面，未插入日志；日志分组不与日聚合混算，选定路径不证明完整 writer 分支、完整性、CNY 或组织聚合上海日界 | CNY/实际部署待验 |
+ | L22 | 独立原生日志＋原生 CSV；A09 延期 | 已接独立日志、历史归属筛选和业务分页，部门管理员受权直属部门日志子集见[历史增量](litellm-mig09-scoped-history-development-20261102.md)；见[日志增量](litellm-mig10-native-logs-development-20261101.md)；企业原生 CSV V2 下载及旧创建退出见[前批 CSV](litellm-mig10-native-csv-development-20261101.md)，旧文件读取/清理保留 | 定向 Java/PG、前端和固定原生/浏览器按增量分轮核对；另见[实际 writer 选定正向联验](litellm-mig09-log-writer-development-20261102.md)，未覆盖全部分支；完整性、CNY 或正式许可及整包验收未完成 | 正式许可/真实来源待验 |
+ | L23 | 本期集成验收与交付，含 S05 | 尚未完成 | 尚未完成 | 尚未完成 |
+ | S01 | 原生基础检查/资格与费用状态解耦 | 原生检查、当前配置资格查询/页面、显式启用后端/页面及权限资格生产端已接，均不依赖费用到达；员工 Desktop V2 目录/选择/启动及登录路由已接当前保存命令和确切 route，保留历史读取；[目录记录](litellm-mig07-desktop-catalog-development-20261101.md) | 本地启用和资格消费定向验证、启用页面所选响应夹具回归通过；原生合成检查按前批范围解释，[本批](litellm-mig12-native-session-chain-development-20261101.md)实际 Provider 启用及桌面正向同次场景通过；完整变更/故障矩阵待验 | 随 L14/L15 |
+@@ -70,14 +70,16 @@
+ | MIG-06 价格与配置，L02/L03/L04 | MIG-05 必要关联 | 合并新增/编辑价格表单，扩适用字段/精确单位，接原生更新；解除价格版本/deployment 强制绑定 | 单模型往返、空/零/继承/未修改/清空、适用费项读回；历史费用不重算 |
+ | MIG-07 基础检查与管理闭环，S01/L14–L16/L19 | MIG-05/06 | 定向 /health 替代专用报告硬依赖；接启用/default、并发切换、停用/所选恢复；[本批](litellm-mig12-native-session-chain-development-20261101.md)补 Provider 显式启用和原生 Chat 转换配置；延期入口按范围收敛 | 当前配置检查，旧缓存不能通过，费用晚到不单独阻断，无新诊断 Key/套件前置 |
+ | MIG-08 手动删除，L17/L18/L19 | MIG-05 关联及 MIG-07 停用 | 开发已交付，见[本机页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；复用模型/凭据原生删除；当前停用/绑定保护和并发复核；退出自动退役及复杂排空门禁 | 启用模型拒绝删除、停用绑定仍保护凭据、解绑后手动删、未知查询及并发竞态；本机分层证据已记录，正式验收未执行 |
+-| MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合与移出员工页面仍待完成）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
++| MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、验证中）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读 | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+ | MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+ | MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ MIG-01/02/03 必须协调发布，不能仅跳过旧门禁留下后续依赖。MIG-05/06/07 先解除凭据/价格/报告耦合再收口页面；删除待当前绑定可可靠判断。MIG-09/10 可先独立开发，最终按实际影响联验。没有本期 L12/L13/S02/A09 产品化或自动退役实施包。
+ 
+-2026-11-02 MIG-09 受权直属部门历史日志（当前实现增量）：Java 复用现有范围服务、不可替换 Team/Tag 映射和独立日志 V1，在全部匹配筛选、部署分组及分页前校验日志原归属；查询前后复核实际 Web 会话、当前授权及映射，不新增 API/表/历史账本/任务。人员详情可查当前可查看员工的受权历史子集，当前主部门和祖先 Tag 均不独立授权。**开发已交付选定范围；本机 17 项单元、25 项 PG、应用/测试类型及 lint/生产构建通过，第三轮 5 项浏览器回归、第四轮实际 app-server writer → 原生 API → Java → 部门管理员人员页面分别同次通过；正式未验。** 前两轮失败保留；第二轮 HTTP 200/22 条仍被页面角色检查丢弃，修正日志组件并重建后复验。第三轮为明确合成日志/映射，第四轮为实际 writer 与合成上游/价格和模拟许可，二者不拼成完整历史验收。全部分轮结果见[三阶段记录](litellm-mig09-scoped-history-development-20261102.md)。移出员工的页面入口、完整人员聚合及全部真实历史仍开放。
++2026-11-02 MIG-09 独立历史日志入口（当前实现增量）：正常 Web 企业/部门管理员菜单及 `/admin/native-logs` 已接，按原 GET 的业务筛选手动查询，不要求员工当前人员详情可见。详情 404 提供固定员工编号跳转；取消固定筛选、编辑日期/员工、身份变化、迟到响应、失败及失权沿既有清值边界处理。无新增后端 API、表、任务或模型客户端；开发已交付，选定本机分轮验证通过，正式未验，见[三阶段记录](litellm-mig09-history-entry-development-20261102.md)。完整人员聚合、历史目录/姓名搜索及全部历史仍开放。
++
++2026-11-02 MIG-09 受权直属部门历史日志（前批实现范围）：Java 复用现有范围服务、不可替换 Team/Tag 映射和独立日志 V1，在全部匹配筛选、部署分组及分页前校验日志原归属；查询前后复核实际 Web 会话、当前授权及映射，不新增 API/表/历史账本/任务。人员详情可查当前可查看员工的受权历史子集，当前主部门和祖先 Tag 均不独立授权。**开发已交付选定范围；本机 17 项单元、25 项 PG、应用/测试类型及 lint/生产构建通过，第三轮 5 项浏览器回归、第四轮实际 app-server writer → 原生 API → Java → 部门管理员人员页面分别同次通过；正式未验。** 前两轮失败保留；第二轮 HTTP 200/22 条仍被页面角色检查丢弃，修正日志组件并重建后复验。第三轮为明确合成日志/映射，第四轮为实际 writer 与合成上游/价格和模拟许可，二者不拼成完整历史验收。全部分轮结果见[三阶段记录](litellm-mig09-scoped-history-development-20261102.md)。移出员工的页面入口、完整人员聚合及全部真实历史仍开放。
+ 
+ 2026-11-02 MIG-09 金额兼容与统一展示（前批范围）：按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)复用现有原生十进制解析器，组织/部门/日志金额保留原值与有界校验；前端统一最多 8 位 HALF_UP、小额非零与原值提示，修正固定 18 位校验、排序、合计及均值。**开发已交付；本机 37 项单元、22 项 PG、33 项前端及类型/lint/构建通过，当前同一构建的实际 app-server/writer → 原生 API → Java → 页面 1 项同次通过；正式未验。** 详见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)。前八轮失败保留；未新增 API/表/任务或统计落库，预算写入、原生 CSV、Key 原期限和权限保护保持。真实 CNY、完整 writer、上海日聚合及多实例继续开放。
+ 
+--- before/docs/specs/litellm-a04-t01-contract-checklist.md
++++ after/docs/specs/litellm-a04-t01-contract-checklist.md
+@@ -256,11 +256,13 @@
+ - **展示与导出**：概览、部门、日志、分组和图表金额共用[前端金额合同](litellm-management-frontend-design.md#native-statistics-amount-display)。舍入仅生成显示文本，不覆盖接口值；原生 CSV 字节及字段值保持原样，不能用舍入文本重渲染文件或作逐字值比对。
+ - **来源与职责**：保留原生返回值不等于恢复 LiteLLM 已损失的精度。原生计价、累计、存储和聚合精度由 LiteLLM 负责；本次不修改原生计费链或升级固定版本。币种、日界、完整性和正式费用验收不因兼容读取或显示变整齐而升级。
+ 
++统计读取的保存边界按[业务决定第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)执行。原生 JSON 数字规范化为十进制字符串是数值保真，不要求逐字保留响应；例如 `6.0599999999999996e-05` 与 `0.000060599999999999996` 数值相同，后者与 `0.0000606` 数值不同。组织、部门等不同原生查询分别保留各自结果，不能因页面显示相同就覆盖原值或把两者视为精确相等；预算核对仍沿原合同执行。
++
+ 本节验收必须覆盖：
+ 
+ 1. 原生 JSON 数字 `6.0599999999999996e-05` 读取为数值等同的 `0.000060599999999999996`，接口原值保留、页面显示 `0.0000606`；科学计数法、零、不同小数位和大数均不发生额外浮点损失。
+ 2. 负数、非有限数、异常数字长度/指数明确拒绝，整数、实体、权限/撤权、分页及容量保护继续有效；未知与已知零分开，不因金额兼容暴露 Key、秘密或正文。
+-3. 超过 18 位小数的不同尺度金额正确排序；合计和平均值先用原值计算、最后一次展示舍入，按[前端边界样例](litellm-management-frontend-design.md#native-statistics-amount-display)核对；查询结果及原生 CSV 不被展示格式改写。
++3. 超过 18 位小数的不同尺度金额正确排序；合计和平均值先用原值计算、最后一次展示舍入，按[前端边界样例](litellm-management-frontend-design.md#native-statistics-amount-display)核对。不同查询返回的尾数各自保留，即使显示相同也不能回写为同一金额；查询结果及原生 CSV 不被展示格式改写，统计读取不新增业务数据库副本。
+ 4. 使用当前同一构建复验已有失败的实际原生 writer → API → Java → 页面路径及受影响日志/分组；保留每日 writer 八轮失败，单元/响应夹具不能代替实际同次联验。开发交付、本机验收、正式验收分别记录；实际开发、本机和正式结论见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；单次选定通过不改变未验项。
+ 
+ ### 4.9 受权直属部门历史日志（2026-11-02 增量）
+@@ -273,7 +275,9 @@
+ 
+ 原有 10000 候选、10 秒、完整分页和输出边界保持。查询期间撤权、范围变化、退出或认证版本变化丢弃整份结果。页面说明仅为受权日志子集，固定人员编号不是安全边界；编辑筛选/日期、切换人员/会话或失权继续清除旧值。空结果不能证明未使用，日志合计不能代替完整调用量、人员日统计或预算消费。缺少直属身份的 Tag 日聚合仍不能向部门管理员开放，完整人员聚合继续未接入；CSV 权限不变。
+ 
+-开发及分轮本机证据由[本批记录](litellm-mig09-scoped-history-development-20261102.md)维护；正式验收未执行，完整历史、CNY 和多实例继续开放。
++独立页面 `/admin/native-logs` 复用同一 GET 和 V1，不要求员工当前人员详情可读；正常 Web 企业/部门管理员具有菜单入口。URL 只接受一个可选正整数 Long 范围业务 `employeeId`，非法、重复或其他参数不发查询；有固定员工时禁止编辑编号，取消固定后清空旧值再手动查询。人员详情 404 不证明人员存在或不存在，仅提供受控固定员工跳转，不放开人员资料；后端历史授权仍由上述原归属与当前范围共同决定。进入页面不自动查询，不新增人员姓名/历史目录接口；日期、固定员工、会话身份变化或失败/失权清除旧值，迟到响应不得覆盖新范围。
++
++原受权查询开发及分轮本机证据见[前批记录](litellm-mig09-scoped-history-development-20261102.md)，独立页面及调岗后查询见[入口增量](litellm-mig09-history-entry-development-20261102.md)；正式验收未执行，完整人员聚合、完整历史、CNY 和多实例继续开放。
+ 
+ ## 5 兼容及提交条件
+ 
+--- before/docs/specs/litellm-integration-architecture.md
++++ after/docs/specs/litellm-integration-architecture.md
+@@ -80,9 +80,9 @@
+ - L20–L22：预算、基础统计和常用图表、原生日志、原生 CSV 由 Java 做权限和必要适配；CSV 原生字段和值原样返回，不补列或自定义渲染。历史部门归属与当前权限同时约束查询。
+ - 调额管理复用原生实体更新、现有操作和控制版本。原写入成功回执已确认、发送结束且回读匹配后，Java 完成本次操作并释放占用；缓存未知不阻塞下一次明确调额。写入未知继续原编号核对且不重发，旧核对不覆盖新意图。缓存清除和广播由 LiteLLM 承担，不新增 Java 缓存确认流程；本期只提示“额度已更新”，不做缓存弹窗、帮助、详情或同步状态展示。完整边界见[预算设计第 3 节](litellm-enterprise-budget-design.md#31-调额操作完成)，本轮接线及选定实际下调/恢复结果见[三阶段记录](litellm-mig09-budget-completion-development-20261101.md)；单进程通过不能证明多实例缓存传播或正式验收完成。
+ 
+-2026-11-02 历史日志接线：原生日志自身 Organization、请求时直属 Team 及对应稳定 Tag 与查询者当前独立部门管理授权共同决定可见记录。Java 复用现有权限服务和不可替换的主体映射，在合计/业务分页前过滤，I/O 前后复核实际 Web 会话及有效范围；不登记日志写入 origin，不新增历史账本或采集链。祖先 Tag 单独不足以放行子部门，当前员工主部门不授权全部历史。仅独立日志及人员详情开放该受权子集；完整人员聚合、历史树补齐和部门 Tag 日聚合不因此开放。合同及证据见[T01](litellm-a04-t01-contract-checklist.md#49-受权直属部门历史日志2026-11-02-增量)和[本批记录](litellm-mig09-scoped-history-development-20261102.md)。
++2026-11-02 历史日志接线：原生日志自身 Organization、请求时直属 Team 及对应稳定 Tag 与查询者当前独立部门管理授权共同决定可见记录。Java 复用现有权限服务和不可替换的主体映射，在合计/业务分页前过滤，I/O 前后复核实际 Web 会话及有效范围；不登记日志写入 origin，不新增历史账本或采集链。祖先 Tag 单独不足以放行子部门，当前员工主部门不授权全部历史。独立日志页面及人员详情开放该受权子集；移出员工从 `/admin/native-logs` 按业务编号复用同一 GET 查询，无需放开当前人员资料，不新增后端 API、历史目录或持久化。入口交付及分轮结果见[本批入口记录](litellm-mig09-history-entry-development-20261102.md)。完整人员聚合、历史树补齐和部门 Tag 日聚合不因此开放。合同及证据见[T01](litellm-a04-t01-contract-checklist.md#49-受权直属部门历史日志2026-11-02-增量)和[本批记录](litellm-mig09-scoped-history-development-20261102.md)。
+ 
+-2026-11-02 已确认的统计金额数据流：LiteLLM 原生 JSON 数字 → Java 在统计读取边界直接按 `BigDecimal` 有界解析 → 既有 DTO 十进制字符串 → 前端统一展示函数。Java 保留原生返回数值及既有必要合计，不先经二进制浮点或在读取时舍入；前端用未舍入值排序、计算，最终金额文本最多 8 位小数 HALF_UP，保留完整返回值可查看。数值读取合同由[T01](litellm-a04-t01-contract-checklist.md#native-statistics-amount)维护，展示规则由[前端合同](litellm-management-frontend-design.md#native-statistics-amount-display)维护。统计响应不新增业务数据库副本，也不修改全局 JSON 配置、预算输入/写入或原生 CSV。原生金额计算、累计、落库和聚合精度仍由 LiteLLM 负责，兼容读取不能恢复上游已损失的精度或证明 CNY 正式验收；只读数据流已接线，选定本机同次验证见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；正式验收未执行。
++2026-11-02 已确认的统计金额数据流：LiteLLM 原生 JSON 数字 → Java 在统计读取边界直接按 `BigDecimal` 有界解析 → 既有 DTO 十进制字符串 → 前端统一展示函数。Java 保留原生返回数值及既有必要合计，不先经二进制浮点或在读取时舍入；前端用未舍入值排序、计算，最终金额文本最多 8 位小数 HALF_UP，保留完整返回值可查看。数值读取合同由[T01](litellm-a04-t01-contract-checklist.md#native-statistics-amount)维护，展示规则由[前端合同](litellm-management-frontend-design.md#native-statistics-amount-display)维护。统计响应不新增业务数据库副本；必要业务观测仍按原用途保存，各层保存边界统一见[业务决定第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)。本方案不修改全局 JSON 配置、预算输入/写入或原生 CSV。原生金额计算、累计、落库和聚合精度仍由 LiteLLM 负责，兼容读取不能恢复上游已损失的精度或证明 CNY 正式验收；只读数据流已接线，选定本机同次验证见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；正式验收未执行。
+ 
+ 详细规则分别见[管理设计](litellm-a04-detailed-design.md)、[预算设计](litellm-enterprise-budget-design.md)、[前端设计](litellm-management-frontend-design.md)及[T01](litellm-a04-t01-contract-checklist.md)。
+ 
+--- before/docs/specs/litellm-integration-business-logic-review-20261028.md
++++ after/docs/specs/litellm-integration-business-logic-review-20261028.md
+@@ -326,7 +326,7 @@
+ 
+ 本期查询、权限及展示范围沿用既定合同，不再将未提出具体内容的“进一步收窄范围”列为待用户确认事项。已有可靠来源的功能继续接通；无可靠来源时标明缺失，查询来源由开发核实。零值语义确认不等于整体延期 L20 或取消历史权限要求；L07 的 Key 原地更新及例外设计确认规则和第 5 节 L08–L10 的准入、会话 Key 规则均已确认，相关接线与验证继续实施。
+ 
+-2026-11-02 技术接线状态：独立日志已按发生时 Organization、原直属 Team 及对应部门 Tag，与当前独立管理授权相交后筛选，祖先 Tag 单独不能授权子部门；员工当前主部门不能放行其全部历史。底层 API 可筛选移出员工的受权历史，但该员工的人员详情入口仍按当前人员管理范围限制，专门页面入口、完整人员聚合和全部历史场景继续开放。缺少可靠归属不展示；本机及正式状态见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，不以源码接线代替验收。
++2026-11-02 技术接线状态：独立日志已按发生时 Organization、原直属 Team 及对应部门 Tag，与当前独立管理授权相交后筛选，祖先 Tag 单独不能授权子部门；员工当前主部门不能放行其全部历史。底层 API 可筛选移出员工的受权历史，该员工的人员详情仍按当前人员管理范围限制；正常 Web 企业/部门管理员现已接独立历史页面及通用 404 固定员工跳转，不放开当前人员资料，选定本机分轮验证通过、正式未验，见[入口增量](litellm-mig09-history-entry-development-20261102.md)。完整人员聚合和全部历史场景继续开放。缺少可靠归属不展示；本机及正式状态见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，不以源码接线代替验收。
+ 
+ ### 6.3 部门消费查询与预算执行计数
+ 
+@@ -388,9 +388,18 @@
+ 
+ 前端以同一个金额展示函数覆盖概览、部门、日志、分组和图表：最多 8 位小数 HALF_UP，去掉尾零，小额非零不显示成零；原生金额完整返回值可在悬浮提示查看。排序、必要合计及平均值按未舍入值计算，最终展示才舍入。原生 CSV 不改列、改值或套用页面格式。数值读取及验收由[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)维护，具体展示及样例由[前端合同](litellm-management-frontend-design.md#native-statistics-amount-display)维护。
+ 
+-组织/部门统计响应不保存到 Java 业务数据库；“保留原值”指内存计算与 API 数值保真，不新增持久副本。调额消费基线、写入回执/核对状态、诊断 Key 等必要业务观测按既有用途保留。本次不新增 API、表、采集或后台任务，不调整已应用 SQL。
++“保留原值”指保留原生 JSON 表达的数值，不要求保留科学计数法、尾零等原始文本形式，也不表示该数值已经是精确结算金额。保存边界如下；本次不新增 API、表、采集或后台任务，不调整已应用 SQL。
++
++| 数据及用途 | 负责层与保存边界 |
++| --- | --- |
++| 原生费用日志、消费累计及日聚合 | LiteLLM 负责计算和原生保存；Java 通过原生 API 读取，不复制为业务消费账本。 |
++| Java 受权统计读取及必要合计 | 在内存中保留未舍入十进制数值，以既有 DTO 金额字符串返回；组织/部门统计响应不另存 Java 业务数据库，不为显示保留全量响应副本。 |
++| 调额消费基线、写入回执/核对状态、诊断 Key 等必要业务观测 | 按既有用途和保存规则保留；统计响应不新增落库，不构成删除这些记录或放宽预算核对的理由。 |
++| 前端金额文本 | 由未舍入值派生，仅用于展示；不写回原金额、预算或数据库，原值提示仍使用接口返回值。 |
+ 
+ 依据是[每日 writer 第八轮](litellm-mig09-day-boundary-development-20261102.md)实际组织 API 返回 `6.0599999999999996e-05`，Java 因 21 位小数拒绝后概览 UNKNOWN；静态上游核对另存于[精度复核记录](../../management/testing/results/litellm-native-spend-precision-upstream-review-20261102.json)。该数值可保留为 `0.000060599999999999996`，页面显示 `0.0000606`，不表示找回已损失的精度。原生计算、累计、落库和聚合精度归 LiteLLM；本次不修改原生计费链或升级固定版本，也不以展示舍入代替真实 CNY、日界、完整性或精确结算验证。
++
++上游精度修复与 Java 读取兼容分别评估。上述 2026-11-02 静态记录在所检查的 `v1.106.6` 和 `v1.109.0-dev.2` 中仍观察到浮点消费字段及日聚合路径，未确立该路径已发布精确十进制修复；这不是候选版本的运行验收，也不作为未来最新版的结论。后续若采用原生精度修复，按明确版本核对计价、累计、数据库/缓存和统计输出的一致性及存量数据影响；只调整输出格式或单个字段不足以证明费用链已修复。本方案继续按当前固定版本的实际返回合同读取，不以等待升级阻塞统计展示。
+ 
+ **当前状态：只读金额兼容及统一展示已实现，选定本机实际 writer → 原生 API → Java → 页面同次通过；正式验收未执行。** 三阶段范围及证据见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，完整状态由实施计划维护。原每日八轮失败保持，不把本次选定路径扩展为完整 writer、CNY、上海日聚合或多实例通过。
+ 
+@@ -464,9 +473,9 @@
+ 
+ ## 11. 本文交付边界
+ 
+-### 2026-11-02 统计金额读取与展示调整（文档决定记录）
+-
+-已将第 7.3 节决定同步至现行范围、接入架构、T01、管理前端、预算边界、功能映射、实施计划及测试入口。读取与展示分层负责，保留原值、预算保护和原生 CSV；设计已确认，代码及相关实际联验仍待交付。本轮只修改文档，不更新历史机器报告、不重跑应用或原生请求，不提升开发、本机或正式阶段状态。
++### 2026-11-02 统计金额读取与展示调整（文档阶段历史及本次边界补充）
++
++原文档阶段将第 7.3 节决定同步至现行范围、接入架构、T01、管理前端、预算边界、功能映射、实施计划及测试入口；当时只修改文档，代码及相关实际联验尚待交付。后续开发和选定本机结果已分别记录在[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，当前状态以上述第 7.3 节及实施计划为准。本次按用户要求补清原值含义、各层保存边界及上游精度修复的独立验证要求，只修改现行设计文档，不更新历史机器报告、不重跑应用或原生请求，不提升开发、本机或正式阶段状态。
+ 
+ ### 2026-11-01 调额完成与缓存展示调整（文档决定记录）
+ 
+--- before/docs/specs/litellm-management-frontend-design.md
++++ after/docs/specs/litellm-management-frontend-design.md
+@@ -8,7 +8,7 @@
+ | --- | --- | --- |
+ | A04 模型管理 | Provider/模型配置、单模型人民币价格、直接保存凭据、授权、基础检查、启停/default、恢复与手动删除 | 现有页面和原生写入可复用；直接保存、检查依赖解除、完整启用/恢复/删除仍待接线 |
+ | A05 预算 | 企业/祖先部门/员工当前预算、企业管理员调额、零值与不限额、写入及原操作结果；本期不展示调额缓存同步说明 | 已有当前视图/调额及零值接线；已确认写入完成释放占用及页面收口已交付，本轮选定实际恢复通过，见[本轮记录](litellm-mig09-budget-completion-development-20261101.md)；Tag 预算计数来源与完整预算/正式条件未齐 |
+-| A03 人员模型与用量 | D01 业务授权模型、必要同步状态、当前预算、受权历史用量 | 授权模型及当前预算已接；企业管理员人员日志参考已接，部门受权历史及完整人员聚合仍待接 |
++| A03 人员模型与用量 | D01 业务授权模型、必要同步状态、当前预算、受权历史用量 | 授权模型及当前预算已接；企业及部门管理员受权直属部门日志子集已接，移出员工独立历史入口已接、选定本机分轮验证通过；完整人员聚合仍待接 |
+ | A01 概览 | 原生基础指标、常用趋势、分组排行及同筛选明细 | 企业派生指标及趋势已接；企业缓存 token、模型名/模型组/Provider 排行及日明细见[后续增量](litellm-mig09-statistics-groups-development-20261101.md)；部署分组复用独立日志，见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)，可靠人员历史及实际部署验证继续推进 |
+ | L22 原生日志 | 独立日志入口，获准员工/部门/模型/日期/状态/请求号筛选与分页 | 2026-11-01 已接独立入口及页面，见[日志增量](litellm-mig10-native-logs-development-20261101.md)；整包/正式验收待执行，不要求输入 task 或 Key |
+ | L22/S04 统计 CSV | 当前权限调用原生导出，直接返回文件，无额外列 | 2026-11-01 已接原生 V2 下载，见[CSV 增量](litellm-mig10-native-csv-development-20261101.md)；旧文件原期读取/清理保留，实际排空待验 |
+@@ -96,6 +96,8 @@
+ | 已知 `0` / 未知 / 均值次数为零 | 分别为 `0` / 原未知状态 / 不适用 |
+ | 三条原值各为 `0.000000014` | 合计先得 `0.000000042`，显示 `0.00000004`；不能逐条显示后相加为 `0.00000003` |
+ 
++例如组织查询返回 `0.000060599999999999996`、部门查询返回 `0.0000606`，两者可同样显示为 `0.0000606`，各自悬浮提示保留各自接口原值。页面不据显示文本判定原始金额相等，不用其中一个覆盖另一个，也不以该显示结果作为预算完成、余额或精确结算依据。“原生返回值”允许 Java 从科学计数法规范化为数值相同的十进制字符串，不表示原始响应文本或已恢复上游精度。
++
+ 该目标替代旧页面合同中金额表格必须直接展示全部小数及平均金额六位显示的要求；完整原生返回值仍可查看，次数、token、成功率和耗时的既有精度不变。实现已按本节迁移，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，历史测试保留原范围；MIG-09 的开发、本机与正式状态统一见[实施计划](litellm-a04-implementation-plan.md)。
+ 
+ ## 6 原生日志与 CSV
+@@ -104,7 +106,9 @@
+ 
+ 日志部署分组复用同次读取的全部受权匹配记录，在业务分页前汇总记录的原生部署编号；日志行也显示安全编号，缺失保持未知。页面独立标明“当前日志筛选结果”，提供日志条数前十排行、全部组分页表和上海日期明细，不能与组织日聚合相加或称为完整调用量。缺失编号只显示未归组条数；任一组成数值缺失，相应合计为未知；2000 个日/组条目上限超出或分组响应无法核对时仅隐藏该参考，不影响可靠日志分页。展开不新增查询；日志筛选变化、读取失败、失权或卸载同时清除分组。完整合同见[T01 第 4.6 节](litellm-a04-t01-contract-checklist.md#46-当前日志筛选下的部署分组2026-11-01-增量)，三阶段结果见[本批记录](litellm-mig09-log-deployments-development-20261101.md)。
+ 
+-2026-11-02 人员入口增量：A03 人员详情的“模型使用统计”复用原生日志参考，固定当前员工，支持上海日期及历史部门等筛选，不自动查询。企业管理员按企业范围读取；部门管理员仅看发生时直属部门在当前管理授权内、且日志原 Organization/Team/直属 Tag 可核验的子集。当前主部门不能放行全部历史，未授权子部门和身份不可靠记录不展示，页面明确空结果不表示未使用。日期编辑、切换人员/账号清除旧结果，失败或范围撤销隐藏旧日志，401/403 清除人员详情。该详情仍要求员工在当前人员管理范围内，移出员工的专门历史页面入口尚未接通。完整人员聚合仍未接入，部门 Tag 日聚合仍保持原限制。合同见[T01 第 4.9 节](litellm-a04-t01-contract-checklist.md#49-受权直属部门历史日志2026-11-02-增量)，本批开发和各阶段结果见[历史日志增量](litellm-mig09-scoped-history-development-20261102.md)；原[企业管理员入口记录](litellm-mig09-person-logs-development-20261102.md)保留当批范围。
++2026-11-02 人员入口增量：A03 人员详情的“模型使用统计”复用原生日志参考，固定当前员工，支持上海日期及历史部门等筛选，不自动查询。企业管理员按企业范围读取；部门管理员仅看发生时直属部门在当前管理授权内、且日志原 Organization/Team/直属 Tag 可核验的子集。当前主部门不能放行全部历史，未授权子部门和身份不可靠记录不展示，页面明确空结果不表示未使用。日期编辑、切换人员/账号清除旧结果，失败或范围撤销隐藏旧日志，401/403 清除人员详情。该详情仍要求员工在当前人员管理范围内；正常 Web 企业/部门管理员另有“历史日志”菜单 `/admin/native-logs`，无需读取当前人员资料即可按业务员工编号查询受权历史。人员详情 404 的通用文案为“人员不存在或不在当前管理范围”，并提供固定员工查询跳转；不透露该人员实际存在与否。完整人员聚合仍未接入，部门 Tag 日聚合仍保持原限制。合同见[T01 第 4.9 节](litellm-a04-t01-contract-checklist.md#49-受权直属部门历史日志2026-11-02-增量)，本批开发和各阶段结果见[历史日志增量](litellm-mig09-scoped-history-development-20261102.md)；原[企业管理员入口记录](litellm-mig09-person-logs-development-20261102.md)保留当批范围。
++
++独立历史页日期最多 31 天，进入时不自动查询；复用原员工/部门/模型/状态/请求号筛选和业务分页。固定员工深链接仅接受单个合法 Long 编号，固定时不可改编号，取消固定后清空旧结果；非法或额外 URL 参数显示无效链接，不发查询。身份、日期或筛选变化清值，迟到、失败及失权不显示旧日志。本增量只接既有历史日志能力，没有姓名搜索、历史人员目录或完整人员聚合；本机及正式阶段见[入口增量](litellm-mig09-history-entry-development-20261102.md)。
+ 
+ CSV 调用原生统计导出，首期企业概览沿企业权限与 Organization 映射；不开放 `daily_with_keys`、Key 明细或任意原生参数代理。Java 不新增名称、币种、时区、asOf、耗时、合计、说明等列，也不改写原生值。页面与文件仅对相同范围/筛选/已有字段比较，不要求文件补齐 L21 页面指标，也不要求与较早页面快照完全同刻。
+ 
+--- before/docs/specs/litellm-mig09-history-entry-development-20261102.md
++++ after/docs/specs/litellm-mig09-history-entry-development-20261102.md
+@@ -0,0 +1,30 @@
++# MIG-09 独立历史日志入口增量（2026-11-02）
++
++## 1 当前结论
++
++本增量开发已交付；选定本机验收分轮通过；正式验收未执行。当前代码及本机结果由本记录与[机器报告](../../management/testing/results/litellm-mig09-history-entry-20261102.json)分别列明，不拼接前批证据为完整新链通过。
++
++## 2 开发范围
++
++正常 Web 企业/部门管理员增加独立“历史日志”菜单 `/admin/native-logs`，复用既有原生日志 GET、权限、日期、筛选和分页。查询无需读取员工当前人员资料；移出范围的员工详情仍通用 404，只提供固定业务编号的历史查询跳转。前端共用日志角色检查，保留原服务端按发生时 Organization/直属 Team/对应 Tag 与当前管理授权相交的安全边界。
++
++URL 仅接受单个合法 Long 业务员工编号，固定时不可编辑，取消固定清除旧结果；非法/额外参数不发请求。日期最多 31 天，手动查询；日期/员工/身份变化、失败、失权、卸载及迟到响应继续清除或丢弃旧值。无新增后端 API、表、任务、消费账本、姓名搜索或历史人员目录。复用现有页面及日志组件消除对当前人员详情的入口依赖，不另造查询服务。
++
++## 3 本机验证与各轮保留
++
++前端单元、测试类型/lint、应用 lint 通过；应用类型第一轮因 Ant Design Result 不支持 status="400" 失败，改用 warning 后第二轮应用类型/lint及生产构建通过。writer 夹具最终类型/lint通过；辅助脚本曾误用未安装 biome，未启动 lint，后改用项目 oxlint；相关日志/元数据保留。
++
++| 轮次 | 实际结果及边界 |
++| --- | --- |
++| 浏览器第一轮 | 6 项中 5 通过、1 失败。明确 35 条合成日志中只有 22 条受权，分页 20/2、调岗后独立入口与撤权清值通过；另 4 项原人员读取/日志回归通过。新页面响应夹具未请求 admin fixture，未初始化企业而在登录阶段超时；失败源码及快照保留。 |
++| 浏览器第二轮 | 2 项中 1 通过、1 失败。人员详情权限回归通过；修正初始化后，页面响应夹具在第二次查询前因按钮精确名称定位失败，快照含 loading 图标。仅调整定位器，保留加载状态断言，类型/lint通过；第四轮夹具通过，未改生产代码。 |
++| 浏览器第三轮 | 1 项通过。同一次实际 app-server writer → 原生 API → Java → 普通业务调岗 → 受权历史页面；1 条实际写入日志，测试未插入 spend 行。原部门历史仍可见、当前人员详情仍拒绝；调岗返回后 auth_version、原 Desktop 会话及原生 Key 身份/秘密/各自原期限快照不变。 |
++| 浏览器第四轮 | 1 项通过，只补页面响应夹具：手动查询、编辑日期/员工、固定/取消员工、迟到响应、错误范围响应、503、403 及非法链接均按预期清值/拒绝。未重跑已通过且未受影响用例。 |
++
++后端源码未修改，复用前批已验证服务与相同 Jar，SHA 为 `0711845d3bef53a500af59c6b6ba163df565b010bb885cdff38e36448b2d62aa`；五个相关类与 Jar 字节匹配。前批 17 单元/25 PG 的结果只归原批，本批不重复计数。封存 1104 个源码文件、68 个生产构建文件；四轮各自前后摘要保持，轮间仅夹具变化，生产源码与构建不变，第三、第四轮封存完全一致。第三轮运行容器中的 Jar 摘要一致。实际 writer 使用合成上游、价格及模拟许可，合成请求 2 次、付费供应商调用 0，不证明正式费用。原有 28 个容器（8 个运行）的身份、镜像及状态保持，本批四个标签资源均无残留；文档链接、最终差异及工作区保留检查见机器报告。
++
++## 4 边界及下一步
++
++完整人员日期聚合、全部历史/历史树、姓名目录、真实供应商 CNY、完整 writer 分支、上海组织日聚合、多实例与正式许可仍未验完。本批解除已调离员工的页面入口限制。调岗后身份及期限快照核对不替代 L07 全量会话同步、旧 Team 清理或调岗后推理验收；正常调岗及原会话 Key 身份、秘密和各自原期限规则保持。
++
++本轮期间用户另行要求的金额设计边界补充已保留；不因此改动金额运行代码或先前封存证据。各批失败、原 SQL、Desktop/app-server 和既有暂存/未暂存/未跟踪工作继续保留。
+--- before/docs/specs/litellm-native-current-scope.md
++++ after/docs/specs/litellm-native-current-scope.md
+@@ -2,7 +2,9 @@
+ 
+ 更新：2026-11-02（受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
+ 
+-最新[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)：复用独立日志及人员详情，在分组/分页前按原直属 Team、对应 Tag、企业与当前有效部门管理授权共同过滤，不增加历史账本或采集链。当前可查看员工已接人员日志页；移出员工的专门页面入口、完整人员聚合和全部真实历史仍开放。本机后端/前端检查、第三轮 5 项页面回归及第四轮实际 writer/受权查询分别通过，正式验收未执行；完整状态以实施计划为准。
++最新[历史日志入口增量](litellm-mig09-history-entry-development-20261102.md)：正常 Web 企业/部门管理员已接独立“历史日志”菜单，复用原有 GET、日期及筛选，不依赖员工当前人员详情。移出员工可按业务编号查询仍受权的原部门历史；详情 404 提供固定员工跳转，不开放当前人员资料。开发已交付，选定本机验收分轮通过：合成日志受权/调岗入口、实际 writer 后普通调岗原历史及页面响应分别验证；原失败保留。完整人员聚合、全部历史及正式验收继续开放。
++
++前批[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)：复用独立日志及人员详情，在分组/分页前按原直属 Team、对应 Tag、企业与当前有效部门管理授权共同过滤，不增加历史账本或采集链。该批已接当前可查看员工的人员日志页；移出员工入口由上述后续增量推进，完整人员聚合和全部真实历史仍开放。本机后端/前端检查、第三轮 5 项页面回归及第四轮实际 writer/受权查询分别通过，正式验收未执行；完整状态以实施计划为准。
+ 
+ 前批[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)：原生金额直接十进制读取、保留原值，前端统一 8 位 HALF_UP 与原值提示；选定实际 app-server/writer → 原生 API → Java → 页面同次通过。前批[每日 writer/私有统计入口](litellm-mig09-day-boundary-development-20261102.md)八轮失败保持；本轮解除其金额解析导致的概览 UNKNOWN，并同次核对原生日标签与日志上海日期 2/1。使用受控时钟、合成上游/价格和模拟许可，上海日聚合、真实 CNY、完整 writer、多实例及正式验收仍未完成。完整状态以实施计划为准。
+ 
+@@ -36,7 +38,7 @@
+ - 模型启用按当前部署的原生 `/health` 基础检查及必要业务条件接线；停用后的模型由管理员确认删除，凭据仍有模型绑定时禁止删除，解除绑定后手动删除。
+ - 原生多层预算、零预算与不限额区分；基础统计、常用图表、独立原生日志及原生 CSV 导出，组织权限由 Java 管理。
+ - 2026-11-02 金额决定：Java 在统计 JSON 读取边界直接按 `BigDecimal` 有界解析，兼容科学计数法及原生浮点尾数，以原值字符串返回，不新增统计落库；前端统一最多 8 位小数 HALF_UP、小额非零不显示零，完整返回值可查看，排序/合计/均值使用未舍入值。预算输入/写入及必要观测记录、权限/版本/并发保护和原生 CSV 不变；原生累计精度仍由 LiteLLM 负责。具体职责见[业务审查第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)，只读适配和展示已交付，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，正式验收未执行。
+-- 企业缓存 token 和模型名/模型组/Provider 分组、排行及日明细已复用同次受权聚合接线，见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)。部署分组已使用独立原生日志的 `model_id` 接线，覆盖业务分页前全部受权匹配记录，并明确为当前日志筛选参考，开发/本机/正式阶段见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；不将日志条数与日聚合混算。企业管理员的人员详情已复用该接口并固定员工，见[人员日志增量](litellm-mig09-person-logs-development-20261102.md)；部门管理员受权历史和完整人员日期聚合仍未接通。[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)第一轮已在真实 Desktop/app-server 推理后核对原生记录、Java 与人员页面，未插入日志；使用合成上游/价格和模拟许可，仅覆盖选定正向路径。真实供应商 CNY、完整 writer 分支、组织聚合上海日界及完整新链继续核实和验收；缓存 token 不等于调额缓存传播，不恢复延期的页面说明。
++- 企业缓存 token 和模型名/模型组/Provider 分组、排行及日明细已复用同次受权聚合接线，见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)。部署分组已使用独立原生日志的 `model_id` 接线，覆盖业务分页前全部受权匹配记录，并明确为当前日志筛选参考，开发/本机/正式阶段见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；不将日志条数与日聚合混算。企业管理员的人员详情已复用该接口并固定员工，见[人员日志增量](litellm-mig09-person-logs-development-20261102.md)；部门管理员受权直属部门日志子集已接，独立历史入口见[入口增量](litellm-mig09-history-entry-development-20261102.md)；完整人员日期聚合仍未接通。[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)第一轮已在真实 Desktop/app-server 推理后核对原生记录、Java 与人员页面，未插入日志；使用合成上游/价格和模拟许可，仅覆盖选定正向路径。真实供应商 CNY、完整 writer 分支、组织聚合上海日界及完整新链继续核实和验收；缓存 token 不等于调额缓存传播，不恢复延期的页面说明。
+ - 调额原生写入成功回执已确认、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本轮运行时及页面已接线，选定实际下调/恢复整组通过；开发、本机及正式边界见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)，最新[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验企业/员工/三级部门及正消费下零值/REMOVE 和恢复；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)第三轮修复实际回执的对象类型绑定后，分别通过页面夹具及实际原生回读/ACK 故障、Java 重建、页面核对和并发；已知 ACK 可完成，丢 ACK 保持未知且不重发。后续[受控月界联验](litellm-mig09-budget-cycle-development-20261102.md)第三轮复验实际注册重置任务、关联消费清零、周期推进及实际 app-server 迟到 writer，原 Key/期限保持；只控制任务时钟，第一轮夹具失败独立保留。最新[整体服务日历受控跨月](litellm-mig09-calendar-development-20261102.md)第三轮同次补验原生消费/重置/迟到 writer、Java 当前周期切换及管理页面调额，原 Key/期限保持；服务时钟持续走时并统一前拨，Main Date.now 仅测试注入，前两轮失败保留。完整新链、原 ACK 缺失的完成、自然月、原生崩溃/在途租约、共享缓存/多实例及正式条件仍未验完。
+ 
+ ## 3 取消、合并与延期
+--- before/management/frontend/config/config.ts
++++ after/management/frontend/config/config.ts
+@@ -30,6 +30,7 @@
+         { path: '/admin/home', component: './index' },
+         { path: '/admin/models', component: './admin/ai-catalog' },
+         { path: '/admin/budgets', component: './admin/budgets' },
++        { path: '/admin/native-logs', component: './admin/native-logs' },
+         { path: '/admin/native-subjects', component: './admin/native-subjects' },
+         { path: '/admin/task-keys', component: './admin/task-keys' },
+         { path: '/admin/traces', component: './admin/task-keys' },
+--- before/management/frontend/src/api/enterprise/nativeLogs.ts
++++ after/management/frontend/src/api/enterprise/nativeLogs.ts
+@@ -7,7 +7,8 @@
+ const version = 'LITELLM_NATIVE_LOGS_V1';
+ const publicId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9._:-]{1,256}$/.test(v) &&
+   !/^[0-9a-f]{64}$/i.test(v) && !/sk-|bearer/i.test(v);
+-const id = (v: unknown) => v == null || typeof v === 'string' && /^[1-9][0-9]{0,18}$/.test(v) && BigInt(v) <= 9223372036854775807n;
++export const validNativeLogBusinessId = (v: unknown): v is string => typeof v === 'string' && /^[1-9][0-9]{0,18}$/.test(v) && BigInt(v) <= 9223372036854775807n;
++const id = (v: unknown) => v == null || validNativeLogBusinessId(v);
+ const integer = (v: unknown) => v === null || typeof v === 'string' && /^(0|[1-9][0-9]{0,55})$/.test(v);
+ const instant = (v: unknown) => typeof v === 'string' && Number.isFinite(Date.parse(v));
+ 
+--- before/management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx
+@@ -5,9 +5,12 @@
+ import type { NativeLogQuery, NativeLogRow, NativeLogView } from '@/api/enterprise/nativeLogTypes';
+ import type { UsageRange } from '@/api/enterprise/usageTypes';
+ import { errorText } from '@/api/enterprise/request';
+-import { useEnterpriseStore } from '@/stores/enterpriseStore';
++import { useEnterpriseStore, type EnterpriseIdentity } from '@/stores/enterpriseStore';
+ import { denied, useAiAccess } from '../ai-catalog/access';
+ import NativeLogDeployments from './NativeLogDeployments';
++
++export const canReadNativeLogs = (identity?: EnterpriseIdentity) => !!identity &&
++  ['ENTERPRISE_ADMIN', 'DEPARTMENT_ADMIN'].includes(identity.role) && identity.purpose === 'NORMAL' && identity.state === 'ACTIVE';
+ 
+ /** Scope changes discard the whole query, including requests still in flight. */
+ export default function NativeLogs({ range, employeeId }: { range: UsageRange; employeeId?: string }) {
+@@ -27,8 +30,7 @@
+   const current = (n: number) => {
+     const session = useEnterpriseStore.getState();
+     return alive.current && sequence.current === n && session.generation === generation && !!session.token &&
+-      session.identity?.purpose === 'NORMAL' && session.identity.state === 'ACTIVE' &&
+-      (session.identity.role === 'ENTERPRISE_ADMIN' || !!employeeId && session.identity.role === 'DEPARTMENT_ADMIN');
++      canReadNativeLogs(session.identity);
+   };
+   const run = async (next: NativeLogQuery) => {
+     const n = ++sequence.current;setBusy(true);setError(undefined);setView(undefined);setQuery(next);
+--- before/management/frontend/src/pages/admin/native-logs/index.tsx
++++ after/management/frontend/src/pages/admin/native-logs/index.tsx
+@@ -0,0 +1,45 @@
++import { history, useLocation } from '@umijs/max';
++import { Alert, Button, Card, Form, Input, Result, Typography } from 'antd';
++import { useState } from 'react';
++import { validNativeLogBusinessId } from '@/api/enterprise/nativeLogs';
++import { validUsageRange } from '@/api/enterprise/usage';
++import type { UsageRange } from '@/api/enterprise/usageTypes';
++import { useEnterpriseStore } from '@/stores/enterpriseStore';
++import { AiAccessContext } from '../ai-catalog/access';
++import NativeLogs, { canReadNativeLogs } from '../ai-overview/NativeLogs';
++
++function initialRange(): UsageRange {
++  const endDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
++  return { startDate: new Date(Date.parse(endDate) - 6 * 86_400_000).toISOString().slice(0, 10), endDate };
++}
++
++function LogHistory({ employeeId }: { employeeId?: string }) {
++  const [range, setRange] = useState(initialRange), [denied, setDenied] = useState(false);
++  const role = useEnterpriseStore(state => state.identity?.role);
++  if (denied) return <Result status="403" title="历史日志查看权限已失效" subTitle="旧日志已清除，请重新登录或联系企业管理员。" />;
++  return <main aria-label="受权历史日志">
++    <Typography.Title level={2}>历史日志</Typography.Title>
++    <Alert type="info" title={role === 'DEPARTMENT_ADMIN' ? '仅显示发生时直属部门在当前管理授权内的日志' : '仅显示当前企业范围的历史日志'}
++      description="可按员工编号查询已调离人员的受权历史，无需打开其当前人员详情。当前主部门不授权全部历史；缺少可靠归属的记录不展示，空结果不表示未使用。此处不提供人员完整统计或当前人员资料。" />
++    <Card title="日志日期" style={{ marginBlock: 16 }}>
++      <Form layout="inline">
++        <Form.Item label="历史日志起始日期"><Input aria-label="历史日志起始日期" type="date" value={range.startDate} onChange={event => setRange({ ...range, startDate: event.target.value })} /></Form.Item>
++        <Form.Item label="历史日志结束日期"><Input aria-label="历史日志结束日期" type="date" value={range.endDate} onChange={event => setRange({ ...range, endDate: event.target.value })} /></Form.Item>
++      </Form>
++      {employeeId && <Button style={{ marginTop: 12 }} onClick={() => history.replace('/admin/native-logs')}>取消固定员工筛选</Button>}
++    </Card>
++    {validUsageRange(range) ? <AiAccessContext.Provider value={() => setDenied(true)}>
++      <NativeLogs range={range} employeeId={employeeId} />
++    </AiAccessContext.Provider> : <Alert type="warning" title="请选择最多 31 天的有效日期范围" />}
++  </main>;
++}
++
++export default function NativeLogHistoryPage() {
++  const location = useLocation(), generation = useEnterpriseStore(state => state.generation);
++  const identity = useEnterpriseStore(state => state.identity);
++  if (!canReadNativeLogs(identity)) return <Result status="403" title="无历史日志查看权限" />;
++  const params = new URLSearchParams(location.search), employeeId = params.get('employeeId') ?? undefined;
++  if ([...params.keys()].some(key => key !== 'employeeId') || params.getAll('employeeId').length > 1 || employeeId !== undefined && !validNativeLogBusinessId(employeeId))
++    return <Result status="warning" title="历史日志查询链接无效" extra={<Button onClick={() => history.replace('/admin/native-logs')}>重新选择筛选</Button>} />;
++  return <LogHistory key={`${generation}:${identity?.id}:${identity?.version}:${identity?.role}:${identity?.purpose}:${identity?.state}:${location.search}`} employeeId={employeeId} />;
++}
+--- before/management/frontend/src/pages/system/user/detail.tsx
++++ after/management/frontend/src/pages/system/user/detail.tsx
+@@ -12,6 +12,7 @@
+ import { budgetIdentityKey } from '@/pages/admin/budgets/useBudgetRead';
+ import PersonAiPanel from './PersonAiPanel';
+ import PersonUsagePanel from './PersonUsagePanel';
++import { canReadNativeLogs } from '@/pages/admin/ai-overview/NativeLogs';
+ import type { PeopleNavigationState } from './navigation';
+ 
+ export default function UserDetailPage() {
+@@ -68,7 +69,8 @@
+   listParams.delete('returnPath');
+   const back = () => history.push(`/system/user${listParams.toString() ? `?${listParams}` : ''}`, location.state as PeopleNavigationState | null);
+   if (loading) return <div className="enterprise-loading"><Spin /></div>;
+-  if (!person) return <Result status={status === 403 ? '403' : status === 404 ? '404' : 'error'} title={status === 404 ? '此人员已经不存在' : status === 403 ? '没有权限查看此人员' : '读取人员失败'} subTitle={error} extra={<Space><Button id="enterprise-person-back" onClick={back}>返回人员列表</Button><Button onClick={refresh}>重新读取</Button></Space>} />;
++  if (!person) return <Result status={status === 403 ? '403' : status === 404 ? '404' : 'error'} title={status === 404 ? '人员不存在或不在当前管理范围' : status === 403 ? '没有权限查看此人员' : '读取人员失败'} subTitle={error} extra={<Space><Button id="enterprise-person-back" onClick={back}>返回人员列表</Button><Button onClick={refresh}>重新读取</Button>
++    {status === 404 && id && canReadNativeLogs(identity) && <Button onClick={() => history.push(`/admin/native-logs?employeeId=${encodeURIComponent(id)}`)}>查询此人员的受权历史日志</Button>}</Space>} />;
+   const details = <>
+     <ProDescriptions<Person> bordered column={{ xs: 1, sm: 2 }} dataSource={person} columns={[
+       { title: '登录账号（不可变）', dataIndex: 'login' }, { title: '姓名', dataIndex: 'name' },
+--- before/management/frontend/src/utils/enterpriseMenus.ts
++++ after/management/frontend/src/utils/enterpriseMenus.ts
+@@ -7,5 +7,5 @@
+   const clean = (items: BackendRoute[]): BackendRoute[] => items
+     .filter(route => !['system/user/authRole', 'system/role/authUser'].includes(route.component || ''))
+     .map(route => ({ ...route, children: route.children ? clean(route.children) : undefined }));
+-  return [enterpriseHomeRoute, { path: '/admin/budgets', name: 'EnterpriseBudgets', meta: { title: '当前预算', icon: 'wallet' } }, ...(enterpriseAdmin ? [{ path: '/admin/models', name: 'EnterpriseAiModels', meta: { title: '模型与 Provider', icon: 'robot' } }, { path: '/admin/native-subjects', name: 'EnterpriseNativeSubjects', meta: { title: '原生主体初始化', icon: 'tree' } }, { path: '/admin/traces', name: 'EnterpriseTaskTraces', meta: { title: '任务追踪与凭据', icon: 'search' } }] : []), ...clean(routes)];
++  return [enterpriseHomeRoute, { path: '/admin/budgets', name: 'EnterpriseBudgets', meta: { title: '当前预算', icon: 'wallet' } }, { path: '/admin/native-logs', name: 'EnterpriseNativeLogs', meta: { title: '历史日志', icon: 'search' } }, ...(enterpriseAdmin ? [{ path: '/admin/models', name: 'EnterpriseAiModels', meta: { title: '模型与 Provider', icon: 'robot' } }, { path: '/admin/native-subjects', name: 'EnterpriseNativeSubjects', meta: { title: '原生主体初始化', icon: 'tree' } }, { path: '/admin/traces', name: 'EnterpriseTaskTraces', meta: { title: '任务追踪与凭据', icon: 'search' } }] : []), ...clean(routes)];
+ }
+--- before/management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts
++++ after/management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts
+@@ -79,16 +79,46 @@
+   await expect(panel).toContainText('匹配的已核验日志 22 条');await expect(panel).not.toContainText('private-deployment');
+   await panel.getByRole('button', { name: '下一页日志', exact: true }).click();await expect(panel).toContainText('第 2 页 / 2 页');
+   await page.screenshot({ path: testInfo.outputPath('scoped-history.png'), fullPage: true });
++  // A real business transfer removes the current person-detail entry, while original authorized history stays available.
++  employee = await admin.api('PUT', `/enterprise/people/${employee.id}`, command({ expectedVersion: employee.version, name: employee.name, departmentId: outside.id }));
++  await page.goto(`/system/user/${employee.id}?tab=usage`);
++  await expect(page.getByText('人员不存在或不在当前管理范围', { exact: true })).toBeVisible();
++  await expect(page.getByRole('region', { name: '人员历史日志', exact: true })).toHaveCount(0);
++  await page.getByRole('button', { name: '查询此人员的受权历史日志', exact: true }).click();
++  await expect(page).toHaveURL(url => url.pathname === '/admin/native-logs' && url.searchParams.get('employeeId') === employee.id);
++  await expect(page.getByRole('menuitem', { name: /历史日志/ })).toBeVisible();
++  const history = page.getByRole('main', { name: '受权历史日志', exact: true });
++  await expect(history.getByLabel('日志员工编号', { exact: true })).toHaveValue(employee.id);
++  await expect(history.getByLabel('日志员工编号', { exact: true })).toBeDisabled();
++  await history.getByLabel('历史日志起始日期', { exact: true }).fill('2026-10-22');
++  await history.getByLabel('历史日志结束日期', { exact: true }).fill('2026-10-22');
++  await history.getByRole('button', { name: '查询原生日志', exact: true }).click();
++  await expect(history).toContainText('匹配的已核验日志 22 条');
++  await expect(history).not.toContainText('private-deployment');
++  await history.getByRole('button', { name: '下一页日志', exact: true }).click();
++  await expect(history).toContainText('第 2 页 / 2 页');
++  await history.getByRole('button', { name: '取消固定员工筛选', exact: true }).click();
++  await expect(history).not.toContainText('匹配的已核验日志');
++  await expect(history.getByLabel('日志员工编号', { exact: true })).toBeEnabled();
++  await history.getByLabel('历史日志起始日期', { exact: true }).fill('2026-10-22');
++  await history.getByLabel('历史日志结束日期', { exact: true }).fill('2026-10-22');
++  await history.getByRole('button', { name: '查询原生日志', exact: true }).click();
++  await expect(history).toContainText('匹配的已核验日志 22 条');
++  await history.getByLabel('日志员工编号', { exact: true }).fill(employee.id);
++  await expect(history).not.toContainText('匹配的已核验日志');
++  await history.getByRole('button', { name: '查询原生日志', exact: true }).click();
++  await expect(history).toContainText('匹配的已核验日志 22 条');
++  await page.screenshot({ path: testInfo.outputPath('moved-person-history-entry.png'), fullPage: true });
+   // Explicit current-grant revocation without changing organization/auth versions exercises the post-read source.
+   await deployment.sql(`delete from enterprise_management_scope where user_id=${managerPerson.id}`);
+   expect((await fetch(deployment.baseURL + path, { headers })).status).toBe(404);
+-  await panel.getByRole('button', { name: '查询原生日志', exact: true }).click();
+-  await expect(panel).toContainText('日志读取失败，旧结果已隐藏');await expect(panel).not.toContainText('匹配的已核验日志');
++  await history.getByRole('button', { name: '查询原生日志', exact: true }).click();
++  await expect(history).toContainText('日志读取失败，旧结果已隐藏');await expect(history).not.toContainText('匹配的已核验日志');
+   await writeFile(testInfo.outputPath('scoped-history-proof.json'), JSON.stringify({
+     accepted: true, explicitSyntheticLogs: 35, explicitMappingReceipts: true, nativeWriterEvidence: false, paidCalls: 0,
+     formalAcceptance: false, selectedEmployee: employee.id, authorizedRows: first.total, pages: [first.rows.length, last.rows.length],
+     directGrantExcludesDescendants: true, missingOwnershipExcluded: true, sameAncestorTagInsufficient: true,
+-    businessEmployeeTransfers: 2, currentOwnDepartmentGrantsNothing: true, scopeRevocationClearsBrowser: true,
++    businessEmployeeTransfers: 3, movedOutPersonDetailDenied: true, standaloneHistoryEntryWorks: true, currentPersonLookupNotRequiredForLogQuery: true, currentOwnDepartmentGrantsNothing: true, scopeRevocationClearsBrowser: true,
+     readPersistedNoCommandsOrAuditOrOrigin: true, deployments: first.deployments
+   }, null, 2));
+ });
+--- before/management/frontend/tests/e2e/native-log-history-entry.spec.ts
++++ after/management/frontend/tests/e2e/native-log-history-entry.spec.ts
+@@ -0,0 +1,76 @@
++import { test, expect, loginPage } from '../fixtures/enterprise.js';
++
++// Public responses exercise page lifetime only; native ownership is tested separately.
++test('独立历史入口手动查询，固定员工链接及清除筛选不串人，迟到/失败/失权隐藏旧日志', async ({ page, admin }) => {
++  expect(admin.token.length > 0).toBe(true);
++  let mode: 'OK' | 'DELAY' | 'MISMATCH' | 'ERROR' | 'FORBIDDEN' = 'OK';
++  let release!: () => void, signal!: () => void, completeDelay!: () => void;
++  const started = new Promise<void>(resolve => { signal = resolve; });
++  const delayedDone = new Promise<void>(resolve => { completeDelay = resolve; });
++  const requests: URLSearchParams[] = [];
++  await page.route('**/api/enterprise/ai/native-logs?**', async route => {
++    const params = new URL(route.request().url()).searchParams;requests.push(params);
++    const delayed = mode === 'DELAY';
++    if (delayed) { signal();await new Promise<void>(resolve => { release = resolve; }); }
++    if (mode === 'ERROR' || mode === 'FORBIDDEN') {
++      const status = mode === 'ERROR' ? 503 : 403;
++      await route.fulfill({ status, json: { code: status, errorCode: 'HISTORY_ENTRY_FIXTURE', message: '历史日志入口夹具' } });return;
++    }
++    await route.fulfill({ json: { code: 200, data: {
++      contractVersion: 'LITELLM_NATIVE_LOGS_V1',
++      query: { startDate: params.get('startDate'), endDate: params.get('endDate'), employeeId: mode === 'MISMATCH' ? '1' : params.get('employeeId'),
++        departmentId: params.get('departmentId'), modelId: params.get('modelId'), status: params.get('status'), requestId: params.get('requestId'), page: Number(params.get('page')), pageSize: 20 },
++      rows: [{ nativeRequestId: 'fixture-history-' + (params.get('employeeId') ?? 'all'), nativeCallId: null, model: 'fixture-history', deploymentId: null,
++        status: 'success', errorCategory: null, startedAt: params.get('startDate') + 'T01:00:00Z', endedAt: null, durationMs: null,
++        inputTokens: '1', outputTokens: '2', totalTokens: '3', rawAmount: '0.000000001', currencyEvidence: 'UNVERIFIED', ttftState: 'STREAMING_MODE_UNVERIFIED' }],
++      total: 1, totalPages: 1, source: 'LITELLM_SPEND_LOGS_V2', timezone: 'Asia/Shanghai', completeness: 'UNCONFIRMED', currencyEvidence: 'UNVERIFIED',
++      observedAt: '2026-11-02T00:00:00Z', reasonCodes: []
++    } } }).catch(failure => { if (!route.request().failure()) throw failure; });
++    if (delayed) completeDelay();
++  });
++  await loginPage(page, 'test.admin');
++  await page.getByRole('menuitem', { name: /历史日志/ }).click();
++  await expect(page).toHaveURL(/\/admin\/native-logs$/);
++  const panel = page.getByRole('main', { name: '受权历史日志', exact: true });
++  await expect(panel).toContainText('仅显示当前企业范围的历史日志');
++  expect(requests).toHaveLength(0);
++  const dates = async () => {
++    await panel.getByLabel('历史日志起始日期', { exact: true }).fill('2026-10-22');
++    await panel.getByLabel('历史日志结束日期', { exact: true }).fill('2026-10-22');
++  };
++  const query = async () => {
++    const button = panel.getByRole('button', { name: /查询原生日志/ });
++    await expect(button).not.toHaveClass(/ant-btn-loading/);await button.click();
++  };
++  await dates();await query();await expect(panel).toContainText('fixture-history-all');
++  await panel.getByLabel('日志员工编号', { exact: true }).fill('9007199254740993');
++  await expect(panel).not.toContainText('fixture-history-all');
++  await query();await expect(panel).toContainText('fixture-history-9007199254740993');
++  await panel.getByLabel('历史日志结束日期', { exact: true }).fill('2026-10-23');
++  await expect(panel).not.toContainText('fixture-history-9007199254740993');
++  expect(requests).toHaveLength(2);
++  mode = 'DELAY';await query();await started;
++  await page.goto('/admin/native-logs?employeeId=9007199254740995');
++  await expect(panel.getByLabel('日志员工编号', { exact: true })).toHaveValue('9007199254740995');
++  await expect(panel.getByLabel('日志员工编号', { exact: true })).toBeDisabled();
++  mode = 'OK';release();await delayedDone;
++  await expect(panel).not.toContainText('fixture-history-');
++  await dates();await query();await expect(panel).toContainText('fixture-history-9007199254740995');
++  mode = 'MISMATCH';await query();await expect(panel).toContainText('日志响应与当前范围不符，已隐藏');
++  await expect(panel).not.toContainText('fixture-history-9007199254740995');
++  mode = 'ERROR';await query();await expect(panel).toContainText('日志读取失败，旧结果已隐藏');
++  mode = 'OK';await query();await expect(panel).toContainText('fixture-history-9007199254740995');
++  await panel.getByRole('button', { name: '取消固定员工筛选', exact: true }).click();
++  await expect(panel).not.toContainText('fixture-history-9007199254740995');
++  await expect(panel.getByLabel('日志员工编号', { exact: true })).toHaveValue('');
++  await dates();mode = 'FORBIDDEN';await query();
++  await expect(page.getByText('历史日志查看权限已失效', { exact: true })).toBeVisible();
++  await expect(page.getByRole('region', { name: '独立原生日志', exact: true })).toHaveCount(0);
++  const count = requests.length;
++  for (const search of ['employeeId=0', 'employeeId=9223372036854775808', 'employeeId=1&employeeId=2', 'organization_id=foreign']) {
++    await page.goto('/admin/native-logs?' + search);
++    await expect(page.getByText('历史日志查询链接无效', { exact: true })).toBeVisible();
++    await expect(page.getByRole('button', { name: '查询原生日志', exact: true })).toHaveCount(0);
++  }
++  expect(requests).toHaveLength(count);
++});
+--- before/management/frontend/tests/e2e/person-ai-read.spec.ts
++++ after/management/frontend/tests/e2e/person-ai-read.spec.ts
+@@ -66,7 +66,7 @@
+   await expect(page.getByText('上级授权限制 · 无权查看明细', { exact: true })).toHaveCount(3);
+   await admin.api('PUT', `/enterprise/people/${person.id}`, command({ expectedVersion: person.version, name: person.name, departmentId: outside.id }));
+   await page.getByRole('button', { name: '刷新预算', exact: true }).click();
+-  await expect(page.getByText('此人员已经不存在', { exact: true })).toBeVisible();
++  await expect(page.getByText('人员不存在或不在当前管理范围', { exact: true })).toBeVisible();
+   await expect(page.getByRole('region', { name: '人员有效模型', exact: true })).toHaveCount(0);
+   await expect(page.locator('.budget-layer')).toHaveCount(0);
+ });
+--- before/management/frontend/tests/e2e/user-management.spec.ts
++++ after/management/frontend/tests/e2e/user-management.spec.ts
+@@ -80,7 +80,7 @@
+   await expect(page.locator('[id^="enterprise-person-action-"]')).toHaveCount(0);
+   await expect(page.getByRole('tab', { name: '管理操作历史', exact: true })).toHaveCount(0);
+   await page.goto('/system/user/' + people.hidden);
+-  await expect(page.getByText('此人员已经不存在', { exact: true })).toBeVisible();
++  await expect(page.getByText('人员不存在或不在当前管理范围', { exact: true })).toBeVisible();
+   await expect(page.getByText('范围外员工', { exact: true })).toHaveCount(0);
+   await page.goto('/admin/people');
+   await expect(page.getByText('页面不存在', { exact: true })).toBeVisible();
+--- before/management/frontend/tests/fixtures/native-log-writer.ts
++++ after/management/frontend/tests/fixtures/native-log-writer.ts
+@@ -198,6 +198,39 @@
+     await page.screenshot({ path: testInfo.outputPath('actual-writer-manager-history.png'), fullPage: true });
+     proof.scopedManager = { actualWriterRows: scoped.total, explicitGrantOnly: true, directTeamMatched: true };
+     proof.checks.push('actual-writer-direct-team-current-management-grant-to-Java-and-person-browser');
++
++    // An ordinary business transfer must preserve the original row and session/key identities.
++    const desktopIdentity = () => deployment.sql(`select json_agg(x order by x.ref) from
++      (select ref,auth_version,issued_at,expires_at,revoked_at from enterprise_ai_desktop_session where actor_id=${employeeId}) x`);
++    const nativeIdentity = () => deployment.nativeSql(`select json_agg(x order by x.key_alias) from
++      (select md5(token) as secret_fingerprint,key_alias,expires::text,user_id,organization_id from "LiteLLM_VerificationToken" where user_id='${owner.employee}') x`);
++    const beforeDesktop = await desktopIdentity(), beforeNative = await nativeIdentity();
++    expect(JSON.parse(beforeDesktop)).toHaveLength(1);
++    expect(JSON.parse(beforeNative)).toHaveLength(1);
++    const beforeAuthVersion = await deployment.sql(`select auth_version from sys_user where user_id=${employeeId}`);
++    const currentEmployee = await admin.get(`/enterprise/people/${employeeId}`);
++    await admin.api('PUT', `/enterprise/people/${employeeId}`, command({
++      expectedVersion: currentEmployee.version, name: currentEmployee.name, departmentId: rootId
++    }));
++    expect((await admin.get(`/enterprise/people/${employeeId}`)).departmentId).toBe(rootId);
++    expect(await deployment.sql(`select auth_version from sys_user where user_id=${employeeId}`)).toBe(beforeAuthVersion);
++    expect(await desktopIdentity()).toBe(beforeDesktop);
++    expect(await nativeIdentity() === beforeNative, 'Native key identity, secret and original expiry unchanged').toBe(true);
++    const historical = await read({}, manager);
++    expect(historical.rows.map(row => row.nativeRequestId)).toEqual(scoped.rows.map(row => row.nativeRequestId));
++    await page.goto(`/system/user/${employeeId}?tab=usage`);
++    await expect(page.getByText('人员不存在或不在当前管理范围', { exact: true })).toBeVisible();
++    await page.getByRole('button', { name: '查询此人员的受权历史日志', exact: true }).click();
++    const history = page.getByRole('main', { name: '受权历史日志', exact: true });
++    await history.getByLabel('历史日志起始日期', { exact: true }).fill(range.startDate);
++    await history.getByLabel('历史日志结束日期', { exact: true }).fill(range.endDate);
++    await history.getByRole('button', { name: '查询原生日志', exact: true }).click();
++    await expect(history).toContainText(written[0]!.request_id);
++    await page.screenshot({ path: testInfo.outputPath('actual-writer-moved-person-history.png'), fullPage: true });
++    proof.movedOutHistory = { actualWriterRows: historical.total, businessTransfers: 1, personDetailDenied: true,
++      originalDepartmentRetained: true, standaloneHistoryPage: true, authVersionUnchanged: true,
++      desktopSessionIdentityAndExpiryUnchanged: true, nativeKeyIdentitySecretAndExpiryUnchanged: true };
++    proof.checks.push('actual-writer-business-transfer-original-history-to-current-grant-and-standalone-browser');
+     await loginPage(page, 'test.admin');
+ 
+     const sources: Record<string, string> = JSON.parse(

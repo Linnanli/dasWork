@@ -9,6 +9,7 @@ import {
 import { lstat, readFile, realpath } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { z } from 'zod'
+import { privateSessionSchema, type PrivateSession } from '../auth/SessionStore'
 import {
   nativeThreadBootstrapIntentSchema,
   type NativeThreadBootstrapIntent
@@ -37,6 +38,10 @@ const version = z
   .string()
   .regex(/^[1-9][0-9]{0,18}$/)
   .refine((value) => BigInt(value) <= 9223372036854775807n)
+const sessionOwnerSchema = z
+  .object({ enterpriseId: uuid, subjectId: version, sessionRef: uuid })
+  .strict()
+export type NativeSessionCredentialOwner = Readonly<z.infer<typeof sessionOwnerSchema>>
 const claim = z
   .object({
     operationId: uuid,
@@ -77,7 +82,7 @@ export const nativeCredentialShellEnvironmentPolicy = Object.freeze({
   use_profile: false
 })
 export const nativeCredentialHelperSha256 =
-  'a3336e859bb2fa33e145e1319c9298584afc29976d2f9f28473202ca4f8535e4'
+  '2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a'
 /** Verify the packaged resource immediately before launch; this is not OS signature/provenance attestation. */
 export async function verifyNativeCredentialHelper(path: string): Promise<string> {
   const info = await lstat(path)
@@ -100,11 +105,16 @@ type AuthorityOptions = {
   now?: () => number
 }
 type Options = AuthorityOptions &
-  ({ intent: NativeThreadBootstrapIntent } | { diagnostic: NativeDiagnosticBootstrapConfig })
+  (
+    | { intent: NativeThreadBootstrapIntent }
+    | { diagnostic: NativeDiagnosticBootstrapConfig }
+    | { session: NativeSessionCredentialOwner }
+  )
 /** Main-owned, creation-scoped authenticated transport. No OS/process identity or native adoption is asserted. */
 export class NativeCredentialChannel implements CredentialRecipient {
   private readonly intent?: NativeThreadBootstrapIntent
   private readonly diagnostic?: NativeDiagnosticBootstrapConfig
+  private readonly session?: NativeSessionCredentialOwner
   private readonly master = randomBytes(32)
   private readonly authKey: Buffer
   private readonly replyKey: Buffer
@@ -124,20 +134,26 @@ export class NativeCredentialChannel implements CredentialRecipient {
   private readonly previousScopes = new Map<string, CredentialClaimScope>()
   private readonly previousFingerprints = new Set<string>()
   private material?: Buffer
-  private metadata?: CredentialDeliveryMetadata
+  private metadata?: Readonly<Pick<CredentialDeliveryMetadata, 'fingerprint' | 'expiresAt'>>
   private readonly abort = (): void => {
     void this.close().catch(() => undefined)
   }
   private constructor(private readonly options: Options) {
     if ('intent' in options) this.intent = nativeThreadBootstrapIntentSchema.parse(options.intent)
-    else this.diagnostic = nativeDiagnosticBootstrapConfigSchema.parse(options.diagnostic)
-    this.now = options.now ?? Date.now
+    else if ('diagnostic' in options)
+      this.diagnostic = nativeDiagnosticBootstrapConfigSchema.parse(options.diagnostic)
+    else this.session = Object.freeze(sessionOwnerSchema.parse(options.session))
+    const wallClock = options.now ?? Date.now,
+      wallStarted = wallClock(),
+      elapsedStarted = performance.now()
+    // A wall-clock rollback cannot extend an issued session or its original Key.
+    this.now = () => Math.max(wallClock(), wallStarted + performance.now() - elapsedStarted)
     this.deadline = Date.parse(
       z.string().datetime({ offset: true }).parse(options.authorityExpiresAt)
     )
     if (
       this.deadline <= this.now() ||
-      this.deadline - this.now() > (this.diagnostic ? 300_000 : 8 * 3600_000) ||
+      (!this.session && this.deadline - this.now() > (this.diagnostic ? 300_000 : 8 * 3600_000)) ||
       (this.diagnostic &&
         (Date.parse(this.diagnostic.expiresAt) <= this.now() ||
           Date.parse(this.diagnostic.issuedAt) > this.now() + 5000)) ||
@@ -160,6 +176,12 @@ export class NativeCredentialChannel implements CredentialRecipient {
   ): Promise<NativeCredentialChannel> {
     return this.open(options)
   }
+  /** Uses the original login authority; no task, generation, claim or replacement is involved. */
+  static createSession(
+    options: AuthorityOptions & { session: NativeSessionCredentialOwner }
+  ): Promise<NativeCredentialChannel> {
+    return this.open(options)
+  }
   private static async open(options: Options): Promise<NativeCredentialChannel> {
     options.requireCurrent()
     const channel = new NativeCredentialChannel(options)
@@ -175,8 +197,7 @@ export class NativeCredentialChannel implements CredentialRecipient {
       if (!address || typeof address === 'string') throw unavailable()
       channel.port = address.port
       options.signal.addEventListener('abort', channel.abort, { once: true })
-      channel.timer = setTimeout(channel.abort, channel.deadline - channel.now())
-      channel.timer.unref()
+      channel.scheduleAuthorityExpiry()
       channel.current()
       return channel
     } catch {
@@ -308,6 +329,39 @@ export class NativeCredentialChannel implements CredentialRecipient {
       throw unavailable()
     this.acceptMaterial(this.diagnostic!.operationId, metadata, bytes, signal)
   }
+  /** Install a private login delivery once in this creation. Other conversations retain their own copy. */
+  consumeSession(raw: PrivateSession, signal: AbortSignal): void {
+    this.current(signal)
+    const parsed = privateSessionSchema.safeParse(raw)
+    if (!parsed.success) throw unavailable()
+    const session = parsed.data,
+      credential = session.modelCredential
+    if (
+      !this.session ||
+      !this.authenticated ||
+      !this.nativeThreadId ||
+      this.material ||
+      this.metadata ||
+      session.purpose !== 'NORMAL' ||
+      session.user.state !== 'ACTIVE' ||
+      session.enterpriseId !== this.session.enterpriseId ||
+      session.user.id !== this.session.subjectId ||
+      session.sessionRef !== this.session.sessionRef ||
+      Date.parse(session.expiresAt) !== this.deadline ||
+      credential?.state !== 'READY' ||
+      Date.parse(credential.expiresAt) <= this.now()
+    )
+      throw unavailable()
+    // The native expiry is independent and may follow the Java session expiry. Keep both facts.
+    const material = Buffer.from(credential.key, 'ascii')
+    this.metadata = Object.freeze({
+      fingerprint: createHash('sha256').update(material).digest('hex'),
+      expiresAt: credential.expiresAt
+    })
+    this.material = material
+    this.scheduleKeyExpiry()
+    this.current(signal)
+  }
   private acceptMaterial(
     operationId: string,
     rawMetadata: Readonly<CredentialDeliveryMetadata>,
@@ -352,18 +406,33 @@ export class NativeCredentialChannel implements CredentialRecipient {
       throw unavailable()
     return metadata
   }
-  private scheduleKeyExpiry(): void {
+  private readonly scheduleAuthorityExpiry = (): void => {
+    clearTimeout(this.timer)
+    if (this.closed) return
+    const remaining = this.deadline - this.now()
+    if (remaining <= 0) {
+      this.abort()
+      return
+    }
+    this.timer = setTimeout(this.scheduleAuthorityExpiry, Math.min(remaining, 2_147_483_647))
+    this.timer.unref()
+  }
+  private readonly scheduleKeyExpiry = (): void => {
     clearTimeout(this.keyTimer)
-    // This signal bounds the one-use delivery, not the lifetime of native's bearer cache.
-    // The owner retains authority through options.signal and invalidate(scope).
-    this.keyTimer = setTimeout(
-      this.abort,
+    if (this.closed) return
+    // Stop this connection's cache at the earliest original deadline.
+    // Only legacy task mode contributes a separate claim expiry; the shared session Key is never deleted here.
+    const remaining =
       Math.min(
         this.deadline,
         this.scope ? Date.parse(this.scope.expiresAt) : this.deadline,
         Date.parse(this.metadata!.expiresAt)
       ) - this.now()
-    )
+    if (remaining <= 0) {
+      this.abort()
+      return
+    }
+    this.keyTimer = setTimeout(this.scheduleKeyExpiry, Math.min(remaining, 2_147_483_647))
     this.keyTimer.unref()
   }
   async invalidate(raw: CredentialClaimScope): Promise<void> {
@@ -473,8 +542,9 @@ export class NativeCredentialChannel implements CredentialRecipient {
           payload = Buffer.concat([
             Buffer.from(
               canonical({
-                v: 1,
+                v: this.session ? 2 : 1,
                 kind: 'TOKEN',
+                ...(this.session ? { profile: 'LITELLM_SESSION_V1' } : {}),
                 fingerprint: this.metadata.fingerprint,
                 expiresAt: this.metadata.expiresAt
               }) + '\n'

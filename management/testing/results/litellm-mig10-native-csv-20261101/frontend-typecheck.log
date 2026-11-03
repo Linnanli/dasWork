@@ -1,0 +1,8 @@
+
+> daswork-management-web@6.0.0 test:typecheck /Users/nallylin/Documents/code/dasCowork/management/frontend
+> tsc -p tests/tsconfig.json
+
+src/api/enterprise/nativeUsageCsv.ts(1,52): error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './request.js'?
+src/api/enterprise/nativeUsageCsv.ts(2,33): error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './usage.js'?
+src/api/enterprise/nativeUsageCsv.ts(3,33): error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './usageTypes.js'?
+ ELIFECYCLE  Command failed with exit code 2.

@@ -21,10 +21,11 @@ import {
 import { codexTurnActivityFromNotification } from '../codexRun/CodexTurnActivity'
 import { execFile } from 'node:child_process'
 import { constants } from 'node:fs'
-import { lstat, mkdir, open, realpath } from 'node:fs/promises'
+import { lstat, mkdir, open, realpath, rm } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import { stringify } from 'smol-toml'
 import { z } from 'zod'
+import { enterpriseNativeModelRouteSchema } from '../models/ModelCatalogContracts'
 import {
   createCodexHistoryClient,
   CodexRunEventNormalizer,
@@ -60,6 +61,8 @@ import {
 } from '../codexAppServerLaunch'
 import {
   localNativeThreadBootstrapSchema,
+  localNativeConnectionBootstrapSchema,
+  type NativeSessionThreadBootstrapConfig,
   type NativeThreadBootstrapConfig
 } from './NativeThreadBootstrap'
 import {
@@ -68,12 +71,14 @@ import {
   verifyNativeCredentialHelper
 } from './NativeCredentialChannel'
 import type { CredentialRecipient } from './TaskService'
+import type { PrivateSession } from '../auth/SessionStore'
 import { workbenchSkillsSchema, type WorkbenchSkills } from './WorkbenchSkills'
 import { bindWorkbenchPluginStore, type WorkbenchCapabilities } from './WorkbenchCapabilities'
 import type { SkillsExtraRootsSetParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/SkillsExtraRootsSetParams'
 import type { SkillsExtraRootsSetResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/SkillsExtraRootsSetResponse'
 
 export type NativeCreationSource = z.infer<typeof localNativeThreadBootstrapSchema>
+export type NativeConnectionSource = z.infer<typeof localNativeConnectionBootstrapSchema>
 export type NativeWorkbenchContext = {
   cwd: string
   runtimeWorkspaceRoots?: string[]
@@ -103,7 +108,8 @@ export type NativeWorkbenchContext = {
 >
 
 export type NativeCreationStart = {
-  bootstrap: NativeCreationSource
+  bootstrap: NativeConnectionSource
+  lifetime?: 'persistent' | 'ephemeral'
   authorityExpiresAt: string
   signal: AbortSignal
   requireCurrent(): void
@@ -114,7 +120,7 @@ export type NativeWorkbenchSteer = Pick<TurnSteerParams, 'input' | 'expectedTurn
 }
 export type NativeCreationResume = NativeCreationStart & {
   /** Original immutable directory/configuration source; never current authorization. */
-  layout: NativeCreationSource
+  layout: NativeConnectionSource
   nativeThreadId: string
   /** Last accepted closure position, selected by Main from its original receipt. */
   closedPosition: NativeClosedPosition
@@ -122,13 +128,14 @@ export type NativeCreationResume = NativeCreationStart & {
 
 /** Validate/copy all input before retiring any existing native process. No effects. */
 export function nativeCreationResumeInput(input: NativeCreationResume): NativeCreationResume {
-  const bootstrap = localNativeThreadBootstrapSchema.parse(input.bootstrap)
-  const layout = localNativeThreadBootstrapSchema.parse(input.layout)
+  const bootstrap = localNativeConnectionBootstrapSchema.parse(input.bootstrap)
+  const layout = localNativeConnectionBootstrapSchema.parse(input.layout)
   const receipt = configuration(bootstrap),
     original = configuration(layout)
   const id = threadId.parse(input.nativeThreadId)
   const closedPosition = nativeClosedPositionSchema.parse(input.closedPosition)
   if (
+    input.lifetime === 'ephemeral' ||
     bootstrap.intent.creationOperationId === layout.intent.creationOperationId ||
     ['clientTaskId', 'enterpriseId', 'subjectId'].some(
       (key) =>
@@ -144,7 +151,9 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
     Date.parse(input.authorityExpiresAt) <= Date.now() ||
     Date.parse(receipt.expiresAt) <= Date.now() ||
     Date.parse(receipt.issuedAt) > Date.now() + 5000 ||
-    Date.parse(receipt.expiresAt) > Date.parse(input.authorityExpiresAt)
+    Date.parse(receipt.expiresAt) > Date.parse(input.authorityExpiresAt) ||
+    (receipt.schemaVersion === 3 &&
+      Date.parse(receipt.sessionExpiresAt) !== Date.parse(input.authorityExpiresAt))
   )
     throw unavailable()
   input.requireCurrent()
@@ -179,8 +188,10 @@ const unavailable = (): Error => new Error('Enterprise native creation unavailab
 const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
 // Cold resume reloads native tool history and configuration before replying.
 const nativeThreadResumeTimeoutMs = 30_000
-function configuration(source: NativeCreationSource): NativeThreadBootstrapConfig {
-  const value = localNativeThreadBootstrapSchema.parse(source)
+function configuration(
+  source: NativeConnectionSource
+): NativeThreadBootstrapConfig | NativeSessionThreadBootstrapConfig {
+  const value = localNativeConnectionBootstrapSchema.parse(source)
   if (!value.receipt) throw unavailable()
   return value.receipt
 }
@@ -218,7 +229,7 @@ function workbenchSettings(context: NativeWorkbenchContext | undefined): {
   }
 }
 export function nativeCreationConfig(
-  source: NativeCreationSource,
+  source: NativeConnectionSource,
   paths: NativeCreationPaths
 ): string {
   return nativeEnterpriseProviderConfig(configuration(source), paths)
@@ -285,10 +296,11 @@ async function directory(path: string, create: boolean): Promise<void> {
 /** Creation directories/config are private and immutable; metadata reads never create a missing creation. */
 export async function nativeCreationLaunch(
   root: string,
-  source: NativeCreationSource,
+  source: NativeConnectionSource,
   paths: NativeCreationPaths,
   inherited: NodeJS.ProcessEnv,
-  create: boolean
+  create: boolean,
+  onCreated?: (path: string) => void
 ): Promise<CodexAppServerLaunchOptions> {
   const receipt = configuration(source),
     userData = await realpath(root),
@@ -297,7 +309,10 @@ export async function nativeCreationLaunch(
     owned = join(creations, receipt.creationOperationId)
   await directory(parent, create)
   await directory(creations, create)
-  if (create) await mkdir(owned, { mode: 0o700 }) // Existing effects are never retried/adopted by a new thread/start.
+  if (create) {
+    await mkdir(owned, { mode: 0o700 }) // Never adopt another operation's directory.
+    onCreated?.(owned)
+  }
   await directory(owned, false)
   const home = join(owned, 'codex'),
     workspace = join(owned, 'workspace'),
@@ -362,6 +377,7 @@ export class NativeCreation {
   private lease?: Awaited<ReturnType<HostCodexConnection['acquireLease']>>
   private pendingLease?: Promise<Awaited<ReturnType<HostCodexConnection['acquireLease']>>>
   private channel?: NativeCredentialChannel
+  private sessionCredentialInstalled = false
   private removeTermination?: () => void
   private nativeThreadId?: string
   private workspace?: string
@@ -374,18 +390,20 @@ export class NativeCreation {
   private activeTurnControl?: { id: string; requireCurrent(): void; attempts: Set<string> }
   private stopped = false
   private stopping?: Promise<void>
-  private readonly source: NativeCreationSource
-  private readonly layout: NativeCreationSource
+  private temporaryDirectory?: string
+  private readonly source: NativeConnectionSource
+  private readonly layout: NativeConnectionSource
   private constructor(
     private readonly input: NativeCreationStart,
-    layout: NativeCreationSource = input.bootstrap
+    layout: NativeConnectionSource = input.bootstrap
   ) {
-    this.source = localNativeThreadBootstrapSchema.parse(input.bootstrap)
-    this.layout = localNativeThreadBootstrapSchema.parse(layout)
+    this.source = localNativeConnectionBootstrapSchema.parse(input.bootstrap)
+    this.layout = localNativeConnectionBootstrapSchema.parse(layout)
   }
-  matchesLayout(layout: NativeCreationSource): boolean {
+  matchesLayout(layout: NativeConnectionSource): boolean {
     return (
-      JSON.stringify(this.layout) === JSON.stringify(localNativeThreadBootstrapSchema.parse(layout))
+      JSON.stringify(this.layout) ===
+      JSON.stringify(localNativeConnectionBootstrapSchema.parse(layout))
     )
   }
   async retireForResume(expected: string, position: NativeClosedPosition): Promise<void> {
@@ -401,9 +419,10 @@ export class NativeCreation {
     }
     await this.close()
   }
-  matches(source: NativeCreationSource): boolean {
+  matches(source: NativeConnectionSource): boolean {
     return (
-      JSON.stringify(this.source) === JSON.stringify(localNativeThreadBootstrapSchema.parse(source))
+      JSON.stringify(this.source) ===
+      JSON.stringify(localNativeConnectionBootstrapSchema.parse(source))
     )
   }
   static async start(
@@ -414,7 +433,7 @@ export class NativeCreation {
   ): Promise<NativeCreation> {
     return this.open(root, paths, inherited, {
       ...input,
-      bootstrap: localNativeThreadBootstrapSchema.parse(input.bootstrap),
+      bootstrap: localNativeConnectionBootstrapSchema.parse(input.bootstrap),
       requireCurrent: () => input.requireCurrent()
     })
   }
@@ -449,10 +468,13 @@ export class NativeCreation {
       }
     try {
       current()
+      if (input.lifetime === 'ephemeral' && (resume || input.workbench)) throw unavailable()
       if (
         Date.parse(receipt.expiresAt) <= Date.now() ||
         Date.parse(receipt.issuedAt) > Date.now() + 5000 ||
-        Date.parse(receipt.expiresAt) > Date.parse(input.authorityExpiresAt)
+        Date.parse(receipt.expiresAt) > Date.parse(input.authorityExpiresAt) ||
+        (receipt.schemaVersion === 3 &&
+          Date.parse(receipt.sessionExpiresAt) !== Date.parse(input.authorityExpiresAt))
       )
         throw unavailable()
       stage = 'HELPER_VERIFICATION'
@@ -471,7 +493,12 @@ export class NativeCreation {
         resume?.layout ?? input.bootstrap,
         verified,
         inherited,
-        !resume
+        !resume,
+        input.lifetime === 'ephemeral'
+          ? (path) => {
+              creation.temporaryDirectory = path
+            }
+          : undefined
       )
       current()
       creation.workspace = input.workbench?.cwd ?? launch.cwd
@@ -494,13 +521,24 @@ export class NativeCreation {
         config.features = { plugins: enabled }
       }
       stage = 'CREDENTIAL_CHANNEL'
-      creation.channel = await NativeCredentialChannel.create({
-        intent: input.bootstrap.intent,
+      const authority = {
         authorityExpiresAt: input.authorityExpiresAt,
         signal: input.signal,
         requireCurrent: current,
         onInvalidated: () => creation.stopNative()
-      })
+      }
+      const intent = input.bootstrap.intent
+      creation.channel =
+        intent.schemaVersion === 3
+          ? await NativeCredentialChannel.createSession({
+              ...authority,
+              session: {
+                enterpriseId: intent.enterpriseId,
+                subjectId: intent.subjectId,
+                sessionRef: intent.sessionRef
+              }
+            })
+          : await NativeCredentialChannel.create({ ...authority, intent })
       launch.env = { ...launch.env, ...creation.channel.launchEnvironment() }
       stage = 'HELPER_PROBE'
       await probeHelper(verified, launch.env)
@@ -612,8 +650,8 @@ export class NativeCreation {
           ...(input.workbench ? { approvalsReviewer: policy.approvalsReviewer } : {}),
           sandbox: policy.sandbox,
           ...(input.workbench ? { runtimeWorkspaceRoots, config } : {}),
-          ephemeral: false,
-          historyMode: 'paginated',
+          ephemeral: input.lifetime === 'ephemeral',
+          ...(input.lifetime === 'ephemeral' ? {} : { historyMode: 'paginated' as const }),
           environments: [],
           dynamicTools: input.workbench?.dynamicTools ? [...input.workbench.dynamicTools] : [],
           selectedCapabilityRoots: []
@@ -638,7 +676,16 @@ export class NativeCreation {
       // Bounded stage only: provider errors, credentials and private configuration stay out of logs.
       console.warn(`[workbench-native] ${stage}_FAILED`)
       await creation.close().catch(() => undefined)
+      await creation.disposeEphemeral()
       throw unavailable()
+    }
+  }
+  /** Called after start settles and the isolated process has stopped. */
+  async disposeEphemeral(): Promise<void> {
+    await this.close()
+    if (this.temporaryDirectory) {
+      await rm(this.temporaryDirectory, { recursive: true, force: true })
+      this.temporaryDirectory = undefined
     }
   }
   get id(): string {
@@ -671,9 +718,28 @@ export class NativeCreation {
     )
   }
   recipient(expected: string): CredentialRecipient {
-    if (this.stopped || expected !== this.id || !this.channel) throw unavailable()
+    if (
+      this.source.intent.schemaVersion === 3 ||
+      this.stopped ||
+      expected !== this.id ||
+      !this.channel
+    )
+      throw unavailable()
     this.input.requireCurrent()
     return this.channel
+  }
+  /** Install only the private login delivery into this actual live thread; never a claim or renewal. */
+  consumeSession(expected: string, session: PrivateSession, signal: AbortSignal): void {
+    if (
+      this.source.intent.schemaVersion !== 3 ||
+      this.stopped ||
+      expected !== this.id ||
+      !this.channel
+    )
+      throw unavailable()
+    this.input.requireCurrent()
+    this.channel.consumeSession(session, signal)
+    this.sessionCredentialInstalled = true
   }
   /** Adds input only to this original active turn; an uncertain request is never retried. */
   async steer(expected: string, raw: NativeWorkbenchSteer): Promise<TurnSteerResponse> {
@@ -732,13 +798,17 @@ export class NativeCreation {
       goalSnapshots?: NativeActivitySnapshot[]
     }
   > {
-    if (this.turnAttempted || this.turning || this.stopped || expected !== this.id || !this.lease)
+    if (
+      this.turnAttempted ||
+      this.turning ||
+      this.stopped ||
+      expected !== this.id ||
+      !this.lease ||
+      (this.source.intent.schemaVersion === 3 && !this.sessionCredentialInstalled)
+    )
       throw unavailable()
     const text = z.string().min(1).max(256_000).parse(input.text)
-    const model = z
-      .string()
-      .regex(/^dw-model-[1-9][0-9]*-r[1-9][0-9]*-p[1-9][0-9]*$/)
-      .parse(input.model)
+    const model = enterpriseNativeModelRouteSchema.parse(input.model)
     const current = (): void => {
       if (this.stopped || input.signal.aborted) throw unavailable()
       this.input.requireCurrent()
@@ -804,10 +874,22 @@ export class NativeCreation {
         complete(lastTerminal)
       }
     }
+    let cancellationCleanup: Promise<void> | undefined
+    const interrupt = async (id: string): Promise<void> => {
+      await this.lease?.client
+        .request('turn/interrupt', { threadId: expected, turnId: id }, 1000)
+        .catch(() => undefined)
+    }
     const fail = (): void => {
+      if (cancellationCleanup) return
       this.activeTurnControl = undefined
       failed(unavailable())
-      void this.close().catch(() => undefined)
+      cancellationCleanup = (async () => {
+        if (this.input.lifetime === 'ephemeral' && known && !terminalObserved)
+          await interrupt(known)
+        await this.close()
+      })()
+      void cancellationCleanup.catch(() => undefined)
     }
     const observe = (turn: Turn, startResponse = false): Promise<void> => {
       observations = observations.then(async () => {
@@ -840,6 +922,8 @@ export class NativeCreation {
           firstNativeTurn ??= id
           // Known actual IDs remain durable even when a concurrent logout has already withdrawn authority.
           await input.onKnownTurn(id)
+          if (this.input.lifetime === 'ephemeral' && input.signal.aborted && !terminalObserved)
+            await interrupt(id)
           normalizer?.setTurnId(id)
           if (!terminalObserved)
             this.activeTurnControl = { id, requireCurrent: current, attempts: new Set() }
@@ -1108,7 +1192,7 @@ export class NativeCreation {
           }
         : result
     } catch {
-      await this.close().catch(() => undefined)
+      await (cancellationCleanup ?? this.close()).catch(() => undefined)
       await request
       throw unavailable()
     } finally {

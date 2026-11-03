@@ -44,6 +44,39 @@ class NativeModelCostApiAdapterTest {
         assertEquals("MANAGEMENT_CHANNEL_SAMPLE",sample.scope());assertEquals("UNVERIFIED",sample.evidence().get("currencyEvidence"));assertEquals("UNVERIFIED",sample.evidence().get("freezeState"));
         assertFalse(JSON.write(sample.evidence()).contains("never-retain"));assertFalse(JSON.write(sample.evidence()).contains(spec.credential().name()));
     }
+    private static NativeModelApiAdapter.ManagedSpecification managed(){
+        return new NativeModelApiAdapter.ManagedSpecification(new NativeModelApiAdapter.ManagedIdentity(43,uuid(),"dw-model-43"),2,uuid(),
+            "https://offline-contract.invalid/v1","openai/offline-contract-fixture",NativeCredentialApiAdapter.ManagedReference.forProvider(42),
+            NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(
+                "input_cost_per_token",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"2",null),
+                "cache_read_input_token_cost",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"0",null))),Map.of()));
+    }
+    private static NativeModelApiAdapter.ManagedObservation observed(NativeModelApiAdapter.ManagedSpecification spec){
+        return new NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),NativeCostSchema.normalize(spec.pricing().parameters()),NOW);
+    }
+    @Test void currentSampleSeparatesOverridesFromFallbackAndRetainsZeroWithoutCurrencyClaim() throws Exception {
+        var spec=managed();var raw=new LinkedHashMap<String,Object>(spec.metadata());raw.putAll(spec.pricing().parameters());raw.put("key",spec.identity().deploymentId());
+        raw.put("dw_model_id",43);raw.put("dw_mapping_revision",2);raw.put("output_cost_per_token",new BigDecimal("0.000004"));raw.put("provider_api_key","never-retain-current");
+        var paths=new ArrayList<String>();start(exchange->{assertEquals("GET",exchange.getRequestMethod());paths.add(exchange.getRequestURI().toString());
+            reply(exchange,200,exchange.getRequestURI().getPath().equals("/model/cost_map/source")?source():Map.of("model",spec.identity().deploymentId(),"model_info",raw));});
+        var sample=adapter.observeManaged(spec,observed(spec));
+        assertEquals(List.of("/model/cost_map/source","/utils/model_info?model="+spec.identity().deploymentId(),"/model/cost_map/source"),paths);
+        assertEquals("EXPLICIT_OVERRIDE",sample.sources().get("cache_read_input_token_cost"));assertEquals(BigDecimal.ZERO,sample.pricing().get("cache_read_input_token_cost"));
+        assertEquals("NATIVE_FALLBACK",sample.sources().get("output_cost_per_token"));assertEquals("UNVERIFIED",sample.currencyEvidence());
+        assertFalse(JSON.write(sample).contains("never-retain"));assertFalse(JSON.write(sample).contains(spec.credential().name()));
+        assertThrows(UnsupportedOperationException.class,()->sample.sources().clear());assertEquals(NOW,sample.observedAt());
+    }
+    @Test void currentSampleRejectsStaleCommandChangedOverrideMissingOverrideAndReload() throws Exception {
+        var spec=managed();var raw=new LinkedHashMap<String,Object>(spec.metadata());raw.putAll(spec.pricing().parameters());raw.put("key",spec.identity().deploymentId());
+        var loaded=new AtomicReference<>(NOW);var gets=new AtomicInteger();var reload=new AtomicBoolean();
+        start(exchange->{var src=source();int n=gets.incrementAndGet();if(reload.get() && n==3)loaded.set(NOW.plusSeconds(1));src.put("loaded_at",loaded.get().toString());
+            reply(exchange,200,exchange.getRequestURI().getPath().equals("/model/cost_map/source")?src:Map.of("model",spec.identity().deploymentId(),"model_info",raw));});
+        raw.put("dw_configuration_command_id",uuid());unknown(()->adapter.observeManaged(spec,observed(spec)));raw.put("dw_configuration_command_id",spec.commandId());
+        raw.put("input_cost_per_token",new BigDecimal("0.000003"));unknown(()->adapter.observeManaged(spec,observed(spec)));raw.put("input_cost_per_token",new BigDecimal("0.000002"));
+        raw.remove("cache_read_input_token_cost");unknown(()->adapter.observeManaged(spec,observed(spec)));raw.put("cache_read_input_token_cost",BigDecimal.ZERO);
+        raw.put("dw_mapping_revision",new BigDecimal("2.1"));unknown(()->adapter.observeManaged(spec,observed(spec)));raw.put("dw_mapping_revision",2);
+        gets.set(0);reload.set(true);unknown(()->adapter.observeManaged(spec,observed(spec)));assertEquals(3,gets.get());
+    }
     @Test void retainsNestedTiersOffPeakAndAdditionalCatalogFeeFields() throws Exception {
         var spec=specification();var raw=info(spec);
         raw.put("tiered_pricing",List.of(Map.of("range",Arrays.asList(200000,null),"input_cost_per_token",new BigDecimal("0.000003"))));

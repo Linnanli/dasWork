@@ -1,0 +1,49 @@
+{
+  "sources": {
+    "docs/specs/litellm-a04-implementation-plan.md": "103134ed152158cc1721e6683bfc06e51c3e6ab60c73250356b4232547415ff9",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": "bea9dd221b074c0c980ff60cf3e20ded54cb176f7c75aacde256a67cd5a6a43a",
+    "docs/specs/litellm-mig11-task-write-retirement-development-20261103.md": "2c52ff4e7de3f137fbe5eb8662b8fb6940a000210981b8b079f12bb3e7bc4dcf",
+    "docs/specs/litellm-native-current-scope.md": "45e215c881b18de0157bf838fa73fae85092aaccd0833a320858eb3b49927cf2",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationController.java": "49ac03a0c09017b16cdb6fee0e7c27c01c496ed88b8ffe53d15a6649552d5e32",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationService.java": null,
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationService.java": "e7c94b4a9926dfabbb4fe7256bda31fefb0434f1dc13c69e2bd8b7f5f2e00eba",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopTaskController.java": "c578fb103fede048f188575dc8d2fa6fbfebedb2cfa3ea11d02a1f571d27023a",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopTaskService.java": "9435dba0a07514916a1670e413e5218da06a9656e9c0944214882a28dc8831aa",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java": "efe0fdddcef3fbc1ee627c57355ce89226e29f93acdd432cb92804c205fe75ef",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationFixture.java": "ab18ffd4096dd1516265c5994ae60ede6c1ba6f3d88087fd83099753bb1feb13",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationIT.java": "7535fd356c66499c890e65439f672e672db10e86349cc68197532f0ff3073748",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopPreparedCredentialFixture.java": "7dbddbf00d5481ad3ece2ea471ebe5ef171eaf712eeb21682640ddd7b26565b0",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationControllerFixture.java": "fb8d7511bfe43bc95402c8bd15a3d358f6a7fc1ecfbb2ffcdc1c9681a6b4bf4c",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationPreparationFixture.java": "d84960a5e59c90a90de6bfb3dc6be046e4e4bdd540665fedb0607b322c3ea034",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationServiceFixture.java": "70c791e2cdac1b1b90d0904b3caaa1921112aacb6915154495db8b7b0b64a7c2",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopTaskControllerFixture.java": "740a7cf48885401968de31cd14d05a279a03d3eeb2c0edf8bd240b6c8f50be63",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopTaskServiceFixture.java": "e58350c2dc7feeb0b2d758dd0eef088951f1cc7f61064f9fbd67f629306004ae",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalTaskExecutionLimitFixture.java": "d680e943ec19919a5e79c4a47950d5a3f7106a76a99d3170d9924faa4bc62c0f",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/LegacyDesktopWriteRetirementTest.java": "f9ff51c96c8fe3810f82c99f6ca6f80497553864b1c07d742d99159e78bcc68c",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/TaskExecutionCommitSourceIT.java": "b4090b6208fd0a62d1f8984a94f11cf5aa3e1167e9aad78e2108e87ce33e4a93",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/TaskExecutionLimitIT.java": "da2d8b32df01d822198cb5abe63cc4f994771ba6cb6ea66f215c768706c33f2e",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/TaskExecutionLimitServiceTest.java": "6eb0d7282fb004425b40a077670585102e0955a94be363c4fefd7209d0b6bb45",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldIT.java": "5605795bc99f67796ad26ef7c6373ab90135cb5e477fa1def1affaa1ca7478b5",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestAdmissionFixture.java": "7f9866f61a06f16aba3f988cf381ac8f72a49c9bba4406a9f7cec7efc6b374fc",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java": "c19ed5c49be83a34d2ea90dbfd6d98f8cc0f95004c4c8521e0ea81ff1ea6d454",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeExecutionCredentialIT.java": "9befc598d5a77f76f0c449c54f1cf8782abe0169a9d73310277264ef63de3ddf",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeGatewayFixture.java": "24107f37a9d8aaee7926122a9246435dec95afe535b34bc10bf2aa9b192c1a3a",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java": "44c7467932470c52266295f69df77a158d052ad859968c31dbb97dcbb830bfe4",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "6da32227e3a2b0628ed9c2aec9df07cc86378a7317727b860403432b55a9e8a1",
+    "management/testing/results/litellm-mig11-task-write-retirement-20261103.json": "f311c40647c852122ffd1baa78e013bc91b9bfa0afb460b0455db858dc2373af"
+  },
+  "deletedOriginalSources": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationService.java": "125fb6f8b380101e9bc3f5dd66926226aa58d6e7701788b0fc6661f0b806584f"
+  },
+  "javaJar": {
+    "path": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "46de5d359e411395f6febf6c63119a958f49e9618283c525b5fc8f12a2b754e2"
+  },
+  "compiledExecutionClasses": {
+    "org/dromara/web/enterprise/execution/DesktopTaskService.class": "daab9886ed7cc108e7d4c5b9f54c89d7152f333e52d6e74b6e12ed726d4a9a15",
+    "org/dromara/web/enterprise/execution/DesktopGenerationService.class": "2540f1cf21dfc11491d1fb77e9b4e64c258a4c960e9a45152a56a4a2bcadb80b",
+    "org/dromara/web/enterprise/execution/TaskExecutionLimitService.class": "e16c182256efb0ce9f6a6349a686b7e4dd936c795a21c078a99991879d6bc97b",
+    "org/dromara/web/enterprise/execution/DesktopTaskController.class": "8f21e9158caa04a17ed3f345c0b494eb6d6ee5d2b40aca8163dccccbcabec963",
+    "org/dromara/web/enterprise/execution/DesktopGenerationController.class": "d3fcd0777ad31cd2f17d652bb08b5a4dd1f9f2043838b4146f49e16b3fe69c05"
+  }
+}

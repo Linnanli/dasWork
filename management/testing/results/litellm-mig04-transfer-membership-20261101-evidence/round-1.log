@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+(node:91544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+NATIVE_SESSION_CHECKPOINT same-key-model-revocation-zero-upstream-and-retained-model-success
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry (5.3m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "dw-team-8cae19d8-3075-4f30-a87a-43f745cac193"
+    Received: "dw-team-2c50cfdf-e83a-41a5-95dc-d75c66fed54d"
+
+    Call Log:
+    - Timeout 30000ms exceeded while waiting on the predicate
+
+      511 |           )
+      512 |         );
+    > 513 |         await expect.poll(async () => (await snapshot()).team_id, { timeout: 30_000 }).toBe(expected.team_id);
+          |                                                                                        ^
+      514 |         const moved = await unchanged();
+      515 |         expect(moved.metadata.tags).toContain(expected.native_id);
+      516 |         expect(moved.metadata.tags).not.toEqual(before.metadata.tags);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:513:88
+
+    Error Context: ../../../../../../../var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-mig04-transfer-20261101-ohp_glk7/access-before-membership/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (5.3m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 

@@ -1,0 +1,10 @@
+{
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationService.java": "95c03b8e362661a516be053f730d64f219394751edc552b7d3ab6a10ebea4c1a",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": "e4955c27c59e058ade4f4c9ab9aa3849e19973df30b16b0eeca9d4203f9f1f7c",
+  "management/frontend/tests/e2e/desktop-native-session.spec.ts": "1148eb2d7a205e3b73052767c04ce62d06ab4bd7f1751e88ba9cc34e92f76b08",
+  "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "cf657e8f901e0b24fac141afa61a3c9b4ce0167066fb2b93f19bb58dac89682a",
+  "management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py": "ea5c15f9d2a277d11f886884cc5dfbeae22ff6885f5ed9995fb33e05c7653998",
+  "management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py": "6af11a478fa285184a8c8b90c313b53ebfa51cf4d314970e5fc4ab084971e45c",
+  "management/litellm-runtime/native-policy-v1/tests/test_key_permission.py": "d1c24618cdb723214dd2f5c58441f123fd8d8d60d93ec479c3f7a972e4c6b5cc",
+  "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "0af171df5bcce514fb8ff696a6420ae7a8dfcc415e4b3626f26386918fba5e00"
+}

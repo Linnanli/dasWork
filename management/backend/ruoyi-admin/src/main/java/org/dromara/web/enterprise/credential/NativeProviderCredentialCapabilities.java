@@ -15,13 +15,12 @@ import java.util.List;
 public final class NativeProviderCredentialCapabilities {
     public record View(String contractVersion,ExecutionBackend executionBackend,boolean writeConfigured,boolean resubmitConfigured,
                        boolean adoptionReady,boolean deleteReady,List<String> protocolProfiles,List<String> fieldNames,List<String> blockedReasons) { }
-    private final NativeSecretContentHmac hmac;private final ObjectProvider<NativeCredentialApiAdapter> api;
-    public NativeProviderCredentialCapabilities(NativeSecretContentHmac hmac,ObjectProvider<NativeCredentialApiAdapter> api){this.hmac=hmac;this.api=api;}
+    private final ObjectProvider<NativeCredentialApiAdapter> api;
+    public NativeProviderCredentialCapabilities(ObjectProvider<NativeCredentialApiAdapter> api){this.api=api;}
     public View describe(){
         boolean transport=api.getIfAvailable()!=null;var blocked=new ArrayList<String>();
         if(!transport)blocked.add("NATIVE_MANAGEMENT_UNAVAILABLE");
-        if(!hmac.createConfigured())blocked.add("NATIVE_CONTENT_PROOF_UNAVAILABLE");
-        return new View(NativeV1Contracts.VERSION,ExecutionBackend.LITELLM_DB_API,transport && hmac.createConfigured(),transport && hmac.verificationConfigured(),
-            false,false,List.of("OPENAI_CHAT_COMPLETIONS_V1"),List.of("apiKey"),List.copyOf(blocked));
+        return new View(NativeV1Contracts.VERSION,ExecutionBackend.LITELLM_DB_API,transport,false,
+            false,transport,List.of("OPENAI_CHAT_COMPLETIONS_V1"),List.of("apiKey"),List.copyOf(blocked));
     }
 }

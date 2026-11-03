@@ -1,0 +1,923 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream",
+    "native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags",
+    "new-department-request-allowed-while-old-department-budget-is-exceeded"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2116837739805671424",
+    "modelVersion": "3",
+    "configurationCommandId": "66f73dbe-9cb8-4827-9c9c-c981f071d04e",
+    "mappingRevision": "1",
+    "healthCommandId": "6716031f-0fde-410c-85fa-d9a2f56e5dee",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-01T10:20:57.359666Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-01T10:21:07.386003264Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86396.815204,
+  "syntheticCalls": 3,
+  "budgetObservedState": {
+    "tags": [
+      {
+        "tag_name": "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+        "spend": 0.0000404,
+        "budget_id": "dw-budget-5ffa374a-264f-41c0-974c-411871dca63e",
+        "max_budget": 1e-9,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      },
+      {
+        "tag_name": "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "spend": 0.0000404,
+        "budget_id": "dw-budget-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "max_budget": 1e-9,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      },
+      {
+        "tag_name": "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "spend": 0.0000808,
+        "budget_id": "dw-budget-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+        "spend": 0.0000808,
+        "budget_id": "dw-budget-071d335e-dfd5-4517-aceb-6411fd1f0c73"
+      }
+    ],
+    "users": [
+      {
+        "user_id": "default_user_id",
+        "spend": 0
+      },
+      {
+        "user_id": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+        "spend": 0.0000808
+      }
+    ],
+    "teams": [
+      {
+        "team_id": "dw-team-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "spend": 0,
+        "max_budget": null
+      },
+      {
+        "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+        "spend": 0.0000404,
+        "max_budget": null
+      },
+      {
+        "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "spend": 0.0000404,
+        "max_budget": null
+      }
+    ],
+    "keys": [
+      {
+        "token": "01fb7e278e9ff2271f52651c3dc977bc52e2057804858ca93e0fbe3a4ec2e73b",
+        "spend": 0.0000202
+      },
+      {
+        "token": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+        "spend": 0.000060599999999999996
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-4c576a9b-a1ee-427e-af9b-edc8b424992d",
+        "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+        "spend": 0.0000202,
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+        "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+        "request_tags": [
+          "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "Credential: dw-provider-2116837733988171776-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ]
+      },
+      {
+        "request_id": "chatcmpl-session-705818d6-2910-4091-a291-0e5839802ff8",
+        "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+        "spend": 0.0000202,
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+        "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+        "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+        "request_tags": [
+          "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+          "Credential: dw-provider-2116837733988171776-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ]
+      },
+      {
+        "request_id": "chatcmpl-session-d0b9e7f5-9ebf-40af-a971-7cd93155c439",
+        "api_key": "01fb7e278e9ff2271f52651c3dc977bc52e2057804858ca93e0fbe3a4ec2e73b",
+        "spend": 0.0000202,
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+        "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+        "request_tags": [
+          "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "Credential: dw-provider-2116837733988171776-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ]
+      },
+      {
+        "request_id": "chatcmpl-session-fb21cdd2-ccee-4634-8552-2b1a76414225",
+        "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+        "spend": 0.0000202,
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+        "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+        "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+        "request_tags": [
+          "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+          "Credential: dw-provider-2116837733988171776-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ]
+      }
+    ]
+  },
+  "budgetInitial": {
+    "tags": [
+      {
+        "tag_name": "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+        "spend": 0.0000202,
+        "budget_id": "dw-budget-5ffa374a-264f-41c0-974c-411871dca63e",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      },
+      {
+        "tag_name": "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "spend": 0,
+        "budget_id": "dw-budget-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      },
+      {
+        "tag_name": "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "spend": 0.0000202,
+        "budget_id": "dw-budget-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+        "spend": 0.0000202,
+        "budget_id": "dw-budget-071d335e-dfd5-4517-aceb-6411fd1f0c73"
+      }
+    ],
+    "users": [
+      {
+        "user_id": "default_user_id",
+        "spend": 0
+      },
+      {
+        "user_id": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+        "spend": 0.0000202
+      }
+    ],
+    "teams": [
+      {
+        "team_id": "dw-team-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "spend": 0,
+        "max_budget": null
+      },
+      {
+        "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "spend": 0,
+        "max_budget": null
+      },
+      {
+        "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+        "spend": 0.0000202,
+        "max_budget": null
+      }
+    ],
+    "keys": [
+      {
+        "token": "01fb7e278e9ff2271f52651c3dc977bc52e2057804858ca93e0fbe3a4ec2e73b",
+        "spend": 0
+      },
+      {
+        "token": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+        "spend": 0.0000202
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-705818d6-2910-4091-a291-0e5839802ff8",
+        "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+        "spend": 0.0000202,
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+        "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+        "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+        "request_tags": [
+          "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+          "Credential: dw-provider-2116837733988171776-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ]
+      }
+    ]
+  },
+  "budgetTransferWhileResponseHeld": {
+    "keysMoved": 2,
+    "sameSessionsAndKeys": true,
+    "oldSpendUnchanged": true
+  },
+  "budgetLateOriginalRequest": {
+    "log": {
+      "request_id": "chatcmpl-session-fb21cdd2-ccee-4634-8552-2b1a76414225",
+      "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+      "spend": 0.0000202,
+      "prompt_tokens": 10,
+      "completion_tokens": 5,
+      "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+      "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+      "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+      "request_tags": [
+        "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+        "Credential: dw-provider-2116837733988171776-managed",
+        "User-Agent: daswork_desktop",
+        "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+      ]
+    },
+    "state": {
+      "tags": [
+        {
+          "tag_name": "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+          "spend": 0.0000404,
+          "budget_id": "dw-budget-5ffa374a-264f-41c0-974c-411871dca63e",
+          "max_budget": 1,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        {
+          "tag_name": "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "spend": 0,
+          "budget_id": "dw-budget-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "max_budget": 1,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        {
+          "tag_name": "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "spend": 0.0000404,
+          "budget_id": "dw-budget-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "max_budget": 1,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        }
+      ],
+      "organizations": [
+        {
+          "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+          "spend": 0.0000404,
+          "budget_id": "dw-budget-071d335e-dfd5-4517-aceb-6411fd1f0c73"
+        }
+      ],
+      "users": [
+        {
+          "user_id": "default_user_id",
+          "spend": 0
+        },
+        {
+          "user_id": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+          "spend": 0.0000404
+        }
+      ],
+      "teams": [
+        {
+          "team_id": "dw-team-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "spend": 0,
+          "max_budget": null
+        },
+        {
+          "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "spend": 0,
+          "max_budget": null
+        },
+        {
+          "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+          "spend": 0.0000404,
+          "max_budget": null
+        }
+      ],
+      "keys": [
+        {
+          "token": "01fb7e278e9ff2271f52651c3dc977bc52e2057804858ca93e0fbe3a4ec2e73b",
+          "spend": 0
+        },
+        {
+          "token": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+          "spend": 0.0000404
+        }
+      ],
+      "logs": [
+        {
+          "request_id": "chatcmpl-session-705818d6-2910-4091-a291-0e5839802ff8",
+          "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+          "spend": 0.0000202,
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+          "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+          "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+          "request_tags": [
+            "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+            "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+            "Credential: dw-provider-2116837733988171776-managed",
+            "User-Agent: daswork_desktop",
+            "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+          ]
+        },
+        {
+          "request_id": "chatcmpl-session-fb21cdd2-ccee-4634-8552-2b1a76414225",
+          "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+          "spend": 0.0000202,
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+          "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+          "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+          "request_tags": [
+            "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+            "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+            "Credential: dw-provider-2116837733988171776-managed",
+            "User-Agent: daswork_desktop",
+            "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+          ]
+        }
+      ]
+    }
+  },
+  "budgetNewPathRequest": {
+    "log": {
+      "request_id": "chatcmpl-session-d0b9e7f5-9ebf-40af-a971-7cd93155c439",
+      "api_key": "01fb7e278e9ff2271f52651c3dc977bc52e2057804858ca93e0fbe3a4ec2e73b",
+      "spend": 0.0000202,
+      "prompt_tokens": 10,
+      "completion_tokens": 5,
+      "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+      "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+      "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+      "request_tags": [
+        "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+        "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "Credential: dw-provider-2116837733988171776-managed",
+        "User-Agent: daswork_desktop",
+        "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+      ]
+    },
+    "state": {
+      "tags": [
+        {
+          "tag_name": "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+          "spend": 0.0000404,
+          "budget_id": "dw-budget-5ffa374a-264f-41c0-974c-411871dca63e",
+          "max_budget": 1,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        {
+          "tag_name": "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "spend": 0.0000202,
+          "budget_id": "dw-budget-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "max_budget": 1,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        {
+          "tag_name": "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "spend": 0.000060599999999999996,
+          "budget_id": "dw-budget-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "max_budget": 1,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        }
+      ],
+      "organizations": [
+        {
+          "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+          "spend": 0.000060599999999999996,
+          "budget_id": "dw-budget-071d335e-dfd5-4517-aceb-6411fd1f0c73"
+        }
+      ],
+      "users": [
+        {
+          "user_id": "default_user_id",
+          "spend": 0
+        },
+        {
+          "user_id": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+          "spend": 0.000060599999999999996
+        }
+      ],
+      "teams": [
+        {
+          "team_id": "dw-team-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+          "spend": 0,
+          "max_budget": null
+        },
+        {
+          "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+          "spend": 0.0000404,
+          "max_budget": null
+        },
+        {
+          "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "spend": 0.0000202,
+          "max_budget": null
+        }
+      ],
+      "keys": [
+        {
+          "token": "01fb7e278e9ff2271f52651c3dc977bc52e2057804858ca93e0fbe3a4ec2e73b",
+          "spend": 0.0000202
+        },
+        {
+          "token": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+          "spend": 0.0000404
+        }
+      ],
+      "logs": [
+        {
+          "request_id": "chatcmpl-session-705818d6-2910-4091-a291-0e5839802ff8",
+          "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+          "spend": 0.0000202,
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+          "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+          "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+          "request_tags": [
+            "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+            "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+            "Credential: dw-provider-2116837733988171776-managed",
+            "User-Agent: daswork_desktop",
+            "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+          ]
+        },
+        {
+          "request_id": "chatcmpl-session-d0b9e7f5-9ebf-40af-a971-7cd93155c439",
+          "api_key": "01fb7e278e9ff2271f52651c3dc977bc52e2057804858ca93e0fbe3a4ec2e73b",
+          "spend": 0.0000202,
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "team_id": "dw-team-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+          "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+          "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+          "request_tags": [
+            "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+            "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+            "Credential: dw-provider-2116837733988171776-managed",
+            "User-Agent: daswork_desktop",
+            "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+          ]
+        },
+        {
+          "request_id": "chatcmpl-session-fb21cdd2-ccee-4634-8552-2b1a76414225",
+          "api_key": "a3dd7b9b30167a35eeda0a108dc4f483ee7bd7903ba0aefc986357f21a0eddcf",
+          "spend": 0.0000202,
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "team_id": "dw-team-5ffa374a-264f-41c0-974c-411871dca63e",
+          "organization_id": "dw-organization-071d335e-dfd5-4517-aceb-6411fd1f0c73",
+          "user": "dw-user-40cbe133-2548-4bc6-a487-57226c8f785e",
+          "request_tags": [
+            "dw-department-782fc49a-2e3d-4026-8973-3efb67e97d5c",
+            "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+            "Credential: dw-provider-2116837733988171776-managed",
+            "User-Agent: daswork_desktop",
+            "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+          ]
+        }
+      ]
+    }
+  },
+  "budgetPreviews": [
+    {
+      "departmentId": "2116837704716124160",
+      "amount": "0.000000001",
+      "control": {
+        "contractVersion": "LITELLM_NATIVE_V1",
+        "executionBackend": "LITELLM_DB_API",
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2116837704716124160",
+        "version": "1",
+        "subjectRef": "5ffa374a-264f-41c0-974c-411871dca63e",
+        "mappingVersion": "2",
+        "operationId": null,
+        "writeState": "UNVERIFIED",
+        "cacheState": "UNKNOWN",
+        "observedAt": null,
+        "reasonCodes": [
+          "CURRENT_WRITE_STATUS_UNAVAILABLE",
+          "CACHE_ACK_UNAVAILABLE"
+        ]
+      },
+      "preview": {
+        "previewId": "6e0fcbe3-bfed-4e74-9f0f-2b85e2f54292",
+        "expiresAt": "2026-11-01T10:27:22.714964749Z",
+        "action": "BUDGET_ADJUST",
+        "targetId": "DEPARTMENT:2116837704716124160",
+        "versions": {
+          "model": null,
+          "provider": null,
+          "grant": "1",
+          "control": null,
+          "organization": "7",
+          "ancestors": [
+            {
+              "subjectType": "DEPARTMENT",
+              "subjectId": "2116837688643551233",
+              "version": "1"
+            },
+            {
+              "subjectType": "DEPARTMENT",
+              "subjectId": "2116837704716124160",
+              "version": "1"
+            },
+            {
+              "subjectType": "NATIVE_SUBJECT",
+              "subjectId": "5ffa374a-264f-41c0-974c-411871dca63e",
+              "version": "2"
+            }
+          ]
+        },
+        "counts": {
+          "modelCount": null,
+          "affectedUserCount": null,
+          "lostUserCount": null,
+          "gainedUserCount": null,
+          "defaultLostUserCount": null,
+          "runningTaskCount": null,
+          "unknownDependencyCount": null,
+          "asOf": "2026-11-01T10:22:22.714465241Z"
+        },
+        "samples": [],
+        "warnings": [
+          "NATIVE_CNY_SOURCE_UNVERIFIED",
+          "CACHE_ACK_UNAVAILABLE",
+          "NATIVE_BASELINE_CHECK_REQUIRED"
+        ],
+        "blockedReasons": []
+      }
+    },
+    {
+      "departmentId": "2116837730683060224",
+      "amount": "0.000000001",
+      "control": {
+        "contractVersion": "LITELLM_NATIVE_V1",
+        "executionBackend": "LITELLM_DB_API",
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2116837730683060224",
+        "version": "1",
+        "subjectRef": "6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "mappingVersion": "2",
+        "operationId": null,
+        "writeState": "UNVERIFIED",
+        "cacheState": "UNKNOWN",
+        "observedAt": null,
+        "reasonCodes": [
+          "CURRENT_WRITE_STATUS_UNAVAILABLE",
+          "CACHE_ACK_UNAVAILABLE"
+        ]
+      },
+      "preview": {
+        "previewId": "406116a6-5731-44ce-a72c-d01a8e01474b",
+        "expiresAt": "2026-11-01T10:27:36.310839489Z",
+        "action": "BUDGET_ADJUST",
+        "targetId": "DEPARTMENT:2116837730683060224",
+        "versions": {
+          "model": null,
+          "provider": null,
+          "grant": "1",
+          "control": null,
+          "organization": "7",
+          "ancestors": [
+            {
+              "subjectType": "DEPARTMENT",
+              "subjectId": "2116837688643551233",
+              "version": "1"
+            },
+            {
+              "subjectType": "DEPARTMENT",
+              "subjectId": "2116837730683060224",
+              "version": "1"
+            },
+            {
+              "subjectType": "NATIVE_SUBJECT",
+              "subjectId": "6ed486a4-aeff-4fef-acc5-e980c0e27261",
+              "version": "2"
+            }
+          ]
+        },
+        "counts": {
+          "modelCount": null,
+          "affectedUserCount": null,
+          "lostUserCount": null,
+          "gainedUserCount": null,
+          "defaultLostUserCount": null,
+          "runningTaskCount": null,
+          "unknownDependencyCount": null,
+          "asOf": "2026-11-01T10:22:36.310749906Z"
+        },
+        "samples": [],
+        "warnings": [
+          "NATIVE_CNY_SOURCE_UNVERIFIED",
+          "CACHE_ACK_UNAVAILABLE",
+          "NATIVE_BASELINE_CHECK_REQUIRED"
+        ],
+        "blockedReasons": []
+      }
+    },
+    {
+      "departmentId": "2116837730683060224",
+      "amount": "1",
+      "control": {
+        "contractVersion": "LITELLM_NATIVE_V1",
+        "executionBackend": "LITELLM_DB_API",
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2116837730683060224",
+        "version": "2",
+        "subjectRef": "6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "mappingVersion": "2",
+        "operationId": "c0545cf3-f0b5-4cb3-8e89-2dc6895976a3",
+        "writeState": "VERIFIED",
+        "cacheState": "UNKNOWN",
+        "observedAt": "2026-11-01T10:22:36.697643Z",
+        "reasonCodes": [
+          "CACHE_ACK_UNAVAILABLE",
+          "NATIVE_CNY_SOURCE_UNVERIFIED"
+        ]
+      },
+      "preview": {
+        "previewId": "5fb13d81-b486-43a4-84da-b59d37ff8042",
+        "expiresAt": "2026-11-01T10:27:48.957610818Z",
+        "action": "BUDGET_ADJUST",
+        "targetId": "DEPARTMENT:2116837730683060224",
+        "versions": {
+          "model": null,
+          "provider": null,
+          "grant": "2",
+          "control": null,
+          "organization": "7",
+          "ancestors": [
+            {
+              "subjectType": "DEPARTMENT",
+              "subjectId": "2116837688643551233",
+              "version": "1"
+            },
+            {
+              "subjectType": "DEPARTMENT",
+              "subjectId": "2116837730683060224",
+              "version": "1"
+            },
+            {
+              "subjectType": "NATIVE_SUBJECT",
+              "subjectId": "6ed486a4-aeff-4fef-acc5-e980c0e27261",
+              "version": "2"
+            }
+          ]
+        },
+        "counts": {
+          "modelCount": null,
+          "affectedUserCount": null,
+          "lostUserCount": null,
+          "gainedUserCount": null,
+          "defaultLostUserCount": null,
+          "runningTaskCount": null,
+          "unknownDependencyCount": null,
+          "asOf": "2026-11-01T10:22:48.957185811Z"
+        },
+        "samples": [],
+        "warnings": [
+          "NATIVE_CNY_SOURCE_UNVERIFIED",
+          "CACHE_ACK_UNAVAILABLE",
+          "NATIVE_BASELINE_CHECK_REQUIRED"
+        ],
+        "blockedReasons": [
+          "BUDGET_OPERATION_IN_PROGRESS"
+        ]
+      }
+    }
+  ],
+  "budgetAdjustments": [
+    {
+      "departmentId": "2116837704716124160",
+      "amount": "0.000000001",
+      "operationId": "7ac5d2d3-726d-46b5-83d1-b840aae4e696",
+      "control": {
+        "contractVersion": "LITELLM_NATIVE_V1",
+        "executionBackend": "LITELLM_DB_API",
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2116837704716124160",
+        "version": "2",
+        "subjectRef": "5ffa374a-264f-41c0-974c-411871dca63e",
+        "mappingVersion": "2",
+        "operationId": "7ac5d2d3-726d-46b5-83d1-b840aae4e696",
+        "writeState": "VERIFIED",
+        "cacheState": "UNKNOWN",
+        "observedAt": "2026-11-01T10:22:23.950346Z",
+        "reasonCodes": [
+          "CACHE_ACK_UNAVAILABLE",
+          "NATIVE_CNY_SOURCE_UNVERIFIED"
+        ]
+      },
+      "observed": {
+        "tag_name": "dw-department-5ffa374a-264f-41c0-974c-411871dca63e",
+        "spend": 0.0000404,
+        "budget_id": "dw-budget-5ffa374a-264f-41c0-974c-411871dca63e",
+        "max_budget": 1e-9,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      }
+    },
+    {
+      "departmentId": "2116837730683060224",
+      "amount": "0.000000001",
+      "operationId": "c0545cf3-f0b5-4cb3-8e89-2dc6895976a3",
+      "control": {
+        "contractVersion": "LITELLM_NATIVE_V1",
+        "executionBackend": "LITELLM_DB_API",
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2116837730683060224",
+        "version": "2",
+        "subjectRef": "6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "mappingVersion": "2",
+        "operationId": "c0545cf3-f0b5-4cb3-8e89-2dc6895976a3",
+        "writeState": "VERIFIED",
+        "cacheState": "UNKNOWN",
+        "observedAt": "2026-11-01T10:22:36.697643Z",
+        "reasonCodes": [
+          "CACHE_ACK_UNAVAILABLE",
+          "NATIVE_CNY_SOURCE_UNVERIFIED"
+        ]
+      },
+      "observed": {
+        "tag_name": "dw-department-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "spend": 0.0000404,
+        "budget_id": "dw-budget-6ed486a4-aeff-4fef-acc5-e980c0e27261",
+        "max_budget": 1e-9,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00"
+      }
+    }
+  ],
+  "budgetRejection": {
+    "status": 422,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": false,
+    "nativeModelAuthorizationRejected": false,
+    "nativeBudgetRejected": true
+  },
+  "desktopFailureText": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/1 18:22:45\nReply with session-chain-ok.\n2026/11/1 18:22:33\nReply with session-chain-ok.\n2026/11/1 18:22:02\nReply with session-chain-ok.\n2026/11/1 18:21:33\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n企业模型调用未完成，请核对本次调用状态。\n重试\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\n账户",
+  "desktopFailureTexts": [
+    {
+      "client": 1,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/1 18:22:45\nReply with session-chain-ok.\n2026/11/1 18:22:33\nReply with session-chain-ok.\n2026/11/1 18:22:02\nReply with session-chain-ok.\n2026/11/1 18:21:33\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n企业模型调用未完成，请核对本次调用状态。\n重试\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\n账户"
+    },
+    {
+      "client": 2,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n第二客户端原生会话验收\nReply with session-chain-ok.\n2026/11/1 18:22:19\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\n账户"
+    }
+  ],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 422"
+  ],
+  "nativeFailureClasses": [
+    "fastapi.exceptions.HTTPException"
+  ],
+  "accessWrites": [
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    }
+  ],
+  "keyUpdateObservations": [
+    {
+      "sessionRef": "c1f7fab9-c76d-4a62-9cf9-076ad7ca7fee",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "c1f7fab9-c76d-4a62-9cf9-076ad7ca7fee",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "fb8b00a8-be23-47a4-988c-3beceec9ddfc",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "fb8b00a8-be23-47a4-988c-3beceec9ddfc",
+      "status": 200,
+      "injected": false
+    }
+  ],
+  "keyResultObservations": [
+    {
+      "sessionRef": "c1f7fab9-c76d-4a62-9cf9-076ad7ca7fee",
+      "intentId": "9762157e-b03c-44a6-af7a-08ce5d014df5",
+      "processId": "6106cf3b-5d3c-42cb-8186-d848fc998daf",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "fb8b00a8-be23-47a4-988c-3beceec9ddfc",
+      "intentId": "90e80898-1a8a-4634-8b10-9b7d98b49aaf",
+      "processId": "6106cf3b-5d3c-42cb-8186-d848fc998daf",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true
+}

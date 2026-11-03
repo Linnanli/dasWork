@@ -1,0 +1,27 @@
+{
+  "observedAtUtc": "2026-11-02T18:26:53.384955+00:00",
+  "imageMatchesPinnedId": true,
+  "native": {
+    "id": "ce6c5901d885832e929094a211df62508b38e778c2cc19becd3b175da20092bb",
+    "name": "/peaceful_snyder",
+    "image": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "imageTag": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "status": "running",
+    "running": true,
+    "ports": {
+      "4000/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "55790"
+        }
+      ]
+    },
+    "testcontainersLabels": {
+      "org.testcontainers": "true",
+      "org.testcontainers.lang": "java",
+      "org.testcontainers.sessionId": "3b5652d2-4bf7-4a1c-a971-4674bd7d4df6",
+      "org.testcontainers.version": "2.0.5"
+    }
+  },
+  "scope": "Actual public HTTP test native container; environment values excluded"
+}

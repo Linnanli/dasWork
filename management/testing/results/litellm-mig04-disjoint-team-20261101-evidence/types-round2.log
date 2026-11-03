@@ -1,0 +1,1 @@
+tests/e2e/desktop-native-session.spec.ts(1024,46): error TS2304: Cannot find name 'rootMapping'.

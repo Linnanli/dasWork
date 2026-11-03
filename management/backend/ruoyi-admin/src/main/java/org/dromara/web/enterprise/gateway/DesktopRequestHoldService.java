@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.util.*;
 
-/** Actual Desktop control authentication. The hold Authority rechecks the configured admission profile, request ownership and actual turn. */
+/** Current Desktop authentication for original V1 history and discovery; confirmation writes have exited. */
 @Service
 @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.gateway.enabled"},havingValue="true")
 public final class DesktopRequestHoldService {
@@ -28,16 +28,6 @@ public final class DesktopRequestHoldService {
     public Map<String,Object> get(String id){
         id=AiJson.uuid(id).toString();var origin=live();String original=id;
         return store.tx(()->view(holds.desktopGetCommit(original,commit(origin))));
-    }
-    public Map<String,Object> confirm(String id,String signature){
-        id=AiJson.uuid(id).toString();var origin=live();String original=id;
-        return store.tx(()->{
-            var current=commit(origin);var held=holds.desktopGetCommit(original,current);
-            if(!held.owner().sessionRef().equals(current.reference())||!held.owner().authVersion().equals(Long.toString(current.authVersion())))
-                throw new EnterpriseException("REQUEST_HOLD_SCOPE_CONFLICT",409,"原暂扣请求的完整归属不可更换");
-            instances.requireCurrentProofCommit(current.userId(),current.authVersion(),current.reference(),held.owner().executionInstanceId());
-            return view(holds.desktopConfirmCommit(original,signature,current));
-        });
     }
     private EnterpriseSessions.DesktopOrigin live(){
         if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Desktop hold control must commit its own transaction");

@@ -55,6 +55,9 @@ function setup(onSession?: ConstructorParameters<typeof AuthService>[0]['onSessi
   ): Promise<EnterpriseResult>
   failLogout(value: boolean): void
   malformedMe(): void
+  loginCredential(value: unknown): void
+  delivery(value: unknown): void
+  advance(milliseconds: number): void
 } {
   const store = new MemoryStore()
   const enterpriseId = randomUUID()
@@ -62,11 +65,25 @@ function setup(onSession?: ConstructorParameters<typeof AuthService>[0]['onSessi
   const requests: { url: string; body: Record<string, string>; token?: string }[] = []
   let failLogout = false
   let malformedMe = false
+  let clock = now
+  let credential: unknown = {
+    contract: 'LITELLM_SESSION_V1',
+    state: 'READY',
+    expiresAt: new Date(now + 86_405_000).toISOString(),
+    key: 'sk-' + randomUUID().replaceAll('-', '')
+  }
+  let delivery: unknown = credential
   const fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     const path = String(url).split('/desktop/auth')[1]
     const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, string>
     const token = new Headers(init?.headers).get('Authorization')?.replace('Bearer ', '')
     requests.push({ url: String(url), body, token })
+    if (String(url).endsWith('/desktop/ai/session-key:deliver')) {
+      expect(new Headers(init?.headers).get('X-Daswork-AI-Contract')).toBe('LITELLM_SESSION_V1')
+      expect(body).toEqual({})
+      if (!token || !sessions.has(token)) return response({}, 401)
+      return response(delivery)
+    }
     if (path === '/logout') {
       if (failLogout) return response({ errorCode: 'UNAVAILABLE', msg: 'upstream-secret' }, 503)
       if (!token || !sessions.has(token)) return response({}, 401)
@@ -92,7 +109,10 @@ function setup(onSession?: ConstructorParameters<typeof AuthService>[0]['onSessi
       enterpriseId,
       user: { ...user },
       purpose: path === '/reset-login' ? 'PASSWORD_CHANGE' : 'NORMAL',
-      expiresAt: new Date(now + 28_800_000).toISOString()
+      expiresAt: new Date(now + 86_400_000).toISOString(),
+      ...(path !== '/reset-login' && credential !== undefined
+        ? { modelCredential: credential }
+        : {})
     }
     if (token) sessions.delete(token)
     sessions.set(issued.token, issued)
@@ -103,7 +123,7 @@ function setup(onSession?: ConstructorParameters<typeof AuthService>[0]['onSessi
     allowLoopback: false,
     store,
     fetch: fetcher,
-    now: () => now,
+    now: () => clock,
     onSession
   })
   const execute = (
@@ -122,11 +142,223 @@ function setup(onSession?: ConstructorParameters<typeof AuthService>[0]['onSessi
     },
     malformedMe: () => {
       malformedMe = true
+    },
+    loginCredential: (value) => {
+      credential = value
+    },
+    delivery: (value) => {
+      delivery = value
+    },
+    advance: (milliseconds) => {
+      clock += milliseconds
     }
   }
 }
 
 describe('Main enterprise authentication lifecycle', () => {
+  it('stores the session Key privately and publishes independent readiness without any native material', async () => {
+    const f = setup(),
+      result = await f.execute('login', { login: 'employee', password: 'correct' })
+    const active = f.store.persisted.active!
+    expect(result).toMatchObject({
+      ok: true,
+      state: {
+        status: 'authenticated',
+        modelCredential: {
+          state: 'READY',
+          expiresAt: new Date(now + 86_405_000).toISOString(),
+          reasonCode: null
+        }
+      }
+    })
+    expect(active.expiresAt).toBe(new Date(now + 86_400_000).toISOString())
+    expect(active.modelCredential?.state).toBe('READY')
+    if (active.modelCredential?.state !== 'READY') throw new Error('Expected a private Key')
+    expect(JSON.stringify(result)).not.toContain(active.modelCredential.key)
+    expect(JSON.stringify(result)).not.toContain('LITELLM_SESSION_V1')
+    expect(f.requests.map((r) => r.url)).toEqual([
+      `${baseUrl}/desktop/auth/login`,
+      `${baseUrl}/desktop/auth/me`
+    ])
+    await f.service.shutdown()
+    const original = structuredClone(f.store.persisted.active)
+    const restarted = new AuthService({
+      baseUrl,
+      allowLoopback: false,
+      store: f.store,
+      fetch: f.fetcher,
+      now: () => now
+    })
+    expect(await restarted.execute('getState', {}, randomUUID())).toMatchObject({
+      ok: true,
+      state: { modelCredential: { state: 'READY' } }
+    })
+    expect(f.store.persisted.active).toEqual(original)
+    expect(f.requests.filter((r) => r.url.endsWith('session-key:deliver'))).toHaveLength(0)
+  })
+  it('keeps login success when delivery is pending and recovers only through the original authenticated session', async () => {
+    const f = setup()
+    f.loginCredential({
+      contract: 'LITELLM_SESSION_V1',
+      state: 'PENDING',
+      expiresAt: null,
+      reasonCode: 'SESSION_KEY_CREATE_RESULT_UNKNOWN'
+    })
+    expect(await f.execute('login', { login: 'employee', password: 'correct' })).toMatchObject({
+      ok: true,
+      state: { status: 'authenticated', modelCredential: { state: 'PENDING' } }
+    })
+    const identity = structuredClone(f.store.persisted.active!)
+    const ready = await f.execute('getState')
+    expect(ready).toMatchObject({
+      ok: true,
+      state: { status: 'authenticated', modelCredential: { state: 'READY' } }
+    })
+    expect(f.store.persisted.active).toMatchObject({
+      token: identity.token,
+      sessionRef: identity.sessionRef,
+      expiresAt: identity.expiresAt
+    })
+    expect(f.requests.at(-1)).toMatchObject({
+      url: `${baseUrl}/desktop/ai/session-key:deliver`,
+      token: identity.token,
+      body: {}
+    })
+    await f.execute('getState')
+    expect(f.requests.filter((r) => r.url.endsWith('session-key:deliver'))).toHaveLength(1)
+  })
+  it.each([
+    undefined,
+    {
+      contract: 'LITELLM_SESSION_V1',
+      state: 'UNAVAILABLE',
+      expiresAt: null,
+      reasonCode: 'NATIVE_CREDENTIAL_RUNTIME_UNAVAILABLE'
+    },
+    {
+      contract: 'wrong',
+      state: 'READY',
+      expiresAt: '2026-10-14T03:00:05Z',
+      key: 'sk-secret-invalid-contract'
+    },
+    {
+      contract: 'LITELLM_SESSION_V1',
+      state: 'PENDING',
+      expiresAt: null,
+      key: 'sk-secret-forbidden-in-status'
+    }
+  ])(
+    'does not turn an unavailable or invalid credential into failed account login (%j)',
+    async (credential) => {
+      const f = setup()
+      f.loginCredential(credential)
+      const result = await f.execute('login', { login: 'employee', password: 'correct' })
+      expect(result).toMatchObject({
+        ok: true,
+        state: { status: 'authenticated', modelCredential: { state: 'UNAVAILABLE' } }
+      })
+      expect(f.store.persisted.active).toBeTruthy()
+      expect(f.store.persisted.active?.modelCredential).not.toHaveProperty('key')
+      expect(JSON.stringify(result)).not.toContain('sk-secret')
+    }
+  )
+  it('drops an expired native Key while retaining the original account session without renewal', async () => {
+    const f = setup()
+    f.loginCredential({
+      contract: 'LITELLM_SESSION_V1',
+      state: 'READY',
+      expiresAt: new Date(now + 1_000).toISOString(),
+      key: 'sk-' + randomUUID().replaceAll('-', '')
+    })
+    await f.execute('login', { login: 'employee', password: 'correct' })
+    const deadline = f.store.persisted.active!.expiresAt
+    f.advance(1_001)
+    expect(await f.execute('getState')).toMatchObject({
+      ok: true,
+      state: { status: 'authenticated', expiresAt: deadline, modelCredential: { state: 'EXPIRED' } }
+    })
+    expect(f.store.persisted.active!.modelCredential).not.toHaveProperty('key')
+    expect(f.requests.filter((r) => r.url.endsWith('session-key:deliver'))).toHaveLength(0)
+  })
+  it('retires the Java session even when its native Key still has time remaining', async () => {
+    const f = setup()
+    await f.execute('login', { login: 'employee', password: 'correct' })
+    f.advance(86_400_001)
+    expect(await f.execute('getState')).toMatchObject({
+      ok: false,
+      error: { code: 'AUTH_REVOKED' },
+      state: { status: 'signed-out' }
+    })
+    expect(f.store.persisted.active).toBeNull()
+    expect(f.store.persisted.pendingLogout).toHaveLength(1)
+    expect(f.store.persisted.pendingLogout[0]).not.toHaveProperty('modelCredential')
+    expect(f.requests.filter((r) => r.url.endsWith('session-key:deliver'))).toHaveLength(0)
+  })
+  it('rejects a changed native deadline during compensation without changing account identity', async () => {
+    const f = setup()
+    const original = new Date(now + 86_405_000).toISOString()
+    f.loginCredential({
+      contract: 'LITELLM_SESSION_V1',
+      state: 'UNAVAILABLE',
+      expiresAt: original,
+      reasonCode: 'SESSION_KEY_DELIVERY_UNAVAILABLE'
+    })
+    f.delivery({
+      contract: 'LITELLM_SESSION_V1',
+      state: 'READY',
+      expiresAt: new Date(now + 99_000_000).toISOString(),
+      key: 'sk-' + randomUUID().replaceAll('-', '')
+    })
+    await f.execute('login', { login: 'employee', password: 'correct' })
+    expect(await f.execute('getState')).toMatchObject({
+      ok: true,
+      state: {
+        status: 'authenticated',
+        modelCredential: {
+          state: 'UNAVAILABLE',
+          expiresAt: original,
+          reasonCode: 'SESSION_KEY_INVALID_RESPONSE'
+        }
+      }
+    })
+    expect(f.store.persisted.active?.modelCredential).not.toHaveProperty('key')
+  })
+  it('does not adopt material from a cancelled compensation response', async () => {
+    const f = setup()
+    f.loginCredential({ contract: 'LITELLM_SESSION_V1', state: 'PENDING', expiresAt: null })
+    await f.execute('login', { login: 'employee', password: 'correct' })
+    await f.service.shutdown()
+    let release!: () => void, arrived!: () => void
+    const arrival = new Promise<void>((resolve) => {
+      arrived = resolve
+    })
+    const hold = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const service = new AuthService({
+      baseUrl,
+      allowLoopback: false,
+      store: f.store,
+      now: () => now,
+      fetch: async (url, init) => {
+        const result = await f.fetcher(url, init)
+        if (String(url).endsWith('session-key:deliver')) {
+          arrived()
+          await hold
+        }
+        return result
+      }
+    })
+    const id = randomUUID(),
+      pending = service.execute('getState', {}, id)
+    await arrival
+    const cancelled = service.cancel(id)
+    release()
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'CANCELLED' } })
+    await cancelled
+    expect(f.store.persisted.active?.modelCredential?.state).toBe('PENDING')
+    expect(f.store.persisted.active?.modelCredential).not.toHaveProperty('key')
+  })
   it('notifies the Main observer only after validated identity and storage, then clears it on logout', async () => {
     const observed: unknown[] = []
     const fixture = setup((session) => {
@@ -135,6 +367,8 @@ describe('Main enterprise authentication lifecycle', () => {
         expect(fixture.store.persisted.active?.token).toBe(session.token)
         observed.push(structuredClone(session))
         session.user.name = 'observer-local-copy'
+        if (session.modelCredential?.state === 'READY')
+          session.modelCredential.key = 'observer-local-copy'
       } else observed.push(null)
     })
     expect((await fixture.execute('login', { login: 'employee', password: 'correct' })).ok).toBe(
@@ -142,6 +376,7 @@ describe('Main enterprise authentication lifecycle', () => {
     )
     expect(observed.at(-1)).toMatchObject({ purpose: 'NORMAL', user: { name: '员工' } })
     expect(fixture.store.persisted.active?.user.name).toBe('员工')
+    expect(JSON.stringify(fixture.store.persisted)).not.toContain('observer-local-copy')
     expect((await fixture.execute('logout')).ok).toBe(true)
     expect(observed.at(-1)).toBeNull()
   })

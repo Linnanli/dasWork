@@ -1,0 +1,1 @@
+{"command": ["node", "--check", "management/frontend/tests/fixtures/native-git-rpc-gate.mjs"], "exitCode": 0, "elapsedSeconds": 0.1}

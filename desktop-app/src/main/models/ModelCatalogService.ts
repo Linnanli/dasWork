@@ -5,7 +5,8 @@ import {
   enterpriseCatalogSelectSchema,
   enterpriseCatalogRefreshSchema,
   type EnterpriseCatalogResult,
-  type EnterpriseCatalogSelection
+  type EnterpriseCatalogSelection,
+  type NativeSessionModelSelection
 } from './ModelCatalogContracts'
 import { normalizeBackendBaseUrl } from '../auth/AuthService'
 import type { PrivateSession } from '../auth/SessionStore'
@@ -131,7 +132,7 @@ export class ModelCatalogService {
       return { models: [], unavailableReason: '会话已变化，请重新核验账户。' }
     this.displayedCatalog = result.ok ? result.catalog : undefined
     if (!result.ok)
-      return { models: [], unavailableReason: '模型目录暂时无法核验，请刷新账户后重试。' }
+      return { models: [], unavailableReason: '模型目录暂时无法核验，请刷新模型目录后重试。' }
     return {
       models: result.catalog.models.map((model) => ({
         id: model.id,
@@ -183,15 +184,19 @@ export class ModelCatalogService {
     return selection.modelId
   }
   /** Main-only explicit choice from a fresh catalog. Empty means no model selection, never an inferred default. */
-  async currentGenerationSelection(): Promise<DesktopGenerationInput['selection']> {
+  async currentGenerationSelection(): Promise<
+    NativeSessionModelSelection | DesktopGenerationInput['selection']
+  > {
     const result = await this.execute('refresh', { requestId: randomUUID() })
     if (!result.ok) throw new Error('Current catalog unavailable')
     const model = result.catalog.models.find((item) => item.id === result.selectedModelId)
     return model
       ? {
+          schemaVersion: 2,
           modelId: model.id,
           revision: model.revision,
-          priceRevision: model.priceRevision,
+          configurationCommandId: model.configurationCommandId,
+          route: model.route,
           policyEpoch: result.catalog.policyEpoch,
           catalogVersion: result.catalog.catalogVersion,
           capabilityDigest: model.capabilityDigest

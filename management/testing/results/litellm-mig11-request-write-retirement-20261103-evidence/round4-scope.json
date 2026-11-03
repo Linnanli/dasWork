@@ -1,0 +1,15 @@
+{
+  "reason": "Final review found historical HTTP fixtures were ordinary scanned Controllers on the test classpath. Mark test components, verify actual Boot exclusion and explicit historical HTTP import.",
+  "productionCodeChanged": false,
+  "existingAssertionsChanged": false,
+  "changedJavaPaths": [
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalGatewayRequestRegistrationControllerFixture.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopRequestRegistrationControllerFixture.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java"
+  ],
+  "selectedCases": [
+    "NativeRequestFixtureIsolationTest",
+    "NativeTurnActivationIT#businessRegistrationHttpFinalAdmissionAndOriginalRecoveryUseOnlyV2WireSemantics"
+  ],
+  "inferenceCalls": 0
+}

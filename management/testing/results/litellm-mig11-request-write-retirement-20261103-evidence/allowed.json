@@ -1,0 +1,15 @@
+[
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestRegistrationController.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationControllerTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticJdbcObservation.java",
+  "docs/specs/litellm-a04-implementation-plan.md",
+  "docs/specs/litellm-native-current-scope.md",
+  "docs/specs/litellm-legacy-exit-plan-20261030.md"
+]

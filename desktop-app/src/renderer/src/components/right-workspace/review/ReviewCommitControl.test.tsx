@@ -43,7 +43,7 @@ let git: {
   listBranches: ReturnType<typeof vi.fn>
   subscribe: ReturnType<typeof vi.fn>
   commitChanges: ReturnType<typeof vi.fn>
-  listCommitMessages: ReturnType<typeof vi.fn>
+  cancelCommitMessage: ReturnType<typeof vi.fn>
   pushChanges: ReturnType<typeof vi.fn>
   createBranch: ReturnType<typeof vi.fn>
 }
@@ -62,7 +62,7 @@ describe('ReviewCommitControl', () => {
       listBranches: vi.fn(async () => branchSummary()),
       subscribe: vi.fn(() => () => undefined),
       commitChanges: vi.fn(async () => ({ status: 'success', commitSha: 'abc1234' })),
-      listCommitMessages: vi.fn(async () => []),
+      cancelCommitMessage: vi.fn(async () => ({ accepted: false })),
       pushChanges: vi.fn(async () => ({
         status: 'success',
         branch: 'main',
@@ -148,6 +148,47 @@ describe('ReviewCommitControl', () => {
 
     expect(git.commitChanges).not.toHaveBeenCalled()
     expect(git.pushChanges).toHaveBeenCalledWith({ target })
+  })
+
+  it('does not send generation or push after cancellation while new branch creation is pending', async () => {
+    const branch = deferred<Awaited<ReturnType<typeof window.desktopApp.git.createBranch>>>()
+    git.getPublishStatus.mockResolvedValue(publishStatus({ stagedFiles: 1, branch: null }))
+    git.createBranch.mockReturnValue(branch.promise)
+    await render()
+    await act(async () => button().click())
+    await act(flush)
+    await act(async () => branchTargetButton().click())
+    await act(async () => newBranchButton().click())
+    await act(async () => setInputValue(newBranchInput(), 'feature/cancel-before-generation'))
+    await act(async () => actionButton('commit-and-push').click())
+    await act(async () => cancelGenerationButton().click())
+    await act(async () => {
+      branch.resolve({ status: 'success', current: 'feature/cancel-before-generation' })
+      await flush()
+    })
+
+    expect(git.cancelCommitMessage).toHaveBeenCalledTimes(1)
+    expect(git.commitChanges).not.toHaveBeenCalled()
+    expect(git.pushChanges).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('已取消提交信息生成，未执行提交。')
+  })
+
+  it('finishes the requested push when Main no longer accepts generation cancellation', async () => {
+    const commit = deferred<Awaited<ReturnType<typeof window.desktopApp.git.commitChanges>>>()
+    git.commitChanges.mockReturnValue(commit.promise)
+    await render()
+    await act(async () => button().click())
+    await act(flush)
+    await act(async () => actionButton('commit-and-push').click())
+    await act(async () => cancelGenerationButton().click())
+    await act(async () => {
+      commit.resolve({ status: 'success', commitSha: 'abc1234' })
+      await flush()
+    })
+
+    expect(git.cancelCommitMessage).toHaveBeenCalledTimes(1)
+    expect(git.commitChanges).toHaveBeenCalledTimes(1)
+    expect(git.pushChanges).toHaveBeenCalledExactlyOnceWith({ target })
   })
 
   it('disables the toolbar after a completed operation refreshes a clean repository status', async () => {
@@ -454,6 +495,14 @@ function buttons(): HTMLButtonElement[] {
 function actionButton(action: 'commit' | 'commit-and-push' | 'push'): HTMLButtonElement {
   const element = document.body.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`)
   if (!element) throw new Error(`Missing ${action} action`)
+  return element
+}
+
+function cancelGenerationButton(): HTMLButtonElement {
+  const element = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+    (candidate) => candidate.textContent?.trim() === '取消生成'
+  )
+  if (!element) throw new Error('Missing generation cancellation button')
   return element
 }
 

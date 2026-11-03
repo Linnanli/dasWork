@@ -134,7 +134,7 @@ class TaskExecutionCommitSourceIT {
         tx.update("insert into enterprise_ai_desktop_task_owner(task_id,actor_id,operation_id,created_session_ref,created_instance_id,client_task_id) values(?::uuid,42,?::uuid,?::uuid,?::uuid,?::uuid)",owner.task(),owner.operation(),owner.session(),owner.instance(),owner.client());
         tx.update("insert into enterprise_ai_task_thread(instance_id,native_thread_id,task_id,subject_type,subject_id) values(1,?,?::uuid,'USER','42')",owner.thread(),owner.task());
     }
-    private void limits(JdbcTemplate tx,Owner owner){var policy=TaskExecutionLimitService.parse("3","120","2").orElseThrow();
+    private void limits(JdbcTemplate tx,Owner owner){var policy=HistoricalTaskExecutionLimitFixture.parse("3","120","2").orElseThrow();
         tx.update("insert into enterprise_ai_task_execution_limit(task_id,policy_ref,max_calls,max_active_millis,max_consecutive_failures) values(?::uuid,?,3,120000,2)",owner.task(),policy.policyRef());
         tx.update("insert into enterprise_ai_task_execution_pointer(task_id) values(?::uuid)",owner.task());}
     private void generation(JdbcTemplate tx,Owner owner,String thread){tx.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id) values(?::uuid,1,?::uuid,?::uuid,100,1,1,'READY',?)",owner.task(),owner.session(),owner.instance(),thread);}

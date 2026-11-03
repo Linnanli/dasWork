@@ -1,0 +1,39 @@
+Compiled from "GatewayRequestHoldStore.java"
+public final class org.dromara.web.enterprise.gateway.GatewayRequestHoldStore {
+  public static final java.lang.String PROFILE;
+  private final org.dromara.web.enterprise.EnterpriseStore store;
+  private final org.dromara.web.enterprise.integration.AiJson json;
+  private final org.dromara.web.enterprise.gateway.GatewayServiceIdentity identities;
+  private final org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Authority authority;
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.integration.AiJson, org.dromara.web.enterprise.gateway.GatewayServiceIdentity);
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.integration.AiJson, org.dromara.web.enterprise.gateway.GatewayServiceIdentity, org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Authority);
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold cancel(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold cancelCommit(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold finish(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String, boolean);
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$AuthenticationFailure failAuthentication(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$CredentialAuthenticationFailure failCredentialAuthentication(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold get(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  public org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$ExecutionDeadline executionDeadline(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold desktopGetCommit(java.lang.String, org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin);
+  java.util.List<org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold> desktopDiscoverCommit(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$DiscoveryScope, org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin);
+  static void desktopDiscoverySourceCommit(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$DiscoveryScope, org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin);
+  private void desktopOwned(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold, org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin);
+  private static void transaction();
+  public static byte[] confirmationPayload(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold);
+  private void control(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal);
+  private void lockControl();
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold row(java.lang.String);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold row(java.lang.String, boolean);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold held(java.util.Map<java.lang.String, java.lang.Object>);
+  private static void owned(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold, org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal);
+  private void transition(org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold, java.lang.String);
+  private static void outsideTransaction();
+  private static void hash(java.lang.String);
+  private static org.dromara.web.enterprise.EnterpriseException unavailable(java.lang.String);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$ExecutionDeadline lambda$executionDeadline$5(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold lambda$get$4(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$CredentialAuthenticationFailure lambda$failCredentialAuthentication$3(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$AuthenticationFailure lambda$failAuthentication$2(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold lambda$finish$1(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String, boolean);
+  private org.dromara.web.enterprise.gateway.GatewayRequestHoldStore$Hold lambda$cancel$0(org.dromara.web.enterprise.gateway.GatewayServiceIdentity$Principal, java.lang.String);
+}

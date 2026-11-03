@@ -1,0 +1,19 @@
+{
+  "appliedSql": {
+    "count": 78,
+    "changedOrMissing": []
+  },
+  "protectedAppServer": {
+    "count": 183,
+    "changedOrMissing": []
+  },
+  "priorResults": {
+    "count": 2720,
+    "changedOrMissing": []
+  },
+  "precedingBatchArtifacts": {
+    "count": 61,
+    "changedOrMissing": []
+  },
+  "stagedIndexEntriesUnchanged": true
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.dromara.web.enterprise.execution.NativeSessionThreadBootstrapServiceTest" time="5.27" tests="3" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="derivesOwnerFromTheLiveSessionAndRechecksAtReadWithoutRequestsProofsOrKeys" classname="org.dromara.web.enterprise.execution.NativeSessionThreadBootstrapServiceTest" time="0.775">
+    </testcase>
+  <testcase name="accountRevocationAndExpiryCannotBeOverriddenByTheEarlierLiveRead" classname="org.dromara.web.enterprise.execution.NativeSessionThreadBootstrapServiceTest" time="0.091" />
+  <testcase name="profileMismatchRejectsBothDirectionsInsteadOfFallingBack" classname="org.dromara.web.enterprise.execution.NativeSessionThreadBootstrapServiceTest" time="0.014" />
+</testsuite>

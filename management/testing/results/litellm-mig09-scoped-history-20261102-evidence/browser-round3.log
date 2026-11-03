@@ -1,0 +1,14 @@
+
+Running 5 tests using 1 worker
+
+(node:3824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/ai-scoped-log-history-native.spec.ts:10:1 › 部门历史日志按原直属 Team 与当前授权过滤，分页分组不泄露子部门，调岗和撤权保持边界 (20.0s)
+(node:7686) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium] › tests/e2e/person-ai-read.spec.ts:4:1 › 真实后端：人员详情读取当前有效模型和逐层预算，缺失来源保持未知且刷新只读 (11.7s)
+  ✓  3 [chromium] › tests/e2e/person-ai-read.spec.ts:38:1 › 真实后端：部门管理员的人员模型隐藏上级明细，人员移出范围后清除原详情 (11.8s)
+  ✓  4 [chromium] › tests/e2e/person-ai-read.spec.ts:74:1 › 响应夹具：可用模型显示原读取时间，暂时失败标旧，失权清除，串人响应不能显示 (7.7s)
+  ✓  5 [chromium] › tests/e2e/person-native-logs.spec.ts:4:1 › 人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除 (11.2s)
+
+  5 passed (4.3m)

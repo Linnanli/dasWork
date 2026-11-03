@@ -1,0 +1,11 @@
+{
+  "localJarSha256": "0711845d3bef53a500af59c6b6ba163df565b010bb885cdff38e36448b2d62aa",
+  "runtime": [
+    {
+      "containerId": "2c10b4772665",
+      "exitCode": 0,
+      "jarSha256": "0711845d3bef53a500af59c6b6ba163df565b010bb885cdff38e36448b2d62aa"
+    }
+  ],
+  "allRunningJarsMatch": true
+}

@@ -52,11 +52,12 @@ export default function NativePermissionSyncStatus({
   return (
     <Card
       size="small"
-      title="权限同步状态"
+      title="旧 Team / 任务 Key 同步记录（原范围）"
       style={{ marginTop: 16 }}
       extra={<Button onClick={() => void current.refresh()}>刷新同步状态</Button>}
       loading={current.loading}
     >
+      <Typography.Paragraph type="secondary">以下记录保留旧链路的原范围，不表示会话 Key 授权已同步或新链路已验收。</Typography.Paragraph>
       {current.error && (
         <Alert
           type="error"

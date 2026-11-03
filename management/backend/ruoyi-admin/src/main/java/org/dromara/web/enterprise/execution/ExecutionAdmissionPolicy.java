@@ -9,22 +9,15 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Instant;
 import java.util.Map;
 
-/** Server-owned admission scope. Main possession/business authority never becomes independent process evidence.
- * Callers must still verify the live session, signed intent, task, catalog, Key and budget before dispatch. */
+/** Frozen legacy scope checks for retained original sent requests; no preparation or dispatch. */
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class ExecutionAdmissionPolicy {
     public enum Profile { TRUSTED_MAIN_V1 }
     public record Scope(String enterpriseId,long actorId,long authVersion,String sessionRef,String executionInstanceId,String keyFingerprint,Instant asOf) { }
-    public record Admission(Profile profile,Scope scope,Instant checkedAt,Instant expiresAt) { }
     /** Reject obsolete configuration rather than silently changing an installation's trust boundary. */
     public ExecutionAdmissionPolicy(@Value("${enterprise.ai.execution.admission-profile:TRUSTED_MAIN_V1}") String profile) {
         Profile.valueOf(profile);
-    }
-    public Admission prepare(Scope scope,Instant identityExpiresAt) {
-        transaction();
-        if(scope==null||scope.asOf()==null||identityExpiresAt==null||!identityExpiresAt.isAfter(scope.asOf()))throw unavailable();
-        return new Admission(Profile.TRUSTED_MAIN_V1,scope,scope.asOf(),identityExpiresAt);
     }
     /** Recheck the frozen business scope. Obsolete preparations are never upgraded. */
     public void requireCurrent(Scope scope,Map<String,Object> original) {

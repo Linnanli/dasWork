@@ -9,7 +9,7 @@ import AiEditorModal from '../ai-catalog/AiEditorModal';
 import { useAiRead } from '../ai-catalog/useAiRead';
 import { useBudgetCommand } from './useBudgetCommand';
 
-const names: Record<string, string> = { ACCEPTED: '已受理', RUNNING: '处理中', UNKNOWN: '结果不明', RECOVERY_REQUIRED: '待核对原结果', SUCCEEDED: '操作完成', FAILED: '已失败', CANCELLED: '已取消' };
+const names: Record<string, string> = { ACCEPTED: '已受理', RUNNING: '处理中', UNKNOWN: '结果不明', RECOVERY_REQUIRED: '待核对原结果', SUCCEEDED: '额度已更新', FAILED: '已失败', CANCELLED: '已取消' };
 function Recovery({ scope, operation, action, onClose, onAccepted, onDenied }: {
   scope: BudgetScope; operation: OperationView; action: 'RECONCILE' | 'CANCEL'; onClose: () => void; onAccepted: () => void; onDenied: () => void;
 }) {
@@ -26,7 +26,7 @@ function Recovery({ scope, operation, action, onClose, onAccepted, onDenied }: {
       if (!current()) return;
       if (latest.version !== operation.version || !latest.allowedActions.includes(action)) { setError('原操作状态已变化，请关闭后刷新当前进度并重新确认。'); return; }
       const id = command.current?.begin(); if (!id) return;
-      try { command.current?.accept(id, await actOnBudgetOperation(operation.id, action, { commandId: id, expectedVersion: latest.version, reason: values.reason.trim() })); }
+      try { command.current?.accept(id, await actOnBudgetOperation(scope, operation.id, action, { commandId: id, expectedVersion: latest.version, reason: values.reason.trim() })); }
       catch (value) { command.current?.fail(id, value); }
     } catch (value) { if (current()) { if (denied(value)) onDenied(); else setError(errorText(value)); } }
     finally { lock.current = false; }
@@ -48,7 +48,7 @@ export default function BudgetOperation({ scope, id, onClose, onChanged, onDenie
   const read = useAiRead(`budget-operation:${scope.subjectType}:${scope.subjectId}:${id}`, () => getBudgetOperation(scope, id), value => ['ACCEPTED', 'RUNNING', 'UNKNOWN', 'RECOVERY_REQUIRED'].includes(value.state) ? 5000 : 60_000);
   const value = read.data;
   return <Card title="原调额操作进度" extra={<Space wrap><Button onClick={() => { void read.refresh(); onChanged(); }}>刷新原调额进度</Button><Button onClick={onClose}>停止查看进度</Button></Space>}>
-    <Alert type="info" title="进度查询不会提交调额" description="写入回执、本地回读与全部执行缓存采用分别核验。不能据此推算精确余额；结果不明时只核对原结果。" />
+    <Alert type="info" title="进度查询不会提交调额" description="结果不明时只核对原结果，不重发调额。" />
     {read.loading && <Spin aria-label="读取原调额进度" />}
     {read.error && <Alert type="warning" title="原操作读取失败，当前进度未确认" description={read.error} />}
     {value && <>

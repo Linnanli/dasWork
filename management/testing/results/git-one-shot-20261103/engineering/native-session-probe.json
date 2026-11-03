@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-03T11:07:16.019Z",
+  "scope": "production-current-task-service-owner-reader-helper-native-host-pinned-app-server-local-tls-model-fixture",
+  "checks": [
+    "current_entry_real_turn_and_same_thread_continuation_without_legacy_signing_or_key_rotation",
+    "local_stop_clears_only_original_connection_other_dialog_continues_with_same_login_key",
+    "git_uses_ephemeral_thread_same_login_key_without_workflow_history_archive_or_shared_revoke",
+    "cold_original_read_and_attach_never_send_or_install_key_again",
+    "private_login_and_model_keys_absent_from_configuration_history_and_durable_workflows"
+  ],
+  "failures": [],
+  "actualThreads": [
+    "01a1a117-d109-7092-bb10-100a337d0f1b",
+    "01a1a118-0bfb-7d81-8dea-8ca3ca83cabc",
+    "01a1a118-1bcb-7163-9f2f-d608e139fa4c"
+  ],
+  "actualTurns": [
+    {
+      "requestId": "faa6a53b-4e69-4d59-94a6-713842897803",
+      "nativeThreadId": "01a1a117-d109-7092-bb10-100a337d0f1b",
+      "nativeTurnId": "01a1a117-efb0-73b3-b3cb-645465b9a207",
+      "nativeResult": "COMPLETED",
+      "state": "CLOSED"
+    },
+    {
+      "requestId": "f2bae9ff-f727-44bb-b638-02969fc6fa4b",
+      "nativeThreadId": "01a1a117-d109-7092-bb10-100a337d0f1b",
+      "nativeTurnId": "01a1a117-d3ae-7fc3-8a3a-d71e6eb5e902",
+      "nativeResult": "COMPLETED",
+      "state": "CLOSED"
+    },
+    {
+      "requestId": "8f4815dd-f1f5-4b75-bb64-93a644ca9847",
+      "nativeThreadId": "01a1a118-0bfb-7d81-8dea-8ca3ca83cabc",
+      "nativeTurnId": "01a1a118-0e0c-7401-96c5-9fa5650de11a",
+      "nativeResult": null,
+      "state": "UNKNOWN"
+    },
+    {
+      "requestId": "aaef8224-f520-4078-bdc9-141ad9d68a65",
+      "nativeThreadId": "01a1a118-1bcb-7163-9f2f-d608e139fa4c",
+      "nativeTurnId": "01a1a118-439c-7e62-b7eb-a3bdfe4902cf",
+      "nativeResult": "COMPLETED",
+      "state": "CLOSED"
+    },
+    {
+      "requestId": "bdeb1ac3-83fe-4610-ad2b-f44fcca413c6",
+      "nativeThreadId": "01a1a118-1bcb-7163-9f2f-d608e139fa4c",
+      "nativeTurnId": "01a1a118-1ea1-7ee1-acd7-67a9afb7654e",
+      "nativeResult": "COMPLETED",
+      "state": "CLOSED"
+    }
+  ],
+  "observedNativeMethods": [
+    "thread/start",
+    "turn/start",
+    "thread/read",
+    "thread/turns/list",
+    "thread/read",
+    "thread/resume",
+    "thread/read",
+    "thread/turns/list",
+    "thread/read",
+    "turn/start",
+    "thread/read",
+    "thread/turns/list",
+    "thread/read",
+    "thread/start",
+    "turn/start",
+    "thread/start",
+    "turn/start",
+    "thread/read",
+    "thread/turns/list",
+    "thread/read",
+    "thread/resume",
+    "thread/read",
+    "thread/turns/list",
+    "thread/read",
+    "turn/start",
+    "thread/read",
+    "thread/turns/list",
+    "thread/read",
+    "thread/start",
+    "turn/start"
+  ],
+  "productionTaskServiceUsed": true,
+  "productionNativeHostUsed": true,
+  "productionOwnerJournalUsed": true,
+  "productionHelperUsed": true,
+  "javaServiceUsed": false,
+  "liteLlmUsed": false,
+  "rendererUsed": false,
+  "credentialProfile": "LITELLM_SESSION_V1",
+  "legacyControlCalls": 0,
+  "bootstrapReads": 6,
+  "nativeTurnStarts": 6,
+  "fixtureModelRequests": 6,
+  "paidProviderCalls": 0,
+  "paidProviderCost": "0.00",
+  "currency": "CNY",
+  "originalCnyCap": "1.00",
+  "capReset": false,
+  "resourcesClosed": true,
+  "processExitAudit": [
+    {
+      "pid": 12234,
+      "exited": true
+    },
+    {
+      "pid": 12892,
+      "exited": true
+    },
+    {
+      "pid": 12942,
+      "exited": true
+    },
+    {
+      "pid": 12981,
+      "exited": true
+    },
+    {
+      "pid": 12995,
+      "exited": true
+    },
+    {
+      "pid": 13221,
+      "exited": true
+    }
+  ],
+  "scratchRemoved": true,
+  "runtimeQualified": false,
+  "executionAuthorized": false,
+  "secretStorageFixture": "EPHEMERAL_AES_256_GCM_NOT_OS_KEYCHAIN",
+  "limitations": [
+    "Uses actual production Main TaskService, reader, journal, helper and pinned app-server. Java login, model catalog and TLS inference are isolated local fixtures; no actual LiteLLM, upstream paid model or Renderer acceptance.",
+    "Tests current new dialogs, same-thread continuation, model switch, local Stop isolation, one-shot ephemeral Git generation and cold observation. Goal, approvals/tools, compression, legacy V1 adoption and long-duration execution are not qualified by this probe.",
+    "Temporary native launcher trusts an ephemeral local CA. AES fixture storage is not OS secure storage. PID exit audit does not qualify packaged distribution, independent peer attestation or production TLS deployment."
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "verifierSha256": "ebf33bc2e261a55d1ba5ca98940ac3507f35cbafbfe47100839bd70840a058cd",
+  "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+  "scannedPrivateFiles": 245,
+  "ok": true
+}

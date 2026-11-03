@@ -1,0 +1,33 @@
+
+Running 1 test using 1 worker
+
+(node:58861) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry (1.5m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 
+
+    Error: expect(received).toBeTruthy()
+
+    Received: undefined
+
+      386 |           value.startsWith('dw-model-' + secondary!.model.id + '-')
+      387 |         );
+    > 388 |         expect(primaryRoute).toBeTruthy();
+          |                              ^
+      389 |         expect(secondaryRoute).toBeTruthy();
+      390 |         const snapshot = async () =>
+      391 |           JSON.parse(
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:388:30
+
+    Error Context: ../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round1/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 

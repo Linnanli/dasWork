@@ -12,6 +12,9 @@ export default defineConfig({
       ? []
       : ['enterprise-workbench-authority.e2e.ts']),
     ...(process.env.DASWORK_ENTERPRISE_AUTH_REAL_E2E === '1' ? [] : ['enterprise-auth.e2e.ts']),
+    ...(process.env.DASWORK_ENTERPRISE_SESSION_REAL_E2E === '1'
+      ? []
+      : ['enterprise-session.e2e.ts']),
     ...(process.env.DASWORK_ENTERPRISE_TASK_REAL_E2E === '1' ? [] : ['enterprise-task.e2e.ts']),
     ...(process.env.DASWORK_PRIMARY_RUNTIME_FEED_E2E === '1'
       ? []

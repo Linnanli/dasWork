@@ -138,3 +138,86 @@ export function nativeThreadBootstrapConfigPath(
     }).toString()
   )
 }
+
+/** Session bootstrap is a distinct version; it cannot be interpreted as an execution-proof receipt. */
+export const nativeSessionThreadBootstrapQuerySchema = nativeThreadBootstrapInputSchema
+  .extend({ schemaVersion: z.literal(3) })
+  .strict()
+export const nativeSessionThreadBootstrapIntentSchema = nativeSessionThreadBootstrapQuerySchema
+  .extend({
+    profile: z.literal('NATIVE_THREAD_BOOTSTRAP_INTENT_V3'),
+    enterpriseId: uuid,
+    subjectId: version,
+    sessionRef: uuid,
+    sessionExpiresAt: z.string().datetime({ offset: true })
+  })
+  .strict()
+export const nativeSessionThreadBootstrapConfigSchema = bootstrapConfig
+  .omit({ executionInstanceId: true, proofKeyFingerprint: true })
+  .extend({
+    schemaVersion: z.literal(3),
+    profile: z.literal('NATIVE_THREAD_BOOTSTRAP_CONFIG_V3'),
+    credentialContract: z.literal('LITELLM_SESSION_V1'),
+    requestAdmissionProfile: z.literal('LITELLM_SESSION_ADMISSION_V1'),
+    sessionExpiresAt: z.string().datetime({ offset: true })
+  })
+  .strict()
+  .superRefine((value, context) => {
+    const issued = Date.parse(value.issuedAt),
+      expires = Date.parse(value.expiresAt)
+    if (
+      expires <= issued ||
+      expires - issued > 60_000 ||
+      expires > Date.parse(value.sessionExpiresAt)
+    )
+      context.addIssue({
+        code: 'custom',
+        message: 'Invalid session bootstrap observation lifetime'
+      })
+  })
+export const localNativeSessionThreadBootstrapSchema = z
+  .object({
+    intent: nativeSessionThreadBootstrapIntentSchema,
+    receipt: nativeSessionThreadBootstrapConfigSchema.nullable()
+  })
+  .strict()
+  .superRefine(({ intent, receipt }, context) => {
+    if (
+      receipt &&
+      Object.entries(intent).some(
+        ([field, value]) =>
+          field !== 'profile' &&
+          receipt[field as keyof NativeSessionThreadBootstrapConfig] !== value
+      )
+    )
+      context.addIssue({
+        code: 'custom',
+        message: 'Session bootstrap differs from retained Main owner'
+      })
+  })
+export type NativeSessionThreadBootstrapIntent = z.infer<
+  typeof nativeSessionThreadBootstrapIntentSchema
+>
+export type NativeSessionThreadBootstrapConfig = z.infer<
+  typeof nativeSessionThreadBootstrapConfigSchema
+>
+export function nativeSessionThreadBootstrapConfigPath(
+  raw: z.infer<typeof nativeSessionThreadBootstrapQuerySchema>
+): string {
+  const { creationOperationId, clientTaskId, schemaVersion } =
+    nativeSessionThreadBootstrapQuerySchema.parse(raw)
+  return (
+    '/desktop/ai/native-bootstrap-config?' +
+    new URLSearchParams({
+      schemaVersion: String(schemaVersion),
+      creationOperationId,
+      clientTaskId
+    }).toString()
+  )
+}
+
+/** Connection transport accepts explicit versions; persisted legacy journals retain their own schema. */
+export const localNativeConnectionBootstrapSchema = z.union([
+  localNativeThreadBootstrapSchema,
+  localNativeSessionThreadBootstrapSchema
+])

@@ -43,12 +43,13 @@ class DesktopNativeDiagnosticReadinessControllerTest {
         var query=request("POST","{}");query.addParameter("ready","true");
         assertThrows(EnterpriseException.class,()->controller.submit(query));verifyNoInteractions(service);
     }
-    @Test void onlyCanonicalDesktopPostPassesTheGate() throws Exception {
+    @Test void canonicalReadinessPostIsRetiredWhileUnsupportedMethodsRemainDenied() throws Exception {
         var sessions=mock(EnterpriseSessions.class);
         when(sessions.resolve(any())).thenReturn(new EnterpriseActor(1,"admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP));
         var filter=new EnterpriseGateFilter(mock(EnterpriseAuthService.class),sessions);
         var post=request("POST",null);var chain=mock(jakarta.servlet.FilterChain.class);
-        filter.doFilter(post,new MockHttpServletResponse(),chain);verify(chain).doFilter(eq(post),any());
+        var retired=new MockHttpServletResponse();
+        filter.doFilter(post,retired,chain);assertEquals(410,retired.getStatus());verifyNoInteractions(chain);
         for(String method:List.of("GET","PUT","DELETE")) {
             var request=request(method,null);var rejected=mock(jakarta.servlet.FilterChain.class);var response=new MockHttpServletResponse();
             filter.doFilter(request,response,rejected);assertEquals(403,response.getStatus());verifyNoInteractions(rejected);

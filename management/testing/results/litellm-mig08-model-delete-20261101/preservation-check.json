@@ -1,0 +1,33 @@
+{
+  "oldMigrationsUnchanged": 60,
+  "oldEvidenceUnchanged": 1104,
+  "unexpectedExistingChanges": [],
+  "originalContainersPreserved": 28,
+  "originalRunningContainersPreserved": 8,
+  "testContainersNoLongerPresent": [
+    "124ea4198e55424ecea3bb8e3beef222a061e0bfa438ab82e4e0d9c18d934b41",
+    "165ff689e0ce5994226bcc9e581d1c55eb331235fe6678bf11ab9ca8117b9efd",
+    "3d99cd575c0a0acb15200e87c64021a547cb44f35718d05a9f7af3d3fdbff8e8",
+    "4d9ebb43b32ce96f8d64fc2f07cbefd1d19ffc663a5ce64ddff38c346e2854cf",
+    "4fd93eaaa5650e2dc1d523aa59ee5c20abcbfbc802082712fb91c57d548da111",
+    "552e43814a75c46f34bc15fb7c275e5394e2d2123258708bf88ea2352cf69beb",
+    "5d7a270ef6789edc573e0b021e065b86c916ce5f0a46d26d4622276c17287e26",
+    "5e52216b1bc8da2964ab27fb17005abf0debf7db53c4dca64689ad3fdc37c4b0",
+    "792c37b2cc625e20038ab0a3f7eff9c75f97ea400a961adb8e1e51b0ed74462b",
+    "8765c36707ba9a28fc991da2f4d38243772ccc4a501f13213e4bcf2423d53e6f",
+    "aa6a37a3586d654c7ae3989e4496401a7ea1a392e614c5e4a6213a046888431f",
+    "bb47d88a4940a6022405269497c45e9f1208afab90026c3ca0862db47cd87d22",
+    "d094fd70d83c6216bb1e3b82ab607eceafb95b9855300a77395127073d89f730",
+    "df6c01fcfac06553d44c7ff3bd438cebe7007d4be6cbe8c76d37fe5d0324a1ef",
+    "e1c36a1f91278c3628b8171080ae041ac1c48d3660a53c32e3fda44167045d45",
+    "eaf3bd6cef8664d574da61c20ec60514b73e3d976a26533a0ba8b7817ebda54d",
+    "ef9f8ba12ed02a8640c765c5d8e4bfbdb4fcfd78054aeac617e44bc1b89f49b2",
+    "f6183ce69f4ed208dc0883b798cb19b63c0627e78beaf03ad13e79b292ecb29f",
+    "fb14e547585e4780249a95a0b58e9f31b1b5bb5802f425fd9874d53d0538080b"
+  ],
+  "headUnchanged": true,
+  "stagedUnchanged": true,
+  "noAppServerOrDesktopChanges": true,
+  "diffCheck": "PASS",
+  "newSourceWhitespace": "PASS"
+}

@@ -1,0 +1,303 @@
+--- original/docs/specs/litellm-a04-implementation-plan.md
++++ docs/specs/litellm-a04-implementation-plan.md
+@@ -72,7 +72,7 @@
+ | MIG-08 手动删除，L17/L18/L19 | MIG-05 关联及 MIG-07 停用 | 开发已交付，见[本机页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；复用模型/凭据原生删除；当前停用/绑定保护和并发复核；退出自动退役及复杂排空门禁 | 启用模型拒绝删除、停用绑定仍保护凭据、解绑后手动删、未知查询及并发竞态；本机分层证据已记录，正式验收未执行 |
+ | MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、选定本机分轮验证通过）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读；实际 writer 后原生/Java/浏览器两种 CSV 选定同次核对已通过，见[本批](litellm-mig10-writer-csv-development-20261102.md) | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+-| MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；[旧凭据续期准备/候选 Key 写](litellm-mig11-replacement-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/必要清理保持；[原任务 Key 与租约旧写](litellm-mig11-execution-key-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/租约期限/安全清理及共用诊断格式保持；[旧逐请求来源回调](litellm-mig11-admission-scope-retirement-development-20261103.md)已关闭，旧候选来源构造退出，原已发送期限读取保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
++| MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；[旧凭据续期准备/候选 Key 写](litellm-mig11-replacement-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/必要清理保持；[原任务 Key 与租约旧写](litellm-mig11-execution-key-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/租约期限/安全清理及共用诊断格式保持；[旧逐请求来源回调](litellm-mig11-admission-scope-retirement-development-20261103.md)已关闭，旧候选来源构造退出，原已发送期限读取保持；[旧准入准备](litellm-mig11-admission-preparation-retirement-development-20261103.md)及专用结果类型已退出，原已发送范围核对保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+ | MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ 2026-11-02 MIG-10 实际 writer CSV 增量：复用现有正向 Desktop/app-server 场景，只增实际日聚合的私有入口、Java 和浏览器文件核对，无合成日表插入，无新 API/表/任务。测试类型/lint通过，前两轮失败保留，第三轮 1 项实际 writer/CSV/Java/浏览器两种下载同次通过；原生日标签、金额和完整性仍保持未核验，正式未验，见[本批三阶段记录](litellm-mig10-writer-csv-development-20261102.md)。
+@@ -204,3 +204,5 @@
+ 2026-11-03 MIG-11 原任务 Key/租约旧写增量：Desktop 挑战/签发/领取、网关创建/交付和租约签发/续期生产者退出，专用意图类删除；42 个原读/清理/格式方法逐字保持。首轮共用格式函数编译失败保留；第二轮 16 单元、147 PG、1 公共 HTTP 通过，另 2 项可选权限观测因未启用参数跳过，另 1 项新用例准备数据错误；第三轮仅定向修复该 1 项通过，无模型调用，不合并为同次全过。其他组件、部署实际存量/SQL 退出和正式验收仍开放，见[本批记录](litellm-mig11-execution-key-write-retirement-development-20261103.md)。
+ 
+ 2026-11-03 MIG-11 旧来源回调增量：关闭生产 currentCommit/authenticatedObserveCommit，候选准备来源及范围记录退出，原 V1/V2 已发送期限和安全清理保留。两个独立核对脚本初检失败修正并保留；应用第一轮同次 4 单元、23 PG、1 公共 HTTP 通过，另 1 项可选观察跳过，没有模型调用。部署实际存量/SQL 退出、其他组件和正式验收仍开放，见[本批记录](litellm-mig11-admission-scope-retirement-development-20261103.md)。
++
++2026-11-03 MIG-11 旧准入准备增量：移除生产 prepare/Admission，保留原范围核对及装配。两个源码预检失败修正并保留；应用首轮测试编译失败，修正两处历史调用后第二轮同次 3 单元、17 PG 通过，无跳过或模型调用。实际部署/SQL 存量和正式验收仍开放，见[本批记录](litellm-mig11-admission-preparation-retirement-development-20261103.md)。
+--- original/docs/specs/litellm-legacy-exit-plan-20261030.md
++++ docs/specs/litellm-legacy-exit-plan-20261030.md
+@@ -19,6 +19,7 @@
+ | [DesktopCredentialService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialService.java)、[GatewayCredentialService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialService.java) | 原任务 Key 挑战/签发/领取、网关创建/交付与持久意图 | 2026-11-03 [旧 Key 写退出](litellm-mig11-execution-key-write-retirement-development-20261103.md)：三个任务入口认证后 410，内部生产者及专用意图类移除，构造依赖收缩；本机分轮结果保留，实际部署与正式验收待核对 | 原操作/Key/日志查询、UNKNOWN、撤销清理及共用原诊断格式；当前会话 Key 不变 |
+ | [GatewayBindingLeaseService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayBindingLeaseService.java) | 旧任务租约 issue/renew 与续期窗口 | 2026-11-03 [旧租约写退出](litellm-mig11-execution-key-write-retirement-development-20261103.md)：生产不再签发或续期；历史写仅供显式测试，实际存量/SQL 依赖待核实 | 原 get、revoke、expire、归属/原期限和安全清理，不重开或延长旧租约 |
+ | [NativeBusinessRequestAuthority](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java) | 旧逐请求来源、认证观察与候选准备来源回调 | 2026-11-03 [来源退出](litellm-mig11-admission-scope-retirement-development-20261103.md)：currentCommit/authenticatedObserveCommit 明确 410，旧范围构造及候选来源仅在显式历史测试中；应用本机选定范围通过，部署实际存量和正式未验 | 原 V1/V2 已发送期限、签名/归属/时钟和必要安全清理；不创建新来源或许可 |
++| [ExecutionAdmissionPolicy](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.java) | 旧任务准备及 Admission 结果类型 | 2026-11-03 [准备退出](litellm-mig11-admission-preparation-retirement-development-20261103.md)：prepare/专用结果类型退出生产，原准备仅在显式历史测试夹具；应用首轮编译失败后第二轮选定本机检查通过，实际部署/SQL 存量及正式未验 | 原 requireCurrent、Scope/Profile、配置/事务及错误保护；只核对原已发送范围，不成为正常 Hook 准入合同 |
+ | [TaskExecutionLimitService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java) | TASK_LIMITS_V1 配置/初始化、旧累计/期限与 SQL guard | 2026-11-03 [配置与初始化退出](litellm-mig11-task-write-retirement-development-20261103.md)：生产不再解析配置或 freezeConfigured；历史读取、原期限及 guard 保留，待实际调用方/存量/SQL 依赖逐一核对后退出 | task/thread 永久归属、真实执行/未知事实与必要安全清理；不删除 app-server 原有执行管理 |
+ | [NativeModelPermissionSyncWorker](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncWorker.java)、[NativeModelPermissionRevocations](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionRevocations.java) | Team 同步/观察定时、旧/候选 Key 撤销 | MIG-04 改会话 Key 原地更新；若证实更新不足，停止相关开发并提交替换设计待用户确认，不沿用旧候选替换链作为默认回退；同步失败停在可见未完成，管理员核对重试；核查已有自动失败推进，不能沿用为隐式重试 | D01 计算/版本、最新授权覆盖、必要状态；L10 安全失效清理单独保留 |
+ | [NativeCredentialCleanupWorker](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialCleanupWorker.java) | 不依赖旧会话仍登录的原 Key 清理重试 | 适配会话撤销与存量旧 Key 精确目标；任务终态不再清理共享 Key | 退出/禁用后原生撤销未确认的继续清理、脱敏错误及结果 |
+--- original/docs/specs/litellm-mig11-admission-preparation-retirement-development-20261103.md
++++ docs/specs/litellm-mig11-admission-preparation-retirement-development-20261103.md
+@@ -0,0 +1,32 @@
++# MIG-11 旧准入准备退出（2026-11-03）
++
++当前结论：**ExecutionAdmissionPolicy 不再提供旧任务准入准备或 Admission 结果类型，原已发送请求的范围核对保留。开发及本机选定范围已交付；应用首轮测试编译失败、第二轮同次通过，两个预检失败分别保留。MIG-11 整包和正式验收仍未完成。** 接续[旧来源回调退出](litellm-mig11-admission-scope-retirement-development-20261103.md)。[机器报告](../../management/testing/results/litellm-mig11-admission-preparation-retirement-20261103.json)与[原始证据](../../management/testing/results/litellm-mig11-admission-preparation-retirement-20261103-evidence/)保存本批范围；整包结论统一见[实施计划](litellm-a04-implementation-plan.md)。
++
++## 开发交付
++
++前批已移除正常旧任务/代际写、激活、候选 Key 和请求来源构造。本次调用核对确认 ExecutionAdmissionPolicy.prepare 仅剩历史测试使用，生产中的 Admission 结果类型只服务这一准备方法；原 NativeBusinessRequestAuthority 仍通过 requireCurrent 检查原已发送请求的冻结范围。本批移除 prepare 及专用结果类型，保留原 requireCurrent、事务/错误辅助和带配置校验的构造，共 4 个方法逐字不变；Profile、Scope、配置名及默认值不变。
++
++正常请求继续使用既有会话 Key 和 Hook 会话合同，不使用该旧准备合同。本批保留此类装配，只承接仍存在的原范围读取责任，不将 TRUSTED_MAIN_V1 重新列为正常准入要求；未删除共用实例身份、历史 guard、SQL 或原期限。不新增 HTTP/API、跨层接口、表、持久化状态、后台任务、模型客户端或新的准备平台。
++
++新增 HistoricalExecutionAdmissionPolicyFixture，只在测试目录保留原 prepare、Admission 记录、事务/错误辅助及原 Profile 校验。Scope/Profile 继续复用生产中保留的原类型；历史方法体逐字保留，不伪造运行时已实现的新合同。历史代际服务和准备组件只调整类型身份，五处历史服务装配、两处漏迁移的准备调用及相关测试 DTO 明确改用历史实现。原准备事务、签名、并发、回执和失败回滚逻辑不改写。旧工作台全部源码完成编译，本批不启动其可选整链。
++
++旧 Admission.class 在重新构建前归档并精确移除，最终编译目录/JAR 只保留 ExecutionAdmissionPolicy 主类及 Profile、Scope；历史夹具均不进入 JAR。上批已发送期限 authority 的 class 与本批产物逐字一致，当前会话 Key/Hook、历史原结果接收和安全清理 class 继续保留。未更改 Desktop、前端、Hook 或已应用迁移。
++
++## 本机验收
++
++| 轮次/检查 | 实际结果和边界 |
++| --- | --- |
++| 源码预检 1 | 历史夹具在复制方法后多加一空行，严格方法片段核对失败；保存失败夹具、脚本及输出，移除这一空行。应用测试尚未启动。 |
++| 源码预检 2 | 删除脚本多要求一个原文中不存在的换行，准备方法未删除而结果类型已删；核对发现后保存不完整源码及输出，按原方法精确片段删除。应用测试尚未启动。修正后的第三次预检通过。 |
++| 应用第 1 轮 | 生产编译通过；测试编译因局部 profile 变量和共用 DesktopPreparedCredentialFixture 的两处 prepare 调用漏迁移而失败，未执行应用用例。保存原日志/元数据/源码摘要；共用夹具在修改前与本批初始基线哈希一致，原文另存。只修正这两处测试调用，没有恢复生产 prepare。耗时 43.15 秒。 |
++| 应用第 2 轮 | 全部生产与测试源码编译，3 项单元及 17 项真实 PostgreSQL 同一 Maven 命令通过，无跳过；耗时 141.17 秒。单元检查原范围及配置/事务保护，历史准备只通过显式夹具构造。PG 包含完整 DesktopGenerationPreparationIT 的原签名/期限/回滚/并发组件，以及当前 authority 原已发送期限与十二表不变检查。 |
++| 源码和 JAR | 4 个保留方法/构造、Profile/Scope 及历史准备原实现核对通过；最终 9 个冻结 Java 文件一致，准备方法和旧 Admission class 在产物中不存在，保留类与 JAR 字节一致；原期限 authority 与上批 class 一致。Spring 公共 HTTP、mTLS 或封装 JAR 未在本轮另行启动。 |
++| 工作区/资源 | 保留全部暂存、其他已有修改、既有证据和迁移，未提交。原 28 个容器、8 个运行实例的身份、镜像、状态及端口保持；测试容器无残留。最终链接、差异、源码/构建摘要及保护核对见本批证据。 |
++
++PG 用例通过历史生产者及原假适配器建立原准备/Key 事实，不能证明真实 LiteLLM Key 签发、完整新链或正式许可。本批未启动 LiteLLM 容器，没有模型或付费调用。首轮编译失败及两个预检失败不被第二轮覆盖，不把前批公共 HTTP 或其他分轮证据拼成同次整链；未改的 Desktop/前端/Hook 及全部旧专项基线不重复运行。
++
++## 正式验收、用户操作和下一步
++
++正式未执行，MIG-11 仍开放。本批没有新增用户表单或发送动作；用户不能重新开启旧任务准备、逐请求登记、轮换或发送许可。原权限下的历史回执、原已发送期限、UNKNOWN 查询、撤销和必要安全清理继续保留，延期诊断的原结果接收也保持。
++
++下一步继续核对剩余内部旧生产消费者和部署装配，逐一确认实际存量/SQL 责任，再退出共用 guard、查询或清理。当前构建的完整 Desktop/Java/LiteLLM 同次推理、有效企业许可下的正式验收、可靠完整历史、真实 CNY/上海日界、多实例及其他表单闭环仍缺本批证据。本批未发现需要改变已确认业务规则的冲突。
+--- original/docs/specs/litellm-native-current-scope.md
++++ docs/specs/litellm-native-current-scope.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行范围与文档入口
+ 
+-更新：2026-11-03（含 MIG-11 旧逐请求来源回调退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++更新：2026-11-03（含 MIG-11 旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
+ 
+ 最新[历史日志入口增量](litellm-mig09-history-entry-development-20261102.md)：正常 Web 企业/部门管理员已接独立“历史日志”菜单，复用原有 GET、日期及筛选，不依赖员工当前人员详情。移出员工可按业务编号查询仍受权的原部门历史；详情 404 提供固定员工跳转，不开放当前人员资料。开发已交付，选定本机验收分轮通过：合成日志受权/调岗入口、实际 writer 后普通调岗原历史及页面响应分别验证；原失败保留。完整人员聚合、全部历史及正式验收继续开放。
+ 
+@@ -92,3 +92,5 @@
+ 2026-11-03 MIG-11 原任务 Key/租约旧写增量：原任务凭据挑战/签发/领取、网关创建/交付及租约签发/续期已退出，原查询/UNKNOWN/安全清理、租约原期限和共用诊断格式保持，当前会话 Key 链路不变。首轮编译失败保留；第二轮 16 单元、147 PG、1 公共 HTTP 通过，另 2 项可选权限观测因未启用参数跳过，另 1 项用例准备数据错误；第三轮仅定向修复该 1 项通过，无模型调用，不合并为同次全过。其余旧组件、部署/SQL 存量及正式验收继续开放，见[本批记录](litellm-mig11-execution-key-write-retirement-development-20261103.md)。
+ 
+ 2026-11-03 MIG-11 旧来源回调增量：旧逐请求来源/认证观察回调及候选准备来源退出生产，原已发送期限、UNKNOWN 和安全清理保持。两个独立核对初检失败均修正并保留；应用第一轮同次 4 单元、23 PG、1 公共 HTTP 通过，另 1 项可选观察跳过，没有模型调用。旧准备/诊断内部消费者、实际部署/SQL 存量及正式验收继续开放，见[本批记录](litellm-mig11-admission-scope-retirement-development-20261103.md)。
++
++2026-11-03 MIG-11 旧准入准备增量：生产不再构造旧任务准入准备，原期限范围及安全清理保持。两个预检失败及首轮测试编译失败分别保留，第二轮同次 3 单元、17 PG 通过；无跳过、原生容器或模型调用。其他内部消费者、实际部署/SQL 存量和正式验收继续开放，见[本批记录](litellm-mig11-admission-preparation-retirement-development-20261103.md)。
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.java
+@@ -9,22 +9,15 @@
+ import java.time.Instant;
+ import java.util.Map;
+ 
+-/** Server-owned admission scope. Main possession/business authority never becomes independent process evidence.
+- * Callers must still verify the live session, signed intent, task, catalog, Key and budget before dispatch. */
++/** Frozen legacy scope checks for retained original sent requests; no preparation or dispatch. */
+ @Service
+ @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+ public final class ExecutionAdmissionPolicy {
+     public enum Profile { TRUSTED_MAIN_V1 }
+     public record Scope(String enterpriseId,long actorId,long authVersion,String sessionRef,String executionInstanceId,String keyFingerprint,Instant asOf) { }
+-    public record Admission(Profile profile,Scope scope,Instant checkedAt,Instant expiresAt) { }
+     /** Reject obsolete configuration rather than silently changing an installation's trust boundary. */
+     public ExecutionAdmissionPolicy(@Value("${enterprise.ai.execution.admission-profile:TRUSTED_MAIN_V1}") String profile) {
+         Profile.valueOf(profile);
+-    }
+-    public Admission prepare(Scope scope,Instant identityExpiresAt) {
+-        transaction();
+-        if(scope==null||scope.asOf()==null||identityExpiresAt==null||!identityExpiresAt.isAfter(scope.asOf()))throw unavailable();
+-        return new Admission(Profile.TRUSTED_MAIN_V1,scope,scope.asOf(),identityExpiresAt);
+     }
+     /** Recheck the frozen business scope. Obsolete preparations are never upgraded. */
+     public void requireCurrent(Scope scope,Map<String,Object> original) {
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationIT.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationIT.java
+@@ -103,12 +103,12 @@
+         when(sessions.requireDesktop()).thenReturn(actor);when(sessions.desktopOriginReference()).thenReturn(owner.session());when(sessions.requireDesktopOrigin(42,1,owner.session())).thenReturn(origin);when(sessions.requireDesktopOriginCommit(42,1,owner.session())).thenReturn(origin);
+         var catalog=mock(DesktopModelCatalogService.class);var choice=input.selection();
+         when(catalog.currentCommit(origin)).thenReturn(new DesktopModelCatalogService.Catalog(1,origin.enterpriseId(),choice.policyEpoch(),choice.catalogVersion(),"1",null,List.of(new DesktopModelCatalogService.Model("100","fixture","模型",choice.revision(),choice.priceRevision(),choice.capabilityDigest(),null)),List.of(),java.time.Instant.now().toString(),false));
+-        return new HistoricalDesktopGenerationServiceFixture(store,sessions,new ExecutionInstanceService(store,sessions),new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1"),catalog,new AiJson(JSON),policy,preparation);
++        return new HistoricalDesktopGenerationServiceFixture(store,sessions,new ExecutionInstanceService(store,sessions),new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),catalog,new AiJson(JSON),policy,preparation);
+     }
+     private static String sign(KeyPair key,Map<String,Object> c){try{var signature=Signature.getInstance("Ed25519");signature.initSign(key.getPrivate());signature.update(DesktopGenerationProof.payload(c.get("taskId").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));return Base64.getEncoder().encodeToString(signature.sign());}catch(GeneralSecurityException failure){throw new AssertionError(failure);}}
+     @Test void trustedMainPreparationRetainsBusinessScopeWithoutIndependentEvidence() throws Exception {
+         var owner=owned(true);var input=challenge(owner);var source=admission(owner,3600);
+-        var profile=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1");
++        var profile=new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1");
+         store.tx(()->{consume(input);var now=EnterpriseStore.instant(jdbc.queryForObject("select clock_timestamp()",Timestamp.class));
+             var scope=new ExecutionAdmissionPolicy.Scope(source.scope().enterpriseId(),source.scope().actorId(),source.scope().authVersion(),source.scope().sessionRef(),source.scope().executionInstanceId(),source.scope().keyFingerprint(),now);
+             preparation.prepareCommit(input,profile.prepare(scope,source.expiresAt()));return null;});
+@@ -122,7 +122,7 @@
+     @Test void trustedMainScopeCannotOutliveSession() throws Exception {
+         var owner=owned(true);var input=challenge(owner);var source=admission(owner,3600);
+         var scope=source.scope();
+-        var tooLong=new ExecutionAdmissionPolicy.Admission(ExecutionAdmissionPolicy.Profile.TRUSTED_MAIN_V1,scope,scope.asOf(),scope.asOf().plusSeconds(86400));
++        var tooLong=new HistoricalExecutionAdmissionPolicyFixture.Admission(ExecutionAdmissionPolicy.Profile.TRUSTED_MAIN_V1,scope,scope.asOf(),scope.asOf().plusSeconds(86400));
+         denied("GENERATION_PREPARATION_BUSINESS_SCOPE_INVALID",()->store.tx(()->{consume(input);preparation.prepareCommit(input,tooLong);return null;}));emptyPreparation(input);
+     }
+     @Test void originalPreparationCommitsAllSourcesWithoutKeyTurnOrDispatch() throws Exception {
+@@ -149,7 +149,7 @@
+             new ExecutionAdmissionPolicy.Scope(uuid(),s.actorId(),s.authVersion(),s.sessionRef(),s.executionInstanceId(),s.keyFingerprint(),s.asOf()),
+             new ExecutionAdmissionPolicy.Scope(s.enterpriseId(),s.actorId(),s.authVersion()+1,s.sessionRef(),s.executionInstanceId(),s.keyFingerprint(),s.asOf()),
+             new ExecutionAdmissionPolicy.Scope(s.enterpriseId(),s.actorId(),s.authVersion(),s.sessionRef(),s.executionInstanceId(),"d".repeat(64),s.asOf()))) {
+-            var invalid=new ExecutionAdmissionPolicy.Admission(original.profile(),wrong,original.checkedAt(),original.expiresAt());
++            var invalid=new HistoricalExecutionAdmissionPolicyFixture.Admission(original.profile(),wrong,original.checkedAt(),original.expiresAt());
+             denied("GENERATION_PREPARATION_QUALIFICATION_INVALID",()->execute(input,invalid));emptyPreparation(input);
+         }
+     }
+@@ -237,14 +237,14 @@
+             select ?::uuid,?::uuid,?::uuid,?::uuid,?::uuid,42,?,1,?::jsonb,?,?,now,now+interval '60 seconds' from moment
+             """,uuid(),input.operationId(),owner.task(),owner.session(),owner.instance(),owner.thread(),canonical(input),bodyHash(input),"b".repeat(64));return input;
+     }
+-    private ExecutionAdmissionPolicy.Admission admission(Owner owner,long seconds) {
++    private HistoricalExecutionAdmissionPolicyFixture.Admission admission(Owner owner,long seconds) {
+         var row=jdbc.queryForMap("select s.auth_version,e.key_fingerprint,i.public_id,clock_timestamp() now from enterprise_ai_desktop_session s join enterprise_ai_execution_instance e on e.session_ref=s.ref join enterprise_ai_desktop_identity i on i.instance_id=s.instance_id where e.id=?::uuid",owner.instance());
+         Instant now=EnterpriseStore.instant(row.get("now"));
+-        return new ExecutionAdmissionPolicy.Admission(ExecutionAdmissionPolicy.Profile.TRUSTED_MAIN_V1,
++        return new HistoricalExecutionAdmissionPolicyFixture.Admission(ExecutionAdmissionPolicy.Profile.TRUSTED_MAIN_V1,
+             new ExecutionAdmissionPolicy.Scope(row.get("public_id").toString(),42,EnterpriseStore.number(row.get("auth_version")),owner.session(),owner.instance(),row.get("key_fingerprint").toString(),now),now,now.plusSeconds(seconds));
+     }
+     private void consume(Intent input){jdbc.update("update enterprise_ai_generation_challenge set consumed_at=clock_timestamp() where operation_id=?::uuid",input.operationId());}
+-    private void execute(Intent input,ExecutionAdmissionPolicy.Admission admission){store.tx(()->{consume(input);preparation.prepareCommit(input,admission);return null;});}
++    private void execute(Intent input,HistoricalExecutionAdmissionPolicyFixture.Admission admission){store.tx(()->{consume(input);preparation.prepareCommit(input,admission);return null;});}
+     private void emptyPreparation(Intent input){
+         for(String table:List.of("enterprise_ai_generation","enterprise_ai_generation_preparation","enterprise_ai_binding","enterprise_ai_binding_lease","enterprise_ai_native_credential","enterprise_ai_native_credential_gateway","enterprise_ai_native_delivery","enterprise_ai_task_generation_clock","enterprise_ai_generation_control_receipt"))assertEquals(0,count(table),table);
+         assertEquals(1L,jdbc.queryForObject("select version from enterprise_ai_task where id=?::uuid",Long.class,input.taskId()));
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopPreparedCredentialFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopPreparedCredentialFixture.java
+@@ -44,7 +44,7 @@
+             jdbc.update("update enterprise_ai_generation_challenge set consumed_at=clock_timestamp() where operation_id=?::uuid",intent.operationId());
+             Instant now=EnterpriseStore.instant(jdbc.queryForObject("select clock_timestamp()",Timestamp.class));
+             var scope=new ExecutionAdmissionPolicy.Scope(jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class),42,1,session,instance,ExecutionProof.fingerprint(key),now);
+-            var admission=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1").prepare(scope,now.plusSeconds(scopeSeconds));
++            var admission=new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1").prepare(scope,now.plusSeconds(scopeSeconds));
+             {var beans=new org.springframework.beans.factory.support.DefaultListableBeanFactory();beans.registerSingleton("nativeKeyBindingResolver",resolver);if(ownership!=null)beans.registerSingleton("gatewayCredentialOwnership",ownership);new HistoricalDesktopGenerationPreparationFixture(store,limits,json,beans.getBeanProvider(NativeKeyBindingResolver.class),beans.getBeanProvider(GatewayCredentialOwnership.class)).prepareCommit(intent,admission);}
+             var p=jdbc.queryForMap("select * from enterprise_ai_generation_preparation where task_id=?::uuid",task);
+             return new Prepared(task,session,instance,p.get("binding_id").toString(),p.get("lease_id").toString(),p.get("credential_id").toString(),p.get("delivery_id").toString());
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicyTest.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicyTest.java
+@@ -12,8 +12,9 @@
+     private final Instant now=Instant.parse("2026-10-16T01:00:00Z");
+     private final Scope scope=new Scope("enterprise",42,3,"session","instance","a".repeat(64),now);
+     private ExecutionAdmissionPolicy business(){return new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1");}
+-    @Test void businessScopeRetainsIdentityAndExpiry(){transaction(()->{
+-        var admission=business().prepare(scope,now.plusSeconds(300));
++    private HistoricalExecutionAdmissionPolicyFixture historical(){return new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1");}
++    @Test void historicalPreparationRetainsIdentityAndExpiryWhileCurrentChecksOriginal(){transaction(()->{
++        var admission=historical().prepare(scope,now.plusSeconds(300));
+         assertEquals(Profile.TRUSTED_MAIN_V1,admission.profile());
+         assertEquals(scope,admission.scope());assertEquals(now,admission.checkedAt());assertEquals(now.plusSeconds(300),admission.expiresAt());
+         assertDoesNotThrow(()->business().requireCurrent(scope,original()));
+@@ -27,12 +28,13 @@
+             var original=original();original.put(change.getKey(),change.getValue());
+             assertEquals("RUNTIME_QUALIFICATION_UNAVAILABLE",assertThrows(EnterpriseException.class,()->business().requireCurrent(scope,original)).code(),change.getKey());
+         }
+-        assertThrows(EnterpriseException.class,()->business().prepare(scope,now));
++        assertThrows(EnterpriseException.class,()->historical().prepare(scope,now));
+     });}
+     @Test void unknownServerConfigurationAndCallsOutsideTransactionAreRejected(){
+         for(String profile:List.of("INDEPENDENT_RUNTIME_V1","true",""))
+             assertThrows(IllegalArgumentException.class,()->new ExecutionAdmissionPolicy(profile));
+-        assertThrows(IllegalStateException.class,()->business().prepare(scope,now.plusSeconds(300)));
++        assertThrows(IllegalStateException.class,()->historical().prepare(scope,now.plusSeconds(300)));
++        assertThrows(IllegalStateException.class,()->business().requireCurrent(scope,original()));
+     }
+     private Map<String,Object> original(){var result=new HashMap<String,Object>();result.put("admission_profile","TRUSTED_MAIN_V1");result.put("runtime_enterprise_id",scope.enterpriseId());result.put("runtime_actor_id",42L);result.put("runtime_auth_version",3L);result.put("runtime_session_ref",scope.sessionRef());result.put("runtime_execution_instance_id",scope.executionInstanceId());result.put("runtime_key_fingerprint",scope.keyFingerprint());result.put("business_checked_at",now);result.put("runtime_expires_at",now.plusSeconds(300));return result;}
+     private void transaction(Runnable work){TransactionSynchronizationManager.setActualTransactionActive(true);try{work.run();}finally{TransactionSynchronizationManager.setActualTransactionActive(false);}}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationPreparationFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationPreparationFixture.java
+@@ -9,7 +9,7 @@
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.transaction.support.TransactionSynchronizationManager;
+ import java.sql.Timestamp;
+-import static org.dromara.web.enterprise.execution.ExecutionAdmissionPolicy.*;
++import org.dromara.web.enterprise.execution.HistoricalExecutionAdmissionPolicyFixture.Admission;
+ import java.util.UUID;
+ import static org.dromara.web.enterprise.execution.DesktopGenerationProof.*;
+ 
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationServiceFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationServiceFixture.java
+@@ -13,13 +13,13 @@
+ /** Signed generation preparation and durable original outcomes. PREPARED never authorizes admission, native turn or dispatch. */
+ public final class HistoricalDesktopGenerationServiceFixture {
+     private record Live(EnterpriseActor actor,EnterpriseSessions.DesktopOrigin origin) { }
+-    private record Assessment(EnterpriseException denial,ExecutionAdmissionPolicy.Admission admission) { }
++    private record Assessment(EnterpriseException denial,HistoricalExecutionAdmissionPolicyFixture.Admission admission) { }
+     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
+-    private final ExecutionAdmissionPolicy admissionPolicy;private final DesktopModelCatalogService catalog;private final AiJson json;
++    private final HistoricalExecutionAdmissionPolicyFixture admissionPolicy;private final DesktopModelCatalogService catalog;private final AiJson json;
+     private final HistoricalTaskExecutionLimitFixture limits;private final HistoricalDesktopGenerationPreparationFixture preparation;
+     private final SecureRandom random=new SecureRandom();private final DesktopGenerationService current;
+     public HistoricalDesktopGenerationServiceFixture(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
+-        ExecutionAdmissionPolicy admissionPolicy,DesktopModelCatalogService catalog,AiJson json,
++        HistoricalExecutionAdmissionPolicyFixture admissionPolicy,DesktopModelCatalogService catalog,AiJson json,
+         HistoricalTaskExecutionLimitFixture limits,HistoricalDesktopGenerationPreparationFixture preparation) {
+         this.store=store;this.sessions=sessions;this.instances=instances;this.admissionPolicy=admissionPolicy;this.catalog=catalog;this.json=json;
+         this.limits=limits;this.preparation=preparation;this.current=new DesktopGenerationService(store,sessions,json);
+@@ -70,7 +70,7 @@
+         if(!(input.resumeFromGeneration()==null?"READY":"CLOSED").equals(current.get("state")))return rejected("TASK_NOT_READY",409);
+         if(!store.jdbc().queryForList("select generation from enterprise_ai_generation where task_id=?::uuid and state in ('PREPARED','READY','RUNNING','STOPPING')",input.taskId()).isEmpty())return rejected("GENERATION_ACTIVE",409);
+         var now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
+-        final ExecutionAdmissionPolicy.Admission admission;
++        final HistoricalExecutionAdmissionPolicyFixture.Admission admission;
+         try {
+             admission=admissionPolicy.prepare(new ExecutionAdmissionPolicy.Scope(origin.enterpriseId(),origin.userId(),origin.authVersion(),origin.reference(),input.executionInstanceId(),proof.get("key_fingerprint").toString(),now),
+                 origin.expiresAt().isBefore(EnterpriseStore.instant(proof.get("expires_at")))?origin.expiresAt():EnterpriseStore.instant(proof.get("expires_at")));
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalExecutionAdmissionPolicyFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalExecutionAdmissionPolicyFixture.java
+@@ -0,0 +1,23 @@
++package org.dromara.web.enterprise.execution;
++
++import org.dromara.web.enterprise.EnterpriseException;
++import org.springframework.transaction.support.TransactionSynchronizationManager;
++import java.time.Instant;
++import static org.dromara.web.enterprise.execution.ExecutionAdmissionPolicy.*;
++
++/** Historical preparation only. Current production retains checks of original scopes, without creating new ones. */
++public final class HistoricalExecutionAdmissionPolicyFixture {
++    public record Admission(Profile profile,Scope scope,Instant checkedAt,Instant expiresAt) { }
++    public HistoricalExecutionAdmissionPolicyFixture(String profile) {
++        Profile.valueOf(profile);
++    }
++    public Admission prepare(Scope scope,Instant identityExpiresAt) {
++        transaction();
++        if(scope==null||scope.asOf()==null||identityExpiresAt==null||!identityExpiresAt.isAfter(scope.asOf()))throw unavailable();
++        return new Admission(Profile.TRUSTED_MAIN_V1,scope,scope.asOf(),identityExpiresAt);
++    }
++    private static void transaction(){if(!TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Admission policy requires the control owner's transaction");}
++
++    private static EnterpriseException unavailable(){return new EnterpriseException("RUNTIME_QUALIFICATION_UNAVAILABLE",503,"执行准入模式、原准备范围或有效期无法核对");}
++
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java
+@@ -177,7 +177,7 @@
+             }
+         });
+         beans.put("tasks",new HistoricalDesktopTaskServiceFixture(store,sessions,instances,limits));
+-        beans.put("generations",new HistoricalDesktopGenerationServiceFixture(store,sessions,instances,admission,models,json,limits,preparation));
++        beans.put("generations",new HistoricalDesktopGenerationServiceFixture(store,sessions,instances,new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),models,json,limits,preparation));
+         beans.put("credentials",new HistoricalDesktopCredentialServiceFixture(store,sessions,instances,admission,models,providers.getBeanProvider(NativeCredentialRuntime.class)));
+         beans.put("bootstrap",new NativeThreadBootstrapService(store,sessions,instances,ownership,runtime.origin()+"/v1",
+             atomicAdmission?NativeRequestAdmissionStore.PROFILE:"NATIVE_REQUEST_HOLD_STORE_V1"));
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java
+@@ -2592,7 +2592,7 @@
+                     var models=new DesktopModelCatalogService(store,main,new ModelGrantPolicy(store,JSON,List.of(value->List.of())),JSON);
+                     var tasks=new HistoricalDesktopTaskServiceFixture(store,main,instances,limits);
+                     var preparation=new HistoricalDesktopGenerationPreparationFixture(store,limits,JSON,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
+-                    var generations=new HistoricalDesktopGenerationServiceFixture(store,main,instances,policy,models,JSON,limits,preparation);
++                    var generations=new HistoricalDesktopGenerationServiceFixture(store,main,instances,new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),models,JSON,limits,preparation);
+                     var credentials=new HistoricalDesktopCredentialServiceFixture(store,main,instances,policy,models,providers.getBeanProvider(NativeCredentialRuntime.class));
+                     var beans=Map.<String,Object>of("json",JSON,"instances",instances,"models",models,"tasks",tasks,"generations",generations,"credentials",credentials,
+                         "bootstrap",new NativeThreadBootstrapService(store,main,instances,ownership,origin+"/v1"),"requestHolds",new HistoricalDesktopRequestHoldServiceFixture(store,main,instances,holds),
+@@ -2669,7 +2669,7 @@
+         var preparation=new HistoricalDesktopGenerationPreparationFixture(store,limits,JSON,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
+         var lifecycle=new DesktopGenerationLifecycleService(store,main,instances);
+         var beans=Map.<String,Object>of("json",JSON,"instances",instances,"models",models,"tasks",new HistoricalDesktopTaskServiceFixture(store,main,instances,limits),
+-            "generations",new HistoricalDesktopGenerationServiceFixture(store,main,instances,policy,models,JSON,limits,preparation),"lifecycle",lifecycle,
++            "generations",new HistoricalDesktopGenerationServiceFixture(store,main,instances,new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),models,JSON,limits,preparation),"lifecycle",lifecycle,
+             "closure",new DesktopGenerationClosureService(store,main,instances));
+         var root=java.nio.file.Files.createTempDirectory(Path.of("target").toAbsolutePath(),"native-main-java-terminal-");
+         try {
+@@ -3090,7 +3090,7 @@
+     private HistoricalDesktopGenerationServiceFixture continuationService(){
+         var main=continuationMain();var limits=new HistoricalTaskExecutionLimitFixture(store,"999","999","999");
+         var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",keyBindings);providers.registerSingleton("ownership",gatewayOwner);
+-        return new HistoricalDesktopGenerationServiceFixture(store,main,new ExecutionInstanceService(store,main),new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1"),catalog,JSON,limits,
++        return new HistoricalDesktopGenerationServiceFixture(store,main,new ExecutionInstanceService(store,main),new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),catalog,JSON,limits,
+             new HistoricalDesktopGenerationPreparationFixture(store,limits,JSON,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class)));
+     }
+     private DesktopGenerationProof.Intent continuationIntent(String resume){

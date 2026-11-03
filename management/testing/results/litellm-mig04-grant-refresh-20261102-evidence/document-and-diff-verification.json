@@ -1,0 +1,30 @@
+{
+  "documents": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "docs/specs/litellm-execution-proof-v1.md",
+    "docs/specs/litellm-integration-business-logic-review-20261028.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "docs/specs/litellm-management-frontend-design.md",
+    "docs/specs/litellm-mig04-grant-refresh-development-20261102.md",
+    "docs/specs/litellm-native-current-scope.md"
+  ],
+  "localLinksChecked": 437,
+  "linkFailures": [],
+  "baselineFiles": 10167,
+  "missingBaselineFiles": [],
+  "baselineChangedFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-management-frontend-design.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/frontend/src/pages/admin/ai-catalog/SessionKeySyncStatus.tsx",
+    "management/frontend/src/pages/admin/ai-catalog/index.tsx",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/e2e/session-key-sync.spec.ts"
+  ],
+  "allowedExistingChangesMatch": true,
+  "newCodeFiles": [],
+  "unexpectedNewFiles": [],
+  "scopedDiffCheckExitCode": 0,
+  "incrementPatchSha256": "f1e33e95aff3ec2b5451329193094d0ae38821f768ec5b375d8780ce28bd228d"
+}

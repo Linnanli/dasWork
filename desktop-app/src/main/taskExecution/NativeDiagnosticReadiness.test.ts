@@ -16,6 +16,33 @@ afterEach(() => {
   vi.useRealTimers()
 })
 describe('current Main diagnostic readiness', () => {
+  it('establishes retained administrator diagnostics lazily without restoring ordinary login registration', async () => {
+    const f = fixture(false, true)
+    try {
+      f.identity.updateSession(f.session)
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      expect(f.calls).toEqual([])
+      expect(f.identity.currentProof).toBeUndefined()
+      await f.identity.publishNativeDiagnosticReadiness(
+        'READY',
+        new Date(f.now).toISOString(),
+        new AbortController().signal
+      )
+      const instance = f.identity.currentProof!.executionInstanceId
+      await f.identity.publishNativeDiagnosticReadiness(
+        'READY',
+        new Date(f.now).toISOString(),
+        new AbortController().signal
+      )
+      expect(f.identity.currentProof!.executionInstanceId).toBe(instance)
+      expect(f.calls.filter((path) => path === '/desktop/ai/instances/registrations')).toHaveLength(
+        1
+      )
+      expect(f.observations.map((value) => value.sequence)).toEqual(['1', '2'])
+    } finally {
+      await f.identity.shutdown()
+    }
+  })
   it('preserves a refreshed session object but refuses changed account authority', () => {
     const { session } = fixture()
     const clone = structuredClone(session)
@@ -191,11 +218,15 @@ describe('current Main diagnostic readiness', () => {
   })
 })
 
-function fixture(changedReceipt = false): {
+function fixture(
+  changedReceipt = false,
+  maintenanceOnly = false
+): {
   identity: ExecutionIdentity
   session: PrivateSession
   now: number
   observations: NativeDiagnosticReadiness[]
+  calls: string[]
 } {
   const now = Date.now()
   const session: PrivateSession = {
@@ -215,14 +246,17 @@ function fixture(changedReceipt = false): {
     }
   }
   const observations: NativeDiagnosticReadiness[] = []
+  const calls: string[] = []
   let publicKey: string, challenge: Record<string, unknown>
   const reply = (data: unknown): Response =>
     new Response(JSON.stringify({ code: 200, msg: 'OK', data }))
   const identity = new ExecutionIdentity({
     allowLoopback: false,
+    ...(maintenanceOnly ? { legacyMaintenanceOnly: true as const } : {}),
     now: () => now,
     fetch: async (url, init) => {
       const path = new URL(String(url)).pathname
+      calls.push(path)
       const body = JSON.parse(String(init?.body))
       if (path === '/desktop/ai/instances/challenges') {
         publicKey = body.publicKey
@@ -280,5 +314,5 @@ function fixture(changedReceipt = false): {
       })
     }
   })
-  return { identity, session, now, observations }
+  return { identity, session, now, observations, calls }
 }

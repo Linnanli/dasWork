@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.integration.AiOperationWorkerTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.154 s -- in org.dromara.web.enterprise.integration.AiOperationWorkerTest

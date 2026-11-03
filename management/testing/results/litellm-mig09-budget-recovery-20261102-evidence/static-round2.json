@@ -1,0 +1,34 @@
+[
+  {
+    "name": "format",
+    "command": [
+      "./node_modules/.bin/oxfmt",
+      "tests/e2e/ai-native-budget-recovery.spec.ts",
+      "tests/fixtures/native-session.ts"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "lint",
+    "command": [
+      "./node_modules/.bin/oxlint",
+      "tests/e2e/ai-native-budget-recovery.spec.ts",
+      "tests/fixtures/native-session.ts"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "typecheck",
+    "command": [
+      "./node_modules/.bin/tsc",
+      "-p",
+      "tests/tsconfig.json"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "python-source-compile",
+    "exitCode": 0,
+    "files": 2
+  }
+]

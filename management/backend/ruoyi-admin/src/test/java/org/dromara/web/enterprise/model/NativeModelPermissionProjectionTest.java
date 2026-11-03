@@ -13,6 +13,45 @@ class NativeModelPermissionProjectionTest {
         CHILD=new Subject(SubjectType.DEPARTMENT,"11"),LEAF=new Subject(SubjectType.DEPARTMENT,"12"),USER=new Subject(SubjectType.USER,"20");
     private static final List<Route> ROUTES=List.of(new Route("100","2","3"),new Route("101","4","5"));
 
+    @Test void historicalWireShapeAndCurrentConfigurationIdentityRemainDistinct(){
+        var json=new org.dromara.web.enterprise.integration.AiJson(tools.jackson.databind.json.JsonMapper.builder().build());
+        String legacy="{\"modelId\":\"100\",\"modelRevision\":\"2\",\"priceRevision\":\"3\"}";
+        assertEquals(legacy,json.write(ROUTES.getFirst()));assertEquals(ROUTES.getFirst(),json.read(legacy,Route.class));
+        String command=UUID.randomUUID().toString();var current=Route.current("100","2",command,"dw-model-100");
+        assertNull(current.priceRevision());assertEquals("dw-model-100",current.nativeRoute());
+        assertEquals(Set.of("modelId","modelRevision","configurationCommandId","route"),json.map(current).keySet());
+        assertEquals(current,json.read(json.write(current),Route.class));assertNotEquals(current,ROUTES.getFirst());
+        assertEquals("dw-model-100-r2-p3",Route.current("100","2",command,"dw-model-100-r2-p3").nativeRoute());
+    }
+    @Test void currentRoutesRejectMixedLegacyIdentityMissingCommandsAndOtherModelRoutes(){
+        String command=UUID.randomUUID().toString();
+        assertThrows(EnterpriseException.class,()->new Route("100","2","3",command,"dw-model-100"));
+        assertThrows(EnterpriseException.class,()->new Route("100","2",null,null,"dw-model-100"));
+        assertThrows(EnterpriseException.class,()->Route.current("100","2",command.toUpperCase(Locale.ROOT),"dw-model-100"));
+        assertThrows(EnterpriseException.class,()->Route.current("100","2",command,"dw-model-101"));
+        assertThrows(EnterpriseException.class,()->Route.current("100","2",command,"https://upstream.invalid"));
+        assertThrows(EnterpriseException.class,()->Route.current("100","2",command,"dw-model-100-r0-p1"));
+    }
+    @Test void stableNativeRouteDoesNotMakeAnOldConfigurationPermissionCurrent(){
+        String command=UUID.randomUUID().toString();var selected=Route.current("100","2",command,"dw-model-100");
+        var current=scope(calculate(snapshot(),List.of(selected,ROUTES.getLast())),PARENT);
+        assertEquals(List.of("dw-model-100"),current.routes());assertTrue(current.permits(selected));
+        assertFalse(current.permits(Route.current("100","2",UUID.randomUUID().toString(),"dw-model-100")));
+        assertFalse(current.permits(ROUTES.getFirst()));
+        var denied=scope(calculate(snapshot().disabled("MODEL","100"),List.of(selected,ROUTES.getLast())),PARENT);
+        assertTrue(denied.models().isEmpty());
+    }
+    @Test void aConfigurationChangeRecalculatesD01EvenWhenItsNativeRouteIsStable(){
+        var json=new org.dromara.web.enterprise.integration.AiJson(tools.jackson.databind.json.JsonMapper.builder().build());
+        var first=calculate(snapshot(),List.of(Route.current("100","2",UUID.randomUUID().toString(),"dw-model-100"),ROUTES.getLast()));
+        Map<Subject,Scope> previous=new HashMap<>();first.scopes().forEach(value->previous.put(value.subject(),value));
+        var next=List.of(Route.current("100","2",UUID.randomUUID().toString(),"dw-model-100"),ROUTES.getLast());
+        var recalculated=calculate(snapshot(),next,previous,json);
+        assertEquals(calculate(snapshot(),next),recalculated);
+        assertNotEquals(scope(first,PARENT).evaluationDigest(),scope(recalculated,PARENT).evaluationDigest());
+        assertEquals(scope(first,PARENT).routes(),scope(recalculated,PARENT).routes());
+    }
+
     @Test void departmentProjectionUsesEveryAncestorAndEmployeeRestrictionRemainsSeparate(){
         var snapshot=snapshot();var batch=calculate(snapshot,ROUTES);
         for(var projected:batch.scopes())assertEquals(snapshot.effective(projected.subject()).effective(),projected.modelIds());

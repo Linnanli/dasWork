@@ -1,0 +1,46 @@
+
+Running 1 test using 1 worker
+
+(node:3960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop native log writer reaches private Java read and fixed-employee personnel page (1.5m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop native log writer reaches private Java read and fixed-employee personnel page 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('region', { name: '统计 CSV 导出', exact: true }).getByText('按日、模型', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByRole('region', { name: '统计 CSV 导出', exact: true }).getByText('按日、模型', { exact: true }) resolved to 2 elements:
+        1) <span aria-live="polite">按日、模型</span> aka locator('span').filter({ hasText: '按日、模型' })
+        2) <div title="按日、模型" class="ant-select-content ant-select-content-has-value">…</div> aka getByTestId('pro-layout-content').getByTitle('按日、模型')
+
+    Call log:
+      - Expect "toBeVisible" getByRole('region', { name: '统计 CSV 导出', exact: true }).getByText('按日、模型', { exact: true }) with timeout 15000ms
+      - waiting for getByRole('region', { name: '统计 CSV 导出', exact: true }).getByText('按日、模型', { exact: true })
+
+
+       at fixtures/native-writer-csv.ts:81
+
+      79 |         const option = page.getByText('按日、模型', { exact: true });
+      80 |         await expect(option).toBeVisible();await option.click({ timeout: 15_000 });
+    > 81 |         await expect(card.getByText('按日、模型', { exact: true })).toBeVisible();
+         |                                                                ^
+      82 |       }
+      83 |       const button = card.getByRole('button', { name: /导出原生 CSV/ });
+      84 |       await expect(button).not.toHaveClass(/ant-btn-loading/);
+        at verifyNativeWriterCsv (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-writer-csv.ts:81:64)
+        at verifyNativeLogWriter (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-log-writer.ts:163:17)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:443:27
+
+    Error Context: ../testing/results/litellm-mig10-writer-csv-20261102-evidence/browser-round2/e2e-desktop-native-session-f2c66-xed-employee-personnel-page-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop native log writer reaches private Java read and fixed-employee personnel page 

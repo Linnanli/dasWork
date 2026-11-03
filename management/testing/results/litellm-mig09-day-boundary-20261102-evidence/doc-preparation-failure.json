@@ -1,0 +1,7 @@
+{
+  "operation": "Prepare unexecuted doc writer8rounds",
+  "failureClass": "SyntaxError",
+  "checkpoint": "Python parse of nested quoted replacement",
+  "documentsWritten": false,
+  "observation": "closing parenthesis did not match opening parenthesis in replacement text; corrected with triple-quoted source strings"
+}

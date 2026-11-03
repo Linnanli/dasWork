@@ -1,0 +1,279 @@
+{
+  "package": "MIG-04",
+  "increment": "Desktop explicit model catalog refresh and security revocation recovery",
+  "date": "2026-11-02",
+  "development": "IMPLEMENTED",
+  "localAcceptance": "SELECTED_NATIVE_SCENARIO_PASSED_BASELINE_COMPLETED_ACROSS_ROUNDS",
+  "singleFullDesktopBaselinePassed": false,
+  "formalAcceptance": "NOT_EXECUTED",
+  "wholeIntegrationAccepted": false,
+  "paidSupplierCalls": 0,
+  "productionChanges": [
+    "desktop-app/src/main/models/ModelCatalogService.ts",
+    "desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.ts",
+    "desktop-app/src/renderer/src/App.tsx",
+    "desktop-app/src/renderer/src/components/assistant-ui/model-selector.tsx"
+  ],
+  "newApiOrIpcOrTableOrTask": false,
+  "appServerModified": false,
+  "checks": {
+    "app-server-protocol-round1": {
+      "command": [
+        "npm",
+        "run",
+        "verify:codex-app-server-protocol-contract"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 18.08
+    },
+    "desktop-build-round1": {
+      "command": [
+        "./node_modules/.bin/electron-vite",
+        "build"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 48.14
+    },
+    "desktop-codex-verifiers-round1": {
+      "command": [
+        "npm",
+        "run",
+        "test:codex-verifiers"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 10.85
+    },
+    "desktop-full-test-round1": {
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 130,
+      "seconds": 373.02
+    },
+    "desktop-full-test-round2": {
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 648.92
+    },
+    "desktop-lint-round1": {
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 25.62
+    },
+    "desktop-lint-round2": {
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 10.08
+    },
+    "desktop-reference-analysis-round1": {
+      "command": [
+        "npm",
+        "run",
+        "test:reference-analysis"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 4.1
+    },
+    "desktop-release-contract-round1": {
+      "command": [
+        "npm",
+        "run",
+        "test:release-contract"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 6.08
+    },
+    "desktop-typecheck-round1": {
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 2,
+      "seconds": 89.54
+    },
+    "desktop-typecheck-round2": {
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 179.37
+    },
+    "git-failure-recheck-round1": {
+      "command": [
+        "./node_modules/.bin/vitest",
+        "run",
+        "src/main/localGit/GitManager.integration.test.ts",
+        "src/main/localGit/LocalGitService.integration.test.ts",
+        "src/main/localGit/LocalPushService.test.ts",
+        "--maxWorkers=1",
+        "--testNamePattern",
+        "writes only to the temporary index|stages, unstages, and reverts every file in a multi-file review section|reports a non-fast-forward push as a failed push"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 7.59
+    },
+    "management-test-lint-round1": {
+      "command": [
+        "./node_modules/.bin/oxlint",
+        "tests/fixtures/native-security-revocation.ts"
+      ],
+      "cwd": "management/frontend",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 0.39
+    },
+    "management-test-typecheck-round1": {
+      "command": [
+        "npm",
+        "run",
+        "test:typecheck"
+      ],
+      "cwd": "management/frontend",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 14.99
+    },
+    "native-round1": {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/desktop-native-session.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig04-model-catalog-refresh-20261102-evidence/native-round1"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "true",
+        "MANAGEMENT_NATIVE_CALENDAR": "false",
+        "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+        "MANAGEMENT_NATIVE_SESSION": "true",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "eaec1102",
+        "MANAGEMENT_NATIVE_SESSION_SCENARIO": "SECURITY_REVOCATION",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53"
+      },
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 817.03
+    },
+    "native-round1-runtime-verification": {
+      "exitCode": 0
+    },
+    "native-runtime-boundaries-round1": {
+      "command": [
+        "npm",
+        "run",
+        "verify:codex-native-runtime-boundaries"
+      ],
+      "cwd": "desktop-app",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 2.5
+    },
+    "targeted-unit-round1": {
+      "command": [
+        "./node_modules/.bin/vitest",
+        "run",
+        "src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts",
+        "src/renderer/src/App.test.tsx",
+        "src/main/models/ModelCatalogService.test.ts"
+      ],
+      "exitCode": 1,
+      "seconds": 28.62
+    }
+  },
+  "broadRound2": {
+    "passed": 3757,
+    "failed": 5,
+    "skipped": 3,
+    "failures": "Git timeouts",
+    "rootCause": "UNRESOLVED_HOST_LOAD_OBSERVED"
+  },
+  "failureRecheck": {
+    "passed": 7,
+    "skippedByNameFilter": 21,
+    "originalFailuresCovered": 5,
+    "sameFamilyPreviouslyPassedAlsoExecuted": 2,
+    "codeOrTimeoutChanged": false
+  },
+  "nativeProof": "management/testing/results/litellm-mig04-model-catalog-refresh-20261102-evidence/native-round1/e2e-desktop-native-session-f29e5-ecting-independent-sessions-chromium/native-session-chain-proof.json",
+  "nativeSecurityAccepted": true,
+  "nativePhases": [
+    "LOGOUT_CURRENT",
+    "DISABLE_ALL_AND_ENABLE",
+    "PASSWORD_RESET_ALL",
+    "RESET_LOGIN_AND_CHANGE_PASSWORD"
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "dockerPreservation": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  },
+  "priorFailuresPreserved": true,
+  "priorRecord": "docs/specs/litellm-mig04-security-revocation-development-20261102.md",
+  "initialCatalogFailureRootCause": "UNRESOLVED",
+  "scopeLimits": [
+    "mock enterprise licence",
+    "synthetic provider and prices",
+    "single deployment",
+    "formal CNY not verified",
+    "complete integration and fault matrix open"
+  ],
+  "closureEvidence": "management/testing/results/litellm-mig04-model-catalog-refresh-20261102-evidence/final-closure-verification.json",
+  "manifest": "management/testing/results/litellm-mig04-model-catalog-refresh-20261102-evidence/SHA256SUMS.json"
+}

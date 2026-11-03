@@ -1,0 +1,553 @@
+{
+  "documents": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-integration-architecture.md",
+    "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+    "docs/specs/litellm-mig04-disjoint-team-development-20261101.md"
+  ],
+  "localLinksChecked": 108,
+  "broken": [],
+  "fragmentAnchorsChecked": false,
+  "links": [
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-integration-business-logic-review-20261028.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-native-current-scope.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-disjoint-team-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-a04-implementation-plan-history-20261030.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-a04-implementation-history.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig01-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-legacy-exit-plan-20261030.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "../adr/2026-10-26-litellm-final-source-validation.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-l09-l10-acceptance-20261027.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "../../management/testing/results/litellm-git-commit-message-20261027.json",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-a04-feature-api-mapping.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-native-cost-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-effective-cost-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-fee-branches-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig05-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-transfer-membership-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-disjoint-team-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig02-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-session-faults-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig01-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig03-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-desktop-session-entry-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-session-faults-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-disjoint-team-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-session-faults-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-desktop-catalog-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-current-enable-ui-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-current-enable-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-current-routes-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-current-qualification-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-health-foundation-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-check-command-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig08-deletion-ui-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig08-deletion-ui-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-department-usage-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-basic-trends-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-department-usage-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig10-native-logs-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig10-native-csv-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig07-desktop-catalog-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig05-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig10-native-csv-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-legacy-exit-plan-20261030.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig08-deletion-ui-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig11-execution-entry-retirement-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig11-diagnostic-retirement-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig11-legacy-consumers-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig11-desktop-legacy-retirement-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-desktop-session-entry-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-desktop-session-entry-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-session-faults-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-disjoint-team-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-unknown-result-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-multiclient-reconciliation-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-transfer-membership-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig04-native-session-update-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-session-faults-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig12-native-session-chain-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig03-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-basic-trends-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig10-native-logs-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-department-usage-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-native-cost-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-effective-cost-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig06-fee-branches-development-20261031.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "../../management/testing/README.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "../agent-development-guide.md#排障与验证",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-a04-implementation-plan-history-20261030.md#32-任务-key-门禁简化2026-10-27-采纳",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-business-logic-review-20261028.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-native-current-scope.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-a04-implementation-plan.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-architecture-history-20261030.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-a04-implementation-plan.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-a04-detailed-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-enterprise-budget-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-management-frontend-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-a04-t01-contract-checklist.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-legacy-exit-plan-20261030.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-architecture-history-20261030.md#123-原生能力与产品规则差异",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-architecture-history-20261030.md#521-认证异常终止调用",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-architecture-history-20261030.md#522-首期业务控制与独立证明延期",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-architecture-history-20261030.md#533-业务执行与原生-turn-的对应关系2026-10-19-确认",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-integration-architecture.md",
+      "target": "litellm-integration-architecture-history-20261030.md#54-五分钟-key-与长任务",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "litellm-mig04-disjoint-team-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "litellm-a04-implementation-plan.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "../../management/testing/results/litellm-mig04-unknown-result-20261101.json",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "litellm-mig04-multiclient-reconciliation-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "../../management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "../../management/frontend/tests/fixtures/native-session.ts",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "../../management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-unknown-result-development-20261101.md",
+      "target": "litellm-mig04-disjoint-team-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-disjoint-team-development-20261101.md",
+      "target": "litellm-a04-implementation-plan.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-disjoint-team-development-20261101.md",
+      "target": "../../management/testing/results/litellm-mig04-disjoint-team-20261101.json",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-disjoint-team-development-20261101.md",
+      "target": "litellm-mig04-unknown-result-development-20261101.md",
+      "exists": true
+    },
+    {
+      "document": "docs/specs/litellm-mig04-disjoint-team-development-20261101.md",
+      "target": "../../management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py",
+      "exists": true
+    }
+  ]
+}

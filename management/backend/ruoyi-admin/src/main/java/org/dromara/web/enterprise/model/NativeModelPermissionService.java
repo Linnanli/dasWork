@@ -23,27 +23,26 @@ public class NativeModelPermissionService {
             return Optional.empty();
         return store.tx(()->{
             store.lockInstance();
-            if(repository.needed())return Optional.of(calculateLocked(policy.snapshot()));
+            if(repository.needed())return Optional.of(calculateLocked(policy.catalog()));
             var catalog=policy.catalog();
             if(repository.matchesCatalog(catalog))return Optional.empty();
-            return Optional.of(calculateLocked(policy.snapshot(catalog)));
+            return Optional.of(calculateLocked(catalog));
         });
     }
     /** Re-evaluate current qualification even with unchanged control epochs; never republish a supplied historical snapshot. */
     public NativeModelPermissionRepository.Projection recalculate(){
-        return store.tx(()->{store.lockInstance();return calculateLocked(policy.snapshot());});
+        return store.tx(()->{store.lockInstance();return calculateLocked(policy.catalog());});
     }
-    private NativeModelPermissionRepository.Projection calculateLocked(ModelGrantPolicy.Snapshot snapshot){
-        var active=store.jdbc().queryForList("select id,active_revision,active_price_revision from enterprise_ai_model where active_revision is not null and active_price_revision is not null order by id")
-            .stream().map(row->new Route(row.get("id").toString(),row.get("active_revision").toString(),row.get("active_price_revision").toString())).toList();
+    private NativeModelPermissionRepository.Projection calculateLocked(ModelGrantPolicy.Catalog catalog){
+        var snapshot=policy.snapshot(catalog);
+        var active=catalog.eligibleRoutes();
         var batch=repository.calculate(snapshot,active);
-        var eligible=active.stream().filter(route->snapshot.universe().containsKey(route.modelId()) && snapshot.universe().get(route.modelId()).isEmpty()).toList();
         var current=new HashSet<>(batch.scopes().stream().map(Scope::subject).toList());
         var removed=repository.knownSubjects();removed.removeAll(current);
         var scopes=new ArrayList<>(batch.scopes());
         removed.stream().sorted(Comparator.comparing((Subject s)->s.type().name()).thenComparingLong(s->Long.parseLong(s.id())))
             .forEach(subject->scopes.add(new Scope(subject,batch.source(),List.of(),List.of(),null)));
-        var projection=repository.publish(new Batch(batch.source(),scopes),removed,eligible,repository.catalogDigest(snapshot));
+        var projection=repository.publish(new Batch(batch.source(),scopes),removed,active,repository.catalogDigest(snapshot));
         new NativeModelPermissionRevocations(store).revokeDeniedCommit(projection.id());
         return projection;
     }

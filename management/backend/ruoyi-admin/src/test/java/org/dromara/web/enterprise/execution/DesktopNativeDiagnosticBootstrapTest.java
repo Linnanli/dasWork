@@ -144,7 +144,7 @@ class DesktopNativeDiagnosticBootstrapTest {
         var accepted=new MockHttpServletRequest("GET",path);accepted.setServletPath(path);
         var response=new MockHttpServletResponse();
         var chain=mock(jakarta.servlet.FilterChain.class);
-        filter.doFilter(accepted,response,chain);verify(chain).doFilter(accepted,response);
+        filter.doFilter(accepted,response,chain);assertEquals(410,response.getStatus());verifyNoInteractions(chain);
         var denied=new MockHttpServletRequest("POST",path);denied.setServletPath(path);
         var deniedResponse=new MockHttpServletResponse();
         filter.doFilter(denied,deniedResponse,chain);

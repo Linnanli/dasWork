@@ -1,0 +1,461 @@
+--- a/desktop-app/src/main/conversations/ConversationApiService.ts
++++ b/desktop-app/src/main/conversations/ConversationApiService.ts
+@@ -14,7 +14,6 @@
+   WorkbenchExecutionRecovery
+ } from '../../shared/codexIpcApi'
+ import type { ProjectState, ThreadProjectAssignment } from '../../shared/projects/projectTypes'
+-import type { CodexExperimentalFeature } from '@daswork/codex-app-server-client'
+ import type { AppServerThreadGoal, AppServerThreadRow } from './AppServerThreadClient'
+ import { normalizeLocalMediaUrls } from './localMediaUrls'
+ 
+@@ -28,7 +27,6 @@
+   archiveThread(threadId: string): Promise<void>
+   unarchiveThread(threadId: string): Promise<void>
+   renameThread(threadId: string, name: string): Promise<void>
+-  listExperimentalFeatures?(): Promise<CodexExperimentalFeature[]>
+   getThreadGoal?(threadId: string): Promise<AppServerThreadGoal | null>
+   setThreadGoal?(threadId: string, objective: string): Promise<AppServerThreadGoal>
+   clearThreadGoal?(threadId: string): Promise<boolean>
+@@ -308,17 +306,12 @@
+       return { status: 'unsupported', message: '当前 Codex 服务不支持任务目标' }
+     }
+     try {
+-      if (this.options.threadClient.listExperimentalFeatures) {
+-        const features = await this.options.threadClient.listExperimentalFeatures()
+-        if (!features.some((feature) => feature.name === 'goals' && feature.enabled)) {
+-          return { status: 'unsupported', message: '当前 Codex 服务未启用任务目标' }
+-        }
+-      }
+       const goal = await this.options.threadClient.getThreadGoal(conversationId)
+       return { status: 'loaded', goal: goal ? toThreadGoalSummary(goal) : null }
+     } catch (error) {
+-      if (isUnsupportedGoalFeatureError(error)) {
+-        return { status: 'unsupported', message: '当前 Codex 服务不支持任务目标' }
++      const unsupportedMessage = unsupportedGoalMessage(error)
++      if (unsupportedMessage) {
++        return { status: 'unsupported', message: unsupportedMessage }
+       }
+       return { status: 'error', message: '无法读取已保存的任务目标' }
+     }
+@@ -654,9 +647,13 @@
+   }
+ }
+ 
+-function isUnsupportedGoalFeatureError(error: unknown): boolean {
++function unsupportedGoalMessage(error: unknown): string | undefined {
+   const message = error instanceof Error ? error.message.toLowerCase() : ''
+-  return message.includes('not supported') || message.includes('method not found')
++  if (message === 'goals feature is disabled') return '当前 Codex 服务未启用任务目标'
++  if (message.includes('not supported') || message.includes('method not found')) {
++    return '当前 Codex 服务不支持任务目标'
++  }
++  return undefined
+ }
+ 
+ function isRecord(value: unknown): value is Record<string, unknown> {
+--- a/desktop-app/src/main/conversations/AppServerThreadClient.ts
++++ b/desktop-app/src/main/conversations/AppServerThreadClient.ts
+@@ -1,5 +1,4 @@
+ import {
+-  type CodexExperimentalFeature,
+   type CodexThreadGoalSetParams,
+   type CodexTurnListParams,
+   type ThreadGoal
+@@ -52,7 +51,6 @@
+   archiveThread(threadId: string): Promise<void>
+   unarchiveThread(threadId: string): Promise<void>
+   renameThread(threadId: string, name: string): Promise<void>
+-  listExperimentalFeatures?(): Promise<CodexExperimentalFeature[]>
+   getThreadGoal?(threadId: string): Promise<AppServerThreadGoal | null>
+   setThreadGoal?(threadId: string, params: CodexThreadGoalSetParams): Promise<AppServerThreadGoal>
+   clearThreadGoal?(threadId: string): Promise<boolean>
+@@ -132,14 +130,6 @@
+       if (!client.getThreadGoal)
+         throw new Error('Thread goals are not supported by this app-server')
+       return client.getThreadGoal(threadId)
+-    })
+-  }
+-
+-  async listExperimentalFeatures(): Promise<CodexExperimentalFeature[]> {
+-    return this.withHistoryClient((client) => {
+-      if (!client.listExperimentalFeatures)
+-        throw new Error('Experimental feature catalog is not supported by this app-server')
+-      return client.listExperimentalFeatures()
+     })
+   }
+ 
+--- a/desktop-app/src/main/conversations/ConversationApiService.test.ts
++++ b/desktop-app/src/main/conversations/ConversationApiService.test.ts
+@@ -1,7 +1,12 @@
+ import { describe, expect, it, vi } from 'vitest'
+ 
+ import { ConversationApiService, type ConversationThreadClientLike } from './ConversationApiService'
+-import type { AppServerThreadRow } from './AppServerThreadClient'
++import {
++  AppServerThreadClient,
++  type AppServerHistoryClientLike,
++  type AppServerThreadGoal,
++  type AppServerThreadRow
++} from './AppServerThreadClient'
+ import type { ProjectState } from '../../shared/projects/projectTypes'
+ 
+ const baseProjectState: ProjectState = {
+@@ -961,8 +966,9 @@
+       cwd: '/repo/desktop-app',
+       messages: []
+     })
+-    threadClient.listExperimentalFeatures = vi.fn(async () => [{ name: 'goals', enabled: false }])
+-    threadClient.getThreadGoal = vi.fn()
++    threadClient.getThreadGoal = vi.fn(async () => {
++      throw new Error('goals feature is disabled')
++    })
+     const service = new ConversationApiService({
+       threadClient,
+       projectStore: { getState: async () => baseProjectState }
+@@ -974,7 +980,157 @@
+       threadGoalResult: { status: 'unsupported', message: '当前 Codex 服务未启用任务目标' },
+       messages: []
+     })
+-    expect(threadClient.getThreadGoal).not.toHaveBeenCalled()
++    expect(threadClient.getThreadGoal).toHaveBeenCalledWith('thread-local')
++  })
++
++  describe('Goal reads through the history adapter', () => {
++    const goal: AppServerThreadGoal = {
++      threadId: 'thread-local',
++      objective: 'Read the saved Goal',
++      status: 'active',
++      tokenBudget: null,
++      tokensUsed: 42,
++      timeUsedSeconds: 3,
++      createdAt: 1782777600,
++      updatedAt: 1782777900
++    }
++
++    function createGoalReader(getThreadGoal?: AppServerHistoryClientLike['getThreadGoal']): {
++      service: ConversationApiService
++      historyClient: AppServerHistoryClientLike
++    } {
++      const thread = {
++        id: 'thread-local',
++        name: 'Saved conversation',
++        preview: 'Saved conversation',
++        createdAt: 1782777600,
++        updatedAt: 1782777900,
++        status: { type: 'idle' },
++        cwd: '/repo/desktop-app',
++        turns: []
++      }
++      const historyClient: AppServerHistoryClientLike = {
++        listAllThreads: vi.fn(async () => [thread]),
++        readThread: vi.fn(async () => thread),
++        listTurns: vi.fn(async () => ({ data: [], nextCursor: null })),
++        archiveThread: vi.fn(async () => undefined),
++        unarchiveThread: vi.fn(async () => undefined),
++        renameThread: vi.fn(async () => undefined),
++        ...(getThreadGoal ? { getThreadGoal } : {})
++      }
++      return {
++        historyClient,
++        service: new ConversationApiService({
++          threadClient: new AppServerThreadClient({ historyClient }),
++          projectStore: { getState: async () => baseProjectState }
++        })
++      }
++    }
++
++    it.each([
++      { name: 'saved Goal', value: goal },
++      { name: 'empty Goal', value: null }
++    ])('loads $name without a feature catalog on either read path', async ({ value }) => {
++      const getThreadGoal = vi.fn(async () => value)
++      const { service, historyClient } = createGoalReader(getThreadGoal)
++      expect(historyClient).not.toHaveProperty('listExperimentalFeatures')
++
++      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
++        status: 'loaded',
++        goal: value
++      })
++      await expect(
++        service.openConversation({ conversationId: 'thread-local' })
++      ).resolves.toMatchObject({
++        threadGoalResult: { status: 'loaded', goal: value },
++        messages: []
++      })
++      expect(getThreadGoal.mock.calls).toEqual([['thread-local'], ['thread-local']])
++    })
++
++    it.each(['empty', 'disabled', 'error'] as const)(
++      'ignores an available %s feature catalog',
++      async (state) => {
++        const getThreadGoal = vi.fn(async () => goal)
++        const { service, historyClient } = createGoalReader(getThreadGoal)
++        const listExperimentalFeatures = vi.fn(async () => {
++          if (state === 'error') throw new Error('Feature catalog unavailable')
++          return state === 'empty' ? [] : [{ name: 'goals', enabled: false }]
++        })
++        Object.assign(historyClient, { listExperimentalFeatures })
++
++        await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
++          status: 'loaded',
++          goal
++        })
++        await expect(
++          service.openConversation({ conversationId: 'thread-local' })
++        ).resolves.toMatchObject({
++          threadGoalResult: { status: 'loaded', goal }
++        })
++        expect(listExperimentalFeatures).not.toHaveBeenCalled()
++        expect(getThreadGoal).toHaveBeenCalledTimes(2)
++      }
++    )
++
++    it.each([
++      {
++        error: 'Thread goals are not supported by this app-server',
++        status: 'unsupported',
++        message: '当前 Codex 服务不支持任务目标'
++      },
++      {
++        error: 'Method not found',
++        status: 'unsupported',
++        message: '当前 Codex 服务不支持任务目标'
++      },
++      {
++        error: 'goals feature is disabled',
++        status: 'unsupported',
++        message: '当前 Codex 服务未启用任务目标'
++      },
++      { error: 'Request timed out', status: 'error', message: '无法读取已保存的任务目标' },
++      { error: 'AUTH_CHANGED', status: 'error', message: '无法读取已保存的任务目标' },
++      { error: 'NOT_FOUND', status: 'error', message: '无法读取已保存的任务目标' }
++    ])(
++      'classifies $error without blocking conversation hydration',
++      async ({ error, status, message }) => {
++        const { service } = createGoalReader(
++          vi.fn(async () => {
++            throw new Error(error)
++          })
++        )
++        const expected = { status, message }
++
++        await expect(service.getConversationGoal('thread-local')).resolves.toEqual(expected)
++        await expect(
++          service.openConversation({ conversationId: 'thread-local' })
++        ).resolves.toMatchObject({
++          title: 'Saved conversation',
++          messages: [],
++          threadGoalResult: expected
++        })
++      }
++    )
++
++    it('reports a missing native Goal method as unsupported', async () => {
++      const { service } = createGoalReader()
++      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
++        status: 'unsupported',
++        message: '当前 Codex 服务不支持任务目标'
++      })
++    })
++
++    it('reports a missing outer Goal method as unsupported', async () => {
++      const service = new ConversationApiService({
++        threadClient: createClient(),
++        projectStore: { getState: async () => baseProjectState }
++      })
++      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
++        status: 'unsupported',
++        message: '当前 Codex 服务不支持任务目标'
++      })
++    })
+   })
+ 
+   it('does not preserve missing known threads without an explicit ensure request', async () => {
+--- a/desktop-app/src/main/taskExecution/SessionTaskService.test.ts
++++ b/desktop-app/src/main/taskExecution/SessionTaskService.test.ts
+@@ -16,6 +16,7 @@
+ import { TaskService, type WorkbenchChatOptions } from './TaskService'
+ import { ThreadOwnerStore } from './ThreadOwnerStore'
+ import type { LocalSessionThreadOwner } from './NativeSessionWorkflow'
++import { workbenchHistory } from './workbenchHistory'
+ 
+ const codec = {
+   isEncryptionAvailable: () => true,
+@@ -714,4 +715,62 @@
+     expect(await service.listWorkbenchThreads()).toEqual([])
+     await expect(service.readNativeChat(request)).rejects.toThrow('NOT_FOUND')
+   })
++
++  it('reads Goals only through the authenticated thread owner without new inference', async () => {
++    await service.startNativeChat(input())
++    const [owner] = await store.readSessions()
++    const client = { getThreadGoal: vi.fn(async () => null) }
++    vi.mocked(native.withHistory).mockImplementation(async (_id, _layout, work) =>
++      work(client as never)
++    )
++    const history = workbenchHistory(service)
++
++    await expect(history.getThreadGoal!(owner.nativeThreadId!)).resolves.toBeNull()
++    expect(native.withHistory).toHaveBeenCalledWith(
++      owner.nativeThreadId,
++      owner.layout,
++      expect.any(Function)
++    )
++    expect(client.getThreadGoal).toHaveBeenCalledWith(owner.nativeThreadId)
++
++    service.updateSession({
++      ...session,
++      sessionRef: randomUUID(),
++      user: { ...session.user, id: '99' }
++    })
++    await expect(history.getThreadGoal!(owner.nativeThreadId!)).rejects.toThrow('NOT_FOUND')
++    service.updateSession(null)
++    await expect(history.getThreadGoal!(owner.nativeThreadId!)).rejects.toThrow('AUTH_UNAVAILABLE')
++    expect(native.withHistory).toHaveBeenCalledTimes(1)
++    expect(client.getThreadGoal).toHaveBeenCalledTimes(1)
++    expect(native.start).toHaveBeenCalledTimes(1)
++    expect(native.turn).toHaveBeenCalledTimes(1)
++    expect(legacyTransport).not.toHaveBeenCalled()
++  })
++
++  it('rejects a Goal read result if the authenticated session changes while reading', async () => {
++    await service.startNativeChat(input())
++    const [owner] = await store.readSessions()
++    const started = deferred<void>()
++    const result = deferred<null>()
++    const client = {
++      getThreadGoal: vi.fn(async () => {
++        started.resolve()
++        return result.promise
++      })
++    }
++    vi.mocked(native.withHistory).mockImplementation(async (_id, _layout, work) =>
++      work(client as never)
++    )
++    const reading = workbenchHistory(service).getThreadGoal!(owner.nativeThreadId!)
++    const rejected = expect(reading).rejects.toThrow('AUTH_CHANGED')
++    await started.promise
++    service.updateSession(null)
++    result.resolve(null)
++
++    await rejected
++    expect(client.getThreadGoal).toHaveBeenCalledWith(owner.nativeThreadId)
++    expect(native.turn).toHaveBeenCalledTimes(1)
++    expect(legacyTransport).not.toHaveBeenCalled()
++  })
+ })
+--- a/docs/specs/litellm-mig12-goal-steer-development-20261103.md
++++ b/docs/specs/litellm-mig12-goal-steer-development-20261103.md
+@@ -1,16 +1,24 @@
+ # MIG-03/12 原 turn 引导及 Goal 读取联验
+ 
+-日期：2026-11-03。按[实施计划 AC-05](litellm-a04-implementation-plan.md)和[原生 Goal/steer 合同](../codex-app-server-official-notes.md)推进既有新会话链，接续[长执行及排队批次](litellm-mig12-long-queue-development-20261103.md)。本批只增加测试和脱敏观测，发现 Goal 读取业务缺口后停止相关生产修改，已提出确认请求；[Git 发送前取消查询缺口](litellm-mig12-git-races-development-20261103.md)仍单独待确认。
++日期：2026-11-03。按[实施计划 AC-05](litellm-a04-implementation-plan.md)和[原生 Goal/steer 合同](../codex-app-server-official-notes.md)推进既有新会话链，接续[长执行及排队批次](litellm-mig12-long-queue-development-20261103.md)。**当前结论：Goal 读取已解除功能清单依赖，定向回归及相关工程检查通过；实际 Goal/steer 整组仍未验收通过。** 修复前三轮失败及旧提案作为历史证据保留；[Git 发送前取消查询缺口](litellm-mig12-git-races-development-20261103.md)仍单独待确认。
+ 
+ ## 三阶段结论
+ 
+ | 阶段 | 当前结论 |
+ | --- | --- |
+-| 开发交付 | 独立 `GOAL_STEER` 测试入口、原生方法观测及部分流屏障已交付；生产代码未改，Goal 读取最小修复待确认。 |
+-| 本机验收 | 三轮整组均失败。第三轮通过初始实际聊天和原 turn 引导的 8 个累计检查点；Goal 已设置并启动一个原生 turn，但读取误判 `unsupported`，后续编辑、连续 turn、清除收尾、刷新/冷重启和最终断言未执行。不得标为 Goal/steer 整组或完整 AC-05 通过。 |
++| 开发交付 | Goal 读取直接调用受权原生接口；删除 Goal 链路多余的功能清单转发和接口声明，保留其他业务的目录用途及原认证/归属检查。 |
++| 本机验收 | 定向 4 文件、122 项通过；lint、类型、构建、原生边界和协议检查通过，真实 app-server 合约单独复测通过。完整 Vitest 为 3808 通过、4 个 Git 超时、3 个既有跳过；两个失败 Git 文件独立复测各 11 项全通过，未宣称一次完整基线全绿。后续发布/参考分析/Codex 验证器合约分别 44/10/35 项通过。 实际 GOAL_STEER 第 1 轮初始聊天 HTTP 400，第 2、3 轮隔离服务启动健康检查失败；三轮均未进入 Goal 场景，未标为实际 Goal 整组通过（第 3 轮 0 个检查点）。 |
+ | 正式验收 | 未执行。模拟企业许可、合成上游/用量/价格，真实供应商 CNY、共享部署、多实例及完整故障矩阵未验。 |
+ 
+-## 实现及实际范围
++## 本次修复（2026-11-03）
++
++`ConversationApiService` 的独立 Goal 查询和打开会话共用直接读取方法，不再查询 `experimentalFeature/list`。原生成功返回 Goal 或 `null`；缺少 Goal 方法、明确不支持或方法不存在返回“不支持任务目标”；原生固定错误 `goals feature is disabled` 返回“未启用任务目标”；其他失败返回读取错误，普通历史仍可打开。
++
++删除 `AppServerThreadClient` 的目录转发、两层 Goal 接口中的目录声明及相关类型导入；Primary Runtime 等其他目录使用保持。复用 `workbenchHistory`、登录/线程归属及异步提交后的会话有效性检查，不新增连接、初始化、状态、缓存或公共接口，不修改 app-server、AI-free client、preload、IPC/schema 或 Renderer。
++
++新增实际历史适配器组合回归，覆盖目录不存在、空、禁用和抛错，非空及空 Goal 的两条读取入口、原生错误分类和普通历史恢复；新增受权 Goal 读取在跨账号、退出和在途会话失效时的边界回归。现有首次保存后 Goal 回填回归一并通过。
++
++## 修复前三轮范围（历史，2026-11-03）
+ 
+ 复用既有 Java/LiteLLM/Hook/Electron/Main/preload/Renderer/固定真实 app-server；未新增生产 API、表、持久化状态、后台任务或模型客户端，未修改受保护 app-server。测试将原 `GIT_FAULTS` 部分流屏障合并为场景专用名字，原 Git 标记和行为保持；`GOAL_STEER` 仅在显式隔离会话测试和模拟许可开关下使用独立 UUID 标记，等待上限 110 秒。
+ 
+@@ -34,18 +42,28 @@
+ 
+ 各轮原输出、JUnit、源码和运行时摘要保留。测试类型和选定文件 lint 三轮均通过；Python AST 前两轮通过，第三轮未修改 Python，不重复检查。生产源码与构建未改，复用前批 JAR、67 个管理前端 dist、Desktop 构建和固定 LiteLLM 镜像；每轮独立核对实际容器 JAR、dist、原生来源和挂载测试脚本摘要。不重复未受影响的 Git、长执行、应用检查、构建和完整 Desktop 基线。
+ 
+-## 业务缺口及待确认方案
++## 修复前缺口及旧方案（历史）
+ 
+ `workbenchHistory.ts` 提供受权 `getThreadGoal`，未提供可选 `listExperimentalFeatures`。`AppServerThreadClient.ts:138` 无条件暴露后者，底层不存在时抛“不支持”；`ConversationApiService.ts:306` 在读取实际 Goal 前调用并将该错误归为 `unsupported`。本轮已证明 Goal 能设置并启动，不能将适配器缺方法等同于原生 Goal 不支持。
+ 
+-建议外层只暴露底层真实提供的可选目录能力；有目录时继续核对 enabled/disabled，无目录时复用受权 `thread/goal/get`，由原生 RPC 判断支持/禁用，保留真实错误分类。继续复用 `withWorkbenchHistory` 的登录/thread 归属及会话当前性检查，不借用个人/全局历史、不补发推理、不伪造 enabled、不换 Key 或延期。
++旧提案建议仅在目录存在时继续检查 enabled/disabled。用户后来明确选择参考项目的直接读取方案，本次完全删除目录前置条件；旧提案不再代表当前实现。原 `withWorkbenchHistory` 的登录/thread 归属及会话当前性检查继续使用，不借用个人/全局历史、不补发推理、不伪造 enabled、不换 Key 或延期。
+ 
+-[机器缺口](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/native-round3-business-gap.json)和[完整最小方案](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/proposed-goal-read-capability-fix.md)已保存，用户确认前不实施。该方案不包含另一条 Git 原查询修复的授权。
++[机器缺口](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/native-round3-business-gap.json)和[旧最小方案](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/proposed-goal-read-capability-fix.md)原样保留。本次授权不包含另一条 Git 原查询修复。
+ 
+-## 封存及下一步
++## 历史证据及剩余范围
+ 
+-[机器结果](../../management/testing/results/litellm-mig12-goal-steer-20261103.json)、[原始证据](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/)，目录 `SHA256SUMS.json` 封存逐轮源码、产物摘要和检查。工作区内容、链接及差异另行核对；保留原暂存、未暂存、未跟踪成果、已应用 SQL 及全部历史证据，无提交、重置或源码清理。
++[历史机器结果](../../management/testing/results/litellm-mig12-goal-steer-20261103.json)、[历史原始证据](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/)，原目录 `SHA256SUMS.json` 封存修复前三轮源码、产物摘要和检查。工作区内容、链接及差异另行核对；保留原暂存、未暂存、未跟踪成果、已应用 SQL 及全部历史证据，无提交、重置或源码清理。
+ 
+ 原有 28 个容器、8 个运行的身份、镜像、状态和端口保持，三轮标签资源全部清零，Desktop 及原生子进程退出。零付费供应商调用。
+ 
+-用户当前仍不能可靠完成已保存 Goal 读取/恢复；本批 Goal 编辑/连续执行/刷新/冷重启场景尚未验收。确认后实施最小修复、覆盖可选能力和真实失败行为、按影响运行 Desktop 基线/构建，再执行新一轮实际场景；第二轮初始 HTTP 400、Git 查询缺口、工具/压缩等完整 AC-05 和正式条件继续单独跟踪。整体目标仍未完成。
++本次[机器结果](../../management/testing/results/litellm-mig12-goal-read-fix-20261103.json)和[独立证据](../../management/testing/results/litellm-mig12-goal-read-fix-20261103-evidence/README.md)保留源码、构建摘要、全部失败与复测、实际进程和容器清理记录。修复前第二轮及修复后第一轮的初始 HTTP 400、Git 查询缺口、完整 AC-05 和正式条件继续单独跟踪。不能以 Goal 读取的局部修复代表完整 AC-05 或正式验收。
++
++## 本次验证边界（2026-11-03）
++
++定向 4 文件、122 项通过；lint、类型、构建、原生边界和协议检查通过，真实 app-server 合约单独复测通过。完整 Vitest 为 3808 通过、4 个 Git 超时、3 个既有跳过；两个失败 Git 文件独立复测各 11 项全通过，未宣称一次完整基线全绿。后续发布/参考分析/Codex 验证器合约分别 44/10/35 项通过。
++
++实际 GOAL_STEER 第 1 轮初始聊天 HTTP 400，第 2、3 轮隔离服务启动健康检查失败；三轮均未进入 Goal 场景，未标为实际 Goal 整组通过（第 3 轮 0 个检查点）。
++
++三轮产品源码和构建摘要完全一致；未放宽断言或增加超时。完整基线沙箱轮因 `listen EPERM` 停止，首个宿主轮在高负载（1 分钟约 124）下出现多文件超时后停止，随后用两个 worker 完成全量；各原始日志均保留。真实 app-server 合约首轮失败、构建结束后单独复测成功，不以复测改写原失败。
++
++实际 Goal 编辑、连续执行、清除、刷新和冷重启未取得整组通过证据；非空 Goal 的两个读取入口由适配器组合回归覆盖。原有 28 个容器（8 个运行）的身份、镜像、状态和端口三轮保持，本轮标签资源全部清零；未改 Git 查询、HTTP 400、启动健康检查或发布门禁。模拟许可/合成上游，不计正式 CNY、多实例或完整 AC-05 验收。
+--- a/docs/specs/litellm-mig12-host-tools-development-20261103.md
++++ b/docs/specs/litellm-mig12-host-tools-development-20261103.md
+@@ -94,4 +94,4 @@
+ 
+ ## 仍开放的范围
+ 
+-[Goal 读取](litellm-mig12-goal-steer-development-20261103.md)、[Git 发送前取消原查询](litellm-mig12-git-races-development-20261103.md)未纳入本次布局修复，状态仍以各自记录为准。通用 Electron 旧夹具迁移、其他工具/压缩、完整 AC-05 及正式生产条件继续单独推进。
++[Goal 读取](litellm-mig12-goal-steer-development-20261103.md)已按后续授权完成解除功能清单依赖的 Main 修复，定向回归通过；完整基线与实际联验状态以该记录为准。[Git 发送前取消原查询](litellm-mig12-git-races-development-20261103.md)仍独立待确认。通用 Electron 旧夹具迁移、其他工具/压缩、完整 AC-05 及正式生产条件继续单独推进。
+--- a/docs/specs/litellm-a04-implementation-plan.md
++++ b/docs/specs/litellm-a04-implementation-plan.md
+@@ -37,7 +37,7 @@
+ | L06 | 原生预算生效与异常验收，不新建预算系统 | 已复用 SUCCEEDED 完成回执已知、原发送结束且回读匹配的写入；未知核对和并发保护保留，迟到的已完成操作核对不再观察新额度；预算缓存展示已移除 | 前批同次实际预算下调原生 422 零上游、再上调后桌面新请求恢复通过，三次调额均 SUCCEEDED，Budget/周期/消费保持；原三轮失败保留。未知不重发、连续操作及旧核对的前批 PG/API 夹具见[原记录](litellm-mig09-budget-completion-development-20261101.md)；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)修复纯业务 ID 与对象类型的回执绑定，第三轮实际原生提交后回读/ACK 故障、Java 重建、页面明确核对和并发通过；丢 ACK 仍 UNKNOWN；[后续三级矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验独立层级、正消费下 LIMIT 0/REMOVE 和恢复通过；跨月、原生崩溃/在途租约及多实例待验；前批[任务时钟月界](litellm-mig09-budget-cycle-development-20261102.md)后，最新[整体服务日历](litellm-mig09-calendar-development-20261102.md)补验 Java 新周期查询/页面调额及实际迟到 writer；自然月、自动调度及多实例仍待验 | 待验 |
+ | L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；普通编辑/导入调岗保持认证版本，准备并确认新 Team 成员；固定版用旧模型校验换 Team 时，在同一原操作内先阻断并清空原 Key 模型，明确成功后再提交完整目标，不改身份/期限；安全清理保留，无旧成员删除或替换链，见[运行时前批](litellm-mig04-transfer-membership-development-20261101.md)及[最新双客户端批次](litellm-mig04-disjoint-team-development-20261101.md) | 2026-11-01 第六轮两真实客户端目标 Team/旧 Key 模型不相交的调岗、新模型调用和旧模型原生 403 零上游通过，同次回归普通/导入调岗、原会话/Key/期限及完整 Tags 保持、部分失败最新授权人工重试、成功回执503后同原操作查回再明确应用最新授权、零授权和恢复；本轮预算整组同次通过新/旧路径记账、调岗期间延后费用保持原归属、新预算拒绝零上游及明确上调后的新请求恢复，见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)；原失败记录保留；历史查询权限、跨月迟到、完整超时/重启/多实例、安全整链待验；2026-11-02 收窄后最终失败及最新来源人工恢复选定同次通过，见[本批](litellm-mig04-restricted-transfer-development-20261102.md)；一轮首回复超时原因未明，模拟许可不代表正式条件 | 待验 |
+ | L08 | Hook 用户/会话/Key 归属＋原生权限预算；取消登记/签名/任务限额 | 已接 Java 检查、新 Hook factory 及开发镜像；Main 普通入口已实际接通，其他入口和正式部署待验；旧内部依赖按 MIG-11 退出；[MIG-02 记录](litellm-mig02-development-20261031.md) | Java HTTP/PG/Redis/mTLS 与固定版 Router 组件检查保留原范围；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际原生认证/授权/预算主体和会话 Hook 的桌面正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际两种到期顺序、Hook 不可用及注销失败清理同次通过，完整拒绝/故障矩阵待验 | 待验 |
+-| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；[超过 300 秒及排队](litellm-mig12-long-queue-development-20261103.md)选定实际同次通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)第三轮仅原 turn 引导子场景通过，Goal 读取缺口待确认；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)归属修复后第 2 轮选定实际整组同次通过，前三轮失败保留；鼠标遮挡仍待修复；全部入口及完整故障矩阵未验 | 待验 |
++| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；[超过 300 秒及排队](litellm-mig12-long-queue-development-20261103.md)选定实际同次通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)读取已解除功能清单依赖，定向回归通过，工程检查已完成，实际联验仍未通过；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)归属修复后第 2 轮选定实际整组同次通过，前三轮失败保留；鼠标遮挡已有后续独立修复，见宿主工具记录；全部入口及完整故障矩阵未验 | 待验 |
+ | L10 | 退出/禁用撤销、单对话 Stop、app-server 中断和恢复 | 新 Main 已接本地 Stop、单连接缓存清理、冷观察零补发；MIG-04 已接共享 Key 原目标安全清理及原授权更新排序 | 本地真实 app-server Stop 不影响其它对话已验；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际页面注销、原生删除 503 后 PENDING、原 Key 重试 CONFIRMED 及零新推理同次通过；前批[安全撤销及重置改密](litellm-mig04-security-revocation-development-20261102.md)三轮失败保持；后续[Desktop 目录刷新](litellm-mig04-model-catalog-refresh-development-20261102.md)已实现，并在独立实际第 1 轮同次通过退出、禁用/启用、重置及改密后明确刷新/选择和推理；正式、本机账户恢复及完整故障矩阵仍待验 | 待验 |
+ | L11 | Git 生成复用同一新链 | Main Git 生成/读取/归档已接当前会话入口；已补[当前会话实际 Git 验证](litellm-mig12-git-session-development-20261103.md) | 第三轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 同次通过隔离仓库生成并提交、原编号查询/刷新/Main 重启零补发及原 Key/原期限保持、随后聊天；正向批次前两轮失败保留；[流式取消/实际进程中断](litellm-mig12-git-faults-development-20261103.md)第 2 轮同次补齐两笔原查询/刷新/重启零重发及原 Key 保持；[本批发送前取消](litellm-mig12-git-races-development-20261103.md)第 2 轮在原查询报 thread not loaded，生产修复待确认，完整 Git 故障仍待验 | 许可/CNY/完整预算待验 |
+ | L12/L13 | 诊断命令/专用 Key/套件 | 延期，保留组件和清理 | 不列本期专项 | 不列本期前置 |
+@@ -64,7 +64,7 @@
+ | --- | --- | --- | --- |
+ | MIG-01 会话合同，L08–L10 | 现有登录/Key 原语 | 复用 EnterpriseSessions、DesktopAuthController、NativeV1Contracts、交付存储；正常 Desktop 默认 24 小时，同一配置时长传原生 duration，各自保存期限；接登录立即创建/交付与 Main 私有接收；必要关联/增量 schema、显式 DTO 版本，不增加绝对到期补丁 | 并发/丢响应不重复有效 Key，同一时长分别计时、原生实际期限回读、配置不改既有期限、无续期、受限会话无资格、秘密不进 Renderer |
+ | MIG-02 新 Hook，L08 | MIG-01 关联可查 | Java 新账户/会话/归属检查与可信服务入口；替换 native-policy 的登记等待、证明及最终计次路径，保留原生鉴权/权限/预算 | 无旧登记/证明/任务计数，失效/不可用拒绝零上游，越权模型由原生拒绝 |
+-| MIG-03 Main 与所有入口，L09–L11 | MIG-01/02 | TaskService/NativeExecution/认证助手/共享 schema 接会话 Key；普通聊天、续聊、Goal、steer、压缩、工具和 Git 统一；移除自动轮换/任务限额计时，保留 owner/恢复/中断 | 跨对话跨模型复用，长于旧 300 秒不换 Key，单对话 Stop 不影响其他对话，未知恢复零补发；[长执行及排队选定实际联验](litellm-mig12-long-queue-development-20261103.md)通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)三轮整组失败，Goal 读取最小修复待确认，[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)归属修复后第 2 轮选定实际整组同次通过，前三轮失败保留；鼠标遮挡仍待修复；完整入口及故障仍待验 |
++| MIG-03 Main 与所有入口，L09–L11 | MIG-01/02 | TaskService/NativeExecution/认证助手/共享 schema 接会话 Key；普通聊天、续聊、Goal、steer、压缩、工具和 Git 统一；移除自动轮换/任务限额计时，保留 owner/恢复/中断 | 跨对话跨模型复用，长于旧 300 秒不换 Key，单对话 Stop 不影响其他对话，未知恢复零补发；[长执行及排队选定实际联验](litellm-mig12-long-queue-development-20261103.md)通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)读取已解除功能清单依赖，定向回归通过，工程检查已完成，实际联验仍未通过，[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)归属修复后第 2 轮选定实际整组同次通过，前三轮失败保留；鼠标遮挡已有后续独立修复，见宿主工具记录；完整入口及故障仍待验 |
+ | MIG-04 授权同步及撤销，L07/L10 | MIG-01/02 | 普通编辑/导入调岗不递增 auth_version，保留数据/组织版本及独立安全规则；复用 D01/现有会话 Key 服务更新全部相关有效会话；核对新 Team 成员关系，Key 迁移或安全清理确认后才按需清理旧成员；失败人工核对重试，安全撤销清理独立保留；证实原地更新不足时停止并提交替换设计待确认 | 调岗后会话、Key 身份/秘密/各自原期限不变，新 Team/完整 Tags 及预算生效；移除旧成员不误删原 Key；保留模型可用/撤销模型拒绝/零授权拒绝且登录保持；失败/未知/部分成功不强退、不提前删成员，旧重试不覆盖新授权；退出/禁用/重置安全清理回归；不以替换链作为默认交付物 |
+ | MIG-05 凭据直接保存，S03/L04 | 原生凭据 API 核实 | 改 NativeProviderCredentialService/Controller、前端；移除专用 HMAC/登记/恢复，模型关联转原生凭据 ID；存量只读核对 | 允许覆盖，未知不重放/不凭对象存在认成功，秘密不泄漏，旧入口不再创建意图 |
+ | MIG-06 价格与配置，L02/L03/L04 | MIG-05 必要关联 | 合并新增/编辑价格表单，扩适用字段/精确单位，接原生更新；解除价格版本/deployment 强制绑定 | 单模型往返、空/零/继承/未修改/清空、适用费项读回；历史费用不重算 |
+@@ -73,7 +73,7 @@
+ | MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、选定本机分轮验证通过）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读；实际 writer 后原生/Java/浏览器两种 CSV 选定同次核对已通过，见[本批](litellm-mig10-writer-csv-development-20261102.md) | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+ | MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已交付可选企业后端原生 profile/Compose [接线](litellm-mig11-native-deployment-wiring-development-20261103.md)及[隔离实际启动验证](litellm-mig11-native-deployment-start-development-20261103.md)，第三轮同次核对启动、凭据及物理 mTLS/未知会话拒绝，未切换共享部署，正常会话及正式新链仍待验；已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；[旧凭据续期准备/候选 Key 写](litellm-mig11-replacement-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/必要清理保持；[原任务 Key 与租约旧写](litellm-mig11-execution-key-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/租约期限/安全清理及共用诊断格式保持；[旧逐请求来源回调](litellm-mig11-admission-scope-retirement-development-20261103.md)已关闭，旧候选来源构造退出，原已发送期限读取保持；[旧准入准备](litellm-mig11-admission-preparation-retirement-development-20261103.md)及专用结果类型已退出，原已发送范围核对保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+-| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；[当前会话 Git](litellm-mig12-git-session-development-20261103.md)第三轮 1 项实际整组选定入口/原查询/刷新/Main 重启通过，原 Key 与期限保持，前两轮失败保留；[Git 取消/未知](litellm-mig12-git-faults-development-20261103.md)第 2 轮补齐选定部分流式取消及实际 app-server 中断、原查询/刷新/冷重启零重发；[Git 取消边界](litellm-mig12-git-races-development-20261103.md)新增测试，第 2 轮发送前取消原查询失败，最小修复待确认；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)第三轮原 turn 引导子场景通过、Goal 读取缺口待确认，整组失败；[长执行及排队](litellm-mig12-long-queue-development-20261103.md)第 1 轮补齐选定实际同次场景；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)归属修复后第 2 轮选定实际整组同次通过，前三轮失败保留；鼠标遮挡仍待修复；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
++| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；[当前会话 Git](litellm-mig12-git-session-development-20261103.md)第三轮 1 项实际整组选定入口/原查询/刷新/Main 重启通过，原 Key 与期限保持，前两轮失败保留；[Git 取消/未知](litellm-mig12-git-faults-development-20261103.md)第 2 轮补齐选定部分流式取消及实际 app-server 中断、原查询/刷新/冷重启零重发；[Git 取消边界](litellm-mig12-git-races-development-20261103.md)新增测试，第 2 轮发送前取消原查询失败，最小修复待确认；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)读取已解除功能清单依赖，定向回归通过，工程检查已完成，实际联验仍未通过；[长执行及排队](litellm-mig12-long-queue-development-20261103.md)第 1 轮补齐选定实际同次场景；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)归属修复后第 2 轮选定实际整组同次通过，前三轮失败保留；鼠标遮挡已有后续独立修复，见宿主工具记录；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ 2026-11-02 MIG-10 实际 writer CSV 增量：复用现有正向 Desktop/app-server 场景，只增实际日聚合的私有入口、Java 和浏览器文件核对，无合成日表插入，无新 API/表/任务。测试类型/lint通过，前两轮失败保留，第三轮 1 项实际 writer/CSV/Java/浏览器两种下载同次通过；原生日标签、金额和完整性仍保持未核验，正式未验，见[本批三阶段记录](litellm-mig10-writer-csv-development-20261102.md)。
+ 
+@@ -219,8 +219,10 @@
+ 
+ 2026-11-03 MIG-03/12 长执行及排队增量：独立 `LONG_QUEUE` 第 1 轮 1 项、18 检查点同次通过单次活跃流 306.309 秒、实际页面排队续聊、普通续聊和 Renderer 刷新/Main 冷重启读取零补发，原 Key、原 thread 及各自原期限保持，六张旧执行链表零写入。只补测试，无生产改动；模拟许可及合成上游/用量/价格，完整 AC-05、CNY、多实例及正式验收仍开放。Git 查询缺口仍待确认，见[本批记录](litellm-mig12-long-queue-development-20261103.md)。
+ 
+-2026-11-03 MIG-03/12 Goal/steer 增量待确认：独立 `GOAL_STEER` 三轮整组失败，第三轮同次通过初始聊天和原 turn 引导的 8 个累计检查点；Goal 已设置并启动原生 turn，但历史适配器的可选能力误报使读取返回 `unsupported`，生产最小修复待用户确认，后续编辑/连续执行/刷新/重启未验。第二轮初始 HTTP 400 根因仍未定；只补测试，无生产改动。前批通过结论及 Git 待确认缺口保持，模拟许可/合成上游不证明 CNY、多实例或正式验收，见[本批记录](litellm-mig12-goal-steer-development-20261103.md)。
++2026-11-03 MIG-03/12 Goal/steer 增量（修复前历史，当前状态见本批记录）：独立 `GOAL_STEER` 三轮整组失败，第三轮同次通过初始聊天和原 turn 引导的 8 个累计检查点；Goal 已设置并启动原生 turn，但历史适配器的可选能力误报使读取返回 `unsupported`，生产最小修复待用户确认，后续编辑/连续执行/刷新/重启未验。第二轮初始 HTTP 400 根因仍未定；只补测试，无生产改动。前批通过结论及 Git 待确认缺口保持，模拟许可/合成上游不证明 CNY、多实例或正式验收，见[本批记录](litellm-mig12-goal-steer-development-20261103.md)。
+ 
+ 2026-11-03 MIG-03/12 原生命令工具增量：独立 `COMMAND_TOOLS` 第 2 轮 1 项、13 检查点同次通过实际命令允许一次/拒绝零执行、审批中刷新及结束后刷新/Main 冷重启零重放、随后明确续聊，原 Key、thread、工作区和各自原期限保持，六张旧执行链表零写入。第 1 轮最后普通续聊因合成夹具误消费历史拒绝结果失败，原失败及仅夹具修复保留；无生产改动。Goal/Git 缺口继续待确认，其他宿主工具/压缩、完整 AC-05、CNY、多实例及正式验收仍开放，见[本批记录](litellm-mig12-command-tools-development-20261103.md)。
+ 
+ 2026-11-03 MIG-03/12 宿主终端归属修复：按已授权方案在 Main 现有终端管理器统一客户端编号与原生 thread，保留 owner/thread 隔离，读取不创建或重放终端。修复后独立 `HOST_TOOLS` 第 2 轮 1 项、12 检查点同次通过正常界面键盘创建、准确读取/ANSI 清理、刷新/Main 冷启动零重放、恢复无终端及普通续聊，原 Key/期限保持、最终六张旧表零写入。修复前三轮失败及本批首轮瞬态字段断言失败均保留。Desktop 完整基线/构建及真实 app-server 合约通过；通用 Electron 12 项被旧夹具的已移除接口挡在启动准备阶段，未记通过。鼠标账户遮挡、Goal/Git、完整 AC-05/CNY/多实例/正式验收仍开放，见[本批记录](litellm-mig12-host-tools-development-20261103.md)。
++
++2026-11-03 MIG-03/12 Goal 读取修复：Goal 读取已解除功能清单依赖，定向回归及相关工程检查通过；实际 Goal/steer 整组仍未验收通过。 定向 4 文件、122 项通过；lint、类型、构建、原生边界和协议检查通过，真实 app-server 合约单独复测通过。完整 Vitest 为 3808 通过、4 个 Git 超时、3 个既有跳过；两个失败 Git 文件独立复测各 11 项全通过，未宣称一次完整基线全绿。后续发布/参考分析/Codex 验证器合约分别 44/10/35 项通过。 实际 GOAL_STEER 第 1 轮初始聊天 HTTP 400，第 2、3 轮隔离服务启动健康检查失败；三轮均未进入 Goal 场景，未标为实际 Goal 整组通过（第 3 轮 0 个检查点）。 原功能清单有条件门控提案由用户确认的原生直接读取方案替代，原失败与提案保留。Git 原查询、HTTP 400 根因、完整 AC-05 及正式验收保持开放，见[当前开发记录](litellm-mig12-goal-steer-development-20261103.md)。

@@ -1,0 +1,30 @@
+
+Running 1 test using 1 worker
+
+(node:92066) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook (54.8s)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook 
+
+    Error: PROVIDER_NOT_ENABLED,MAPPING_INCOMPLETE
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "CONFIGURATION_READY"
+    Received: "BLOCKED"
+
+      166 |     const qualification = await native('GET', path + '/qualification');
+      167 |     proof.qualification = qualification;
+    > 168 |     expect(qualification.state, qualification.blockedReasons.join(',')).toBe('CONFIGURATION_READY');
+          |                                                                         ^
+      169 |     const enabled = await native('POST', path + '/enable', {
+      170 |       ...contract,
+      171 |       commandId: randomUUID(),
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:168:73
+
+    Error Context: ../../../../../../../tmp/litellm-mig12-native-session-chain-20261101/round3/e2e-desktop-native-session-d2824-entication-and-session-Hook-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook 

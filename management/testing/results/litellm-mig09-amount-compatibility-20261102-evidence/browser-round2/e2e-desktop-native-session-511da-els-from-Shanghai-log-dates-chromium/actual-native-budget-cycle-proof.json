@@ -1,0 +1,2151 @@
+{
+  "accepted": true,
+  "realCalendarRollover": false,
+  "clockScope": "CONTAINER_REALTIME",
+  "clockMode": "RUNNING_RELATIVE_OFFSET",
+  "mockEnterpriseLicense": true,
+  "syntheticUpstream": true,
+  "syntheticPrice": true,
+  "formalAcceptance": false,
+  "spendRowsInsertedByTest": 0,
+  "countersWrittenByTest": 0,
+  "paidSupplierCalls": 0,
+  "checkpoints": [
+    "actual-native-before-boundary-tick-preserves-positive-shared-counters",
+    "actual-native-reset-zeroes-linked-counters-and-advances-calendar-month-without-changing-key",
+    "actual-original-app-server-response-after-reset-retains-identity-and-increments-current-counters",
+    "second-same-boundary-tick-does-not-erase-late-positive-spend",
+    "actual-java-new-calendar-cycle-read-and-browser-adjustment-confirm-original-ACK-and-matching-read"
+  ],
+  "lastObserved": {
+    "budgets": [
+      {
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "spend": 0.0000202
+      }
+    ],
+    "tags": [
+      {
+        "tag_name": "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "spend": 0.0000202
+      },
+      {
+        "tag_name": "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "spend": 0.0000202
+      }
+    ],
+    "user": {
+      "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+      "spend": 0.0000202,
+      "max_budget": null,
+      "budget_duration": "1mo",
+      "budget_reset_at": "2026-12-31 16:00:00"
+    },
+    "keys": [
+      {
+        "token_fingerprint": "47f9d2caa5e78681a1b332f700f9f28c",
+        "key_alias": "dw-session-1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+        "expires": "2026-12-01 15:35:08.723",
+        "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "models": [
+          "dw-model-2127425846691360768"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+            "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-03305bef-53c9-4d01-8073-60ed3adae009",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "user": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "request_tags": [
+          "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+          "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+          "Credential: dw-provider-2127425844254470144-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ],
+        "start_time": "2026-11-30 15:35:54.123",
+        "end_time": "2026-11-30 16:00:06.11"
+      },
+      {
+        "request_id": "chatcmpl-session-1b828dc9-2743-4f75-88bd-28218146e630",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "user": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "request_tags": [
+          "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+          "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+          "Credential: dw-provider-2127425844254470144-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ],
+        "start_time": "2026-11-30 15:35:30.487",
+        "end_time": "2026-11-30 15:35:31.633"
+      }
+    ]
+  },
+  "initial": {
+    "budgets": [
+      {
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30 16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "spend": 0.0000202
+      }
+    ],
+    "tags": [
+      {
+        "tag_name": "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "spend": 0.0000202
+      },
+      {
+        "tag_name": "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "spend": 0.0000202
+      }
+    ],
+    "user": {
+      "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+      "spend": 0.0000202,
+      "max_budget": null,
+      "budget_duration": "1mo",
+      "budget_reset_at": "2026-11-30 16:00:00"
+    },
+    "keys": [
+      {
+        "token_fingerprint": "47f9d2caa5e78681a1b332f700f9f28c",
+        "key_alias": "dw-session-1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+        "expires": "2026-12-01 15:35:08.723",
+        "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "models": [
+          "dw-model-2127425846691360768"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+            "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-1b828dc9-2743-4f75-88bd-28218146e630",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "user": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "request_tags": [
+          "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+          "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+          "Credential: dw-provider-2127425844254470144-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ],
+        "start_time": "2026-11-30 15:35:30.487",
+        "end_time": "2026-11-30 15:35:31.633"
+      }
+    ]
+  },
+  "clockDependency": {
+    "architecture": "amd64",
+    "packages": {
+      "glibc": {
+        "version": "0.9.12-0.2",
+        "url": "https://deb.debian.org/debian/pool/main/f/faketime/libfaketime_0.9.12-0.2_amd64.deb",
+        "sha256": "2f843eb6f0816def254cd3df36b48a9d18ca7f7d15ffda5d94e8334190714c9a"
+      },
+      "musl": {
+        "version": "0.9.13-r0",
+        "url": "https://dl-cdn.alpinelinux.org/alpine/v3.23/community/x86_64/libfaketime-0.9.13-r0.apk",
+        "sha256": "3c08d229593a4f651a0708a4ae8ba264afc0319c74566f61ef7cea5c8e8ef75b"
+      }
+    },
+    "kind": "DASWORK_OWNED_CALENDAR_CLOCK_V1",
+    "libraries": {
+      "glibc": "bcce7936f9951a541e5f7b54df2f43bff315a4610811772b9626fdeb3006b367",
+      "musl": "521417cc75b1ec1f18de30734b40674cc18131d473db80c9587fa36d6e6c026e"
+    }
+  },
+  "javaBefore": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "cycleMode": "CURRENT",
+    "snapshotId": "9c27e705-3a07-4ac1-936d-b4da28eb296a",
+    "scope": {
+      "subjectType": "USER",
+      "subjectId": "2127425811220131840",
+      "organizationVersion": "5"
+    },
+    "timezone": "Asia/Shanghai",
+    "layers": [
+      {
+        "subjectType": "ENTERPRISE",
+        "subjectId": "1",
+        "name": "测试企业",
+        "relation": "ENTERPRISE",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "ORGANIZATION_COUNTER",
+        "spendObservedAt": "2026-11-30T15:35:44.314614004Z",
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": "0.0000202",
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "OBSERVED"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-11-30T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-11-30T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T15:35:44.314614004Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "OBSERVED"
+        ]
+      },
+      {
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2127425796401655809",
+        "name": "测试企业",
+        "relation": "ANCESTOR_DEPARTMENT",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "SOURCE_UNAVAILABLE",
+        "spendObservedAt": null,
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": null,
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "SOURCE_UNAVAILABLE"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-11-30T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-11-30T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T15:35:44.384104634Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "SOURCE_UNAVAILABLE"
+        ]
+      },
+      {
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2127425810603569152",
+        "name": "SESSION",
+        "relation": "DIRECT_DEPARTMENT",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "SOURCE_UNAVAILABLE",
+        "spendObservedAt": null,
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": null,
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "SOURCE_UNAVAILABLE"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-11-30T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-11-30T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T15:35:44.450059097Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "SOURCE_UNAVAILABLE"
+        ]
+      },
+      {
+        "subjectType": "USER",
+        "subjectId": "2127425811220131840",
+        "name": "native.employee",
+        "relation": "USER",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "UNLIMITED",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "GLOBAL_USER_COUNTER",
+        "spendObservedAt": "2026-11-30T15:35:44.623215924Z",
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": null,
+          "spend": "0.0000202",
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "OBSERVED"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-11-30T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-11-30T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T15:35:44.623215924Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "OBSERVED"
+        ]
+      }
+    ],
+    "blockingSources": [],
+    "blockingSourcesStatus": "NOT_INTEGRATED",
+    "reservationAmount": null,
+    "reservationStatus": "UNAVAILABLE",
+    "availableAmount": null,
+    "source": "LITELLM_NATIVE",
+    "evidenceStatus": "PARTIAL",
+    "asOf": "2026-11-30T15:35:44.653766226Z",
+    "watermark": null,
+    "stale": false,
+    "missingFields": [
+      {
+        "field": "watermark",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "blockingSources",
+        "reason": "NOT_INTEGRATED"
+      },
+      {
+        "field": "reservationAmount",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "availableAmount",
+        "reason": "SOURCE_UNAVAILABLE"
+      }
+    ],
+    "reasonCodes": [
+      "COMPLETENESS_UNCONFIRMED",
+      "BLOCKING_SOURCE_NOT_INTEGRATED",
+      "RESERVATION_UNAVAILABLE"
+    ],
+    "coverage": {
+      "applicableLayers": 4,
+      "visibleLayers": 4,
+      "observedLayers": 4,
+      "completeness": "UNCONFIRMED"
+    }
+  },
+  "serverClocksBefore": {
+    "javaDatabase": 1796052944922.9119,
+    "nativeDatabase": 1796052945170.592,
+    "redis": 1796052945389.482,
+    "delivery-redis": 1796052945703.304
+  },
+  "beforeTick": {
+    "id": "4a04eb90-82a5-4593-be1b-4f5dad82ce20",
+    "phase": "BEFORE",
+    "boundary": "2026-11-30T16:00:00.000Z",
+    "clockScope": "CONTAINER_REALTIME",
+    "realCalendarRollover": false,
+    "state": "FINISHED",
+    "cutoff": "2026-11-30T15:35:45.751837+00:00",
+    "nextReset": "2026-12-01T00:00:00+08:00",
+    "jobId": "reset_budget_job",
+    "nativeSources": {
+      "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+      "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+    },
+    "timezone": "Asia/Shanghai",
+    "clockObservation": {
+      "observedAt": "2026-11-30T15:35:45.751837+00:00",
+      "boundary": "2026-11-30T16:00:00+00:00",
+      "distanceSeconds": -1454.248163,
+      "phaseWaitSeconds": 0
+    }
+  },
+  "afterTick": {
+    "id": "3eb6673b-9b75-4b38-a1a4-9fee33affa74",
+    "phase": "AFTER",
+    "boundary": "2026-11-30T16:00:00.000Z",
+    "clockScope": "CONTAINER_REALTIME",
+    "realCalendarRollover": false,
+    "state": "FINISHED",
+    "cutoff": "2026-11-30T16:00:02.253380+00:00",
+    "nextReset": "2027-01-01T00:00:00+08:00",
+    "jobId": "reset_budget_job",
+    "nativeSources": {
+      "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+      "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+    },
+    "timezone": "Asia/Shanghai",
+    "clockObservation": {
+      "observedAt": "2026-11-30T16:00:02.253380+00:00",
+      "boundary": "2026-11-30T16:00:00+00:00",
+      "distanceSeconds": 2.25338,
+      "phaseWaitSeconds": 0
+    }
+  },
+  "reset": {
+    "budgets": [
+      {
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "spend": 0
+      }
+    ],
+    "tags": [
+      {
+        "tag_name": "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "spend": 0
+      },
+      {
+        "tag_name": "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "spend": 0
+      }
+    ],
+    "user": {
+      "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+      "spend": 0,
+      "max_budget": null,
+      "budget_duration": "1mo",
+      "budget_reset_at": "2026-12-31 16:00:00"
+    },
+    "keys": [
+      {
+        "token_fingerprint": "47f9d2caa5e78681a1b332f700f9f28c",
+        "key_alias": "dw-session-1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+        "expires": "2026-12-01 15:35:08.723",
+        "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "models": [
+          "dw-model-2127425846691360768"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+            "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-1b828dc9-2743-4f75-88bd-28218146e630",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "user": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "request_tags": [
+          "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+          "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+          "Credential: dw-provider-2127425844254470144-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ],
+        "start_time": "2026-11-30 15:35:30.487",
+        "end_time": "2026-11-30 15:35:31.633"
+      }
+    ]
+  },
+  "javaAfterReset": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "cycleMode": "CURRENT",
+    "snapshotId": "69ceeb6b-d601-4539-b58c-f1223b7fd5c9",
+    "scope": {
+      "subjectType": "USER",
+      "subjectId": "2127425811220131840",
+      "organizationVersion": "5"
+    },
+    "timezone": "Asia/Shanghai",
+    "layers": [
+      {
+        "subjectType": "ENTERPRISE",
+        "subjectId": "1",
+        "name": "测试企业",
+        "relation": "ENTERPRISE",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "ORGANIZATION_COUNTER",
+        "spendObservedAt": "2026-11-30T16:00:03.945313426Z",
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": "0.0",
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "OBSERVED"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:03.945313426Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "OBSERVED"
+        ]
+      },
+      {
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2127425796401655809",
+        "name": "测试企业",
+        "relation": "ANCESTOR_DEPARTMENT",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "SOURCE_UNAVAILABLE",
+        "spendObservedAt": null,
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": null,
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "SOURCE_UNAVAILABLE"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:04.026927500Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "SOURCE_UNAVAILABLE"
+        ]
+      },
+      {
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2127425810603569152",
+        "name": "SESSION",
+        "relation": "DIRECT_DEPARTMENT",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "SOURCE_UNAVAILABLE",
+        "spendObservedAt": null,
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": null,
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "SOURCE_UNAVAILABLE"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:04.103720562Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "SOURCE_UNAVAILABLE"
+        ]
+      },
+      {
+        "subjectType": "USER",
+        "subjectId": "2127425811220131840",
+        "name": "native.employee",
+        "relation": "USER",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "UNLIMITED",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "GLOBAL_USER_COUNTER",
+        "spendObservedAt": "2026-11-30T16:00:04.308269611Z",
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": null,
+          "spend": "0.0",
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "OBSERVED"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:04.308269611Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "OBSERVED"
+        ]
+      }
+    ],
+    "blockingSources": [],
+    "blockingSourcesStatus": "NOT_INTEGRATED",
+    "reservationAmount": null,
+    "reservationStatus": "UNAVAILABLE",
+    "availableAmount": null,
+    "source": "LITELLM_NATIVE",
+    "evidenceStatus": "PARTIAL",
+    "asOf": "2026-11-30T16:00:04.341251570Z",
+    "watermark": null,
+    "stale": false,
+    "missingFields": [
+      {
+        "field": "watermark",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "blockingSources",
+        "reason": "NOT_INTEGRATED"
+      },
+      {
+        "field": "reservationAmount",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "availableAmount",
+        "reason": "SOURCE_UNAVAILABLE"
+      }
+    ],
+    "reasonCodes": [
+      "COMPLETENESS_UNCONFIRMED",
+      "BLOCKING_SOURCE_NOT_INTEGRATED",
+      "RESERVATION_UNAVAILABLE"
+    ],
+    "coverage": {
+      "applicableLayers": 4,
+      "visibleLayers": 4,
+      "observedLayers": 4,
+      "completeness": "UNCONFIRMED"
+    }
+  },
+  "serverClocksAfter": {
+    "javaDatabase": 1796054404834.19,
+    "nativeDatabase": 1796054405230.801,
+    "redis": 1796054405692.316,
+    "delivery-redis": 1796054406006.835
+  },
+  "afterLateWriter": {
+    "budgets": [
+      {
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "budget_id": "dw-budget-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "spend": 0.0000202
+      }
+    ],
+    "tags": [
+      {
+        "tag_name": "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "budget_id": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "spend": 0.0000202
+      },
+      {
+        "tag_name": "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "budget_id": "dw-budget-770d04ab-b458-4752-a57e-e1311c3394b8",
+        "spend": 0.0000202
+      }
+    ],
+    "user": {
+      "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+      "spend": 0.0000202,
+      "max_budget": null,
+      "budget_duration": "1mo",
+      "budget_reset_at": "2026-12-31 16:00:00"
+    },
+    "keys": [
+      {
+        "token_fingerprint": "47f9d2caa5e78681a1b332f700f9f28c",
+        "key_alias": "dw-session-1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+        "expires": "2026-12-01 15:35:08.723",
+        "user_id": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "models": [
+          "dw-model-2127425846691360768"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+            "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "1cfdedb0-f1f0-45b1-a8fb-8349167c19cf",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-03305bef-53c9-4d01-8073-60ed3adae009",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "user": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "request_tags": [
+          "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+          "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+          "Credential: dw-provider-2127425844254470144-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ],
+        "start_time": "2026-11-30 15:35:54.123",
+        "end_time": "2026-11-30 16:00:06.11"
+      },
+      {
+        "request_id": "chatcmpl-session-1b828dc9-2743-4f75-88bd-28218146e630",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-f1f3b7b0-93c5-4d17-b0c2-b12228a884b6",
+        "team_id": "dw-team-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "user": "dw-user-df2b9f18-9ca1-45bf-97de-20e43f5401b1",
+        "request_tags": [
+          "dw-department-770d04ab-b458-4752-a57e-e1311c3394b8",
+          "dw-department-02717024-3485-46f0-bcad-ccdd882af0ab",
+          "Credential: dw-provider-2127425844254470144-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ],
+        "start_time": "2026-11-30 15:35:30.487",
+        "end_time": "2026-11-30 15:35:31.633"
+      }
+    ]
+  },
+  "javaAfterWriter": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "cycleMode": "CURRENT",
+    "snapshotId": "7c71fc18-52fb-45b0-92b5-05935e27ffa1",
+    "scope": {
+      "subjectType": "USER",
+      "subjectId": "2127425811220131840",
+      "organizationVersion": "5"
+    },
+    "timezone": "Asia/Shanghai",
+    "layers": [
+      {
+        "subjectType": "ENTERPRISE",
+        "subjectId": "1",
+        "name": "测试企业",
+        "relation": "ENTERPRISE",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "ORGANIZATION_COUNTER",
+        "spendObservedAt": "2026-11-30T16:00:07.888817111Z",
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": "0.0000202",
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "OBSERVED"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:07.888817111Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "OBSERVED"
+        ]
+      },
+      {
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2127425796401655809",
+        "name": "测试企业",
+        "relation": "ANCESTOR_DEPARTMENT",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "SOURCE_UNAVAILABLE",
+        "spendObservedAt": null,
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": null,
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "SOURCE_UNAVAILABLE"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:07.951089686Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "SOURCE_UNAVAILABLE"
+        ]
+      },
+      {
+        "subjectType": "DEPARTMENT",
+        "subjectId": "2127425810603569152",
+        "name": "SESSION",
+        "relation": "DIRECT_DEPARTMENT",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "LIMIT",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "SOURCE_UNAVAILABLE",
+        "spendObservedAt": null,
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": "1.0",
+          "spend": null,
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "SOURCE_UNAVAILABLE"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:08.015198685Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "SOURCE_UNAVAILABLE"
+        ]
+      },
+      {
+        "subjectType": "USER",
+        "subjectId": "2127425811220131840",
+        "name": "native.employee",
+        "relation": "USER",
+        "visibility": "FULL",
+        "bindingStatus": "OBSERVED",
+        "organizationVersion": "5",
+        "limitMode": "UNLIMITED",
+        "maxBudget": null,
+        "currency": null,
+        "nativeSpend": null,
+        "spendSource": "GLOBAL_USER_COUNTER",
+        "spendObservedAt": "2026-11-30T16:00:08.182509962Z",
+        "spendVisibility": "FULL",
+        "nativeValues": {
+          "maxBudget": null,
+          "spend": "0.0000202",
+          "currency": null,
+          "currencyEvidence": "UNVERIFIED",
+          "spendStatus": "OBSERVED"
+        },
+        "budgetDuration": "1mo",
+        "budgetResetAt": "2026-12-31T16:00:00Z",
+        "cycle": {
+          "timezone": "Asia/Shanghai",
+          "start": null,
+          "end": "2026-12-31T16:00:00Z",
+          "readiness": "BOUNDARY_MATCHED"
+        },
+        "sync": {
+          "writeState": "UNVERIFIED",
+          "cacheState": "UNKNOWN",
+          "operationId": null,
+          "observedAt": null,
+          "reasonCodes": [
+            "CURRENT_WRITE_STATUS_UNAVAILABLE",
+            "CACHE_ACK_UNAVAILABLE"
+          ]
+        },
+        "reservationAmount": null,
+        "reservationStatus": "UNAVAILABLE",
+        "availableAmount": null,
+        "source": "LITELLM_NATIVE",
+        "evidenceStatus": "PARTIAL",
+        "asOf": "2026-11-30T16:00:08.182509962Z",
+        "watermark": null,
+        "stale": false,
+        "missingFields": [
+          {
+            "field": "currency",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "maxBudget",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "nativeSpend",
+            "reason": "CURRENCY_UNVERIFIED"
+          },
+          {
+            "field": "cycle.start",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "watermark",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "sync.cacheState",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "reservationAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "field": "availableAmount",
+            "reason": "SOURCE_UNAVAILABLE"
+          }
+        ],
+        "reasonCodes": [
+          "CURRENCY_UNVERIFIED",
+          "COMPLETENESS_UNCONFIRMED",
+          "OBSERVED"
+        ]
+      }
+    ],
+    "blockingSources": [],
+    "blockingSourcesStatus": "NOT_INTEGRATED",
+    "reservationAmount": null,
+    "reservationStatus": "UNAVAILABLE",
+    "availableAmount": null,
+    "source": "LITELLM_NATIVE",
+    "evidenceStatus": "PARTIAL",
+    "asOf": "2026-11-30T16:00:08.197153384Z",
+    "watermark": null,
+    "stale": false,
+    "missingFields": [
+      {
+        "field": "watermark",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "blockingSources",
+        "reason": "NOT_INTEGRATED"
+      },
+      {
+        "field": "reservationAmount",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "availableAmount",
+        "reason": "SOURCE_UNAVAILABLE"
+      }
+    ],
+    "reasonCodes": [
+      "COMPLETENESS_UNCONFIRMED",
+      "BLOCKING_SOURCE_NOT_INTEGRATED",
+      "RESERVATION_UNAVAILABLE"
+    ],
+    "coverage": {
+      "applicableLayers": 4,
+      "visibleLayers": 4,
+      "observedLayers": 4,
+      "completeness": "UNCONFIRMED"
+    }
+  },
+  "repeatTick": {
+    "id": "ebc4b2d8-7098-43d5-8232-16ecf8eb34c7",
+    "phase": "AFTER",
+    "boundary": "2026-11-30T16:00:00.000Z",
+    "clockScope": "CONTAINER_REALTIME",
+    "realCalendarRollover": false,
+    "state": "FINISHED",
+    "cutoff": "2026-11-30T16:00:08.221150+00:00",
+    "nextReset": "2027-01-01T00:00:00+08:00",
+    "jobId": "reset_budget_job",
+    "nativeSources": {
+      "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+      "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+    },
+    "timezone": "Asia/Shanghai",
+    "clockObservation": {
+      "observedAt": "2026-11-30T16:00:08.221150+00:00",
+      "boundary": "2026-11-30T16:00:00+00:00",
+      "distanceSeconds": 8.22115,
+      "phaseWaitSeconds": 0
+    }
+  },
+  "afterCalendarAdjustment": {
+    "accepted": {
+      "commandId": "c6f3c555-fb0c-4190-aa8d-dbf2ac8a46d8",
+      "operationId": "915988f4-1d34-4420-bc54-9f77a014e352",
+      "kind": "BUDGET_ADJUST",
+      "targetId": "2127425810603569152",
+      "state": "ACCEPTED",
+      "acceptedAt": "2026-11-30T16:00:12.660423Z",
+      "pollAfterSeconds": 2,
+      "targetType": "DEPARTMENT"
+    },
+    "intent": {
+      "operation_id": "915988f4-1d34-4420-bc54-9f77a014e352",
+      "baseline": {
+        "resetAt": "2026-12-31T16:00:00Z",
+        "budgetId": "dw-budget-02717024-3485-46f0-bcad-ccdd882af0ab",
+        "duration": "1mo",
+        "observedAt": "2026-11-30T16:00:13.540258261Z",
+        "minimumSpend": null
+      },
+      "send_state": "SEND_CLAIMED",
+      "write_ack_at": "2026-11-30T16:00:13.742069+00:00",
+      "last_check_state": "MATCHED"
+    },
+    "view": {
+      "contractVersion": "LITELLM_NATIVE_V1",
+      "cycleMode": "CURRENT",
+      "snapshotId": "ed91a335-8c34-4c9b-b444-adf26fe29926",
+      "scope": {
+        "subjectType": "USER",
+        "subjectId": "2127425811220131840",
+        "organizationVersion": "5"
+      },
+      "timezone": "Asia/Shanghai",
+      "layers": [
+        {
+          "subjectType": "ENTERPRISE",
+          "subjectId": "1",
+          "name": "测试企业",
+          "relation": "ENTERPRISE",
+          "visibility": "FULL",
+          "bindingStatus": "OBSERVED",
+          "organizationVersion": "5",
+          "limitMode": "LIMIT",
+          "maxBudget": null,
+          "currency": null,
+          "nativeSpend": null,
+          "spendSource": "ORGANIZATION_COUNTER",
+          "spendObservedAt": "2026-11-30T16:00:18.640785646Z",
+          "spendVisibility": "FULL",
+          "nativeValues": {
+            "maxBudget": "1.0",
+            "spend": "0.0000202",
+            "currency": null,
+            "currencyEvidence": "UNVERIFIED",
+            "spendStatus": "OBSERVED"
+          },
+          "budgetDuration": "1mo",
+          "budgetResetAt": "2026-12-31T16:00:00Z",
+          "cycle": {
+            "timezone": "Asia/Shanghai",
+            "start": null,
+            "end": "2026-12-31T16:00:00Z",
+            "readiness": "BOUNDARY_MATCHED"
+          },
+          "sync": {
+            "writeState": "UNVERIFIED",
+            "cacheState": "UNKNOWN",
+            "operationId": null,
+            "observedAt": null,
+            "reasonCodes": [
+              "CURRENT_WRITE_STATUS_UNAVAILABLE",
+              "CACHE_ACK_UNAVAILABLE"
+            ]
+          },
+          "reservationAmount": null,
+          "reservationStatus": "UNAVAILABLE",
+          "availableAmount": null,
+          "source": "LITELLM_NATIVE",
+          "evidenceStatus": "PARTIAL",
+          "asOf": "2026-11-30T16:00:18.640785646Z",
+          "watermark": null,
+          "stale": false,
+          "missingFields": [
+            {
+              "field": "currency",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "maxBudget",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "nativeSpend",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "cycle.start",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "watermark",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "sync.cacheState",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "reservationAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "availableAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            }
+          ],
+          "reasonCodes": [
+            "CURRENCY_UNVERIFIED",
+            "COMPLETENESS_UNCONFIRMED",
+            "OBSERVED"
+          ]
+        },
+        {
+          "subjectType": "DEPARTMENT",
+          "subjectId": "2127425796401655809",
+          "name": "测试企业",
+          "relation": "ANCESTOR_DEPARTMENT",
+          "visibility": "FULL",
+          "bindingStatus": "OBSERVED",
+          "organizationVersion": "5",
+          "limitMode": "LIMIT",
+          "maxBudget": null,
+          "currency": null,
+          "nativeSpend": null,
+          "spendSource": "SOURCE_UNAVAILABLE",
+          "spendObservedAt": null,
+          "spendVisibility": "FULL",
+          "nativeValues": {
+            "maxBudget": "1.0",
+            "spend": null,
+            "currency": null,
+            "currencyEvidence": "UNVERIFIED",
+            "spendStatus": "SOURCE_UNAVAILABLE"
+          },
+          "budgetDuration": "1mo",
+          "budgetResetAt": "2026-12-31T16:00:00Z",
+          "cycle": {
+            "timezone": "Asia/Shanghai",
+            "start": null,
+            "end": "2026-12-31T16:00:00Z",
+            "readiness": "BOUNDARY_MATCHED"
+          },
+          "sync": {
+            "writeState": "UNVERIFIED",
+            "cacheState": "UNKNOWN",
+            "operationId": null,
+            "observedAt": null,
+            "reasonCodes": [
+              "CURRENT_WRITE_STATUS_UNAVAILABLE",
+              "CACHE_ACK_UNAVAILABLE"
+            ]
+          },
+          "reservationAmount": null,
+          "reservationStatus": "UNAVAILABLE",
+          "availableAmount": null,
+          "source": "LITELLM_NATIVE",
+          "evidenceStatus": "PARTIAL",
+          "asOf": "2026-11-30T16:00:18.701882867Z",
+          "watermark": null,
+          "stale": false,
+          "missingFields": [
+            {
+              "field": "currency",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "maxBudget",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "nativeSpend",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "cycle.start",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "watermark",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "sync.cacheState",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "reservationAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "availableAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            }
+          ],
+          "reasonCodes": [
+            "CURRENCY_UNVERIFIED",
+            "COMPLETENESS_UNCONFIRMED",
+            "SOURCE_UNAVAILABLE"
+          ]
+        },
+        {
+          "subjectType": "DEPARTMENT",
+          "subjectId": "2127425810603569152",
+          "name": "SESSION",
+          "relation": "DIRECT_DEPARTMENT",
+          "visibility": "FULL",
+          "bindingStatus": "OBSERVED",
+          "organizationVersion": "5",
+          "limitMode": "LIMIT",
+          "maxBudget": null,
+          "currency": null,
+          "nativeSpend": null,
+          "spendSource": "SOURCE_UNAVAILABLE",
+          "spendObservedAt": null,
+          "spendVisibility": "FULL",
+          "nativeValues": {
+            "maxBudget": "2.0",
+            "spend": null,
+            "currency": null,
+            "currencyEvidence": "UNVERIFIED",
+            "spendStatus": "SOURCE_UNAVAILABLE"
+          },
+          "budgetDuration": "1mo",
+          "budgetResetAt": "2026-12-31T16:00:00Z",
+          "cycle": {
+            "timezone": "Asia/Shanghai",
+            "start": null,
+            "end": "2026-12-31T16:00:00Z",
+            "readiness": "BOUNDARY_MATCHED"
+          },
+          "sync": {
+            "writeState": "VERIFIED",
+            "cacheState": "UNKNOWN",
+            "operationId": "915988f4-1d34-4420-bc54-9f77a014e352",
+            "observedAt": "2026-11-30T16:00:13.828997Z",
+            "reasonCodes": [
+              "CACHE_ACK_UNAVAILABLE",
+              "NATIVE_CNY_SOURCE_UNVERIFIED"
+            ]
+          },
+          "reservationAmount": null,
+          "reservationStatus": "UNAVAILABLE",
+          "availableAmount": null,
+          "source": "LITELLM_NATIVE",
+          "evidenceStatus": "PARTIAL",
+          "asOf": "2026-11-30T16:00:18.769640593Z",
+          "watermark": null,
+          "stale": false,
+          "missingFields": [
+            {
+              "field": "currency",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "maxBudget",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "nativeSpend",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "cycle.start",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "watermark",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "sync.cacheState",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "reservationAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "availableAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            }
+          ],
+          "reasonCodes": [
+            "CURRENCY_UNVERIFIED",
+            "COMPLETENESS_UNCONFIRMED",
+            "SOURCE_UNAVAILABLE"
+          ]
+        },
+        {
+          "subjectType": "USER",
+          "subjectId": "2127425811220131840",
+          "name": "native.employee",
+          "relation": "USER",
+          "visibility": "FULL",
+          "bindingStatus": "OBSERVED",
+          "organizationVersion": "5",
+          "limitMode": "UNLIMITED",
+          "maxBudget": null,
+          "currency": null,
+          "nativeSpend": null,
+          "spendSource": "GLOBAL_USER_COUNTER",
+          "spendObservedAt": "2026-11-30T16:00:18.934796821Z",
+          "spendVisibility": "FULL",
+          "nativeValues": {
+            "maxBudget": null,
+            "spend": "0.0000202",
+            "currency": null,
+            "currencyEvidence": "UNVERIFIED",
+            "spendStatus": "OBSERVED"
+          },
+          "budgetDuration": "1mo",
+          "budgetResetAt": "2026-12-31T16:00:00Z",
+          "cycle": {
+            "timezone": "Asia/Shanghai",
+            "start": null,
+            "end": "2026-12-31T16:00:00Z",
+            "readiness": "BOUNDARY_MATCHED"
+          },
+          "sync": {
+            "writeState": "UNVERIFIED",
+            "cacheState": "UNKNOWN",
+            "operationId": null,
+            "observedAt": null,
+            "reasonCodes": [
+              "CURRENT_WRITE_STATUS_UNAVAILABLE",
+              "CACHE_ACK_UNAVAILABLE"
+            ]
+          },
+          "reservationAmount": null,
+          "reservationStatus": "UNAVAILABLE",
+          "availableAmount": null,
+          "source": "LITELLM_NATIVE",
+          "evidenceStatus": "PARTIAL",
+          "asOf": "2026-11-30T16:00:18.934796821Z",
+          "watermark": null,
+          "stale": false,
+          "missingFields": [
+            {
+              "field": "currency",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "maxBudget",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "nativeSpend",
+              "reason": "CURRENCY_UNVERIFIED"
+            },
+            {
+              "field": "cycle.start",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "watermark",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "sync.cacheState",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "reservationAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            },
+            {
+              "field": "availableAmount",
+              "reason": "SOURCE_UNAVAILABLE"
+            }
+          ],
+          "reasonCodes": [
+            "CURRENCY_UNVERIFIED",
+            "COMPLETENESS_UNCONFIRMED",
+            "OBSERVED"
+          ]
+        }
+      ],
+      "blockingSources": [],
+      "blockingSourcesStatus": "NOT_INTEGRATED",
+      "reservationAmount": null,
+      "reservationStatus": "UNAVAILABLE",
+      "availableAmount": null,
+      "source": "LITELLM_NATIVE",
+      "evidenceStatus": "PARTIAL",
+      "asOf": "2026-11-30T16:00:18.957111892Z",
+      "watermark": null,
+      "stale": false,
+      "missingFields": [
+        {
+          "field": "watermark",
+          "reason": "SOURCE_UNAVAILABLE"
+        },
+        {
+          "field": "blockingSources",
+          "reason": "NOT_INTEGRATED"
+        },
+        {
+          "field": "reservationAmount",
+          "reason": "SOURCE_UNAVAILABLE"
+        },
+        {
+          "field": "availableAmount",
+          "reason": "SOURCE_UNAVAILABLE"
+        }
+      ],
+      "reasonCodes": [
+        "COMPLETENESS_UNCONFIRMED",
+        "BLOCKING_SOURCE_NOT_INTEGRATED",
+        "RESERVATION_UNAVAILABLE"
+      ],
+      "coverage": {
+        "applicableLayers": 4,
+        "visibleLayers": 4,
+        "observedLayers": 4,
+        "completeness": "UNCONFIRMED"
+      }
+    }
+  }
+}

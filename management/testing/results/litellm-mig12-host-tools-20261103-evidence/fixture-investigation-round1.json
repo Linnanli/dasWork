@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-03",
+  "priorRound": 1,
+  "classification": "INVESTIGATION_TEST_PREPARATION_CHANGE_NOT_PRODUCTION_FIX",
+  "actualFailure": "Actual native item/tool/call completed successfully but returned terminalAttached=false for the test-created terminal.",
+  "scope": "Round 2 opens the terminal using the normal workspace UI button and reads its existing public session snapshot; terminal action and tool-result expectations remain unchanged. Observed fixed facts are saved before assertions.",
+  "reason": "Distinguish a test-supplied conversation identity from a production UI terminal association failure.",
+  "previousRoundPreserved": true,
+  "productionChanged": false,
+  "weakenedAssertions": false
+}

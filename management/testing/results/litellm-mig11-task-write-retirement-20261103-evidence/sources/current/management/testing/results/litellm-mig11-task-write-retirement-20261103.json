@@ -1,0 +1,378 @@
+{
+  "package": "MIG-11",
+  "increment": "Retire legacy Desktop task/generation producers and extra task-limit initialization",
+  "evidenceDate": "20261103",
+  "development": "DELIVERED_FOR_INCREMENT",
+  "localAcceptance": "ROUND4_ONE_TEST_SETUP_FAILURE_THEN_TARGETED_ROUND5_PASSED",
+  "formalAcceptance": "NOT_EXECUTED",
+  "overallMig11Complete": false,
+  "goalComplete": false,
+  "testRounds": [
+    {
+      "round": 1,
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 30.33,
+      "scopeAndResult": "生产编译失败：方法抽取误把 challengeRow 当作 missing，两个读取方法缺少原错误辅助方法；无应用测试执行。",
+      "meta": "backend-round1-meta.json",
+      "log": "backend-round1.log",
+      "sourceSeal": "source-at-backend-round1.json"
+    },
+    {
+      "round": 2,
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 36.34,
+      "scopeAndResult": "测试编译失败：历史限额夹具辅助方法抽取错误及两处 parse 静态引用未迁移；无应用测试执行。",
+      "meta": "backend-round2-meta.json",
+      "log": "backend-round2.log",
+      "sourceSeal": "source-at-backend-round2.json"
+    },
+    {
+      "round": 3,
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 37.32,
+      "scopeAndResult": "单元 17 项中 1 项失败：新增上下文测试没有提供 EnterpriseStore 的组织监听器和缓存管理器依赖；16 项通过，集成未执行。",
+      "meta": "backend-round3-meta.json",
+      "log": "backend-round3.log",
+      "sourceSeal": "source-at-backend-round3.json"
+    },
+    {
+      "round": 4,
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 522.18,
+      "scopeAndResult": "17 单元通过；PG 1 项失败，其余通过；公共 HTTP 通过，无跳过。新增 MockMvc 用例未加载生产 no-store 过滤器。",
+      "meta": "backend-round4-meta.json",
+      "log": "backend-round4.log",
+      "sourceSeal": "source-at-backend-round4.json"
+    },
+    {
+      "round": 5,
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 70.85,
+      "scopeAndResult": "仅修复该 PG 用例的过滤器/servletPath 设置后，定向重跑 1 项通过；不重跑其他已通过用例。",
+      "meta": "backend-round5-meta.json",
+      "log": "backend-round5.log",
+      "sourceSeal": "source-at-backend-round5.json"
+    }
+  ],
+  "round4": {
+    "unit": {
+      "tests": 17,
+      "passed": 17,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "postgresql": {
+      "tests": 82,
+      "passed": 81,
+      "errors": 0,
+      "failures": 1,
+      "skipped": 0
+    },
+    "publicHttp": {
+      "tests": 1,
+      "passed": 1,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "skippedCases": [],
+    "failedCases": [
+      {
+        "suite": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "case": "businessCurrentTaskHistoryRemainsReadableAfterAllFourCreationWritesRetire",
+        "message": "expected: <no-store> but was: <null>"
+      }
+    ],
+    "suites": [
+      {
+        "tests": 16,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+        "report": "backend-round4/failsafe-reports/TEST-org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT.xml",
+        "seconds": 73.422,
+        "cases": [
+          "signedBusinessPreparationStillRejectsWrongSignatureWithoutConsumingIntent",
+          "credentialSendCannotBeCommittedInsideTheOriginalPreparationTransaction",
+          "originallySignedChoiceCannotBeSubstitutedInsidePreparation",
+          "preparationDoesNotActivateLeaseRenewalTurnBindingOrDispatch",
+          "logoutClosesPreparingAccessWithoutResettingOriginalLeaseOrIntent",
+          "originalModelMappingChangeRollsBackSignedPreparation",
+          "elapsedOriginalBusinessScopeCannotBeUsedForCredentialPreparation",
+          "signedBusinessPreparationSucceedsWithoutIndependentSourceAndKeepsFalseQualification",
+          "trustedMainScopeCannotOutliveSession",
+          "lateReceiptFailureRollsBackEveryPriorPreparationSource",
+          "originalPreparationCommitsAllSourcesWithoutKeyTurnOrDispatch",
+          "businessOriginMismatchRollsBackChallengeVersionClockLeaseAndCredential",
+          "trustedMainPreparationRetainsBusinessScopeWithoutIndependentEvidence",
+          "missingOriginalLimitsNeverGetBackfilledByPreparation",
+          "preparedGenerationCannotCommitWithoutItsCompleteOriginalOperation",
+          "concurrentFirstPreparationsCannotConsumeTwoSignaturesOrCreateTwoGenerations"
+        ],
+        "passed": 16
+      },
+      {
+        "tests": 10,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.TaskExecutionCommitSourceIT",
+        "report": "backend-round4/failsafe-reports/TEST-org.dromara.web.enterprise.execution.TaskExecutionCommitSourceIT.xml",
+        "seconds": 21.362,
+        "cases": [
+          "lateOwnerCannotAdoptAnotherThreadEvenWithOriginalLimitsAndCounters",
+          "concurrentOwnerOverExistingTaskCannotBeHiddenFromWaitingGeneration",
+          "sameTransactionCannotAttachCaplessOwnerAfterGenerationAndBinding",
+          "rawLimitFreezeAndParallelOwnerUseTheSameRootControlTaskLockOrder",
+          "staleRepeatableSnapshotsCannotWriteOrAdoptTaskExecutionSources",
+          "configuredDesktopOwnerThreadClockAndPointerCommitTogether",
+          "concurrentNewTaskMetadataCannotBecomeCaplessGenerationAfterForeignKeyOrControlWait",
+          "originalNonDesktopGenerationAndBindingCannotBeAdoptedAsCaplessDesktopHistory",
+          "caplessDesktopMetadataRemainsValidAndCannotCreateExecutionHistory",
+          "generationCommittedFirstPreventsLateOwnerFromManufacturingMissingLimits"
+        ],
+        "passed": 10
+      },
+      {
+        "tests": 5,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitIT",
+        "report": "backend-round4/failsafe-reports/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitIT.xml",
+        "seconds": 19.02,
+        "cases": [
+          "latePolicyCannotManufactureZeroHistoryAndHalfWrittenLimitCannotCommit",
+          "frozenPolicyAndOriginalPointerSurviveServiceReconstructionAndConfigurationChange",
+          "repeatedSnapshotUsesOnePgMomentAndSeesClockWithdrawalWithinTheSameTransaction",
+          "frozenEmptyTaskHasNoManufacturedGenerationOrExecutionTime",
+          "closedMetadataRetainsUnknownClockAndCannotAuthorizeAnotherGenerationOrPointer"
+        ],
+        "passed": 5
+      },
+      {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT",
+        "report": "backend-round4/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml",
+        "seconds": 103.99,
+        "cases": [
+          "publicDirectCredentialsAndNativeSubjectRecoveryEnforceBoundaries"
+        ],
+        "passed": 1
+      },
+      {
+        "tests": 28,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.NativeSessionAccessIT",
+        "report": "backend-round4/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeSessionAccessIT.xml",
+        "seconds": 144.365,
+        "cases": [
+          "movedEmployeeUpdatesTeamAndAncestorTagsWithoutChangingOriginalKeyOrExpiry",
+          "naturalCleanupUsesTheActualNativeDeadlineAndKeepsEvidence",
+          "concurrentAdministratorsShareOneIntentAndOnlyOneFinalSendClaim",
+          "changedOrDisabledCurrentRoutesCannotPublish",
+          "securityCleanupOnlyClaimsInvalidAuthorityAndRetainsOriginalIdentity",
+          "sessionProfileLegacyObserverOnlyTakesOverAlreadyClaimedOriginalWrites",
+          "rawSqlRejectsForgedRoutesAndOriginalExpiryBeforeAnySend",
+          "committedCommandReplayAndRollbackDoNotCreateAnotherInitialAttempt",
+          "crashedCleanupLeaseCanBeReclaimedButCannotConfirmFromTheOldToken",
+          "departmentFirstPassFindsEmployeesWhoMovedOutAndExcludesOtherUsers",
+          "unknownCreationIsRetainedUntilItsOriginalAliasYieldsNativeFacts",
+          "calculatedBatchClaimAndPredecessorAreImmutable",
+          "staleInitialSourceStopsAndNewBusinessChangeNeverRetriesAnUnknownOriginal",
+          "qualificationOnlyPublicationGetsOneInitialPassAndUnchangedScopesDoNotRetryFailures",
+          "logoutCleanupCannotOvertakeAnUnknownAuthorizationWriter",
+          "logoutOrAdministratorRevocationBeforeCommitPreventsNewWrite",
+          "rawSqlCannotReplaceTargetSenderEvidenceOrClaimWithoutCurrentSource",
+          "newHeadWithSameVersionsCannotReuseOrClaimStaleAuthorization",
+          "initialPassCoversMoreThanOnePageAndDoesNotRetryOnLaterTicks",
+          "rejectedInitialAttemptWaitsForAnExplicitAdministratorAction",
+          "claimingThenPublishingAnotherHeadCannotRepublishTheClaimedBatchInTheSameTransaction",
+          "sqlRouteParserAcceptsStableAndLegacyShapesAndRejectsMixedOrMalformedInput",
+          "claimingThenPublishingAnotherHeadCannotReopenHistoricalScopesInTheSameTransaction",
+          "completedRejectionRequiresNextManualActionAndPreservesCompletedKeys",
+          "changedAccountAuthorityIsARevocationTargetWithoutWaitingForJavaExpiry",
+          "concurrentInitialConsumersHaveOneDurableClaimAndItCannotBeReset",
+          "unknownOriginalBlocksNewerSourceAndLateReceiptRetainsOriginalIdentity",
+          "currentConfigurationRoutesReachSessionAndTeamGuardsWithoutAPriceRevision"
+        ],
+        "passed": 28
+      },
+      {
+        "tests": 17,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.NativeSessionKeyIT",
+        "report": "backend-round4/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeSessionKeyIT.xml",
+        "seconds": 41.69,
+        "cases": [
+          "originalAssociationCannotBeOverwrittenDeletedOrRenewed",
+          "nativeExpiryCannotTriggerRenewalWhileJavaSessionRemainsValid",
+          "lostCreateResponseRecoversOnlyNativeFactsAndCannotInventTheMissingSecret",
+          "lostRedisPublishReplyCanRecoverTheExactReservedEnvelope",
+          "logoutDuringNativeCreateRetainsCleanupFactsButNeverPublishesASecret",
+          "invalidAccountRestrictedOriginAndForgedDeadlineCannotClaim",
+          "javaSessionExpiryRejectsDeliveryWhileNativeKeyAndCleanupFactsStillExist",
+          "wrongFrozenDurationRollsBackBeforeAnyNativeSend",
+          "absentAliasAfterUnknownSendDoesNotProveTheRequestCanBeReplayed",
+          "missingEncryptedCopyStaysUnavailableWithoutCreatingAnotherKey",
+          "failedRedisPublicationKeepsTheOriginalAssociationWithoutRecreatingMaterial",
+          "repeatedDeliveryAndServiceRestartPreserveSecretNativeExpiryAndFrozenDuration",
+          "logoutDuringRedisReadBlocksFinalDeliveryAndErasesTheTemporaryArray",
+          "concurrentRetryCannotSendWhileOriginalCreateIsInFlight",
+          "statusIsReadOnlyAndMigrationReplayKeepsAllOriginalFacts",
+          "consumerOutputFailureErasesMaterialAndRetryDeliversTheSameOriginalKey",
+          "latePgCommitFailureRollsBackTheClaimBeforeAnyExternalCreate"
+        ],
+        "passed": 17
+      },
+      {
+        "tests": 6,
+        "errors": 0,
+        "failures": 1,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "report": "backend-round4/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+        "seconds": 56.054,
+        "cases": [
+          "businessDeadlineReadIsStableReadOnlyAndNeverAdoptsConfigurationChanges",
+          "businessCurrentTaskHistoryRemainsReadableAfterAllFourCreationWritesRetire",
+          "businessCurrentV1RetirementKeepsOriginalRecoveryAndSecurityCleanupOnActualMtls",
+          "businessCurrentV2RetirementKeepsOriginalRecoveryAndCleanupOnActualMtls",
+          "businessContinuationPreparesNextGenerationWithoutResettingOriginalPolicyOrClosedSources",
+          "businessContinuationHttpCreatesOneOriginalReceiptAndRejectsWrongTaskAndReplay"
+        ],
+        "passed": 5
+      },
+      {
+        "tests": 5,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.LegacyDesktopWriteRetirementTest",
+        "report": "backend-round4/surefire-reports/TEST-org.dromara.web.enterprise.execution.LegacyDesktopWriteRetirementTest.xml",
+        "seconds": 2.88,
+        "cases": [
+          "queryExpansionCannotReachWritesOrOriginalReads",
+          "everyRetiredWriteChecksDesktopThenRejectsWithoutParsingOrCallingAProducer",
+          "originalReadsKeepTheTaskToGenerationFallbackAndDoNotSwallowOtherErrors",
+          "cancelledTaskConfigurationCannotBlockTheRemainingHistoryServiceFromStarting",
+          "retiredWritesCannotBorrowAnUnauthenticatedOrRestrictedSession"
+        ],
+        "passed": 5
+      },
+      {
+        "tests": 4,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest",
+        "report": "backend-round4/surefire-reports/TEST-org.dromara.web.enterprise.execution.TaskExecutionLimitServiceTest.xml",
+        "seconds": 0.16,
+        "cases": [
+          "mutationAndCurrentAuthorityChecksRequireOriginalShortTransaction",
+          "missingAllPolicyValuesIsNotAnImplicitExecutionDefault",
+          "partialPolicyInvalidPrecisionAndOverflowNeverBecomeDefaults",
+          "freezesCanonicalTaskWidePolicyWithoutClientOrSessionInputs"
+        ],
+        "passed": 4
+      },
+      {
+        "tests": 7,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+        "report": "backend-round4/surefire-reports/TEST-org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest.xml",
+        "seconds": 0.568,
+        "cases": [
+          "gatewayOriginalReadsFinishCancelAndCurrentSessionCheckRemainReachable",
+          "unsupportedMethodsAndLookalikeDesktopPathsStayClosed",
+          "currentSessionIdentityKeyBootstrapAndCatalogRemainReachable",
+          "authenticationReadinessAudienceAndPurposeStillPrecedeRetirement",
+          "desktopUnknownResultReadsAndExactCredentialCleanupRemainReachable",
+          "oldGatewayWritesRetireOnlyAfterThePhysicalIdentityBoundary",
+          "everyOldDesktopWriteStopsBeforeTheControllerAndNeverEchoesItsInput"
+        ],
+        "passed": 7
+      },
+      {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.NativeRequestFixtureIsolationTest",
+        "report": "backend-round4/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeRequestFixtureIsolationTest.xml",
+        "seconds": 1.981,
+        "cases": [
+          "historicalHttpFixturesAreExcludedFromDefaultBootTestScanning"
+        ],
+        "passed": 1
+      }
+    ],
+    "sameMavenCommand": true
+  },
+  "round5": {
+    "targetedPostgresql": {
+      "tests": 1,
+      "passed": 1,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+        "report": "backend-round5/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+        "cases": [
+          "businessCurrentTaskHistoryRemainsReadableAfterAllFourCreationWritesRetire"
+        ],
+        "passed": 1
+      }
+    ],
+    "onlyChangedTestMethodRetested": true
+  },
+  "sameRunAllPassClaim": false,
+  "sourceAndJarProof": "source-and-jar-proof.json",
+  "retainedMethods": 35,
+  "historicalWriteBodies": 9,
+  "actualCurrentHistoryMockMvc": "businessCurrentTaskHistoryRemainsReadableAfterAllFourCreationWritesRetire",
+  "actualCurrentMtlsCases": [
+    "businessCurrentV1RetirementKeepsOriginalRecoveryAndSecurityCleanupOnActualMtls",
+    "businessCurrentV2RetirementKeepsOriginalRecoveryAndCleanupOnActualMtls"
+  ],
+  "historicalContinuationFixturesOnly": [
+    "businessContinuationPreparesNextGenerationWithoutResettingOriginalPolicyOrClosedSources",
+    "businessContinuationHttpCreatesOneOriginalReceiptAndRejectsWrongTaskAndReplay"
+  ],
+  "nativeRuntimeEvidence": "native-public-http-runtime-round4.json",
+  "dockerPreservation": "docker-preservation-check.json",
+  "modelOrPaidCalls": false,
+  "actualDesktopSameRun": false,
+  "actualJarBooted": false,
+  "productionPreparationDeletedWithOriginalArchived": true,
+  "newApiTablesSqlWorkersClients": false,
+  "remaining": [
+    "其他旧组件、部署配置及 SQL 依赖尚未退出；旧限额读取和 guard 仅为历史事实及必要清理保留",
+    "实际部署旧任务/Key/UNKNOWN/清理存量未核实",
+    "完整 Desktop 同次推理、有效企业许可、真实 CNY writer/日界、多实例及正式表单闭环待验"
+  ],
+  "record": "docs/specs/litellm-mig11-task-write-retirement-development-20261103.md"
+}

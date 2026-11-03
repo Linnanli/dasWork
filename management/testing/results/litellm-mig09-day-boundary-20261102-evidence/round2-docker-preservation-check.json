@@ -1,0 +1,10 @@
+{
+  "beforeCount": 28,
+  "afterCount": 28,
+  "baselineIdentityImageAndStateUnchanged": true,
+  "ownedResourcesRemaining": {
+    "containers": [],
+    "networks": [],
+    "volumes": []
+  }
+}

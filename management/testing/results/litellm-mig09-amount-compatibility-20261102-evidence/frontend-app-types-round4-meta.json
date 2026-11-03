@@ -1,0 +1,8 @@
+{
+  "command": [
+    "./node_modules/.bin/tsc",
+    "--noEmit"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 22.23
+}

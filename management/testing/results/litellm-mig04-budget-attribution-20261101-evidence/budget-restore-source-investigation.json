@@ -1,0 +1,32 @@
+{
+  "scope": "Read-only investigation of budget update/restore workflow. Not an actual restore result until round 3 reaches it.",
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java": "6a9d2625e8153fd2ba593a99ac2ca194ffe357325b16722fc25f813822aca637",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java": "3fc9a1886404172d7487c94b4a9948a2c8a7cc9c5c682970291b4ddd9005a7ae",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java": "7ca02b6173c2cb6bc10ebe1eb2361d9c0cd399eb69c972c4eec7226730c2c3f2",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementService.java": "0ea0e0314eeab74137ef69055178fae239cd834d7b54f66f8a4408b99d2772c0",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementController.java": "a70db1a9570afc2c4b98b602e345ed3dc5ec1c1ac7603b10ad4b3b51d400e880"
+  },
+  "observations": [
+    {
+      "file": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java",
+      "lines": "17-18,36-39",
+      "fact": "After native write ACK and matched readback handler always returns RECOVERY_REQUIRED with NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE; once sent only RECONCILE remains allowed."
+    },
+    {
+      "file": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java",
+      "lines": "49-51",
+      "fact": "Every RECOVERY_REQUIRED budget operation occupies the native subject."
+    },
+    {
+      "file": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java",
+      "lines": "74-81",
+      "fact": "General operation acceptance independently treats RECOVERY_REQUIRED BUDGET_ADJUST as an occupied target."
+    },
+    {
+      "file": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementService.java",
+      "lines": "24-27",
+      "fact": "An occupied native subject rejects another budget command."
+    }
+  ]
+}

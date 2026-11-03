@@ -1,0 +1,36 @@
+{
+  "package": "MIG-04",
+  "scope": "two real Electron/app-server clients; in-place edit and import transfers; controlled Key write rejection; latest-source explicit reconciliation",
+  "cwd": "/Users/nallylin/Documents/code/dasCowork/management/frontend",
+  "validation": [
+    "node_modules/.bin/tsc -p tests/tsconfig.json",
+    "node_modules/.bin/oxlint tests/e2e/desktop-native-session.spec.ts tests/fixtures/native-session.ts",
+    "node_modules/.bin/oxfmt --check tests/e2e/desktop-native-session.spec.ts tests/fixtures/native-session.ts",
+    "Python ast.parse of test-only session server",
+    "git diff --check -- three changed test files"
+  ],
+  "actual": [
+    "node_modules/.bin/playwright test tests/e2e/desktop-native-session.spec.ts --project=chromium --output=<archive>/round-1",
+    "node_modules/.bin/playwright test tests/e2e/desktop-native-session.spec.ts --project=chromium --output=<archive>/round-2"
+  ],
+  "switches": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "true",
+    "MANAGEMENT_NATIVE_SESSION": "true",
+    "MANAGEMENT_NATIVE_SESSION_ACCESS": "true",
+    "MANAGEMENT_NATIVE_SESSION_FAULTS": "false"
+  },
+  "nativeImage": {
+    "tag": "daswork/litellm-native-policy:mig04-team-membership-20261101-ohp-glk7-r2",
+    "id": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df"
+  },
+  "sourceSnapshots": [
+    "round-1-source",
+    "round-2-source"
+  ],
+  "round1": {
+    "exitCode": 1,
+    "reason": "test immediately read session sync before current D01 authorization source was ready; HTTP409; error body not retained"
+  },
+  "note": "second round retries only explicit SESSION_ACCESS_SOURCE_UNAVAILABLE observations; no production rule or timeout changed; code also adds latest-source and import coverage"
+}

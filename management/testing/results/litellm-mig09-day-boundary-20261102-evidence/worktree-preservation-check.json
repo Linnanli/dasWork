@@ -1,0 +1,26 @@
+{
+  "baselineFiles": 8476,
+  "branch": "codex/litellm-native-integration",
+  "branchUnchanged": true,
+  "missing": [],
+  "changedWithinScope": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-cycle-clock.py",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/fixtures/native-budget-cycle.ts",
+    "management/frontend/tests/fixtures/native-calendar-clock.ts",
+    "management/frontend/tests/fixtures/native-management.ts",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py",
+    "management/testing/README.md"
+  ],
+  "unexpectedChanges": [],
+  "unexpectedNewFiles": [],
+  "newFilesOutsideEvidence": [
+    "docs/specs/litellm-mig09-day-boundary-development-20261102.md",
+    "management/frontend/tests/fixtures/native-daily-writer.ts"
+  ],
+  "stagedDiffUnchanged": true,
+  "indexEntriesUnchanged": true
+}

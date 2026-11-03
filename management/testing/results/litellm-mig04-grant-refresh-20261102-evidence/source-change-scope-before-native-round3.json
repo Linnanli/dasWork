@@ -1,0 +1,10 @@
+{
+  "changedSourcesFromPreviousIncrement": [
+    "management/frontend/src/pages/admin/ai-catalog/SessionKeySyncStatus.tsx",
+    "management/frontend/src/pages/admin/ai-catalog/index.tsx",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/e2e/session-key-sync.spec.ts"
+  ],
+  "backendJarUnchanged": true,
+  "newFrontendBuildSealed": true
+}

@@ -20,24 +20,25 @@ class DesktopRequestHoldControllerTest {
     @BeforeAll static void beans(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",MAPPER);new SpringUtil().postProcessBeanFactory(beans);}
     @AfterEach void clear(){RequestContextHolder.resetRequestAttributes();}
     private MockHttpServletRequest request(String method,String path){var r=new MockHttpServletRequest(method,path);r.setServletPath(path);RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(r));return r;}
-    @Test void strictSignatureEnvelopeRejectsExtraDuplicateWrongTypesOversizeAndMalformedUtf8() throws Exception {
-        var service=mock(DesktopRequestHoldService.class);var controller=new DesktopRequestHoldController(service,json);String signature=Base64.getEncoder().encodeToString(new byte[64]);
-        for(String body:List.of("{\"schemaVersion\":1,\"signature\":\""+signature+"\",\"maySend\":true}","{\"schemaVersion\":1,\"schemaVersion\":1,\"signature\":\""+signature+"\"}","{\"schemaVersion\":\"1\",\"signature\":\""+signature+"\"}","{\"schemaVersion\":1,\"signature\":null}","x".repeat(1025))){
-            var r=request("POST","/desktop/ai/native-request-holds/"+UUID.randomUUID()+":confirm");r.setContent(body.getBytes(StandardCharsets.UTF_8));assertThrows(EnterpriseException.class,()->controller.confirm(UUID.randomUUID().toString(),r));
+    @Test void retiredConfirmationNeverParsesOrWritesCallerSignature() throws Exception {
+        var service=mock(DesktopRequestHoldService.class);var sessions=mock(EnterpriseSessions.class);var controller=new DesktopRequestHoldController(service,sessions);
+        for(String body:List.of("{\"schemaVersion\":1,\"signature\":\"forged\"}","not-json","x".repeat(1025))){
+            var r=request("POST","/");r.setContent(body.getBytes(StandardCharsets.UTF_8));
+            assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",assertThrows(EnterpriseException.class,()->controller.confirm(UUID.randomUUID().toString(),r)).code());
         }
-        var malformed=request("POST","/");malformed.setContent(new byte[]{(byte)0xc3,0x28});assertThrows(EnterpriseException.class,()->controller.confirm(UUID.randomUUID().toString(),malformed));verifyNoInteractions(service);
+        verify(sessions,times(3)).requireDesktop();verifyNoInteractions(service);
     }
-    @Test void exactRouteDelegatesOnlyFixedIdAndSignatureAndRejectsQueryExpansion() throws Exception {
-        var service=mock(DesktopRequestHoldService.class);var controller=new DesktopRequestHoldController(service,json);String id=UUID.randomUUID().toString(),signature=Base64.getEncoder().encodeToString(new byte[64]);
-        when(service.confirm(id,signature)).thenReturn(Map.of("state","CONFIRMED"));var r=request("POST","/");r.setContent(json.write(Map.of("schemaVersion",1,"signature",signature)).getBytes(StandardCharsets.UTF_8));
-        assertEquals("CONFIRMED",controller.confirm(id,r).getData().get("state"));verify(service).confirm(id,signature);
-        var query=request("GET","/");query.addParameter("claim","true");assertThrows(EnterpriseException.class,()->controller.get(id));verifyNoMoreInteractions(service);
+    @Test void retiredConfirmationStillRequiresDesktopAndReadQueryCannotExpandScope() throws Exception {
+        var service=mock(DesktopRequestHoldService.class);var sessions=mock(EnterpriseSessions.class);var controller=new DesktopRequestHoldController(service,sessions);String id=UUID.randomUUID().toString();
+        when(sessions.requireDesktop()).thenThrow(new EnterpriseException("AUTH_REQUIRED",401,"请登录"));var r=request("POST","/");r.setContent("not-json".getBytes(StandardCharsets.UTF_8));
+        assertEquals("AUTH_REQUIRED",assertThrows(EnterpriseException.class,()->controller.confirm(id,r)).code());verify(sessions).requireDesktop();
+        var query=request("GET","/");query.addParameter("claim","true");assertThrows(EnterpriseException.class,()->controller.get(id));verifyNoInteractions(service);
     }
-    @Test void desktopGateRequiresNormalDesktopAudienceAndNeverOpensAClaimOrAlternateMethod() throws Exception {
+    @Test void desktopGateRetainsNormalDesktopReadsAndRetiresConfirmationWrites() throws Exception {
         var auth=mock(EnterpriseAuthService.class);var sessions=mock(EnterpriseSessions.class);var filter=new EnterpriseGateFilter(auth,sessions);String base="/desktop/ai/native-request-holds/"+UUID.randomUUID();
         for(String audience:List.of(EnterpriseActor.DESKTOP,EnterpriseActor.WEB))for(String purpose:List.of(EnterpriseActor.NORMAL,EnterpriseActor.CHANGE_PASSWORD)){
             var actor=new EnterpriseActor(42,"fixture",EnterpriseActor.EMPLOYEE,purpose,1,audience);when(sessions.resolve(any())).thenReturn(actor);
-            for(String method:List.of("GET","POST")){var r=request(method,base+(method.equals("POST")?":confirm":""));var response=new MockHttpServletResponse();var entered=new AtomicBoolean();filter.doFilter(r,response,(a,b)->entered.set(true));assertEquals(audience.equals(EnterpriseActor.DESKTOP)&&purpose.equals(EnterpriseActor.NORMAL),entered.get());assertEquals("no-store",response.getHeader("Cache-Control"));}
+            for(String method:List.of("GET","POST")){var r=request(method,base+(method.equals("POST")?":confirm":""));var response=new MockHttpServletResponse();var entered=new AtomicBoolean();filter.doFilter(r,response,(a,b)->entered.set(true));boolean normal=audience.equals(EnterpriseActor.DESKTOP)&&purpose.equals(EnterpriseActor.NORMAL);assertEquals(normal&&method.equals("GET"),entered.get());if(normal&&method.equals("POST"))assertEquals(410,response.getStatus());assertEquals("no-store",response.getHeader("Cache-Control"));}
         }
         when(sessions.resolve(any())).thenReturn(new EnterpriseActor(42,"fixture",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP));
         for(String suffix:List.of(":claim",":cancel","/confirm")){var response=new MockHttpServletResponse();var entered=new AtomicBoolean();filter.doFilter(request("POST",base+suffix),response,(a,b)->entered.set(true));assertFalse(entered.get());}

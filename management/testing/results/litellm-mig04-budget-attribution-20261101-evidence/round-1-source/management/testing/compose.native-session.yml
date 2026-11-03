@@ -1,0 +1,17 @@
+# Explicit local-only session chain; mocked enterprise licence, synthetic provider, real native authentication/budgets/Hook.
+services:
+  native-management:
+    ports: ['127.0.0.1::4000']
+    environment:
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9443
+      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
+      DASWORK_NATIVE_SESSION_CHAIN_TEST: '1'
+      DASWORK_NATIVE_CONTRACT_MOCK_LICENSE: '1'
+      DASWORK_NATIVE_SESSION_FAULTS_TEST: ${MANAGEMENT_NATIVE_SESSION_FAULTS:-false}
+      DASWORK_NATIVE_SESSION_ACCESS_TEST: ${MANAGEMENT_NATIVE_SESSION_ACCESS:-false}
+      DASWORK_NATIVE_SESSION_BUDGET_TEST: ${MANAGEMENT_NATIVE_SESSION_BUDGET:-false}
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py:/tests/session-server.py:ro
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/session-faults:/test-native-faults
+    entrypoint: [sh, -c, 'python /tests/session-upstream.py & prisma db push --schema=/app/schema.prisma --skip-generate && exec python /tests/session-server.py']

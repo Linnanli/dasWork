@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "run",
+    "test:reference-analysis"
+  ],
+  "state": "FINISHED",
+  "exitCode": 0,
+  "elapsedSeconds": 5.73
+}

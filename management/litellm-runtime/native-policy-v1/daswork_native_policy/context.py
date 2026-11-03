@@ -1,6 +1,7 @@
 """Request-local observation of the actual HTTP Key, never authentication evidence."""
 import asyncio
 from contextvars import ContextVar
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import hashlib
 from uuid import uuid4
@@ -28,6 +29,8 @@ class CapturedRequest:
     send_claimed: bool = False
     admission_closed: bool = False
     authentication_failed: bool = False
+    native_authenticated: bool = False
+    session_rejection: str | None = field(default=None, repr=False)
     denial_attempted: bool = False
     denial_task: asyncio.Task | None = field(default=None, repr=False)
     denial_receipt: object | None = field(default=None, repr=False)
@@ -54,6 +57,31 @@ _request: ContextVar[CapturedRequest | None] = ContextVar("daswork_native_reques
 
 def current_request():
     return _request.get()
+
+
+@dataclass(repr=False)
+class ManagementHealthCheck:
+    deployment_id: str
+    active: bool = True
+
+
+_management_health: ContextVar[ManagementHealthCheck | None] = ContextVar("daswork_management_health", default=None)
+
+
+@contextmanager
+def management_health_check(deployment_id):
+    check = ManagementHealthCheck(deployment_id)
+    token = _management_health.set(check)
+    try:
+        yield
+    finally:
+        check.active = False
+        _management_health.reset(token)
+
+
+def current_management_health_check():
+    check = _management_health.get()
+    return check if check is not None and check.active else None
 
 
 def presented_fingerprint(headers):
@@ -86,18 +114,20 @@ async def terminal_response(send, code="NATIVE_AUTHENTICATION_TERMINATED"):
 
 
 class CaptureMiddleware:
-    def __init__(self, app):
+    def __init__(self, app, *, legacy_metadata=True):
         self.app = app
+        self._legacy_metadata = legacy_metadata
 
     async def __call__(self, scope, receive, send):
         captured = None
         if scope["type"] == "http" and scope.get("method") == "POST" and scope.get("path") in RESPONSES_PATHS:
             try:
                 captured = CapturedRequest(presented_fingerprint(scope.get("headers", ())))
-                metadata = [value for name, value in scope.get("headers", ()) if name.lower() == b"x-codex-turn-metadata"]
-                if len(metadata) > 1 or (metadata and len(metadata[0]) > 8192):
-                    raise ValueError("Ambiguous native turn metadata")
-                captured.turn_metadata = metadata[0] if metadata else None
+                if self._legacy_metadata:
+                    metadata = [value for name, value in scope.get("headers", ()) if name.lower() == b"x-codex-turn-metadata"]
+                    if len(metadata) > 1 or (metadata and len(metadata[0]) > 8192):
+                        raise ValueError("Ambiguous native turn metadata")
+                    captured.turn_metadata = metadata[0] if metadata else None
             except ValueError:
                 await terminal_response(send)
                 return
@@ -113,7 +143,7 @@ class CaptureMiddleware:
         digest = hashlib.sha256()
         async def captured_receive():
             message = await receive()
-            if captured is not None and message["type"] == "http.request":
+            if self._legacy_metadata and captured is not None and message["type"] == "http.request":
                 if captured.body_digest is not None:
                     raise ValueError("Native request body already ended")
                 digest.update(message.get("body", b""))

@@ -1,0 +1,30 @@
+{
+  "production_entry": {
+    "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py",
+    "line": 363
+  },
+  "profile_default": {
+    "path": "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py",
+    "line": 359
+  },
+  "main_legacy_allowlist": {
+    "path": "desktop-app/src/main/taskExecution/TaskService.ts",
+    "line": 1069
+  },
+  "current_model_save": {
+    "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelConfigurationService.java",
+    "line": 65
+  },
+  "legacy_activation_handler": {
+    "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelActivationHandler.java",
+    "line": 27
+  },
+  "legacy_model_observer": {
+    "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelRegistrationHandler.java",
+    "line": 31
+  },
+  "legacy_credential_observer": {
+    "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialHandler.java",
+    "line": 33
+  }
+}

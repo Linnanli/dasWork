@@ -1,0 +1,45 @@
+{
+  "classification": "CONFIRMED_EXISTING_CONVERSATION_ACCOUNT_INTERCEPT",
+  "persistedNativeThread": true,
+  "reopenedFromSidebar": true,
+  "completedReplyVisible": true,
+  "normalMouseClick": true,
+  "forcedClick": false,
+  "keyboardActivation": false,
+  "before": {
+    "viewport": {
+      "width": 1680,
+      "height": 1050
+    },
+    "bottom": {
+      "x": 1608,
+      "y": 8,
+      "width": 32,
+      "height": 32
+    },
+    "account": {
+      "x": 1615.4765625,
+      "y": 12,
+      "width": 52.5234375,
+      "height": 36.5703125
+    },
+    "center": {
+      "x": 1624,
+      "y": 24
+    },
+    "hitText": "账户",
+    "hitAriaLabel": null,
+    "bodyHasCompletedReply": true
+  },
+  "locatorTrial": {
+    "passed": false,
+    "accountIntercepted": true
+  },
+  "after": {
+    "accountPanelVisible": true,
+    "bottomStillClosed": true,
+    "bottomOpen": false
+  },
+  "terminalCountBefore": 0,
+  "terminalCountAfter": 0
+}

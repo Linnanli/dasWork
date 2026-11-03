@@ -1,0 +1,12 @@
+{
+  "originalIndexEntriesSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+  "currentIndexEntriesByteIdentical": true,
+  "reconstructedOriginalIndexEntriesByteIdentical": true,
+  "reconstructedOriginalAndCurrentDiffBytesIdentical": true,
+  "currentAndReconstructedDiffSha256": "f204c5169d07e1d20d7ccb8dba7db8d98ab1ab8ce80bbf1aa7077aea9e18cfa7",
+  "historicalRenderingSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+  "historicalRenderingMismatchReason": "NOT_DETERMINED",
+  "originalIndexDataModified": false,
+  "repositoryIndexReplaced": false,
+  "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee"
+}

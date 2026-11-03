@@ -1,0 +1,387 @@
+{
+  "date": "2026-11-02",
+  "package": "MIG-09",
+  "increment": "scoped-direct-department-history",
+  "development": "DELIVERED_SELECTED_SCOPE",
+  "localAcceptance": "PASSED_SELECTED_SCENARIOS",
+  "formalAcceptance": "NOT_EXECUTED",
+  "backend": {
+    "command": [
+      "./mvnw",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "-Dtest=NativeLogApiAdapterTest,NativeLogReadControllerTest,NativeLogManagementGateTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=NativeUsageReadIT,NativeDepartmentUsageReadIT",
+      "-Ddaswork.test.run-id=adca1102",
+      "verify"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 294.23
+  },
+  "backendCounts": {
+    "selectedClasses": [
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeDepartmentUsageReadIT",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeUsageReadIT",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeLogManagementGateTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "org.dromara.web.enterprise.gateway.NativeLogReadControllerTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "unit": 17,
+    "postgresIntegration": 25,
+    "allSelectedPassed": true
+  },
+  "frontendChecks": [
+    {
+      "command": [
+        "./node_modules/.bin/oxlint",
+        "src",
+        "config",
+        "vite.config.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.21,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-app-lint-round1-meta.json",
+      "round": 1
+    },
+    {
+      "command": [
+        "./node_modules/.bin/tsc",
+        "--noEmit"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 45.85,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-app-types-round1-meta.json",
+      "round": 1
+    },
+    {
+      "command": [
+        "./node_modules/.bin/max",
+        "build"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 92.61,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-build-round1-meta.json",
+      "round": 1
+    },
+    {
+      "command": [
+        "./node_modules/.bin/oxlint",
+        "tests/fixtures/native-log-writer.ts",
+        "tests/e2e/person-ai-read.spec.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.44,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-test-lint-round1-meta.json",
+      "round": 1
+    },
+    {
+      "command": [
+        "./node_modules/.bin/tsc",
+        "-p",
+        "tests/tsconfig.json"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 12.87,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-test-types-round1-meta.json",
+      "round": 1
+    },
+    {
+      "command": [
+        "./node_modules/.bin/oxlint",
+        "src",
+        "config",
+        "vite.config.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.86,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-app-lint-round3-meta.json",
+      "round": 3
+    },
+    {
+      "command": [
+        "./node_modules/.bin/tsc",
+        "--noEmit"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 17.38,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-app-types-round3-meta.json",
+      "round": 3
+    },
+    {
+      "command": [
+        "./node_modules/.bin/max",
+        "build"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 33.24,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-build-round3-meta.json",
+      "round": 3
+    },
+    {
+      "command": [
+        "./node_modules/.bin/oxlint",
+        "tests/fixtures/native-log-writer.ts",
+        "tests/e2e/person-ai-read.spec.ts",
+        "tests/e2e/ai-scoped-log-history-native.spec.ts"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.22,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-test-lint-round3-meta.json",
+      "round": 3
+    },
+    {
+      "command": [
+        "./node_modules/.bin/tsc",
+        "-p",
+        "tests/tsconfig.json"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 4.45,
+      "evidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/frontend-test-types-round3-meta.json",
+      "round": 3
+    }
+  ],
+  "frontendDiagnosticRound2": "Test types/lint passed after response capture only; raw logs preserved",
+  "browserRounds": [
+    {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/ai-scoped-log-history-native.spec.ts",
+        "tests/e2e/person-ai-read.spec.ts",
+        "tests/e2e/person-native-logs.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round1"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "false",
+        "MANAGEMENT_NATIVE_CALENDAR": "false",
+        "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+        "MANAGEMENT_NATIVE_SESSION": "false",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "aeca1102",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53"
+      },
+      "state": "FINISHED",
+      "exitCode": 1,
+      "elapsedSeconds": 505.1,
+      "round": 1,
+      "counts": {
+        "passed": 4,
+        "failed": 1,
+        "skipped": 0
+      },
+      "rawEvidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round1",
+      "classification": "NATIVE_READS_WITH_SYNTHETIC_LOGS_OR_PUBLIC_RESPONSE_FIXTURES"
+    },
+    {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/ai-scoped-log-history-native.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round2"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "false",
+        "MANAGEMENT_NATIVE_CALENDAR": "false",
+        "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+        "MANAGEMENT_NATIVE_SESSION": "false",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "afca1102",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53"
+      },
+      "state": "FINISHED",
+      "exitCode": 1,
+      "elapsedSeconds": 147.27,
+      "round": 2,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "rawEvidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round2",
+      "classification": "NATIVE_READS_WITH_SYNTHETIC_LOGS_OR_PUBLIC_RESPONSE_FIXTURES"
+    },
+    {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/ai-scoped-log-history-native.spec.ts",
+        "tests/e2e/person-ai-read.spec.ts",
+        "tests/e2e/person-native-logs.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round3"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "false",
+        "MANAGEMENT_NATIVE_CALENDAR": "false",
+        "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+        "MANAGEMENT_NATIVE_SESSION": "false",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "b0ca1102",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53"
+      },
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 261.56,
+      "round": 3,
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rawEvidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round3",
+      "classification": "NATIVE_READS_WITH_SYNTHETIC_LOGS_OR_PUBLIC_RESPONSE_FIXTURES"
+    },
+    {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/desktop-native-session.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round4"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "true",
+        "MANAGEMENT_NATIVE_CALENDAR": "false",
+        "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+        "MANAGEMENT_NATIVE_SESSION": "true",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "true",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "b1ca1102",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53"
+      },
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 391.74,
+      "round": 4,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rawEvidence": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round4",
+      "classification": "ACTUAL_WRITER_WITH_SYNTHETIC_UPSTREAM_AND_PRICE"
+    }
+  ],
+  "sourceAndArtifactComparison": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/round-source-artifact-comparison.json",
+  "selectedProofs": [
+    {
+      "path": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round3/e2e-ai-scoped-log-history--19197-当前授权过滤，分页分组不泄露子部门，调岗和撤权保持边界-chromium/scoped-history-proof.json",
+      "sha256": "653da47c88f893ca2bebb9314fba5b1e519fcf20a030907673a764b3748ae557"
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round4/e2e-desktop-native-session-f2c66-xed-employee-personnel-page-chromium/actual-native-log-writer-proof.json",
+      "sha256": "9018d8c53e55aac9732cb4576ab71c12aedc9d79a88900c44e563efe4a904b18"
+    }
+  ],
+  "actualWriterRows": 1,
+  "explicitSyntheticLogScenario": {
+    "rowsSeeded": 35,
+    "rowsVisible": 22,
+    "businessTransfers": 2,
+    "pages": [
+      20,
+      2
+    ],
+    "nativeWriterEvidence": false
+  },
+  "writerScenario": {
+    "spendRowsInsertedByTest": 0,
+    "currencyEvidence": "UNVERIFIED",
+    "syntheticUpstream": true,
+    "syntheticPrice": true,
+    "mockEnterpriseLicense": true,
+    "scopedManager": {
+      "actualWriterRows": 1,
+      "explicitGrantOnly": true,
+      "directTeamMatched": true
+    }
+  },
+  "failureHistory": {
+    "round1": "One new UI scenario failed; four existing cases passed. Later diagnosis: enterprise-admin-only response acceptance discarded valid department-admin response",
+    "round2": "HTTP 200 in 406ms with 22 authorized rows; UI still failed. Only fixture diagnostics changed before this round",
+    "repair": "Log component alone accepts current active NORMAL department-admin sessions in fixed personnel context; preserved generation, sequence, unload and edit guards; rebuilt frontend",
+    "closureHelper": "A verification helper initially mistook staged-entry output for physical index bytes. Corrected without restoring index; staged entries and diff identical. Evidence retained"
+  },
+  "protection": {
+    "check": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/protected-files-check-final.json",
+    "docker": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/docker-preservation-check-final.json",
+    "documents": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/document-and-diff-verification.json",
+    "seal": "management/testing/results/litellm-mig09-scoped-history-20261102-evidence/seal-before-browser-round4.json"
+  },
+  "limitations": [
+    "Selected synthetic-log and actual-writer scenarios are separate rounds and do not establish a complete integration acceptance",
+    "Moved-out personnel history has an authorized API but no dedicated management page entry",
+    "Full personnel and historical-tree aggregation remains unavailable; unknown ownership excluded and empty results are not zero-use proof",
+    "Actual writer transfer/organization-tree changes, all writer branches and completeness remain open",
+    "No real CNY, natural calendar boundaries, multi-instance or formal license acceptance"
+  ]
+}

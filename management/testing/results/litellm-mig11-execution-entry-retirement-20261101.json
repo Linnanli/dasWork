@@ -1,0 +1,222 @@
+{
+  "date": "2026-11-01",
+  "scope": "MIG-11 public legacy employee execution write-entry retirement increment; not coordinated cutover or full migration",
+  "phases": {
+    "development": "DELIVERED_FOR_LISTED_PUBLIC_ENTRIES",
+    "localAcceptance": "94 distinct checks pass in separate rounds with explicit native API/D01 fixtures; not a single 94-test successful run",
+    "formalAcceptance": "NOT_RUN",
+    "overallMig11": "INCOMPLETE"
+  },
+  "implementation": {
+    "authority": "Existing EnterpriseGateFilter after existing identity/purpose/audience or physical mTLS service authentication",
+    "closedDesktopPostCount": 14,
+    "closedGatewayPostCount": 4,
+    "errorCode": "LEGACY_EXECUTION_WRITE_RETIRED",
+    "authenticatedHttpStatus": 410,
+    "currentDurationSeconds": 86400,
+    "absoluteExpiryPatch": false,
+    "replacementKeyFlowAdded": false,
+    "newTables": 0,
+    "newMigrations": 0,
+    "newWorkers": 0,
+    "desktopOrAppServerEdited": false,
+    "preserved": [
+      "original task/credential/replacement/hold/registration reads",
+      "exact-target credential revoke/cleanup",
+      "gateway original cancel/finish/authentication-failure cleanup",
+      "current session key status/original delivery, identity, bootstrap, catalog, auth",
+      "current physical session-admission",
+      "legacy components and immutable SQL/history"
+    ]
+  },
+  "checks": {
+    "distinctPassed": 94,
+    "unitPassed": 81,
+    "realPgRedisLegacyComponentPassed": 5,
+    "realLoginTlsHttpPassed": 8,
+    "suites": {
+      "org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest.xml",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.DesktopSessionKeyControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.DesktopSessionKeyControllerTest.xml",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.GatewayRequestHoldControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldControllerTest.xml",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.DesktopAuthSessionKeyTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.DesktopAuthSessionKeyTest.xml",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeSessionAdmissionServiceTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeSessionAdmissionServiceTest.xml",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest.xml",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.execution.DesktopCredentialCleanupProofTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.execution.DesktopCredentialCleanupProofTest.xml",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeCredentialCleanupWorkerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeCredentialCleanupWorkerTest.xml",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest.xml",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeSessionAdmissionControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeSessionAdmissionControllerTest.xml",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeSessionKeyCleanupServiceTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeSessionKeyCleanupServiceTest.xml",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest.xml",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.xml",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.DesktopSessionLoginIT": {
+        "rawFile": "round4-TEST-org.dromara.web.enterprise.gateway.DesktopSessionLoginIT.xml",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "command": "./mvnw -o -B -ntp -Pdev,gen -pl ruoyi-admin -am test -Dtest=LegacyExecutionEntryGateTest,DesktopRequestHoldControllerTest,NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,DesktopSessionKeyControllerTest,NativeSessionAdmissionControllerTest,NativeThreadBootstrapControllerTest,DesktopCredentialCleanupProofTest,NativeCredentialCleanupWorkerTest,NativeSessionKeyCleanupServiceTest,NativeSessionAdmissionServiceTest,DesktopAuthSessionKeyTest -Dsurefire.failIfNoSpecifiedTests=false",
+        "log": "backend-unit-round1.log",
+        "result": "FAILED_TEST_COMPILATION",
+        "reason": "Certificate read throws checked Exception inside transaction Supplier; moved before callback."
+      },
+      {
+        "round": 2,
+        "command": "./mvnw -o -B -ntp -Pdev,gen -pl ruoyi-admin -am test -Dtest=LegacyExecutionEntryGateTest,DesktopRequestHoldControllerTest,NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,DesktopSessionKeyControllerTest,NativeSessionAdmissionControllerTest,NativeThreadBootstrapControllerTest,DesktopCredentialCleanupProofTest,NativeCredentialCleanupWorkerTest,NativeSessionKeyCleanupServiceTest,NativeSessionAdmissionServiceTest,DesktopAuthSessionKeyTest -Dsurefire.failIfNoSpecifiedTests=false",
+        "log": "backend-unit-round2.log",
+        "result": "FAILED_SANDBOX_MOCKITO_ATTACH",
+        "xmlPrefix": "round2-"
+      },
+      {
+        "round": 3,
+        "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=LegacyExecutionEntryGateTest,DesktopRequestHoldControllerTest,NativeRequestRegistrationControllerTest,GatewayRequestHoldControllerTest,DesktopRequestHoldDiscoveryControllerTest,DesktopSessionKeyControllerTest,NativeSessionAdmissionControllerTest,NativeThreadBootstrapControllerTest,DesktopCredentialCleanupProofTest,NativeCredentialCleanupWorkerTest,NativeSessionKeyCleanupServiceTest,NativeSessionAdmissionServiceTest,DesktopAuthSessionKeyTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=DesktopSessionLoginIT,NativeExecutionCredentialIT#revokedNativeCredentialUsesOriginalAdapterEvenWithNoCurrentResolver+replyLossAndAbsenceAcrossReconstructionNeverPermitAnotherGenerate+originalNativeKeyCleanupStillRunsAfterGatewayCertificateRevocation+credentialAuthenticationDenialCannotConsumeDeliveryAndStillAllowsOriginalCleanup+permissionRevocationOfUnknownCreateNeverRegeneratesAndAbsenceRemainsPending' -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110101",
+        "log": "backend-verify-round3.log",
+        "result": "UNIT_81_AND_LEGACY_PG_5_PASS_LOGIN_7_PASS_1_ERROR",
+        "reason": "New test reused then revoked the existing physical-hook immutable service identity; fixture conflict, not a gate assertion failure."
+      },
+      {
+        "round": 4,
+        "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=NoMig11UnitRerun -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=DesktopSessionLoginIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110102",
+        "log": "backend-verify-round4.log",
+        "result": "BUILD_SUCCESS_LOGIN_8_PASS",
+        "reason": "Independent new-test identity; strengthened history business-error assertion; only affected full IT class rerun."
+      }
+    ],
+    "commandCwd": "management/backend",
+    "opensslPath": "/usr/local/bin (OpenSSL 3 for certificate fixture)",
+    "sandboxEscalation": "Required for Mockito JVM attach and Docker; no approval rejection",
+    "finalMavenVerify": "PASS_ROUND4",
+    "gitDiffCheck": "git-diff-check.txt",
+    "frontendDesktopBrowser": "NOT_RERUN_NO_EDITS_IN_THIS_INCREMENT",
+    "documentCheck": "document-check.json",
+    "evidenceSafetyCheck": "evidence-safety-check.json"
+  },
+  "runtime": {
+    "real": [
+      "Java HTTP and Sa-Token",
+      "isolated PostgreSQL migrations and Redis",
+      "physical client-certificate TLS/service identity"
+    ],
+    "fixtures": [
+      "NativeV1AdminAdapter key creation/query",
+      "native ownership/model route planner (D01)"
+    ],
+    "liteLlmStarted": false,
+    "modelInference": false,
+    "mainRendererE2e": "NOT_RUN",
+    "finalJarSha256": "309c9ddc344ac18efc4be88be02f4d0a7145198f8442e0d2d0e791fb5030301c",
+    "liveOldStateCounts": "13 legacy tables remain zero in new public-entry HTTP test; original session native-create fixture called once",
+    "buildArtifact": "build-artifact.json"
+  },
+  "failuresRetained": [
+    "backend-unit-round1.log",
+    "backend-unit-round2.log",
+    "round2-TEST-*.xml",
+    "backend-verify-round3.log",
+    "round3-TEST-org.dromara.web.enterprise.gateway.DesktopSessionLoginIT.xml",
+    "round3-failsafe-summary.xml"
+  ],
+  "preservation": "preservation-audit.json",
+  "resources": "docker-audit.json",
+  "costs": {
+    "newProviderCostCny": "0",
+    "existingCumulativeCnyCap": "1.00",
+    "nativeCurrencyPricingOrBudgetAcceptance": "NOT_RUN"
+  },
+  "remaining": [
+    "retire deferred diagnostic public new-work and other old internal consumers with explicit unsent/sent/UNKNOWN responsibility",
+    "coordinated compatible Java/Main/Hook/helper/profile rollout and inventory",
+    "retire only unused code/config/SQL dependencies after retained cleanup/history responsibilities are satisfied",
+    "MIG-09/10 full acceptance and MIG-12 new inference, real native budget/CNY/licensed environment acceptance"
+  ],
+  "evidenceManifest": "SHA256SUMS.json"
+}

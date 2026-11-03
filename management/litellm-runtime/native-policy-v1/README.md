@@ -1,5 +1,31 @@
 # 原生请求控制、认证终止与进程停流入口（开发组件）
 
+## 当前会话 Hook（2026-10-31，MIG-02）
+
+`create_app` 默认且仅接受 `DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE=LITELLM_SESSION_ADMISSION_V1`；旧 hold/V2 profile 显式拒绝启动，不自动降级。此代码变更须与 MIG-01/03 协调发布，尚未切换桌面推理、助手和实际 Compose，不能单独部署后宣称新链可用。
+
+LiteLLM 继续负责原生 Key 认证、模型权限、预算及限流。`SessionPolicy` 比较实际 HTTP Key 的 SHA-256 与原生认证结果；每次 Router deployment 发送前，通过既有物理 mTLS 通道 POST `/enterprise/internal/ai/session-admission`。唯一请求字段为 `contract`、`presentedKeyFingerprint`、`requestId`，合同固定为 `LITELLM_SESSION_ADMISSION_V1`。Java 从 V050 不可变关联读取用户与会话，核对真实 Sa-Token/Redis、当前账户及 PG 撤销状态；外部会话读取不持 PG 锁，返回前重核可变 PG 状态和服务身份。没有新增请求表、任务计数、Main 签名、轮询、持久许可或执行期限 watcher；同一请求的上游重试也必须重新检查，检查失败后不继续尝试。
+
+成功信封 data 仅含 `{contract,requestId,checkedAt}`，描述同次观察，不授予后续可复用许可。失败、非 200、身份或回包错误和依赖不可用均拒绝。正常模型路径不发送旧认证失败任务命令；原生认证失败终止该 HTTP 请求。后台 Responses 仍未开放。服务间认证、进程停流、原生配置读取及现有必要清理继续保留。
+
+开发及本机组件证据见[本轮记录](../../../docs/specs/litellm-mig02-development-20261031.md)；真实许可、原生权限/预算与 Java/桌面同次整链须另行验收。
+
+## 凭据直接保存入口（2026-10-31，MIG-05）
+
+精确放行 `GET /credentials/by_name/dw-provider-{id}-(managed|c{version})` 与 `PATCH /credentials/dw-provider-{id}-(managed|c{version})`，ID/旧版本均为无前导零正整数。PATCH 仍由固定 LiteLLM 原生认证、写库和内存同步处理；停止接收新写时拒绝更新，GET 仍可用于观察。错误方法、路径别名和任意名称继续拒绝；没有提前开放 managed 凭据删除。
+
+Java 只有收到原生 PATCH 的明确数据库缺失回执才可在同名下发送一次 POST。入口 404、原写未知或 GET 未发现均不授予创建/重发机会；管理读回不证明输入值或所有 worker 采用。实现及本机/正式边界见[MIG-05 记录](../../../docs/specs/litellm-mig05-development-20261031.md)。
+
+## 原生基础检查入口（2026-10-31，MIG-07 部分交付）
+
+`GET /health` 仅接受当前管理密钥和唯一规范 UUID 参数 `model_id`。实际接收 worker 必须关闭后台健康检查，并核对所加载原生健康模块的固定源码摘要；否则返回 409 `NATIVE_MODEL_HEALTH_LIVE_UNAVAILABLE`，不认证旧缓存为当前结果。原生响应添加 `x-daswork-native-health-mode: LIVE_TARGETED_V1` 和 `cache-control: no-store`，仍保留原生认证、许可、状态和结果。
+
+原生健康探测也会进入发送前 Hook。只有已通过上述入口的请求私有上下文及原生内部健康账号对象可执行管理探测，普通模型请求仍须 Java 会话检查；复制 metadata、后台调用或上下文失效后均拒绝。不创建诊断 Key，不修改参考源码，不启用模型。Java 内部适配的当前配置核对、实际合成联验和未完成的公开管理接线见[MIG-07 基础记录](../../../docs/specs/litellm-mig07-health-foundation-development-20261031.md)。
+
+## 历史实现与证据范围
+
+下方至文末保留原环境的实现说明、命令和证据；其旧默认 profile、TRUSTED_MAIN、hold/registration、任务期限及诊断专项描述不再是当前目标准入。旧模块暂为迁移期兼容、历史验证及必要存量责任保留，当前 factory 不选择它们；不将旧通过结果转记为新 Hook 通过。
+
 ## 显式 V2 业务准入增量（2026-10-26）
 
 配置 `DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE=NATIVE_REQUEST_ATOMIC_ADMISSION_V2` 时使用独立 `AtomicAdmission`：最小登记 → 等待原 Main 证明 → 实际 Router deployment 核对 → 一次最终 `:admit`。新业务链没有独立 `:claim`；PROVED 不计次/激活/采用，状态 GET 和丢回执不能重新授予发送。固定 Responses Router 的业务路由来自其覆写的 `litellm_metadata.model_group/deployment_model_name`，不能与 Provider 的 `kwargs.model` 混淆。原 ID 的 V2 `execution-deadline`、`:cancel` 和 `:finish` 维护原 ASGI 时钟及 UNKNOWN，诊断仍保留下述独立 V1 合同。
@@ -104,6 +130,10 @@ Java/PG 联验作为显式可选集成项运行。先按本目录 Dockerfile 构
 - POST `/daswork/native-process:model-adoption`：schemaVersion=1、新 requestId、原 expectedProcessId 和精确 deploymentId。仅核对当前进程中唯一、未 block 的 DB Router 行；回执中的成本摘要是该行元数据，不证明原生实际费用。
 - POST `/daswork/native-process:credential-adoption`：在 model-adoption 身份上增加 `contentProof={keyId,intent}`。intent 必须是 Java 已保存的原凭据写入意图（含原管理员、命令、操作、Provider/凭据版本、基准版本、预览及 apiKey/REPLACE），不能附期望 hash。核对 Router 凭据引用后调用固定 LiteLLM 的 `load_credentials_from_list`，为当前进程加载的 api_key 生成原规范的 HMAC；直接 api_key 覆盖、缺失凭据/原密钥、原引用不匹配或停流均不通过。响应只增加内部 credentialProof，不返回 api_key、litellm_params 或私钥。
 - POST `/daswork/native-process:cost-adoption`：请求同 model-adoption，不接收期望价格。在模型 reconcile 锁内读取当前进程的 `litellm.model_cost[deploymentId]`，核对全部原模型/凭据引用和成本元数据，并要求固定强制本地目录在前后保持一致。内部 `costObservation` 包含目录来源、实际价格字段及声明币种；价格包含 `off_peak_dates` 时，还必须具有精确的 `pricingExtensions.offPeakDatesV1` 原生计价模块内容证明。策略读取实际安装文件生成该证明，进程入口和 Java 均严格核对；旧规则不增加此字段。未知费用字段仍转给 Java 固定 schema 拒绝，不能过滤后宣称完整。Java 将完整实际价格与不可变版本快照逐项比较，保留数值精度。日期 profile 见 [off-peak-dates-v1](../off-peak-dates-v1/README.md)。
+
+2026-10-31 当前配置补充：现有私有 `POST /daswork/native-process:observe` 仅在明确提交 `includePricingExtensions:true` 时增加 `pricingExtensions`。保持原新鲜 `requestId`、管理认证及 ACCEPTING 状态核对；空对象表示未安装固定日期扩展，唯一允许的非空值是 `offPeakDatesV1` 的已导入文件摘要。旧 observe 的请求/响应不变。该信息只描述所达进程，不证明币种或整个服务集合。
+
+当前模型新建与严格 UUID PATCH 在管理认证后，限时、有界读取并原样重放原请求；若 `model_info` 或 `litellm_params` 的分时配置包含 `off_peak_dates`，实际接收进程必须具有上述已安装实现，否则返回 422 `NATIVE_PRICE_RUNTIME_UNSUPPORTED`，不进入原生写入。Java 的发送前能力查询改善错误反馈，接收进程的检查才是实际写入边界，避免两次请求到达不同 worker 时误放行。普通价格仍由原生接口处理，原生拒绝不会被转换为成功；未增加持久化状态、后台任务或计价公式。
 
 成本观察另可返回 `priceRetention`：仅在当前实际导入的 Router、日志费用模块和费用计算模块均位于固定虚拟环境、内容摘要匹配已验证实现时提供，profile 为 `ROUTER_DEPLOYMENT_PRICING_V1`。缺少此字段仍可读取价格；错误或额外字段由进程合同及 Java 拒绝。全部声明进程的完整价格和该能力均匹配后，诊断前置才移除价格版本保持阻断；原检查提交还要求观察不超过 10 秒、同一 deployment/路由及成本摘要。历史快照不重写，当前缺口按有效来源重新判断。此能力复用已有成本回放补丁，不增加 Java 计价；它与独立人民币审核经 V016 保存到原检查并用于原报告的 COST 判定，完整服务范围、真实迟到费用落库和供应商结算仍另行核对。真实镜像重载、重启及拒绝用例见[保持能力报告](../../testing/results/litellm-native-price-retention-20261022.json)，业务接线见[成本资格报告](../../testing/results/litellm-native-cost-qualification-20261022.json)。
 

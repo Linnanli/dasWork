@@ -1,0 +1,11 @@
+{
+  "failure": "Test compile ambiguous ExecutionDeadline type from two wildcard imports",
+  "productionCompilePassed": true,
+  "selectedTestsExecuted": false,
+  "fix": "Explicit production admission Result/ExecutionDeadline record imports and PROFILE import in test-only fixture",
+  "productionCodeChanged": false,
+  "testAssertionsChanged": false,
+  "changedPaths": [
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestAdmissionFixture.java"
+  ]
+}

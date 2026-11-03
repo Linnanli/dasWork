@@ -15,5 +15,5 @@ import java.util.Set;
 public final class DesktopModelCatalogController {
     private final DesktopModelCatalogService catalog;
     public DesktopModelCatalogController(DesktopModelCatalogService catalog){this.catalog=catalog;}
-    @GetMapping public R<DesktopModelCatalogService.Catalog> current(){AiJson.query(Set.of());return R.ok(catalog.current());}
+    @GetMapping public R<DesktopModelCatalogService.SessionCatalog> current(){AiJson.query(Set.of());return R.ok(catalog.current());}
 }

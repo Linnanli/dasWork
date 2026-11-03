@@ -1,0 +1,395 @@
+ M desktop-app/resources/enterprise-native/credential-helper.mjs
+ M desktop-app/scripts/verify-enterprise-native-credential-channel.mjs
+ M desktop-app/src/main/auth/AuthService.test.ts
+ M desktop-app/src/main/auth/AuthService.ts
+ M desktop-app/src/main/auth/SessionStore.test.ts
+ M desktop-app/src/main/auth/SessionStore.ts
+ M desktop-app/src/main/index.ts
+ M desktop-app/src/main/localGit/LocalCommitService.test.ts
+ M desktop-app/src/main/localGit/LocalCommitService.ts
+ M desktop-app/src/main/localGit/ManagedGitCommitMessageService.ts
+ M desktop-app/src/main/models/ModelCatalogContracts.ts
+ M desktop-app/src/main/models/ModelCatalogService.test.ts
+ M desktop-app/src/main/models/ModelCatalogService.ts
+ M desktop-app/src/main/taskExecution/ExecutionIdentity.test.ts
+ M desktop-app/src/main/taskExecution/ExecutionIdentity.ts
+ M desktop-app/src/main/taskExecution/NativeChatContracts.ts
+ M desktop-app/src/main/taskExecution/NativeChatWorkflow.ts
+ M desktop-app/src/main/taskExecution/NativeCreation.test.ts
+ M desktop-app/src/main/taskExecution/NativeCreation.ts
+ M desktop-app/src/main/taskExecution/NativeCredentialChannel.test.ts
+ M desktop-app/src/main/taskExecution/NativeCredentialChannel.ts
+ M desktop-app/src/main/taskExecution/NativeDiagnosticReadiness.test.ts
+ M desktop-app/src/main/taskExecution/NativeThreadBootstrap.ts
+ M desktop-app/src/main/taskExecution/NativeThreadHost.ts
+ M desktop-app/src/main/taskExecution/TaskService.test.ts
+ M desktop-app/src/main/taskExecution/TaskService.ts
+ M desktop-app/src/main/taskExecution/ThreadOwnerStore.ts
+ M desktop-app/src/renderer/src/components/WorkbenchRecoveryNotice.test.tsx
+ M desktop-app/src/renderer/src/components/WorkbenchRecoveryNotice.tsx
+ M desktop-app/src/renderer/src/components/right-workspace/review/CommitOrPushDialog.tsx
+ M desktop-app/src/shared/codexIpcApi.ts
+ M desktop-app/src/shared/enterpriseAuthApi.ts
+ M desktop-app/src/shared/localGitApi.ts
+ M docs/adr/2026-10-26-litellm-final-source-validation.md
+ M docs/adr/2026-10-27-litellm-task-key-without-continuous-process-evidence.md
+ M docs/adr/2026-10-30-litellm-confirmed-business-alignment.md
+ M docs/specs/litellm-a04-feature-api-mapping.md
+ M docs/specs/litellm-a04-implementation-plan.md
+ M docs/specs/litellm-a04-t01-contract-checklist.md
+ M docs/specs/litellm-enterprise-budget-design.md
+ M docs/specs/litellm-execution-proof-v1.md
+ M docs/specs/litellm-integration-architecture.md
+ M docs/specs/litellm-integration-business-logic-review-20261028.md
+ M docs/specs/litellm-l09-l10-acceptance-20261027.md
+ M docs/specs/litellm-legacy-exit-plan-20261030.md
+ M docs/specs/litellm-management-frontend-design.md
+ M docs/specs/litellm-native-current-scope.md
+ M management/AGENTS.md
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/DesktopAuthController.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialCapabilities.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialContracts.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialController.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialHandler.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialQueryService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialController.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapController.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayCredentialDeliveryStore.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/LiteLlmAdminAdapter.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialApiAdapter.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialCleanupWorker.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialConfiguration.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeManagementConfiguration.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelAccessContract.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelCostApiAdapter.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapter.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestProtocol.java
+ D management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageCsv.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageExportController.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageExportService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageReadService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1Contracts.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopModelCatalogController.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopModelCatalogService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelCatalogService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelGrantPolicy.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCnyPriceSource.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogContracts.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogController.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionProjection.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncRepository.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncService.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncWorker.java
+ M management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionWorker.java
+ M management/backend/ruoyi-admin/src/main/resources/application-enterprise.yml
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialCapabilitiesTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialFixture.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/NativeThreadBootstrapControllerTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementContractsTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeCredentialApiAdapterTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeCredentialCleanupWorkerTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeExecutionCredentialIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementConfigurationTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementPublicHttpIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelAccessContractTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapterTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelCostApiAdapterTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessApiAdapterTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeProcessConfigurationIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSubjectIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSubjectManagementContractsTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java
+ D management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageCsvTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageExportControllerTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1ContractsTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/ModelGrantIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeCnyPriceSourceTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationIT.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCatalogContractsTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelPermissionProjectionTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncWorkerTest.java
+ M management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java
+ M management/enterprise-contract.md
+ M management/frontend/src/api/enterprise/ai.ts
+ M management/frontend/src/api/enterprise/aiTypes.ts
+ M management/frontend/src/api/enterprise/budgetManagement.ts
+ M management/frontend/src/api/enterprise/nativeSubjectTypes.ts
+ M management/frontend/src/api/enterprise/request.ts
+ M management/frontend/src/api/enterprise/usage.ts
+ M management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx
+ M management/frontend/src/pages/admin/ai-catalog/NativeCredentialEditor.tsx
+ M management/frontend/src/pages/admin/ai-catalog/NativeCredentialVersions.tsx
+ M management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx
+ M management/frontend/src/pages/admin/ai-catalog/NativeModelRevisionEditor.tsx
+ M management/frontend/src/pages/admin/ai-catalog/NativePermissionSyncStatus.tsx
+ M management/frontend/src/pages/admin/ai-catalog/OperationDetail.tsx
+ M management/frontend/src/pages/admin/ai-catalog/ProviderDetail.tsx
+ M management/frontend/src/pages/admin/ai-catalog/index.tsx
+ M management/frontend/src/pages/admin/ai-catalog/labels.ts
+ D management/frontend/src/pages/admin/ai-catalog/nativeCredentialCommand.ts
+ M management/frontend/src/pages/admin/ai-catalog/useAiCommand.tsx
+ M management/frontend/src/pages/admin/ai-overview/UsageExportControl.tsx
+ M management/frontend/src/pages/admin/ai-overview/index.tsx
+ M management/frontend/src/pages/admin/budgets/BudgetEditor.tsx
+ M management/frontend/src/pages/admin/budgets/index.tsx
+ M management/frontend/src/pages/admin/native-subjects/SubjectEditor.tsx
+ M management/frontend/src/pages/admin/useCommand.tsx
+ M management/frontend/tests/api/recovery.spec.ts
+ M management/frontend/tests/e2e/ai-models.spec.ts
+ M management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts
+ M management/frontend/tests/e2e/ai-native-credential-input.spec.ts
+ M management/frontend/tests/e2e/ai-native-credential-read.spec.ts
+ M management/frontend/tests/e2e/ai-native-management-positive.spec.ts
+ M management/frontend/tests/e2e/ai-native-model-input.spec.ts
+ M management/frontend/tests/e2e/ai-native-price-input.spec.ts
+ M management/frontend/tests/e2e/ai-native-subjects.spec.ts
+ M management/frontend/tests/e2e/ai-usage-overview.spec.ts
+ M management/frontend/tests/fixtures/native-management.ts
+ M management/frontend/tests/unit/native-budget-management.spec.ts
+ D management/frontend/tests/unit/native-credential-command.spec.ts
+ M management/frontend/tests/unit/native-subject-command.spec.ts
+ M management/litellm-runtime/native-policy-v1/Dockerfile
+ M management/litellm-runtime/native-policy-v1/README.md
+ M management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py
+ M management/litellm-runtime/native-policy-v1/daswork_native_policy/context.py
+ M management/litellm-runtime/native-policy-v1/daswork_native_policy/control.py
+ M management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py
+ M management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py
+ M management/litellm-runtime/native-policy-v1/tests/test_process.py
+ M management/litellm-runtime/native-policy-v1/tests/test_startup.py
+ M management/litellm-runtime/native-policy-v1/tests/test_team_permission.py
+ M management/testing/README.md
+?? desktop-app/scripts/verify-enterprise-native-session-host.mjs
+?? desktop-app/scripts/verify-enterprise-session-task-service.mjs
+?? desktop-app/src/main/taskExecution/LegacyTaskService.ts
+?? desktop-app/src/main/taskExecution/NativeSessionBootstrapReader.test.ts
+?? desktop-app/src/main/taskExecution/NativeSessionBootstrapReader.ts
+?? desktop-app/src/main/taskExecution/NativeSessionCredentialChannel.test.ts
+?? desktop-app/src/main/taskExecution/NativeSessionThreadBootstrap.test.ts
+?? desktop-app/src/main/taskExecution/NativeSessionWorkflow.test.ts
+?? desktop-app/src/main/taskExecution/NativeSessionWorkflow.ts
+?? desktop-app/src/main/taskExecution/SessionTaskService.test.ts
+?? docs/specs/litellm-mig01-development-20261031.md
+?? docs/specs/litellm-mig02-development-20261031.md
+?? docs/specs/litellm-mig03-development-20261031.md
+?? docs/specs/litellm-mig04-development-20261031.md
+?? docs/specs/litellm-mig05-development-20261031.md
+?? docs/specs/litellm-mig06-development-20261031.md
+?? docs/specs/litellm-mig06-effective-cost-development-20261031.md
+?? docs/specs/litellm-mig06-fee-branches-development-20261031.md
+?? docs/specs/litellm-mig06-native-cost-development-20261031.md
+?? docs/specs/litellm-mig07-check-command-development-20261031.md
+?? docs/specs/litellm-mig07-current-enable-development-20261101.md
+?? docs/specs/litellm-mig07-current-enable-ui-development-20261101.md
+?? docs/specs/litellm-mig07-current-qualification-development-20261031.md
+?? docs/specs/litellm-mig07-current-routes-development-20261101.md
+?? docs/specs/litellm-mig07-desktop-catalog-development-20261101.md
+?? docs/specs/litellm-mig07-health-foundation-development-20261031.md
+?? docs/specs/litellm-mig08-credential-delete-development-20261101.md
+?? docs/specs/litellm-mig08-deletion-ui-development-20261101.md
+?? docs/specs/litellm-mig08-model-delete-development-20261101.md
+?? docs/specs/litellm-mig09-basic-trends-development-20261101.md
+?? docs/specs/litellm-mig09-department-usage-development-20261101.md
+?? docs/specs/litellm-mig10-native-csv-development-20261101.md
+?? docs/specs/litellm-mig10-native-logs-development-20261101.md
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialDeletionController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialDeletionService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderIo.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopSessionKeyController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapter.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageContracts.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageReadService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeKeyResponse.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogContracts.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogReadController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogReadService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelHealthApiAdapter.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelPricing.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAccessController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAccessRepository.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAccessService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyCleanupRepository.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyCleanupService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyContract.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyRepository.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageCsvApiAdapter.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageCsvExportService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelEligibility.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelConfigurationController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelConfigurationService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelDeletionController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelDeletionService.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelHealthController.java
+?? management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelHealthService.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/DesktopAuthSessionKeyTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialDeletionControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialDeletionIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialDeletionMigrationIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialSaveIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialSaveTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/NativeSessionThreadBootstrapServiceTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopSessionKeyControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopSessionLoginIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewaySessionKeyDeliveryStoreTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageApiAdapterTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDepartmentUsageReadIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapterTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogReadControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagedHealthIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagedPricingIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelHealthApiAdapterTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelPricingTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAccessControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAccessIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAccessServiceTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionServiceTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionKeyCleanupServiceTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionKeyContractTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionKeyIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageCsvApiAdapterTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelDeletionControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelDeletionMigrationIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelHealthControllerTest.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelMappingIT.java
+?? management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelPermissionWorkerTest.java
+?? management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-pricing-upstream.py
+?? management/database/enterprise/migrations/V048__native_zero_budget_limits.sql
+?? management/database/enterprise/migrations/V049__desktop_session_configured_duration.sql
+?? management/database/enterprise/migrations/V050__desktop_session_native_key.sql
+?? management/database/enterprise/migrations/V051__session_key_access_write.sql
+?? management/database/enterprise/migrations/V052__session_access_first_attempt.sql
+?? management/database/enterprise/migrations/V053__session_access_calculated_change.sql
+?? management/database/enterprise/migrations/V054__session_key_security_cleanup.sql
+?? management/database/enterprise/migrations/V055__provider_native_credential_association.sql
+?? management/database/enterprise/migrations/V056__current_native_model_credential_binding.sql
+?? management/database/enterprise/migrations/V057__current_native_model_configuration.sql
+?? management/database/enterprise/migrations/V058__current_native_model_health.sql
+?? management/database/enterprise/migrations/V059__current_configuration_permission_routes.sql
+?? management/database/enterprise/migrations/V060__current_native_model_activation.sql
+?? management/database/enterprise/migrations/V061__current_native_model_manual_deletion.sql
+?? management/database/enterprise/migrations/V062__current_native_credential_manual_deletion.sql
+?? management/frontend/src/api/enterprise/departmentUsage.ts
+?? management/frontend/src/api/enterprise/departmentUsageTypes.ts
+?? management/frontend/src/api/enterprise/nativeDeletion.ts
+?? management/frontend/src/api/enterprise/nativeDeletionTypes.ts
+?? management/frontend/src/api/enterprise/nativeLogTypes.ts
+?? management/frontend/src/api/enterprise/nativeLogs.ts
+?? management/frontend/src/api/enterprise/nativeUsageCsv.ts
+?? management/frontend/src/api/enterprise/nativeUsageCsvTypes.ts
+?? management/frontend/src/api/enterprise/sessionKeySync.ts
+?? management/frontend/src/api/enterprise/sessionKeySyncTypes.ts
+?? management/frontend/src/pages/admin/ai-catalog/NativeCurrentModelQualificationCard.tsx
+?? management/frontend/src/pages/admin/ai-catalog/NativeDeletionCard.tsx
+?? management/frontend/src/pages/admin/ai-catalog/NativeEffectiveCostCard.tsx
+?? management/frontend/src/pages/admin/ai-catalog/NativeModelHealthCard.tsx
+?? management/frontend/src/pages/admin/ai-catalog/NativeModelPriceFields.tsx
+?? management/frontend/src/pages/admin/ai-catalog/SessionKeySyncStatus.tsx
+?? management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx
+?? management/frontend/src/pages/admin/ai-overview/NativeUsageTrends.tsx
+?? management/frontend/src/pages/admin/ai-overview/usageMetrics.ts
+?? management/frontend/src/pages/admin/budgets/DepartmentUsage.tsx
+?? management/frontend/tests/e2e/ai-department-usage-native.spec.ts
+?? management/frontend/tests/e2e/ai-native-current-enable-input.spec.ts
+?? management/frontend/tests/e2e/ai-native-deletion-input.spec.ts
+?? management/frontend/tests/e2e/ai-native-deletion.spec.ts
+?? management/frontend/tests/e2e/ai-native-effective-cost-input.spec.ts
+?? management/frontend/tests/e2e/ai-native-effective-cost.spec.ts
+?? management/frontend/tests/e2e/ai-native-health-input.spec.ts
+?? management/frontend/tests/e2e/ai-native-health.spec.ts
+?? management/frontend/tests/e2e/ai-native-logs.spec.ts
+?? management/frontend/tests/e2e/ai-native-qualification-input.spec.ts
+?? management/frontend/tests/e2e/ai-usage-native-csv.spec.ts
+?? management/frontend/tests/e2e/session-key-sync.spec.ts
+?? management/frontend/tests/unit/native-credential-save.spec.ts
+?? management/frontend/tests/unit/native-deletion.spec.ts
+?? management/frontend/tests/unit/native-department-usage.spec.ts
+?? management/frontend/tests/unit/native-logs.spec.ts
+?? management/frontend/tests/unit/native-model-pricing.spec.ts
+?? management/frontend/tests/unit/native-usage-csv.spec.ts
+?? management/frontend/tests/unit/native-usage-metrics.spec.ts
+?? management/frontend/tests/unit/session-key-sync.spec.ts
+?? management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py
+?? management/litellm-runtime/native-policy-v1/daswork_native_policy/session.py
+?? management/litellm-runtime/native-policy-v1/tests/test_key_permission.py
+?? management/litellm-runtime/native-policy-v1/tests/test_session.py
+?? management/testing/compose.native-health.yml
+?? management/testing/probes/
+?? management/testing/results/litellm-mig01-login-main-20261031.json
+?? management/testing/results/litellm-mig01-native-expiry-20261031.json
+?? management/testing/results/litellm-mig01-session-delivery-20261031.json
+?? management/testing/results/litellm-mig01-session-foundation-20261031.json
+?? management/testing/results/litellm-mig02-session-hook-20261031.json
+?? management/testing/results/litellm-mig03-main-host-20261031.json
+?? management/testing/results/litellm-mig03-session-channel-20261031.json
+?? management/testing/results/litellm-mig03-session-workflow-20261031.json
+?? management/testing/results/litellm-mig03-task-session-20261031.json
+?? management/testing/results/litellm-mig04-access-primitives-20261031.json
+?? management/testing/results/litellm-mig04-change-trigger-20261031.json
+?? management/testing/results/litellm-mig04-manual-access-sync-20261031.json
+?? management/testing/results/litellm-mig04-qualification-cleanup-20261031.json
+?? management/testing/results/litellm-mig05-direct-credential-20261031.json
+?? management/testing/results/litellm-mig05-model-binding-20261031.json
+?? management/testing/results/litellm-mig06-configuration-pricing-20261031.json
+?? management/testing/results/litellm-mig06-effective-cost-20261031.json
+?? management/testing/results/litellm-mig06-fee-branches-20261031.json
+?? management/testing/results/litellm-mig06-native-cost-20261031.json
+?? management/testing/results/litellm-mig07-check-command-20261031.json
+?? management/testing/results/litellm-mig07-current-enable-20261101.json
+?? management/testing/results/litellm-mig07-current-enable-ui-20261101.json
+?? management/testing/results/litellm-mig07-current-enable-ui-20261101/
+?? management/testing/results/litellm-mig07-current-qualification-20261031.json
+?? management/testing/results/litellm-mig07-current-routes-20261101.json
+?? management/testing/results/litellm-mig07-desktop-catalog-20261101.json
+?? management/testing/results/litellm-mig07-desktop-catalog-20261101/
+?? management/testing/results/litellm-mig07-health-foundation-20261031.json
+?? management/testing/results/litellm-mig08-credential-delete-20261101.json
+?? management/testing/results/litellm-mig08-credential-delete-20261101/
+?? management/testing/results/litellm-mig08-deletion-ui-20261101.json
+?? management/testing/results/litellm-mig08-deletion-ui-20261101/
+?? management/testing/results/litellm-mig08-model-delete-20261101.json
+?? management/testing/results/litellm-mig08-model-delete-20261101/
+?? management/testing/results/litellm-mig09-basic-trends-20261101.json
+?? management/testing/results/litellm-mig09-basic-trends-20261101/
+?? management/testing/results/litellm-mig09-department-usage-20261101.json
+?? management/testing/results/litellm-mig09-department-usage-20261101/
+?? management/testing/results/litellm-mig10-native-csv-20261101.json
+?? management/testing/results/litellm-mig10-native-csv-20261101/
+?? management/testing/results/litellm-mig10-native-logs-20261101.json
+?? management/testing/results/litellm-mig10-native-logs-20261101/

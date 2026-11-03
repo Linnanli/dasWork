@@ -1,0 +1,18 @@
+{
+  "checks": [
+    {
+      "name": "direct tsc -p tests/tsconfig.json",
+      "session": 54064,
+      "exitCode": 0,
+      "result": "PASSED",
+      "log": "test-typecheck-round3.log"
+    },
+    {
+      "name": "oxlint selected E2E and Git fixture",
+      "session": 94023,
+      "exitCode": 0,
+      "result": "PASSED",
+      "log": "test-lint-round2.log"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "output": "lint-r1.log",
+    "command": "npm --prefix desktop-app run lint",
+    "exitCode": 0
+  },
+  {
+    "output": "lint-changed-final.log",
+    "command": "eslint three changed source files --no-cache",
+    "exitCode": 0
+  },
+  {
+    "output": "typecheck-r1.log",
+    "command": "npm --prefix desktop-app run typecheck",
+    "exitCode": 0
+  },
+  {
+    "output": "typecheck-node-final.log",
+    "command": "npm --prefix desktop-app run typecheck:node after final test changes",
+    "exitCode": 0
+  },
+  {
+    "output": "build-r1.log",
+    "command": "npm --prefix desktop-app run build",
+    "exitCode": 0
+  },
+  {
+    "output": "full-test-r1.log",
+    "command": "npm --prefix desktop-app test in restricted sandbox",
+    "exitCode": 130
+  },
+  {
+    "output": "full-test-r2.log",
+    "command": "npm --prefix desktop-app test with local socket permission",
+    "exitCode": 1
+  },
+  {
+    "output": "release-contract.log",
+    "command": "npm --prefix desktop-app run test:release-contract",
+    "exitCode": 0
+  },
+  {
+    "output": "reference-analysis.log",
+    "command": "npm --prefix desktop-app run test:reference-analysis",
+    "exitCode": 0
+  },
+  {
+    "output": "codex-verifiers.log",
+    "command": "npm --prefix desktop-app run test:codex-verifiers",
+    "exitCode": 0
+  },
+  {
+    "output": "runtime-boundaries-final.log",
+    "command": "npm --prefix desktop-app run verify:codex-native-runtime-boundaries",
+    "exitCode": 0
+  },
+  {
+    "output": "protocol-contract-final.log",
+    "command": "npm --prefix desktop-app run verify:codex-app-server-protocol-contract",
+    "exitCode": 0
+  },
+  {
+    "output": "real-app-server-contract-r1.log",
+    "command": "npm --prefix desktop-app run verify:real-codex-app-server-contract",
+    "exitCode": 0
+  },
+  {
+    "output": "chat-e2e-r1.json",
+    "command": "playwright chat.e2e.ts selected existing local-provider test",
+    "exitCode": 1
+  },
+  {
+    "output": "legacy-final.json",
+    "command": "vitest final retained historical suite --maxWorkers=1",
+    "exitCode": 0
+  },
+  {
+    "output": "git-timeout-recheck.json",
+    "command": "vitest reviewFileContent.test.ts --maxWorkers=1",
+    "exitCode": 0
+  }
+]

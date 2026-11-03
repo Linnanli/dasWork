@@ -1,0 +1,48 @@
+
+Running 1 test using 1 worker
+
+(node:31982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_BUDGET_CYCLE actual-native-before-boundary-tick-preserves-positive-shared-counters
+NATIVE_BUDGET_CYCLE actual-native-reset-zeroes-linked-counters-and-advances-calendar-month-without-changing-key
+NATIVE_BUDGET_CYCLE actual-original-app-server-response-after-reset-retains-identity-and-increments-current-counters
+NATIVE_BUDGET_CYCLE second-same-boundary-tick-does-not-erase-late-positive-spend
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:38:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates (2.3m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:38:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('额度已更新', { exact: true })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('额度已更新', { exact: true }) with timeout 15000ms
+      - waiting for getByText('额度已更新', { exact: true })
+
+
+       at fixtures/native-budget-cycle.ts:238
+
+      236 |         .poll(async () => (await calendar.api('GET', '/operations/' + accepted.operationId)).state, { timeout: 45_000 })
+      237 |         .toBe('SUCCEEDED');
+    > 238 |       await expect(managed.getByText('额度已更新', { exact: true })).toBeVisible();
+          |                                                                 ^
+      239 |       const intent = JSON.parse(
+      240 |         await deployment.sql(
+      241 |           "select row_to_json(x) from (select operation_id,baseline,send_state,write_ack_at,last_check_state from enterprise_ai_native_budget_intent where operation_id='" +
+        at verifyNativeBudgetCycle (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-budget-cycle.ts:238:65)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:454:29
+
+    Error Context: ../testing/results/litellm-mig09-day-boundary-20261102-evidence/browser-round1/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:38:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates 

@@ -1,0 +1,42 @@
+<testsuites id="" name="" tests="14" failures="0" skipped="0" errors="0" time="184.823025">
+<testsuite name="e2e/ai-default-model.spec.ts" timestamp="2026-10-31T18:15:14.904Z" hostname="chromium" tests="4" failures="0" skipped="0" time="38.533" errors="0">
+<testcase name="真实后台：未取得业务资格的候选不能设默认，清除经预览提交且刷新无新增写入" classname="e2e/ai-default-model.spec.ts" time="11.648">
+</testcase>
+<testcase name="响应夹具：选择搜索结果、修改后重新预览，回执丢失仅查询原命令且不重发" classname="e2e/ai-default-model.spec.ts" time="8.571">
+</testcase>
+<testcase name="响应夹具：版本冲突必须重读重做预览，失权清除默认表单" classname="e2e/ai-default-model.spec.ts" time="8.212">
+</testcase>
+<testcase name="响应夹具：受阻或过期的影响预览不能提交默认配置" classname="e2e/ai-default-model.spec.ts" time="10.102">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-current-enable-input.spec.ts" timestamp="2026-10-31T18:15:14.904Z" hostname="chromium" tests="4" failures="0" skipped="0" time="36.668" errors="0">
+<testcase name="当前启用：专用 GET 确认终态，刷新后按原编号查回，查询失败隐藏旧结果" classname="e2e/ai-native-current-enable-input.spec.ts" time="10.997">
+</testcase>
+<testcase name="当前启用丢响应：404 与错误命令回执均不能重发，未确认后须明确新命令重核" classname="e2e/ai-native-current-enable-input.spec.ts" time="9.46">
+</testcase>
+<testcase name="当前启用冲突：须重查当前版本和配置再明确提交，不回退旧激活入口" classname="e2e/ai-native-current-enable-input.spec.ts" time="8.05">
+</testcase>
+<testcase name="当前启用：资格失败隐藏旧通过并禁止提交，原结果查询撤权后清除表单" classname="e2e/ai-native-current-enable-input.spec.ts" time="8.161">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-health-input.spec.ts" timestamp="2026-10-31T18:15:14.904Z" hostname="chromium" tests="1" failures="0" skipped="0" time="8.667" errors="0">
+<testcase name="显式检查响应夹具：查询失败隐藏旧通过，未知提交只查询原命令且不自动补发" classname="e2e/ai-native-health-input.spec.ts" time="8.667">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-model-input.spec.ts" timestamp="2026-10-31T18:15:14.904Z" hostname="chromium" tests="2" failures="0" skipped="0" time="19.223" errors="0">
+<testcase name="原生映射真实提交在缺少 Provider 原生关联时拒绝且不产生旧意图" classname="e2e/ai-native-model-input.spec.ts" time="8.998">
+</testcase>
+<testcase name="响应夹具：原生关联、版本冲突重读及未知结果原编号恢复均使用原生映射合同" classname="e2e/ai-native-model-input.spec.ts" time="10.225">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-price-input.spec.ts" timestamp="2026-10-31T18:15:14.904Z" hostname="chromium" tests="2" failures="0" skipped="0" time="17.464" errors="0">
+<testcase name="当前价格合并到模型配置，无可用供应商时不发送保存，旧价格登记入口退出" classname="e2e/ai-native-price-input.spec.ts" time="8.356">
+</testcase>
+<testcase name="显式响应夹具：原生结果未知保留十进制输入，查询原命令只读且不自动重发" classname="e2e/ai-native-price-input.spec.ts" time="9.108">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-qualification-input.spec.ts" timestamp="2026-10-31T18:15:14.904Z" hostname="chromium" tests="1" failures="0" skipped="0" time="10.252" errors="0">
+<testcase name="显式资格响应夹具：当前条件、独立价格未核验及变化分别展示，查询失败隐藏旧结果" classname="e2e/ai-native-qualification-input.spec.ts" time="10.252">
+</testcase>
+</testsuite>
+</testsuites>

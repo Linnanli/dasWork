@@ -1,0 +1,10 @@
+{
+  "command": [
+    "npm",
+    "test"
+  ],
+  "cwd": "desktop-app",
+  "state": "FINISHED",
+  "exitCode": 1,
+  "seconds": 648.92
+}

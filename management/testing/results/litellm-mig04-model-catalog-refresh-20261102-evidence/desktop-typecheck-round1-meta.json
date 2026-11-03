@@ -1,0 +1,11 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "typecheck"
+  ],
+  "cwd": "desktop-app",
+  "state": "FINISHED",
+  "exitCode": 2,
+  "seconds": 89.54
+}

@@ -1,0 +1,876 @@
+Compiled from "TaskExecutionLimitService.java"
+public final class org.dromara.web.enterprise.execution.TaskExecutionLimitService {
+  private final org.dromara.web.enterprise.EnterpriseStore store;
+
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService(org.dromara.web.enterprise.EnterpriseStore);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+       9: return
+
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot snapshot(java.lang.String);
+    Code:
+       0: aload_1
+       1: invokestatic  #13                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       4: pop
+       5: aload_0
+       6: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+       9: aload_0
+      10: aload_1
+      11: invokedynamic #19,  0             // InvokeDynamic #0:get:(Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService;Ljava/lang/String;)Ljava/util/function/Supplier;
+      16: invokevirtual #23                 // Method org/dromara/web/enterprise/EnterpriseStore.tx:(Ljava/util/function/Supplier;)Ljava/lang/Object;
+      19: checkcast     #29                 // class org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot
+      22: areturn
+
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot requirePreparationCommit(java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #31                 // Method snapshotCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+       5: astore_2
+       6: ldc           #35                 // String READY
+       8: aload_0
+       9: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      12: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      15: ldc           #41                 // String select state from enterprise_ai_task where id=?::uuid
+      17: ldc           #43                 // class java/lang/String
+      19: iconst_1
+      20: anewarray     #2                  // class java/lang/Object
+      23: dup
+      24: iconst_0
+      25: aload_1
+      26: aastore
+      27: invokevirtual #45                 // Method org/springframework/jdbc/core/JdbcTemplate.queryForObject:(Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Object;)Ljava/lang/Object;
+      30: invokevirtual #51                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      33: ifne          42
+      36: ldc           #55                 // String TASK_NOT_READY
+      38: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      41: athrow
+      42: aload_2
+      43: invokevirtual #61                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      46: ifnonnull     65
+      49: aload_2
+      50: invokevirtual #65                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.pointerVersion:()J
+      53: lconst_1
+      54: lcmp
+      55: ifne          65
+      58: aload_2
+      59: invokevirtual #69                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.priorExecutionUnresolved:()Z
+      62: ifeq          71
+      65: ldc           #73                 // String TASK_PRIOR_EXECUTION_UNRESOLVED
+      67: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      70: athrow
+      71: aload_2
+      72: invokevirtual #75                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.consumedCalls:()J
+      75: lconst_0
+      76: lcmp
+      77: ifne          107
+      80: aload_2
+      81: invokevirtual #78                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.heldCalls:()J
+      84: lconst_0
+      85: lcmp
+      86: ifne          107
+      89: aload_2
+      90: invokevirtual #81                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.releasedCalls:()J
+      93: lconst_0
+      94: lcmp
+      95: ifne          107
+      98: aload_2
+      99: invokevirtual #84                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.activeTimeUpperBoundMillis:()J
+     102: lconst_0
+     103: lcmp
+     104: ifeq          113
+     107: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+     109: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     112: athrow
+     113: aload_2
+     114: areturn
+
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Preparation requirePreparationCommit(java.lang.String, java.lang.String, java.lang.String);
+    Code:
+       0: aload_2
+       1: ifnonnull     19
+       4: new           #92                 // class org/dromara/web/enterprise/execution/TaskExecutionLimitService$Preparation
+       7: dup
+       8: aload_0
+       9: aload_1
+      10: invokevirtual #94                 // Method requirePreparationCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+      13: lconst_1
+      14: aconst_null
+      15: invokespecial #97                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Preparation."<init>":(Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;JLjava/lang/String;)V
+      18: areturn
+      19: aload_2
+      20: iconst_0
+      21: invokestatic  #100                // Method org/dromara/web/enterprise/integration/AiJson.version:(Ljava/lang/String;Z)J
+      24: lstore        4
+      26: aload_0
+      27: aload_1
+      28: invokevirtual #31                 // Method snapshotCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+      31: astore        6
+      33: ldc           #104                // String CLOSED
+      35: aload_0
+      36: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      39: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      42: ldc           #41                 // String select state from enterprise_ai_task where id=?::uuid
+      44: ldc           #43                 // class java/lang/String
+      46: iconst_1
+      47: anewarray     #2                  // class java/lang/Object
+      50: dup
+      51: iconst_0
+      52: aload_1
+      53: aastore
+      54: invokevirtual #45                 // Method org/springframework/jdbc/core/JdbcTemplate.queryForObject:(Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Object;)Ljava/lang/Object;
+      57: invokevirtual #51                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      60: ifne          69
+      63: ldc           #55                 // String TASK_NOT_READY
+      65: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      68: athrow
+      69: lload         4
+      71: ldc2_w        #108                // long 9223372036854775806l
+      74: lcmp
+      75: ifge          125
+      78: aload         6
+      80: invokevirtual #61                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      83: ifnull        125
+      86: aload         6
+      88: invokevirtual #61                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      91: invokevirtual #110                // Method java/lang/Long.longValue:()J
+      94: lload         4
+      96: lcmp
+      97: ifne          125
+     100: aload         6
+     102: invokevirtual #65                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.pointerVersion:()J
+     105: lload         4
+     107: lconst_1
+     108: ladd
+     109: lcmp
+     110: ifne          125
+     113: aload         6
+     115: invokevirtual #113                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentThread:()Ljava/lang/String;
+     118: aload_3
+     119: invokestatic  #117                // Method java/util/Objects.equals:(Ljava/lang/Object;Ljava/lang/Object;)Z
+     122: ifne          131
+     125: ldc           #73                 // String TASK_PRIOR_EXECUTION_UNRESOLVED
+     127: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     130: athrow
+     131: lload         4
+     133: lconst_1
+     134: ladd
+     135: lstore        7
+     137: getstatic     #122                // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     140: aload_0
+     141: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+     144: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+     147: ldc           #128                // String select enterprise_ai_generation_prior_closed(?::uuid,?,?)
+     149: ldc           #123                // class java/lang/Boolean
+     151: iconst_3
+     152: anewarray     #2                  // class java/lang/Object
+     155: dup
+     156: iconst_0
+     157: aload_1
+     158: aastore
+     159: dup
+     160: iconst_1
+     161: lload         7
+     163: invokestatic  #130                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     166: aastore
+     167: dup
+     168: iconst_2
+     169: aload_3
+     170: aastore
+     171: invokevirtual #45                 // Method org/springframework/jdbc/core/JdbcTemplate.queryForObject:(Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Object;)Ljava/lang/Object;
+     174: invokevirtual #134                // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+     177: ifne          186
+     180: ldc           #73                 // String TASK_PRIOR_EXECUTION_UNRESOLVED
+     182: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     185: athrow
+     186: aload         6
+     188: lload         4
+     190: iconst_1
+     191: invokestatic  #135                // Method requireRoom:(Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;JZ)V
+     194: aload_0
+     195: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+     198: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+     201: ldc           #139                // String select closure_operation_id::text from enterprise_ai_task_generation_clock where task_id=?::uuid and generation=? and state=\'CLOSED\'
+     203: ldc           #43                 // class java/lang/String
+     205: iconst_2
+     206: anewarray     #2                  // class java/lang/Object
+     209: dup
+     210: iconst_0
+     211: aload_1
+     212: aastore
+     213: dup
+     214: iconst_1
+     215: lload         4
+     217: invokestatic  #130                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     220: aastore
+     221: invokevirtual #45                 // Method org/springframework/jdbc/core/JdbcTemplate.queryForObject:(Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Object;)Ljava/lang/Object;
+     224: checkcast     #43                 // class java/lang/String
+     227: astore        9
+     229: new           #92                 // class org/dromara/web/enterprise/execution/TaskExecutionLimitService$Preparation
+     232: dup
+     233: aload         6
+     235: lload         7
+     237: aload         9
+     239: invokespecial #97                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Preparation."<init>":(Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;JLjava/lang/String;)V
+     242: areturn
+
+  public org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot snapshotCommit(java.lang.String);
+    Code:
+       0: invokestatic  #141                // Method transaction:()V
+       3: aload_1
+       4: invokestatic  #13                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       7: pop
+       8: aload_0
+       9: invokevirtual #144                // Method control:()V
+      12: aload_0
+      13: aload_1
+      14: invokevirtual #147                // Method task:(Ljava/lang/String;)V
+      17: aload_0
+      18: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      21: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      24: ldc           #151                // String with moment as materialized(select clock_timestamp() as observed_at)\nselect l.policy_ref,l.max_calls,l.max_active_millis,l.max_consecutive_failures,\n    p.task_id as pointer_task_id,p.generation,p.native_thread_id,p.version,\n    moment.observed_at,k.clocks,k.clock_unresolved,k.active_millis,k.last_generation,\n    g.original_generations,\n    exists(select 1 from enterprise_ai_generation current_generation where current_generation.task_id=l.task_id\n        and current_generation.generation=p.generation and current_generation.thread_id=p.native_thread_id) as generation_matches,\n    c.consumed,c.held,c.released,c.failures,c.unresolved\nfrom enterprise_ai_task_execution_limit l cross join moment\nleft join enterprise_ai_task_execution_pointer p on p.task_id=l.task_id\ncross join lateral (\n    select count(*) clocks,coalesce(bool_or(state=\'UNKNOWN\'),false) clock_unresolved,\n        ceil(coalesce(sum(extract(epoch from (coalesce(closed_at,moment.observed_at)-opened_at))*1000),0)) active_millis,\n        max(generation) last_generation from enterprise_ai_task_generation_clock where task_id=l.task_id\n) k\ncross join lateral (select count(*) original_generations from enterprise_ai_generation where task_id=l.task_id) g\ncross join lateral enterprise_ai_task_call_counts(l.task_id,moment.observed_at) c\nwhere l.task_id=?::uuid\n
+      26: iconst_1
+      27: anewarray     #2                  // class java/lang/Object
+      30: dup
+      31: iconst_0
+      32: aload_1
+      33: aastore
+      34: invokevirtual #153                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+      37: astore_2
+      38: aload_2
+      39: invokeinterface #157,  1          // InterfaceMethod java/util/List.size:()I
+      44: iconst_1
+      45: if_icmpeq     54
+      48: ldc           #163                // String TASK_LIMITS_NOT_CONFIGURED
+      50: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      53: athrow
+      54: aload_2
+      55: invokeinterface #165,  1          // InterfaceMethod java/util/List.getFirst:()Ljava/lang/Object;
+      60: checkcast     #169                // class java/util/Map
+      63: astore_3
+      64: aload_3
+      65: ldc           #171                // String pointer_task_id
+      67: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      72: ifnonnull     81
+      75: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+      77: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      80: athrow
+      81: aload_3
+      82: ldc           #176                // String observed_at
+      84: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      89: invokestatic  #178                // Method org/dromara/web/enterprise/EnterpriseStore.instant:(Ljava/lang/Object;)Ljava/time/Instant;
+      92: astore        4
+      94: aload_3
+      95: ldc           #182                // String generation
+      97: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     102: ifnonnull     109
+     105: aconst_null
+     106: goto          118
+     109: aload_3
+     110: ldc           #182                // String generation
+     112: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     115: invokestatic  #130                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     118: astore        5
+     120: aload_3
+     121: ldc           #188                // String clocks
+     123: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     126: aload_3
+     127: ldc           #190                // String original_generations
+     129: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     132: lcmp
+     133: ifne          180
+     136: aload_3
+     137: ldc           #182                // String generation
+     139: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     144: aload_3
+     145: ldc           #192                // String last_generation
+     147: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     152: invokestatic  #117                // Method java/util/Objects.equals:(Ljava/lang/Object;Ljava/lang/Object;)Z
+     155: ifeq          180
+     158: aload         5
+     160: ifnull        186
+     163: getstatic     #122                // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     166: aload_3
+     167: ldc           #194                // String generation_matches
+     169: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     174: invokevirtual #134                // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+     177: ifne          186
+     180: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+     182: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     185: athrow
+     186: aload_3
+     187: ldc           #196                // String active_millis
+     189: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     194: checkcast     #198                // class java/math/BigDecimal
+     197: invokevirtual #200                // Method java/math/BigDecimal.longValueExact:()J
+     200: lstore        6
+     202: lload         6
+     204: lconst_0
+     205: lcmp
+     206: ifge          217
+     209: new           #203                // class java/lang/ArithmeticException
+     212: dup
+     213: invokespecial #205                // Method java/lang/ArithmeticException."<init>":()V
+     216: athrow
+     217: goto          228
+     220: astore        8
+     222: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+     224: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     227: athrow
+     228: new           #29                 // class org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot
+     231: dup
+     232: aload_1
+     233: new           #208                // class org/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits
+     236: dup
+     237: aload_3
+     238: ldc           #210                // String policy_ref
+     240: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     245: invokevirtual #212                // Method java/lang/Object.toString:()Ljava/lang/String;
+     248: aload_3
+     249: ldc           #215                // String max_calls
+     251: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     254: aload_3
+     255: ldc           #217                // String max_active_millis
+     257: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     260: aload_3
+     261: ldc           #219                // String max_consecutive_failures
+     263: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     266: invokespecial #221                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits."<init>":(Ljava/lang/String;JJJ)V
+     269: aload         5
+     271: aload_3
+     272: ldc           #224                // String native_thread_id
+     274: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     279: aconst_null
+     280: invokestatic  #226                // Method java/util/Objects.toString:(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+     283: aload_3
+     284: ldc           #229                // String version
+     286: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     289: aload_3
+     290: ldc           #230                // String consumed
+     292: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     295: aload_3
+     296: ldc           #232                // String held
+     298: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     301: aload_3
+     302: ldc           #234                // String released
+     304: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     307: aload_3
+     308: ldc           #236                // String failures
+     310: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     313: aload_3
+     314: ldc           #238                // String unresolved
+     316: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     319: lload         6
+     321: getstatic     #122                // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     324: aload_3
+     325: ldc           #240                // String clock_unresolved
+     327: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     332: invokevirtual #134                // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+     335: aload         4
+     337: invokespecial #242                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot."<init>":(Ljava/lang/String;Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits;Ljava/lang/Long;Ljava/lang/String;JJJJJJJZLjava/time/Instant;)V
+     340: areturn
+    Exception table:
+       from    to  target type
+         186   217   220   Class java/lang/RuntimeException
+
+  public java.time.Instant capActiveDeadlineCommit(java.lang.String, java.time.Instant);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #31                 // Method snapshotCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+       5: astore_3
+       6: aload_3
+       7: invokevirtual #61                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      10: ifnull        20
+      13: aload_3
+      14: invokevirtual #69                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.priorExecutionUnresolved:()Z
+      17: ifeq          26
+      20: ldc           #73                 // String TASK_PRIOR_EXECUTION_UNRESOLVED
+      22: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      25: athrow
+      26: aload_3
+      27: invokevirtual #84                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.activeTimeUpperBoundMillis:()J
+      30: aload_3
+      31: invokevirtual #245                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.limits:()Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits;
+      34: invokevirtual #249                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits.maxActiveMillis:()J
+      37: lcmp
+      38: iflt          47
+      41: ldc           #252                // String TASK_ACTIVE_TIME_LIMIT_EXCEEDED
+      43: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      46: athrow
+      47: aload_0
+      48: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      51: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      54: ldc           #254                // String select k.opened_at,\n    (select coalesce(sum(extract(epoch from (p.closed_at-p.opened_at))*1000000),0)\n        from enterprise_ai_task_generation_clock p where p.task_id=k.task_id and p.generation<>k.generation) prior_micros\nfrom enterprise_ai_task_generation_clock k where k.task_id=?::uuid and k.generation=? and k.state=\'OPEN\'\n    and not exists(select 1 from enterprise_ai_task_generation_clock p\n        where p.task_id=k.task_id and p.generation<>k.generation and p.state<>\'CLOSED\')\n
+      56: iconst_2
+      57: anewarray     #2                  // class java/lang/Object
+      60: dup
+      61: iconst_0
+      62: aload_1
+      63: aastore
+      64: dup
+      65: iconst_1
+      66: aload_3
+      67: invokevirtual #61                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      70: aastore
+      71: invokevirtual #153                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+      74: astore        4
+      76: aload         4
+      78: invokeinterface #157,  1          // InterfaceMethod java/util/List.size:()I
+      83: iconst_1
+      84: if_icmpne     91
+      87: aload_2
+      88: ifnonnull     97
+      91: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+      93: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      96: athrow
+      97: aload_3
+      98: invokevirtual #245                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.limits:()Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits;
+     101: invokevirtual #249                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits.maxActiveMillis:()J
+     104: aload         4
+     106: invokeinterface #165,  1          // InterfaceMethod java/util/List.getFirst:()Ljava/lang/Object;
+     111: checkcast     #169                // class java/util/Map
+     114: aload_2
+     115: invokestatic  #256                // Method capDeadline:(JLjava/util/Map;Ljava/time/Instant;)Ljava/time/Instant;
+     118: areturn
+
+  public java.time.Instant readActiveDeadlineCommit(java.lang.String, long, java.lang.String, java.lang.String, java.time.Instant);
+    Code:
+       0: invokestatic  #141                // Method transaction:()V
+       3: aload_1
+       4: invokestatic  #13                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       7: pop
+       8: aload_0
+       9: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      12: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      15: ldc_w         #260                // String with moment as materialized(select clock_timestamp() as observed_at)\nselect l.policy_ref,l.max_active_millis,k.opened_at,p.generation,p.native_thread_id,\n    history.clocks,history.last_generation,history.prior_unresolved,history.prior_micros,\n    (select count(*) from enterprise_ai_generation g where g.task_id=l.task_id) original_generations,\n    ceil((history.prior_micros+extract(epoch from (moment.observed_at-k.opened_at))*1000000)/1000) active_millis\nfrom enterprise_ai_task_execution_limit l\njoin enterprise_ai_task_execution_pointer p on p.task_id=l.task_id\njoin enterprise_ai_generation g on g.task_id=p.task_id and g.generation=p.generation\n    and g.thread_id=p.native_thread_id and g.state=\'RUNNING\'\njoin enterprise_ai_task_generation_clock k on k.task_id=p.task_id and k.generation=p.generation and k.state=\'OPEN\'\ncross join moment\ncross join lateral (\n    select count(*) clocks,max(h.generation) last_generation,\n        coalesce(bool_or(h.generation<>p.generation and h.state<>\'CLOSED\'),false) prior_unresolved,\n        coalesce(sum(extract(epoch from (h.closed_at-h.opened_at))*1000000)\n            filter(where h.generation<>p.generation),0) prior_micros\n    from enterprise_ai_task_generation_clock h where h.task_id=l.task_id\n) history where l.task_id=?::uuid\n
+      18: iconst_1
+      19: anewarray     #2                  // class java/lang/Object
+      22: dup
+      23: iconst_0
+      24: aload_1
+      25: aastore
+      26: invokevirtual #153                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+      29: astore        7
+      31: aload         7
+      33: invokeinterface #157,  1          // InterfaceMethod java/util/List.size:()I
+      38: iconst_1
+      39: if_icmpne     47
+      42: aload         6
+      44: ifnonnull     53
+      47: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+      49: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      52: athrow
+      53: aload         7
+      55: invokeinterface #165,  1          // InterfaceMethod java/util/List.getFirst:()Ljava/lang/Object;
+      60: checkcast     #169                // class java/util/Map
+      63: astore        8
+      65: aload         8
+      67: ldc           #182                // String generation
+      69: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+      72: lload_2
+      73: lcmp
+      74: ifne          160
+      77: aload         8
+      79: ldc           #224                // String native_thread_id
+      81: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      86: aload         4
+      88: invokestatic  #117                // Method java/util/Objects.equals:(Ljava/lang/Object;Ljava/lang/Object;)Z
+      91: ifeq          160
+      94: aload         8
+      96: ldc           #210                // String policy_ref
+      98: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     103: aload         5
+     105: invokestatic  #117                // Method java/util/Objects.equals:(Ljava/lang/Object;Ljava/lang/Object;)Z
+     108: ifeq          160
+     111: aload         8
+     113: ldc           #188                // String clocks
+     115: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     118: aload         8
+     120: ldc           #190                // String original_generations
+     122: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     125: lcmp
+     126: ifne          160
+     129: aload         8
+     131: ldc           #192                // String last_generation
+     133: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     136: lload_2
+     137: lcmp
+     138: ifne          160
+     141: getstatic     #122                // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     144: aload         8
+     146: ldc_w         #262                // String prior_unresolved
+     149: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     154: invokevirtual #134                // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+     157: ifeq          166
+     160: ldc           #73                 // String TASK_PRIOR_EXECUTION_UNRESOLVED
+     162: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     165: athrow
+     166: aload         8
+     168: ldc           #196                // String active_millis
+     170: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     175: checkcast     #198                // class java/math/BigDecimal
+     178: invokevirtual #200                // Method java/math/BigDecimal.longValueExact:()J
+     181: lstore        9
+     183: lload         9
+     185: lconst_0
+     186: lcmp
+     187: ifge          198
+     190: new           #203                // class java/lang/ArithmeticException
+     193: dup
+     194: invokespecial #205                // Method java/lang/ArithmeticException."<init>":()V
+     197: athrow
+     198: goto          209
+     201: astore        11
+     203: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+     205: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     208: athrow
+     209: aload         8
+     211: ldc           #217                // String max_active_millis
+     213: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+     216: lstore        11
+     218: lload         9
+     220: lload         11
+     222: lcmp
+     223: iflt          232
+     226: ldc           #252                // String TASK_ACTIVE_TIME_LIMIT_EXCEEDED
+     228: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     231: athrow
+     232: lload         11
+     234: aload         8
+     236: aload         6
+     238: invokestatic  #256                // Method capDeadline:(JLjava/util/Map;Ljava/time/Instant;)Ljava/time/Instant;
+     241: areturn
+    Exception table:
+       from    to  target type
+         166   198   201   Class java/lang/RuntimeException
+
+  private static java.time.Instant capDeadline(long, java.util.Map<java.lang.String, java.lang.Object>, java.time.Instant);
+    Code:
+       0: aload_2
+       1: ldc_w         #264                // String opened_at
+       4: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+       9: invokestatic  #178                // Method org/dromara/web/enterprise/EnterpriseStore.instant:(Ljava/lang/Object;)Ljava/time/Instant;
+      12: astore        4
+      14: lload_0
+      15: invokestatic  #266                // Method java/math/BigDecimal.valueOf:(J)Ljava/math/BigDecimal;
+      18: iconst_3
+      19: invokevirtual #269                // Method java/math/BigDecimal.scaleByPowerOfTen:(I)Ljava/math/BigDecimal;
+      22: aload_2
+      23: ldc_w         #273                // String prior_micros
+      26: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      31: checkcast     #198                // class java/math/BigDecimal
+      34: invokevirtual #275                // Method java/math/BigDecimal.subtract:(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;
+      37: invokevirtual #279                // Method java/math/BigDecimal.toBigIntegerExact:()Ljava/math/BigInteger;
+      40: astore        5
+      42: aload         4
+      44: aload_3
+      45: invokestatic  #283                // Method java/time/Duration.between:(Ljava/time/temporal/Temporal;Ljava/time/temporal/Temporal;)Ljava/time/Duration;
+      48: astore        6
+      50: aload         6
+      52: invokevirtual #289                // Method java/time/Duration.getSeconds:()J
+      55: invokestatic  #292                // Method java/math/BigInteger.valueOf:(J)Ljava/math/BigInteger;
+      58: ldc2_w        #297                // long 1000000000l
+      61: invokestatic  #292                // Method java/math/BigInteger.valueOf:(J)Ljava/math/BigInteger;
+      64: invokevirtual #299                // Method java/math/BigInteger.multiply:(Ljava/math/BigInteger;)Ljava/math/BigInteger;
+      67: aload         6
+      69: invokevirtual #303                // Method java/time/Duration.getNano:()I
+      72: i2l
+      73: invokestatic  #292                // Method java/math/BigInteger.valueOf:(J)Ljava/math/BigInteger;
+      76: invokevirtual #306                // Method java/math/BigInteger.add:(Ljava/math/BigInteger;)Ljava/math/BigInteger;
+      79: astore        7
+      81: aload         5
+      83: ldc2_w        #309                // long 1000l
+      86: invokestatic  #292                // Method java/math/BigInteger.valueOf:(J)Ljava/math/BigInteger;
+      89: invokevirtual #299                // Method java/math/BigInteger.multiply:(Ljava/math/BigInteger;)Ljava/math/BigInteger;
+      92: aload         7
+      94: invokevirtual #311                // Method java/math/BigInteger.compareTo:(Ljava/math/BigInteger;)I
+      97: iflt          102
+     100: aload_3
+     101: areturn
+     102: aload         5
+     104: ldc2_w        #315                // long 1000000l
+     107: invokestatic  #292                // Method java/math/BigInteger.valueOf:(J)Ljava/math/BigInteger;
+     110: invokevirtual #317                // Method java/math/BigInteger.divideAndRemainder:(Ljava/math/BigInteger;)[Ljava/math/BigInteger;
+     113: astore        8
+     115: aload         4
+     117: aload         8
+     119: iconst_0
+     120: aaload
+     121: invokevirtual #321                // Method java/math/BigInteger.longValueExact:()J
+     124: invokevirtual #322                // Method java/time/Instant.plusSeconds:(J)Ljava/time/Instant;
+     127: aload         8
+     129: iconst_1
+     130: aaload
+     131: invokevirtual #321                // Method java/math/BigInteger.longValueExact:()J
+     134: ldc2_w        #309                // long 1000l
+     137: lmul
+     138: invokevirtual #328                // Method java/time/Instant.plusNanos:(J)Ljava/time/Instant;
+     141: areturn
+     142: astore        4
+     144: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+     146: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     149: athrow
+    Exception table:
+       from    to  target type
+           0   101   142   Class java/lang/ArithmeticException
+           0   101   142   Class java/time/DateTimeException
+         102   141   142   Class java/lang/ArithmeticException
+         102   141   142   Class java/time/DateTimeException
+
+  public void requireNativeHoldCommit(java.lang.String, long);
+    Code:
+       0: invokestatic  #141                // Method transaction:()V
+       3: aload_1
+       4: invokestatic  #13                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       7: pop
+       8: aload_0
+       9: invokevirtual #144                // Method control:()V
+      12: aload_0
+      13: aload_1
+      14: invokevirtual #147                // Method task:(Ljava/lang/String;)V
+      17: aload_0
+      18: aload_1
+      19: invokevirtual #333                // Method runnable:(Ljava/lang/String;)V
+      22: aload_0
+      23: aload_1
+      24: invokevirtual #31                 // Method snapshotCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+      27: lload_2
+      28: iconst_1
+      29: invokestatic  #135                // Method requireRoom:(Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;JZ)V
+      32: return
+
+  public void requireNativeDispatchCommit(java.lang.String);
+    Code:
+       0: invokestatic  #141                // Method transaction:()V
+       3: aload_1
+       4: invokestatic  #13                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       7: pop
+       8: aload_0
+       9: invokevirtual #144                // Method control:()V
+      12: aload_0
+      13: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      16: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      19: ldc_w         #336                // String select h.task_id,h.generation from enterprise_ai_native_request_hold h join enterprise_ai_generation g on g.task_id=h.task_id and g.generation=h.generation where h.id=?::uuid and h.state=\'CONFIRMED\' and h.expires_at>clock_timestamp() and g.state=\'RUNNING\' and g.thread_id=h.native_thread_id
+      22: iconst_1
+      23: anewarray     #2                  // class java/lang/Object
+      26: dup
+      27: iconst_0
+      28: aload_1
+      29: aastore
+      30: invokevirtual #153                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+      33: astore_2
+      34: aload_2
+      35: invokeinterface #157,  1          // InterfaceMethod java/util/List.size:()I
+      40: iconst_1
+      41: if_icmpeq     51
+      44: ldc_w         #338                // String TASK_NATIVE_HOLD_SOURCE_UNAVAILABLE
+      47: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      50: athrow
+      51: aload_2
+      52: invokeinterface #165,  1          // InterfaceMethod java/util/List.getFirst:()Ljava/lang/Object;
+      57: checkcast     #169                // class java/util/Map
+      60: astore_3
+      61: aload_3
+      62: ldc_w         #340                // String task_id
+      65: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      70: invokevirtual #212                // Method java/lang/Object.toString:()Ljava/lang/String;
+      73: astore        4
+      75: aload_0
+      76: aload         4
+      78: invokevirtual #147                // Method task:(Ljava/lang/String;)V
+      81: aload_0
+      82: aload         4
+      84: invokevirtual #333                // Method runnable:(Ljava/lang/String;)V
+      87: aload_0
+      88: aload         4
+      90: invokevirtual #31                 // Method snapshotCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+      93: aload_3
+      94: ldc           #182                // String generation
+      96: invokestatic  #184                // Method number:(Ljava/util/Map;Ljava/lang/String;)J
+      99: iconst_0
+     100: invokestatic  #135                // Method requireRoom:(Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;JZ)V
+     103: return
+
+  private static void requireRoom(org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot, long, boolean);
+    Code:
+       0: aload_0
+       1: invokevirtual #61                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+       4: ifnull        26
+       7: aload_0
+       8: invokevirtual #61                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      11: invokevirtual #110                // Method java/lang/Long.longValue:()J
+      14: lload_1
+      15: lcmp
+      16: ifne          26
+      19: aload_0
+      20: invokevirtual #69                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.priorExecutionUnresolved:()Z
+      23: ifeq          32
+      26: ldc           #73                 // String TASK_PRIOR_EXECUTION_UNRESOLVED
+      28: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      31: athrow
+      32: iload_3
+      33: ifeq          40
+      36: lconst_1
+      37: goto          41
+      40: lconst_0
+      41: lstore        4
+      43: aload_0
+      44: invokevirtual #75                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.consumedCalls:()J
+      47: aload_0
+      48: invokevirtual #245                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.limits:()Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits;
+      51: invokevirtual #342                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits.maxCalls:()J
+      54: aload_0
+      55: invokevirtual #78                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.heldCalls:()J
+      58: lsub
+      59: lload         4
+      61: lsub
+      62: lcmp
+      63: ifle          73
+      66: ldc_w         #345                // String TASK_CALL_LIMIT_EXCEEDED
+      69: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      72: athrow
+      73: aload_0
+      74: invokevirtual #347                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.knownFailuresAfterLastSuccess:()J
+      77: aload_0
+      78: invokevirtual #350                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.unresolvedConsumedCalls:()J
+      81: ladd
+      82: aload_0
+      83: invokevirtual #245                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.limits:()Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits;
+      86: invokevirtual #353                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits.maxConsecutiveFailures:()J
+      89: aload_0
+      90: invokevirtual #78                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.heldCalls:()J
+      93: lsub
+      94: lload         4
+      96: lsub
+      97: lcmp
+      98: ifle          108
+     101: ldc_w         #356                // String TASK_FAILURE_LIMIT_EXCEEDED
+     104: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     107: athrow
+     108: aload_0
+     109: invokevirtual #84                 // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.activeTimeUpperBoundMillis:()J
+     112: aload_0
+     113: invokevirtual #245                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.limits:()Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits;
+     116: invokevirtual #249                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Limits.maxActiveMillis:()J
+     119: lcmp
+     120: iflt          129
+     123: ldc           #252                // String TASK_ACTIVE_TIME_LIMIT_EXCEEDED
+     125: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+     128: athrow
+     129: return
+
+  private void task(java.lang.String);
+    Code:
+       0: aload_0
+       1: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+       4: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+       7: ldc_w         #358                // String select id from enterprise_ai_task where id=?::uuid for update
+      10: iconst_1
+      11: anewarray     #2                  // class java/lang/Object
+      14: dup
+      15: iconst_0
+      16: aload_1
+      17: aastore
+      18: invokevirtual #153                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+      21: invokeinterface #157,  1          // InterfaceMethod java/util/List.size:()I
+      26: iconst_1
+      27: if_icmpeq     36
+      30: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+      32: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      35: athrow
+      36: return
+
+  private void runnable(java.lang.String);
+    Code:
+       0: ldc           #35                 // String READY
+       2: ldc_w         #360                // String RUNNING
+       5: invokestatic  #362                // InterfaceMethod java/util/Set.of:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Set;
+       8: aload_0
+       9: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      12: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      15: ldc           #41                 // String select state from enterprise_ai_task where id=?::uuid
+      17: ldc           #43                 // class java/lang/String
+      19: iconst_1
+      20: anewarray     #2                  // class java/lang/Object
+      23: dup
+      24: iconst_0
+      25: aload_1
+      26: aastore
+      27: invokevirtual #45                 // Method org/springframework/jdbc/core/JdbcTemplate.queryForObject:(Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Object;)Ljava/lang/Object;
+      30: invokeinterface #368,  2          // InterfaceMethod java/util/Set.contains:(Ljava/lang/Object;)Z
+      35: ifne          44
+      38: ldc           #55                 // String TASK_NOT_READY
+      40: invokestatic  #57                 // Method denied:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      43: athrow
+      44: return
+
+  private void control();
+    Code:
+       0: aload_0
+       1: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+       4: invokevirtual #371                // Method org/dromara/web/enterprise/EnterpriseStore.lockInstance:()Ljava/util/Map;
+       7: pop
+       8: aload_0
+       9: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      12: invokevirtual #37                 // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      15: ldc_w         #375                // String select instance_id from enterprise_ai_control_state where instance_id=1 for update
+      18: invokevirtual #377                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;)Ljava/util/List;
+      21: invokeinterface #157,  1          // InterfaceMethod java/util/List.size:()I
+      26: iconst_1
+      27: if_icmpeq     36
+      30: ldc           #87                 // String TASK_COUNTERS_UNAVAILABLE
+      32: invokestatic  #89                 // Method unavailable:(Ljava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseException;
+      35: athrow
+      36: return
+
+  private static void transaction();
+    Code:
+       0: invokestatic  #380                // Method org/springframework/transaction/support/TransactionSynchronizationManager.isActualTransactionActive:()Z
+       3: ifne          17
+       6: new           #385                // class java/lang/IllegalStateException
+       9: dup
+      10: ldc_w         #387                // String Task limits require the owner\'s short transaction
+      13: invokespecial #389                // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+      16: athrow
+      17: return
+
+  private static long number(java.util.Map<java.lang.String, java.lang.Object>, java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokeinterface #173,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+       7: invokestatic  #391                // Method org/dromara/web/enterprise/EnterpriseStore.number:(Ljava/lang/Object;)J
+      10: lreturn
+
+  private static org.dromara.web.enterprise.EnterpriseException unavailable(java.lang.String);
+    Code:
+       0: new           #394                // class org/dromara/web/enterprise/EnterpriseException
+       3: dup
+       4: aload_0
+       5: sipush        503
+       8: ldc_w         #396                // String 任务累计来源或固定限额尚不可核对
+      11: invokespecial #398                // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      14: areturn
+
+  private static org.dromara.web.enterprise.EnterpriseException denied(java.lang.String);
+    Code:
+       0: new           #394                // class org/dromara/web/enterprise/EnterpriseException
+       3: dup
+       4: aload_0
+       5: sipush        409
+       8: ldc_w         #401                // String 任务累计限额或原执行尚不允许新调用
+      11: invokespecial #398                // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      14: areturn
+
+  private org.dromara.web.enterprise.execution.TaskExecutionLimitService$Snapshot lambda$snapshot$0(java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #31                 // Method snapshotCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+       5: areturn
+}

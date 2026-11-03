@@ -6,7 +6,35 @@ A04 的 M1（T02–T07）旧目标已完成严格的 `/enterprise/ai/*` 配置�
 
 业务模式由服务端 `enterprise.enabled` 决定，旧开发部署保持关闭；新验收部署启用。所有下列 HTTP 路由相对后端 `/enterprise`，前端仍经 `/api` 代理。ID 返回十进制字符串，时间返回 ISO-8601 UTC；角色为 `ENTERPRISE_ADMIN / DEPARTMENT_ADMIN / EMPLOYEE`，账号状态为 `PENDING / ACTIVE / DISABLED`。
 
-响应沿用 `{code:200,msg,data}`；失败使用实际 HTTP 状态及 `{code,msg,errorCode,correlationId,retryAfterSeconds?}`。写请求带 `commandId`、`reason`，修改已有对象另带 `expectedVersion`。命令结果和普通响应不包含密码、哈希或重置码。以下字段之外可增加脱敏元数据，不能扩大权限。
+响应沿用 `{code:200,msg,data}`；失败使用实际 HTTP 状态及 `{code,msg,errorCode,correlationId,retryAfterSeconds?}`。普通业务写请求带 `commandId`、`reason`，修改已有对象另带 `expectedVersion`；直接凭据保存按下节合同执行。命令结果和普通响应不包含密码、哈希或重置码。以下字段之外可增加脱敏元数据，不能扩大权限。
+
+## MIG-05 原生凭据直接保存（2026-10-31，开发中）
+
+以下路径相对 `/enterprise/ai`，要求当前 Web 企业管理员及唯一 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`，不接受查询参数：
+
+- PUT `/providers/{id}/credentials` 只接收 `{contractVersion:'LITELLM_NATIVE_V1',executionBackend:'LITELLM_DB_API',reason,apiKey}`；`apiKey` 是非空 JSON 字符串，最长 8192 字符，不接受数组、旧命令/预览/版本字段或重复字段。成功 data 为 `{contractVersion,executionBackend,providerId,nativeCredentialName,state:'SAVED',acknowledgedAt}`。
+- GET 同一路径只返回 `{contractVersion,executionBackend,providerId,nativeCredentialName,presence:'PRESENT'|'ABSENT',fieldNames,scope:'WORKER_LOCAL',observedAt,submittedValueConfirmed:false}`；不回传明文或脱敏尾段，不证明本次输入或其他进程采用。
+- 旧 POST `/providers/{id}/credentials:replace`、`/operations/{id}/credentials:resubmit` 对已授权管理员返回 HTTP 410 / `LEGACY_CREDENTIAL_WRITE_CLOSED`，不解码旧输入、不创建意图；旧 `credential-versions` 及操作查询保留。
+
+保存不预登记操作、不计算凭据 HMAC、不冻结编辑版本，管理员可以覆盖同一原生对象。Java 复用既有授权、短事务和成功审计，HTTP 调用在 PG 事务外；原生回执后只记录必要名称关联和回执时间。V055 保留已有原生名称，新 Provider 使用稳定的 `dw-provider-{id}-managed`。
+
+丢响应、无效回执或最终关联/审计提交失败返回 HTTP 503 / `NATIVE_CREDENTIAL_SAVE_UNCONFIRMED`，附脱敏 `providerId/nativeCredentialName/checkpoint/causeCode`；不重放原写，查询不改成 `SAVED`。管理员再次完整输入属于新的覆盖修改。保存成功也不代表模型已可调用。当前模型业务关联已接新名称；原生配置/价格及旧 HMAC 消费者仍待 MIG-06/07 联合迁移，本节不宣称整个实施包或正式验收完成；证据和剩余见[开发记录](../docs/specs/litellm-mig05-development-20261031.md)。
+
+### 当前模型业务映射
+
+同样要求当前 Web AI 管理员和 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`：
+
+- `PUT /enterprise/ai/models/{id}/mapping`：输入 `SaveMapping`，包含 V1/原生 backend、既有业务命令 `commandId/reason/expectedVersion`、可选 `baseRevision`、Provider/配置版本及模型参数；拒绝 `credentialVersion`、原操作 ID、客户端指定的原生名称和秘密。服务端解析 Provider 已保存的原生名称，原子提交映射历史、当前指针、版本、既有命令结果及审计。返回 `RevisionResult`，新记录的 `nativeCredentialName` 为关联名称，`credentialVersion=null`，状态为 `BOUND_CONFIGURATION_UNVERIFIED`。
+- `GET /enterprise/ai/models/{id}/mapping`：返回 `{contractVersion,executionBackend,modelId,modelVersion,mapping}`；未建立新关联时 `mapping=null`。不从旧回执或最新历史行推断当前绑定。
+- 旧 `POST /enterprise/ai/models/{id}/revisions` 返回 410 / `LEGACY_MODEL_MAPPING_WRITE_CLOSED`，在旧输入解码前关闭；原 GET 列表/详情继续查询历史。旧行仍显示旧版本/原操作核对状态，不补写为当前名称绑定。
+
+映射业务命令复用现有并发版本、未知结果查询及去重机制，不登记凭据秘密或发送许可。此 PUT 不调用原生模型 API，不提交价格、不执行检查或启用模型；完整配置及管理闭环由 MIG-06/07 接通。V056 复用既有映射表增加名称，并在模型上增加当前指针，不新建表或后台任务；V001–V055 不改写。
+
+## MIG-07 当前端点检查（2026-10-31，开发中）
+
+`POST /enterprise/ai/models/{id}/configuration/health` 只接正常 Web 企业管理员，合同头为 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`，输入为 `{contractVersion,executionBackend,commandId,reason,expectedVersion,configurationCommandId}`；原因最多 500 字，不接查询参数、原生地址或部署 ID。服务端选择当前已确认保存的配置，原命令最多发送一次，重放及未知结果查询均不补发供应商请求。
+
+`GET` 同一路径只接可选 `commandId`，仅查询本地回执。输出为 `{contractVersion,executionBackend,modelId,commandId,configurationCommandId,state,current,observedAt,errorCode,scope:'MANAGEMENT_CHANNEL_ENDPOINT_CHECK'}`，状态为 `NOT_CHECKED/SENDING/PASSED/FAILED/UNVERIFIED/REJECTED/SUPERSEDED`。配置或凭据变化使旧结果失效；凭据覆盖丢响应也不能继续使用旧通过。读取失败时页面隐藏旧通过，管理员明确提交新命令才会再次探测并可能产生费用。检查独立于费用、授权、预算及模型启用；资格/启用/default 尚未迁移。实现与本机范围见[开发记录](../docs/specs/litellm-mig07-check-command-development-20261031.md)。
 
 ## 公共 Java 接口
 
@@ -38,6 +66,8 @@ A04 的 M1（T02–T07）旧目标已完成严格的 `/enterprise/ai/*` 配置�
 
 新增业务组织/角色/人员修改均递增 organization_version；导入保留预览版本作为观察元数据，提交逐行检查对象版本和当前权限，其他无关组织变动不阻断全文件。审计前后值保留必要发生时组织快照，历史不重写。
 
+2026-11-01 L07 目标补充：普通员工主部门调整（含导入更新）、组织路径及模型授权变化不递增 `auth_version`，保留数据/组织版本并触发既有 D01/会话 Key 同步，原登录会话和 Key 身份/秘密/各自原期限保持。核对新 Team 映射和成员关系后，通过原生 `/key/update` 更新全部相关有效会话 Key 的 Team/完整 Tags/模型限制，省略 duration 并读回核对；确认相关 Key 已迁出或完成必要安全清理后，才按需移除会删除旧 Team Key 的成员关系。失败/未知/部分成功报未完成，由管理员先核对再重试，不强退或删除原 Key；零授权成功同步后登录保持，模型请求由原生拒绝。退出/禁用/密码重置等安全失效、认证版本检查和必要清理继续保留，管理角色/管理范围收窄的独立安全规则不变。详细规则见[业务审查第 5.8 节](../docs/specs/litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)；实际交付和分阶段验收统一见[实施计划](../docs/specs/litellm-a04-implementation-plan.md)，不新增接口、表或后台任务。
+
 ## HTTP 接口
 
 ### 初始化、会话与凭据
@@ -57,14 +87,18 @@ A04 的 M1（T02–T07）旧目标已完成严格的 `/enterprise/ai/*` 配置�
 
 ### Desktop 会话（后端绝对路径）
 
-以下路径不加 `/enterprise` 前缀。客户端只能提交账号凭据，由服务端固定 `audience=DESKTOP`；普通 Desktop 会话为 8 小时绝对期限，无空闲续期。服务端保存独立会话引用、认证版本、原期限和 token 指纹，明文仅存 Sa-Token/私有 Redis。`enterpriseId` 是数据库持久企业标识，`sessionRef` 是本次会话引用；两者均不授予执行实例或模型调用资格。
+以下路径不加 `/enterprise` 前缀。客户端只能提交账号凭据，由服务端固定 `audience=DESKTOP`。2026-10-31 确认的目标为：普通 Desktop 会话时长默认 24 小时（86400 秒），无空闲续期；与会话 Key 共用服务端时长配置，分别计算到期，配置变化只影响新会话。MIG-01 已实现时长配置、V049/V050、会话 Key 创建关联、加密重复交付、登录/改密即时交付和 Main 私有接收/恢复；Java 会话检查与新 Hook factory 随后已接；Main 推理、助手及部署尚未协调切换，不能据此宣称新模型链已生效。Web 管理会话及受限临时凭据仍按原期限规则执行。服务端保存独立会话引用、认证版本、原期限和 token 指纹，明文仅存 Sa-Token/私有 Redis。`enterpriseId` 是数据库持久企业标识，`sessionRef` 是本次会话引用；两者均不授予执行实例或模型调用资格。会话 Key 的即时交付、私有 modelCredential.expiresAt 和失效拒绝合同见[T01 第 2 节](../docs/specs/litellm-a04-t01-contract-checklist.md#2-desktop-与-hook-目标合同)。
 
-- POST `/desktop/auth/login` `{login,password}` -> `{token,purpose,user,expiresAt,sessionRef,enterpriseId}`。INITIAL/RECOVERY 可进入受限改密，普通入口不接受 RESET。
+- POST `/desktop/auth/login` `{login,password}` -> `{token,purpose,user,expiresAt,sessionRef,enterpriseId,modelCredential?}`。INITIAL/RECOVERY 可进入受限改密，普通入口不接受 RESET。仅 NORMAL 包含私有模型凭据状态，READY 时交付原秘密；模型未就绪不改变账户登录成功。
 - POST `/desktop/auth/reset-login` `{login,code}` -> 相同结构，固定 `purpose=PASSWORD_CHANGE`，期限不超过原重置码期限。
 - GET `/desktop/auth/me` -> 公开用户字段和 `{purpose,expiresAt,sessionRef,enterpriseId}`，不返回 token。
-- POST `/desktop/auth/change-password` `{password,confirmPassword,commandId}` -> 新 DESKTOP/NORMAL 会话；消费临时凭据、递增认证版本及撤销旧 Web/Desktop 授权同事务提交。
-- POST `/desktop/auth/own-password` `{oldPassword,password,commandId,expectedVersion}` -> 新 DESKTOP/NORMAL 会话；`expectedVersion` 使用正整数十进制字符串，仅 NORMAL 可调用。
+- POST `/desktop/auth/change-password` `{password,confirmPassword,commandId}` -> 新 DESKTOP/NORMAL 会话及私有 modelCredential；消费临时凭据、递增认证版本及撤销旧 Web/Desktop 授权同事务提交，提交后按新签发会话交付 Key。
+- POST `/desktop/auth/own-password` `{oldPassword,password,commandId,expectedVersion}` -> 新 DESKTOP/NORMAL 会话及私有 modelCredential；`expectedVersion` 使用正整数十进制字符串，仅 NORMAL 可调用。
 - POST `/desktop/auth/logout` `{}` -> `{}`，先提交不可撤销的 PG 历史，再移除 Redis 映射和实际会话。
+
+MIG-01 新增正常 Desktop 会话专用入口：GET `/desktop/ai/session-key` 只读状态，POST `/desktop/ai/session-key:deliver` `{}` 创建或重复交付原会话 Key。两者须携带唯一 `X-Daswork-AI-Contract: LITELLM_SESSION_V1`，不接查询参数，POST 最多 512 字节。状态 DTO 为 `{contract,state,expiresAt,reasonCode?}`，仅交付 READY 时附私有 `key`；登录响应将同一 DTO 放入 modelCredential。Main 已在既有账户 getState 刷新中对未就绪 NORMAL 会话调用补偿 POST，使用原 token/sessionRef，不延长期限、不申请替换；READY/EXPIRED 不再领取。PG 只保留冻结规格、发送归属、原生指纹/实际期限及密文摘要，秘密加密存入既有隔离 Redis，TTL 不超过 Java/原生两期限的较早者；副本缺失、未知创建或失效不补发新 Key。本机检查使用原生 API/D01 夹具，不替代真实 LiteLLM/Hook/推理链验收。
+
+MIG-02 新增 POST `/enterprise/internal/ai/session-admission`，仅独立物理 mTLS 服务可用，不能用 Web/Desktop Token 或转发头替代。请求/响应字段及限制见[T01](../docs/specs/litellm-a04-t01-contract-checklist.md#2-desktop-与-hook-目标合同)。Java 只按自身 Key 指纹关联检查真实正常会话、账户和撤销状态；新 Hook 在每次 Router 发送前查询。没有新请求登记、Main 签名、任务限额或持久发送许可。新 factory 仅接受会话 profile，Main/助手及部署仍待 MIG-03 协调迁移，开发和本机组件证据见[MIG-02 记录](../docs/specs/litellm-mig02-development-20261031.md)。
 
 请求拒绝查询参数、未知字段、重复 JSON 字段及类型转换，UTF-8 请求正文最多 8192 字节，`commandId` 必须为 UUID。Desktop 与 Web token 不能交叉使用受保护入口；Desktop 管理员也不能调用 Web 配置及模板接口。受限 Desktop 会话仅允许 me、改密和退出，未接入的 Desktop 路由拒绝。上述包含 token 的回应只由 Main 接收，不能直接传给 Renderer。
 
@@ -74,7 +108,7 @@ V030 增加 NORMAL Desktop 固定入口 POST `/desktop/ai/instances/challenges`�
 
 Main 启动时通过 `DASWORK_ENTERPRISE_API_BASE_URL` 选择企业模式：正式应用只接受 HTTPS，开发运行允许本机回环 HTTP。非空配置无效或依赖不可核对时保持企业入口关闭；配置缺省为既有个人模式。企业模式不迁移个人历史、不构造个人模型/聊天运行时或注册其业务 IPC；Renderer 在取得明确个人模式回应后才加载个人 App。企业受管运行时仍待实例、任务与网关资格完成，当前企业账户界面不开放模型调用。
 
-`desktopApp.enterprise` 仅提供 getState、login、resetLogin、changePassword、ownPassword、logout 和 cancel。Main 校验主窗口来源及严格输入/输出；UUID requestId 仅用于同一窗口取消关联，不是会话或执行实例证明。改密 commandId 由 Main 生成，自主改密版本来自即时 me。Renderer 只取得模式、账户状态、公开用户、原期限和固定错误，不取得 token、sessionRef、enterpriseId、服务地址或原始运行配置。秘密输入在提交、取消、放弃、失权及卸载时清除，不写入 localStorage。
+`desktopApp.enterprise` 仅提供 getState、login、resetLogin、changePassword、ownPassword、logout 和 cancel。Main 校验主窗口来源及严格输入/输出；UUID requestId 仅用于同一窗口取消关联，不是会话或执行实例证明。改密 commandId 由 Main 生成，自主改密版本来自即时 me。Renderer 只取得模式、账户状态、公开用户、原期限、固定错误及可选模型就绪状态 `{state,expiresAt,reasonCode}`，不取得 token、sessionRef、enterpriseId、Key、服务地址或原始运行配置。秘密输入在提交、取消、放弃、失权及卸载时清除，不写入 localStorage。Main 的严格私有模型 DTO 和账户 DTO 分别校验：模型字段缺失/无效降为未就绪，受限会话携带模型字段拒绝；正常会话中的模型秘密与实际期限复用下述加密文件，不新增 Renderer 凭据存储。
 
 Main 使用 Electron safeStorage 保存 `userData/enterprise/session.json`，文件只含版本及密文；macOS/Linux 目录 0700、文件 0600，临时文件同步后原子替换并同步目录。拒绝符号链接、宽松权限、损坏密文、不可用系统加密和 Linux basic_text/未知后端。企业配置目录由一个 Main 持有；竞争进程拿锁失败后立即退出，不等待 ready。该锁仅保护本机并发写入，不授予执行实例资格。
 

@@ -1,0 +1,68 @@
+
+Running 1 test using 1 worker
+
+(node:60664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2908}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7086}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":75575}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":77520}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":87011}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":102290}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"TimeoutError","sourceFrames":["    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:69:68)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:71:1 › actual native host tools read owned terminal output and retain original session Key across restart (2.3m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:71:1 › actual native host tools read owned terminal output and retain original session Key across restart 
+
+    TimeoutError: locator.click: Timeout 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: '打开底部工作区', exact: true })
+        - locator resolved to <button type="button" title="打开底部工作区" aria-label="打开底部工作区" class="inline-grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-40">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <button aria-expanded="false" class="rounded-md border px-3 py-2 text-sm disabled:opacity-50 fixed right-3 top-3 z-50 bg-background [-webkit-app-region:no-drag]">账户</button> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <button aria-expanded="false" class="rounded-md border px-3 py-2 text-sm disabled:opacity-50 fixed right-3 top-3 z-50 bg-background [-webkit-app-region:no-drag]">账户</button> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        57 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <button aria-expanded="false" class="rounded-md border px-3 py-2 text-sm disabled:opacity-50 fixed right-3 top-3 z-50 bg-background [-webkit-app-region:no-drag]">账户</button> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+
+
+       at fixtures/native-host-tools.ts:69
+
+      67 |   // Use the same target chosen by the normal workspace UI, rather than supplying
+      68 |   // a conversation identity from the sidebar list in test setup.
+    > 69 |   await page.getByRole('button', { name: '打开底部工作区', exact: true }).click();
+         |                                                                    ^
+      70 |   const terminals = () => page.evaluate(async () =>
+      71 |     (await (window as any).desktopApp.workspace.terminal.list({ version: 2 })).sessions);
+      72 |   await expect.poll(async () => (await terminals()).length, { timeout: 20_000 }).toBe(1);
+        at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:69:68)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9
+
+    Error Context: ../testing/results/litellm-mig12-host-tools-20261103-evidence/native-round2/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:71:1 › actual native host tools read owned terminal output and retain original session Key across restart 

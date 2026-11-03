@@ -1,0 +1,37 @@
+--- /Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-mig09-day-boundary-20261102-evidence/production-before/management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py	2026-10-31 22:36:50
++++ /Users/nallylin/Documents/code/dasCowork/management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py	2026-11-02 13:27:55
+@@ -31,14 +31,19 @@
+ 
+ # Only the management contracts used by the fixed-source thin adapters are
+ # exposed. Native authentication/authorization still runs for every such call.
++PRIVATE_READS = frozenset((
++    ("GET", "/spend/logs/v2"),
++    ("GET", "/organization/daily/activity/aggregated"),
++    ("GET", "/tag/daily/activity"),
++    ("GET", "/organization/daily/activity/export"),
++))
+ READS = frozenset((
+     ("GET", "/health/liveliness"), ("GET", "/model/info"),
+     ("GET", "/utils/model_info"), ("GET", "/model/cost_map/source"),
+     ("GET", "/key/list"), ("GET", "/team/info"),
+-    ("GET", "/spend/logs/v2"),
+     ("GET", "/organization/info"), ("GET", "/user/info"),
+     ("POST", "/budget/info"), ("POST", "/tag/info"),
+-))
++)) | PRIVATE_READS
+ WRITES = frozenset((
+     ("POST", "/model/new"), ("POST", "/model/delete"),
+     ("POST", "/reload/model_cost_map"),
+@@ -249,9 +254,9 @@
+             if self._live_health is None or self._live_health() is not True:
+                 await _reply(send, 409, {"error": "NATIVE_MODEL_HEALTH_LIVE_UNAVAILABLE"})
+                 return
+-        # Team projections are owned by Java; logs and cost reload are also
+-        # private management operations. Native authorization still runs next.
+-        if route in (("GET", "/spend/logs/v2"), ("POST", "/reload/model_cost_map"), ("POST", "/team/update")) \
++        # Java scopes private logs/statistics/exports and Team projections.
++        # Native authentication and authorization still run after this boundary.
++        if (route in PRIVATE_READS or route in (("POST", "/reload/model_cost_map"), ("POST", "/team/update"))) \
+                 and not self._control.authenticate(scope.get("headers", ())):
+             await _reply(send, 401, {"error": "NATIVE_MANAGEMENT_UNAUTHORIZED"})
+             return

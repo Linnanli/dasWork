@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+(node:7305) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry (2.9m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+    +   "dw-model-2116795969285173248",
+        "dw-model-2116795973617889280",
+      ]
+
+    Call Log:
+    - Timeout 30000ms exceeded while waiting on the predicate
+
+      481 |           await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
+      482 |           await changeGrants(ids);
+    > 483 |           await expect.poll(async () => (await snapshot()).models, { timeout: 30_000 }).toEqual(targetRoutes);
+          |                                                                                         ^
+      484 |           const current = await unchanged();
+      485 |           expect(current.blocked).toBe(targetRoutes.length === 0);
+      486 |           await deployment.releaseInferenceGate(activeGate);
+        at rejectedAfterChange (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:483:89)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:502:30
+
+    Error Context: ../../../../../../../var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-mig04-transfer-20261101-ohp_glk7/access-after-membership/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 

@@ -33,7 +33,7 @@ class TaskExecutionLimitIT {
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise/bootstrap.sh").toAbsolutePath().normalize()),"/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
     private JdbcTemplate jdbc;private EnterpriseStore store;
-    private TaskExecutionLimitService limits;private String task,binding;
+    private HistoricalTaskExecutionLimitFixture limits;private String task,binding;
     @BeforeAll static void beans(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",JSON);new SpringUtil().postProcessBeanFactory(beans);}
     @BeforeEach void setup(){
         var source=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/limits_test","limits_test",PASSWORD);
@@ -51,12 +51,12 @@ class TaskExecutionLimitIT {
     }
     @Test void frozenPolicyAndOriginalPointerSurviveServiceReconstructionAndConfigurationChange(){
         open("3","120","2");var first=limits.snapshot(task);assertEquals(1L,first.currentGeneration());assertEquals("native-fixture",first.currentThread());assertEquals(2,first.pointerVersion());
-        var reconstructed=new TaskExecutionLimitService(store,"99","999","99");store.tx(()->{reconstructed.freezeConfigured(task);return null;});var current=reconstructed.snapshot(task);
+        var reconstructed=new HistoricalTaskExecutionLimitFixture(store,"99","999","99");store.tx(()->{reconstructed.freezeConfigured(task);return null;});var current=reconstructed.snapshot(task);
         assertEquals(first.limits(),current.limits());assertEquals(0,current.consumedCalls());assertEquals(0,current.unresolvedConsumedCalls());assertTrue(current.activeTimeUpperBoundMillis()>=first.activeTimeUpperBoundMillis());
         assertEquals(1,count("enterprise_ai_task_execution_limit"));assertEquals(1,count("enterprise_ai_task_generation_clock"));
     }
     @Test void frozenEmptyTaskHasNoManufacturedGenerationOrExecutionTime(){
-        limits=new TaskExecutionLimitService(store,"3","120","2");store.tx(()->{limits.freezeConfigured(task);return null;});
+        limits=new HistoricalTaskExecutionLimitFixture(store,"3","120","2");store.tx(()->{limits.freezeConfigured(task);return null;});
         var current=limits.snapshot(task);assertNull(current.currentGeneration());assertNull(current.currentThread());
         assertEquals(1,current.pointerVersion());assertEquals(0,current.activeTimeUpperBoundMillis());assertFalse(current.priorExecutionUnresolved());
         assertEquals(0,current.consumedCalls());assertEquals(0,current.heldCalls());assertEquals(0,current.releasedCalls());
@@ -87,13 +87,13 @@ class TaskExecutionLimitIT {
         sqlDenied("TASK_EXECUTION_LIMIT_IMMUTABLE",()->jdbc.update("update enterprise_ai_task_execution_limit set max_calls=99 where task_id=?::uuid",task));assertTrue(limits.snapshot(task).activeTimeUpperBoundMillis()>=closed.activeTimeUpperBoundMillis());
     }
     @Test void latePolicyCannotManufactureZeroHistoryAndHalfWrittenLimitCannotCommit(){
-        generation(1,"unfrozen-native");limits=new TaskExecutionLimitService(store,"3","120","2");code("TASK_EXECUTION_HISTORY_UNAVAILABLE",()->store.tx(()->{limits.freezeConfigured(task);return null;}));
+        generation(1,"unfrozen-native");limits=new HistoricalTaskExecutionLimitFixture(store,"3","120","2");code("TASK_EXECUTION_HISTORY_UNAVAILABLE",()->store.tx(()->{limits.freezeConfigured(task);return null;}));
         assertEquals(0,count("enterprise_ai_task_execution_limit"));code("TASK_LIMITS_NOT_CONFIGURED",()->limits.snapshot(task));
-        String empty=uuid();jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'USER','1',?::uuid,?::uuid)",empty,uuid(),uuid());var policy=TaskExecutionLimitService.parse("3","120","2").orElseThrow();
+        String empty=uuid();jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'USER','1',?::uuid,?::uuid)",empty,uuid(),uuid());var policy=HistoricalTaskExecutionLimitFixture.parse("3","120","2").orElseThrow();
         sqlDenied("TASK_EXECUTION_SOURCE_INCOMPLETE",()->store.tx(()->{jdbc.update("insert into enterprise_ai_task_execution_limit(task_id,policy_ref,max_calls,max_active_millis,max_consecutive_failures) values(?::uuid,?,3,120000,2)",empty,policy.policyRef());return null;}));
         assertEquals(0,count("enterprise_ai_task_execution_limit"));
     }
-    private void open(String calls,String seconds,String failures){limits=new TaskExecutionLimitService(store,calls,seconds,failures);store.tx(()->{limits.freezeConfigured(task);generation(1,"native-fixture");jdbc.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,state) values(?::uuid,?::uuid,1,100,1,'BUSINESS','ACTIVE')",binding,task);return null;});}
+    private void open(String calls,String seconds,String failures){limits=new HistoricalTaskExecutionLimitFixture(store,calls,seconds,failures);store.tx(()->{limits.freezeConfigured(task);generation(1,"native-fixture");jdbc.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,state) values(?::uuid,?::uuid,1,100,1,'BUSINESS','ACTIVE')",binding,task);return null;});}
     private void generation(long number,String thread){jdbc.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id) values(?::uuid,?,?::uuid,?::uuid,100,1,1,'READY',?)",task,number,uuid(),uuid(),thread);}
     private long count(String table){return jdbc.queryForObject("select count(*) from "+table,Long.class);}
     private static String uuid(){return UUID.randomUUID().toString();}

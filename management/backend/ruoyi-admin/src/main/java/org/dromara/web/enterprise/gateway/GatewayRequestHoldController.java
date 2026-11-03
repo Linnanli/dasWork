@@ -12,7 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.*;
 import java.util.*;
 
-/** Physical gateway mTLS only. Main confirmation is a separate Desktop route; GET never returns a send grant. */
+/** Physical gateway history and cleanup only; old observation and send-claim writes remain closed. */
 @SaIgnore @RestController @RequestMapping("/enterprise/internal/ai/native-request-holds")
 @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.gateway.enabled"},havingValue="true")
 public final class GatewayRequestHoldController {
@@ -27,9 +27,7 @@ public final class GatewayRequestHoldController {
     private final GatewayRequestHoldStore holds;private final AiJson json;
     public GatewayRequestHoldController(GatewayRequestHoldStore holds,AiJson json){this.holds=holds;this.json=json;}
     @PostMapping(consumes="application/json") public R<Map<String,Object>> observe(HttpServletRequest request) throws IOException {
-        AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);Observation input=read(request,Observation.class);
-        if(input.schemaVersion()!=1)throw AiJson.invalid();
-        return R.ok(DesktopRequestHoldService.view(holds.observeAuthenticated(principal,input.authenticatedKeyFingerprint(),input.logicalRequestId(),input.nativeThreadId(),input.nativeTurnId(),input.requestDigest())));
+        AiJson.query(Set.of());GatewayServiceIdentity.principal(request);throw legacyWriteRetired();
     }
     @GetMapping("/{id}") public R<Map<String,Object>> get(@PathVariable String id,HttpServletRequest request){
         AiJson.query(Set.of());return R.ok(DesktopRequestHoldService.view(holds.get(GatewayServiceIdentity.principal(request),AiJson.uuid(id).toString())));
@@ -38,9 +36,7 @@ public final class GatewayRequestHoldController {
         AiJson.query(Set.of());return R.ok(holds.executionDeadline(GatewayServiceIdentity.principal(request),AiJson.uuid(id).toString()));
     }
     @PostMapping(value="/{id}:claim",consumes="application/json") public R<Map<String,Object>> claim(@PathVariable String id,HttpServletRequest request) throws IOException {
-        AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);control(request);id=AiJson.uuid(id).toString();
-        var claimed=holds.claim(principal,id);var response=new LinkedHashMap<String,Object>();
-        response.put("original",DesktopRequestHoldService.view(claimed.original()));response.put("maySend",claimed.maySend());return R.ok(response);
+        AiJson.query(Set.of());GatewayServiceIdentity.principal(request);throw legacyWriteRetired();
     }
     @PostMapping(value="/{id}:cancel",consumes="application/json") public R<Map<String,Object>> cancel(@PathVariable String id,HttpServletRequest request) throws IOException {
         AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);control(request);
@@ -70,4 +66,5 @@ public final class GatewayRequestHoldController {
         return json.read(text,type);
     }
     private static EnterpriseException oversized(){return new EnterpriseException("VALIDATION_ERROR",413,"暂扣请求控制信封超出大小限制");}
+    private static EnterpriseException legacyWriteRetired(){return new EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧任务凭据与请求准入已停止写入，请更新客户端使用当前会话链路");}
 }

@@ -1,0 +1,281 @@
+{
+  "recordedAt": "2026-11-01T02:41:23.928902+00:00",
+  "scope": "MIG-07 explicit Provider enable and current native Chat bridge; MIG-12 actual same-run positive enterprise session chain",
+  "phases": {
+    "development": "DELIVERED_FOR_LISTED_INCREMENT",
+    "localAcceptance": "ROUND8_ACTUAL_POSITIVE_CHAIN_PASSED; FINAL_SCOPED_BACKEND_AND_FRONTEND_CHECKS_PASSED",
+    "formalAcceptance": "NOT_RUN",
+    "overallMig01ToMig12": "INCOMPLETE"
+  },
+  "implementation": {
+    "defaultSessionDurationSeconds": 86400,
+    "sameDurationIndependentExpiry": true,
+    "renewalAdded": false,
+    "absoluteExpiryPatchAdded": false,
+    "replacementKeyAdded": false,
+    "providerEnableUsesCurrentConfigurationHealthAndPinnedCnyReview": true,
+    "providerEnableDoesNotActivateModelsOrResetDisableEpoch": true,
+    "replayReturnsOriginalWithoutReactivationOrNativeWrites": true,
+    "nativeHeaderSelectsRouteFromExistingPlaceholder": true,
+    "currentChatProfileNativeUseChatCompletionsApi": true,
+    "nativeReadbackRequiresBridgeFlag": true,
+    "newProductionEndpoints": 1,
+    "endpoint": "POST /enterprise/ai/providers/{id}/enable with X-Daswork-AI-Contract=LITELLM_NATIVE_V1",
+    "newTables": 0,
+    "newMigrations": 0,
+    "newWorkers": 0,
+    "protectedAppServerEdited": false,
+    "independentModelClientAdded": false,
+    "perRequestSignatureOrA09Added": false
+  },
+  "environment": {
+    "nativeImage": "daswork/litellm-native-policy:mig07-current-routes-20261101",
+    "nativeImageId": "sha256:67af6d8d03019bf7ee4d289535ce2c0950c0f08c05bd3c50ef2f2afa608cf37e",
+    "coreVersion": "1.106.0",
+    "enterpriseVersion": "0.1.76",
+    "pinnedSource": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+    "mockEnterpriseLicence": true,
+    "syntheticTlsChatOnlyUpstream": true,
+    "syntheticCnyReview": true,
+    "actualJavaPostgresRedisNativeAuthBudgetSubjectsSessionHookElectronMainPreloadRendererAndAppServer": true,
+    "formalCurrencyOrLicenceQualified": false,
+    "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+    "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e"
+  },
+  "checks": {
+    "actualPositiveChain": {
+      "command": "MANAGEMENT_NATIVE_BROWSER=true MANAGEMENT_NATIVE_HEALTH=true MANAGEMENT_NATIVE_SESSION=true MANAGEMENT_NATIVE_IMAGE=<pinned image> MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID=<full pinned ID> ./node_modules/.bin/playwright test tests/e2e/desktop-native-session.spec.ts --project=chromium --reporter=list --output=<owned round8>",
+      "workingDirectory": "management/frontend",
+      "finalRound": 8,
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "proof": {
+        "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+        "formalAcceptance": false,
+        "paidSupplierCalls": 0,
+        "costCny": "0.00",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes"
+        ],
+        "positiveInferenceAccepted": true,
+        "providerEnable": {
+          "status": 200,
+          "code": 200,
+          "message": "操作成功"
+        },
+        "qualification": {
+          "contractVersion": "LITELLM_NATIVE_V1",
+          "executionBackend": "LITELLM_DB_API",
+          "modelId": "2116720321278713856",
+          "modelVersion": "3",
+          "configurationCommandId": "9c516589-a5c0-49a0-8808-e3712d9e01f6",
+          "mappingRevision": "1",
+          "healthCommandId": "8d0a109e-902b-4d0d-a0db-93da93adf378",
+          "healthState": "PASSED",
+          "healthObservedAt": "2026-11-01T02:34:29.152567Z",
+          "state": "CONFIGURATION_READY",
+          "blockedReasons": [],
+          "priceEvidence": "REVIEWED_CNY",
+          "observedAt": "2026-11-01T02:34:37.789086455Z",
+          "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+        },
+        "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+        "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+        "credential": {
+          "state": "READY",
+          "reasonCode": null
+        },
+        "sessionKey": {
+          "count": 1,
+          "duration": 86400
+        },
+        "nativeKeyRemainingSeconds": 86397.544289,
+        "syntheticCalls": 2,
+        "appServerProcessesExited": true
+      },
+      "providerEnabledThroughActualManagementPage": true,
+      "modelRemainedInactiveUntilSeparateExplicitEnable": true,
+      "nativeKeyCountUnchangedAfterInference": true,
+      "sixLegacyStateTablesAllZero": true,
+      "actual24HourWallClockExpiryObserved": false,
+      "faultMatrixAccepted": false
+    },
+    "finalBackend": {
+      "command": "env PATH=/usr/local/opt/openssl@3/bin:<node-and-docker-path> ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=NativeProviderActivationControllerTest,NativeModelApiAdapterTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=NativeModelConfigurationIT -Dfailsafe.failIfNoSpecifiedTests=false verify",
+      "exitCode": 0,
+      "unitAndHttp": {
+        "passed": 36,
+        "failed": 0,
+        "skipped": 0
+      },
+      "postgresConfigurationIntegration": {
+        "passed": 57,
+        "failed": 0,
+        "skipped": 0
+      },
+      "sourceMatchesRound8ProductionSource": true,
+      "nativeAdapterInPostgresIntegration": "explicit mock; actual adapter/native API separately exercised in round8"
+    },
+    "frontend": {
+      "existingUnitRound": {
+        "passed": 134,
+        "failed": 0
+      },
+      "newApiUnitSeparateRound": {
+        "passed": 3,
+        "failed": 0
+      },
+      "sourceLint": "PASS",
+      "applicationTypecheck": "PASS",
+      "productionBuild": "PASS",
+      "finalTestsTypecheck": "PASS tsc -p tests/tsconfig.json",
+      "finalChangedTestsLint": "PASS oxlint without unavailable type-aware companion",
+      "full137SameRunClaimed": false
+    },
+    "desktopFullUnitBaseline": {
+      "rerunThisIncrement": false,
+      "previousRoundAllGreen": false,
+      "previousFailure": "TaskService.test.ts cold workflow cleanup receipt wait received undefined; unchanged-file targeted 28 pass; root cause unconfirmed",
+      "productionDesktopEditedThisIncrement": false
+    },
+    "sourceAndNativeBridgeVerification": "round8-source and final-source SHA manifests; native-chat-bridge-source-round8.json; round8-built-source-verification.json",
+    "failureHistory": [
+      {
+        "run": "e2e round1",
+        "result": "FAIL before fixture setup",
+        "reason": "Docker not found in initial process PATH"
+      },
+      {
+        "run": "e2e round2",
+        "result": "FAIL qualification blocked",
+        "reason": "exact blockers not captured in that round"
+      },
+      {
+        "run": "e2e round3",
+        "result": "FAIL qualification blocked",
+        "reason": "PROVIDER_NOT_ENABLED and MAPPING_INCOMPLETE; supplied upstreamVersionOrAlias and implemented explicit Provider enable; zero price was not proven causal"
+      },
+      {
+        "run": "e2e round4",
+        "result": "FAIL actual enable modal remained open",
+        "reason": "exact HTTP failure not captured in that round"
+      },
+      {
+        "run": "e2e round5",
+        "result": "FAIL actual enable R code 500",
+        "reason": "unknown error; sanitized response retained"
+      },
+      {
+        "run": "e2e round6",
+        "result": "FAIL actual enable R code 500",
+        "reason": "IllegalStateException in handler lookup; native and legacy placeholder routes ambiguous; fixed required native header mapping, added joint MockMvc regression"
+      },
+      {
+        "run": "e2e round7",
+        "result": "FAIL inference after successful enable and actual 24h Key",
+        "reason": "native POST /v1/responses returned 400 and synthetic upstream only received health Chat call; fixed current native use_chat_completions_api write/readback"
+      },
+      {
+        "run": "backend Provider round1",
+        "result": "unit 9 pass, IT 56 pass /1 error",
+        "reason": "foreign Provider fixture missing deferred configuration FK row"
+      },
+      {
+        "run": "backend Provider round2",
+        "result": "unit 9 pass, IT 56 pass /1 fail",
+        "reason": "test input helper performed observation before no-interaction assertion; prepared input before clearing interactions"
+      },
+      {
+        "run": "backend Provider round3",
+        "result": "unit 3 pass, selected IT 4 pass",
+        "reason": "targeted fixes; not claimed as full 57 green"
+      },
+      {
+        "run": "backend HTTP round4",
+        "result": "7 pass",
+        "reason": "includes both controllers in same MockMvc router"
+      },
+      {
+        "run": "backend Chat round5",
+        "result": "Provider 4 pass, adapter setup error",
+        "reason": "system LibreSSL rejects existing expired certificate -days 0 fixture; used installed OpenSSL3, no weakened assertion"
+      },
+      {
+        "run": "backend Chat round6",
+        "result": "36 pass",
+        "reason": "original TLS behavior under OpenSSL3"
+      },
+      {
+        "run": "frontend authoring",
+        "result": "initial callback lint failure and new API matcher 1 pass/2 fail",
+        "reason": "removed callback reference cycle; existing explicit rejection helper handles VM cross-realm Promise; final checks pass"
+      },
+      {
+        "run": "frontend final check invocation attempts",
+        "result": "2 command failures before checks",
+        "reason": "nonexistent tsconfig.tests.json and unavailable tsgolint companion; corrected to repository tests/tsconfig.json and configured oxlint; final commands pass"
+      }
+    ],
+    "failuresAndRetriesRetained": true,
+    "retriesNotCountedAsNewCases": true,
+    "documentationAndEvidence": {
+      "documentationLinks": "PASS",
+      "scopedGitDiffWhitespace": "PASS",
+      "rawHashMismatch": []
+    }
+  },
+  "preservation": {
+    "baselineFiles": 6660,
+    "modifiedBaselineFiles": [
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapterTest.java",
+      "management/frontend/src/api/enterprise/ai.ts",
+      "management/frontend/src/api/enterprise/aiTypes.ts",
+      "management/frontend/src/pages/admin/ai-catalog/ProviderDetail.tsx",
+      "management/frontend/tests/fixtures/native-management.ts",
+      "management/testing/README.md"
+    ],
+    "missingBaselineFiles": [],
+    "priorEvidenceFiles": 1628,
+    "priorEvidenceChanged": [],
+    "appliedMigrations": 62,
+    "appliedMigrationsChanged": [],
+    "headUnchanged": true,
+    "stagedDiffUnchanged": true,
+    "protectedAppServerWorkingTreeStatusEmpty": true,
+    "finalSourcesStillMatchRound8ProductionSource": true
+  },
+  "resources": {
+    "beforeCount": 28,
+    "beforeRunning": 8,
+    "afterCount": 28,
+    "afterRunning": 8,
+    "originalChanged": [],
+    "removed": [],
+    "added": []
+  },
+  "cost": {
+    "paidSupplierCallsThisIncrement": 0,
+    "incrementCny": "0.00",
+    "existingCumulativeCapCny": "1.00"
+  },
+  "remaining": [
+    "Actual Java session expired while native Key still valid rejects with zero upstream; native Key expires first; unavailable/mismatched Hook fault matrix",
+    "L07 actual same-Key permission/Tags/cache/budget update and failure retry; no replacement Key flow authorized or implemented",
+    "Logout, account disable/reset and native revocation failure cleanup through actual desktop deployment",
+    "Multiple conversations/models and remaining Goal/steer/tools/compression/Git/long execution entries in actual combined deployment",
+    "Formal enterprise licence, real supplier CNY/fee logs/native budgets, applicable topology and release gates",
+    "Other legacy components, coordinated deployment/stock and SQL dependencies; previous Desktop full-unit failure root cause"
+  ],
+  "businessRuleChangeBlockers": [],
+  "rawDirectory": "management/testing/results/litellm-mig12-native-session-chain-20261101"
+}

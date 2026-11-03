@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "run",
+    "build"
+  ],
+  "state": "FINISHED",
+  "exitCode": 0,
+  "elapsedSeconds": 273.91
+}

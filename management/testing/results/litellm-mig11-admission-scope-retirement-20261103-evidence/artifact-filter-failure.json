@@ -1,0 +1,12 @@
+{
+  "stage": "Source/JAR comparison while application tests remained running",
+  "assertion": "Only current NativeBusinessRequestAuthority class remains",
+  "observedEntries": [
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.class",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority__Javadoc.json"
+  ],
+  "cause": "Prefix filter also matched the legitimate generated Javadoc resource.",
+  "repair": "Require class suffix; all matching inner class entries remain included in the absence check.",
+  "applicationOrProductionFailure": false,
+  "failedVerifier": "runners/failed-proof-javadoc-filter.py"
+}

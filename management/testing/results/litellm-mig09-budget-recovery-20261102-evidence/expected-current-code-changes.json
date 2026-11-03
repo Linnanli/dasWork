@@ -1,0 +1,22 @@
+[
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiContracts.java",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementContractsTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationControllerTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandControllerTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandServiceTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckSpendFactsTest.java",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+  "management/frontend/src/api/enterprise/aiTypes.ts",
+  "management/frontend/src/api/enterprise/budgetManagement.ts",
+  "management/frontend/src/pages/admin/CommandLookup.tsx",
+  "management/frontend/src/pages/admin/budgets/BudgetOperation.tsx",
+  "management/frontend/src/pages/admin/budgets/useBudgetCommand.ts",
+  "management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts",
+  "management/frontend/tests/fixtures/native-session.ts",
+  "management/frontend/tests/unit/native-budget-management.spec.ts",
+  "management/testing/compose.native-session.yml"
+]

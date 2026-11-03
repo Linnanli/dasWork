@@ -1,0 +1,39 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="224.943747">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-01T03:45:30.694Z" hostname="chromium" tests="1" failures="1" skipped="0" time="112.361" errors="0">
+<testcase name="actual Desktop original Key model and department updates keep identity and expiry" classname="e2e/desktop-native-session.spec.ts" time="112.361">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-key-two-models-through-actual-app-server
+
+[[ATTACHMENT|../../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round2/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      471 |           const result = (await deployment.gateResult(activeGate))!;
+      472 |           expect(result.status).toBeGreaterThanOrEqual(400);
+    > 473 |           expect(result.nativeAuthenticationRejected).toBe(true);
+          |                                                       ^
+      474 |           expect(result.sessionCheckRejected).toBe(false);
+      475 |           expect(await calls()).toBe(previous);
+      476 |           activeGate = undefined;
+        at rejectedAfterChange (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:473:55)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:482:30
+
+    Error Context: ../../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round2/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,6 +1,6 @@
 # LiteLLM 模型与凭据管理详细设计
 
-更新：2026-10-30。目标依据[业务审查](litellm-integration-business-logic-review-20261028.md)；代码仍有旧版本、诊断及恢复依赖，未完成迁移。原设计及开发记录保留在[历史快照](litellm-a04-detailed-design-history-20261030.md)。接口输入输出见[T01](litellm-a04-t01-contract-checklist.md)，任务和验收见[计划](litellm-a04-implementation-plan.md)。
+更新：2026-11-02（补充价格写入与统计金额读取边界）。目标依据[业务审查](litellm-integration-business-logic-review-20261028.md)；代码仍有旧版本、诊断及恢复依赖，未完成迁移。原设计及开发记录保留在[历史快照](litellm-a04-detailed-design-history-20261030.md)。接口输入输出见[T01](litellm-a04-t01-contract-checklist.md)，任务和验收见[计划](litellm-a04-implementation-plan.md)。
 
 ## 1 页面与状态职责
 
@@ -27,6 +27,12 @@ A04 继续复用现有 Provider、模型、价格、授权和操作页面。Java
 未修改保留原值；未设置表示原生缺省/不覆盖，明确零价允许，清空覆盖值与零不同。人民币标签或 `dw_currency=CNY` 不完成换汇，也不证明所有适用费项已使用人民币价格。配置读回、合成费率验证与真实供应商收费验证分别记录。
 
 价格变更复用原生更新，取消“每次改价必须新价格版本＋独立 deployment”及严格在途旧价冻结要求/专项实验。已有模型身份、业务并发版本和历史记录按真实用途保留；历史费用读原生日志，不从当前费率重算。原生对在途、迟到费用的行为不附加额外保证。
+
+### 2.1 价格写入与统计金额读取边界
+
+价格配置和预算输入/写入继续使用各自既有精度与校验规则。原生统计、日志返回的费用则在 Java 读取边界直接按 `BigDecimal` 有界解析，保留数值并通过已有金额字符串返回；兼容科学计数法及浮点尾数，不先经 `double/float`、不在读取时舍入。统计响应不另存 Java 业务数据库，必要预算基线、回执和核对记录仍按原用途保存。
+
+前端按统一规则最多显示 8 位小数 HALF_UP，可查看完整原生返回值；排序、合计和均值使用未舍入值，原生 CSV 保持原列和值。该方案解决读取与展示问题，原生累计精度仍由 LiteLLM 负责，真实人民币费用按既定范围独立核验。职责和方案取舍见[业务决定第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)，数值及验收边界见[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)，显示及边界样例见[前端合同](litellm-management-frontend-design.md#native-statistics-amount-display)；实际交付与分轮验证见[金额兼容记录](litellm-mig09-amount-compatibility-development-20261102.md)，本文补充不新增运行验收结论。
 
 ## 3 模型与供应商凭据配置（L04/S03）
 

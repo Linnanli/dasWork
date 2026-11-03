@@ -1,0 +1,297 @@
+--- before/desktop-app/src/main/terminal/TerminalSessionManager.ts
++++ desktop-app/src/main/terminal/TerminalSessionManager.ts
+@@ -103,8 +103,16 @@
+   operationQueue: Promise<void>
+ }
+ 
++type PendingCreate = TerminalWorkspaceTarget & {
++  ownerWebContentsId: number
++  trustedThreadId?: string
++  controller: AbortController
++}
++
+ export class TerminalSessionManager {
+   private readonly sessions = new Map<string, SessionRecord>()
++  // A session record does not exist yet while its workspace is being resolved.
++  private readonly pendingCreates = new Map<string, PendingCreate>()
+   private readonly conversationSessionIds = new Map<string, string[]>()
+   private readonly threadConversations = new Map<string, string>()
+   private readonly conversationOwners = new Map<string, number>()
+@@ -113,6 +121,7 @@
+   private readonly listeners = new Set<(event: TerminalWorkspaceEvent) => void>()
+   private eventSequence = 0
+   private attachmentSequence = 0
++  private disposed = false
+ 
+   constructor(private readonly dependencies: TerminalSessionManagerDependencies) {}
+ 
+@@ -127,59 +136,77 @@
+   ): Promise<TerminalWorkspaceSessionSnapshot> {
+     const request = terminalWorkspaceCreateRequestSchema.parse(input)
+     this.pruneTombstones()
++    this.assertOpenOwner(ownerWebContentsId)
++    if (this.sessions.has(request.sessionId) || this.pendingCreates.has(request.sessionId))
++      throw new Error('Terminal session already exists')
+     const initialIdentity = this.resolveIdentity(request.target)
+     const initialOwner = this.conversationOwners.get(initialIdentity.conversationId)
+-    this.assertOpenOwner(ownerWebContentsId)
+-    const target = await this.dependencies.resolveExecutionTarget(request.target)
+-    this.assertOpenOwner(ownerWebContentsId)
+-    const identity = this.resolveIdentity({
+-      ...request.target,
+-      threadId: initialIdentity.threadId
+-    })
+-    if (
+-      initialOwner !== undefined &&
+-      this.conversationOwners.get(identity.conversationId) !== initialOwner
+-    )
+-      throw new Error('Terminal task ownership changed while creating')
+-    if (this.sessions.has(request.sessionId)) throw new Error('Terminal session already exists')
+-    this.assertCapacity(identity.conversationId, ownerWebContentsId)
+-    const shell = requestShell(this.dependencies.appTerminalCommand, target, request.shellId)
+-    const now = this.nowIso()
+-    const record: SessionRecord = {
+-      sessionId: request.sessionId,
+-      workspaceId: request.workspaceId,
+-      conversationId: identity.conversationId,
+-      threadId: identity.threadId,
++    const pending: PendingCreate = {
++      ...initialIdentity,
+       ownerWebContentsId,
+-      hostId: target.hostId,
+-      executionTarget: target,
+-      backendKind: target.hostId === 'local' ? 'local-pty' : 'remote-process',
+-      purpose: request.purpose ?? 'interactive',
+-      cwd: target.cwd,
+-      shell: shell.shell,
+-      shellKind: shell.kind,
+-      shellDefinition: shell,
+-      title: terminalTitle(undefined, undefined, target.cwd),
+-      cols: request.cols ?? 80,
+-      rows: request.rows ?? 24,
+-      status: 'starting',
+-      preserveOnOwnerDestroy: false,
+-      lastAttachedSequence: 0,
+-      output: new TerminalOutputBuffer(),
+-      createdAt: now,
+-      updatedAt: now,
+-      operationQueue: Promise.resolve()
+-    }
+-    this.sessions.set(record.sessionId, record)
+-    this.addConversationSession(record)
+-    this.emit({
+-      version: TERMINAL_WORKSPACE_API_VERSION,
+-      type: 'status',
+-      session: this.snapshot(record)
+-    })
+-
+-    await this.startBackend(record)
+-    return this.snapshot(record)
++      trustedThreadId:
++        initialIdentity.threadId &&
++        this.threadConversations.get(initialIdentity.threadId) === initialIdentity.conversationId
++          ? initialIdentity.threadId
++          : undefined,
++      controller: new AbortController()
++    }
++    this.pendingCreates.set(request.sessionId, pending)
++    try {
++      const target = await this.dependencies.resolveExecutionTarget(request.target)
++      this.assertOpenOwner(ownerWebContentsId)
++      if (pending.controller.signal.aborted) throw new Error('Terminal task is closed')
++      const identity = this.resolveIdentity(pending)
++      if (
++        (initialOwner !== undefined &&
++          this.conversationOwners.get(identity.conversationId) !== initialOwner) ||
++        (pending.trustedThreadId &&
++          this.threadConversations.get(pending.trustedThreadId) !== identity.conversationId)
++      )
++        throw new Error('Terminal task ownership changed while creating')
++      if (this.sessions.has(request.sessionId)) throw new Error('Terminal session already exists')
++      this.assertCapacity(identity.conversationId, ownerWebContentsId)
++      const shell = requestShell(this.dependencies.appTerminalCommand, target, request.shellId)
++      const now = this.nowIso()
++      const record: SessionRecord = {
++        sessionId: request.sessionId,
++        workspaceId: request.workspaceId,
++        conversationId: identity.conversationId,
++        threadId: identity.threadId,
++        ownerWebContentsId,
++        hostId: target.hostId,
++        executionTarget: target,
++        backendKind: target.hostId === 'local' ? 'local-pty' : 'remote-process',
++        purpose: request.purpose ?? 'interactive',
++        cwd: target.cwd,
++        shell: shell.shell,
++        shellKind: shell.kind,
++        shellDefinition: shell,
++        title: terminalTitle(undefined, undefined, target.cwd),
++        cols: request.cols ?? 80,
++        rows: request.rows ?? 24,
++        status: 'starting',
++        preserveOnOwnerDestroy: false,
++        lastAttachedSequence: 0,
++        output: new TerminalOutputBuffer(),
++        createdAt: now,
++        updatedAt: now,
++        operationQueue: Promise.resolve()
++      }
++      this.sessions.set(record.sessionId, record)
++      this.addConversationSession(record)
++      this.emit({
++        version: TERMINAL_WORKSPACE_API_VERSION,
++        type: 'status',
++        session: this.snapshot(record)
++      })
++
++      await this.startBackend(record)
++      return this.snapshot(record)
++    } finally {
++      if (this.pendingCreates.get(request.sessionId) === pending)
++        this.pendingCreates.delete(request.sessionId)
++    }
+   }
+ 
+   async attach(
+@@ -374,6 +401,7 @@
+     output?: string
+     truncated?: boolean
+   } {
++    if (this.disposed) return { terminalAttached: false }
+     const conversationId = this.threadConversations.get(threadId)
+     if (!conversationId) return { terminalAttached: false }
+     const ownerWebContentsId = this.conversationOwners.get(conversationId)
+@@ -401,6 +429,7 @@
+   }
+ 
+   bindThread(conversationId: string, threadId: string): void {
++    if (this.disposed) return
+     const canonicalId = this.canonicalConversationId(conversationId)
+     const existing = this.threadConversations.get(threadId)
+     if (existing && existing !== canonicalId) {
+@@ -417,7 +446,7 @@
+   }
+ 
+   bindConversationOwner(conversationId: string, ownerWebContentsId: number): void {
+-    if (this.closedOwners.has(ownerWebContentsId)) return
++    if (this.disposed || this.closedOwners.has(ownerWebContentsId)) return
+     const canonicalId = this.canonicalConversationId(conversationId)
+     this.conversationOwners.set(canonicalId, ownerWebContentsId)
+     for (const [threadId, boundId] of this.threadConversations) {
+@@ -428,11 +457,13 @@
+   async closeForConversation(conversationId: string): Promise<void> {
+     const canonicalId = this.canonicalConversationId(conversationId)
+     const isThread = this.threadConversations.has(conversationId)
+-    const records = [...this.sessions.values()].filter(
+-      (record) =>
+-        this.canonicalConversationId(record.conversationId) === canonicalId &&
+-        (!isThread || !record.threadId || record.threadId === conversationId)
+-    )
++    const matches = (target: TerminalWorkspaceTarget): boolean =>
++      this.canonicalConversationId(target.conversationId) === canonicalId &&
++      (!isThread || !target.threadId || target.threadId === conversationId)
++    const records = [...this.sessions.values()].filter(matches)
++    for (const pending of this.pendingCreates.values()) {
++      if (matches(pending)) pending.controller.abort()
++    }
+     for (const record of records) record.ownershipClosed = true
+     for (const [threadId, boundId] of this.threadConversations) {
+       if (boundId === canonicalId && (!isThread || threadId === conversationId)) {
+@@ -455,6 +486,9 @@
+ 
+   async closeOwner(ownerWebContentsId: number): Promise<void> {
+     this.closedOwners.add(ownerWebContentsId)
++    for (const pending of this.pendingCreates.values()) {
++      if (pending.ownerWebContentsId === ownerWebContentsId) pending.controller.abort()
++    }
+     for (const [conversationId, owner] of this.conversationOwners) {
+       if (owner === ownerWebContentsId) this.conversationOwners.delete(conversationId)
+     }
+@@ -469,6 +503,10 @@
+   }
+ 
+   async dispose(): Promise<void> {
++    this.disposed = true
++    this.conversationOwners.clear()
++    this.threadConversations.clear()
++    for (const pending of this.pendingCreates.values()) pending.controller.abort()
+     await Promise.all(
+       [...this.sessions.values()].map((record) =>
+         this.exit(record, { exitCode: null, signal: 'SIGTERM' })
+@@ -603,6 +641,16 @@
+     }
+   }
+ 
++  private isBackendCreationClosed(record: SessionRecord): boolean {
++    return (
++      this.disposed ||
++      this.sessions.get(record.sessionId) !== record ||
++      record.status === 'exited' ||
++      record.ownershipClosed === true ||
++      this.closedOwners.has(record.ownerWebContentsId)
++    )
++  }
++
+   private async startBackend(record: SessionRecord, actionCommand?: string): Promise<void> {
+     try {
+       this.assertOwnershipOpen(record)
+@@ -614,13 +662,8 @@
+         rows: record.rows,
+         ...(actionCommand ? { actionCommand } : {})
+       })
+-      if (
+-        this.sessions.get(record.sessionId) !== record ||
+-        record.status === 'exited' ||
+-        record.ownershipClosed ||
+-        this.closedOwners.has(record.ownerWebContentsId)
+-      ) {
+-        await backend.dispose()
++      if (this.isBackendCreationClosed(record)) {
++        await this.disposeBackend(backend)
+         return
+       }
+       record.backend = backend
+@@ -633,6 +676,7 @@
+         session: this.snapshot(record)
+       })
+     } catch (error) {
++      if (this.isBackendCreationClosed(record)) return
+       record.status = 'error'
+       record.exitedAt = this.nowIso()
+       record.updatedAt = record.exitedAt
+@@ -646,7 +690,7 @@
+   }
+ 
+   private rekey(record: SessionRecord, nextSessionId: string): SessionRecord {
+-    if (this.sessions.has(nextSessionId))
++    if (this.sessions.has(nextSessionId) || this.pendingCreates.has(nextSessionId))
+       throw new Error('Requested terminal session ID is already in use')
+     this.sessions.delete(record.sessionId)
+     const key = this.groupKey(record)
+@@ -824,6 +868,7 @@
+   }
+ 
+   private assertOpenOwner(ownerWebContentsId: number): void {
++    if (this.disposed) throw new Error('Terminal manager is disposed')
+     if (this.closedOwners.has(ownerWebContentsId))
+       throw new Error('Terminal owner window is closed')
+   }
+@@ -836,6 +881,18 @@
+   private reconcileThread(conversationId: string, threadId: string): void {
+     const owner = this.conversationOwners.get(conversationId)
+     if (owner === undefined) return
++    for (const pending of this.pendingCreates.values()) {
++      if (
++        pending.ownerWebContentsId !== owner ||
++        pending.controller.signal.aborted ||
++        (pending.conversationId !== conversationId && pending.conversationId !== threadId) ||
++        (pending.threadId && pending.threadId !== threadId)
++      )
++        continue
++      pending.conversationId = conversationId
++      pending.threadId = threadId
++      pending.trustedThreadId = threadId
++    }
+     const ids = new Set([
+       ...(this.conversationSessionIds.get(this.ownerConversationKey(owner, conversationId)) ?? []),
+       ...(this.conversationSessionIds.get(this.ownerConversationKey(owner, threadId)) ?? [])

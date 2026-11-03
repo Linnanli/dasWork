@@ -1,0 +1,1393 @@
+{
+  "evidenceDate": "20261102",
+  "scope": "Actual registered native reset job under reset-module-only month clock plus actual Desktop/app-server late writer",
+  "stages": {
+    "development": "TEST_INCREMENT_DELIVERED",
+    "localAcceptance": "CONTROLLED_JOB_CLOCK_SELECTED_PATH_PASSED_SAME_RUN",
+    "formalAcceptance": "NOT_EXECUTED"
+  },
+  "productionChangesThisIncrement": false,
+  "realCalendarRollover": false,
+  "clockScope": "RESET_JOB_ONLY",
+  "sourceExtractionFirstRound": {
+    "exitCode": 1,
+    "observedFailure": "Importing litellm initialized a token store without a writable temporary directory under --read-only",
+    "containerAutoRemoved": true,
+    "runtimeOrBudgetTestExecuted": false,
+    "nextAction": "Read package files using importlib.util.find_spec without importing litellm"
+  },
+  "static": [
+    [
+      {
+        "name": "test-lint",
+        "command": [
+          "./node_modules/.bin/oxlint",
+          "tests/fixtures/native-budget-cycle.ts",
+          "tests/fixtures/native-session.ts",
+          "tests/e2e/desktop-native-session.spec.ts"
+        ],
+        "exitCode": 0,
+        "seconds": 0.3
+      },
+      {
+        "name": "test-types",
+        "command": [
+          "./node_modules/.bin/tsc",
+          "-p",
+          "tests/tsconfig.json"
+        ],
+        "exitCode": 0,
+        "seconds": 6.99
+      },
+      {
+        "name": "python-compile",
+        "exitCode": 0,
+        "files": 3
+      }
+    ],
+    [
+      {
+        "name": "test-lint",
+        "command": [
+          "./node_modules/.bin/oxlint",
+          "tests/fixtures/native-budget-cycle.ts",
+          "tests/fixtures/native-session.ts",
+          "tests/e2e/desktop-native-session.spec.ts"
+        ],
+        "exitCode": 0,
+        "seconds": 0.28
+      },
+      {
+        "name": "test-types",
+        "command": [
+          "./node_modules/.bin/tsc",
+          "-p",
+          "tests/tsconfig.json"
+        ],
+        "exitCode": 0,
+        "seconds": 5.33
+      },
+      {
+        "name": "python-compile",
+        "exitCode": 0,
+        "files": 1
+      }
+    ],
+    [
+      {
+        "name": "test-lint",
+        "command": [
+          "./node_modules/.bin/oxlint",
+          "tests/fixtures/native-session.ts"
+        ],
+        "exitCode": 0,
+        "seconds": 0.3
+      },
+      {
+        "name": "test-types",
+        "command": [
+          "./node_modules/.bin/tsc",
+          "-p",
+          "tests/tsconfig.json"
+        ],
+        "exitCode": 0,
+        "seconds": 3.91
+      },
+      {
+        "name": "python-compile",
+        "exitCode": 0,
+        "files": 1
+      }
+    ]
+  ],
+  "browserRound2": {
+    "caseCount": 1,
+    "passed": 1,
+    "metadata": {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/desktop-native-session.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round2"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "true",
+        "MANAGEMENT_NATIVE_SESSION": "true",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "true",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "cca41102",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b"
+      },
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 264.46
+    },
+    "note": "Before atomic marker refinement; separate passing run retained"
+  },
+  "browserRound1": {
+    "result": "FAILED_TEST_CLOCK_GAP",
+    "reason": "now was controlled but native user reset phases also use utcnow; organization/tags reset, user remained positive",
+    "metadata": {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/desktop-native-session.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "true",
+        "MANAGEMENT_NATIVE_SESSION": "true",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "true",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "bca41102",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b"
+      },
+      "state": "FINISHED",
+      "exitCode": 1,
+      "elapsedSeconds": 387.65
+    }
+  },
+  "browserRound3": {
+    "caseCount": 1,
+    "passed": 1,
+    "metadata": {
+      "command": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "tests/e2e/desktop-native-session.spec.ts",
+        "--project=chromium",
+        "--output=../testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3"
+      ],
+      "environment": {
+        "MANAGEMENT_NATIVE_BROWSER": "true",
+        "MANAGEMENT_NATIVE_HEALTH": "true",
+        "MANAGEMENT_NATIVE_SESSION": "true",
+        "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+        "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+        "MANAGEMENT_NATIVE_BUDGET_CYCLE": "true",
+        "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+        "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+        "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+        "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+        "MANAGEMENT_TEST_RUN_ID": "dca41102",
+        "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187",
+        "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b"
+      },
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 231.57
+    },
+    "proof": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/actual-native-budget-cycle-proof.json",
+    "facts": {
+      "accepted": true,
+      "realCalendarRollover": false,
+      "clockScope": "RESET_JOB_ONLY",
+      "mockEnterpriseLicense": true,
+      "syntheticUpstream": true,
+      "syntheticPrice": true,
+      "formalAcceptance": false,
+      "spendRowsInsertedByTest": 0,
+      "countersWrittenByTest": 0,
+      "paidSupplierCalls": 0,
+      "checkpoints": [
+        "actual-native-before-boundary-tick-preserves-positive-shared-counters",
+        "actual-native-reset-zeroes-linked-counters-and-advances-calendar-month-without-changing-key",
+        "actual-original-app-server-response-after-reset-retains-identity-and-increments-current-counters",
+        "second-same-boundary-tick-does-not-erase-late-positive-spend"
+      ],
+      "lastObserved": {
+        "budgets": [
+          {
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          }
+        ],
+        "organizations": [
+          {
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "spend": 2.02e-05
+          }
+        ],
+        "tags": [
+          {
+            "tag_name": "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "spend": 2.02e-05
+          },
+          {
+            "tag_name": "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "spend": 2.02e-05
+          }
+        ],
+        "user": {
+          "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+          "spend": 2.02e-05,
+          "max_budget": null,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-12-31 16:00:00"
+        },
+        "keys": [
+          {
+            "token_fingerprint": "a63c2c083d7f63f88216943b3c71885e",
+            "key_alias": "dw-session-3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+            "expires": "2026-11-03 03:51:25.335",
+            "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "models": [
+              "dw-model-2117102024759681024"
+            ],
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+                "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+              "dw_policy_epoch": 9,
+              "dw_organization_version": 5
+            }
+          }
+        ],
+        "logs": [
+          {
+            "request_id": "chatcmpl-session-8a96c548-ec44-4f61-a123-e780728b2d32",
+            "spend": 2.02e-05,
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "user": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "request_tags": [
+              "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+              "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+              "Credential: dw-provider-2117102022452813824-managed",
+              "User-Agent: daswork_desktop",
+              "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+            ]
+          },
+          {
+            "request_id": "chatcmpl-session-f188045c-834f-4607-9a47-0e0593384da5",
+            "spend": 2.02e-05,
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "user": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "request_tags": [
+              "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+              "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+              "Credential: dw-provider-2117102022452813824-managed",
+              "User-Agent: daswork_desktop",
+              "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+            ]
+          }
+        ]
+      },
+      "initial": {
+        "budgets": [
+          {
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30 16:00:00"
+          }
+        ],
+        "organizations": [
+          {
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "spend": 2.02e-05
+          }
+        ],
+        "tags": [
+          {
+            "tag_name": "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "spend": 2.02e-05
+          },
+          {
+            "tag_name": "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "spend": 2.02e-05
+          }
+        ],
+        "user": {
+          "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+          "spend": 2.02e-05,
+          "max_budget": null,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30 16:00:00"
+        },
+        "keys": [
+          {
+            "token_fingerprint": "a63c2c083d7f63f88216943b3c71885e",
+            "key_alias": "dw-session-3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+            "expires": "2026-11-03 03:51:25.335",
+            "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "models": [
+              "dw-model-2117102024759681024"
+            ],
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+                "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+              "dw_policy_epoch": 9,
+              "dw_organization_version": 5
+            }
+          }
+        ],
+        "logs": [
+          {
+            "request_id": "chatcmpl-session-8a96c548-ec44-4f61-a123-e780728b2d32",
+            "spend": 2.02e-05,
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "user": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "request_tags": [
+              "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+              "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+              "Credential: dw-provider-2117102022452813824-managed",
+              "User-Agent: daswork_desktop",
+              "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+            ]
+          }
+        ]
+      },
+      "beforeTick": {
+        "id": "2e2d7b46-6d06-42ea-812d-56808f5dd9ff",
+        "phase": "BEFORE",
+        "boundary": "2026-11-30T16:00:00.000Z",
+        "clockScope": "RESET_JOB_ONLY",
+        "realCalendarRollover": false,
+        "state": "FINISHED",
+        "cutoff": "2026-11-30T15:59:59+00:00",
+        "nextReset": "2026-12-01T00:00:00+08:00",
+        "jobId": "reset_budget_job",
+        "nativeSources": {
+          "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+          "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+        },
+        "timezone": "Asia/Shanghai"
+      },
+      "afterTick": {
+        "id": "59e91f40-7171-4eb8-be8d-7dde12133759",
+        "phase": "AFTER",
+        "boundary": "2026-11-30T16:00:00.000Z",
+        "clockScope": "RESET_JOB_ONLY",
+        "realCalendarRollover": false,
+        "state": "FINISHED",
+        "cutoff": "2026-11-30T16:00:01+00:00",
+        "nextReset": "2027-01-01T00:00:00+08:00",
+        "jobId": "reset_budget_job",
+        "nativeSources": {
+          "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+          "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+        },
+        "timezone": "Asia/Shanghai"
+      },
+      "reset": {
+        "budgets": [
+          {
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          }
+        ],
+        "organizations": [
+          {
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "spend": 0
+          }
+        ],
+        "tags": [
+          {
+            "tag_name": "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "spend": 0
+          },
+          {
+            "tag_name": "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "spend": 0
+          }
+        ],
+        "user": {
+          "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+          "spend": 0,
+          "max_budget": null,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-12-31 16:00:00"
+        },
+        "keys": [
+          {
+            "token_fingerprint": "a63c2c083d7f63f88216943b3c71885e",
+            "key_alias": "dw-session-3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+            "expires": "2026-11-03 03:51:25.335",
+            "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "models": [
+              "dw-model-2117102024759681024"
+            ],
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+                "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+              "dw_policy_epoch": 9,
+              "dw_organization_version": 5
+            }
+          }
+        ],
+        "logs": [
+          {
+            "request_id": "chatcmpl-session-8a96c548-ec44-4f61-a123-e780728b2d32",
+            "spend": 2.02e-05,
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "user": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "request_tags": [
+              "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+              "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+              "Credential: dw-provider-2117102022452813824-managed",
+              "User-Agent: daswork_desktop",
+              "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+            ]
+          }
+        ]
+      },
+      "afterLateWriter": {
+        "budgets": [
+          {
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          },
+          {
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "max_budget": 1,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-12-31 16:00:00"
+          }
+        ],
+        "organizations": [
+          {
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "budget_id": "dw-budget-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "spend": 2.02e-05
+          }
+        ],
+        "tags": [
+          {
+            "tag_name": "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "budget_id": "dw-budget-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+            "spend": 2.02e-05
+          },
+          {
+            "tag_name": "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "budget_id": "dw-budget-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "spend": 2.02e-05
+          }
+        ],
+        "user": {
+          "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+          "spend": 2.02e-05,
+          "max_budget": null,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-12-31 16:00:00"
+        },
+        "keys": [
+          {
+            "token_fingerprint": "a63c2c083d7f63f88216943b3c71885e",
+            "key_alias": "dw-session-3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+            "expires": "2026-11-03 03:51:25.335",
+            "user_id": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "models": [
+              "dw-model-2117102024759681024"
+            ],
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+                "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "3b8e8f8e-7931-4df3-8f71-77db8bffed2f",
+              "dw_policy_epoch": 9,
+              "dw_organization_version": 5
+            }
+          }
+        ],
+        "logs": [
+          {
+            "request_id": "chatcmpl-session-8a96c548-ec44-4f61-a123-e780728b2d32",
+            "spend": 2.02e-05,
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "user": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "request_tags": [
+              "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+              "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+              "Credential: dw-provider-2117102022452813824-managed",
+              "User-Agent: daswork_desktop",
+              "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+            ]
+          },
+          {
+            "request_id": "chatcmpl-session-f188045c-834f-4607-9a47-0e0593384da5",
+            "spend": 2.02e-05,
+            "organization_id": "dw-organization-6f33937e-8b1b-492d-8697-aab601ac1f07",
+            "team_id": "dw-team-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+            "user": "dw-user-f3d8af43-0cb9-4d03-9ae8-42bce4892c9f",
+            "request_tags": [
+              "dw-department-0ef0eaf4-4ca7-4629-b97e-bf28c043f9af",
+              "dw-department-132acfe8-f7a8-4350-a292-e9cdb5f9c8ca",
+              "Credential: dw-provider-2117102022452813824-managed",
+              "User-Agent: daswork_desktop",
+              "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+            ]
+          }
+        ]
+      },
+      "repeatTick": {
+        "id": "ab6fc07f-3774-4acd-ae0a-3f24988e6d72",
+        "phase": "AFTER",
+        "boundary": "2026-11-30T16:00:00.000Z",
+        "clockScope": "RESET_JOB_ONLY",
+        "realCalendarRollover": false,
+        "state": "FINISHED",
+        "cutoff": "2026-11-30T16:00:01+00:00",
+        "nextReset": "2027-01-01T00:00:00+08:00",
+        "jobId": "reset_budget_job",
+        "nativeSources": {
+          "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+          "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+        },
+        "timezone": "Asia/Shanghai"
+      }
+    },
+    "sessionProof": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/native-session-chain-proof.json"
+  },
+  "boundaries": [
+    "Real native auth/Hook and app-server request path retained; existing default 86400-second Key, fingerprint/expiry/bindings unchanged",
+    "Only reset module/timezone helper datetime now+utcnow controlled; invoke actual registered scheduler function and original DB/in-memory cache/optional lease dependencies; fixture does not configure native Redis and does not prove shared cache or lease behavior",
+    "Fixture only reads spend/counters via SQL; native job performs real resets and actual writer performs real inserts/increments",
+    "No real calendar wait, Java current-cycle query transition, scheduler timing/fleet competition, full budget/estimated/failed/cancelled matrix, CNY or formal licence acceptance",
+    "Explicit synthetic upstream/prices and mock enterprise licence; no paid supplier calls",
+    "First failed source import probe and failed browser run retained, never combined with passing round"
+  ],
+  "preservation": {
+    "seal": "final-seal-verification.json",
+    "worktree": "worktree-preservation-check.json",
+    "protected": "protected-files-check.json",
+    "docker": "docker-all-rounds-preservation-check.json",
+    "priorArtifacts": "prior-artifact-preservation-check.json"
+  },
+  "evidenceRoot": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence",
+  "artifacts": [
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/between-rounds-seal-check.json",
+      "sha256": "b06de343d0cead2f0f1ef9961ecb0372917228a8dd9fdac990c6556cb567ebbe",
+      "bytes": 217
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1/.last-run.json",
+      "sha256": "5548a8081ff32ec0dfff58b461153f157f64fc7aaf587ea94f6f14a423f44cd6",
+      "bytes": 96
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/actual-native-budget-cycle-proof.json",
+      "sha256": "f759d2bf5c6e442ca5bd076406439b7058043fe01b8fa065314d17b9a6433de6",
+      "bytes": 7849
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/error-context.md",
+      "sha256": "dc837fd2b0eb25bf96bc9c4dfd08832ddeb61bff1b7c3f51f2c6af5d418e121b",
+      "bytes": 17742
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/native-session-chain-proof.json",
+      "sha256": "9dc2b8a7805e5374c6b839613be367a4982fbc416b4afc5445a8ea8dacd30fb4",
+      "bytes": 2961
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1-junit.xml",
+      "sha256": "d24994f62cc8b56803d41b8e9521751ec177b475fe252f4cfdc2495fcb7ef38b",
+      "bytes": 2781
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1-meta.json",
+      "sha256": "78a29236a49535a3410f9d6f5d6db1e654783b0fef9ecdd8c78e93c6dcb68bef",
+      "bytes": 1048
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1.log",
+      "sha256": "8cdef0740a70ca2ea130f4b1207a79a8d629dec2fe838e19d3938b89b70a6b33",
+      "bytes": 2515
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round2/.last-run.json",
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "bytes": 45
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round2/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/actual-native-budget-cycle-proof.json",
+      "sha256": "16619b95f028c227c44f7e080b4b4b53591727e31138f2243c0fe44273f4ce8f",
+      "bytes": 16431
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round2/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/native-session-chain-proof.json",
+      "sha256": "929a7bcaa060b5fcc91e5944c809dbfb4c36f5864ef41058f9fabb40c107fdcb",
+      "bytes": 19318
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round2-junit.xml",
+      "sha256": "1bcfba93887f29b70154fb6fd98a82996a7bbdd6e22c07e8110d0fe368050381",
+      "bytes": 1462
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round2-meta.json",
+      "sha256": "fd67079bd33a7634be0af2e7d2e8b91a80c4e3edf6365d8e9ca48ef9d1094dae",
+      "bytes": 1048
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round2.log",
+      "sha256": "1871878a3dff999cc97961aa4fc47ff5bbb788cb873c40679cbdbff64eb25468",
+      "bytes": 1331
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3/.last-run.json",
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "bytes": 45
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/actual-native-budget-cycle-proof.json",
+      "sha256": "a8764be3425059b8d11859c76d3b57343536c5df54594b04bb6360e1580e090e",
+      "bytes": 16431
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/native-session-chain-proof.json",
+      "sha256": "4086c748606c80427e22a0ab66917ef1566322a856e7c6f022b1bc213378c831",
+      "bytes": 19317
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3-junit.xml",
+      "sha256": "941f156e89029c937571fc1ce3a2225e526948b550dc2d4272f39fd89666a1e6",
+      "bytes": 1456
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3-meta.json",
+      "sha256": "84c6ca7fcb6705eea8e2d704874b8dddcfb783e53e7b5afbe8b6f7077aff843e",
+      "bytes": 1048
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round3.log",
+      "sha256": "7b4824e32a8cba56f730ba731b9e1ba4bc64c9f89b647bd5bbb2b2985085e863",
+      "bytes": 1331
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/clock-review-round1.json",
+      "sha256": "68014695838fe4f6abbca7872f5cd02f1988d10094473624838be5bd3c7040ba",
+      "bytes": 480
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/closure-round1-failure.json",
+      "sha256": "d16e3446d843d9524d85ca6edfb2793ca0fb921b90f22773cf4a84e5d3dc2d42",
+      "bytes": 444
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/closure-syntax-probe.json",
+      "sha256": "5c22b384b83f1bb56dfd68540ffb1f52812e514b8adaef7ca83740545ef0f4e0",
+      "bytes": 492
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/docker-after.jsonl",
+      "sha256": "89297cfdfbb9ee1ca975cf94bfbce0ca60fb5161fddd0b981bbad96e0d158416",
+      "bytes": 46094
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/docker-all-rounds-preservation-check.json",
+      "sha256": "e3d7fbe5e82b0cc4e37f5e58201c7a09c23acf2351c92bfa0a4240a25cca3020",
+      "bytes": 816
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/docker-before.jsonl",
+      "sha256": "3c9c35e398f15c658b059d4aafabd9429519e52ea16e4c02f6da60ff11104cae",
+      "bytes": 46094
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/docker-preservation-check.json",
+      "sha256": "be138554dd3d57d6ff4e97cee149413bd1bd4e83d2e29263e133a949beaa037a",
+      "bytes": 190
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/final-document-check.json",
+      "sha256": "5bf6595971fad18233759b6b9205bc9523a90ecc8f5be1b5769c31e60f832925",
+      "bytes": 154
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/final-git-status.z",
+      "sha256": "4c4d7e2c4e7303446574bafb30caa7643760178cbe9888ca471578af6a6ca383",
+      "bytes": 330832
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/final-seal-verification.json",
+      "sha256": "a343145df1300a1571e33b0130bc2f964014cbd77744737461f682133c7c1c57",
+      "bytes": 134
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/prior-artifact-preservation-check.json",
+      "sha256": "f9d926a8a9832b2a66b639cbb7f90cbc8e8c54c2580f3cf5f4bf2e6ff98b8d95",
+      "bytes": 603
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/probe-resource-check.json",
+      "sha256": "011b70eac3c85c5738f6b3803b77099d6e2070188c86b9f24f412560c309ce9d",
+      "bytes": 58
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/protected-files-check.json",
+      "sha256": "eb5c2186860ee7edcc4ac119af39d4d8ede074b67b15ef0498ec05498f6443cf",
+      "bytes": 199
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/round2-docker-after.jsonl",
+      "sha256": "020a9527c446368381ee0b8e1b65a8558c0a4243b8aab92070ae0c23ee17a3ff",
+      "bytes": 46094
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/round2-docker-before.jsonl",
+      "sha256": "bdb06cfc2622b1d038e877eeeed53b8e79c0adcfa38a501969838b7a18b695cf",
+      "bytes": 46094
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/round2-docker-preservation-check.json",
+      "sha256": "be138554dd3d57d6ff4e97cee149413bd1bd4e83d2e29263e133a949beaa037a",
+      "bytes": 190
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/round3-docker-after.jsonl",
+      "sha256": "71e6d3e7baafc30db6576c7881545f0a98c9462516831ed261517deef1f802c5",
+      "bytes": 46094
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/round3-docker-before.jsonl",
+      "sha256": "d15182959bea9b598ddb74420243fe493c6d97a7d586baa91802d343224187ff",
+      "bytes": 46094
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/round3-docker-preservation-check.json",
+      "sha256": "be138554dd3d57d6ff4e97cee149413bd1bd4e83d2e29263e133a949beaa037a",
+      "bytes": 190
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/seal-before-browser-round1.json",
+      "sha256": "ca89e120e1625245f014e15f4aca8413c3542af77950cfcc9df76c8100cf8348",
+      "bytes": 78589
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/seal-before-browser-round2.json",
+      "sha256": "9bcc088cd583bd964e8012df05d26ad159adc9394ce4a044ca9dde58a2708f29",
+      "bytes": 78589
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/seal-before-browser-round3.json",
+      "sha256": "bc6432c011dbd7764d9c4134c181f51bbe8e335c0d41bac78b7e280cc27772ff",
+      "bytes": 78589
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-extraction-round1.json",
+      "sha256": "467722b65507d2473b4e6fb6145771c7650f39ce8b2fff6a6645ed76be97da0a",
+      "bytes": 312
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-extraction-round2.json",
+      "sha256": "4d24c14eb75213b6b9817701d4609df4ebf79c3d1bea1bc409a183b226f85775",
+      "bytes": 76242
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java",
+      "sha256": "60355352fc9f961f5146d06dc1fe58f5b4014560cf34a5f3a0d50dce3f35b65b",
+      "bytes": 17821
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiContracts.java",
+      "sha256": "0c0d5f7f3318648a727ea9cfe8685973b06e1b41cb560e9062fd73eb22612390",
+      "bytes": 5729
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java",
+      "sha256": "94a52f0eed76d4c01793a09249d21ddf3b914dd15efa2969d08898c0cbe72857",
+      "bytes": 32189
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java",
+      "sha256": "05641d5073b8dfe0cf84685e62273aee8f8b2ee2569205193ca0285817c6e709",
+      "bytes": 47058
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java",
+      "sha256": "0044fe452d4e8f24c46cb9d19d06256b091edca8d5bc747d2614452142323b2a",
+      "bytes": 37268
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementContractsTest.java",
+      "sha256": "74ed4fead72d64a2ea005cc67e9ee7bb75165877997c52217c7d3cd8d817d3f9",
+      "bytes": 4441
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationControllerTest.java",
+      "sha256": "963792b332f6f27a27a73c2252e68ce500f80d557d7491d9142c61d7b392156d",
+      "bytes": 3791
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandControllerTest.java",
+      "sha256": "7a7390d1e2b62308e35172ad2a2b3c026d60107575b1e43e923bf8b48b986c8f",
+      "bytes": 3806
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandServiceTest.java",
+      "sha256": "fa4edc68371e2bd5a0dcb8fb8eceab1756216079841ca15b34ab6442ba7159e9",
+      "bytes": 11274
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckSpendFactsTest.java",
+      "sha256": "1c1b2cf3d074b641a5184b7a437c3e98676d08c8ba2d42ef7e8c204ebd12ec26",
+      "bytes": 8009
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-cycle-clock.py",
+      "sha256": "d501a8ed6e82f6f78f517f245b6c8cf4de2c159944d4d17d582b1321976f509e",
+      "bytes": 5285
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-recovery-faults.py",
+      "sha256": "e97eaba202c5b0fca004d4cf28fccd9ff82332d9dfed9212ded7432c867e8448",
+      "bytes": 4013
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+      "sha256": "6b9dd94111d841ed754aa5dc6e23efac6617ad442b0d0f583cc8e80805399007",
+      "bytes": 12750
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
+      "sha256": "25c6235cdbf1dddf80e60ad4103e6909ef29c32c3e3ba1cf73ed6104693d7652",
+      "bytes": 3851
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/playwright.config.ts",
+      "sha256": "323def88b16193dd4d3a8b1919ae055c3d7ae7fa171da2761d8bb55ce852053a",
+      "bytes": 1223
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/src/api/enterprise/aiTypes.ts",
+      "sha256": "fed1f11e2ba8a72b8357a3af685e903be2eb2f28a0586ef1de1cdf783247af12",
+      "bytes": 22736
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/src/api/enterprise/budgetManagement.ts",
+      "sha256": "51205c54669cfb6ddd7c060704f4c3ef87c15a5584cb8e4e0aee94b6b94492f1",
+      "bytes": 7663
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/src/pages/admin/CommandLookup.tsx",
+      "sha256": "9cd91256abaa6c55869da5d8eda3a6b3ed5ab21545290e83a455af5ea023fbdc",
+      "bytes": 5699
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/src/pages/admin/budgets/BudgetOperation.tsx",
+      "sha256": "f7023dbe716902f5cc9f1f5d9a8df94a1ded89023a4135e433f42634fe606342",
+      "bytes": 6026
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/src/pages/admin/budgets/useBudgetCommand.ts",
+      "sha256": "4f8cf2fd01d3d2306839c234be039af461fd7175ecb409eb8b7d3382635ee5bf",
+      "bytes": 2645
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts",
+      "sha256": "933ffb269bfb69871864bac2c81715127df9128fab79362da3de0346971b7c28",
+      "bytes": 16006
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/e2e/ai-native-budget-recovery.spec.ts",
+      "sha256": "73c685551d6829bcc47e4093ee62627d508d55255b54618c8473e4826caeb740",
+      "bytes": 16990
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "sha256": "16084037ed033ae2dce97bff018c98a016c44d88d76880ec07eaf11da4ad194b",
+      "bytes": 86521
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/fixtures/cleanup.ts",
+      "sha256": "8b4a39305ca20071e33790b2dc1d488f4ea8934796505f8798999c03b0124713",
+      "bytes": 1719
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/fixtures/enterprise.ts",
+      "sha256": "9facea0f587566a52dfc0075dc76db5d01c02e7812a78b3a62a8b80136f79b6c",
+      "bytes": 12844
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/fixtures/native-budget-cycle.ts",
+      "sha256": "943c6098ec8316563fae442887f45df37b9f1eb9e631f50c0c75c0f90462ac78",
+      "bytes": 7511
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/fixtures/native-management.ts",
+      "sha256": "be83ac2684965554f7f767ba337562670e795f423f62b0ade721d7a6b4df094a",
+      "bytes": 10572
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/fixtures/native-session.ts",
+      "sha256": "6684d756d4c98257dd97809e9ab6d358a919e7c5422d3b1e2923db19246ed3a8",
+      "bytes": 16209
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/frontend/tests/unit/native-budget-management.spec.ts",
+      "sha256": "a998322e17718198a39796b5f95c63baee871593373545136e5a7e5aefcb0641",
+      "bytes": 9842
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round1/management/testing/compose.native-session.yml",
+      "sha256": "42d93c9a792c24b20955a86f7e4ca5c4a9ab06361908a224d885019fffc38d53",
+      "bytes": 1621
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java",
+      "sha256": "60355352fc9f961f5146d06dc1fe58f5b4014560cf34a5f3a0d50dce3f35b65b",
+      "bytes": 17821
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiContracts.java",
+      "sha256": "0c0d5f7f3318648a727ea9cfe8685973b06e1b41cb560e9062fd73eb22612390",
+      "bytes": 5729
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java",
+      "sha256": "94a52f0eed76d4c01793a09249d21ddf3b914dd15efa2969d08898c0cbe72857",
+      "bytes": 32189
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java",
+      "sha256": "05641d5073b8dfe0cf84685e62273aee8f8b2ee2569205193ca0285817c6e709",
+      "bytes": 47058
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java",
+      "sha256": "0044fe452d4e8f24c46cb9d19d06256b091edca8d5bc747d2614452142323b2a",
+      "bytes": 37268
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementContractsTest.java",
+      "sha256": "74ed4fead72d64a2ea005cc67e9ee7bb75165877997c52217c7d3cd8d817d3f9",
+      "bytes": 4441
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationControllerTest.java",
+      "sha256": "963792b332f6f27a27a73c2252e68ce500f80d557d7491d9142c61d7b392156d",
+      "bytes": 3791
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandControllerTest.java",
+      "sha256": "7a7390d1e2b62308e35172ad2a2b3c026d60107575b1e43e923bf8b48b986c8f",
+      "bytes": 3806
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandServiceTest.java",
+      "sha256": "fa4edc68371e2bd5a0dcb8fb8eceab1756216079841ca15b34ab6442ba7159e9",
+      "bytes": 11274
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckSpendFactsTest.java",
+      "sha256": "1c1b2cf3d074b641a5184b7a437c3e98676d08c8ba2d42ef7e8c204ebd12ec26",
+      "bytes": 8009
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-cycle-clock.py",
+      "sha256": "c286f603bc8c31561c8fd89cc78bd019087317ac283c57d82a100549e09c9f5e",
+      "bytes": 5874
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-recovery-faults.py",
+      "sha256": "e97eaba202c5b0fca004d4cf28fccd9ff82332d9dfed9212ded7432c867e8448",
+      "bytes": 4013
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+      "sha256": "6b9dd94111d841ed754aa5dc6e23efac6617ad442b0d0f583cc8e80805399007",
+      "bytes": 12750
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
+      "sha256": "25c6235cdbf1dddf80e60ad4103e6909ef29c32c3e3ba1cf73ed6104693d7652",
+      "bytes": 3851
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/playwright.config.ts",
+      "sha256": "323def88b16193dd4d3a8b1919ae055c3d7ae7fa171da2761d8bb55ce852053a",
+      "bytes": 1223
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/src/api/enterprise/aiTypes.ts",
+      "sha256": "fed1f11e2ba8a72b8357a3af685e903be2eb2f28a0586ef1de1cdf783247af12",
+      "bytes": 22736
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/src/api/enterprise/budgetManagement.ts",
+      "sha256": "51205c54669cfb6ddd7c060704f4c3ef87c15a5584cb8e4e0aee94b6b94492f1",
+      "bytes": 7663
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/src/pages/admin/CommandLookup.tsx",
+      "sha256": "9cd91256abaa6c55869da5d8eda3a6b3ed5ab21545290e83a455af5ea023fbdc",
+      "bytes": 5699
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/src/pages/admin/budgets/BudgetOperation.tsx",
+      "sha256": "f7023dbe716902f5cc9f1f5d9a8df94a1ded89023a4135e433f42634fe606342",
+      "bytes": 6026
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/src/pages/admin/budgets/useBudgetCommand.ts",
+      "sha256": "4f8cf2fd01d3d2306839c234be039af461fd7175ecb409eb8b7d3382635ee5bf",
+      "bytes": 2645
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts",
+      "sha256": "933ffb269bfb69871864bac2c81715127df9128fab79362da3de0346971b7c28",
+      "bytes": 16006
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/e2e/ai-native-budget-recovery.spec.ts",
+      "sha256": "73c685551d6829bcc47e4093ee62627d508d55255b54618c8473e4826caeb740",
+      "bytes": 16990
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "sha256": "16084037ed033ae2dce97bff018c98a016c44d88d76880ec07eaf11da4ad194b",
+      "bytes": 86521
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/fixtures/cleanup.ts",
+      "sha256": "8b4a39305ca20071e33790b2dc1d488f4ea8934796505f8798999c03b0124713",
+      "bytes": 1719
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/fixtures/enterprise.ts",
+      "sha256": "9facea0f587566a52dfc0075dc76db5d01c02e7812a78b3a62a8b80136f79b6c",
+      "bytes": 12844
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/fixtures/native-budget-cycle.ts",
+      "sha256": "943c6098ec8316563fae442887f45df37b9f1eb9e631f50c0c75c0f90462ac78",
+      "bytes": 7511
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/fixtures/native-management.ts",
+      "sha256": "be83ac2684965554f7f767ba337562670e795f423f62b0ade721d7a6b4df094a",
+      "bytes": 10572
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/fixtures/native-session.ts",
+      "sha256": "6684d756d4c98257dd97809e9ab6d358a919e7c5422d3b1e2923db19246ed3a8",
+      "bytes": 16209
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/frontend/tests/unit/native-budget-management.spec.ts",
+      "sha256": "a998322e17718198a39796b5f95c63baee871593373545136e5a7e5aefcb0641",
+      "bytes": 9842
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round2/management/testing/compose.native-session.yml",
+      "sha256": "42d93c9a792c24b20955a86f7e4ca5c4a9ab06361908a224d885019fffc38d53",
+      "bytes": 1621
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java",
+      "sha256": "60355352fc9f961f5146d06dc1fe58f5b4014560cf34a5f3a0d50dce3f35b65b",
+      "bytes": 17821
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiContracts.java",
+      "sha256": "0c0d5f7f3318648a727ea9cfe8685973b06e1b41cb560e9062fd73eb22612390",
+      "bytes": 5729
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java",
+      "sha256": "94a52f0eed76d4c01793a09249d21ddf3b914dd15efa2969d08898c0cbe72857",
+      "bytes": 32189
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java",
+      "sha256": "05641d5073b8dfe0cf84685e62273aee8f8b2ee2569205193ca0285817c6e709",
+      "bytes": 47058
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java",
+      "sha256": "0044fe452d4e8f24c46cb9d19d06256b091edca8d5bc747d2614452142323b2a",
+      "bytes": 37268
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementContractsTest.java",
+      "sha256": "74ed4fead72d64a2ea005cc67e9ee7bb75165877997c52217c7d3cd8d817d3f9",
+      "bytes": 4441
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationControllerTest.java",
+      "sha256": "963792b332f6f27a27a73c2252e68ce500f80d557d7491d9142c61d7b392156d",
+      "bytes": 3791
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandControllerTest.java",
+      "sha256": "7a7390d1e2b62308e35172ad2a2b3c026d60107575b1e43e923bf8b48b986c8f",
+      "bytes": 3806
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckCommandServiceTest.java",
+      "sha256": "fa4edc68371e2bd5a0dcb8fb8eceab1756216079841ca15b34ab6442ba7159e9",
+      "bytes": 11274
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckSpendFactsTest.java",
+      "sha256": "1c1b2cf3d074b641a5184b7a437c3e98676d08c8ba2d42ef7e8c204ebd12ec26",
+      "bytes": 8009
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-cycle-clock.py",
+      "sha256": "ac1f26fc69f37f633edd86df14fd55d698867f6995195d7d8568fde432ad3ddb",
+      "bytes": 5994
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-recovery-faults.py",
+      "sha256": "e97eaba202c5b0fca004d4cf28fccd9ff82332d9dfed9212ded7432c867e8448",
+      "bytes": 4013
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+      "sha256": "6b9dd94111d841ed754aa5dc6e23efac6617ad442b0d0f583cc8e80805399007",
+      "bytes": 12750
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
+      "sha256": "25c6235cdbf1dddf80e60ad4103e6909ef29c32c3e3ba1cf73ed6104693d7652",
+      "bytes": 3851
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/playwright.config.ts",
+      "sha256": "323def88b16193dd4d3a8b1919ae055c3d7ae7fa171da2761d8bb55ce852053a",
+      "bytes": 1223
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/src/api/enterprise/aiTypes.ts",
+      "sha256": "fed1f11e2ba8a72b8357a3af685e903be2eb2f28a0586ef1de1cdf783247af12",
+      "bytes": 22736
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/src/api/enterprise/budgetManagement.ts",
+      "sha256": "51205c54669cfb6ddd7c060704f4c3ef87c15a5584cb8e4e0aee94b6b94492f1",
+      "bytes": 7663
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/src/pages/admin/CommandLookup.tsx",
+      "sha256": "9cd91256abaa6c55869da5d8eda3a6b3ed5ab21545290e83a455af5ea023fbdc",
+      "bytes": 5699
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/src/pages/admin/budgets/BudgetOperation.tsx",
+      "sha256": "f7023dbe716902f5cc9f1f5d9a8df94a1ded89023a4135e433f42634fe606342",
+      "bytes": 6026
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/src/pages/admin/budgets/useBudgetCommand.ts",
+      "sha256": "4f8cf2fd01d3d2306839c234be039af461fd7175ecb409eb8b7d3382635ee5bf",
+      "bytes": 2645
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts",
+      "sha256": "933ffb269bfb69871864bac2c81715127df9128fab79362da3de0346971b7c28",
+      "bytes": 16006
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/e2e/ai-native-budget-recovery.spec.ts",
+      "sha256": "73c685551d6829bcc47e4093ee62627d508d55255b54618c8473e4826caeb740",
+      "bytes": 16990
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "sha256": "16084037ed033ae2dce97bff018c98a016c44d88d76880ec07eaf11da4ad194b",
+      "bytes": 86521
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/fixtures/cleanup.ts",
+      "sha256": "8b4a39305ca20071e33790b2dc1d488f4ea8934796505f8798999c03b0124713",
+      "bytes": 1719
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/fixtures/enterprise.ts",
+      "sha256": "9facea0f587566a52dfc0075dc76db5d01c02e7812a78b3a62a8b80136f79b6c",
+      "bytes": 12844
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/fixtures/native-budget-cycle.ts",
+      "sha256": "943c6098ec8316563fae442887f45df37b9f1eb9e631f50c0c75c0f90462ac78",
+      "bytes": 7511
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/fixtures/native-management.ts",
+      "sha256": "be83ac2684965554f7f767ba337562670e795f423f62b0ade721d7a6b4df094a",
+      "bytes": 10572
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/fixtures/native-session.ts",
+      "sha256": "c81a0ea6eef8cc528304dcfb9122209a2854e20046c802d22a2343ab0c8f6fcf",
+      "bytes": 16328
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/frontend/tests/unit/native-budget-management.spec.ts",
+      "sha256": "a998322e17718198a39796b5f95c63baee871593373545136e5a7e5aefcb0641",
+      "bytes": 9842
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/source-round3/management/testing/compose.native-session.yml",
+      "sha256": "42d93c9a792c24b20955a86f7e4ca5c4a9ab06361908a224d885019fffc38d53",
+      "bytes": 1621
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/static-round1.json",
+      "sha256": "0b3a7ef4504b3f3fdef7fd62e747d30d72c08061407d93d70569cd68d8b30179",
+      "bytes": 517
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/static-round2.json",
+      "sha256": "c374d9985a603fddeadd45c9373b59416ee3ff126d070b07c7bbe4cb5faf1a5a",
+      "bytes": 518
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/static-round3.json",
+      "sha256": "289686e2228af57a68fd6feeeb79a8195da250b4e7bb41dc23b3a857dd0c1ea7",
+      "bytes": 420
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/status-before.z",
+      "sha256": "15caf32be4fb476fabe529e5b8a5fda262d17cb9f28dd176b8ce8dbfbd735dff",
+      "bytes": 309078
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/test-lint-round1.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/test-lint-round2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/test-lint-round3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/test-types-round1.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/test-types-round2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/test-types-round3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/worktree-before.json",
+      "sha256": "7beb45c01361201a7dd7dadf43d8d93d9331a1a6bef9c70bdbdf4cdfa518b7c0",
+      "bytes": 1448466
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-budget-cycle-20261102-evidence/worktree-preservation-check.json",
+      "sha256": "49260676613bc3390c6965d8487cfe8edc65dc3dbc27c96be5d81e85f88c8de1",
+      "bytes": 688
+    }
+  ]
+}

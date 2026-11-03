@@ -1,0 +1,6 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="105.464095">
+<testsuite name="e2e/person-native-logs.spec.ts" timestamp="2026-11-02T02:03:41.534Z" hostname="chromium" tests="1" failures="0" skipped="0" time="27.383" errors="0">
+<testcase name="人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除" classname="e2e/person-native-logs.spec.ts" time="27.383">
+</testcase>
+</testsuite>
+</testsuites>

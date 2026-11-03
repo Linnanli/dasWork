@@ -1,0 +1,60 @@
+
+Running 1 test using 1 worker
+
+(node:18410) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual native auto-compaction and history retain original session Key across restart (7ms)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual native auto-compaction and history retain original session Key across restart 
+
+    Error: Isolated Docker compose failed (1):  Image daswork-test-a22819b7-backend Building 
+     Image daswork-test-a22819b7-frontend Building 
+     Image daswork-test-a22819b7-backend Built 
+     Image daswork-test-a22819b7-frontend Built 
+     Volume daswork-test-a22819b7_test-database Creating 
+     Volume daswork-test-a22819b7_test-database Created 
+     Container daswork-test-a22819b7-native-postgres-1 Running 
+     Container daswork-test-a22819b7-delivery-redis-1 Creating 
+     Container daswork-test-a22819b7-redis-1 Creating 
+     Container daswork-test-a22819b7-native-management-1 Running 
+     Container daswork-test-a22819b7-postgres-1 Creating 
+     Container daswork-test-a22819b7-redis-1 Created 
+     Container daswork-test-a22819b7-postgres-1 Created 
+     Container daswork-test-a22819b7-delivery-redis-1 Created 
+     Container daswork-test-a22819b7-backend-1 Creating 
+     Container daswork-test-a22819b7-backend-1 Created 
+     Container daswork-test-a22819b7-frontend-1 Creating 
+     Container daswork-test-a22819b7-frontend-1 Created 
+     Container daswork-test-a22819b7-redis-1 Starting 
+     Container daswork-test-a22819b7-delivery-redis-1 Starting 
+     Container daswork-test-a22819b7-native-postgres-1 Waiting 
+     Container daswork-test-a22819b7-postgres-1 Starting 
+     Container daswork-test-a22819b7-native-postgres-1 Healthy 
+     Container daswork-test-a22819b7-delivery-redis-1 Started 
+     Container daswork-test-a22819b7-redis-1 Started 
+     Container daswork-test-a22819b7-postgres-1 Started 
+     Container daswork-test-a22819b7-native-management-1 Waiting 
+     Container daswork-test-a22819b7-postgres-1 Waiting 
+     Container daswork-test-a22819b7-redis-1 Waiting 
+     Container daswork-test-a22819b7-delivery-redis-1 Waiting 
+     Container daswork-test-a22819b7-delivery-redis-1 Healthy 
+     Container daswork-test-a22819b7-redis-1 Healthy 
+     Container daswork-test-a22819b7-postgres-1 Healthy 
+     Container daswork-test-a22819b7-native-management-1 Error dependency native-management failed to start
+    dependency failed to start: container daswork-test-a22819b7-native-management-1 is unhealthy
+
+
+       at fixtures/enterprise.ts:58
+
+      56 |       code === 0
+      57 |         ? resolve(output.trim())
+    > 58 |         : reject(new Error(`Isolated Docker ${args[0]} failed (${code}): ${safeError()}`));
+         |                  ^
+      59 |     });
+      60 |     child.stdin.end(input);
+      61 |   });
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual native auto-compaction and history retain original session Key across restart 

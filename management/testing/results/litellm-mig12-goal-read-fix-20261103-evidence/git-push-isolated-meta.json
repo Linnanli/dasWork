@@ -1,0 +1,14 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "run",
+    "test:unit",
+    "--",
+    "src/main/localGit/LocalPushService.test.ts"
+  ],
+  "state": "FINISHED",
+  "exitCode": 0,
+  "elapsedSeconds": 87.55
+}

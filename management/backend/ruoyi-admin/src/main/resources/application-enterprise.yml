@@ -1,6 +1,8 @@
 # Activate after management: SPRING_PROFILES_ACTIVE=management,enterprise.
 enterprise:
   enabled: true
+  # New normal Desktop sessions only; Web and restricted password sessions keep their existing policy.
+  desktop-session-duration-seconds: ${ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS:86400}
   ai:
     execution:
       # Only TRUSTED_MAIN_V1 is supported. Obsolete values fail startup; this is not a mode switch.

@@ -17,7 +17,7 @@ import static org.mockito.Mockito.*;
 /** Servlet query decoding and controller delegation only; bearer and PG authority are covered separately. */
 class DesktopRequestHoldDiscoveryControllerTest {
     private final DesktopRequestHoldService service=mock(DesktopRequestHoldService.class);
-    private final DesktopRequestHoldController controller=new DesktopRequestHoldController(service,new AiJson(JsonMapper.builder().build()));
+    private final DesktopRequestHoldController controller=new DesktopRequestHoldController(service,mock(EnterpriseSessions.class));
     @BeforeAll static void beans(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",JsonMapper.builder().build());new SpringUtil().postProcessBeanFactory(beans);}
     @AfterEach void clear(){RequestContextHolder.resetRequestAttributes();}
     @Test void exactFieldsDelegateToTheAuthenticatedService(){

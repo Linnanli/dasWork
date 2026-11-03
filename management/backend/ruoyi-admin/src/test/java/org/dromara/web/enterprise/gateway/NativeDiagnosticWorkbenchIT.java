@@ -50,7 +50,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** Complete production Electron diagnostic to Java HTTP/PG/Redis; optional real native Key/policy, local Provider fixture. */
+/** Historical pre-retirement L12/L13 fixture. Retained components and old evidence do not validate current public entries. */
 @Tag("integration")
 @EnabledIfSystemProperty(named="daswork.native.desktop-diagnostic",matches="true")
 class NativeDiagnosticWorkbenchIT {
@@ -246,7 +246,7 @@ class NativeDiagnosticWorkbenchIT {
             var issuance=new NativeModelCheckKeyIssuanceService(keys,dependencies.getBeanProvider(NativeV1AdminAdapter.class),
                 dependencies.getBeanProvider(NativeDiagnosticKeyDeliveryService.class));
             AiOperationHandler handler;
-            if(workerMode)handler=new NativeModelCheckHandler(sessions,keys,issuance,new NativeModelCheckLifecycle(store),
+            if(workerMode)handler=new NativeModelCheckHandler(
                 new NativeModelCheckKeyCleanupWorker(keys,new NativeModelCheckKeyCleanupJournal(store,sessions),
                     dependencies.getBeanProvider(NativeV1AdminAdapter.class)),result);
             else {

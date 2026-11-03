@@ -230,6 +230,117 @@ public final class NativeV1AdminAdapter {
     private static void verifyCycle(Map<String,Object> row,BigDecimal limit,Instant reset){
         if(!sameAmount(limit,decimal(row.get("max_budget"))) || !"1mo".equals(row.get("budget_duration")) || !reset.equals(instant(row.get("budget_reset_at"))))throw unknown();
     }
+    /** One native create attempt. The caller must persist issuance ownership before sending it. */
+    public void generateSession(NativeSessionKeyContract.Specification spec,LiteLlmAdminAdapter.KeyConsumer consumer){
+        if(spec==null || consumer==null)throw AiJson.invalid();
+        var response=exchange("POST","/key/generate",NativeProtocolJson.write(spec.generateBody()));char[] material=null;
+        try {
+            if(response.status()!=200)throw unknown();var body=map(decode(response.body()));String key=text(body.get("key"));
+            if(!key.matches("sk-[A-Za-z0-9_-]{16,256}"))throw unknown();material=key.toCharArray();
+            String fingerprint=org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8));
+            var found=lookupSession(spec).orElseThrow(NativeV1AdminAdapter::unknown);
+            if(!fingerprint.equals(found.fingerprint()) || !found.expiresAt().isAfter(clock.instant()))throw unknown();
+            consumer.accept(found,material);
+        }finally{if(material!=null)Arrays.fill(material,'\0');Arrays.fill(response.body(),(byte)0);}
+    }
+    /** Read-only recovery uses the original alias and returns the native expiry, including for blocked/expired keys. */
+    public Optional<LiteLlmAdminAdapter.NativeKey> lookupSession(NativeSessionKeyContract.Specification spec){
+        return readSessionAccess(spec).map(observation->{if(!observation.matches(spec))throw unknown();return observation.key();});
+    }
+    /** Native management facts, still independent from serving-worker authentication cache adoption. */
+    public record SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,List<String> routes,boolean blocked,Instant observedAt){
+        public SessionAccessObservation {routes=List.copyOf(routes);}
+        public boolean matches(NativeSessionKeyContract.Specification spec){
+            return binding.equals(spec.binding())&&routes.equals(spec.routes())&&blocked==spec.blocked();
+        }
+    }
+    public Optional<SessionAccessObservation> observeSessionAccess(NativeSessionKeyContract.AccessUpdate update){
+        if(update==null)throw AiJson.invalid();var found=readSessionAccess(update.original());
+        if(found.isPresent()&&!update.key().equals(found.get().key()))throw unknown();return found;
+    }
+    /** Exact original identity/expiry, allowing already-committed authorization changes. Never recreates a Key. */
+    public boolean deleteSession(NativeSessionKeyContract.Specification original,LiteLlmAdminAdapter.NativeKey key){
+        if(original==null||key==null||!original.alias().equals(key.alias())||key.fingerprint()==null
+            ||!key.fingerprint().matches("[0-9a-f]{64}")||key.expiresAt()==null)throw AiJson.invalid();
+        var found=readSessionAccess(original);if(found.isEmpty())return true;
+        if(!key.equals(found.get().key()))throw unknown();
+        var result=map(request("POST","/key/delete",Map.of("keys",List.of(key.fingerprint()))));
+        if(!List.of(key.fingerprint()).equals(result.get("deleted_keys")))throw unknown();
+        return readSessionAccess(original).isEmpty();
+    }
+    private Optional<SessionAccessObservation> readSessionAccess(NativeSessionKeyContract.Specification spec){
+        if(spec==null)throw AiJson.invalid();
+        var root=map(request("GET","/key/list?key_alias="+spec.alias()+"&substring_matching=false&return_full_object=true&page=1&size=2",null));
+        if(!(root.get("keys") instanceof List<?> keys) || number(root.get("total_count"))!=keys.size() || keys.size()>1 || number(root.get("current_page"))!=1)throw unknown();
+        if(keys.isEmpty())return Optional.empty();
+        var row=map(keys.getFirst());String fingerprint=text(row.get("token"));
+        if(!fingerprint.matches("[0-9a-f]{64}") || !spec.alias().equals(row.get("key_alias"))
+            || !sameSet(spec.endpoints(),row.get("allowed_routes")) || !spec.binding().userId().equals(row.get("user_id"))
+            || row.get("organization_id")!=null || row.get("project_id")!=null
+            || !(row.get("blocked") instanceof Boolean blocked) || Boolean.TRUE.equals(row.get("auto_rotate"))
+            || row.get("max_budget")!=null || row.get("budget_duration")!=null
+            || !emptyList(row.get("access_group_ids")) || !empty(row.get("aliases")) || !empty(row.get("config"))
+            || !empty(row.get("permissions")) || !empty(row.get("router_settings")))throw unknown();
+        var metadata=map(row.get("metadata"));var expected=spec.metadata();if(!metadata.keySet().equals(expected.keySet()))throw unknown();
+        if(!NativeSessionKeyContract.VERSION.equals(metadata.get("dw_contract")) || !spec.sessionRef().equals(metadata.get("dw_session_ref"))
+            || !(metadata.get("tags") instanceof List<?> tags) || !(row.get("models") instanceof List<?> models))throw unknown();
+        var binding=new KeyBinding(text(row.get("org_id")),text(row.get("user_id")),text(row.get("team_id")),
+            tags.stream().map(NativeV1AdminAdapter::text).toList(),number(metadata.get("dw_organization_version")),number(metadata.get("dw_policy_epoch")));
+        var routes=models.stream().map(NativeV1AdminAdapter::text).toList();routes.forEach(NativeModelAccessContract::route);
+        if(routes.size()!=new HashSet<>(routes).size())throw unknown();
+        return Optional.of(new SessionAccessObservation(new LiteLlmAdminAdapter.NativeKey(fingerprint,spec.alias(),instant(row.get("expires"))),
+            binding,routes.stream().sorted().toList(),blocked,clock.instant()));
+    }
+    /** Caller must own the current durable authorization write and serialize it with security revocation.
+     * One dispatch only: a lost reply is UNKNOWN. This method never creates, replaces, renews or retries a Key.
+     */
+    public void sendSessionAccessUpdate(NativeSessionKeyContract.AccessUpdate update){
+        if(update==null)throw AiJson.invalid();request("POST","/key/update",update.updateBody());
+    }
+    /** Readback of the exact target and original identity/expiry, not fleet authentication-cache acceptance.
+     * An absent Key remains absent; this query never resends the update or generates a replacement.
+     */
+    public Optional<LiteLlmAdminAdapter.NativeKey> observeSessionAccessUpdate(NativeSessionKeyContract.AccessUpdate update){
+        if(update==null)throw AiJson.invalid();var found=lookupSession(update.target());
+        if(found.isPresent()&&!update.key().equals(found.get()))throw unknown();return found;
+    }
+    /** A complete 4xx ends the original handler, but can leave partial changes; UNKNOWN never permits a resend. */
+    public record SessionAccessWriteReceipt(String state,Integer nativeStatus,Instant observedAt){
+        public boolean succeeded(){return "SUCCEEDED".equals(state);}
+        public boolean rejected(){return "REJECTED".equals(state);}
+    }
+    public String sessionAccessWriterProcess(){
+        String challenge=UUID.randomUUID().toString();
+        var row=map(request("POST","/daswork/native-session-key-permission:ready",Map.of("schemaVersion",1,"requestId",challenge)));
+        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","state","observedAt"))
+            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_SESSION_KEY_WRITE_V1".equals(row.get("profile"))
+            || !challenge.equals(row.get("requestId")) || !"READY".equals(row.get("state")))throw unknown();
+        freshTeamReceipt(row.get("observedAt"));return AiJson.uuid(text(row.get("processId"))).toString();
+    }
+    public SessionAccessWriteReceipt sendTrackedSessionAccessUpdate(String process,String intent,String token,NativeSessionKeyContract.AccessUpdate update){
+        return trackedSessionAccessUpdate(":write",process,intent,token,update);
+    }
+    public SessionAccessWriteReceipt observeTrackedSessionAccessUpdate(String process,String intent,String token,NativeSessionKeyContract.AccessUpdate update){
+        return trackedSessionAccessUpdate(":observe",process,intent,token,update);
+    }
+    private SessionAccessWriteReceipt trackedSessionAccessUpdate(String action,String process,String intent,String token,NativeSessionKeyContract.AccessUpdate update){
+        AiJson.uuid(process);AiJson.uuid(intent);AiJson.uuid(token);if(update==null)throw AiJson.invalid();
+        var target=new TreeMap<String,Object>(update.updateBody());target.put("metadata",new TreeMap<>(update.target().metadata()));
+        String digest=org.dromara.web.enterprise.integration.AiContentHash.sha256(NativeProtocolJson.write(target).getBytes(StandardCharsets.UTF_8));
+        String challenge=UUID.randomUUID().toString();
+        var row=map(request("POST","/daswork/native-session-key-permission"+action,Map.of("schemaVersion",1,"requestId",challenge,
+            "expectedProcessId",process,"intentId",intent,"sendToken",token,"scope",target)));
+        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","intentId","sendToken","scopeDigest","state","nativeStatus","observedAt"))
+            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_SESSION_KEY_WRITE_V1".equals(row.get("profile"))
+            || !challenge.equals(row.get("requestId")) || !process.equals(row.get("processId")) || !intent.equals(row.get("intentId"))
+            || !token.equals(row.get("sendToken")) || !digest.equals(row.get("scopeDigest")))throw unknown();
+        String state=text(row.get("state"));Integer status=row.get("nativeStatus")==null?null:Math.toIntExact(number(row.get("nativeStatus")));
+        if(!Set.of("NOT_FOUND","RUNNING","SUCCEEDED","REJECTED","UNKNOWN").contains(state)
+            || status!=null&&(status<100||status>599) || "SUCCEEDED".equals(state)&&!Integer.valueOf(200).equals(status)
+            || "REJECTED".equals(state)&&!Set.of(400,401,403,404,422,429).contains(status==null?0:status)
+            || Set.of("NOT_FOUND","RUNNING").contains(state)&&status!=null)throw unknown();
+        return new SessionAccessWriteReceipt(state,status,freshTeamReceipt(row.get("observedAt")));
+    }
     public void generate(KeySpecification spec,LiteLlmAdminAdapter.KeyConsumer consumer){
         if(spec==null || consumer==null)throw AiJson.invalid();
         var response=exchange("POST","/key/generate",NativeProtocolJson.write(spec.generateBody()));char[] material=null;

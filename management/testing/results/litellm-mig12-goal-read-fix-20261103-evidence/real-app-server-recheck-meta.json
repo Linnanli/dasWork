@@ -1,0 +1,9 @@
+{
+  "command": [
+    "node",
+    "desktop-app/scripts/verify-real-codex-app-server-contract.mjs"
+  ],
+  "state": "FINISHED",
+  "exitCode": 0,
+  "elapsedSeconds": 7.32
+}

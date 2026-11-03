@@ -15,7 +15,7 @@ export function WorkbenchRecoveryNotice({
 }): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const stopped = status.credentialCleanup !== null
+  const stopped = status.credentialCleanup !== null || status.localCacheState != null
   async function act(stop: boolean): Promise<void> {
     setBusy(true)
     setError(undefined)
@@ -43,6 +43,7 @@ export function WorkbenchRecoveryNotice({
       </p>
       <p className="text-muted-foreground">
         上游是否停止及最终费用尚未确认。
+        {status.localCacheState === 'CLEARED' ? '此对话的本地凭据缓存已清除。' : ''}
         {status.credentialCleanup === 'CONFIRMED'
           ? '原凭据清理已确认。'
           : status.credentialCleanup === 'PENDING'

@@ -1,0 +1,40 @@
+<testsuites id="" name="" tests="2" failures="0" skipped="0" errors="1" time="238.88117300000002">
+<testsuite name="e2e/ai-native-logs.spec.ts" timestamp="2026-10-31T22:45:33.896Z" hostname="chromium" tests="2" failures="0" skipped="0" time="105.549" errors="1">
+<testcase name="独立原生日志实际分页、历史归属、筛选及安全输出，无任务和 Key 前置" classname="e2e/ai-native-logs.spec.ts" time="15.474">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|playwright/e2e-ai-native-logs-独立原生日志实际分页、历史归属、筛选及安全输出，无任务和-Key-前置-chromium/attachments/native-logs-proof-c97861dd2e8294ec5736c7ba013449ecc6f77370.json]]
+]]>
+</system-out>
+</testcase>
+<testcase name="日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查" classname="e2e/ai-native-logs.spec.ts" time="90.075">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|playwright/e2e-ai-native-logs-日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查-chromium/error-context.md]]
+]]>
+</system-out>
+<error message="Test timeout of 90000ms exceeded." type="Error">
+<![CDATA[  [chromium] › e2e/ai-native-logs.spec.ts:71:1 › 日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查 ──────────────────
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for locator('section[aria-label="独立原生日志"]').getByRole('button', { name: '查询原生日志', exact: true })
+
+
+      86 |   const button = panel.getByRole('button', { name: '查询原生日志', exact: true });
+      87 |   await button.click();await expect(panel).toContainText('fixture-request');
+    > 88 |   mode = 'ERROR';await button.click();await expect(panel).toContainText('日志读取失败，旧结果已隐藏');await expect(panel).not.toContainText('fixture-request');
+         |                               ^
+      89 |   mode = 'OK';await button.click();await expect(panel).toContainText('fixture-request');
+      90 |   mode = 'DELAY';let response = page.waitForResponse(r => r.url().includes('/enterprise/ai/native-logs?'));
+      91 |   await button.click();await started;await panel.getByLabel('日志员工编号', { exact: true }).fill('123');release();await (await response).finished();
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-logs.spec.ts:88:31
+
+    Error Context: ../test-results/playwright/e2e-ai-native-logs-日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查-chromium/error-context.md
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,22 @@
+{
+  "recordedAt": "2026-11-01T12:46:25.133258+00:00",
+  "originalContainerCount": 28,
+  "originalContainerRowsIdentical": true,
+  "ownedProjectNames": [
+    "daswork-test-b01de591",
+    "daswork-test-d9739bf6"
+  ],
+  "ownedContainerCount": 14,
+  "ownedContainersRemaining": [],
+  "ownedNetworksAndVolumesRemaining": {
+    "network": {
+      "daswork-test-b01de591": [],
+      "daswork-test-d9739bf6": []
+    },
+    "volume": {
+      "daswork-test-b01de591": [],
+      "daswork-test-d9739bf6": []
+    }
+  },
+  "otherNewContainers": []
+}

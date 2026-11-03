@@ -1,0 +1,24 @@
+{
+  "baselineFiles": 6660,
+  "modifiedBaselineFiles": [
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapterTest.java",
+    "management/frontend/src/api/enterprise/ai.ts",
+    "management/frontend/src/api/enterprise/aiTypes.ts",
+    "management/frontend/src/pages/admin/ai-catalog/ProviderDetail.tsx",
+    "management/frontend/tests/fixtures/native-management.ts",
+    "management/testing/README.md"
+  ],
+  "missingBaselineFiles": [],
+  "priorEvidenceFiles": 1628,
+  "priorEvidenceChanged": [],
+  "appliedMigrations": 62,
+  "appliedMigrationsChanged": [],
+  "headUnchanged": true,
+  "stagedDiffUnchanged": true,
+  "protectedAppServerWorkingTreeStatusEmpty": true,
+  "finalSourcesStillMatchRound8ProductionSource": true
+}

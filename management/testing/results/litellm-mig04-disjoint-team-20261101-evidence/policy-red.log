@@ -1,0 +1,28 @@
+test_disjoint_models_transfer_restricts_before_native_team_validation_without_replacement (test_key_permission.SessionKeyPermissionTests.test_disjoint_models_transfer_restricts_before_native_team_validation_without_replacement) ... FAIL
+
+======================================================================
+FAIL: test_disjoint_models_transfer_restricts_before_native_team_validation_without_replacement (test_key_permission.SessionKeyPermissionTests.test_disjoint_models_transfer_restricts_before_native_team_validation_without_replacement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/asyncio/runners.py", line 119, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.13/asyncio/base_events.py", line 726, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/tests/test_key_permission.py", line 153, in test_disjoint_models_transfer_restricts_before_native_team_validation_without_replacement
+    self.assertEqual((200, "SUCCEEDED"), (status, receipt["state"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (200, 'SUCCEEDED') != (200, 'REJECTED')
+
+First differing element 1:
+'SUCCEEDED'
+'REJECTED'
+
+- (200, 'SUCCEEDED')
++ (200, 'REJECTED')
+
+----------------------------------------------------------------------
+Ran 1 test in 0.056s
+
+FAILED (failures=1)

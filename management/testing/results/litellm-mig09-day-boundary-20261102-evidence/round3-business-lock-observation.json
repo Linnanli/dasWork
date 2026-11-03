@@ -1,0 +1,32 @@
+{
+  "hostObservedAt": "2026-11-02T05:01:05.988193+00:00",
+  "ownedContainerId": "07319a99b828",
+  "queryMode": "READ_ONLY_LOCK_METADATA_NO_QUERY_TEXT",
+  "activities": [
+    {
+      "pid": 899,
+      "state": "idle in transaction",
+      "waitEventType": "Client",
+      "waitEvent": "ClientRead",
+      "isReset": false,
+      "blockingPids": []
+    },
+    {
+      "pid": 900,
+      "state": "idle in transaction",
+      "waitEventType": "Client",
+      "waitEvent": "ClientRead",
+      "isReset": false,
+      "blockingPids": []
+    },
+    {
+      "pid": 949,
+      "state": "active",
+      "waitEventType": null,
+      "waitEvent": null,
+      "isReset": true,
+      "blockingPids": []
+    }
+  ],
+  "scope": "Single snapshot only; does not establish the cause of prior round timeout"
+}

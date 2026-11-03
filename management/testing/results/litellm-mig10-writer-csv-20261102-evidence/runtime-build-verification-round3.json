@@ -1,0 +1,15 @@
+{
+  "round": 3,
+  "backendContainer": "a316f1841c8d",
+  "jarSha256": "0711845d3bef53a500af59c6b6ba163df565b010bb885cdff38e36448b2d62aa",
+  "jarMatchesSeal": true,
+  "nativeContainer": "7fd2e58cf078",
+  "nativeImageId": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+  "nativeInstalledSourcesMatchFixedCheckout": true,
+  "sources": {
+    "repositories/daily_activity_sql.py": "d6fcf4991bb83396e64dc7eed8c0fc470c7bfbac0d1b7848680e7938ef0df5af",
+    "repositories/daily_activity_repository.py": "c5a3a7932172f1462b00344e911b68e5f3a663b26c1a91b50d23fb92bf05d41c",
+    "types/repositories/daily_activity.py": "88056f790f73bcb8280e86b3fd5616fc02bbb979fa635fe2a991aee88b7a54b8",
+    "proxy/db/db_spend_update_writer.py": "26af6692e69467a85fc7d9fdf27bd86d5719c376241899a9134ae4ed929f9640"
+  }
+}

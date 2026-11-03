@@ -1,0 +1,20 @@
+{
+  "baselineFiles": 7539,
+  "unchangedBaselineFiles": 7534,
+  "changedBaselineFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-enterprise-budget-design.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/testing/README.md"
+  ],
+  "missingBaselineFiles": [],
+  "protectedAppServerFiles": 183,
+  "protectedAppServerUnchanged": true,
+  "existingSqlFilesUnchanged": 78,
+  "existingEvidenceFilesUnchanged": 2488,
+  "headUnchanged": true,
+  "indexUnchanged": true,
+  "newFilesRestrictedToThisReportAndEvidence": true,
+  "baselineSha256": "d4d89c8f3a78af5a00c9a809f036a1dcca1ad827db652fa44dc2a2121f22e393"
+}

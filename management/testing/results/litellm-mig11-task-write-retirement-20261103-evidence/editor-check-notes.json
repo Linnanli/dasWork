@@ -1,0 +1,5 @@
+{
+  "scratchPythonBytecodeCheck": "py_compile attempted an external macOS cache directory and was denied; no application check was run by that command",
+  "replacementSyntaxCheck": "compile(source, path, exec) completed without writing bytecode",
+  "mavenFailuresRecordedSeparately": true
+}

@@ -1,0 +1,26 @@
+
+Running 19 tests using 1 worker
+
+(node:16372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/unit/enterprise-request.spec.ts:64:3 › HTTP: 错误仅保留合同字段，当前版本仍为字符串 (36ms)
+  ✓   2 tests/unit/enterprise-request.spec.ts:64:3 › PAYLOAD: 错误仅保留合同字段，当前版本仍为字符串 (11ms)
+  ✓   3 tests/unit/enterprise-request.spec.ts:101:1 › 202 返回受理回执，200 保留原同步业务数据 (19ms)
+  ✓   4 tests/unit/enterprise-request.spec.ts:113:3 › HTTP: 旧请求不能清除重新登录后的会话 (7ms)
+  ✓   5 tests/unit/enterprise-request.spec.ts:124:3 › HTTP: token 相同但代次已变化也不能清除 (8ms)
+  ✓   6 tests/unit/enterprise-request.spec.ts:134:3 › HTTP: 当前认证请求失效仍清除当前会话 (15ms)
+  ✓   7 tests/unit/enterprise-request.spec.ts:143:3 › HTTP: 匿名请求失败不能清除已登录会话 (58ms)
+  ✓   8 tests/unit/enterprise-request.spec.ts:113:3 › PAYLOAD: 旧请求不能清除重新登录后的会话 (47ms)
+  ✓   9 tests/unit/enterprise-request.spec.ts:124:3 › PAYLOAD: token 相同但代次已变化也不能清除 (14ms)
+  ✓  10 tests/unit/enterprise-request.spec.ts:134:3 › PAYLOAD: 当前认证请求失效仍清除当前会话 (23ms)
+  ✓  11 tests/unit/enterprise-request.spec.ts:143:3 › PAYLOAD: 匿名请求失败不能清除已登录会话 (6ms)
+  ✓  12 tests/unit/enterprise-request.spec.ts:113:3 › EXPIRED: 旧请求不能清除重新登录后的会话 (7ms)
+  ✓  13 tests/unit/enterprise-request.spec.ts:124:3 › EXPIRED: token 相同但代次已变化也不能清除 (7ms)
+  ✓  14 tests/unit/enterprise-request.spec.ts:134:3 › EXPIRED: 当前认证请求失效仍清除当前会话 (8ms)
+  ✓  15 tests/unit/enterprise-request.spec.ts:143:3 › EXPIRED: 匿名请求失败不能清除已登录会话 (7ms)
+  ✓  16 tests/unit/native-usage-csv.spec.ts:25:1 › CSV 仅发已开放分组和业务日期，无 snapshot/HMAC/Key 或原生参数，原 Blob 不变 (16ms)
+  ✓  17 tests/unit/native-usage-csv.spec.ts:32:1 › Key/人员分组及错误日期在发送前拒绝 (10ms)
+  ✓  18 tests/unit/native-usage-csv.spec.ts:39:1 › 错误 MIME、空文件及超过 4 MiB 均不触发下载 (20ms)
+  ✓  19 tests/unit/native-usage-csv.spec.ts:43:1 › Blob 公共 JSON 错误可读且旧请求 401 不清除新会话 (51ms)
+
+  19 passed (6.4s)

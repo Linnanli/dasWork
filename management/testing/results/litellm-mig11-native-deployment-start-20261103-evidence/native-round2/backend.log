@@ -1,0 +1,109 @@
+Application Version: 6.0.0
+Spring Boot Version: 4.1.0
+__________            _____.___.__         ____   ____                     __________.__
+\______   \__ __  ____\__  |   |__|        \   \ /   /_ __   ____          \______   \  |  __ __  ______
+ |       _/  |  \/  _ \/   |   |  |  ______ \   Y   /  |  \_/ __ \   ______ |     ___/  | |  |  \/  ___/
+ |    |   \  |  (  <_> )____   |  | /_____/  \     /|  |  /\  ___/  /_____/ |    |   |  |_|  |  /\___ \
+ |____|_  /____/ \____// ______|__|           \___/ |____/  \___  >         |____|   |____/____//____  >
+        \/             \/                                       \/                                   \/
+
+[36m2026-11-03 03:23:00[0;39m [32m[background-preinit][0;39m [34mINFO [0;39m [1;35mo.h.validator.internal.util.Version
+[0;39m - HV000001: Hibernate Validator 9.1.0.Final
+[36m2026-11-03 03:23:01[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+[0;39m - Starting DromaraApplication using Java 21.0.12.1 with PID 1 (/app/app.jar started by root in /)
+[36m2026-11-03 03:23:01[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+[0;39m - The following 3 profiles are active: "management", "enterprise", "enterprise-native"
+[36m2026-11-03 03:23:11[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+[0;39m - MPJ SqlSessionFactory bean definition: sqlSessionFactory factoryBeanName: com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration factoryMethodName: sqlSessionFactory source: public org.apache.ibatis.session.SqlSessionFactory com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration.sqlSessionFactory(javax.sql.DataSource)
+[36m2026-11-03 03:23:15[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.eclipse.jetty.server.Server
+[0;39m - jetty-12.1.10; built: 2026-05-31T04:45:52.925Z; git: 986024525891c2c20ff08c58ba300dc3b9847586; jvm 21.0.12.1+1-LTS
+[36m2026-11-03 03:23:16[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.HikariDataSource
+[0;39m - master - Starting...
+[36m2026-11-03 03:23:16[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.pool.HikariPool
+[0;39m - master - Added connection org.postgresql.jdbc.PgConnection@116fe252
+[36m2026-11-03 03:23:16[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.HikariDataSource
+[0;39m - master - Start completed.
+[36m2026-11-03 03:23:16[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+[0;39m - dynamic-datasource - add a datasource named [master] success
+[36m2026-11-03 03:23:16[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+[0;39m - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+[36m2026-11-03 03:23:17[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.common.json.config.JacksonConfig
+[0;39m - 初始化 jackson 配置
+[36m2026-11-03 03:23:17[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-03 03:23:17[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+[0;39m - mybatis plus join properties config complete
+[36m2026-11-03 03:23:18[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+[0;39m - mybatis plus join SqlInjector init
+ _ _   |_  _ _|_. ___ _ |    _ 
+| | |\/|_)(_| | |_\  |_)||_|_\ 
+     /               |         
+                        null 
+[36m2026-11-03 03:23:24[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.s.DefaultSessionIdManager
+[0;39m - Session workerName=node0
+[36m2026-11-03 03:23:24[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.server.handler.ContextHandler
+[0;39m - Started osbjs.JettyEmbeddedWebAppContext@69f35d31{application,/,b=file:///tmp/jetty-docbase.8080.6719204743077816757/,a=AVAILABLE,h=oeje11s.SessionHandler@68c1d547{STARTED}}
+[36m2026-11-03 03:23:24[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.e.s.ServletContextHandler
+[0;39m - Started osbjs.JettyEmbeddedWebAppContext@69f35d31{application,/,b=file:///tmp/jetty-docbase.8080.6719204743077816757/,a=AVAILABLE,h=oeje11s.SessionHandler@68c1d547{STARTED}}
+[36m2026-11-03 03:23:24[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.eclipse.jetty.server.Server
+[0;39m - Started oejs.Server@7002dacc{STARTING}[12.1.10,sto=0] @8559ms
+[36m2026-11-03 03:23:25[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-03 03:23:25[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.redisson.Version
+[0;39m - Redisson 4.6.1
+[36m2026-11-03 03:23:25[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-03 03:23:25[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-03 03:23:26[0;39m [32m[redisson-netty-1-5][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 1 connections initialized for delivery-redis/172.25.0.2:6379
+[36m2026-11-03 03:23:26[0;39m [32m[redisson-netty-1-6][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 1 connections initialized for delivery-redis/172.25.0.2:6379
+[36m2026-11-03 03:23:28[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.common.redis.config.RedisConfig
+[0;39m - 初始化 redis 配置
+[36m2026-11-03 03:23:28[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.redisson.Version
+[0;39m - Redisson 4.6.1
+[36m2026-11-03 03:23:28[0;39m [32m[redisson-netty-5-6][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 1 connections initialized for redis/172.25.0.4:6379
+[36m2026-11-03 03:23:28[0;39m [32m[redisson-netty-5-1][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 2 connections initialized for redis/172.25.0.4:6379
+____ ____    ___ ____ _  _ ____ _  _ 
+[__  |__| __  |  |  | |_/  |___ |\ | 
+___] |  |     |  |__| | \_ |___ | \| 
+https://sa-token.cc (v1.45.0)
+[36m2026-11-03 03:23:31[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.m.s.MybatisPlusApplicationContextAware
+[0;39m - Register ApplicationContext instances org.springframework.boot.web.server.servlet.context.AnnotationConfigServletWebServerApplicationContext@5f84abe8
+ _ _   |_  _ _|_. ___ _ |    _  .  _  .  _  
+| | |\/|_)(_| | |_\  |_)||_|_\  | (_) | | | 
+     /               |          /
+                                    1.5.9
+[36m2026-11-03 03:23:39[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.s.h.ContextHandler.application
+[0;39m - Initializing Spring DispatcherServlet 'dispatcherServlet'
+[36m2026-11-03 03:23:39[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.jetty.server.AbstractConnector
+[0;39m - Started oejs.ServerConnector@3f14897{HTTP/1.1, (http/1.1)}{0.0.0.0:8080}
+[36m2026-11-03 03:23:39[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.jetty.util.ssl.SslContextFactory
+[0;39m - x509=oejus.X509@36823faf(control,h=[backend, localhost, control],a=[/127.0.0.1],w=[]) for oejus.SslContextFactory$Server@58c02b7f[provider=null,keyStore=null,trustStore=null]
+[36m2026-11-03 03:23:39[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.jetty.server.AbstractConnector
+[0;39m - Started daswork-gateway-mtls@6cfd694a{SSL, (ssl, http/1.1)}{0.0.0.0:9443}
+ ________  _____ ______   ________  ___   ___        ___     
+|\   ____\|\   _ \  _   \|\   ____\|\  \ |\  \      |\  \    
+\ \  \___|\ \  \\\__\ \  \ \  \___|\ \  \\_\  \     \ \  \   
+ \ \_____  \ \  \\|__| \  \ \_____  \ \______  \  __ \ \  \  
+  \|____|\  \ \  \    \ \  \|____|\  \|_____|\  \|\  \\_\  \ 
+    ____\_\  \ \__\    \ \__\____\_\  \     \ \__\ \________\
+   |\_________\|__|     \|__|\_________\     \|__|\|________|
+   \|_________|             \|_________|                     
+V 3.3.5
+[36m2026-11-03 03:23:39[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+[0;39m - Started DromaraApplication in 41.079 seconds (process running for 45.839)
+[36m2026-11-03 03:23:39[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.c.p.l.MessageTopicListener
+[0;39m - 初始化消息主题订阅监听器成功
+[36m2026-11-03 03:23:39[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.s.runner.SystemApplicationRunner
+[0;39m - 初始化OSS配置成功
+(♥◠‿◠)ﾉﾞ  RuoYi-Vue-Plus启动成功   ლ(´ڡ`ლ)ﾞ
+[36m2026-11-03 03:23:44[0;39m [32m[qtp268616862-39][0;39m [34mINFO [0;39m [1;35mo.d.w.l.UserLoginSuccessListener
+[0;39m - user doLogin, userId:enterprise:2117336866752356352, token:***ZdGa6CyE
+[36m2026-11-03 03:23:44[0;39m [32m[async-1][0;39m [34mINFO [0;39m [1;35mo.d.s.s.impl.SysLoginInfoServiceImpl
+[0;39m - [172.25.0.1]内网IP[smoke.admin][Success][Login successful]
+[36m2026-11-03 03:23:44[0;39m [32m[async-2][0;39m [34mINFO [0;39m [1;35mo.d.s.s.impl.SysLoginInfoServiceImpl
+[0;39m - [172.25.0.1]内网IP[smoke.admin][Success][企业登录成功]

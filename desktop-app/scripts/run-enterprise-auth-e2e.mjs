@@ -5,8 +5,15 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const args = process.argv.slice(2)
+if (args.length > 1 || (args.length === 1 && args[0] !== '--session'))
+  throw new Error('Expected no arguments or --session')
+const session = args[0] === '--session'
 await access(resolve(root, '../management/backend/ruoyi-admin/target/ruoyi-admin.jar'))
-const env = { ...process.env, DASWORK_ENTERPRISE_AUTH_REAL_E2E: '1' }
+const env = {
+  ...process.env,
+  [session ? 'DASWORK_ENTERPRISE_SESSION_REAL_E2E' : 'DASWORK_ENTERPRISE_AUTH_REAL_E2E']: '1'
+}
 if (!env.DASWORK_E2E_DOCKER_BIN && process.platform === 'darwin') {
   try {
     await access('/usr/local/bin/docker', constants.X_OK)
@@ -22,7 +29,7 @@ const operations = [
     args: [
       resolve(root, 'node_modules/@playwright/test/cli.js'),
       'test',
-      'tests/e2e/enterprise-auth.e2e.ts',
+      `tests/e2e/enterprise-${session ? 'session' : 'auth'}.e2e.ts`,
       '--workers=1'
     ]
   }

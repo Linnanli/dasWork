@@ -1,0 +1,436 @@
+--- a/docs/specs/litellm-a04-feature-api-mapping.md
++++ b/docs/specs/litellm-a04-feature-api-mapping.md
+@@ -33,8 +33,8 @@
+ | [NativeModelCatalogService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java) | route 与价格版本耦合，credentialAdoptionPlan 联旧操作 | L02/L04：价格更新与原生凭据关联 |
+ | [NativeModelQualificationService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelQualificationService.java) | 资格仍关联报告/原激活记录 | S01/L14/L15：原生基础检查，解除延期报告强依赖 |
+ | [NativeModelPermissionSyncWorker](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncWorker.java) | 已有同步/观察定时路径 | L07：改原地更新和失败人工重试，核查存量 worker 边界，不删安全撤销清理 |
+-| [NativeBudgetAdjustmentHandler](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java)、[NativeBudgetIntentRepository](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java)、[AiOperationService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java) | 原写入确认且回读匹配仍进入 `RECOVERY_REQUIRED`，两个受理检查均视其为占用；实际阻断恢复调额 | L06/L20：按已确认目标完成该类操作，保留命令/版本/并发及未知写入核对；旧核对不覆盖新命令，不删全部状态，不新增表/API/后台缓存确认 |
+-| [BudgetManagement](../../management/frontend/src/pages/admin/budgets/BudgetManagement.tsx)、[BudgetOperation](../../management/frontend/src/pages/admin/budgets/BudgetOperation.tsx)、[BudgetView](../../management/frontend/src/pages/admin/budgets/BudgetView.tsx) | 现有页面展示缓存采用未知及缓存核对说明 | L19/L20：确认写入后显示“额度已更新”，允许再次调额；移除调额缓存说明及状态展示，本期不另做弹窗/帮助/详情；未知原结果核对保留，运行时及复验待做 |
++| [NativeBudgetAdjustmentHandler](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java)、[NativeBudgetIntentRepository](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java)、[AiOperationService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java) | 已改为确认原写入且回读匹配后 `SUCCEEDED`，复用两处既有终态规则释放占用；已完成操作的迟到核对不观察新额度，本轮实际恢复通过 | L06/L20：保留命令/版本/并发及未知写入核对；PG＋原生 API 夹具覆盖旧核对隔离与未知不重发，实际故障/多实例继续验，见[本轮记录](litellm-mig09-budget-completion-development-20261101.md)；无新增表/API/后台缓存确认 |
++| [BudgetManagement](../../management/frontend/src/pages/admin/budgets/BudgetManagement.tsx)、[BudgetOperation](../../management/frontend/src/pages/admin/budgets/BudgetOperation.tsx)、[BudgetView](../../management/frontend/src/pages/admin/budgets/BudgetView.tsx) | 已移除预算卡、调额预览及操作进度的缓存字段/说明，成功仅“额度已更新” | L19/L20：页面响应夹具验证再次明确调额、未知原编号核对及权限回归，见[本轮记录](litellm-mig09-budget-completion-development-20261101.md)；本期不另做缓存弹窗/帮助/详情，完整适用验收继续推进 |
+ | [EnterpriseOrganizationService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationService.java)、[EnterpriseImportService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseImportService.java) | 普通编辑/导入调岗已移除认证版本递增，数据/组织版本及 D01 保留；后端各验证两个 Desktop 会话保持，后续禁用仍失效 | 普通安全规则保持；导入的实际原生多客户端整链仍待验，当前范围见[本批记录](litellm-mig04-transfer-membership-development-20261101.md) |
+ | [NativeSessionAccessService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAccessService.java)、[NativeSessionAccessRepository](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAccessRepository.java)、[SessionKeyPermissionWrites](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py) | 逐 Key 原写归属、原生更新/读回及管理员核对已接；原操作内准备新 Team 成员后更新原 Key，实际单客户端选定整组通过 | 覆盖全部受影响有效会话；继续验并发/部分/未知、人工重试及预算归属；不新增表、后台任务或提前移除旧成员 |
+ | [EnterpriseSessions](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java)、[NativeSessionKeyCleanupRepository](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyCleanupRepository.java) | 认证版本不符会拒绝会话并进入原 Key 清理 | 保留明确安全事件的认证版本校验、退出/禁用/重置及失败清理；普通组织授权变化不得触发安全撤销，不通过重写会话认证版本规避校验 |
+--- a/docs/specs/litellm-a04-implementation-plan.md
++++ b/docs/specs/litellm-a04-implementation-plan.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行实施与验收计划
+ 
+-更新：2026-11-01。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。MIG-04 前批原 Key 不相交模型调岗选定整组通过；预算批次第三轮实际验证新/旧预算归属、调岗期间延后费用及预算拒绝零上游，但恢复额度被已确认写入仍持续占用的预算操作阻断，整组失败。[调额完成与缓存边界已确认](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，本次仅同步设计文档，生产预算状态及页面尚未修复，恢复额度须在实现后重新实测。原[预算失败记录](litellm-mig04-budget-attribution-development-20261101.md)中“等待确认”保留为当批历史状态；[前批调岗记录](litellm-mig04-disjoint-team-development-20261101.md)保留其原范围。完整故障/安全/多实例、全部入口及正式条件继续开放，前批一次首回复超时仍未定位。原执行计划和旧证据保留其历史范围，见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
++更新：2026-11-01。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。MIG-09 已修复确认写入后持续占用的预算操作并收口页面；本轮实际 Java/LiteLLM/Hook/两个 Electron/固定 app-server 同次通过延后费用归属、预算下调拒绝零上游和明确上调后新请求恢复，三次调额均为 SUCCEEDED，见[本轮三阶段记录](litellm-mig09-budget-completion-development-20261101.md)。原[三轮预算失败记录](litellm-mig04-budget-attribution-development-20261101.md)保持原结论；[前批不相交模型调岗](litellm-mig04-disjoint-team-development-20261101.md)保留原范围。完整故障/安全/多实例、全部入口及正式条件继续开放，前批一次首回复超时仍未定位。原执行计划和旧证据保留其历史范围，见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
+ 
+ ## 1 执行边界
+ 
+@@ -32,8 +32,8 @@
+ | L03 | 并入 L02，取消独立价格冻结与旧价专项 | 不独立交付 | 随 L02 | 随 L02 |
+ | L04 | 模型/供应商凭据配置管理 | 已接凭据直接保存/覆盖、当前模型业务名称关联及旧公开写入口关闭；已接当前原生模型/价格配置、基础检查及配置资格查询，Provider 显式启用和模型启用已接；恢复及更新按 L16 继续核对；[MIG-05](litellm-mig05-development-20261031.md)、[MIG-06](litellm-mig06-development-20261031.md) | 直接凭据/业务关联及原生配置公共 HTTP 检查通过；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际 Provider 启用和桌面正向推理通过，完整变更/故障仍待验 | 按部署核对 |
+ | L05 | 保留组织/预算主体映射实现，补实际发现缺口 | 待集成 | 复用已有局部，补 EB | 待验 |
+-| L06 | 原生预算生效与异常验收，不新建预算系统 | 已确认写入回执已知、原发送结束且回读匹配后完成并释放占用；保留未知结果核对及并发保护，不因缓存未知持续占用；本期不做缓存说明，生产及页面待修复 | 第三轮实际新部门预算超额 422、零上游及原消费/周期保持通过；恢复预览被 BUDGET_OPERATION_IN_PROGRESS 阻断，整组失败，见[预算记录](litellm-mig04-budget-attribution-development-20261101.md)；修复后须复验连续调额、拒绝及恢复 | 待验 |
+-| L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；普通编辑/导入调岗保持认证版本，准备并确认新 Team 成员；固定版用旧模型校验换 Team 时，在同一原操作内先阻断并清空原 Key 模型，明确成功后再提交完整目标，不改身份/期限；安全清理保留，无旧成员删除或替换链，见[运行时前批](litellm-mig04-transfer-membership-development-20261101.md)及[最新双客户端批次](litellm-mig04-disjoint-team-development-20261101.md) | 最新第六轮两真实客户端目标 Team/旧 Key 模型不相交的调岗、新模型调用和旧模型原生 403 零上游通过，同次回归普通/导入调岗、原会话/Key/期限及完整 Tags 保持、部分失败最新授权人工重试、成功回执503后同原操作查回再明确应用最新授权、零授权和恢复；预算批次同次证明新/旧路径记账及调岗期间延后费用保持原归属、新预算拒绝零上游；恢复额度被预算操作持续占用阻断，整组失败，修复设计已确认、实现及复验待做；历史查询权限、跨月迟到、完整超时/重启/多实例、安全及收窄后最终失败整链待验；一轮首回复超时原因未明，模拟许可不代表正式条件 | 待验 |
++| L06 | 原生预算生效与异常验收，不新建预算系统 | 已复用 SUCCEEDED 完成回执已知、原发送结束且回读匹配的写入；未知核对和并发保护保留，迟到的已完成操作核对不再观察新额度；预算缓存展示已移除 | 本轮同次实际预算下调原生 422 零上游、再上调后桌面新请求恢复通过，三次调额均 SUCCEEDED，Budget/周期/消费保持；原三轮失败保留。未知不重发、连续操作及旧核对隔离由 PG＋明确原生 API 夹具覆盖，见[本轮记录](litellm-mig09-budget-completion-development-20261101.md)；完整预算/故障/多实例待验 | 待验 |
++| L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；普通编辑/导入调岗保持认证版本，准备并确认新 Team 成员；固定版用旧模型校验换 Team 时，在同一原操作内先阻断并清空原 Key 模型，明确成功后再提交完整目标，不改身份/期限；安全清理保留，无旧成员删除或替换链，见[运行时前批](litellm-mig04-transfer-membership-development-20261101.md)及[最新双客户端批次](litellm-mig04-disjoint-team-development-20261101.md) | 最新第六轮两真实客户端目标 Team/旧 Key 模型不相交的调岗、新模型调用和旧模型原生 403 零上游通过，同次回归普通/导入调岗、原会话/Key/期限及完整 Tags 保持、部分失败最新授权人工重试、成功回执503后同原操作查回再明确应用最新授权、零授权和恢复；本轮预算整组同次通过新/旧路径记账、调岗期间延后费用保持原归属、新预算拒绝零上游及明确上调后的新请求恢复，见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)；原失败记录保留；历史查询权限、跨月迟到、完整超时/重启/多实例、安全及收窄后最终失败整链待验；一轮首回复超时原因未明，模拟许可不代表正式条件 | 待验 |
+ | L08 | Hook 用户/会话/Key 归属＋原生权限预算；取消登记/签名/任务限额 | 已接 Java 检查、新 Hook factory 及开发镜像；Main 普通入口已实际接通，其他入口和正式部署待验；旧内部依赖按 MIG-11 退出；[MIG-02 记录](litellm-mig02-development-20261031.md) | Java HTTP/PG/Redis/mTLS 与固定版 Router 组件检查保留原范围；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际原生认证/授权/预算主体和会话 Hook 的桌面正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际两种到期顺序、Hook 不可用及注销失败清理同次通过，完整拒绝/故障矩阵待验 | 待验 |
+ | L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；全部入口及完整故障矩阵未验 | 待验 |
+ | L10 | 退出/禁用撤销、单对话 Stop、app-server 中断和恢复 | 新 Main 已接本地 Stop、单连接缓存清理、冷观察零补发；MIG-04 已接共享 Key 原目标安全清理及原授权更新排序 | 本地真实 app-server Stop 不影响其它对话已验；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际页面注销、原生删除 503 后 PENDING、原 Key 重试 CONFIRMED 及零新推理同次通过；禁用/重置/恢复及完整故障整链待验 | 待验 |
+@@ -44,7 +44,7 @@
+ | L17 | 先停用，管理员手动删模型；自动退役取消 | 手动删除后端及确认页面、专用原结果查询、版本/并发保护和删除后历史只读已接，见[本批页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；前批后端证据保留原范围 | 本批 9 项交互夹具及 1 项真实公共 API/浏览器/固定镜像删除链通过；正式及多实例未验 | 按部署核对 |
+ | L18 | 当前模型绑定保护，解除后手动删凭据 | 后端及确认页面、修改代次核对、原结果查询和后来保存与旧删除隔离已接，见[本批页面闭环](litellm-mig08-deletion-ui-development-20261101.md) | 真实链覆盖停用绑定拒绝、模型删除释放绑定、凭据删除及明确重新保存后的再次确认；未知/冲突由独立交互夹具覆盖；正式未验 | 按部署核对 |
+ | L19 | 上述管理页面和状态来源闭环，不重建业务逻辑 | 删除页及 Provider 明确启用页已接通，见[原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)；其他页面按对应实施包记录，不据此认定完整新链完成 | 删除页及本批 Provider 启用真实 API/页面通过，完整新链及正式验收待执行 | 按部署核对 |
+-| L20 | 当前预算、零/REMOVE、Tag 日期统计、受权历史用量 | 已补零值合同/读写/表单及 V048；部门单 Tag 日期与缓存 token 参考已接，无可靠历史权限来源返回不支持，见[部门增量](litellm-mig09-department-usage-development-20261101.md)；调额完成条件及本期不展示缓存说明的设计已同步，运行时待修复 | 查询、权限及固定镜像分页分轮核对；预算批次实际调额消费/周期保持及预算拒绝有选定证据，连续调额恢复被阻断，见[预算记录](litellm-mig04-budget-attribution-development-20261101.md)；新完成条件、连续调额恢复、完整零值/周期和受权历史仍待验 | CNY/预算待验 |
++| L20 | 当前预算、零/REMOVE、Tag 日期统计、受权历史用量 | 已补零值合同/读写/表单及 V048；部门单 Tag 日期与缓存 token 参考已接，无可靠历史权限来源返回不支持，见[部门增量](litellm-mig09-department-usage-development-20261101.md)；调额已按确认条件完成并释放占用，预算缓存说明已移除，见[本轮记录](litellm-mig09-budget-completion-development-20261101.md) | 查询、权限及固定镜像分页分轮核对；本轮实际预算下调、连续明确上调及新请求恢复通过，原消费/周期保持；企业/部门/员工连续调额、未知不重发及旧核对隔离由 PG＋原生 API 夹具验证；完整实际零值/周期、受权历史、并发故障及多实例仍待验 | CNY/预算待验 |
+ | L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势与部门单 Tag 缓存 token/日期表已接，见[页面前批](litellm-mig09-basic-trends-development-20261101.md)、[部门增量](litellm-mig09-department-usage-development-20261101.md)；其他分组及可靠来源仍待接 | 单元、页面/HTTP 与固定原生镜像分轮记录；合成日记录不证明推理 writer、完整性或上海日界 | CNY/实际部署待验 |
+ | L22 | 独立原生日志＋原生 CSV；A09 延期 | 已接独立日志、历史归属筛选和业务分页，见[日志增量](litellm-mig10-native-logs-development-20261101.md)；企业原生 CSV V2 下载及旧创建退出见[前批 CSV](litellm-mig10-native-csv-development-20261101.md)，旧文件读取/清理保留 | 定向 Java/PG、前端和固定原生/浏览器按增量分轮核对；合成来源不证明 writer、完整性、CNY 或正式许可，整包及正式验收未完成 | 正式许可/真实来源待验 |
+ | L23 | 本期集成验收与交付，含 S05 | 尚未完成 | 尚未完成 | 尚未完成 |
+@@ -75,7 +75,7 @@
+ 
+ MIG-01/02/03 必须协调发布，不能仅跳过旧门禁留下后续依赖。MIG-05/06/07 先解除凭据/价格/报告耦合再收口页面；删除待当前绑定可可靠判断。MIG-09/10 可先独立开发，最终按实际影响联验。没有本期 L12/L13/S02/A09 产品化或自动退役实施包。
+ 
+-2026-11-01 调额设计调整（本次文档交付）：原生写入回执已知、原发送结束且当前回读匹配原意图及预算/周期约束后，以现有 SUCCEEDED 完成并释放占用；缓存 UNKNOWN 不再阻断下一次明确调额。写入未知、回读不符或原发送未结束继续按原编号核对，保留必要占用、去重及版本保护，不能自动重发或让旧核对覆盖新操作。缓存失效由 LiteLLM 原生负责，本期不建设 Java 缓存确认机制或缓存提示、帮助、详情及同步状态展示。开发交付仅为本轮设计同步，运行时及页面尚未修复；本机仍保留预算批次失败结论，恢复额度和完整适用矩阵需实现后重验，正式验收未执行。以第 3 节及[预算完成设计](litellm-enterprise-budget-design.md#31-调额操作完成)为当前结论，历史报告的“待确认”不再代表当前设计状态。
++2026-11-01 MIG-09 调额完成增量（本轮范围）：原生写入回执已知、原发送结束且当前回读匹配原意图及预算/周期约束后，以既有 SUCCEEDED 完成并释放占用；保留权限、版本、去重及未知原结果核对，不重发。已完成操作的迟到核对不观察新额度，旧操作不能覆盖后来状态；无新增表/API/后台任务。页面成功仅“额度已更新”，移除调额缓存状态和说明，本期不另做弹窗/帮助/详情。后端第一轮 24 单元及 21 查询 IT 通过，调额 IT 一项新增金额小数位断言失败，修正后第二轮 33 调额 IT 通过；前端 25 单元、13 浏览器和生产构建通过，页面调额场景为明确响应夹具。另一次真实 Java/LiteLLM/Hook/两个 Electron/固定 app-server 同次选定预算整组通过：调岗及延后费用原归属、三次 SUCCEEDED、下调原生 422 零上游、上调后新请求恢复、Budget/周期/消费保持；兼容 cacheState 仍 UNKNOWN。模拟许可、合成上游/价格、单原生进程，只证明本轮本机范围；完整零值/周期、历史权限、实际未知写入/并发/重启、多实例及正式验收继续开放。详情及原始材料见[本轮三阶段记录](litellm-mig09-budget-completion-development-20261101.md)，原三轮失败不改写。
+ 
+ 2026-11-01 MIG-04 前批模型调岗增量（当批范围）：固定版换 Team 校验读取旧模型，现有原操作内先以原生更新阻断并清空旧模型，再原地提交完整目标；不更新期限或预算、不复制原生模型权限判断、不新增接口/表/工作者。第六轮两个真实 Electron/固定 app-server 同次通过不相交模型调岗、原会话/Key/期限保持、完整 Tags、旧模型原生 403 零上游及新模型实际调用，同时回归普通/导入调岗、部分失败人工重试、未知回执原结果查回和最新授权排序、零授权/恢复。原生策略 206 项及适用静态检查通过，全部六轮过程保留；第二轮首回复超时原因未明。当批未验的新路径实际预算及历史归属已在后续预算批次推进，其结果及当前剩余见第 3 节；完整超时/重启/多实例、安全与收窄成功后最终失败整链仍待验，正式未执行；见[开发、本机及正式阶段记录](litellm-mig04-disjoint-team-development-20261101.md)。
+ 
+--- a/docs/specs/litellm-a04-t01-contract-checklist.md
++++ b/docs/specs/litellm-a04-t01-contract-checklist.md
+@@ -76,7 +76,7 @@
+ 
+ 供应商秘密只在本次请求内传递，不写日志/outbox。结果待确认不等于未发送；对象存在/掩码可见不足以证明本次 Key 已保存。原生保存已确认后业务关联提交失败，保留实际原生事实并核对关联，不能自动重放秘密写入。
+ 
+-### 2026-11-01 调额完成与缓存边界（目标合同，待实现）
++### 2026-11-01 调额完成与缓存边界
+ 
+ 复用现有预算预览、调额、控制读取及原操作/动作接口，不新增缓存确认端点、状态表或后台任务。保留业务主体权限、命令去重、当前版本及同主体并发写入保护，原生 I/O 在 PG 事务外。原受理回执保持原含义，不因后来完成改写原回执；终态通过既有原操作查询取得。
+ 
+@@ -84,7 +84,7 @@
+ 
+ 写入超时、回执缺失、回读不可达/不匹配或原发送未结束时，继续原编号查询/核对及必要占用，不重发原写入；仅匹配到额度不证明原发送已结束。旧操作查询/核对不能更新后来明确调额的额度、当前操作指针或终态。此前仅因缓存未知而待恢复的已确认写入复用同一核对流程收口，不能通过批量删状态或清空历史绕过保护。
+ 
+-页面成功只提示“额度已更新”。本期不做缓存弹窗、页面帮助、详情或缓存同步状态展示，不显示“缓存更改生效中”；统计缓存 token 等其他功能不受影响。完整操作及界面要求分别见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)和[前端预算合同](litellm-management-frontend-design.md#4-预算字段)。验收覆盖连续调额、实际下调拒绝/上调恢复、未知写入不重发、旧核对不覆盖新结果；文档确认不代表运行时已修复。
++页面成功只提示“额度已更新”。本期不做缓存弹窗、页面帮助、详情或缓存同步状态展示，不显示“缓存更改生效中”；统计缓存 token 等其他功能不受影响。完整操作及界面要求分别见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)和[前端预算合同](litellm-management-frontend-design.md#4-预算字段)。本轮已接线，并分别通过 PG＋原生 API 夹具的连续调额/未知不重发/旧核对保护、页面响应夹具和选定实际下调拒绝/上调恢复，见[三阶段记录](litellm-mig09-budget-completion-development-20261101.md)；原生实际未知写入/并发故障、多实例及正式验收继续开放。
+ 
+ ### 2026-11-01 模型手动删除后端（MIG-08）
+ 
+--- a/docs/specs/litellm-enterprise-budget-design.md
++++ b/docs/specs/litellm-enterprise-budget-design.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 企业及祖先部门额度设计
+ 
+-更新：2026-11-01。依据[业务审查 L05/L06/L07/L20](litellm-integration-business-logic-review-20261028.md)及[调额完成决定](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)。预算继续使用原生实现；本次只更新调额完成和缓存展示设计，生产修复及复验待做，实际三阶段状态见[实施计划](litellm-a04-implementation-plan.md)。整理前设计及原验证范围见[历史快照](litellm-enterprise-budget-design-history-20261030.md)。
++更新：2026-11-01。依据[业务审查 L05/L06/L07/L20](litellm-integration-business-logic-review-20261028.md)及[调额完成决定](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)。预算继续使用原生实现；调额完成条件及页面已接线，本轮选定实际下调拒绝、上调恢复整组通过，见[开发、本机及正式边界](litellm-mig09-budget-completion-development-20261101.md)；完整预算矩阵及正式验收仍未完成，当前任务见[实施计划](litellm-a04-implementation-plan.md)。整理前设计及原验证范围见[历史快照](litellm-enterprise-budget-design-history-20261030.md)。
+ 
+ ## 1 权威层与保证
+ 
+--- a/docs/specs/litellm-integration-architecture.md
++++ b/docs/specs/litellm-integration-architecture.md
+@@ -78,7 +78,7 @@
+ - L16：停用、凭据更新、绑定生效、明确恢复分别确认；正常改凭据不强制停用，停用恢复不强制改凭据，不自动恢复其他共享凭据的模型。
+ - L17/L18：停用模型和解除全部当前模型绑定的凭据，分别由管理员确认删除；提交处复核目标及并发状态，不做自动退役/完整引用排空。
+ - L20–L22：预算、基础统计和常用图表、原生日志、原生 CSV 由 Java 做权限和必要适配；CSV 原生字段和值原样返回，不补列或自定义渲染。历史部门归属与当前权限同时约束查询。
+-- 调额管理复用原生实体更新、现有操作和控制版本。原写入回执已知、发送结束且回读匹配后，Java 完成本次操作并释放占用；缓存未知不阻塞下一次明确调额。写入未知继续原编号核对且不重发，旧核对不覆盖新意图。缓存清除和广播由 LiteLLM 承担，不新增 Java 缓存确认流程；本期只提示“额度已更新”，不做缓存弹窗、帮助、详情或同步状态展示。完整边界见[预算设计第 3 节](litellm-enterprise-budget-design.md#31-调额操作完成)，设计更新不代表生产修复或实际缓存验收已完成。
++- 调额管理复用原生实体更新、现有操作和控制版本。原写入回执已知、发送结束且回读匹配后，Java 完成本次操作并释放占用；缓存未知不阻塞下一次明确调额。写入未知继续原编号核对且不重发，旧核对不覆盖新意图。缓存清除和广播由 LiteLLM 承担，不新增 Java 缓存确认流程；本期只提示“额度已更新”，不做缓存弹窗、帮助、详情或同步状态展示。完整边界见[预算设计第 3 节](litellm-enterprise-budget-design.md#31-调额操作完成)，本轮接线及选定实际下调/恢复结果见[三阶段记录](litellm-mig09-budget-completion-development-20261101.md)；单进程通过不能证明多实例缓存传播或正式验收完成。
+ 
+ 详细规则分别见[管理设计](litellm-a04-detailed-design.md)、[预算设计](litellm-enterprise-budget-design.md)、[前端设计](litellm-management-frontend-design.md)及[T01](litellm-a04-t01-contract-checklist.md)。
+ 
+--- a/docs/specs/litellm-integration-business-logic-review-20261028.md
++++ b/docs/specs/litellm-integration-business-logic-review-20261028.md
+@@ -348,7 +348,7 @@
+ 
+ 本期成功提示只写“额度已更新”。**缓存说明的弹窗、页面帮助、详情及缓存同步状态展示本期先不做**，也不显示“缓存更改生效中”或“全部已生效”；原有预算卡/操作进度中的缓存采用说明不再作为本期目标。仅为既有接口兼容保留的缓存字段可继续如实为未知，不参与操作完成或调额占用判断，不新增产品展示。此边界只针对调额缓存传播，不影响缓存 token 统计、其他来源缺失说明或预算执行验证。
+ 
+-本次仅更新设计文档。此前恢复额度被 `BUDGET_OPERATION_IN_PROGRESS` 阻断的实测失败保留；生产状态及页面尚未按本决定修改，开发、本机和正式验收状态统一见[实施计划](litellm-a04-implementation-plan.md)。
++设计确认后的运行时及页面接线已交付，本轮选定实际下调/恢复整组通过，见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)；此前恢复额度被 `BUDGET_OPERATION_IN_PROGRESS` 阻断的三轮失败保留原结论。完整预算/故障/多实例及正式验收仍开放，当前任务统一见[实施计划](litellm-a04-implementation-plan.md)。
+ 
+ ## 7. L21 基础统计与常用图表范围（2026-10-29）
+ 
+--- a/docs/specs/litellm-management-frontend-design.md
++++ b/docs/specs/litellm-management-frontend-design.md
+@@ -7,7 +7,7 @@
+ | 页面 | 本期交付 | 复用与差距 |
+ | --- | --- | --- |
+ | A04 模型管理 | Provider/模型配置、单模型人民币价格、直接保存凭据、授权、基础检查、启停/default、恢复与手动删除 | 现有页面和原生写入可复用；直接保存、检查依赖解除、完整启用/恢复/删除仍待接线 |
+-| A05 预算 | 企业/祖先部门/员工当前预算、企业管理员调额、零值与不限额、写入及原操作结果；本期不展示调额缓存同步说明 | 已有当前视图/调额及零值接线；写入已确认后仍占用的生产修复、页面收口及实际恢复待做，Tag 预算计数来源与适用正式条件未齐 |
++| A05 预算 | 企业/祖先部门/员工当前预算、企业管理员调额、零值与不限额、写入及原操作结果；本期不展示调额缓存同步说明 | 已有当前视图/调额及零值接线；已确认写入完成释放占用及页面收口已交付，本轮选定实际恢复通过，见[本轮记录](litellm-mig09-budget-completion-development-20261101.md)；Tag 预算计数来源与完整预算/正式条件未齐 |
+ | A03 人员模型与用量 | D01 业务授权模型、必要同步状态、当前预算、受权历史用量 | 授权模型及当前预算已接；历史归属与可靠来源接线仍需核实 |
+ | A01 概览 | 原生基础指标、常用趋势、分组排行及同筛选明细 | 已有数字和每日表，图表/缓存 token/部分派生指标与分组待开发 |
+ | L22 原生日志 | 独立日志入口，获准员工/部门/模型/日期/状态/请求号筛选与分页 | 2026-11-01 已接独立入口及页面，见[日志增量](litellm-mig10-native-logs-development-20261101.md)；整包/正式验收待执行，不要求输入 task 或 Key |
+@@ -51,7 +51,7 @@
+ 
+ 2026-11-01 已确认：调额原写入回执已知、发送结束且回读一致后，操作完成并允许管理员用当前版本再次调整；不能因 `cacheState=UNKNOWN` 保持“处理中”或禁用后续调额。写入未知或未结束仍按原编号核对，不自动重发；未知不是失败或未发送，保留必要并发保护。复用既有操作和终态查询，旧核对不能覆盖新结果，具体见[预算完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)。
+ 
+-**缓存说明本期先不做**：不增加成功后的缓存提示、页面帮助、详情或同步状态展示；既有预算卡和操作进度里的“全部执行缓存采用/执行缓存同步”及相关说明不再作为本期展示目标，随本次接线移除。主提示仅“额度已更新”，不写“缓存更改生效中”或“全部已生效”。既有接口缓存字段仅按兼容需要保留，不据此禁用按钮，也不以虚构的倒计时、刷新进度或后台任务补齐。此项只针对调额缓存传播，不影响缓存 token 指标、预算数据时间及其他来源缺失的展示；实际缓存效果仍按部署验收。本次只改文档，页面代码尚未调整。
++**缓存说明本期先不做**：不增加成功后的缓存提示、页面帮助、详情或同步状态展示；既有预算卡和操作进度里的“全部执行缓存采用/执行缓存同步”及相关说明不再作为本期展示目标，随本次接线移除。主提示仅“额度已更新”，不写“缓存更改生效中”或“全部已生效”。既有接口缓存字段仅按兼容需要保留，不据此禁用按钮，也不以虚构的倒计时、刷新进度或后台任务补齐。此项只针对调额缓存传播，不影响缓存 token 指标、预算数据时间及其他来源缺失的展示；实际缓存效果仍按部署验收。本轮已移除这些页面字段及说明，响应夹具验证成功仅提示“额度已更新”并可继续明确调额；实际预算执行另由原生整组验证，二者范围分开，见[本轮记录](litellm-mig09-budget-completion-development-20261101.md)。
+ 
+ ## 5 基础统计和图表
+ 
+--- a/docs/specs/litellm-native-current-scope.md
++++ b/docs/specs/litellm-native-current-scope.md
+@@ -31,7 +31,7 @@
+ - 单模型人工维护人民币价格，复用原生费用日志；凭据由 Java 直接保存到 LiteLLM，允许管理员覆盖。配置保存、基础可用性、启用和费用状态分别展示。
+ - 模型启用按当前部署的原生 `/health` 基础检查及必要业务条件接线；停用后的模型由管理员确认删除，凭据仍有模型绑定时禁止删除，解除绑定后手动删除。
+ - 原生多层预算、零预算与不限额区分；基础统计、常用图表、独立原生日志及原生 CSV 导出，组织权限由 Java 管理。
+-- 调额原生写入回执已知、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本次只更新设计，运行时修复及复验待做。
++- 调额原生写入回执已知、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本轮运行时及页面已接线，选定实际下调/恢复整组通过；开发、本机及正式边界见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)，完整新链仍未验完。
+ 
+ ## 3 取消、合并与延期
+ 
+--- a/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java
++++ b/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java
+@@ -18,6 +18,8 @@
+     @Override public Set<String> allowedActions(AiOperationService.Snapshot operation){return "NOT_STARTED".equals(budgets.get(operation.id()).sendState())?Set.of("RECONCILE","CANCEL"):Set.of("RECONCILE");}
+     @Override public boolean requiresOrigin(AiOperationService.Work work){return false;}
+     @Override public Transition perform(AiOperationService.Work work,LeaseControl lease){
++        // A late queued reconcile retains the completed result without observing a newer adjustment.
++        if(work.operation().state()==State.SUCCEEDED)return result(State.SUCCEEDED,work.operation().phase(),null);
+         lease.requireCurrent();var plan=budgets.get(work.operation().id());
+         if("NOT_STARTED".equals(plan.sendState()) && work.operation().cancelRequested())return result(State.CANCELLED,work.operation().phase(),null);
+         var api=nativeApi.getIfAvailable();if(api==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"Native management channel is unavailable");
+@@ -36,7 +38,7 @@
+         catch(EnterpriseException unknown){/* 404 and failed reads do not prove the write was never sent. */}
+         budgets.checked(work,lease,matched);lease.requireCurrent();plan=budgets.get(plan.operationId());
+         if(plan.writeAckAt()==null || !matched)return result(State.UNKNOWN,Phase.VERIFYING_NATIVE,"NATIVE_BUDGET_WRITE_UNCONFIRMED");
+-        return result(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,"NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE");
++        return result(State.SUCCEEDED,Phase.VERIFYING_NATIVE,null);
+     }
+     private static Transition result(State state,Phase phase,String code){return new Transition(state,phase,CleanupState.NOT_REQUIRED,null,code,false);}
+ }
+--- a/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetImpactSource.java
++++ b/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetImpactSource.java
+@@ -27,7 +27,7 @@
+         var blocked=budgets.active(context.mapping().id());
+         return new Snapshot(new Versions(null,null,Long.toString(context.version()),null,context.organizationVersion(),context.ancestors()),
+             new Counts(null,null,null,null,null,null,null,Instant.now().toString()),List.of(),
+-            List.of("NATIVE_CNY_SOURCE_UNVERIFIED","CACHE_ACK_UNAVAILABLE","NATIVE_BASELINE_CHECK_REQUIRED"),
++            List.of("NATIVE_CNY_SOURCE_UNVERIFIED","NATIVE_BASELINE_CHECK_REQUIRED"),
+             blocked.isPresent()?List.of("BUDGET_OPERATION_IN_PROGRESS"):List.of());
+     }
+ }
+--- a/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java
++++ b/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java
+@@ -86,15 +86,15 @@
+         var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100.123456789123456789");int before=reads.get();var receipt=adjust(SubjectType.USER,"2",input);
+         assertEquals(Kind.BUDGET_ADJUST,receipt.kind());assertEquals(State.ACCEPTED,receipt.state());assertEquals(0,sends.get());assertEquals(before,reads.get());
+         assertEquals(receipt,adjust(SubjectType.USER,"2",input));assertEquals(before,reads.get());assertEquals("2",budgets.get(ADMIN,SubjectType.USER,"2").version());
+-        drain();assertEquals(1,sends.get());assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.USER,"2").writeState());
+-        assertEquals("UNKNOWN",budgets.get(ADMIN,SubjectType.USER,"2").cacheState());assertEquals("NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE",operations.get(ADMIN,receipt.operationId()).error().code());
++        drain();assertEquals(1,sends.get());assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.USER,"2").writeState());
++        assertEquals("UNKNOWN",budgets.get(ADMIN,SubjectType.USER,"2").cacheState());assertNull(operations.get(ADMIN,receipt.operationId()).error());assertTrue(operations.get(ADMIN,receipt.operationId()).allowedActions().isEmpty());
+         int readAfter=reads.get();assertEquals(receipt,adjust(SubjectType.USER,"2",input));assertEquals(readAfter,reads.get());assertEquals(1,sends.get());
+         assertEquals(JSON.map(receipt),store.commandResult(ADMIN,input.commandId()).get("result"));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_ledger_entry\')",String.class));
+     }
+     @Test void optionalDepartmentRemoveChangesOnlyItsOwnLimitAndRetainsOriginalReferences(){
+         var receipt=adjust(SubjectType.DEPARTMENT,"102",request(SubjectType.DEPARTMENT,"102",BudgetAction.REMOVE,null));drain();
+         assertEquals(1,sends.get());verify(api).sendBudgetAdjustment(eq(department.nativeId()),eq(new BudgetChange(Subject.DEPARTMENT,BudgetAction.REMOVE,null)),eq(Instant.parse(department.initialResetAt())));
+-        assertEquals(department,subjects.read(ADMIN,department.id()));assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());
++        assertEquals(department,subjects.read(ADMIN,department.id()));assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
+     }
+     @Test void positiveEnterpriseLimitAndLoweringBelowSpendRetainSpentSixty(){
+         var receipt=adjust(SubjectType.ENTERPRISE,"1",request(SubjectType.ENTERPRISE,"1",BudgetAction.LIMIT,"20"));drain();
+@@ -117,7 +117,7 @@
+     @Test void missingReadAfterWriteIsNotPermissionToSendAgain(){
+         onSend.set(()->readUnavailable.set(true));var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));drain();
+         assertEquals(State.UNKNOWN,operations.get(ADMIN,receipt.operationId()).state());recover(receipt.operationId());drain();assertEquals(1,sends.get());
+-        readUnavailable.set(false);recover(receipt.operationId());drain();assertEquals(1,sends.get());assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());
++        readUnavailable.set(false);recover(receipt.operationId());drain();assertEquals(1,sends.get());assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
+     }
+     @Test void crashAfterClaimBeforeSendAndExpiredLeaseNeverReclaimsSend(){
+         var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var original=next();
+@@ -134,10 +134,52 @@
+         adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var old=next();expire(old);var current=next();worker.process(old);worker.process(current);drain();assertEquals(0,sends.get());
+     }
+     @Test void newCommandAndPreviewCannotBypassAnUnresolvedAdjustment(){
+-        var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");var receipt=adjust(SubjectType.USER,"2",input);drain();
++        lostAck.set(true);var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");var receipt=adjust(SubjectType.USER,"2",input);drain();
+         var preview=budgets.preview(ADMIN,SubjectType.USER,"2",proposal("2",BudgetAction.LIMIT,"200"));assertEquals(List.of("BUDGET_OPERATION_IN_PROGRESS"),preview.blockedReasons());
+         assertCode("IMPACT_BLOCKED",()->adjust(SubjectType.USER,"2",new Adjust(VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"synthetic new command","2",preview.previewId(),BudgetAction.LIMIT,"200")));
+         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_budget_intent",Integer.class));assertEquals(1,sends.get());assertNotNull(receipt.operationId());
++    }
++    @Test void confirmedAdjustmentsReleaseBothOccupancyChecksForEverySubject(){
++        for(var target:List.of(new String[]{"ENTERPRISE","1"},new String[]{"DEPARTMENT","102"},new String[]{"USER","2"})){
++            var type=SubjectType.valueOf(target[0]);String id=target[1];
++            var firstInput=request(type,id,BudgetAction.LIMIT,"20");var first=adjust(type,id,firstInput);drain();
++            assertEquals(State.SUCCEEDED,operations.get(ADMIN,first.operationId()).state());
++            assertEquals("UNKNOWN",budgets.get(ADMIN,type,id).cacheState());
++            assertEquals("2",budgets.get(ADMIN,type,id).version());
++            assertEquals(List.of(),budgets.preview(ADMIN,type,id,proposal("2",BudgetAction.LIMIT,"200")).blockedReasons());
++            var second=adjust(type,id,request(type,id,BudgetAction.LIMIT,"200"));drain();
++            assertNotEquals(first.operationId(),second.operationId());assertEquals(State.SUCCEEDED,operations.get(ADMIN,second.operationId()).state());
++            assertEquals("3",budgets.get(ADMIN,type,id).version());assertEquals(second.operationId(),budgets.get(ADMIN,type,id).operationId());
++            assertEquals(intents.get(first.operationId()).baseline().budgetId(),intents.get(second.operationId()).baseline().budgetId());
++            assertEquals(intents.get(first.operationId()).baseline().resetAt(),intents.get(second.operationId()).baseline().resetAt());
++            int before=reads.get();assertEquals(first,adjust(type,id,firstInput));assertEquals(before,reads.get());
++            assertCode("VERSION_CONFLICT",()->budgets.preview(ADMIN,type,id,proposal("2",BudgetAction.LIMIT,"300")));
++        }
++        assertEquals(6,sends.get());
++    }
++    @Test void previouslyCacheOnlyRecoveryCompletesByReadingItsOriginalIntent(){
++        var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");var receipt=adjust(SubjectType.USER,"2",input);var work=next();
++        var handler=operations.findHandler(Kind.BUDGET_ADJUST,ExecutionBackend.LITELLM_DB_API).orElseThrow();
++        assertEquals(State.SUCCEEDED,handler.perform(work,lease(work)).state());
++        // Reproduce the old worker's persisted outcome without changing its original send or ACK.
++        operations.finish(work,new AiOperationHandler.Transition(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,CleanupState.NOT_REQUIRED,null,"NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE",false),()->{});
++        assertNotNull(intents.get(receipt.operationId()).writeAckAt());recover(receipt.operationId());drain();
++        assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());assertNull(operations.get(ADMIN,receipt.operationId()).error());
++        assertEquals("UNKNOWN",budgets.get(ADMIN,SubjectType.USER,"2").cacheState());assertEquals(1,sends.get());
++        assertEquals(receipt,adjust(SubjectType.USER,"2",input));
++    }
++    @Test void completedHistoryAndLateQueuedReconcileCannotTouchANewerAdjustment(){
++        var first=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"20"));drain();
++        var historical=intents.get(first.operationId());var oldOperation=operations.get(ADMIN,first.operationId());
++        var second=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"200"));drain();
++        var latestControl=budgets.get(ADMIN,SubjectType.USER,"2");var latestOperation=operations.get(ADMIN,second.operationId());
++        assertCode("RECOVERY_ACTION_NOT_ALLOWED",()->recover(first.operationId()));
++        jdbc.update("insert into enterprise_ai_integration_outbox(id,operation_id,aggregate_version,event_type) values(?::uuid,?::uuid,?,'RECONCILE')",UUID.randomUUID().toString(),first.operationId(),Long.parseLong(oldOperation.version()));
++        int before=reads.get();drain();
++        assertEquals(before,reads.get());assertEquals(2,sends.get());assertEquals(historical,intents.get(first.operationId()));
++        assertEquals(State.SUCCEEDED,operations.get(ADMIN,first.operationId()).state());assertNull(operations.get(ADMIN,first.operationId()).error());
++        assertEquals(latestControl,budgets.get(ADMIN,SubjectType.USER,"2"));assertEquals(latestOperation,operations.get(ADMIN,second.operationId()));
++        assertEquals(0,new BigDecimal("200").compareTo(limits.get(user.nativeId())));
+     }
+     @Test void changedIntentUnderSameCommandIsAConflict(){
+         var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");adjust(SubjectType.USER,"2",input);
+@@ -178,12 +220,15 @@
+     }
+     @Test void lateAckAfterLeaseLossIsRetainedAndReconciledWithoutASecondWrite(){
+         var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var original=next();onSend.set(()->expire(original));worker.process(original);drain();
+-        assertNotNull(intents.get(receipt.operationId()).writeAckAt());assertEquals(1,sends.get());assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());
++        assertNotNull(intents.get(receipt.operationId()).writeAckAt());assertEquals(1,sends.get());assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
+     }
+     @Test void twoConcurrentWorkersHaveOnlyOneIrreversibleSend() throws Exception {
+         var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var work=next();var entered=new CountDownLatch(1);var release=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
+         onSend.set(()->{entered.countDown();try{assertTrue(release.await(15,TimeUnit.SECONDS));}catch(InterruptedException failure){Thread.currentThread().interrupt();throw new IllegalStateException(failure);}});
+-        try{var first=pool.submit(()->worker.process(work));assertTrue(entered.await(15,TimeUnit.SECONDS));pool.submit(()->worker.process(work)).get(15,TimeUnit.SECONDS);release.countDown();first.get(15,TimeUnit.SECONDS);}
++        try{var first=pool.submit(()->worker.process(work));assertTrue(entered.await(15,TimeUnit.SECONDS));pool.submit(()->worker.process(work)).get(15,TimeUnit.SECONDS);
++            assertNull(intents.get(receipt.operationId()).writeAckAt());
++            assertEquals(List.of("BUDGET_OPERATION_IN_PROGRESS"),budgets.preview(ADMIN,SubjectType.USER,"2",proposal("2",BudgetAction.LIMIT,"200")).blockedReasons());
++            release.countDown();first.get(15,TimeUnit.SECONDS);}
+         finally{release.countDown();pool.shutdownNow();}drain();assertEquals(1,sends.get());assertNotNull(intents.get(receipt.operationId()).writeAckAt());
+     }
+     @Test void retainedIntentClaimAmountAuthorityAndReceiptCannotBeRewritten(){
+--- a/management/frontend/src/pages/admin/budgets/BudgetEditor.tsx
++++ b/management/frontend/src/pages/admin/budgets/BudgetEditor.tsx
+@@ -61,7 +61,7 @@
+       <Button aria-label={state.conflict ? '重新读取并预览' : '预览影响'} disabled={locked} loading={preparing} onClick={() => void prepare()}>{state.conflict ? '重新读取并预览' : '预览影响'}</Button>
+       <Button aria-label="确认提交调额" type="primary" loading={state.busy} disabled={locked || state.conflict || !preview || !confirmed || !!preview.blockedReasons.length} onClick={() => void submit()}>确认提交调额</Button>
+     </Space>}>
+-    <Alert type="warning" title="原生数值，币种未核验" description="目标结算币种为 CNY，当前原生费用币种尚未核验。本操作只改变上限，不重置已用数值或周期；受理及本地回读均不代表全部执行缓存已同步。" />
++    <Alert type="warning" title="原生数值，币种未核验" description="目标结算币种为 CNY，当前原生费用币种尚未核验。本操作只改变上限，不重置已用数值或周期。" />
+     {sourceStale && <Alert type="warning" title="当前预算来源读取失败，暂停新的调额提交；仍可查询原命令。" />}
+     <Descriptions size="small" column={1} items={[
+       { key: 'subject', label: '业务对象', children: `${initial.subjectType} · ${initial.subjectId}${layer ? ' · ' + layer.name : ''}` },
+@@ -88,7 +88,7 @@
+     </Form>
+     {preview && <section aria-label="调额影响预览">
+       <Typography.Paragraph>预览到期：{preview.expiresAt}。新意图：{proposal?.action === 'REMOVE' ? '明确移除此层上限，其他层限制继续适用' : proposal?.maxBudget}。</Typography.Paragraph>
+-      <Alert type="warning" title="降低上限可能立即阻断后续请求" description="允许将上限调至低于当前已用数值。预览未获取完整执行缓存或精确余额；已阻断任务不会自动恢复。" />
++      <Alert type="warning" title="降低上限可能立即阻断后续请求" description="允许将上限调至低于当前已用数值。预览不能推算精确余额；已阻断任务不会自动恢复。" />
+       {preview.blockedReasons.length > 0 && <Alert type="error" title="当前存在未完成操作，请查看原操作进度" description={preview.blockedReasons.join('、')} />}
+       <Checkbox checked={confirmed} disabled={locked || !!preview.blockedReasons.length} onChange={event => setConfirmed(event.target.checked)}>我已核对业务对象、上限动作及当前来源限制</Checkbox>
+     </section>}
+--- a/management/frontend/src/pages/admin/budgets/BudgetManagement.tsx
++++ b/management/frontend/src/pages/admin/budgets/BudgetManagement.tsx
+@@ -32,7 +32,6 @@
+       {value && <>
+         <Descriptions size="small" column={{ xs: 1, md: 2 }} items={[
+           { key: 'write', label: '调额写入核验', children: budgetSyncLabel(value.writeState) },
+-          { key: 'cache', label: '全部执行缓存采用', children: value.cacheState === 'UNKNOWN' ? '未知，尚无完整采用回执' : value.cacheState },
+           { key: 'time', label: '调额核验时间', children: value.observedAt ?? '未知' }
+         ]} />
+         <Space wrap><Button disabled={!!control.error || sourceStale} onClick={() => setEditor(value)}>调整额度</Button>
+--- a/management/frontend/src/pages/admin/budgets/BudgetOperation.tsx
++++ b/management/frontend/src/pages/admin/budgets/BudgetOperation.tsx
+@@ -9,7 +9,7 @@
+ import { useAiRead } from '../ai-catalog/useAiRead';
+ import { useBudgetCommand } from './useBudgetCommand';
+ 
+-const names: Record<string, string> = { ACCEPTED: '已受理', RUNNING: '处理中', UNKNOWN: '结果不明', RECOVERY_REQUIRED: '待核对原结果', SUCCEEDED: '操作完成', FAILED: '已失败', CANCELLED: '已取消' };
++const names: Record<string, string> = { ACCEPTED: '已受理', RUNNING: '处理中', UNKNOWN: '结果不明', RECOVERY_REQUIRED: '待核对原结果', SUCCEEDED: '额度已更新', FAILED: '已失败', CANCELLED: '已取消' };
+ function Recovery({ scope, operation, action, onClose, onAccepted, onDenied }: {
+   scope: BudgetScope; operation: OperationView; action: 'RECONCILE' | 'CANCEL'; onClose: () => void; onAccepted: () => void; onDenied: () => void;
+ }) {
+@@ -48,7 +48,7 @@
+   const read = useAiRead(`budget-operation:${scope.subjectType}:${scope.subjectId}:${id}`, () => getBudgetOperation(scope, id), value => ['ACCEPTED', 'RUNNING', 'UNKNOWN', 'RECOVERY_REQUIRED'].includes(value.state) ? 5000 : 60_000);
+   const value = read.data;
+   return <Card title="原调额操作进度" extra={<Space wrap><Button onClick={() => { void read.refresh(); onChanged(); }}>刷新原调额进度</Button><Button onClick={onClose}>停止查看进度</Button></Space>}>
+-    <Alert type="info" title="进度查询不会提交调额" description="写入回执、本地回读与全部执行缓存采用分别核验。不能据此推算精确余额；结果不明时只核对原结果。" />
++    <Alert type="info" title="进度查询不会提交调额" description="结果不明时只核对原结果，不重发调额。" />
+     {read.loading && <Spin aria-label="读取原调额进度" />}
+     {read.error && <Alert type="warning" title="原操作读取失败，当前进度未确认" description={read.error} />}
+     {value && <>
+--- a/management/frontend/src/pages/admin/budgets/BudgetView.tsx
++++ b/management/frontend/src/pages/admin/budgets/BudgetView.tsx
+@@ -32,7 +32,6 @@
+       { key: 'zone', label: '周期时区', children: layer.cycle.timezone },
+       { key: 'cycle', label: '周期核验', children: layer.cycle.readiness === 'BOUNDARY_MATCHED' ? '仅重置边界匹配，完整周期未核验' : label(layer.cycle.readiness) },
+       { key: 'write', label: '写入同步', children: budgetSyncLabel(layer.sync.writeState) },
+-      { key: 'cache', label: '执行缓存同步', children: label(layer.sync.cacheState) },
+       { key: 'reservation', label: '在途占用', children: '未知' },
+       { key: 'available', label: '精确可用余额', children: '未知' }
+     ]} />
+--- a/management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts
++++ b/management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts
+@@ -2,9 +2,9 @@
+ import { test, expect, loginPage } from '../fixtures/enterprise.js';
+ const operationId = '22222222-2222-4222-8222-222222222222', previewId = '33333333-3333-4333-8333-333333333333';
+ const at = '2026-10-16T08:00:00Z', amount = '12345678901234567890.000000000000000001';
+-interface Harness { writes: Record<string, unknown>[]; previews: Record<string, unknown>[]; version: string; mode: 'ACCEPT' | 'UNKNOWN' | 'CONFLICT' | 'WRONG'; query: 'ABSENT' | 'WRONG' | 'MATCH'; queries: string[] }
++interface Harness { completed: boolean; writes: Record<string, unknown>[]; previews: Record<string, unknown>[]; version: string; mode: 'ACCEPT' | 'UNKNOWN' | 'CONFLICT' | 'WRONG'; query: 'ABSENT' | 'WRONG' | 'MATCH'; queries: string[] }
+ async function fixture(page: Page) {
+-  const h: Harness = { writes: [], previews: [], version: '1', mode: 'ACCEPT', query: 'ABSENT', queries: [] };
++  const h: Harness = { completed: false, writes: [], previews: [], version: '1', mode: 'ACCEPT', query: 'ABSENT', queries: [] };
+   const receipt = (commandId: unknown) => ({ commandId, operationId, kind: 'BUDGET_ADJUST', targetId: 'ENTERPRISE:1', state: 'ACCEPTED', acceptedAt: at, pollAfterSeconds: 2 });
+   await page.route('**/api/enterprise/ai/budgets/effective*', route => route.fulfill({ json: { code: 200, data: {
+     contractVersion: 'LITELLM_NATIVE_V1', cycleMode: 'CURRENT', snapshotId: 'explicit-ui-fixture', scope: { subjectType: 'ENTERPRISE', subjectId: '1', organizationVersion: '1' }, timezone: 'Asia/Shanghai',
+@@ -15,7 +15,7 @@
+   } } }));
+   await page.route('**/api/enterprise/ai/budgets/ENTERPRISE/1/control', route => route.fulfill({ json: { code: 200, data: {
+     contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API', subjectType: 'ENTERPRISE', subjectId: '1', version: h.version, subjectRef: previewId, mappingVersion: '1', operationId: h.writes.length && h.mode === 'ACCEPT' ? operationId : null,
+-    writeState: h.writes.length ? 'ACKNOWLEDGED' : 'UNVERIFIED', cacheState: 'UNKNOWN', observedAt: at, reasonCodes: ['NATIVE_CNY_SOURCE_UNVERIFIED', 'CACHE_ACK_UNAVAILABLE']
++    writeState: h.writes.length ? h.completed ? 'VERIFIED' : 'ACKNOWLEDGED' : 'UNVERIFIED', cacheState: 'UNKNOWN', observedAt: at, reasonCodes: ['NATIVE_CNY_SOURCE_UNVERIFIED', 'CACHE_ACK_UNAVAILABLE']
+   } } }));
+   await page.route('**/api/enterprise/ai/budgets/ENTERPRISE/1:preview', route => {
+     expect(route.request().headers()['x-daswork-ai-contract']).toBe('LITELLM_NATIVE_V1');
+@@ -26,6 +26,7 @@
+     const input = route.request().postDataJSON(); h.writes.push(input);
+     if (h.mode === 'UNKNOWN') return route.fulfill({ status: 503, json: { code: 503, message: '显式页面故障夹具' } });
+     if (h.mode === 'CONFLICT') { h.version = '2'; return route.fulfill({ status: 409, json: { code: 409, errorCode: 'VERSION_CONFLICT', message: '夹具版本变化' } }); }
++    h.version = String(Number(h.version) + 1);
+     return route.fulfill({ status: 202, json: { code: 200, data: h.mode === 'WRONG' ? { ...receipt(input.commandId), targetId: 'DEPARTMENT:1' } : receipt(input.commandId) } });
+   });
+   await page.route('**/api/enterprise/commands/*', route => {
+@@ -34,7 +35,7 @@
+     return route.fulfill({ json: { code: 200, data: { commandId: id, result: h.query === 'WRONG' ? { ...receipt(id), targetId: 'DEPARTMENT:1' } : receipt(id) } } });
+   });
+   await page.route('**/api/enterprise/ai/operations/' + operationId, route => route.fulfill({ json: { code: 200, data: {
+-    id: operationId, originCommandId: h.writes[0]?.commandId ?? '11111111-1111-4111-8111-111111111111', kind: 'BUDGET_ADJUST', targetId: 'ENTERPRISE:1', executionBackend: 'LITELLM_DB_API', version: '2', state: 'RECOVERY_REQUIRED', phase: 'VERIFYING_NATIVE', updatedAt: at, allowedActions: ['RECONCILE'], error: null
++    id: operationId, originCommandId: h.writes[0]?.commandId ?? '11111111-1111-4111-8111-111111111111', kind: 'BUDGET_ADJUST', targetId: 'ENTERPRISE:1', executionBackend: 'LITELLM_DB_API', version: '2', state: h.completed ? 'SUCCEEDED' : 'RECOVERY_REQUIRED', phase: 'VERIFYING_NATIVE', updatedAt: at, allowedActions: h.completed ? [] : ['RECONCILE'], error: null
+   } } }));
+   return h;
+ }
+@@ -46,8 +47,8 @@
+   await dialog.getByRole('button', { name: '预览影响', exact: true }).click();
+   return dialog;
+ }
+-test('页面响应夹具：精确金额、预览确认、双击仅提交一次，写入回执与缓存未知分开显示', async ({ page, admin }) => {
+-  void admin; const h = await fixture(page); await loginPage(page, 'test.admin'); await page.goto('/admin/budgets');
++test('页面响应夹具：写入完成后可再次调额，缓存未知不占用也不展示', async ({ page, admin }) => {
++  void admin; const h = await fixture(page); h.completed = true; await loginPage(page, 'test.admin'); await page.goto('/admin/budgets');
+   const dialog = await prepare(page);
+   await expect(dialog.getByRole('radio', { name: '移除此层上限' })).toHaveCount(0);
+   await expect(dialog.getByRole('button', { name: '确认提交调额' })).toBeDisabled();
+@@ -57,7 +58,14 @@
+   expect(h.writes).toHaveLength(1); expect(h.previews).toHaveLength(1);
+   expect(h.writes[0]).toMatchObject({ contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API', action: 'LIMIT', maxBudget: amount, expectedVersion: '1', previewId });
+   expect(Object.keys(h.writes[0]).sort()).toEqual(['action', 'commandId', 'contractVersion', 'executionBackend', 'expectedVersion', 'maxBudget', 'previewId', 'reason']);
+-  await expect(page.getByText('仅收到原生写入回执', { exact: true })).toBeVisible(); await expect(page.getByText('未知，尚无完整采用回执', { exact: true })).toBeVisible();
++  await expect(page.getByText('额度已更新', { exact: true })).toBeVisible();
++  await expect(page.getByText(/全部执行缓存|执行缓存同步|缓存更改生效中|完整采用回执/)).toHaveCount(0);
++  await expect(page.getByRole('button', { name: '只核对原调额结果', exact: true })).toHaveCount(0);
++  const second = await prepare(page, '5');
++  await expect(second.getByText(/执行缓存|缓存同步/)).toHaveCount(0);
++  await second.getByRole('checkbox').check(); await second.getByRole('button', { name: '确认提交调额' }).click();
++  await expect(page.getByRole('dialog')).toHaveCount(0); expect(h.writes).toHaveLength(2);
++  expect(h.writes[1].expectedVersion).toBe('2'); expect(h.writes[1].commandId).not.toBe(h.writes[0].commandId);
+   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+ });
+ test('页面响应夹具：负额度不进入预览，修改已预览金额必须重新确认', async ({ page, admin }) => {
+--- a/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ b/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -691,6 +691,18 @@
+                 { timeout: 45_000 }
+               )
+               .toBe(true);
++            let completed: any;
++            await expect
++              .poll(
++                async () => {
++                  completed = await native('GET', '/operations/' + accepted.operationId);
++                  return completed.state;
++                },
++                { timeout: 45_000 }
++              )
++              .toBe('SUCCEEDED');
++            expect(completed.error ?? null).toBeNull();
++            expect(completed.allowedActions).toEqual([]);
+             const observed = await nativeState();
+             const same = tag(observed, nativeTag);
+             const prior = tag(moved, nativeTag);
+@@ -703,6 +715,7 @@
+               departmentId,
+               amount,
+               operationId: accepted.operationId,
++              completed,
+               control: await native('GET', path + '/control'),
+               observed: same
+             });
+--- a/management/testing/README.md
++++ b/management/testing/README.md
+@@ -1,6 +1,8 @@
+ # 管理端自动化测试
+ 
+-2026-11-01 MIG-04 最新预算批次：[开发、实际阻碍及三阶段结论](../../docs/specs/litellm-mig04-budget-attribution-development-20261101.md)、[三轮原始证据](results/litellm-mig04-budget-attribution-20261101.json)。显式增加 `MANAGEMENT_NATIVE_SESSION_BUDGET=true`，同时要求 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`、故障模式关闭，沿用下方原生会话命令和完整固定镜像 ID。第三轮实际证明原请求调岗后延后费用保留旧归属、新请求走新部门预算及超额原生 422 零上游；恢复额度预览被预算操作持续占用阻断，整组失败。相关生产状态逻辑待用户确认，失败测试保持。前批不相交模型调岗已通过选定双客户端整组，见[前批记录](../../docs/specs/litellm-mig04-disjoint-team-development-20261101.md)。本批许可、上游和价格仍为明确夹具，不作为正式验收，累计 CNY1.00 上限不变。
++2026-11-01 MIG-09 当前调额完成增量：[开发、本机及正式阶段](../../docs/specs/litellm-mig09-budget-completion-development-20261101.md)、[新证据](results/litellm-mig09-budget-completion-20261101.json)。确认原写入并回读匹配后 SUCCEEDED，缓存未知不持续占用；保留未知原编号核对、版本和并发保护，页面仅“额度已更新”，移除调额缓存说明。后端 24 单元、21 查询 IT 分别首轮通过，33 调额 IT 修正新增金额断言后第二轮通过；前端 25 单元及 13 浏览器通过。另轮默认 24 小时、同一固定镜像的真实 Java/LiteLLM/Hook/两个 Electron/固定 app-server 同次选定预算整组通过：延后费用原归属、下调 422 零上游、连续明确上调及新请求恢复，三次调额均 SUCCEEDED。页面调额及未知/并发保护分别为响应夹具和 PG＋原生 API 夹具，不能冒充原生故障整链。完整矩阵、多实例/Redis、实际未知写入/重启及正式许可/CNY 继续开放；本轮 CNY0.00，累计 CNY1.00 上限保持。
++
++2026-11-01 MIG-04 历史预算批次（失败原记录，后续已按确认设计修复并复验，见上段）：[开发、实际阻碍及三阶段结论](../../docs/specs/litellm-mig04-budget-attribution-development-20261101.md)、[三轮原始证据](results/litellm-mig04-budget-attribution-20261101.json)。显式增加 `MANAGEMENT_NATIVE_SESSION_BUDGET=true`，同时要求 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`、故障模式关闭，沿用下方原生会话命令和完整固定镜像 ID。第三轮实际证明原请求调岗后延后费用保留旧归属、新请求走新部门预算及超额原生 422 零上游；恢复额度预览被预算操作持续占用阻断，整组失败。当批相关生产状态逻辑待确认；此为历史结论，原失败证据保持。前批不相交模型调岗已通过选定双客户端整组，见[前批记录](../../docs/specs/litellm-mig04-disjoint-team-development-20261101.md)。本批许可、上游和价格仍为明确夹具，不作为正式验收，累计 CNY1.00 上限不变。
+ 
+ 2026-11-01 MIG-04 历史增量（后续四条规则确认及修复已推进，以下保留当批范围）：[交付、冲突位置及三阶段结论](../../docs/specs/litellm-mig04-native-session-update-development-20261101.md)、[分轮证据](results/litellm-mig04-native-session-update-20261101.json)。增加显式 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`，与到期故障模式互斥、保持默认 24 小时。第四轮实际同 Key 双模型、撤权原生 403 且零上游、修复目录后保留模型明确重选成功；随后员工调岗原 Key 消失，整组失败。既有调岗递增认证版本与 L07 原地更新目标冲突，相关修复等待用户确认，未实施替换。Team/Tags、零授权、恢复与完整矩阵未通过。Desktop 完整基线本轮通过，历史失败保持各自原结论；模拟许可和合成上游不代表正式验收。
+ 

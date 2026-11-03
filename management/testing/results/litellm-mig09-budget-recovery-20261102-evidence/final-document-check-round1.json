@@ -1,0 +1,13 @@
+{
+  "documents": 4,
+  "localTargetsChecked": 210,
+  "missingTargets": [
+    {
+      "document": "docs/specs/litellm-mig09-budget-recovery-development-20261102.md",
+      "target": "../../management/testing/results/litellm-mig09-budget-recovery-20261102.json"
+    }
+  ],
+  "diffCheckExitCode": 0,
+  "diffCheckOutput": "",
+  "trailingWhitespace": []
+}

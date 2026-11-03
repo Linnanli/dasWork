@@ -68,6 +68,47 @@ async function setup(): Promise<{
 }
 
 describe('Main private enterprise session persistence', () => {
+  it('persists the native Key and its own deadline only inside the existing encrypted document', async () => {
+    const f = await setup(),
+      key = 'sk-' + randomUUID().replaceAll('-', '')
+    const credential = {
+      contract: 'LITELLM_SESSION_V1',
+      state: 'READY',
+      expiresAt: '2026-10-13T12:00:05Z',
+      key
+    } as const
+    f.document.active!.modelCredential = credential
+    await f.store.write(f.document)
+    expect((await f.store.read()).active?.modelCredential).toEqual(credential)
+    const content = await readFile(f.file, 'utf8')
+    for (const text of [key, credential.contract, credential.expiresAt])
+      expect(content).not.toContain(text)
+    expect(await readdir(join(f.root, 'enterprise'))).toEqual(['session.json'])
+  })
+  it('rejects native credentials in a password-change document and secret material in non-ready states', async () => {
+    const f = await setup()
+    f.document.active!.purpose = 'PASSWORD_CHANGE'
+    f.document.active!.modelCredential = {
+      contract: 'LITELLM_SESSION_V1',
+      state: 'READY',
+      expiresAt: '2026-10-13T12:00:05Z',
+      key: 'sk-' + randomUUID().replaceAll('-', '')
+    }
+    await expect(f.store.write(f.document)).rejects.toMatchObject({
+      code: 'SESSION_STORAGE_UNAVAILABLE'
+    })
+    f.document.active!.purpose = 'NORMAL'
+    const invalid = {
+      ...f.document,
+      active: {
+        ...f.document.active!,
+        modelCredential: { ...f.document.active!.modelCredential, state: 'PENDING' }
+      }
+    }
+    await expect(f.store.write(invalid as SessionDocument)).rejects.toMatchObject({
+      code: 'SESSION_STORAGE_UNAVAILABLE'
+    })
+  })
   it('atomically persists only encrypted content with private directory and file modes', async () => {
     const f = await setup()
     expect(await f.store.read()).toEqual({ active: null, pendingLogout: [] })

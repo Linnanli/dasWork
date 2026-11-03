@@ -6,16 +6,17 @@ import org.dromara.common.core.domain.R;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
-import java.io.IOException;
+import org.dromara.web.enterprise.EnterpriseSessions;
+import org.dromara.web.enterprise.EnterpriseException;
 import java.util.*;
 
-/** Main owns discovery and proof only. The Desktop audience cannot invoke final admission or dispatch. */
+/** Desktop history/discovery only; the old per-request proof write remains explicitly closed. */
 @SaIgnore @RestController @RequestMapping("/desktop/ai/native-request-registrations")
 @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.gateway.enabled"},havingValue="true")
 public final class DesktopRequestRegistrationController {
     public record Proof(int schemaVersion,String profile,String signature){@Override public String toString(){return "Proof[schemaVersion="+schemaVersion+"]";}}
-    private final NativeRequestRegistrationStore registrations;private final AiJson json;
-    public DesktopRequestRegistrationController(NativeRequestRegistrationStore registrations,AiJson json){this.registrations=registrations;this.json=json;}
+    private final NativeRequestRegistrationStore registrations;private final EnterpriseSessions sessions;
+    public DesktopRequestRegistrationController(NativeRequestRegistrationStore registrations,EnterpriseSessions sessions){this.registrations=registrations;this.sessions=sessions;}
     @GetMapping public R<Map<String,Object>> discover(@RequestParam Map<String,String> input,HttpServletRequest request){
         var required=Set.of("taskId","generation","credentialId","bindingId","leaseId","executionInstanceId","nativeThreadId","nativeTurnId");
         var allowed=new HashSet<>(required);allowed.add("additionalCredentialIds");AiJson.query(allowed);
@@ -31,9 +32,8 @@ public final class DesktopRequestRegistrationController {
     @GetMapping("/{id}") public R<Map<String,Object>> get(@PathVariable String id){
         AiJson.query(Set.of());return R.ok(NativeRequestProtocol.snapshot(registrations.desktopGet(AiJson.uuid(id).toString())));
     }
-    @PostMapping(value="/{id}:prove",consumes="application/json") public R<Map<String,Object>> prove(@PathVariable String id,HttpServletRequest request) throws IOException {
-        AiJson.query(Set.of());var input=NativeRequestProtocol.read(request,json,Proof.class);NativeRequestProtocol.require(input.schemaVersion(),input.profile(),NativeRequestRegistrationStore.PROFILE);
-        if(input.signature()==null||!input.signature().matches("[A-Za-z0-9+/]{86}=="))throw AiJson.invalid();
-        return R.ok(NativeRequestProtocol.registration(registrations.prove(AiJson.uuid(id).toString(),input.signature())));
+    @PostMapping(value="/{id}:prove",consumes="application/json") public R<Map<String,Object>> prove(@PathVariable String id,HttpServletRequest request) {
+        AiJson.query(Set.of());sessions.requireDesktop();
+        throw new EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧任务凭据与请求准入已停止写入，请更新客户端使用当前会话链路");
     }
 }

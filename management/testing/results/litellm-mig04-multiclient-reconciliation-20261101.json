@@ -1,0 +1,253 @@
+{
+  "package": "MIG-04",
+  "date": "2026-11-01",
+  "scope": "two actual Desktop clients, original Keys, edit/import transfer, controlled partial failure, latest-source explicit administrator reconciliation",
+  "currentConclusion": "SELECTED_TWO_CLIENT_LOCAL_GROUP_PASSED",
+  "packageComplete": false,
+  "goalComplete": false,
+  "phases": {
+    "development": {
+      "status": "PARTIAL",
+      "thisBatch": "test coverage and evidence only; previous runtime reused unchanged",
+      "replacementKeyFlow": false,
+      "oldTeamMemberDeletionAdded": false,
+      "additionalBusinessApiTableOrBackgroundTask": false
+    },
+    "localAcceptance": {
+      "status": "SELECTED_TWO_CLIENT_GROUP_PASSED",
+      "actualFinalRound": 2,
+      "realDesktopClients": 2,
+      "notWholePackage": true,
+      "fixtureEnterpriseLicence": true,
+      "syntheticProviderAndPrices": true
+    },
+    "formalAcceptance": {
+      "status": "NOT_EXECUTED"
+    }
+  },
+  "checks": {
+    "frontendTestTypes": {
+      "exitCode": 0,
+      "evidence": "test-types-r2-final.log"
+    },
+    "scopedTestLint": {
+      "exitCode": 0,
+      "evidence": "test-lint-r2.log"
+    },
+    "testFormat": {
+      "exitCode": 0
+    },
+    "pythonAstSyntax": {
+      "exitCode": 0
+    },
+    "actualRounds": [
+      {
+        "round": 1,
+        "exitCode": 1,
+        "result": "FAILED",
+        "reason": "immediate sync GET returned HTTP409 before current D01 source ready; body not captured in that round",
+        "proof": "round-1-proof.json",
+        "log": "round-1.log",
+        "sources": "round-1-source"
+      },
+      {
+        "round": 2,
+        "exitCode": 0,
+        "result": "PASSED",
+        "tests": 1,
+        "skipped": 0,
+        "proof": "round-2-proof.json",
+        "log": "round-2.log",
+        "sources": "round-2-source"
+      }
+    ],
+    "documentationLinks": {
+      "documents": 4,
+      "localLinksChecked": 141,
+      "missing": [],
+      "check": "local file existence; remote URLs and anchors not fetched"
+    },
+    "gitDiffCheck": {
+      "exitCode": 0
+    }
+  },
+  "actualAcceptance": {
+    "partialDepartmentUpdate": {
+      "sessions": 2,
+      "matched": 1,
+      "retryRequired": 1,
+      "failureCodes": [
+        "NATIVE_KEY_UPDATE_REJECTED"
+      ],
+      "injectedTransportStatus": 403,
+      "bothSessionsAndKeysPreserved": true,
+      "refreshAndWaitingDidNotResend": true,
+      "administratorRetriedThroughActualPage": true,
+      "completedKeysNotRewritten": true,
+      "originalFailedBatchSuperseded": true,
+      "latestAuthorizationModelCount": 2,
+      "afterRetry": {
+        "sessions": 2,
+        "matched": 2,
+        "retryRequired": 0
+      }
+    },
+    "departmentUpdate": {
+      "sameKey": true,
+      "originalExpiry": true,
+      "teamChanged": true,
+      "completeAncestorTags": true,
+      "newTeamMembershipConfirmed": true,
+      "javaSessionAndExpiryPreserved": true,
+      "clients": 2,
+      "oldTeamMembershipRetained": true,
+      "actualChatAccepted": true
+    },
+    "importDepartmentUpdate": {
+      "counts": {
+        "moved": 1,
+        "updated": 1,
+        "added": 0,
+        "errors": 0
+      },
+      "clients": 2,
+      "originalSessionsKeysAndExpiriesPreserved": true,
+      "originalTeamAndCompleteTagsRestored": true,
+      "bothActualAppServersAccepted": true
+    },
+    "syncReadiness": [
+      {
+        "status": 409,
+        "code": "SESSION_ACCESS_SOURCE_UNAVAILABLE"
+      },
+      {
+        "status": 200,
+        "code": 200
+      }
+    ],
+    "revokedModel": {
+      "status": 403,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": true
+    },
+    "zeroAuthorization": {
+      "status": 400,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": true,
+      "nativeModelAuthorizationRejected": false
+    },
+    "authorizationRestoredSameKey": true,
+    "originalIdentityAndExpiryPreserved": true,
+    "zeroLegacyWritesAfterAccessUpdates": true,
+    "accessWriteCounts": [
+      {
+        "state": "SUCCEEDED",
+        "readState": "MATCHED",
+        "nativeStatus": 200,
+        "count": 11
+      },
+      {
+        "state": "REJECTED",
+        "readState": "UNOBSERVED",
+        "nativeStatus": 403,
+        "count": 2
+      }
+    ],
+    "desktopClientsClosed": true,
+    "appServerProcessesExited": true,
+    "note": "controlled rejection is a test-only pre-write transport response; not a real native business rejection; model403 and zero-authorization400 are actual native refusal"
+  },
+  "nativeImage": {
+    "tag": "daswork/litellm-native-policy:mig04-team-membership-20261101-ohp-glk7-r2",
+    "id": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df"
+  },
+  "appServer": {
+    "version": "codex-cli 0.158.0-alpha.2.1",
+    "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e"
+  },
+  "configuredDurationSeconds": 86400,
+  "javaAndNativeExpiryComputedSeparately": true,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "previousCumulativeCnyLimit": "1.00",
+  "actualRemaining": [
+    "complete unknown/timeout/original-result and latest-source ordering matrix",
+    "disjoint target Team and old Key model sets",
+    "new budget execution attribution and unchanged historical usage including late costs",
+    "applicable cache/multi-instance behavior",
+    "complete actual disable/reset/recovery security chain",
+    "conditional old Team membership cleanup only after all relevant Keys migrated or safety-cleaned if needed"
+  ],
+  "nextWork": [
+    "MIG-04 unknown-result/latest-source ordering and remaining budget/cache/security scope",
+    "corresponding MIG-11 legacy exit conditions and MIG-12 integrated acceptance"
+  ],
+  "resources": {
+    "originalContainerCount": 28,
+    "currentContainerCount": 28,
+    "originalRunningCount": 8,
+    "currentRunningCount": 8,
+    "baselineFieldsUnchanged": true,
+    "missingBaselineContainers": [],
+    "unexpectedContainers": [],
+    "changedBaselineContainers": [],
+    "ownedProjects": {
+      "daswork-test-a4c8c067": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "daswork-test-6795c6bb": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    "fixedImage": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df",
+    "comparison": "same docker ps -a JSON format; ignores uptime and health text"
+  },
+  "report": "../../../docs/specs/litellm-mig04-multiclient-reconciliation-development-20261101.md",
+  "evidenceDirectory": "litellm-mig04-multiclient-reconciliation-20261101-evidence",
+  "evidenceManifest": "litellm-mig04-multiclient-reconciliation-20261101-evidence/manifest.sha256.json",
+  "limitations": [
+    "explicit fixture enterprise licence and synthetic provider/prices; not formal acceptance",
+    "default duration checked without real 24-hour elapsed wait",
+    "first login count=1 is before second client startup; later checks require exactly two Keys",
+    "midpoint write observations include only first nine writes; final production journal has thirteen writes",
+    "first failed round remains failed and is not combined with final round",
+    "production runtime unchanged this batch; prior component checks are not counted as new tests",
+    "no deployment or commit or staged-content change"
+  ],
+  "preservation": {
+    "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+    "headUnchanged": true,
+    "indexSha256": "1b3625921212d7851e29cd2f4998e3f92a5833459bbc11f60721b4319c123963",
+    "indexUnchanged": true,
+    "baselineFileCount": 7163,
+    "changedFilesFromBatchStart": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-legacy-exit-plan-20261030.md",
+      "docs/specs/litellm-mig04-transfer-membership-development-20261101.md",
+      "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+      "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "management/frontend/tests/fixtures/native-session.ts"
+    ],
+    "missingBaselineFiles": [],
+    "existingEvidenceCount": 2117,
+    "existingEvidenceUnchanged": true,
+    "allSqlCount": 78,
+    "allSqlUnchanged": true,
+    "appliedSqlCount": 62,
+    "appliedSqlUnchanged": true,
+    "protectedAppServer": {
+      "repository": "codex",
+      "head": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "matchesRootIndexPin": true,
+      "trackedFileCount": 183,
+      "statusEmptyIncludingUntracked": true,
+      "check": "separate Git repository clean at unchanged root index pin"
+    },
+    "protectedAppServerUnchanged": true
+  }
+}

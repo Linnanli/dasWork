@@ -1,0 +1,160 @@
+
+> daswork@1.0.0 pretest
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 test
+> vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/snapshot'
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-GeTwNC/remote.git
+ * [new branch]      HEAD -> review/base
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'other'
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to branch 'master'
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-VTDG06/remote.git
+ * [new branch]      HEAD -> master
+Cloning into '/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-other-OqYO5V/repo'...
+done.
+ ❯ |local-git-integration| src/main/localGit/LocalGitService.integration.test.ts (11 tests | 1 failed) 123856ms
+     × stages, unstages, and reverts every file in a multi-file review section 45057ms
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-VTDG06/remote.git
+   86658d0..9f491e9  HEAD -> master
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-v8RTi4/remote.git
+ * [new branch]      HEAD -> master
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+HEAD is now at 86658d0 initial
+ ❯ |local-git-integration| src/main/localGit/LocalPushService.test.ts (11 tests | 1 failed) 251458ms
+     × reports a non-fast-forward push as a failed push 60116ms
+Switched to a new branch 'other'
+Switched to branch 'master'
+ ❯ |local-git-integration| src/main/localGit/GitManager.integration.test.ts (6 tests | 3 failed) 161619ms
+     × writes only to the temporary index for 'normal index' 32833ms
+     × writes only to the temporary index for 'split index' 30010ms
+     × writes only to the temporary index for 'separate git dir' 32764ms
+Switched to a new branch 'other'
+Switched to branch 'master'
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/review'
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |local-git-integration| src/main/localGit/GitManager.integration.test.ts > GitManager withTempIndex integration > writes only to the temporary index for 'normal index'
+ FAIL  |local-git-integration| src/main/localGit/GitManager.integration.test.ts > GitManager withTempIndex integration > writes only to the temporary index for 'split index'
+ FAIL  |local-git-integration| src/main/localGit/GitManager.integration.test.ts > GitManager withTempIndex integration > writes only to the temporary index for 'separate git dir'
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/localGit/GitManager.integration.test.ts:76:16
+     74|   ]
+     75|
+     76|   it.each(cases)(
+       |                ^
+     77|     'writes only to the temporary index for $name',
+     78|     async ({ createRoot, removeIndexBeforeRun, verifySetup }) => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |local-git-integration| src/main/localGit/LocalGitService.integration.test.ts > LocalGitService integration > stages, unstages, and reverts every file in a multi-file review section
+Error: Test timed out in 45000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/localGit/LocalGitService.integration.test.ts:11:3
+      9|
+     10| describe('LocalGitService integration', { timeout: 45_000 }, () => {
+     11|   it('stages, unstages, and reverts every file in a multi-file review …
+       |   ^
+     12|     const { repo, projectService } = await createGitFixture()
+     13|     await writeFile(join(repo, 'second.txt'), 'alpha\n')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |local-git-integration| src/main/localGit/LocalPushService.test.ts > LocalPushService > reports a non-fast-forward push as a failed push
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/localGit/LocalPushService.test.ts:163:3
+    161|   })
+    162|
+    163|   it('reports a non-fast-forward push as a failed push', async () => {
+       |   ^
+    164|     const { repo, projectService } = await createGitFixture()
+    165|     const remote = await createBareRemote()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+
+ Test Files  3 failed | 323 passed | 3 skipped (329)
+      Tests  5 failed | 3757 passed | 3 skipped (3765)
+   Start at  22:54:40
+   Duration  636.97s (transform 28.01s, setup 0ms, import 271.22s, tests 1714.18s, environment 322.67s)
+

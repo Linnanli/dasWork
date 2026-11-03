@@ -89,11 +89,75 @@ class NativeUsageApiAdapterTest {
         metadata(weighted).put("total_response_time_ms",1);metadata(weighted).put("total_timed_requests",3);
         assertEquals("0.333",read().timing().meanResponseTimeMs());
     }
+    @Test void scientificNativeSpendRetainsTwentyOneFractionalPlacesWithoutRepricing(){
+        var value=response();var amount=new java.math.BigDecimal("6.0599999999999996e-05");
+        metadata(value).put("total_spend",amount);metrics(value).put("spend",new java.math.BigDecimal("6.06e-05"));reply.set(value);
+        var result=read();assertEquals("0.000060599999999999996",result.totals().rawSpend());
+        assertEquals("0.0000606",result.days().getFirst().counters().rawSpend());
+        assertEquals("OBSERVED",result.state());assertEquals("UNVERIFIED",result.currencyEvidence());
+    }
+    @Test void boundedScientificExtremesAreExpandedButInvalidMonetaryInputsAreRejected(){
+        for(String raw:List.of("5e-324","1.7976931348623157e308")){
+            var value=response();metadata(value).put("total_spend",new java.math.BigDecimal(raw));reply.set(value);
+            assertEquals(0,new java.math.BigDecimal(raw).compareTo(new java.math.BigDecimal(read().totals().rawSpend())));
+        }
+        for(Object raw:List.of(new java.math.BigDecimal("-1"),new java.math.BigDecimal("1e-325"),new java.math.BigDecimal("1e309"),"0.125")){
+            var value=response();metadata(value).put("total_spend",raw);reject(value);
+        }
+    }
     private void unknownTimingButCountersRemain(){
         var v=read();assertEquals("OBSERVED",v.state());assertEquals("3",v.totals().nativeCalls());
         assertEquals("UNKNOWN",v.timing().state());assertNull(v.timing().meanResponseTimeMs());assertNull(v.timing().totalResponseTimeMs());
         assertTrue(v.days().stream().allMatch(day->"UNKNOWN".equals(day.timing().state()) && day.timing().timedRequests()==null));
     }
+    @Test void cacheAndAllKeyRollupsAreWhitelistedWithoutMetadataOrKeyLists(){
+        reply.set(groupedResponse());var value=read();
+        assertEquals("7",value.cacheTokens().readInputTokens());assertEquals("2",value.cacheTokens().creationInputTokens());
+        assertEquals("120",value.totals().totalTokens());
+        assertEquals(List.of("MODEL","MODEL_GROUP","PROVIDER"),value.groupings().stream().map(NativeUsageContracts.Grouping::dimension).toList());
+        assertTrue(value.groupings().stream().allMatch(group->"OBSERVED".equals(group.state()) && group.groups().size()==1));
+        assertEquals(value.totals(),value.groupings().getFirst().groups().getFirst().totals());
+        assertFalse(JSON.write(value).contains("synthetic-private"));assertFalse(JSON.write(value).contains("api_key_breakdown"));
+    }
+    @Test void sameGroupAcrossDatesUsesExactSumsAndPreservesDailyDetails(){
+        var data=groupedResponse();var first=day(data);var second=new LinkedHashMap<>(first);second.put("date","2026-10-21");
+        data.put("results",List.of(first,second));
+        metrics(data).forEach((key,value)->metadata(data).put(key.equals("total_tokens") || key.equals("total_response_time_ms")?key:"total_"+key,
+            new java.math.BigDecimal(value.toString()).multiply(new java.math.BigDecimal("2"))));
+        reply.set(data);var group=read().groupings().getFirst().groups().getFirst();
+        assertEquals("6",group.totals().nativeCalls());assertEquals("0.250",group.totals().rawSpend());assertEquals("14",group.cacheTokens().readInputTokens());
+        assertEquals(List.of("2026-10-21","2026-10-22"),group.days().stream().map(NativeUsageContracts.Day::nativeDate).toList());
+    }
+    @Test void missingNegativeOrConflictingCacheOnlyClearsCacheNotCounters(){
+        for(String field:List.of("cache_read_input_tokens","cache_creation_input_tokens")){
+            var missing=groupedResponse();metrics(missing).remove(field);reply.set(missing);assertEquals("UNKNOWN",read().cacheTokens().state());assertEquals("3",read().totals().nativeCalls());
+            var negative=groupedResponse();metrics(negative).put(field,-1);reply.set(negative);assertNull(read().cacheTokens().readInputTokens());
+            var conflict=groupedResponse();metadata(conflict).put("total_"+field,9);reply.set(conflict);assertTrue(read().days().stream().allMatch(d->d.cacheTokens().readInputTokens()==null));
+        }
+    }
+    @Test void malformedMissingOvercountedOrUnsafeGroupingDoesNotHideOtherDimensions(){
+        for(Object value:List.of(Map.of("model-a",Map.of("metrics",Map.of())),Map.of("sk-sensitive",Map.of("metrics",Map.of())),
+            Map.of("a".repeat(64),Map.of("metrics",Map.of())),"malformed")){
+            var data=groupedResponse();breakdown(data).put("models",value);reply.set(data);
+            var result=read();assertEquals("UNKNOWN",result.groupings().getFirst().state());assertTrue(result.groupings().getFirst().groups().isEmpty());
+            assertEquals("OBSERVED",result.groupings().get(1).state());assertEquals("3",result.totals().nativeCalls());
+        }
+        var excessive=groupedResponse();var m=new LinkedHashMap<>(metrics(excessive));m.put("api_requests",4);
+        breakdown(excessive).put("models",Map.of("model-a",Map.of("metrics",m)));reply.set(excessive);assertEquals("UNKNOWN",read().groupings().getFirst().state());
+        var absent=groupedResponse();breakdown(absent).remove("models");reply.set(absent);assertEquals("UNKNOWN",read().groupings().getFirst().state());
+        var wrongCache=groupedResponse();var cacheMetrics=new LinkedHashMap<>(metrics(wrongCache));cacheMetrics.put("cache_read_input_tokens",8);
+        breakdown(wrongCache).put("models",Map.of("model-a",Map.of("metrics",cacheMetrics)));reply.set(wrongCache);assertEquals("UNKNOWN",read().groupings().getFirst().state());
+        var empty=groupedResponse();breakdown(empty).put("models",Map.of());reply.set(empty);assertEquals("OBSERVED",read().groupings().getFirst().state());assertTrue(read().groupings().getFirst().groups().isEmpty());
+    }
+    private static Map<String,Object> groupedResponse(){
+        var data=response();var metrics=metrics(data);metrics.putAll(Map.of("prompt_tokens",100,"completion_tokens",20,"total_tokens",120,"cache_read_input_tokens",7,"cache_creation_input_tokens",2));
+        metrics.forEach((k,v)->metadata(data).put(k.equals("total_tokens") || k.equals("total_response_time_ms")?k:"total_"+k,v));
+        var breakdown=new LinkedHashMap<>(breakdown(data));
+        for(String field:List.of("models","model_groups","providers"))breakdown.put(field,Map.of(field+"-a",Map.of("metrics",new LinkedHashMap<>(metrics),
+            "metadata",Map.of("secret","synthetic-private-metadata"),"api_key_breakdown",Map.of("synthetic-private-key",Map.of()))));
+        day(data).put("breakdown",breakdown);return data;
+    }
+    @SuppressWarnings("unchecked") private static Map<String,Object> breakdown(Map<String,Object> data){return (Map<String,Object>)day(data).get("breakdown");}
     private void reject(Map<String,Object> value){reply.set(value);assertThrows(EnterpriseException.class,this::read);}
     private NativeUsageContracts.Reference read(){return adapter.observe("dw-business","dw-diagnostic",range());}
     private static NativeUsageContracts.Range range(){return new NativeUsageContracts.Range("2026-10-01","2026-10-22");}

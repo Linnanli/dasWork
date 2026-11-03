@@ -1,0 +1,8 @@
+{
+  "command": [
+    "./node_modules/.bin/max",
+    "build"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 11.21
+}

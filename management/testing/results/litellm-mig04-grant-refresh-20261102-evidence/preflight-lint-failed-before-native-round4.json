@@ -1,0 +1,10 @@
+{
+  "nativeBrowserStarted": false,
+  "reason": "Diagnostic collector lint failure found before actual browser launch; preserve the prematurely-created source seal and archive without overwriting them.",
+  "originalSeal": "seal-before-native-round4.json",
+  "retainedSeal": "seal-preflight-lint-failed-before-native-round4.json",
+  "sealSha256Unchanged": "f33def157b76fbf30610547947754c48c1670ebe1000573dd2e891e5ad5b1eb5",
+  "retainedSourceDirectory": "sources/preflight-lint-failed-before-native-round4",
+  "typeCheckPassed": "test-types-round4-meta.json",
+  "lintFailureRetained": "test-lint-round4-meta.json"
+}

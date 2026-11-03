@@ -1,0 +1,10 @@
+{
+  "commands": [
+    "oxfmt tests/e2e/ai-native-budget-recovery.spec.ts tests/fixtures/native-session.ts",
+    "oxlint tests/e2e/ai-native-budget-recovery.spec.ts tests/fixtures/native-session.ts",
+    "tsc -p tests/tsconfig.json"
+  ],
+  "exitCode": 2,
+  "result": "New type-only import traversed production bundler-module imports under test NodeNext configuration (TS2835), followed by unresolved BudgetScope properties. No browser started.",
+  "fix": "Use a narrow response projection in the test, avoiding production API runtime module imports."
+}

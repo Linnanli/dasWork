@@ -1,0 +1,20 @@
+[
+  {
+    "id": "2a189707-9a3a-4b30-a4e2-e7a427d1caeb",
+    "phase": "SEEDED",
+    "seededReportedInputTokens": 100010
+  },
+  {
+    "id": "2a189707-9a3a-4b30-a4e2-e7a427d1caeb",
+    "phase": "SUMMARIZED",
+    "seededReportedInputTokens": 100010,
+    "nativeCompactPromptRecognized": true
+  },
+  {
+    "id": "2a189707-9a3a-4b30-a4e2-e7a427d1caeb",
+    "phase": "CONTINUED",
+    "seededReportedInputTokens": 100010,
+    "nativeCompactPromptRecognized": true,
+    "nativeSummaryReachedNextRequest": true
+  }
+]

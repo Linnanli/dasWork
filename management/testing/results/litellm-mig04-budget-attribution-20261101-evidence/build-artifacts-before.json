@@ -1,0 +1,10 @@
+{
+  "management/backend/ruoyi-admin/target/ruoyi-admin.jar": {
+    "sha256": "a1260b6bb2275280309730dd42ace75b200cd1af45d2bdb2cd4b3e2ce39a1840",
+    "bytes": 144865023
+  },
+  "management/frontend/dist/index.html": {
+    "sha256": "66d8d464b35d3ba76bd6db89f5c973950ba753f34d812c5e196741b107350178",
+    "bytes": 612
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "productionArtifactsIdentical": true,
+  "changedSources": [
+    "management/frontend/tests/fixtures/native-session.ts"
+  ],
+  "addedSources": []
+}

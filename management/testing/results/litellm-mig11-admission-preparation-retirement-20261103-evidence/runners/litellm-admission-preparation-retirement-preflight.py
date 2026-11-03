@@ -1,0 +1,16 @@
+from pathlib import Path
+import importlib.util,json,hashlib,shutil
+root=Path('/Users/nallylin/Documents/code/dasCowork');out=root/'management/testing/results/litellm-mig11-admission-preparation-retirement-20261103-evidence';main='management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/';test='management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/'
+spec=importlib.util.spec_from_file_location('m','/tmp/litellm-admission-scope-methods.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+a=(out/'sources/original'/(main+'ExecutionAdmissionPolicy.java')).read_text();b=(root/(main+'ExecutionAdmissionPolicy.java')).read_text();h=(root/(test+'execution/HistoricalExecutionAdmissionPolicyFixture.java')).read_text()
+retained={n:hashlib.sha256(m.method(b,n).encode()).hexdigest() for n in ['requireCurrent','transaction','unavailable','ExecutionAdmissionPolicy']}
+for n in retained:assert m.method(a,n)==m.method(b,n),n
+for line in ['    public enum Profile { TRUSTED_MAIN_V1 }','    public record Scope(String enterpriseId,long actorId,long authVersion,String sessionRef,String executionInstanceId,String keyFingerprint,Instant asOf) { }']:assert line in a and line in b,line
+for n in ['prepare','transaction','unavailable']:assert m.method(a,n)==m.method(h,n),n
+record='    public record Admission(Profile profile,Scope scope,Instant checkedAt,Instant expiresAt) { }';assert record in a and record in h and 'Admission(' not in b and 'prepare(' not in b
+orig=out/'sources/original';n=test+'execution/HistoricalDesktopGenerationServiceFixture.java';assert (orig/n).read_text().replace('ExecutionAdmissionPolicy.Admission','HistoricalExecutionAdmissionPolicyFixture.Admission').replace('ExecutionAdmissionPolicy admissionPolicy','HistoricalExecutionAdmissionPolicyFixture admissionPolicy')==(root/n).read_text()
+n=test+'execution/HistoricalDesktopGenerationPreparationFixture.java';assert (orig/n).read_text().replace('import static org.dromara.web.enterprise.execution.ExecutionAdmissionPolicy.*;','import org.dromara.web.enterprise.execution.HistoricalExecutionAdmissionPolicyFixture.Admission;')==(root/n).read_text()
+compiled=root/'management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy$Admission.class';assert compiled.is_file();dest=out/'artifacts/retired-before-recompile'/compiled.name;assert not dest.exists();dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(compiled,dest);digest=sha(compiled);assert sha(dest)==digest;compiled.unlink()
+r={'retainedProductionMethodAndConstructorHashes':retained,'profileAndScopeExactlyUnchanged':True,'historicalPrepareAndHelpersExactlyUnchanged':True,'admissionRecordExactlyPreservedInHistoricalFixtureOnly':True,'twoHistoricalProducerClassesOnlyTypeIdentityChanged':True,'archivedThenRemovedStaleClass':{'path':str(compiled.relative_to(root)),'sha256':digest},'newApiTableStateWorkerOrClient':False}
+(out/'retained-source-before-tests.json').write_text(json.dumps(r,indent=2)+'\n');shutil.copy2(__file__,out/'runners'/Path(__file__).name);shutil.copy2('/tmp/litellm-admission-scope-methods.py',out/'runners/method-declaration-helper.py');print(json.dumps(r))

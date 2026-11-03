@@ -1,0 +1,15 @@
+Compiled from "GatewayRequestRegistrationController.java"
+public final class org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController {
+  private final org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore registrations;
+  private final org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore admissions;
+  private final org.dromara.web.enterprise.integration.AiJson json;
+  public org.dromara.web.enterprise.gateway.GatewayRequestRegistrationController(org.dromara.web.enterprise.gateway.NativeRequestRegistrationStore, org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore, org.dromara.web.enterprise.integration.AiJson);
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> register(jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> get(java.lang.String, jakarta.servlet.http.HttpServletRequest);
+  public org.dromara.common.core.domain.R<org.dromara.web.enterprise.gateway.NativeRequestAdmissionStore$ExecutionDeadline> executionDeadline(java.lang.String, jakarta.servlet.http.HttpServletRequest);
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> admit(java.lang.String, jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> cancel(java.lang.String, jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  public org.dromara.common.core.domain.R<java.util.Map<java.lang.String, java.lang.Object>> finish(java.lang.String, jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  private void control(jakarta.servlet.http.HttpServletRequest) throws java.io.IOException;
+  private static org.dromara.web.enterprise.EnterpriseException legacyWriteRetired();
+}

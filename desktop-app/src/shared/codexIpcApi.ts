@@ -47,7 +47,7 @@ import type {
   LocalCommitRequest,
   LocalCommitResult,
   LocalCommitMessageRequest,
-  LocalCommitMessageState,
+  LocalCommitMessageCancellation,
   LocalGitGetPublishStatusRequest,
   LocalGitPublishStatus,
   LocalPushRequest,
@@ -175,6 +175,7 @@ export const workbenchExecutionRecoverySchema = z
     observation: z.enum(['CURRENT', 'UNAVAILABLE']),
     closure: z.enum(['UNCONFIRMED', 'REJECTED']).nullable(),
     credentialCleanup: z.enum(['UNCONFIRMED', 'PENDING', 'CONFIRMED']).nullable(),
+    localCacheState: z.enum(['UNCONFIRMED', 'CLEARED']).nullable().optional(),
     upstreamStopState: z.literal('UNKNOWN'),
     costSettlementState: z.literal('UNKNOWN')
   })
@@ -845,9 +846,7 @@ export type DesktopGitApi = {
   createBranch(input: LocalGitCreateBranchRequest): Promise<LocalBranchCheckoutResult>
   checkoutBranch(input: LocalGitCheckoutBranchRequest): Promise<LocalBranchCheckoutResult>
   commitChanges(input: LocalCommitRequest): Promise<LocalCommitResult>
-  readCommitMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState>
-  listCommitMessages(input: LocalGitGetPublishStatusRequest): Promise<LocalCommitMessageState[]>
-  cancelCommitMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState>
+  cancelCommitMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageCancellation>
   getPublishStatus(input: LocalGitGetPublishStatusRequest): Promise<LocalGitPublishStatus>
   pushChanges(input: LocalPushRequest): Promise<LocalPushResult>
   subscribe(callback: (event: LocalGitChangeEvent) => void): () => void

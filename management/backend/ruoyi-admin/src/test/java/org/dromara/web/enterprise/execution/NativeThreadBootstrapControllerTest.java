@@ -29,6 +29,23 @@ class NativeThreadBootstrapControllerTest {
         var input=scope();input.put("schemaVersion","2");controller.current(input,request(input));
         verify(service).current(new NativeThreadBootstrapService.Input(2,input.get("creationOperationId"),input.get("clientTaskId"),input.get("executionInstanceId")));
     }
+    @Test void sessionVersionUsesOnlyCorrelationAndNeverAcceptsTheLegacyProofOrCallerAuthority(){
+        var input=scope();input.put("schemaVersion","3");input.remove("executionInstanceId");
+        controller.current(input,request(input));
+        verify(service).currentSession(new NativeThreadBootstrapService.SessionInput(input.get("creationOperationId"),input.get("clientTaskId")));
+        clearInvocations(service);
+        for(String field:List.of("executionInstanceId","proofKeyFingerprint","enterpriseId","subjectId","sessionRef","key","modelId","maySend")){
+            var changed=new LinkedHashMap<>(input);changed.put(field,"caller-selected");
+            assertThrows(EnterpriseException.class,()->controller.current(changed,request(changed)));
+        }
+        for(String field:input.keySet()){
+            var missing=new LinkedHashMap<>(input);missing.remove(field);
+            assertThrows(EnterpriseException.class,()->controller.current(missing,request(missing)));
+            var repeated=request(input);repeated.addParameter(field,"second-value");
+            assertThrows(EnterpriseException.class,()->controller.current(input,repeated));
+        }
+        verifyNoInteractions(service);
+    }
     @Test void everyRequiredFieldAndUnknownOrCallerSelectedIdentifiersAreRejected(){
         for(String field:scope().keySet()){
             var input=scope();input.remove(field);var request=request(input);

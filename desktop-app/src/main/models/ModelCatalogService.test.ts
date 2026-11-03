@@ -35,7 +35,7 @@ beforeEach(() => {
     }
   }
   catalog = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     enterpriseId: session.enterpriseId,
     policyEpoch: '1',
     catalogVersion: '1',
@@ -47,7 +47,8 @@ beforeEach(() => {
         alias: 'stable',
         displayName: 'Model',
         revision: '2',
-        priceRevision: '3',
+        configurationCommandId: '11111111-1111-4111-8111-111111111111',
+        route: 'dw-model-42',
         capabilityDigest: 'a'.repeat(64),
         capabilities: {
           inputTypes: ['TEXT'],
@@ -81,7 +82,13 @@ describe('Main enterprise catalog ownership and current selection', () => {
     expect(await service.setSelectedModel('42')).toEqual({ selectedModelId: '42' })
     expect(await service.requireSelectedModel('42')).toBe('42')
     await expect(service.requireSelectedModel('unmanaged')).rejects.toThrow('获准')
-    expect(JSON.stringify(await service.listModels())).not.toContain(session.token)
+    const publicModels = JSON.stringify(await service.listModels())
+    for (const privateValue of [
+      session.token,
+      catalog.models[0].configurationCommandId,
+      catalog.models[0].route
+    ])
+      expect(publicModels).not.toContain(privateValue)
   })
   it('rejects a selector choice when the displayed catalog changes before selection', async () => {
     await service.listModels()
@@ -131,11 +138,12 @@ describe('Main enterprise catalog ownership and current selection', () => {
     await service.execute('select', select())
     catalog.policyEpoch = '2'
     catalog.catalogVersion = '3'
-    catalog.models[0].priceRevision = '4'
     expect(await service.currentGenerationSelection()).toEqual({
+      schemaVersion: 2,
       modelId: '42',
       revision: '2',
-      priceRevision: '4',
+      configurationCommandId: catalog.models[0].configurationCommandId,
+      route: 'dw-model-42',
       policyEpoch: '2',
       catalogVersion: '3',
       capabilityDigest: 'a'.repeat(64)
@@ -144,6 +152,18 @@ describe('Main enterprise catalog ownership and current selection', () => {
     expect(verify).toHaveBeenCalledTimes(3)
     catalog.models[0].capabilityDigest = 'b'.repeat(64)
     expect(await service.currentGenerationSelection()).toBeNull()
+  })
+  it('requires explicit reselection after a saved configuration changes at the same route', async () => {
+    await service.execute('select', select())
+    catalog.models[0].configurationCommandId = randomUUID()
+    catalog.models[0].capabilityDigest = 'c'.repeat(64)
+    expect(await service.currentGenerationSelection()).toBeNull()
+    await service.execute('select', select())
+    expect(await service.currentGenerationSelection()).toMatchObject({
+      schemaVersion: 2,
+      configurationCommandId: catalog.models[0].configurationCommandId,
+      route: 'dw-model-42'
+    })
   })
   it('cannot reuse generation selection after a failed authority read or late logout', async () => {
     await service.execute('select', select())
@@ -168,7 +188,7 @@ describe('Main enterprise catalog ownership and current selection', () => {
   })
   it('clears the model when removed, even if another model and default remain', async () => {
     await service.execute('select', select())
-    catalog.models = [{ ...catalog.models[0], id: '43', alias: 'other' }]
+    catalog.models = [{ ...catalog.models[0], id: '43', alias: 'other', route: 'dw-model-43' }]
     catalog.defaultModelId = '43'
     expect(await service.execute('refresh', request())).toMatchObject({
       ok: true,
@@ -249,6 +269,10 @@ describe('Main enterprise catalog ownership and current selection', () => {
   it('rejects endpoint/credential fields, duplicate identity and foreign enterprise data', async () => {
     for (const bad of [
       { ...catalog, apiKey: 'private' },
+      { ...catalog, schemaVersion: 1 },
+      { ...catalog, models: [{ ...catalog.models[0], priceRevision: '3' }] },
+      { ...catalog, models: [{ ...catalog.models[0], route: 'dw-model-43' }] },
+      { ...catalog, models: [{ ...catalog.models[0], revision: '9223372036854775808' }] },
       { ...catalog, enterpriseId: randomUUID() },
       { ...catalog, models: [...catalog.models, catalog.models[0]] },
       { ...catalog, models: [{ ...catalog.models[0], endpoint: 'https://private.test' }] }

@@ -1,0 +1,23 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="460.970027">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T11:12:14.127Z" hostname="chromium" tests="1" failures="0" skipped="0" time="0.023" errors="1">
+<testcase name="actual Desktop Git generation and original queries share the native session Key across cold restart" classname="e2e/desktop-native-session.spec.ts" time="0.023">
+<error message="Isolated Docker operation timed out" type="Error">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:75:1 › actual Desktop Git generation and original queries share the native session Key across cold restart 
+
+    Error: Isolated Docker operation timed out
+
+       at fixtures/enterprise.ts:48
+
+      46 |     const timer = setTimeout(() => {
+      47 |       child.kill('SIGTERM');
+    > 48 |       reject(new Error('Isolated Docker operation timed out'));
+         |              ^
+      49 |     }, timeout);
+      50 |     child.on('error', () => {
+      51 |       clearTimeout(timer);
+        at Timeout.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:48:14)
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

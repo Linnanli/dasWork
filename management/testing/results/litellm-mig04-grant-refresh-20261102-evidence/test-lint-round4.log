@@ -1,0 +1,1 @@
+tests/e2e/desktop-native-session.spec.ts:392:67: error eslint(no-control-regex): Unexpected control character help: Avoid matching control characters in regular expressions. If intentional, disable this rule for the expression.

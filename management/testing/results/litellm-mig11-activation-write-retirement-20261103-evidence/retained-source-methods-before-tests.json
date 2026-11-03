@@ -1,0 +1,22 @@
+{
+  "retained": {
+    "currentCommit": true,
+    "authenticatedObserveCommit": true,
+    "requireReplacementSourceCommit": true,
+    "currentSource": true,
+    "registeredExecutionDeadlineCommit": true,
+    "executionDeadlineCommit": true,
+    "sentLeaseSequenceCommit": true,
+    "authenticatedSource": true,
+    "current": true,
+    "transaction": true,
+    "denied": true
+  },
+  "historical": {
+    "confirmTurnCommit": true,
+    "confirmRegisteredTurnCommit": true,
+    "adoptCommit": true,
+    "requireDispatchCommit": true,
+    "denied": true
+  }
+}

@@ -1,0 +1,44 @@
+# Explicit isolated calendar fixture. All server wall clocks share one owned file;
+# monotonic deadlines and the host clock remain real. Never use in a deployment.
+x-clock: &clock
+  LD_PRELOAD: /test-clock/libfaketimeMT.so.1
+  FAKETIME_TIMESTAMP_FILE: /test-calendar/current-time
+  FAKETIME_DONT_FAKE_MONOTONIC: '1'
+  FAKETIME_FORCE_MONOTONIC_FIX: '0'
+  FAKETIME_NO_CACHE: '1'
+  FAKETIME_DISABLE_SHM: '1'
+  NO_FAKE_STAT: '1'
+  TZ: UTC
+services:
+  postgres:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  native-postgres:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  redis:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  delivery-redis:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  native-management:
+    environment:
+      <<: *clock
+      DASWORK_NATIVE_CALENDAR_TEST: 'true'
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/glibc:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  backend:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/glibc:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro

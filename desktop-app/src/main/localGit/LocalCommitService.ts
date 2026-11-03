@@ -4,7 +4,10 @@ import type { WorktreeRepository } from './GitManager'
 import type { LocalGitService } from './LocalGitService'
 import type { LocalCommitRequest, LocalCommitResult, LocalGitTarget } from './types'
 import { randomUUID } from 'node:crypto'
-import type { LocalCommitMessageRequest, LocalCommitMessageState } from '../../shared/localGitApi'
+import type {
+  LocalCommitMessageRequest,
+  LocalCommitMessageCancellation
+} from '../../shared/localGitApi'
 
 export type CommitMessageGenerator = (input: {
   target: LocalGitTarget
@@ -14,71 +17,72 @@ export type CommitMessageGenerator = (input: {
   signal: AbortSignal
 }) => Promise<string>
 
+export type CommitGenerationScope = { owner?: object; signal?: AbortSignal }
+const generationTimeoutMs = 30_000
+
 export class LocalCommitService {
   private readonly pendingGenerations = new Map<
     string,
-    { target: string; controller: AbortController }
+    { target: string; owner?: object; controller: AbortController }
   >()
   constructor(
     private readonly localGit: LocalGitService,
-    private readonly generateMessage?: CommitMessageGenerator,
-    private readonly generation?: {
-      read(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState>
-      list(target: LocalGitTarget): Promise<LocalCommitMessageState[]>
-      cancel(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState>
-    }
+    private readonly generateMessage?: CommitMessageGenerator
   ) {}
 
-  async readMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState> {
-    if (!this.generation) throw new Error('提交信息生成不可用。')
-    return this.generation.read(input)
-  }
-  async listMessages(target: LocalGitTarget): Promise<LocalCommitMessageState[]> {
-    if (!this.generation) return []
-    return this.generation.list(target)
-  }
-  async cancelMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageState> {
-    if (!this.generation) throw new Error('提交信息生成不可用。')
+  cancelMessage(input: LocalCommitMessageRequest, owner?: object): LocalCommitMessageCancellation {
     const pending = this.pendingGenerations.get(input.requestId)
-    const original = pending?.target === JSON.stringify(input.target) ? pending : undefined
-    original?.controller.abort()
-    try {
-      if (original) return { ...(await this.generation.read(input)), status: 'cancel-requested' }
-      return await this.generation.cancel(input)
-    } catch (error) {
-      // Cancellation can precede summary collection/reservation. The original call retains the abort signal.
-      if (!original) throw error
-      return {
-        requestId: input.requestId,
-        status: 'cancel-requested',
-        archived: null,
-        credentialCleanupState: 'UNCONFIRMED'
-      }
-    }
+    if (!pending || pending.owner !== owner || pending.target !== JSON.stringify(input.target))
+      return { accepted: false }
+    pending.controller.abort()
+    return { accepted: true }
   }
 
-  async commit(input: LocalCommitRequest): Promise<LocalCommitResult> {
+  async commit(
+    input: LocalCommitRequest,
+    scope: CommitGenerationScope = {}
+  ): Promise<LocalCommitResult> {
     const requestId = input.generationRequestId ?? randomUUID()
     const pending = !input.message.trim()
-      ? { target: JSON.stringify(input.target), controller: new AbortController() }
+      ? {
+          target: JSON.stringify(input.target),
+          owner: scope.owner,
+          controller: new AbortController()
+        }
       : undefined
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    let timedOut = false
     if (pending) {
       if (this.pendingGenerations.has(requestId))
-        return { status: 'generation-failed', message: '本次生成已在执行，请查询原结果。' }
+        return { status: 'generation-failed', message: '本次生成正在执行，请等待完成。' }
       this.pendingGenerations.set(requestId, pending)
+      timeout = setTimeout(() => {
+        if (pending.controller.signal.aborted || scope.signal?.aborted) return
+        timedOut = true
+        pending.controller.abort()
+      }, generationTimeoutMs)
+    }
+    const signal = pending
+      ? AbortSignal.any([pending.controller.signal, ...(scope.signal ? [scope.signal] : [])])
+      : undefined
+    const finishGeneration = (): void => {
+      clearTimeout(timeout)
+      if (pending && this.pendingGenerations.get(requestId) === pending)
+        this.pendingGenerations.delete(requestId)
     }
     try {
-      return await this.performCommit(input, requestId, pending?.controller.signal)
+      return await this.performCommit(input, requestId, finishGeneration, signal, () => timedOut)
     } finally {
-      if (this.pendingGenerations.get(requestId) === pending)
-        this.pendingGenerations.delete(requestId)
+      finishGeneration()
     }
   }
 
   private async performCommit(
     input: LocalCommitRequest,
     requestId: string,
-    signal?: AbortSignal
+    finishGeneration: () => void,
+    signal: AbortSignal | undefined,
+    timedOut: () => boolean
   ): Promise<LocalCommitResult> {
     const { repository } = await this.localGit.resolveTrustedRepository(input.target)
 
@@ -103,6 +107,7 @@ export class LocalCommitService {
           })
         )
       } catch (error) {
+        if (signal?.aborted) return generationAborted(timedOut())
         return {
           status: 'generation-failed',
           message: error instanceof Error ? error.message : 'Unable to generate a commit message.'
@@ -110,10 +115,9 @@ export class LocalCommitService {
       }
     }
 
-    if (signal?.aborted)
-      return { status: 'generation-failed', message: '已取消提交信息生成，未执行提交。' }
-    if (signal && this.pendingGenerations.get(requestId)?.controller.signal === signal)
-      this.pendingGenerations.delete(requestId)
+    if (signal?.aborted) return generationAborted(timedOut())
+    // Atomic Main handoff: cancellation applies until the first Git write starts.
+    finishGeneration()
 
     if (input.includeUnstaged) {
       try {
@@ -181,4 +185,10 @@ function normalizeGeneratedCommitMessage(value: string): string {
     throw new Error('Generated commit message is too long.')
   }
   return firstLine
+}
+
+function generationAborted(timedOut: boolean): LocalCommitResult {
+  return timedOut
+    ? { status: 'generation-timeout', message: '提交信息生成超时，未执行提交，请重试。' }
+    : { status: 'generation-cancelled', message: '已取消提交信息生成，未执行提交。' }
 }

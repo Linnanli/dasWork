@@ -1,0 +1,48 @@
+
+Running 1 test using 1 worker
+
+(node:1262) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream
+NATIVE_SESSION_CHECKPOINT native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags
+NATIVE_SESSION_CHECKPOINT new-department-request-allowed-while-old-department-budget-is-exceeded
+NATIVE_SESSION_CHECKPOINT new-native-tag-budget-rejects-zero-upstream-and-explicit-increase-retains-spend-and-cycle
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain historical costs and enforce enterprise, user and three department budget levels (4.3m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain historical costs and enforce enterprise, user and three department budget levels 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/模型授权或配置已变化，请刷新模型目录后重新选择。/).last()
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/模型授权或配置已变化，请刷新模型目录后重新选择。/).last() with timeout 15000ms
+      - waiting for getByText(/模型授权或配置已变化，请刷新模型目录后重新选择。/).last()
+
+
+      515 |           const changed = clientPage.getByText(/模型授权或配置已变化，请刷新模型目录后重新选择。/).last();
+      516 |           if (reselect) {
+    > 517 |             await expect(changed).toBeVisible();
+          |                                   ^
+      518 |             await clientPage.locator('[data-slot="model-selector-trigger"]').click();
+      519 |             await clientPage.getByRole('option', { name, exact: true }).click();
+      520 |           }
+        at conversation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:517:35)
+        at success (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:533:11)
+        at recover (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:821:13)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:841:13
+
+    Error Context: ../../../../../../../var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-matrix-20261101-0otasvf1/round-1/e2e-desktop-native-session-998d1-ee-department-budget-levels-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain historical costs and enforce enterprise, user and three department budget levels 

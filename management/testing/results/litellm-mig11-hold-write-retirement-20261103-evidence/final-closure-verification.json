@@ -1,0 +1,73 @@
+{
+  "baselineFiles": 11006,
+  "missingBaselineFiles": [],
+  "changedExistingFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldController.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldService.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldController.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldStore.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldControllerTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopRequestHoldDiscoveryControllerTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldControllerTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/GatewayRequestHoldIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeExecutionCredentialIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java"
+  ],
+  "onlyAllowedExistingFilesChanged": true,
+  "stagedEntriesByteIdentical": true,
+  "stagedEntriesSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+  "stagedDiffSha256": "f204c5169d07e1d20d7ccb8dba7db8d98ab1ab8ce80bbf1aa7077aea9e18cfa7",
+  "headUnchanged": true,
+  "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "codexHeadUnchanged": true,
+  "appServerUnchanged": true,
+  "protected": {
+    "sql": {
+      "files": 78,
+      "unchanged": true
+    },
+    "desktop": {
+      "files": 1968,
+      "unchanged": true
+    },
+    "managementApplication": {
+      "files": 434,
+      "unchanged": true
+    },
+    "nativePolicy": {
+      "files": 28,
+      "unchanged": true
+    },
+    "priorEvidence": {
+      "files": 5895,
+      "unchanged": true
+    },
+    "otherBackend": {
+      "files": 1427,
+      "unchanged": true
+    },
+    "priorDevelopmentRecords": {
+      "files": 62,
+      "unchanged": true
+    }
+  },
+  "unexpectedNewFiles": [],
+  "documents": [
+    "docs/specs/litellm-mig11-hold-write-retirement-development-20261103.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md"
+  ],
+  "linksChecked": 249,
+  "badLinks": [],
+  "diffCheckExitCode": 0,
+  "ownIncrementAddedLinesHaveNoTrailingWhitespace": true,
+  "sourceAndBuildSealed": true,
+  "formalAcceptance": false
+}

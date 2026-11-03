@@ -1,0 +1,14 @@
+
+Running 7 tests using 1 worker
+
+(node:54435) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/session-key-sync.spec.ts:45:1 › 响应夹具：显示部分及未知结果，只在管理员点击时核对，刷新和等待不重发 (12.7s)
+  ✓  2 [chromium] › tests/e2e/session-key-sync.spec.ts:81:1 › 响应夹具：手动核对丢响应保留原结果、不强退；再次点击才查询补齐 (9.4s)
+  ✓  3 [chromium] › tests/e2e/session-key-sync.spec.ts:107:1 › 响应夹具：页面重新读取、同步刷新和明确核对都更新当前授权，读取不重发 (9.0s)
+  ✓  4 [chromium] › tests/e2e/session-key-sync.spec.ts:147:1 › 响应夹具：迟到的成对读取不覆盖重新读取，失败清旧结果且可明确恢复 (8.9s)
+  ✓  5 [chromium] › tests/e2e/session-key-sync.spec.ts:211:3 › 响应夹具：grant 成对读取失权后清除授权及同步结果 (9.9s)
+  ✓  6 [chromium] › tests/e2e/session-key-sync.spec.ts:211:3 › 响应夹具：session 成对读取失权后清除授权及同步结果 (8.2s)
+  ✓  7 [chromium] › tests/e2e/session-key-sync.spec.ts:234:1 › 响应夹具：同步来源暂不可用仍可管理当前业务授权，重读保留表单输入 (8.7s)
+
+  7 passed (2.2m)

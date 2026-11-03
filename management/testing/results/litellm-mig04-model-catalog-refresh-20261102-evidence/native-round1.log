@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+(node:69814) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":4951}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":12658}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":129883}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":132509}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":147930}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":168721}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-two-employee-clients-and-independent-control-app-server-ready","elapsedMs":228966}
+NATIVE_SESSION_CHECKPOINT security-two-employee-clients-and-independent-control-app-server-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-ui-logout-one-original-key-hook-rejection-other-client-survives","elapsedMs":317323}
+NATIVE_SESSION_CHECKPOINT security-ui-logout-one-original-key-hook-rejection-other-client-survives
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-ui-disable-both-original-keys-and-enable-never-restores-old-sessions","elapsedMs":391335}
+NATIVE_SESSION_CHECKPOINT security-ui-disable-both-original-keys-and-enable-never-restores-old-sessions
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-ui-password-reset-both-original-keys-hook-rejection-and-exact-cleanup","elapsedMs":474760}
+NATIVE_SESSION_CHECKPOINT security-ui-password-reset-both-original-keys-hook-rejection-and-exact-cleanup
+NATIVE_SESSION_TIMING {"checkpoint":"security-reset-code-login-restricted-without-native-key","elapsedMs":478798}
+NATIVE_SESSION_CHECKPOINT security-reset-code-login-restricted-without-native-key
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-ui-reset-login-password-completion-new-session-and-app-server-succeed","elapsedMs":513753}
+NATIVE_SESSION_CHECKPOINT security-ui-reset-login-password-completion-new-session-and-app-server-succeed
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:46:1 › actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions (8.8m)
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (8.8m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 passed (13.3m)

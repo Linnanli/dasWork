@@ -1,0 +1,260 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-owned-terminal-action-completes-once-before-model-host-tool-request"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 3427
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 7369
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 60872
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 62462
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 70453
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 84103
+    },
+    {
+      "checkpoint": "actual-owned-terminal-action-completes-once-before-model-host-tool-request",
+      "elapsedMs": 88432
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117376306258563072",
+    "modelVersion": "3",
+    "configurationCommandId": "97d03f76-abc5-46a8-99e5-6468ae3e9b6c",
+    "mappingRevision": "1",
+    "healthCommandId": "7020c07a-af52-43da-9759-a3d103ae7a75",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-02T22:01:09.079667Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-02T22:01:18.375469910Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null,
+          "errorClassifications": []
+        }
+      ],
+      "protocolEvents": [
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "turnId": "01a19e48-383c-7c62-80ae-a5531e04945c"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "turnId": "01a19e48-383c-7c62-80ae-a5531e04945c"
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "turnId": "01a19e48-77fd-7130-af21-d7b511b99369"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "turnId": "01a19e48-77fd-7130-af21-d7b511b99369"
+        }
+      ],
+      "commandEvents": [],
+      "hostToolEvents": [
+        {
+          "method": "item/started",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": null
+        },
+        {
+          "method": "item/tool/call",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": null
+        },
+        {
+          "method": "item/completed",
+          "threadId": "01a19e48-330a-7670-bba6-7931321eb917",
+          "namespace": "daswork_app",
+          "tool": "read_thread_terminal",
+          "success": true
+        }
+      ],
+      "hostThreadEvents": [
+        {
+          "method": "thread/start",
+          "hasDynamicTools": true,
+          "nativeHostToolNames": [
+            "read_thread_terminal",
+            "load_workspace_dependencies"
+          ]
+        },
+        {
+          "method": "thread/resume",
+          "hasDynamicTools": false,
+          "nativeHostToolNames": []
+        }
+      ],
+      "hostApprovalRequests": 0,
+      "agentDeltaCount": 2,
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86397.514948,
+  "syntheticCalls": 2,
+  "hostTools": {
+    "accepted": false,
+    "normalTerminalUi": {
+      "openedByWorkspaceButton": true,
+      "activation": "keyboard",
+      "nativeThreadMatches": true,
+      "conversationIdentityMatchesNativeThread": true,
+      "localBackend": true,
+      "cwdMatches": true
+    },
+    "attachedCall": {
+      "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
+      "mode": "attached",
+      "callId": "call_native_host_11b7f089955848fe90d8b2766a3908db",
+      "toolName": "daswork_app__read_thread_terminal",
+      "phase": "ISSUED"
+    },
+    "attachedResult": {
+      "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
+      "toolResultCount": 1,
+      "schemaValid": true,
+      "terminalAttached": false,
+      "sessionMatches": false,
+      "cwdMatches": false,
+      "markerPresent": false,
+      "ansiControlAbsent": true,
+      "terminalStatus": null,
+      "exitCode": null,
+      "detachedHasNoExtraFields": true
+    },
+    "originalKeysPreservedAfterAttachedRead": true,
+    "actionExecutedOnceAfterAttachedRead": true
+  },
+  "primaryFailure": {
+    "name": "Error",
+    "sourceFrames": [
+      "    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:108:20)",
+      "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"
+    ]
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopFailureText": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/3 06:01:53\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\nUse the existing read_thread_terminal host tool to read this task terminal.\n已读取线程终端\n\nnative-host-result-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\nAction\nHOST_TOOL_VISIBLE_3b3ac7cb0825496d998864e951d689fd\n \n进程已退出 · 代码 0\n重新启动\n账户",
+  "desktopFailureTexts": [
+    {
+      "client": 1,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/3 06:01:53\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\nUse the existing read_thread_terminal host tool to read this task terminal.\n已读取线程终端\n\nnative-host-result-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\nAction\nHOST_TOOL_VISIBLE_3b3ac7cb0825496d998864e951d689fd\n \n进程已退出 · 代码 0\n重新启动\n账户"
+    }
+  ],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200"
+  ],
+  "nativeFailureClasses": [
+    "fastapi.exceptions.HTTPException"
+  ],
+  "nativeFailureCodes": [],
+  "nativeFailureFrames": [
+    {
+      "package": "litellm",
+      "file": "proxy/credential_endpoints/endpoints.py",
+      "line": 923,
+      "function": "update_credential"
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

@@ -10,88 +10,23 @@ import java.time.Instant;
 import java.util.*;
 import static org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.*;
 
-/** First-phase business admission. Main's registered signing key proves possession, never OS/process provenance. */
+/** Original sent-request deadlines only; legacy scope, activation and dispatch callbacks reject new work. */
 public final class NativeBusinessRequestAuthority implements Authority {
     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
     private final ExecutionAdmissionPolicy admission;private final DesktopModelCatalogService catalog;
-    private final TaskExecutionLimitService limits;private final NativeTurnActivationService activation;private final AiJson json;
-    private final org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions;
+    private final TaskExecutionLimitService limits;private final AiJson json;
     public NativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
-        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,
-        NativeTurnActivationService activation,AiJson json){
-        this(store,sessions,instances,admission,catalog,limits,activation,json,null);
+        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
+        this.store=store;this.sessions=sessions;this.instances=instances;this.admission=admission;this.catalog=catalog;this.limits=limits;this.json=json;
     }
-    public NativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
-        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,
-        NativeTurnActivationService activation,AiJson json,org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
-        this.store=store;this.sessions=sessions;this.instances=instances;this.admission=admission;this.catalog=catalog;
-        this.limits=limits;this.activation=activation;this.json=json;this.permissions=permissions;
-    }
-    /** The authenticated gateway allocates one ID per actual HTTP request; caller metadata grants no authority. */
-    @Override public Owner currentCommit(String credentialId,String logicalRequestId,Phase phase){
-        transaction();AiJson.uuid(credentialId);AiJson.uuid(logicalRequestId);Objects.requireNonNull(phase);
-        // The root/control locks serialize business changes. Observe grants no send permission;
-        // activation owns the final pre-commit recheck and PG constraints still enforce the original deadline.
-        return current(credentialId,logicalRequestId,phase,false);
-    }
-    /** An already claimed candidate may be held only after actual native authentication. */
-    @Override public Owner authenticatedObserveCommit(String credentialId,String logicalRequestId){
-        transaction();AiJson.uuid(credentialId);AiJson.uuid(logicalRequestId);var observed=current(credentialId,logicalRequestId,Phase.OBSERVE,true);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
-            @Override public void beforeCommit(boolean readOnly){authenticatedSource(credentialId);}
-        });return observed;
-    }
-    /** The store verifies the retained Main signature before this atomic real-turn activation. */
-    @Override public void confirmTurnCommit(Hold original){
-        activation.activateCommit(original);adoptCommit(original,false);
-    }
-    /** Only the V2 final admission owner materializes this confirmed fact; no second confirm/claim transaction. */
-    void confirmRegisteredTurnCommit(Hold original){
-        activation.activateRegisteredCommit(original);adoptCommit(original,true);
-    }
-    private void adoptCommit(Hold original,boolean finalAdmission){
-        var replacements=store.jdbc().queryForList("""
-            select r.replaces_credential_id,c.delivery_id,p.runtime_actor_id,u.user_name
-            from enterprise_ai_native_credential_replacement r
-            join enterprise_ai_native_credential c on c.id=r.replaces_credential_id
-            join enterprise_ai_generation_preparation p on p.binding_id=r.binding_id and p.lease_id=r.lease_id
-            join sys_user u on u.user_id=p.runtime_actor_id
-            where r.credential_id=?::uuid and not exists(select 1 from enterprise_ai_native_credential_adoption a where a.credential_id=r.credential_id)
-            """,original.owner().credentialId());
-        if(replacements.isEmpty())return;if(replacements.size()!=1)throw denied();var source=replacements.getFirst();
-        if(permissions==null)throw denied();
-        var candidate=store.jdbc().queryForMap("select native_user_id,route,native_binding from enterprise_ai_native_credential where id=?::uuid",original.owner().credentialId());
-        long user=EnterpriseStore.number(candidate.get("native_user_id"));String route=candidate.get("route").toString();
-        var binding=json.read(candidate.get("native_binding").toString(),NativeV1Contracts.KeyBinding.class);
-        // V2 publishes no result until all DB-only adoption, withdrawal and send facts pass beforeCommit.
-        if(finalAdmission)permissions.requireCurrentBeforeCommit(user,route,binding);
-        else permissions.requireCurrentCommit(user,route,binding);
-        store.jdbc().update("""
-            insert into enterprise_ai_native_credential_adoption(credential_id,replaces_credential_id,hold_id,task_id,generation,binding_id,lease_id,lease_sequence,native_key_fingerprint,confirmation_hash)
-            values(?::uuid,?::uuid,?::uuid,?::uuid,?,?::uuid,?::uuid,?,?,?)
-            """,original.owner().credentialId(),source.get("replaces_credential_id").toString(),original.id(),original.owner().taskId(),
-            AiJson.version(original.owner().generation(),false),original.owner().bindingId(),original.owner().leaseId(),AiJson.version(original.owner().leaseSequence(),false),original.owner().nativeKeyFingerprint(),original.confirmationHash());
-        new GatewayCredentialRevocationService(store).revokeCommit(source.get("replaces_credential_id").toString(),source.get("delivery_id").toString());
-        var actor=new EnterpriseActor(EnterpriseStore.number(source.get("runtime_actor_id")),source.get("user_name").toString(),EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,AiJson.version(original.owner().authVersion(),false),EnterpriseActor.DESKTOP);
-        store.audit(actor,"ADOPT_NATIVE_CREDENTIAL","AI_TASK",original.owner().taskId(),null,
-            Map.of("holdId",original.id(),"nativeCredentialId",original.owner().credentialId(),"replacesNativeCredentialId",source.get("replaces_credential_id").toString(),"state","ADOPTED"),"Main 签名确认实际原生认证的候选，原子撤销旧 Key 新请求权限");
-    }
-    /** Activation rechecks the frozen preparation, actual turn and task-wide limits before the single send claim. */
-    @Override public void requireDispatchCommit(Hold original){activation.requireDispatchCommit(original);}
-    record ReplacementScope(String bindingId,String leaseId,long leaseSequence) { }
-    /** Internal preparation only. The signed control owner must separately authenticate its caller; this grants no issue, claim or send permission. */
-    ReplacementScope requireReplacementSourceCommit(String credentialId,long expectedLeaseSequence){
-        transaction();AiJson.uuid(credentialId);if(expectedLeaseSequence<1)throw AiJson.invalid();
-        var p=currentSource(credentialId);
-        if(p.get("activation_hold_id")==null||EnterpriseStore.number(p.get("lease_sequence"))!=expectedLeaseSequence
-            ||Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_native_generation_is_fenced(?::uuid,?)",Boolean.class,
-                p.get("task_id").toString(),EnterpriseStore.number(p.get("generation")))))throw denied();
-        Instant now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
-        if(!limits.capActiveDeadlineCommit(p.get("task_id").toString(),EnterpriseStore.instant(p.get("deadline"))).isAfter(now))throw denied();
-        return new ReplacementScope(p.get("binding_id").toString(),p.get("lease_id").toString(),expectedLeaseSequence);
-    }
-    private Map<String,Object> currentSource(String credentialId){return currentSource(credentialId,false);}
-    private Map<String,Object> currentSource(String credentialId,boolean authenticatedCandidate){return currentSource(credentialId,authenticatedCandidate,false);}
+    /** Retired scope callback cannot allocate or authorize another original request. */
+    @Override public Owner currentCommit(String credentialId,String logicalRequestId,Phase phase){throw retired();}
+    /** Retired authentication observation cannot register a commit hook or create a scope. */
+    @Override public Owner authenticatedObserveCommit(String credentialId,String logicalRequestId){throw retired();}
+    /** Retained protocol callback is closed; it cannot activate, adopt or withdraw any Key. */
+    @Override public void confirmTurnCommit(Hold original){throw retired();}
+    /** Retained protocol callback cannot grant a dispatch or register a commit hook. */
+    @Override public void requireDispatchCommit(Hold original){throw retired();}
     private Map<String,Object> currentSource(String credentialId,boolean authenticatedCandidate,boolean sentRequest){
         store.lockInstance();
         // Renewal also reaches this exact-ID scope outside the hold store. Bound planning for its transaction too.
@@ -268,38 +203,7 @@ public final class NativeBusinessRequestAuthority implements Authority {
             """,Boolean.class,owner.leaseId(),sequence,owner.taskId(),AiJson.version(owner.generation(),false),p.get("operation_id").toString(),owner.sessionRef(),owner.executionInstanceId())))throw denied();
         return sequence;
     }
-    private Map<String,Object> authenticatedSource(String credentialId){
-        // Only actual native authentication (or its retained signed confirmation) opens the claimed candidate branch.
-        // Its deadline comes from the candidate; the original Key still must not have been explicitly withdrawn.
-        return currentSource(credentialId,true);
-    }
-    private Owner current(String credentialId,String logicalRequestId,Phase phase,boolean authenticated){
-        // Confirmation is still signature checked by the store. A candidate needs a retained actual post-auth request first.
-        boolean candidateConfirmation=phase==Phase.CONFIRM&&Boolean.TRUE.equals(store.jdbc().queryForObject("""
-            select exists(select 1 from enterprise_ai_native_authenticated_request f join enterprise_ai_native_credential_replacement r on r.credential_id=f.credential_id
-                where f.credential_id=?::uuid and f.logical_request_id=?::uuid)
-            """,Boolean.class,credentialId,logicalRequestId));
-        var p=authenticated||candidateConfirmation?authenticatedSource(credentialId):currentSource(credentialId);
-        String task=p.get("task_id").toString();long generation=EnterpriseStore.number(p.get("generation"));
-        long auth=EnterpriseStore.number(p.get("runtime_auth_version"));
-        Instant now=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class)).toInstant();
-        var prior=store.jdbc().queryForList("select id,owner from enterprise_ai_native_request_hold where binding_id=?::uuid and logical_request_id=?::uuid for update",p.get("binding_id").toString(),logicalRequestId);
-        if(prior.size()>1||prior.isEmpty()&&phase!=Phase.OBSERVE)throw denied();
-        String version=p.get("current_task_version").toString();
-        Instant deadline=limits.capActiveDeadlineCommit(task,EnterpriseStore.instant(p.get("deadline")));
-        Owner retained=prior.isEmpty()?null:json.read(prior.getFirst().get("owner").toString(),Owner.class);
-        if(retained!=null){
-            // Activation increments the task once. Its first hold keeps the original signed version and deadline.
-            if(Objects.equals(prior.getFirst().get("id"),p.get("activation_hold_id")))version=p.get("task_version_before").toString();
-            Instant original=Instant.parse(retained.expiresAt());if(original.isAfter(deadline))throw denied();deadline=original;
-        }else limits.requireNativeHoldCommit(task,generation);
-        if(!deadline.isAfter(now))throw denied();
-        var owner=new Owner(p.get("runtime_enterprise_id").toString(),credentialId,logicalRequestId,task,Long.toString(generation),version,
-            Long.toString(auth),p.get("policy_epoch").toString(),p.get("binding_id").toString(),p.get("lease_id").toString(),p.get("lease_sequence").toString(),
-            p.get("runtime_session_ref").toString(),p.get("runtime_execution_instance_id").toString(),null,p.get("thread_id").toString(),p.get("native_fingerprint").toString(),
-            p.get("runtime_key_fingerprint").toString(),p.get("public_key").toString(),deadline.toString());
-        if(retained!=null&&!owner.equals(retained))throw denied();return owner;
-    }
     private static void transaction(){if(!TransactionSynchronizationManager.isActualTransactionActive()||!TransactionSynchronizationManager.isSynchronizationActive())throw new IllegalStateException("Business admission requires the hold owner's short transaction");}
     private static EnterpriseException denied(){return new EnterpriseException("REQUEST_HOLD_BUSINESS_SOURCE_UNAVAILABLE",409,"当前业务归属、授权或原准备来源无法核对");}
+    private static EnterpriseException retired(){return new EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧执行写入口已退出，请使用当前会话 Key");}
 }

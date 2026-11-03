@@ -23,8 +23,10 @@ test('LiteLLM 凭据页使用真实独立查询，刷新不创建写操作且不
   expect((await response).status()).toBe(200);
   const pane = page.getByRole('tabpanel', { name: 'LiteLLM 凭据', exact: true });
   await expect(pane.getByText('暂无记录', { exact: true })).toBeVisible();
-  await expect(pane.getByRole('button', { name: '新建凭据版本', exact: true })).toBeDisabled();
-  await expect(pane.getByText('凭据写入后仍需核验模型采用情况', { exact: true })).toBeVisible();
+  await expect(pane.getByRole('button', { name: '保存凭据', exact: true })).toBeDisabled();
+  await expect(pane.getByRole('button', { name: '新建凭据版本', exact: true })).toHaveCount(0);
+  await expect(pane.getByText('原生凭据直接保存，历史版本记录保留查询', { exact: true })).toBeVisible();
+  await expect(pane.getByText('保存允许覆盖同一凭据。查询仅反映当前服务进程，不能证明本次输入值或模型采用情况。', { exact: true })).toBeVisible();
   await expect(pane.getByRole('button', { name: /删除/ })).toHaveCount(0);
   const refreshed = page.waitForResponse(
     r => r.url().includes('/credential-versions') && r.request().headers()['x-daswork-ai-contract'] === nativeHeader

@@ -19,10 +19,15 @@ class NativeModelAccessContractTest {
         assertThrows(UnsupportedOperationException.class,()->scope.updateBody().clear());
     }
     @Test void nativeSpecialModelsWildcardsAndForeignRouteNamesCannotBroadenAccess(){
-        for(String route:List.of("*","all-team-models","all-proxy-models","deepseek-chat","dw-model-0-r1-p1","dw-model-42-r3-p0"))
+        for(String route:List.of("*","all-team-models","all-proxy-models","deepseek-chat","dw-model-0","dw-model-042","dw-model-0-r1-p1","dw-model-42-r3","dw-model-42-r3-p0","dw-model-42/other"))
             assertThrows(EnterpriseException.class,()->new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of(route)));
         assertThrows(EnterpriseException.class,()->new NativeModelAccessContract.TeamScope("dw-team","dw-org",Arrays.asList((String)null)));
         assertThrows(EnterpriseException.class,()->new NativeModelAccessContract.TeamScope("dw-team","dw-org",null));
         assertThrows(EnterpriseException.class,()->new NativeModelAccessContract.TeamScope("dw-team","dw-org",Collections.nCopies(10_001,"dw-model-42-r3-p2")));
+    }
+    @Test void stableAndImportedRoutesShareTheExactTeamUpdateContract(){
+        var routes=List.of("dw-model-42","dw-model-11-r1-p2");
+        var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",routes);
+        assertEquals(Map.of("team_id","dw-team","blocked",false,"models",List.of("dw-model-11-r1-p2","dw-model-42")),scope.updateBody());
     }
 }

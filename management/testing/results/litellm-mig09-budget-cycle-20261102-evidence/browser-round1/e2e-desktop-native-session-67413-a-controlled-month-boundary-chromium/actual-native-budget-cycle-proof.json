@@ -1,0 +1,223 @@
+{
+  "accepted": false,
+  "realCalendarRollover": false,
+  "clockScope": "RESET_JOB_ONLY",
+  "mockEnterpriseLicense": true,
+  "syntheticUpstream": true,
+  "syntheticPrice": true,
+  "formalAcceptance": false,
+  "spendRowsInsertedByTest": 0,
+  "countersWrittenByTest": 0,
+  "paidSupplierCalls": 0,
+  "checkpoints": [
+    "actual-native-before-boundary-tick-preserves-positive-shared-counters"
+  ],
+  "lastObserved": {
+    "budgets": [
+      {
+        "budget_id": "dw-budget-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31 16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "budget_id": "dw-budget-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "spend": 0
+      }
+    ],
+    "tags": [
+      {
+        "tag_name": "dw-department-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+        "budget_id": "dw-budget-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+        "spend": 0
+      },
+      {
+        "tag_name": "dw-department-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "budget_id": "dw-budget-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "spend": 0
+      }
+    ],
+    "user": {
+      "user_id": "dw-user-87aa613f-0836-46b2-8121-e040d7a4900a",
+      "spend": 0.0000202,
+      "max_budget": null,
+      "budget_duration": "1mo",
+      "budget_reset_at": "2026-11-30 16:00:00"
+    },
+    "keys": [
+      {
+        "token_fingerprint": "8303c0250e5382c80bd403d0eb34a98d",
+        "key_alias": "dw-session-ccc20955-bd38-48ae-be95-bed25d0f69db",
+        "expires": "2026-11-03 03:36:26.052",
+        "user_id": "dw-user-87aa613f-0836-46b2-8121-e040d7a4900a",
+        "organization_id": "dw-organization-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "team_id": "dw-team-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "models": [
+          "dw-model-2117098090407309312"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+            "dw-department-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "ccc20955-bd38-48ae-be95-bed25d0f69db",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-593fef2e-c883-4970-960b-46e26e1681b0",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "team_id": "dw-team-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "user": "dw-user-87aa613f-0836-46b2-8121-e040d7a4900a",
+        "request_tags": [
+          "dw-department-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+          "dw-department-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+          "Credential: dw-provider-2117098088121413632-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ]
+      }
+    ]
+  },
+  "initial": {
+    "budgets": [
+      {
+        "budget_id": "dw-budget-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30 16:00:00"
+      },
+      {
+        "budget_id": "dw-budget-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "max_budget": 1,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30 16:00:00"
+      }
+    ],
+    "organizations": [
+      {
+        "organization_id": "dw-organization-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "budget_id": "dw-budget-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "spend": 0.0000202
+      }
+    ],
+    "tags": [
+      {
+        "tag_name": "dw-department-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+        "budget_id": "dw-budget-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+        "spend": 0.0000202
+      },
+      {
+        "tag_name": "dw-department-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "budget_id": "dw-budget-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "spend": 0.0000202
+      }
+    ],
+    "user": {
+      "user_id": "dw-user-87aa613f-0836-46b2-8121-e040d7a4900a",
+      "spend": 0.0000202,
+      "max_budget": null,
+      "budget_duration": "1mo",
+      "budget_reset_at": "2026-11-30 16:00:00"
+    },
+    "keys": [
+      {
+        "token_fingerprint": "8303c0250e5382c80bd403d0eb34a98d",
+        "key_alias": "dw-session-ccc20955-bd38-48ae-be95-bed25d0f69db",
+        "expires": "2026-11-03 03:36:26.052",
+        "user_id": "dw-user-87aa613f-0836-46b2-8121-e040d7a4900a",
+        "organization_id": "dw-organization-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "team_id": "dw-team-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "models": [
+          "dw-model-2117098090407309312"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+            "dw-department-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "ccc20955-bd38-48ae-be95-bed25d0f69db",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-593fef2e-c883-4970-960b-46e26e1681b0",
+        "spend": 0.0000202,
+        "organization_id": "dw-organization-1e9e3278-f835-4d5b-b34e-70a6bb7568a3",
+        "team_id": "dw-team-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+        "user": "dw-user-87aa613f-0836-46b2-8121-e040d7a4900a",
+        "request_tags": [
+          "dw-department-66714e7b-a78f-4acd-9b0a-f94c71683ae9",
+          "dw-department-fa4c3a45-2abe-41ae-a49f-9e8340c9ac5e",
+          "Credential: dw-provider-2117098088121413632-managed",
+          "User-Agent: daswork_desktop",
+          "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+        ]
+      }
+    ]
+  },
+  "beforeTick": {
+    "id": "a926d9b5-f2b0-42fa-8347-690193614d61",
+    "phase": "BEFORE",
+    "boundary": "2026-11-30T16:00:00.000Z",
+    "clockScope": "RESET_JOB_ONLY",
+    "realCalendarRollover": false,
+    "state": "FINISHED",
+    "cutoff": "2026-11-30T15:59:59+00:00",
+    "nextReset": "2026-12-01T00:00:00+08:00",
+    "jobId": "reset_budget_job",
+    "nativeSources": {
+      "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+      "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+    },
+    "timezone": "Asia/Shanghai"
+  },
+  "afterTick": {
+    "id": "01680b96-485b-4c2f-9cd6-687400995105",
+    "phase": "AFTER",
+    "boundary": "2026-11-30T16:00:00.000Z",
+    "clockScope": "RESET_JOB_ONLY",
+    "realCalendarRollover": false,
+    "state": "FINISHED",
+    "cutoff": "2026-11-30T16:00:01+00:00",
+    "nextReset": "2027-01-01T00:00:00+08:00",
+    "jobId": "reset_budget_job",
+    "nativeSources": {
+      "reset_budget_job": "98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684",
+      "timezone_utils": "44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89"
+    },
+    "timezone": "Asia/Shanghai"
+  }
+}

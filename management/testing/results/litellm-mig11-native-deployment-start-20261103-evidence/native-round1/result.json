@@ -1,0 +1,32 @@
+{
+  "state": "FAILED",
+  "project": "daswork-native-smoke-6dc5463c885a",
+  "modelCalls": 0,
+  "licenceMock": false,
+  "fullSessionInferenceVerified": false,
+  "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+  "images": {
+    "native": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "java": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+    "postgres": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+    "redis": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
+  },
+  "failureType": "IndexError",
+  "failure": "list index out of range",
+  "cleanupExitCode": 0,
+  "preservation": {
+    "originalContainers": 28,
+    "originalRunning": 8,
+    "missingOriginal": [],
+    "changedOriginal": [],
+    "ownedContainersRemaining": [],
+    "newContainersRemaining": []
+  },
+  "checkpoints": [
+    {
+      "name": "isolated-real-overlay-resolved"
+    }
+  ],
+  "deployedProfile": "management,enterprise,enterprise-native",
+  "formalAcceptance": "NOT_RUN"
+}

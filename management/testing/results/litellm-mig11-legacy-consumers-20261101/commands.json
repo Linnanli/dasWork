@@ -1,0 +1,26 @@
+[
+  {
+    "round": 1,
+    "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=LegacyModelCommandGateTest,LegacyNativeWorkerRetirementTest,DiagnosticRetirementGateTest,LegacyExecutionEntryGateTest,NativeModelConfigurationControllerTest,NativeModelHealthControllerTest,NativeCurrentModelQualificationControllerTest,NativeCurrentModelActivationControllerTest,NativeProviderCredentialSaveTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeModelActivationIT,NativeModelRegistrationIT,NativeProviderCredentialIT,NativeModelConfigurationIT,NativeProviderCredentialSaveIT,EnterpriseContractIT#aiCatalogHttpPersistsRealDraftsAndRejectsWritableReadFields' -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110301",
+    "exitCode": 1,
+    "log": "backend-round1.log"
+  },
+  {
+    "round": 2,
+    "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=LegacyModelCommandGateTest,LegacyNativeWorkerRetirementTest,DiagnosticRetirementGateTest,LegacyExecutionEntryGateTest,NativeModelConfigurationControllerTest,NativeModelHealthControllerTest,NativeCurrentModelQualificationControllerTest,NativeCurrentModelActivationControllerTest,NativeProviderCredentialSaveTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeModelActivationIT,NativeModelRegistrationIT,NativeProviderCredentialIT,NativeModelConfigurationIT,NativeProviderCredentialSaveIT,EnterpriseContractIT#aiCatalogHttpPersistsRealDraftsAndRejectsWritableReadFields' -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110302",
+    "exitCode": 1,
+    "log": "backend-round2.log"
+  },
+  {
+    "round": 3,
+    "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=LegacyModelCommandGateTest,LegacyNativeWorkerRetirementTest,DiagnosticRetirementGateTest,LegacyExecutionEntryGateTest,NativeModelConfigurationControllerTest,NativeModelHealthControllerTest,NativeCurrentModelQualificationControllerTest,NativeCurrentModelActivationControllerTest,NativeProviderCredentialSaveTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeModelActivationIT,NativeModelRegistrationIT,NativeProviderCredentialIT,NativeModelConfigurationIT,NativeProviderCredentialSaveIT,EnterpriseContractIT#aiCatalogHttpPersistsRealDraftsAndRejectsWritableReadFields' -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110303",
+    "exitCode": 1,
+    "log": "backend-round3.log"
+  },
+  {
+    "round": 4,
+    "command": "PATH=\"/usr/local/bin:$PATH\" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify -Dtest=LegacyModelCommandGateTest,LegacyNativeWorkerRetirementTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=NativeModelActivationIT#currentWorker*,NativeModelRegistrationIT#currentWorker*,NativeProviderCredentialIT#currentWorker*' -Dfailsafe.failIfNoSpecifiedTests=false -Ddaswork.test.run-id=e4110304",
+    "exitCode": 0,
+    "log": "backend-round4.log"
+  }
+]

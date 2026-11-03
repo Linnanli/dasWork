@@ -1,0 +1,581 @@
+--- before/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ after/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -1,4 +1,4 @@
+-import { _electron, type ElectronApplication } from '@playwright/test';
++import { _electron, type ElectronApplication, type Page } from '@playwright/test';
+ import { execFile } from 'node:child_process';
+ import { createHash, randomUUID } from 'node:crypto';
+ import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+@@ -17,7 +17,7 @@
+ if (faults && access) throw new Error('Run session expiry faults and authorization updates independently');
+ test(
+   access
+-    ? 'actual Desktop original Key model and department updates keep identity and expiry'
++    ? 'actual Desktop multi-client original Keys survive partial department update and administrator retry'
+     : faults
+       ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
+       : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
+@@ -56,6 +56,7 @@
+       return value.data;
+     };
+     let app: ElectronApplication | undefined;
++    const clients: ElectronApplication[] = [];
+     let backendPaused = false;
+     let activeGate: string | undefined;
+     const root = await mkdtemp(join(tmpdir(), 'daswork-native-session-desktop-'));
+@@ -311,7 +312,26 @@
+           SSL_CERT_FILE: join((deployment.env as NodeJS.ProcessEnv).TEST_NATIVE_TLS_ROOT!, 'ca.crt')
+         }).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+       );
+-      app = await _electron.launch({ executablePath, args: ['.'], cwd: desktop, env });
++      const launchClient = async (suffix: string) => {
++        if (suffix)
++          await Promise.all(
++            ['profile', 'codex', 'documents', 'workspace'].map(name => mkdir(join(root, name + suffix)))
++          );
++        const client = await _electron.launch({
++          executablePath,
++          args: ['.'],
++          cwd: desktop,
++          env: {
++            ...env,
++            CODEX_HOME: join(root, 'codex' + suffix),
++            DASWORK_E2E_USER_DATA_DIR: join(root, 'profile' + suffix),
++            DASWORK_E2E_DOCUMENTS_DIR: join(root, 'documents' + suffix)
++          }
++        });
++        clients.push(client);
++        return client;
++      };
++      app = await launchClient('');
+       const page = await app.firstWindow();
+       await page.getByLabel('账号', { exact: true }).fill('native.employee');
+       await page.getByLabel('密码', { exact: true }).fill(password);
+@@ -381,15 +401,54 @@
+         );
+         expect(before.token).toMatch(/^[a-f0-9]{64}$/);
+         expect(before.models).toHaveLength(2);
+-        const javaSession = async () =>
++        const secondClient = await launchClient('-second');
++        const secondPage = await secondClient.firstWindow();
++        await secondPage.getByLabel('账号', { exact: true }).fill('native.employee');
++        await secondPage.getByLabel('密码', { exact: true }).fill(password);
++        await secondPage.getByRole('button', { name: '登录', exact: true }).click();
++        await expect
++          .poll(
++            async () =>
++              (await secondPage.evaluate(() => (window as any).desktopApp.enterprise.getState())).state.modelCredential
++                ?.state,
++            { timeout: 30_000 }
++          )
++          .toBe('READY');
++        await secondPage.evaluate(
++          async sourceRoot => {
++            await (window as any).desktopApp.projects.createLocalProject({
++              name: '第二客户端原生会话验收',
++              sourceRoots: [sourceRoot]
++            });
++          },
++          join(root, 'workspace-second')
++        );
++        const snapshots = async (): Promise<Record<string, any>[]> =>
++          JSON.parse(
++            await deployment.nativeSql(
++              'select coalesce(json_agg(x order by x.token),\'[]\'::json) from (select token,key_alias,expires,user_id,organization_id,team_id,models,blocked,metadata from "LiteLLM_VerificationToken") x'
++            )
++          );
++        const originals = await snapshots();
++        expect(originals).toHaveLength(2);
++        const originalOldMembers = JSON.parse(
++          await deployment.nativeSql(
++            'select members_with_roles from "LiteLLM_TeamTable" where team_id=\'' + before.team_id + "'"
++          )
++        );
++        const secondKey = originals.find(key => key.token !== before.token)!;
++        expect(secondKey.token).toMatch(/^[a-f0-9]{64}$/);
++        expect(secondKey.metadata.dw_session_ref).not.toBe(before.metadata.dw_session_ref);
++        const javaSessions = async () =>
+           JSON.parse(
+             await deployment.sql(
+-              "select row_to_json(x) from (select ref,auth_version,issued_at,expires_at,revoked_at from enterprise_ai_desktop_session where ref='" +
+-                before.metadata.dw_session_ref +
+-                "'::uuid) x"
++              'select json_agg(x order by x.ref) from (select ref,auth_version,issued_at,expires_at,revoked_at from enterprise_ai_desktop_session where actor_id=' +
++                employee.id +
++                ') x'
+             )
+           );
+-        const originalJavaSession = await javaSession();
++        const originalJavaSessions = await javaSessions();
++        expect(originalJavaSessions).toHaveLength(2);
+         const primaryRoute = 'dw-model-' + model.id;
+         const secondaryRoute = 'dw-model-' + secondary!.model.id;
+         expect(before.models).toEqual([primaryRoute, secondaryRoute].sort());
+@@ -403,18 +462,26 @@
+           );
+         const unchanged = async () => {
+           const current = await snapshot();
+-          for (const field of ['token', 'key_alias', 'expires', 'user_id', 'organization_id'])
+-            expect(current[field], field).toEqual(before[field]);
+-          expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe('1');
+-          expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('1');
++          const all = await snapshots();
++          expect(all).toHaveLength(2);
++          for (const original of originals) {
++            const same = all.find(key => key.token === original.token);
++            expect(same).toBeDefined();
++            for (const field of ['token', 'key_alias', 'expires', 'user_id', 'organization_id'])
++              expect(same![field], field).toEqual(original[field]);
++          }
++          expect(await javaSessions()).toEqual(originalJavaSessions);
++          expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('2');
+           expect(
+             await deployment.sql(
+-              'select revoked_at is null and expires_at>clock_timestamp() from enterprise_ai_desktop_session'
++              'select bool_and(revoked_at is null and expires_at>clock_timestamp()) from enterprise_ai_desktop_session where actor_id=' +
++                employee.id
+             )
+           ).toBe('t');
+-          expect((await page.evaluate(() => (window as any).desktopApp.enterprise.getState())).state.status).toBe(
+-            'authenticated'
+-          );
++          for (const clientPage of [page, secondPage])
++            expect(
++              (await clientPage.evaluate(() => (window as any).desktopApp.enterprise.getState())).state.status
++            ).toBe('authenticated');
+           return current;
+         };
+         const calls = async () =>
+@@ -423,33 +490,38 @@
+               /DASWORK_SESSION_SYNTHETIC_CALL /g
+             ) ?? []
+           ).length;
+-        const conversation = async (name: string, reselect = false) => {
+-          await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, { timeout: 30_000 });
+-          await page
++        const conversation = async (name: string, reselect: boolean, clientPage: Page) => {
++          await expect(clientPage.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, {
++            timeout: 30_000
++          });
++          await clientPage
+             .locator('[data-slot="codex-sidebar"]')
+             .getByRole('button', { name: '新对话', exact: true })
+             .click();
+-          await page.locator('[data-slot="model-selector-trigger"]').click();
+-          await page.getByRole('option', { name, exact: true }).click();
+-          const changed = page.getByText(/模型授权或配置已变化，请刷新模型目录后重新选择。/).last();
++          await clientPage.locator('[data-slot="model-selector-trigger"]').click();
++          await clientPage.getByRole('option', { name, exact: true }).click();
++          const changed = clientPage.getByText(/模型授权或配置已变化，请刷新模型目录后重新选择。/).last();
+           if (reselect) {
+             await expect(changed).toBeVisible();
+-            await page.locator('[data-slot="model-selector-trigger"]').click();
+-            await page.getByRole('option', { name, exact: true }).click();
++            await clientPage.locator('[data-slot="model-selector-trigger"]').click();
++            await clientPage.getByRole('option', { name, exact: true }).click();
+           }
+-          await expect(page.locator('[data-slot="model-selector-trigger"]')).toContainText(name);
++          await expect(clientPage.locator('[data-slot="model-selector-trigger"]')).toContainText(name);
+           await expect(changed).toHaveCount(0);
+         };
+-        const send = async () => {
+-          await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok.');
+-          await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
+-          await page.getByRole('button', { name: '发送消息', exact: true }).click();
+-        };
+-        const success = async (name: string, reselect = false) => {
+-          await conversation(name, reselect);
++        const send = async (clientPage = page) => {
++          await clientPage
++            .locator('.aui-lexical-input[contenteditable="true"]')
++            .last()
++            .fill('Reply with session-chain-ok.');
++          await expect(clientPage.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
++          await clientPage.getByRole('button', { name: '发送消息', exact: true }).click();
++        };
++        const success = async (name: string, reselect = false, clientPage = page) => {
++          await conversation(name, reselect, clientPage);
+           const previous = await calls();
+-          await send();
+-          await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
++          await send(clientPage);
++          await expect(clientPage.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
+           expect(await calls()).toBeGreaterThan(previous);
+           await unchanged();
+         };
+@@ -474,13 +546,15 @@
+           });
+         };
+         const rejectedAfterChange = async (name: string, ids: string[], targetRoutes: string[]) => {
+-          await conversation(name);
++          await conversation(name, false, page);
+           const previous = await calls();
+           activeGate = await deployment.armInferenceGate();
+           await send();
+           await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
+           await changeGrants(ids);
+-          await expect.poll(async () => (await snapshot()).models, { timeout: 30_000 }).toEqual(targetRoutes);
++          await expect
++            .poll(async () => (await snapshots()).map(key => key.models), { timeout: 30_000 })
++            .toEqual([targetRoutes, targetRoutes]);
+           const current = await unchanged();
+           expect(current.blocked).toBe(targetRoutes.length === 0);
+           await deployment.releaseInferenceGate(activeGate);
+@@ -497,13 +571,17 @@
+           return result;
+         };
+         await success('本地会话保留模型');
++        await success('本地会话保留模型', false, secondPage);
++        proof.realDesktopClients = 2;
+         proof.sameKeyTwoModels = true;
+         checkpoint('original-key-two-models-through-actual-app-server');
+         proof.revokedModel = await rejectedAfterChange('本地会话整链模型', [secondary!.model.id], [secondaryRoute]);
+         await success('本地会话保留模型', true);
++        await success('本地会话保留模型', true, secondPage);
+         proof.retainedModelAfterRevocation = true;
+         checkpoint('same-key-model-revocation-zero-upstream-and-retained-model-success');
+ 
++        await deployment.setKeyUpdateRejection(secondKey.metadata.dw_session_ref);
+         const person = await admin.get('/enterprise/people/' + employee.id);
+         await admin.api('PUT', '/enterprise/people/' + employee.id, {
+           commandId: randomUUID(),
+@@ -519,10 +597,144 @@
+               ') x'
+           )
+         );
+-        await expect.poll(async () => (await snapshot()).team_id, { timeout: 30_000 }).toBe(expected.team_id);
++        const syncPath = '/api/enterprise/ai/grants/USER/' + employee.id + '/session-sync';
++        const syncState = async () => {
++          const response = await fetch(deployment.baseURL + syncPath, {
++            headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' },
++            signal: AbortSignal.timeout(30_000)
++          });
++          const payload = await response.json();
++          const observed = { status: response.status, code: payload.errorCode ?? payload.code };
++          if (
++            !(proof.syncReadiness ??= []).some(
++              (item: any) => item.status === observed.status && item.code === observed.code
++            )
++          )
++            proof.syncReadiness.push(observed);
++          if (response.status === 409 && observed.code === 'SESSION_ACCESS_SOURCE_UNAVAILABLE') return null;
++          expect(response.status, JSON.stringify(observed)).toBe(200);
++          return payload.data;
++        };
++        await expect
++          .poll(
++            async () => {
++              const state = await syncState();
++              return state && [state.sessions, state.nativeReadbackMatched, state.retryRequired, state.writeUnknown];
++            },
++            { timeout: 45_000 }
++          )
++          .toEqual([2, 1, 1, 0]);
++        const partial = await syncState();
++        expect(partial.failureCodes).toContain('NATIVE_KEY_UPDATE_REJECTED');
++        const partiallyMoved = await snapshots();
++        expect(partiallyMoved.find(key => key.token === before.token)!.team_id).toBe(expected.team_id);
++        expect(partiallyMoved.find(key => key.token === secondKey.token)!.team_id).toBe(secondKey.team_id);
++        await unchanged();
++        const attemptsAtPartial = await deployment.keyUpdateObservations();
++        expect(attemptsAtPartial.filter(event => event.injected)).toEqual([
++          { sessionRef: secondKey.metadata.dw_session_ref, status: 403, injected: true }
++        ]);
++        await managementPage.goto('/admin/models?tab=grants&subjectType=USER&subjectId=' + employee.id);
++        const syncPanel = managementPage
++          .locator('.ant-card')
++          .filter({
++            has: managementPage.getByText('会话 Key 授权同步', { exact: true })
++          })
++          .last();
++        await expect(syncPanel.getByText('撤销未完成，请重试', { exact: true })).toBeVisible();
++        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
++        // More than three production 2-second calculation/observation intervals:
++        // refreshing and waiting must never repeat the known-rejected native write.
++        const observeUntil = Date.now() + 6500;
++        await expect
++          .poll(
++            async () => {
++              expect(await deployment.keyUpdateObservations()).toEqual(attemptsAtPartial);
++              return Date.now() >= observeUntil;
++            },
++            { timeout: 12_000, intervals: [500, 1000] }
++          )
++          .toBe(true);
++        await unchanged();
++        // A later business change supersedes the failed transfer target. A manual
++        // retry must calculate this latest grant, rather than replay the old list.
++        await changeGrants([model.id, secondary!.model.id]);
++        await expect
++          .poll(
++            async () => {
++              const state = await syncState();
++              return (
++                state &&
++                state.batchId !== partial.batchId &&
++                state.sessions === 2 &&
++                state.nativeReadbackMatched === 1 &&
++                state.retryRequired === 1 &&
++                state.writeUnknown === 0
++              );
++            },
++            { timeout: 45_000 }
++          )
++          .toBe(true);
++        const latest = await syncState();
++        const latestRoutes = [primaryRoute, secondaryRoute].sort();
++        const beforeRetry = await snapshots();
++        expect(beforeRetry.find(key => key.token === before.token)!.models).toEqual(latestRoutes);
++        expect(beforeRetry.find(key => key.token === secondKey.token)!.models).toEqual([secondaryRoute]);
++        const attemptsBeforeRetry = await deployment.keyUpdateObservations();
++        expect(attemptsBeforeRetry.filter(event => event.injected)).toEqual([
++          { sessionRef: secondKey.metadata.dw_session_ref, status: 403, injected: true },
++          { sessionRef: secondKey.metadata.dw_session_ref, status: 403, injected: true }
++        ]);
++        await unchanged();
++        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
++        await deployment.setKeyUpdateRejection(null);
++        const reconciled = managementPage.waitForResponse(
++          response => response.request().method() === 'POST' && response.url().endsWith(syncPath + ':reconcile')
++        );
++        await syncPanel.getByRole('button', { name: '核对并重试会话授权', exact: true }).click();
++        const response = await reconciled;
++        expect(response.status()).toBe(200);
++        const completed = (await response.json()).data;
++        expect([
++          completed.sessions,
++          completed.nativeReadbackMatched,
++          completed.retryRequired,
++          completed.writeUnknown
++        ]).toEqual([2, 2, 0, 0]);
++        await expect(syncPanel.getByText('原生配置回读匹配；网关执行生效尚未验证', { exact: true })).toBeVisible();
++        const attemptsAfterRetry = await deployment.keyUpdateObservations();
++        expect(attemptsAfterRetry).toEqual([
++          ...attemptsBeforeRetry,
++          { sessionRef: secondKey.metadata.dw_session_ref, status: 200, injected: false }
++        ]);
++        proof.partialDepartmentUpdate = {
++          sessions: partial.sessions,
++          matched: partial.nativeReadbackMatched,
++          retryRequired: partial.retryRequired,
++          failureCodes: partial.failureCodes,
++          injectedTransportStatus: 403,
++          bothSessionsAndKeysPreserved: true,
++          refreshAndWaitingDidNotResend: true,
++          administratorRetriedThroughActualPage: true,
++          completedKeysNotRewritten: true,
++          originalFailedBatchSuperseded: latest.batchId !== partial.batchId,
++          latestAuthorizationModelCount: latestRoutes.length,
++          afterRetry: {
++            sessions: completed.sessions,
++            matched: completed.nativeReadbackMatched,
++            retryRequired: completed.retryRequired
++          }
++        };
++        checkpoint('two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key');
++        await expect
++          .poll(async () => (await snapshots()).map(key => key.team_id), { timeout: 30_000 })
++          .toEqual([expected.team_id, expected.team_id]);
+         const moved = await unchanged();
+-        expect(moved.metadata.tags).toEqual([...before.metadata.tags.slice(0, -1), expected.native_id]);
+-        expect(await javaSession()).toEqual(originalJavaSession);
++        for (const key of await snapshots()) {
++          expect(key.metadata.tags).toEqual([...before.metadata.tags.slice(0, -1), expected.native_id]);
++          expect(key.models).toEqual(latestRoutes);
++        }
++        expect(await javaSessions()).toEqual(originalJavaSessions);
+         const members = JSON.parse(
+           await deployment.nativeSql(
+             'select members_with_roles from "LiteLLM_TeamTable" where team_id=\'' + expected.team_id + "'"
+@@ -531,8 +743,15 @@
+         expect(members).toEqual(
+           expect.arrayContaining([expect.objectContaining({ user_id: moved.user_id, role: 'user' })])
+         );
+-        expect(moved.models).toEqual([secondaryRoute]);
++        const oldMembers = JSON.parse(
++          await deployment.nativeSql(
++            'select members_with_roles from "LiteLLM_TeamTable" where team_id=\'' + before.team_id + "'"
++          )
++        );
++        expect(oldMembers).toEqual(originalOldMembers);
++        expect(moved.models).toEqual(latestRoutes);
+         await success('本地会话保留模型', true);
++        await success('本地会话保留模型', true, secondPage);
+         proof.departmentUpdate = {
+           sameKey: true,
+           originalExpiry: true,
+@@ -540,15 +759,43 @@
+           completeAncestorTags: true,
+           newTeamMembershipConfirmed: true,
+           javaSessionAndExpiryPreserved: true,
++          clients: 2,
++          oldTeamMembershipRetained: true,
+           actualChatAccepted: true
+         };
+         expect(proof.departmentUpdate.teamChanged).toBe(true);
+         checkpoint('original-key-team-tags-updated-actual-session-hook-and-chat-pass');
+ 
++        const imported = await admin.commit(
++          await admin.preview([['native.employee', '导入调岗员工', department.code]], 'PEOPLE', 'UPDATE')
++        );
++        expect(imported.counts).toEqual({ added: 0, updated: 1, moved: 1, errors: 0 });
++        await expect
++          .poll(async () => (await snapshots()).map(key => key.team_id), { timeout: 45_000 })
++          .toEqual([before.team_id, before.team_id]);
++        for (const key of await snapshots()) {
++          expect(key.metadata.tags).toEqual(before.metadata.tags);
++          expect(key.models).toEqual(latestRoutes);
++        }
++        await unchanged();
++        await success('本地会话保留模型', true);
++        await success('本地会话保留模型', true, secondPage);
++        proof.importDepartmentUpdate = {
++          counts: imported.counts,
++          clients: 2,
++          originalSessionsKeysAndExpiriesPreserved: true,
++          originalTeamAndCompleteTagsRestored: true,
++          bothActualAppServersAccepted: true
++        };
++        checkpoint('actual-import-transfer-updates-both-original-keys-and-app-server-chats');
++
+         proof.zeroAuthorization = await rejectedAfterChange('本地会话保留模型', [], []);
+         await changeGrants([secondary!.model.id]);
+-        await expect.poll(async () => (await snapshot()).models, { timeout: 30_000 }).toEqual([secondaryRoute]);
++        await expect
++          .poll(async () => (await snapshots()).map(key => key.models), { timeout: 30_000 })
++          .toEqual([[secondaryRoute], [secondaryRoute]]);
+         await success('本地会话保留模型', true);
++        await success('本地会话保留模型', true, secondPage);
+         const final = await unchanged();
+         proof.authorizationRestoredSameKey = final.blocked === false;
+         expect(proof.authorizationRestoredSameKey).toBe(true);
+@@ -755,6 +1002,7 @@
+       if (backendPaused) await deployment.compose(['unpause', 'backend']).catch(() => undefined);
+       if (activeGate) await deployment.releaseInferenceGate(activeGate).catch(() => undefined);
+       if (faults) await deployment.setDeleteUnavailable(false).catch(() => undefined);
++      if (access) await deployment.setKeyUpdateRejection(null).catch(() => undefined);
+       if (
+         !proof.positiveInferenceAccepted ||
+         (faults && !proof.faultMatrixAccepted) ||
+@@ -789,7 +1037,9 @@
+           )
+           .then(value => JSON.parse(value))
+           .catch(() => null);
+-      if (app) await app.close();
++      const closed = await Promise.allSettled(clients.map(client => client.close()));
++      proof.desktopClientsClosed = closed.every(result => result.status === 'fulfilled');
++      expect(proof.desktopClientsClosed).toBe(true);
+       const pids = (await readFile(join(root, 'native-pids'), 'utf8').catch(() => ''))
+         .trim()
+         .split(/\s+/)
+--- before/management/frontend/tests/fixtures/native-session.ts
++++ after/management/frontend/tests/fixtures/native-session.ts
+@@ -181,6 +181,30 @@
+     if (blocked) await writeFile(this.faultPath('delete-unavailable'), '', { mode: 0o600 });
+     else await rm(this.faultPath('delete-unavailable'), { force: true });
+   }
++  async setKeyUpdateRejection(sessionRef: string | null) {
++    if (process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true')
++      throw new Error('Explicit owned authorization fixture required');
++    if (sessionRef === null) await rm(this.faultPath('key-update-reject.json'), { force: true });
++    else {
++      if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(sessionRef))
++        throw new Error('Invalid owned session reference');
++      await writeFile(this.faultPath('key-update-reject.json'), JSON.stringify({ sessionRef }), { mode: 0o600 });
++    }
++  }
++  async keyUpdateObservations(): Promise<{ sessionRef: string; status: number | null; injected: boolean }[]> {
++    const raw = await readFile(this.faultPath('key-update-observations.jsonl'), 'utf8').catch(
++      (error: NodeJS.ErrnoException) => {
++        if (error.code === 'ENOENT') return '';
++        throw error;
++      }
++    );
++    return raw.trim()
++      ? raw
++          .trim()
++          .split('\n')
++          .map(line => JSON.parse(line))
++      : [];
++  }
+   /** Explicit native-management expiry fault; never a Java production update or renewal path. */
+   async shortenNativeKeyForFault(sessionRef: string) {
+     if (!/^[a-f0-9-]{36}$/.test(sessionRef)) throw new Error('Invalid owned session reference');
+--- before/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
++++ after/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py
+@@ -17,6 +17,63 @@
+ 
+ from litellm.proxy.auth.litellm_license import LicenseCheck
+ from daswork_native_policy.app import create_app
++
++
++class SessionKeyWriteFaultBoundary:
++    """Owned transport rejection before one native write; production result tracking remains in charge."""
++    def __init__(self, app):
++        self.app = app
++        self.root = Path('/test-native-faults')
++
++    async def __call__(self, scope, receive, send):
++        if scope.get('type') != 'http' or scope.get('method') != 'POST' or scope.get('path') != '/key/update':
++            return await self.app(scope, receive, send)
++        buffered = []
++        size = 0
++        while True:
++            message = await receive()
++            if message['type'] != 'http.request':
++                raise RuntimeError('Owned Key update body unavailable')
++            buffered.append(message)
++            size += len(message.get('body', b''))
++            if size > 2 * 1024 * 1024:
++                raise RuntimeError('Owned Key update exceeded fixture limit')
++            if not message.get('more_body', False):
++                break
++        payload = json.loads(b''.join(message.get('body', b'') for message in buffered))
++        session = payload['metadata']['dw_session_ref']
++        if str(UUID(session)) != session:
++            raise ValueError('Invalid owned Key update session')
++        try:
++            rejected = json.loads((self.root / 'key-update-reject.json').read_text())['sessionRef'] == session
++        except FileNotFoundError:
++            rejected = False
++
++        async def replay_receive():
++            if buffered:
++                return buffered.pop(0)
++            return await receive()
++
++        status = None
++
++        async def observed(message):
++            nonlocal status
++            if message['type'] == 'http.response.start':
++                status = message['status']
++            await send(message)
++
++        try:
++            if rejected:
++                await observed({'type': 'http.response.start', 'status': 403,
++                                'headers': [(b'content-type', b'application/json')]})
++                await observed({'type': 'http.response.body',
++                                'body': b'{"error":{"message":"Owned test transport rejection"}}'})
++            else:
++                await self.app(scope, replay_receive, observed)
++        finally:
++            # No key, model request or response body enters this observation.
++            with (self.root / 'key-update-observations.jsonl').open('a') as output:
++                output.write(json.dumps({'sessionRef': session, 'status': status, 'injected': rejected}) + '\n')
+ 
+ 
+ class SessionFaultBoundary:
+@@ -98,6 +155,11 @@
+ print("DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE", flush=True)
+ with patch.object(LicenseCheck, "is_premium", return_value=True):
+     app = create_app()
++    if os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true':
++        writer = app._ingress._key_permission
++        if writer is None:
++            raise RuntimeError('Owned session Key writer unavailable')
++        writer._app = SessionKeyWriteFaultBoundary(writer._app)
+     if (os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true'
+             or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true'):
+         app = SessionFaultBoundary(app)

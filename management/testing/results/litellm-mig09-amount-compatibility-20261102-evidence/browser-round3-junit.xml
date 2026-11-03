@@ -1,0 +1,29 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="481.890402">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T07:39:39.039Z" hostname="chromium" tests="1" failures="0" skipped="0" time="280.254" errors="0">
+<testcase name="actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates" classname="e2e/desktop-native-session.spec.ts" time="280.254">
+<system-out>
+<![CDATA[NATIVE_CALENDAR_SETUP stop-backend-before-owned-reset
+NATIVE_CALENDAR_SETUP owned-reset-complete
+NATIVE_CALENDAR_SETUP backend-ready-after-owned-reset
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_BUDGET_CYCLE actual-native-before-boundary-tick-preserves-positive-shared-counters
+NATIVE_BUDGET_CYCLE actual-native-reset-zeroes-linked-counters-and-advances-calendar-month-without-changing-key
+NATIVE_BUDGET_CYCLE actual-original-app-server-response-after-reset-retains-identity-and-increments-current-counters
+NATIVE_BUDGET_CYCLE second-same-boundary-tick-does-not-erase-late-positive-spend
+NATIVE_BUDGET_CYCLE actual-java-new-calendar-cycle-read-and-browser-adjustment-confirm-original-ACK-and-matching-read
+NATIVE_SESSION_CHECKPOINT actual-java-calendar-budget-form-and-late-app-server-writer
+NATIVE_DAILY_WRITER actual-pre-boundary-and-late-response-daily-writes-reach-original-start-date
+NATIVE_DAILY_WRITER actual-post-Shanghai-midnight-request-still-belongs-to-original-native-date-label
+NATIVE_DAILY_WRITER actual-private-Java-organization-Tag-native-dates-and-Shanghai-log-filters-do-not-mix
+NATIVE_DAILY_WRITER actual-management-browser-keeps-native-trend-and-Shanghai-log-details-separate
+NATIVE_SESSION_CHECKPOINT actual-daily-writer-native-labels-and-Shanghai-log-dates-remain-separate
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

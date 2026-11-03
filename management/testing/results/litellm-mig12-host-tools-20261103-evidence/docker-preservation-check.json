@@ -1,0 +1,25 @@
+{
+  "status": "PASSED",
+  "originalContainers": 28,
+  "originalRunning": 8,
+  "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+  "allRoundOpeningSnapshotsEqual": true,
+  "newContainersRemaining": [],
+  "finalLabelResourceQueries": {
+    "com.daswork.test-run=61dc2f80": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "com.daswork.test-run=a683f2d1": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "com.daswork.test-run=38be9d04": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  }
+}

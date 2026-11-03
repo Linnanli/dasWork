@@ -57,6 +57,20 @@ class FakeTerminalBackend implements TerminalBackend {
 
 const owner = 42
 
+function deferred<T>(): {
+  promise: Promise<T>
+  resolve: (value: T) => void
+  reject: (error: Error) => void
+} {
+  let resolve!: (value: T) => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done
+    reject = fail
+  })
+  return { promise, resolve, reject }
+}
+
 function createManager(backends: FakeTerminalBackend[], spawn = vi.fn()): TerminalSessionManager {
   return new TerminalSessionManager({
     resolveExecutionTarget: vi.fn(async () => ({ hostId: 'local', cwd: '/repo' })),
@@ -78,7 +92,7 @@ function createRequest(
     version: TERMINAL_WORKSPACE_API_VERSION,
     sessionId,
     workspaceId: conversationId,
-    target: { conversationId, threadId: `${conversationId}-thread` },
+    target: { conversationId },
     cols: 100,
     rows: 30
   } as const
@@ -92,7 +106,7 @@ function attachRequest(
     version: TERMINAL_WORKSPACE_API_VERSION,
     sessionId,
     workspaceId: conversationId,
-    target: { conversationId, threadId: `${conversationId}-thread` },
+    target: { conversationId },
     viewId: `view-${sessionId}`
   } as const
 }
@@ -348,6 +362,587 @@ describe('TerminalSessionManager', () => {
       sessionId: 'terminal-one',
       output: 'owner-only'
     })
+  })
+
+  it.each(['local-first', 'native-first', 'thread-before-owner', 'binding-first'])(
+    'resolves both terminal identities with %s without spawning or replaying',
+    async (order) => {
+      const backends: FakeTerminalBackend[] = []
+      const spawn = vi.fn()
+      const manager = createManager(backends, spawn)
+      const events = vi.fn()
+      manager.onEvent(events)
+      const bind = (): void => {
+        if (order === 'thread-before-owner') {
+          manager.bindThread('client', 'native')
+          manager.bindConversationOwner('client', owner)
+        } else {
+          manager.bindConversationOwner('client', owner)
+          manager.bindThread('client', 'native')
+        }
+      }
+      if (order === 'binding-first') bind()
+      const request = createRequest('terminal', order === 'native-first' ? 'native' : 'client')
+      if (order === 'native-first') request.target.threadId = 'native'
+      await manager.create(request, owner)
+      backends[0].emitData('current output')
+      if (order !== 'binding-first') bind()
+      manager.bindThread('native', 'native')
+      manager.bindConversationOwner('native', owner)
+      manager.bindThread('client', 'native')
+      const eventsAfterBinding = events.mock.calls.length
+      manager.bindThread('client', 'native')
+      expect(events).toHaveBeenCalledTimes(eventsAfterBinding)
+      for (const conversationId of ['client', 'native']) {
+        const target = { conversationId, threadId: 'native' }
+        const attached = await manager.attach(
+          { ...attachRequest('terminal'), target, forceCwdSync: true },
+          owner
+        )
+        expect(attached).toMatchObject({
+          sessionId: 'terminal',
+          conversationId: 'client',
+          threadId: 'native'
+        })
+        expect(
+          manager.list({ version: 2, target }, owner).sessions.map((s) => s.sessionId)
+        ).toEqual(['terminal'])
+      }
+      expect(manager.readThreadTerminal('native')).toMatchObject({
+        terminalAttached: true,
+        sessionId: 'terminal',
+        output: 'current output'
+      })
+      expect(spawn).toHaveBeenCalledTimes(1)
+      expect(backends[0].dispose).not.toHaveBeenCalled()
+      expect(backends[0].write).not.toHaveBeenCalled()
+    }
+  )
+
+  it('normalizes an owner bound under the native identity before the thread binding arrives', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const manager = createManager(backends)
+    manager.bindConversationOwner('native', owner)
+    await manager.create(createRequest('terminal', 'native'), owner)
+    expect(manager.readThreadTerminal('native')).toEqual({ terminalAttached: false })
+    manager.bindThread('client', 'native')
+    expect(manager.readThreadTerminal('native')).toMatchObject({
+      sessionId: 'terminal',
+      terminalAttached: true
+    })
+    expect(
+      manager.getSnapshot({ version: 2, sessionId: 'terminal' }, owner).session.conversationId
+    ).toBe('client')
+  })
+
+  it('rejects a conflicting trusted binding without exposing the previous window terminal', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const manager = createManager(backends)
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'native')
+    await manager.create(createRequest('terminal', 'native'), owner)
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      manager.bindConversationOwner('other-client', owner + 1)
+      expect(() => manager.bindThread('other-client', 'native')).not.toThrow()
+      expect(manager.readThreadTerminal('native')).toEqual({ terminalAttached: false })
+      expect(warning).toHaveBeenCalledOnce()
+    } finally {
+      warning.mockRestore()
+    }
+  })
+
+  it('rechecks task closure after asynchronous attach resolution without restarting the backend', async () => {
+    const backends: FakeTerminalBackend[] = []
+    let resolve!: (target: { hostId: string; cwd: string }) => void
+    const resolveExecutionTarget = vi
+      .fn()
+      .mockResolvedValueOnce({ hostId: 'local', cwd: '/repo' })
+      .mockImplementationOnce(
+        () =>
+          new Promise((done) => {
+            resolve = done
+          })
+      )
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget,
+      createBackend: () => {
+        const backend = new FakeTerminalBackend()
+        backends.push(backend)
+        return backend
+      }
+    })
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'native')
+    await manager.create(createRequest('terminal', 'client'), owner)
+    const attaching = manager.attach(
+      { ...attachRequest('terminal', 'native'), forceCwdSync: true },
+      owner
+    )
+    const assertion = expect(attaching).rejects.toThrow('task is closed')
+    await vi.waitFor(() => expect(resolveExecutionTarget).toHaveBeenCalledTimes(2))
+    await manager.closeForConversation('native')
+    resolve({ hostId: 'local', cwd: '/changed' })
+    await assertion
+    expect(backends).toHaveLength(1)
+    expect(manager.readThreadTerminal('native')).toEqual({ terminalAttached: false })
+  })
+
+  it('merges groups using explicit attachment order instead of output timestamps', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const manager = createManager(backends)
+    await manager.create(createRequest('client-terminal', 'client'), owner)
+    await manager.create(
+      {
+        ...createRequest('native-terminal', 'native'),
+        target: { conversationId: 'native', threadId: 'native' }
+      },
+      owner
+    )
+    await manager.attach(attachRequest('native-terminal', 'native'), owner)
+    await manager.attach(attachRequest('client-terminal', 'client'), owner)
+    backends[1].emitData('later output from older attachment')
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'native')
+    expect(manager.readThreadTerminal('native')).toMatchObject({ sessionId: 'client-terminal' })
+    await manager.attach(
+      { ...attachRequest('native-terminal', 'native'), nextSessionId: 'rekeyed' },
+      owner
+    )
+    expect(manager.readThreadTerminal('native')).toMatchObject({ sessionId: 'rekeyed' })
+  })
+
+  it('does not publish Renderer thread claims or accept forged cross-task identity pairs', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const spawn = vi.fn()
+    const manager = createManager(backends, spawn)
+    manager.bindConversationOwner('client', owner)
+    await manager.create(
+      { ...createRequest(), target: { conversationId: 'client', threadId: 'claimed' } },
+      owner
+    )
+    expect(manager.readThreadTerminal('claimed')).toEqual({ terminalAttached: false })
+    manager.bindThread('client', 'native')
+    expect(manager.readThreadTerminal('native')).toEqual({ terminalAttached: false })
+    manager.bindThread('other-client', 'other-native')
+    const target = { conversationId: 'client', threadId: 'other-native' }
+    await expect(manager.create({ ...createRequest('forged'), target }, owner)).rejects.toThrow(
+      'another task'
+    )
+    await expect(manager.attach({ ...attachRequest(), target }, owner)).rejects.toThrow(
+      'another task'
+    )
+    await expect(
+      manager.restart({ version: 2, sessionId: 'terminal-one', reason: 'retry', target }, owner)
+    ).rejects.toThrow('another task')
+    expect(() => manager.list({ version: 2, target }, owner)).toThrow('another task')
+    expect(spawn).toHaveBeenCalledTimes(1)
+  })
+
+  it('filters by window and native thread before selecting active output', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const manager = createManager(backends)
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'old-native')
+    await manager.create(createRequest('old', 'client'), owner)
+    await manager.attach(attachRequest('old', 'client'), owner)
+    backends[0].emitData('old-thread-only')
+    manager.bindThread('client', 'new-native')
+    expect(manager.readThreadTerminal('new-native')).toEqual({ terminalAttached: false })
+    await manager.create(createRequest('current', 'new-native'), owner)
+    await manager.create(createRequest('other-window', 'new-native'), owner + 1)
+    await manager.attach(attachRequest('other-window', 'new-native'), owner + 1)
+    backends[1].emitData('current-thread-only')
+    backends[2].emitData('other-window-only')
+    expect(manager.readThreadTerminal('new-native')).toMatchObject({
+      sessionId: 'current',
+      output: 'current-thread-only'
+    })
+    expect(manager.readThreadTerminal('old-native')).toMatchObject({
+      sessionId: 'old',
+      output: 'old-thread-only'
+    })
+    await expect(
+      manager.attach(
+        {
+          ...attachRequest('old', 'new-native'),
+          target: { conversationId: 'old-native', threadId: 'new-native' }
+        },
+        owner
+      )
+    ).rejects.toThrow('another thread')
+    await manager.closeForConversation('old-native')
+    expect(manager.readThreadTerminal('old-native')).toEqual({ terminalAttached: false })
+    expect(manager.readThreadTerminal('new-native')).toMatchObject({ sessionId: 'current' })
+    expect(backends[1].dispose).not.toHaveBeenCalled()
+    manager.bindThread('client', 'old-native')
+    expect(manager.readThreadTerminal('old-native')).toEqual({ terminalAttached: false })
+  })
+
+  it('keeps a restored native identity usable as the client identity on a fresh retry', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const manager = createManager(backends)
+    manager.bindConversationOwner('restored-native', owner)
+    manager.bindThread('restored-native', 'restored-native')
+    await manager.create(createRequest('old', 'restored-native'), owner)
+    manager.bindThread('restored-native', 'fresh-native')
+    await manager.create(
+      {
+        ...createRequest('fresh', 'restored-native'),
+        target: { conversationId: 'restored-native', threadId: 'fresh-native' }
+      },
+      owner
+    )
+    expect(manager.readThreadTerminal('fresh-native')).toMatchObject({ sessionId: 'fresh' })
+    expect(manager.readThreadTerminal('restored-native')).toMatchObject({ sessionId: 'old' })
+  })
+
+  it('reads a completed action without repeating its execution', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const spawn = vi.fn()
+    const manager = createManager(backends, spawn)
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'native')
+    await manager.create(createRequest('action', 'native'), owner)
+    await manager.runAction({ version: 2, sessionId: 'action', command: 'once' }, owner)
+    backends[1].emitData('action result')
+    backends[1].emitExit({ exitCode: 0, signal: null })
+    expect(manager.readThreadTerminal('native')).toMatchObject({
+      sessionId: 'action',
+      output: 'action result',
+      status: 'exited',
+      exitCode: 0
+    })
+    expect(spawn.mock.calls.map(([input]) => input.actionCommand)).toEqual([undefined, 'once'])
+  })
+
+  it.each(['bind', 'close-owner', 'close-thread'])(
+    'rechecks identity at the asynchronous creation commit: %s',
+    async (change) => {
+      let resolve!: (target: { hostId: string; cwd: string }) => void
+      const spawn = vi.fn(() => new FakeTerminalBackend())
+      const manager = new TerminalSessionManager({
+        resolveExecutionTarget: () =>
+          new Promise((done) => {
+            resolve = done
+          }),
+        createBackend: spawn
+      })
+      manager.bindConversationOwner('client', owner)
+      if (change === 'close-thread') manager.bindThread('client', 'native')
+      const creating = manager.create(
+        createRequest('pending', change === 'bind' ? 'native' : 'client'),
+        owner
+      )
+      if (change === 'bind') manager.bindThread('client', 'native')
+      else if (change === 'close-owner') await manager.closeOwner(owner)
+      else await manager.closeForConversation('native')
+      const assertion =
+        change === 'bind'
+          ? expect(creating).resolves.toMatchObject({
+              conversationId: 'client',
+              threadId: 'native'
+            })
+          : expect(creating).rejects.toThrow(/closed|ownership changed/)
+      resolve({ hostId: 'local', cwd: '/repo' })
+      await assertion
+      expect(spawn).toHaveBeenCalledTimes(change === 'bind' ? 1 : 0)
+    }
+  )
+
+  it.each(['client', 'old-native'])(
+    'cancels an old thread create through %s while its client owner survives for a new thread',
+    async (conversationId) => {
+      const target = deferred<{ hostId: string; cwd: string }>()
+      const spawn = vi.fn(() => new FakeTerminalBackend())
+      const manager = new TerminalSessionManager({
+        resolveExecutionTarget: ({ threadId }) =>
+          threadId === 'old-native'
+            ? target.promise
+            : Promise.resolve({ hostId: 'local', cwd: '/repo' }),
+        createBackend: spawn
+      })
+      const events = vi.fn()
+      manager.onEvent(events)
+      manager.bindConversationOwner('client', owner)
+      manager.bindThread('client', 'old-native')
+      manager.bindThread('client', 'new-native')
+      const creating = manager.create(
+        { ...createRequest('pending'), target: { conversationId, threadId: 'old-native' } },
+        owner
+      )
+      await manager.closeForConversation('old-native')
+      // Republishing the binding must not revive the canceled operation.
+      manager.bindThread('client', 'old-native')
+      const canceled = expect(creating).rejects.toThrow(/closed/)
+      target.resolve({ hostId: 'local', cwd: '/repo' })
+      await canceled
+      expect(spawn).not.toHaveBeenCalled()
+      expect(events).not.toHaveBeenCalled()
+      expect(manager.list({ version: TERMINAL_WORKSPACE_API_VERSION }, owner).sessions).toEqual([])
+      expect(manager.readThreadTerminal('old-native')).toEqual({ terminalAttached: false })
+
+      await manager.create(
+        { ...createRequest('current'), target: { conversationId: 'client', threadId: 'new-native' } },
+        owner
+      )
+      expect(manager.readThreadTerminal('new-native')).toMatchObject({ sessionId: 'current' })
+      expect(spawn).toHaveBeenCalledOnce()
+    }
+  )
+
+  it.each(['owner-first', 'thread-first'])(
+    'pins a pending draft to its first trusted thread with %s binding',
+    async (order) => {
+      const target = deferred<{ hostId: string; cwd: string }>()
+      const spawn = vi.fn(() => new FakeTerminalBackend())
+      const manager = new TerminalSessionManager({
+        resolveExecutionTarget: () => target.promise,
+        createBackend: spawn
+      })
+      const creating = manager.create(createRequest('draft', 'client'), owner)
+      if (order === 'owner-first') manager.bindConversationOwner('client', owner)
+      manager.bindThread('client', 'old-native')
+      if (order === 'thread-first') manager.bindConversationOwner('client', owner)
+      manager.bindThread('client', 'new-native')
+      await manager.closeForConversation('old-native')
+      const canceled = expect(creating).rejects.toThrow(/closed/)
+      target.resolve({ hostId: 'local', cwd: '/repo' })
+      await canceled
+      expect(spawn).not.toHaveBeenCalled()
+    }
+  )
+
+  it('keeps new-thread and other-window pending creates when the old thread closes', async () => {
+    const target = deferred<{ hostId: string; cwd: string }>()
+    const spawn = vi.fn(() => new FakeTerminalBackend())
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget: () => target.promise,
+      createBackend: spawn
+    })
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'old-native')
+    manager.bindThread('client', 'new-native')
+    manager.bindConversationOwner('other', owner + 1)
+    manager.bindThread('other', 'other-native')
+    const current = manager.create(createRequest('current', 'new-native'), owner)
+    const other = manager.create(createRequest('other', 'other-native'), owner + 1)
+    await manager.closeForConversation('old-native')
+    target.resolve({ hostId: 'local', cwd: '/repo' })
+    await Promise.all([current, other])
+    expect(manager.readThreadTerminal('new-native')).toMatchObject({ sessionId: 'current' })
+    expect(manager.readThreadTerminal('other-native')).toMatchObject({ sessionId: 'other' })
+    expect(spawn).toHaveBeenCalledTimes(2)
+  })
+
+  it('commits a pending draft to its first trusted thread without adopting a later thread', async () => {
+    const target = deferred<{ hostId: string; cwd: string }>()
+    const spawn = vi.fn(() => new FakeTerminalBackend())
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget: () => target.promise,
+      createBackend: spawn
+    })
+    manager.bindConversationOwner('client', owner)
+    const creating = manager.create(createRequest('draft', 'client'), owner)
+    manager.bindThread('client', 'first-native')
+    manager.bindThread('client', 'later-native')
+    target.resolve({ hostId: 'local', cwd: '/repo' })
+    await expect(creating).resolves.toMatchObject({
+      conversationId: 'client',
+      threadId: 'first-native'
+    })
+    expect(manager.readThreadTerminal('first-native')).toMatchObject({ sessionId: 'draft' })
+    expect(manager.readThreadTerminal('later-native')).toEqual({ terminalAttached: false })
+    expect(spawn).toHaveBeenCalledOnce()
+  })
+
+  it('reserves pending session IDs against duplicate creates and attach rekeys', async () => {
+    const target = deferred<{ hostId: string; cwd: string }>()
+    const resolveTarget = vi.fn(async () => ({ hostId: 'local', cwd: '/repo' }))
+    const spawn = vi.fn(() => new FakeTerminalBackend())
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget: resolveTarget,
+      createBackend: spawn
+    })
+    await manager.create(createRequest('existing'), owner)
+    resolveTarget.mockImplementationOnce(() => target.promise)
+    const creating = manager.create(createRequest('pending'), owner)
+    await expect(manager.create(createRequest('pending'), owner + 1)).rejects.toThrow(
+      /already exists/
+    )
+    await expect(
+      manager.attach(
+        {
+          ...attachRequest('existing'),
+          nextSessionId: 'pending'
+        },
+        owner
+      )
+    ).rejects.toThrow(/already in use/)
+    target.resolve({ hostId: 'local', cwd: '/repo' })
+    await expect(creating).resolves.toMatchObject({ sessionId: 'pending' })
+    expect(resolveTarget).toHaveBeenCalledTimes(2)
+    expect(spawn).toHaveBeenCalledTimes(2)
+  })
+
+  it('releases a pending session ID when target resolution fails', async () => {
+    const target = deferred<{ hostId: string; cwd: string }>()
+    const resolveTarget = vi.fn(async () => ({ hostId: 'local', cwd: '/repo' }))
+    resolveTarget.mockImplementationOnce(() => target.promise)
+    const spawn = vi.fn(() => new FakeTerminalBackend())
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget: resolveTarget,
+      createBackend: spawn
+    })
+    const creating = manager.create(createRequest(), owner)
+    const failed = expect(creating).rejects.toThrow('workspace unavailable')
+    target.reject(new Error('workspace unavailable'))
+    await failed
+    await expect(manager.create(createRequest(), owner)).resolves.toMatchObject({ status: 'running' })
+    expect(spawn).toHaveBeenCalledOnce()
+  })
+
+  it.each(['conversation', 'owner', 'dispose'])(
+    'cancels pending creation on %s close without waiting for target resolution',
+    async (kind) => {
+      const target = deferred<{ hostId: string; cwd: string }>()
+      const spawn = vi.fn(() => new FakeTerminalBackend())
+      const manager = new TerminalSessionManager({
+        resolveExecutionTarget: () => target.promise,
+        createBackend: spawn
+      })
+      const events = vi.fn()
+      manager.onEvent(events)
+      manager.bindConversationOwner('client', owner)
+      manager.bindThread('client', 'native')
+      const creating = manager.create(createRequest('pending', 'client'), owner)
+      if (kind === 'conversation') await manager.closeForConversation('client')
+      else if (kind === 'owner') await manager.closeOwner(owner)
+      else await manager.dispose()
+      expect(manager.readThreadTerminal('native')).toEqual({ terminalAttached: false })
+      const canceled = expect(creating).rejects.toThrow(/closed|disposed/)
+      target.resolve({ hostId: 'local', cwd: '/repo' })
+      await canceled
+      expect(spawn).not.toHaveBeenCalled()
+      expect(events).not.toHaveBeenCalled()
+      if (kind === 'dispose') {
+        manager.bindConversationOwner('client', owner)
+        manager.bindThread('client', 'native')
+        await expect(manager.create(createRequest('later', 'client'), owner)).rejects.toThrow(
+          /disposed/
+        )
+      }
+    }
+  )
+
+  it('does not cancel another window pending creation when an owner closes', async () => {
+    const target = deferred<{ hostId: string; cwd: string }>()
+    const spawn = vi.fn(() => new FakeTerminalBackend())
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget: () => target.promise,
+      createBackend: spawn
+    })
+    const closing = manager.create(createRequest('closing'), owner)
+    const surviving = manager.create(createRequest('surviving'), owner + 1)
+    await manager.closeOwner(owner)
+    const canceled = expect(closing).rejects.toThrow(/closed/)
+    target.resolve({ hostId: 'local', cwd: '/repo' })
+    await canceled
+    await expect(surviving).resolves.toMatchObject({ sessionId: 'surviving', status: 'running' })
+    expect(spawn).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['thread', 'resolve'],
+    ['thread', 'reject'],
+    ['thread', 'dispose-reject'],
+    ['owner', 'resolve'],
+    ['dispose', 'resolve']
+  ])('keeps a closed session closed after a late backend %s/%s', async (kind, outcome) => {
+    const pendingBackend = deferred<TerminalBackend>()
+    const backend = new FakeTerminalBackend()
+    if (outcome === 'dispose-reject')
+      backend.dispose.mockRejectedValueOnce(new Error('shutdown failed'))
+    const spawn = vi.fn(() => pendingBackend.promise)
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget: async () => ({ hostId: 'local', cwd: '/repo' }),
+      createBackend: spawn
+    })
+    const events = vi.fn()
+    manager.onEvent(events)
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'old-native')
+    manager.bindThread('client', 'new-native')
+    const creating = manager.create(createRequest('late', 'old-native'), owner)
+    await Promise.resolve()
+    expect(spawn).toHaveBeenCalledOnce()
+    if (kind === 'thread') await manager.closeForConversation('old-native')
+    else if (kind === 'owner') await manager.closeOwner(owner)
+    else await manager.dispose()
+    events.mockClear()
+    if (outcome === 'reject') pendingBackend.reject(new Error('creation failed after close'))
+    else pendingBackend.resolve(backend)
+    await expect(creating).resolves.toMatchObject({ status: 'exited' })
+    backend.emitData('late output')
+    expect(events).not.toHaveBeenCalled()
+    expect(backend.dispose).toHaveBeenCalledTimes(outcome === 'reject' ? 0 : 1)
+    expect(manager.readThreadTerminal('old-native')).toEqual({ terminalAttached: false })
+    expect(manager.readThreadTerminal('new-native')).toEqual({ terminalAttached: false })
+  })
+
+  it('still reports a backend creation failure when the session was not closed', async () => {
+    const manager = new TerminalSessionManager({
+      resolveExecutionTarget: async () => ({ hostId: 'local', cwd: '/repo' }),
+      createBackend: async () => {
+        throw new Error('backend unavailable')
+      }
+    })
+    const events = vi.fn()
+    manager.onEvent(events)
+    await expect(manager.create(createRequest(), owner)).resolves.toMatchObject({ status: 'error' })
+    expect(events).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: 'error',
+        message: 'backend unavailable'
+      })
+    )
+  })
+
+  it('revokes owner reads immediately while backend shutdown is still pending', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const manager = createManager(backends)
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'native')
+    await manager.create(createRequest('terminal', 'native'), owner)
+    let release!: () => void
+    backends[0].dispose.mockImplementation(
+      () =>
+        new Promise<void>((done) => {
+          release = done
+        })
+    )
+    const closing = manager.closeOwner(owner)
+    expect(manager.readThreadTerminal('native')).toEqual({ terminalAttached: false })
+    manager.bindConversationOwner('native', owner)
+    expect(manager.readThreadTerminal('native')).toEqual({ terminalAttached: false })
+    release()
+    await closing
+  })
+
+  it('shares the per-task quota across aliases while keeping window quotas separate', async () => {
+    const backends: FakeTerminalBackend[] = []
+    const manager = createManager(backends)
+    manager.bindConversationOwner('client', owner)
+    manager.bindThread('client', 'native')
+    for (let i = 0; i < 20; i++)
+      await manager.create(createRequest(`terminal-${i}`, i % 2 ? 'client' : 'native'), owner)
+    await expect(manager.create(createRequest('over-limit', 'native'), owner)).rejects.toThrow(
+      'limit reached for this task'
+    )
+    await expect(
+      manager.create(createRequest('other-window', 'native'), owner + 1)
+    ).resolves.toMatchObject({ sessionId: 'other-window' })
+    expect(backends).toHaveLength(21)
   })
 
   it('keeps error and fast exit metadata observable through the exited tombstone', async () => {

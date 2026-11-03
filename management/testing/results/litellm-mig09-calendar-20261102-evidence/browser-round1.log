@@ -1,0 +1,39 @@
+
+Running 1 test using 1 worker
+
+(node:88125) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:34:1 › actual Desktop writer and Java budget form cross the same isolated container calendar month (6ms)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:34:1 › actual Desktop writer and Java budget form cross the same isolated container calendar month 
+
+    Error: Isolated enterprise backend becomes ready
+
+    Isolated enterprise backend becomes ready
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 0
+
+    Call Log:
+    - Timeout 120000ms exceeded while waiting on the predicate
+
+       at fixtures/enterprise.ts:126
+
+      124 |         { timeout: 120_000, message: 'Isolated enterprise backend becomes ready' }
+      125 |       )
+    > 126 |       .toBe(200);
+          |        ^
+      127 |   }
+      128 |   async stop() {
+      129 |     await this.compose(['down', '--volumes', '--remove-orphans', '--rmi', 'local']);
+        at NativeSessionDeployment.waitReady (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:126:8)
+        at NativeSessionDeployment.start (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:97:16)
+        at NativeSessionDeployment.start (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-management.ts:230:5)
+        at NativeSessionDeployment.start (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-session.ts:45:5)
+        at Object.base.extend.deployment.scope (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-session.ts:425:9)
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:34:1 › actual Desktop writer and Java budget form cross the same isolated container calendar month 

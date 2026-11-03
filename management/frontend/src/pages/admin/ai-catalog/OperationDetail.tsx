@@ -17,9 +17,7 @@ import {
   refreshAiNativeModelCheckKey
 } from '@/api/enterprise/ai';
 import { errorText } from '@/api/enterprise/request';
-import NativeCredentialEditor, { canResubmitNativeCredential } from './NativeCredentialEditor';
 import NativeModelCheckKeyDiagnostic from './NativeModelCheckKeyDiagnostic';
-import { nativeDiagnosticLaunchUrl } from './nativeDiagnosticLaunch';
 import { reasons } from './labels';
 import { useAiCommand } from './useAiCommand';
 import { useAiRead } from './useAiRead';
@@ -104,7 +102,7 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
   const observed = useAiRead(
     `native-model-check:${operation.id}`,
     () => getAiNativeModelCheckFacts(operation.id),
-    value => (['ACCEPTED', 'RUNNING', 'UNKNOWN', 'RECOVERY_REQUIRED'].includes(value.state) ? 5_000 : 60_000)
+    (value) => (['ACCEPTED', 'RUNNING', 'UNKNOWN', 'RECOVERY_REQUIRED'].includes(value.state) ? 5_000 : 60_000)
   );
   const facts = observed.error ? undefined : observed.data;
   const mismatched = facts && (facts.operationId !== operation.id || facts.modelId !== operation.targetId);
@@ -142,7 +140,7 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
       const reading = await refreshAiNativeDiagnosticCallSpend(operation.id, caseId);
       if (reading.operationId !== operation.id || reading.caseId !== caseId || reading.ordinal !== ordinal)
         throw new Error('原生费用查回身份与原调用占用不一致');
-      setSpendByCase(previous => ({ ...previous, [caseId]: reading }));
+      setSpendByCase((previous) => ({ ...previous, [caseId]: reading }));
     } catch (failure) {
       setSpendError(errorText(failure));
     } finally {
@@ -199,12 +197,12 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
       {mismatched && <Alert type="error" title="诊断身份与当前操作不一致，无法展示原始事实" />}
       {facts && !mismatched && (
         <>
-          {nativeDiagnosticLaunchUrl(operation.id) && (
-            <Space wrap style={{ marginBottom: 12 }}>
-              <Button href={nativeDiagnosticLaunchUrl(operation.id)}>在桌面打开原检查</Button>
-              <Typography.Text type="secondary">请使用同一管理员账户；打开后确认启动，或只查询原结果。</Typography.Text>
-            </Space>
-          )}
+          <Alert
+            type="info"
+            title="独立诊断本期延期"
+            description="此处保留原始事实和必要清理，不再启动诊断。"
+            style={{ marginBottom: 12 }}
+          />
           <Descriptions
             size="small"
             column={{ xs: 1, sm: 2 }}
@@ -276,8 +274,8 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
                       facts.reportBinding?.state === 'CURRENT'
                         ? '当前绑定匹配（生产资格另行核对）'
                         : facts.reportBinding?.state === 'CHANGED'
-                          ? '绑定已变化，需重新检查'
-                          : '原绑定无法核对，需重新检查'
+                        ? '绑定已变化，需重新检查'
+                        : '原绑定无法核对，需重新检查'
                   },
                   { key: 'upstream', label: '实际上游发送次数', children: '未核验' },
                   {
@@ -290,7 +288,9 @@ function NativeModelCheckFactsView({ operation }: { operation: OperationView }) 
                     label: '资格未通过原因',
                     span: 2,
                     children: facts.functionalResult.qualificationBlockedReasons.length
-                      ? facts.functionalResult.qualificationBlockedReasons.map(reason => reasons[reason] ?? reason).join('；')
+                      ? facts.functionalResult.qualificationBlockedReasons
+                          .map((reason) => reasons[reason] ?? reason)
+                          .join('；')
                       : '无'
                   }
                 ]}
@@ -382,7 +382,6 @@ export default function OperationDetail({
   onChanged?: () => void | Promise<void>;
 }) {
   const observed = useAiRead('operation:' + operationId, () => getAiOperation(operationId), interval);
-  const [resubmitting, setResubmitting] = useState<OperationView>();
   const [confirmation, setConfirmation] = useState<{ action: Action; operation: OperationView }>();
   const [form] = Form.useForm<{ reason: string }>();
   const command = useAiCommand<AiAccepted>(async () => {
@@ -413,7 +412,7 @@ export default function OperationDetail({
     const { reason } = await form.validateFields();
     const { operation, action } = confirmation;
     if (!operation.allowedActions.includes(action)) return;
-    await command.execute(commandId =>
+    await command.execute((commandId) =>
       action === 'CANCEL'
         ? cancelAiOperation(operationId, { commandId, reason: reason.trim(), expectedVersion: operation.version })
         : recoverAiOperation(operationId, {
@@ -461,8 +460,8 @@ export default function OperationDetail({
                   operation.kind === 'CREDENTIAL_REPLACE'
                     ? '替换凭据'
                     : operation.kind === 'MODEL_ACTIVATE'
-                      ? '模型激活'
-                      : operation.kind
+                    ? '模型激活'
+                    : operation.kind
               },
               { key: 'version', label: '观察版本', children: operation.version },
               { key: 'target', label: '目标 ID', children: operation.targetId },
@@ -483,14 +482,9 @@ export default function OperationDetail({
             <NativeModelCheckFactsView key={operation.id} operation={operation} />
           )}
           <Space wrap style={{ marginTop: 16 }}>
-            {canResubmitNativeCredential(operation) && (
-              <Button disabled={!!observed.error} onClick={() => setResubmitting(operation)}>
-                同值重输凭据
-              </Button>
-            )}
             {(Object.keys(actions) as Action[])
-              .filter(action => operation.allowedActions.includes(action))
-              .map(action => (
+              .filter((action) => operation.allowedActions.includes(action))
+              .map((action) => (
                 <Button
                   key={action}
                   danger={action === 'CANCEL'}
@@ -506,16 +500,6 @@ export default function OperationDetail({
               ))}
           </Space>
         </>
-      )}
-      {resubmitting && (
-        <NativeCredentialEditor
-          operation={resubmitting}
-          onClose={() => setResubmitting(undefined)}
-          onAccepted={() => {
-            void observed.refresh();
-            void onChanged?.();
-          }}
-        />
       )}
       <Modal
         open={!!confirmation}

@@ -49,7 +49,7 @@ let git: {
   createBranch: ReturnType<typeof vi.fn>
   checkoutBranch: ReturnType<typeof vi.fn>
   commitChanges: ReturnType<typeof vi.fn>
-  listCommitMessages: ReturnType<typeof vi.fn>
+  cancelCommitMessage: ReturnType<typeof vi.fn>
 }
 
 describe('LocalBranchSwitcher', () => {
@@ -86,7 +86,7 @@ describe('LocalBranchSwitcher', () => {
       createBranch: vi.fn(async () => ({ status: 'success', current: 'feature/new' })),
       checkoutBranch: vi.fn(async () => ({ status: 'success', current: 'feature/a' })),
       commitChanges: vi.fn(async () => ({ status: 'success', commitSha: 'abc1234' })),
-      listCommitMessages: vi.fn(async () => [])
+      cancelCommitMessage: vi.fn(async () => ({ accepted: false }))
     }
     finishGitWorkflow.mockReset()
     getGitWorkflow.mockReset()

@@ -135,7 +135,8 @@ class MtlsControlClient:
                 r"/enterprise/internal/ai/native-request-registrations/[0-9a-f-]{36}(?:/execution-deadline)?", path)) or (
             method == "POST" and re.fullmatch(
                 r"/enterprise/internal/ai/native-request-registrations/[0-9a-f-]{36}:(?:admit|cancel|finish)", path))
-        if not business and not diagnostic and not continuation and not registration:
+        session = method == "POST" and path == "/enterprise/internal/ai/session-admission"
+        if not business and not diagnostic and not continuation and not registration and not session:
             raise DenialUnavailable()
         try:
             return await asyncio.wait_for(asyncio.to_thread(self._exchange, method, path, payload, maximum), self._configuration.timeout_seconds + 0.5)

@@ -1,0 +1,21 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="228.01021300000002">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T04:37:37.683Z" hostname="chromium" tests="1" failures="0" skipped="0" time="122.085" errors="0">
+<testcase name="actual Desktop writer and Java budget form cross the same isolated container calendar month" classname="e2e/desktop-native-session.spec.ts" time="122.085">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_BUDGET_CYCLE actual-native-before-boundary-tick-preserves-positive-shared-counters
+NATIVE_BUDGET_CYCLE actual-native-reset-zeroes-linked-counters-and-advances-calendar-month-without-changing-key
+NATIVE_BUDGET_CYCLE actual-original-app-server-response-after-reset-retains-identity-and-increments-current-counters
+NATIVE_BUDGET_CYCLE second-same-boundary-tick-does-not-erase-late-positive-spend
+NATIVE_BUDGET_CYCLE actual-java-new-calendar-cycle-read-and-browser-adjustment-confirm-original-ACK-and-matching-read
+NATIVE_SESSION_CHECKPOINT actual-java-calendar-budget-form-and-late-app-server-writer
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

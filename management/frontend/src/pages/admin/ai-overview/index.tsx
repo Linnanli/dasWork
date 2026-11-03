@@ -1,3 +1,4 @@
+import NativeAmount from './NativeAmount';
 import { Alert, Button, Card, Descriptions, Form, Input, Result, Space, Spin, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { getUsageOverview, validUsageRange } from '@/api/enterprise/usage';
@@ -6,6 +7,10 @@ import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { AiAccessContext } from '../ai-catalog/access';
 import { useAiRead } from '../ai-catalog/useAiRead';
 import UsageExportControl from './UsageExportControl';
+import NativeUsageTrends from './NativeUsageTrends';
+import NativeUsageGroups from './NativeUsageGroups';
+import NativeLogs from './NativeLogs';
+import { metricText, usageMetrics } from './usageMetrics';
 
 function initialRange(): UsageRange {
   const endDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
@@ -18,6 +23,7 @@ function Overview() {
   const read = useAiRead('usage:' + range.startDate + ':' + range.endDate, () => getUsageOverview(range));
   const value = read.error ? undefined : read.data;
   const ref = value?.nativeReference;
+  const metrics = usageMetrics(ref?.totals);
   return <main aria-label="AI 用量概览" style={{ display: 'grid', gap: 16 }}>
     <Typography.Title level={2}>AI 用量概览</Typography.Title>
     <Alert type="info" title="统计口径尚未全部核验" description="业务完成情况、人民币费用和上海日界趋势暂不可用。下方原生记录仅供参考，原生成功次数不代表任务完成；记录为空或为零，也不能证明没有调用或费用。" />
@@ -52,9 +58,16 @@ function Overview() {
             { key: 'calls', label: '原生累计次数', children: ref?.totals?.nativeCalls },
             { key: 'success', label: '原生成功次数', children: ref?.totals?.successfulCalls },
             { key: 'failed', label: '原生失败次数', children: ref?.totals?.failedCalls },
-            { key: 'spend', label: '原生金额（币种未核验）', children: ref?.totals?.rawSpend },
-            { key: 'tokens', label: '原生总 token（上报完整性未知）', children: ref?.totals?.totalTokens }
+            { key: 'rate', label: '原生调用成功率', children: metricText(metrics.successRate) },
+            { key: 'spend', label: '原生金额（币种未核验）', children: <NativeAmount value={ref?.totals?.rawSpend} /> },
+            { key: 'meanCost', label: '每次原生记录平均金额（币种未核验）', children: metricText(metrics.rawMeanCost) },
+            { key: 'input', label: '输入 token', children: ref?.totals?.inputTokens },
+            { key: 'output', label: '输出 token', children: ref?.totals?.outputTokens },
+            { key: 'tokens', label: '原生总 token（上报完整性未知）', children: ref?.totals?.totalTokens },
+            { key: 'cacheRead', label: '缓存读取输入 token', children: ref?.cacheTokens.readInputTokens ?? '未知' },
+            { key: 'cacheCreate', label: '缓存创建输入 token', children: ref?.cacheTokens.creationInputTokens ?? '未知' }
           ]} />
+          <Typography.Paragraph type="secondary">成功率以同范围原生成功次数除以记录次数，保留两位小数；平均原始金额以同范围原始金额除以记录次数，最多保留八位小数。记录次数为零时不适用。这些指标不代表业务完成率、人民币均价或实际余额。</Typography.Paragraph>
           <section aria-label="原生成功调用耗时参考">
             <Typography.Paragraph type="secondary">仅含成功、非内部调用且有有效耗时的已计时样本；不能代表全部调用、业务端到端耗时或首 token 时间。平均值按样本数加权，毫秒值最多保留三位小数。</Typography.Paragraph>
             <Descriptions items={[
@@ -64,17 +77,25 @@ function Overview() {
             ]} />
             {ref?.timing.state !== 'OBSERVED' && <Alert type="info" title={ref?.timing.state === 'NO_SAMPLES' ? '没有有效计时样本，平均耗时未知' : '耗时来源无法核对，旧耗时已隐藏'} />}
           </section>
+          <NativeUsageTrends snapshot={value} />
+          <Typography.Paragraph type="secondary">缓存读取/创建 token 为原生独立子项，沿用原生上报口径，不重复加到输入或总 token。</Typography.Paragraph>
           <Table size="small" rowKey="nativeDate" dataSource={ref?.days} pagination={false} scroll={{ x: 800 }} locale={{ emptyText: '原生未返回日记录，不能据此认定零使用' }} columns={[
             { title: '原生日期标签', dataIndex: 'nativeDate' },
             { title: '原生次数', dataIndex: ['counters', 'nativeCalls'] },
             { title: '原生成功', dataIndex: ['counters', 'successfulCalls'] },
             { title: '原生失败', dataIndex: ['counters', 'failedCalls'] },
+            { title: '原生调用成功率', render: (_, day) => metricText(usageMetrics(day.counters).successRate) },
             { title: '输入 token', dataIndex: ['counters', 'inputTokens'] },
             { title: '输出 token', dataIndex: ['counters', 'outputTokens'] },
-            { title: '原生金额（币种未核验）', dataIndex: ['counters', 'rawSpend'] },
+            { title: '总 token', dataIndex: ['counters', 'totalTokens'] },
+            { title: '缓存读取输入 token', dataIndex: ['cacheTokens', 'readInputTokens'], render: v => v ?? '未知' },
+            { title: '缓存创建输入 token', dataIndex: ['cacheTokens', 'creationInputTokens'], render: v => v ?? '未知' },
+            { title: '原生金额（币种未核验）', dataIndex: ['counters', 'rawSpend'], render: (value: string) => <NativeAmount value={value} /> },
+            { title: '平均原始金额（币种未核验）', render: (_, day) => metricText(usageMetrics(day.counters).rawMeanCost) },
             { title: '已计时样本', dataIndex: ['timing', 'timedRequests'], render: v => v ?? '未知' },
             { title: '样本平均耗时（毫秒）', dataIndex: ['timing', 'meanResponseTimeMs'], render: v => v ?? '未知' }
           ]} />
+          <NativeUsageGroups groupings={ref!.groupings} />
         </>}
         <Descriptions size="small" style={{ marginTop: 16 }} items={[
           { key: 'range', label: '当前日期筛选', children: `${value.range.startDate} ~ ${value.range.endDate}` },
@@ -82,9 +103,10 @@ function Overview() {
           { key: 'observed', label: '原生来源读取时间', children: ref?.observedAt ?? '未取得' },
           { key: 'snapshot', label: '本次查询编号', children: value.snapshotId }
         ]} />
-        <UsageExportControl key={value.snapshotId} snapshot={value} />
       </Card>
     </>}
+    <Card title="原生统计 CSV"><UsageExportControl key={range.startDate + ':' + range.endDate} range={range} /></Card>
+    <Card title="原生请求日志"><NativeLogs key={range.startDate + ':' + range.endDate} range={range} /></Card>
   </main>;
 }
 export default function AiOverviewPage() {

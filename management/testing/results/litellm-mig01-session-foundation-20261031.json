@@ -1,0 +1,1239 @@
+{
+  "schema": "daswork.development-evidence.v1",
+  "recorded_at": "2026-10-31T12:07:45.573181+08:00",
+  "scope": "MIG-01 session duration/contract/admin-adapter foundation and partial MIG-09 zero budget",
+  "decision": "Normal Desktop session and native session Key use the same frozen server duration, default 86400 seconds, with independent issuance clocks; no absolute-expiry patch or renewal.",
+  "conclusions": {
+    "development": "PARTIAL: duration config, V049, session DTO/admin-adapter and zero-budget changes implemented. No production caller for generateSession/lookupSession yet.",
+    "local_acceptance": "COMPONENT_CHECKS_PASSED; NEW_LOGIN_HOOK_MAIN_CHAIN_NOT_ACCEPTED",
+    "formal_acceptance": "NOT_RUN"
+  },
+  "workspace": {
+    "base_commit": "73b32fef87ffe5b9c0bf03e9db499f3f0d8fb8eb",
+    "source_hashes_at_recording": [
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java",
+        "sha256": "a5087254fbc46be138b56bedc13f0364d9a753ae1047c61d1a0b8dd13b3d0964"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java",
+        "sha256": "3fc9a1886404172d7487c94b4a9948a2c8a7cc9c5c682970291b4ddd9005a7ae"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryService.java",
+        "sha256": "61e8d318abe2dbdea87de357a9f5aea51e7dfae4605ef54d5f6b12c8eaa25b70"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyContract.java",
+        "sha256": "354d0fb0dea31240205f976d6e1838691b824d9cb950acf4a9937fe2947cbcce"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java",
+        "sha256": "a6f09bb1b86dce864c5d9e830f25a6133664298739db7aa3036903e9363e874f"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1Contracts.java",
+        "sha256": "9258bb24122cfc7e79e87513ff5949982ab82143b9c8eabc6e107f2d73161210"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/main/resources/application-enterprise.yml",
+        "sha256": "daf8b0278d8a3f4616311236ce75644d673c6ac836b3597768eee7cabac31802"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+        "sha256": "664e15a67ea3b5a30e911d8772b2a97278aeb2864916ac93f2c3354168b6bb4e"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentIT.java",
+        "sha256": "53089616365184b4a10e9ec5fea073a21bc686dd9e3c58eb289780bb3dde600c"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetManagementContractsTest.java",
+        "sha256": "68ff23380b0c6534aed34c35687f9db76560c0a2e6040486272f33b83dc16958"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeBudgetQueryIT.java",
+        "sha256": "17a7d6663ae7161fb4167a8ca48812b389d66f958dd5e5646d0e7db922923d8b"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionKeyContractTest.java",
+        "sha256": "4e80a50ce79c791e71b13212597941c1c9b1649927e8f4f8eb237d14dc736f04"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSubjectIT.java",
+        "sha256": "ee0270e7f0c0090d302f4dc0838b0e96b2f7dd42eb21cfbf43bcc0571b705599"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java",
+        "sha256": "b9b5b363f68957dccdbba84093a53bc8147479823eb40a90389a25210dde6b1a"
+      },
+      {
+        "path": "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1ContractsTest.java",
+        "sha256": "cb7911101e8bd2ae9e07086ae22d407b607afaa35645a2a7b87a6517b0ce56ac"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V048__native_zero_budget_limits.sql",
+        "sha256": "a01994850a4ce91958079f482a317f4fc952f09ef00ef3cf9543979e7cd0fa5e"
+      },
+      {
+        "path": "management/database/enterprise/migrations/V049__desktop_session_configured_duration.sql",
+        "sha256": "052da4af2229a2330030f1edb8c23bc2f3442f005dbda115a9a66850050bfccb"
+      },
+      {
+        "path": "management/frontend/src/api/enterprise/budgetManagement.ts",
+        "sha256": "6e8813c683cfe05555a59749d7a2513933d65687216760f7c990bab7a32d7069"
+      },
+      {
+        "path": "management/frontend/src/api/enterprise/nativeSubjectTypes.ts",
+        "sha256": "051f55c19cbe88f6be7218f7855772bd68e889c9e313881dcf30823f1fbf2eb5"
+      },
+      {
+        "path": "management/frontend/src/pages/admin/budgets/BudgetEditor.tsx",
+        "sha256": "be9db9dfe8c3efd8fdd40125aaf28218569356750a32641414ab32c7a55a1a8e"
+      },
+      {
+        "path": "management/frontend/src/pages/admin/native-subjects/SubjectEditor.tsx",
+        "sha256": "9f5d70190974b9bb8dfcc713360f97bebe8a39e7827143000e2caeb0ef052649"
+      },
+      {
+        "path": "management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts",
+        "sha256": "53cf4303cb2035ee24462065949773c198f2cf29e28217307144b7e197a0bd04"
+      },
+      {
+        "path": "management/frontend/tests/e2e/ai-native-subjects.spec.ts",
+        "sha256": "3c9485f924731fca5be5234d573bb6843b5d6e3089d1d37705468798ea1ec80f"
+      },
+      {
+        "path": "management/frontend/tests/unit/native-budget-management.spec.ts",
+        "sha256": "4f5b068261a244913cc7b0952f0d1dbda5099477d6fabaaa86f7e8d3e7bcd653"
+      },
+      {
+        "path": "management/frontend/tests/unit/native-subject-command.spec.ts",
+        "sha256": "4b734212f533327216712e6249c08cd785ea56dead833321b7d2dec6fef7cef9"
+      }
+    ],
+    "source_scope_note": "Final source snapshot after three targeted fixture/assertion corrections; no claim that all integration cases passed together in one final-source run.",
+    "index_sha256": "196ae21af9e5a905d50ea5043dd1963712db2a3a00bc519575bbb7329012d5f4",
+    "original_index_preserved": true,
+    "protected_manifest": {
+      "path": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-session-design-20261031-xt67lgxe/before.json",
+      "sha256": "ecdba9f00b6d1e61c1c20bca7995b2d45bdd58c468bb925bf94e41389a556028",
+      "file_count": 70,
+      "all_bytes_preserved": true
+    },
+    "forbidden_app_server_changes": false,
+    "desktop_changes": false
+  },
+  "environment": {
+    "java": "Temurin 21.0.12.1+1-LTS",
+    "maven": "3.9.12",
+    "node": "22.23.2",
+    "playwright": "1.64.0",
+    "docker": "Docker Desktop 29.2.1 / API 1.53",
+    "images": {
+      "postgres:17-alpine": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "redis:7.4-alpine": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "testcontainers/ryuk:0.14.0": "sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0"
+    },
+    "migration_scope": "Isolated Testcontainers PostgreSQL only; V001-V049 applied by existing migrator; no deployed database changed.",
+    "native_scope": "Native admin unit tests use localhost HTTPS fixtures; PG/Redis integration tests mock the native admin API. No real LiteLLM HTTP or Provider request.",
+    "testcontainers_remaining_at_check": 0
+  },
+  "backend_unit": {
+    "cwd": "management/backend",
+    "argv": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "test",
+      "-Dtest=NativeSessionKeyContractTest,NativeV1ContractsTest,NativeV1AdminAdapterTest,EnterpriseAccountPolicyTest,NativeBudgetManagementContractsTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false"
+    ],
+    "exit_code": 0,
+    "totals": {
+      "tests": 85,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "log": {
+      "path": "/tmp/litellm-mig01-unit-20261031-retry.log",
+      "sha256": "4e684677eb749234cee96da23c7eec1e19814c66467d28086f11506cf9547737"
+    },
+    "junit": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeSessionKeyContractTest.xml",
+        "sha256": "e8bdfa9f8cfca7ccffba7bdbbf9a58bd453da2feca48ecb52fed049e5ecc4fb2",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeSessionKeyContractTest",
+            "name": "zeroAuthorizationIsBlockedNativelyRatherThanBeingAnUnrestrictedEmptyList",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeSessionKeyContractTest",
+            "name": "sessionContractSeparatesMultiModelKeyFromHistoricalTaskAndDoesNotAddRenewalOrTaskLimits",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeV1ContractsTest.xml",
+        "sha256": "47285d88211f2a12715a46993fb4f7914273a6397797f71b89c902325cde996e",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+            "name": "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+            "name": "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+            "name": "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1ContractsTest",
+            "name": "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml",
+        "sha256": "ba4fa01956d5ef35de3dc3ba094046462c72bcea844726d7a9664cec3ae21be7",
+        "tests": 52,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "changedKeyIdentityCannotBeBlockedAndReadbackMustRetainOriginalBinding",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "claimedAdjustmentDoesNotSendAcrossAnExpiredCycle",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "originalTeamPostAcknowledgementIsSeparateFromFailedReadback",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "unexpectedKeyAccessGroupsOrAliasesCannotOverrideManagedModelScope",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "trackedTeamReceiptRejectsDifferentProcessIntentTokenScopeAndStaleOrFalseSuccess",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "trackedTeamUnknownAbsenceAndRunningAreNeverWriteAcknowledgements",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "acceptedWriteWithLostResponseRemainsUnknownAndIsSentOnce",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "spendTimingKeepsNativeIntegerZeroAndFallbackWithoutDerivingTtftOrErasingTheLog",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "nativeCreateRedirectAndLostResponseNeverRepeatPost",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "numericStringsFromNativeBudgetAreRejected",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "trackedTeamLostReplyOnlyQueriesOriginalAndDoesNotCallLegacyPost",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "teamProjectionUpdatesOnlyModelsAndBlockedAndEmptyProjectionOmitsModels",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "largeBindingEpochsRemainNumericOnNativeKeyWire",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "executionSpendRejectsForeignSubjectsAndAbsentRowsStayAbsent",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "malformedAcceptedKeyReplyRemainsUnknownAndNeverDeliversMaterial",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "processTeamReadRejectsDifferentProcessChallengeOwnerExtrasAndStaleData",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "tagReadDoesNotInventSpendFromItsBudgetAndRemovalSendsExplicitNullOnly",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "slowNativeCreateCannotExtendAbsoluteDeadlineOrRetry",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "sessionCreateUsesFrozenDurationAndReturnsActualNativeExpiryWithoutTaskKeyClamp",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "userInitializationCannotCreateAnImplicitKey",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "executionSpendUsesOriginalEmployeeKeyAndNativeExpiryWithoutAWrite",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "authenticationTeamRejectsUnreviewedSourcesWrongOwnerAndStaleOrManagementReceipts",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "diagnosticUserReadbackRequiresDedicatedOrganizationTeamAndNoUserWideBudget",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "limitChangeRetainsSixtySpentAndRejectsReadbackThatClearsIt",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "executionSpendRejectsUnboundLookupInputsBeforeNetworkAccess",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "sessionReadbackRejectsWrongOwnerScopeAndImplicitTaskBudgetBeforeDelivery",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "authenticationTeamSnapshotUsesSeparatePinnedContractAndNeverSendsExpectedRoutes",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "processTeamReadPinsChallengeOwnerAndActualReadTimeWithoutLegacyFallback",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "lostSessionCreateReplyIsNeverRetriedByTransportAndCanOnlyBeQueried",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "nativeCallsCannotRunInsideAnOwnerTransaction",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "wrongCertificatePinRejectsBeforeAnyNativeCreate",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "trackedTeamWriteRequiresReviewedReadyProcessAndBindsOriginalReceipt",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "exactKeyCanBeBlockedObservedAndCleanedButNeverDeliveredAgain",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "originalTeamPostLostResponseDoesNotRetryOrStartReadback",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "diagnosticSpendLogUsesExactNativeFiltersAndKeepsRawCurrencyUnverified",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "diagnosticKeyUsesIndependentAliasNativeCapAndFixedSubject",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "diagnosticExpiryAndLostResponseNeverRepeatIssuance",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "claimedAdjustmentSendsOnlyOneEntityMutationWithoutHiddenReads",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "unexpectedNativeTeamScopePreventsAnyWrite",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "teamReadbackMismatchAndLostWriteReplyRemainUnknownWithoutRetry",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "tagManagementPreflightRequiresRouterInfoAndPerformsNoWrites",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "diagnosticSpendLogRejectsAmbiguousOrDriftedRowsAndDoesNotInterpretAbsenceAsSpend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "authenticationTeamDeadlineIsBoundedWithoutRetryOrReadFallback",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "blockedZeroAuthorizationKeyIsReadableButUnblockedEmptyModelsAreRejected",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "diagnosticReadbackRejectsBudgetPurposeAndPrincipalDriftWithoutDeliveringSecret",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "policyOwnedCallIdFindsTheNativeRequestWithoutAcceptingAnotherClientCallId",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "historicalChatDiagnosticCannotIssueANewKeyThroughTheAdapter",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "diagnosticDeleteUsesOnlyPreviouslyVerifiedFingerprint",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest",
+            "name": "lostKeyBlockReplyIsNotRetriedEvenWhenWriteWasApplied",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest.xml",
+        "sha256": "327ddb74952bf9453a3ac3c038d289afd472f2385275d76c70a3fcc9972b4224",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "name": "demotionInvalidatesHistoricalBusinessCommandAccess",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "name": "restrictedPasswordSessionHasNoIndependentIdleTimeout",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "name": "accountsAreCaseInsensitiveAndNamesNeedNotBeUnique",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "name": "pendingAdministratorCannotUseAdministratorWrites",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "name": "normalSessionExpiresExactlyAtIdleAndAbsoluteBoundaries",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "name": "failedLoginPolicyStartsWaitingAtFiveAndLocksAtTen",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.core.EnterpriseAccountPolicyTest",
+            "name": "ownPasswordCommandCanBeQueriedWithoutBusinessPermission",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest.xml",
+        "sha256": "595264f092ef697ced0ae6c54c8e5800429607af3ef42ea06d69e9953a7973a0",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "explicitNativeVersionAndBackendAreRequired",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "nativeIdentityCounterPeriodAndNumericAmountCannotEnterThePublicDto",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "previewBindsBusinessSubjectAndExactIntent",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "zeroIsAnExplicitLimit(String)[1]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "zeroIsAnExplicitLimit(String)[2]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "zeroIsAnExplicitLimit(String)[3]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "preservesExactPositiveDecimalStrings(String)[1]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "preservesExactPositiveDecimalStrings(String)[2]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "preservesExactPositiveDecimalStrings(String)[3]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "removeIsExplicitNullAndOnlyOptionalSubjects",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[1]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[2]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[3]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[4]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[5]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[6]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[7]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[8]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[9]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetManagementContractsTest",
+            "name": "rejectsNoncanonicalOrOutOfRangeAmounts(String)[10]",
+            "result": "PASSED"
+          }
+        ]
+      }
+    ]
+  },
+  "backend_integration_initial": {
+    "cwd": "management/backend",
+    "argv": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NoMatchingUnitTests",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=EnterpriseContractIT#desktopLoginRegistersDistinctOriginsAndStableEnterpriseIdentityWithoutTemplateAuthority+desktopDurationConfigurationOnlyAffectsNewNormalDesktopSessions+desktopInitialPasswordChangePreservesAudienceAndRevokesLimitedAuthorityInSameCommit+desktopResetUsesSeparateEntryAndOneCredentialConsumptionInvalidatesAllLimitedSessions,NativeBudgetQueryIT,NativeBudgetAdjustmentIT,NativeSubjectIT#zeroInitialLimitsAreStoredAndProvisionedWithoutBecomingUnlimited"
+    ],
+    "exit_code": 1,
+    "totals": {
+      "tests": 56,
+      "passed": 53,
+      "failures": 1,
+      "errors": 2,
+      "skipped": 0
+    },
+    "log": {
+      "path": "/tmp/litellm-mig01-session-budget-it-20261031.log",
+      "sha256": "9e44a5d21008162838e1f6b0e925b5f4d80e3c53a7802732332a3a9feebfa9f9"
+    },
+    "junit": [
+      {
+        "path": "/tmp/litellm-mig01-session-foundation-20261031/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml",
+        "sha256": "bb0ab9875d09d197efbf3aa898c37d53b7d7538ab0daf1aff123ad0ac54159d8",
+        "tests": 4,
+        "failures": 0,
+        "errors": 1,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "name": "desktopResetUsesSeparateEntryAndOneCredentialConsumptionInvalidatesAllLimitedSessions",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "name": "desktopDurationConfigurationOnlyAffectsNewNormalDesktopSessions",
+            "result": "ERROR"
+          },
+          {
+            "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "name": "desktopInitialPasswordChangePreservesAudienceAndRevokesLimitedAuthorityInSameCommit",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "name": "desktopLoginRegistersDistinctOriginsAndStableEnterpriseIdentityWithoutTemplateAuthority",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/litellm-mig01-session-foundation-20261031/TEST-org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT.xml",
+        "sha256": "e8da38ba2ac0389671eb46591de38b32556022f6a772a789c65ea6a82b06824f",
+        "tests": 30,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "changedIntentUnderSameCommandIsAConflict",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "staleOriginalWorkerCannotClaimAfterReconciliation",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "crashAfterClaimBeforeSendAndExpiredLeaseNeverReclaimsSend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "syncProjectionIsVisibleWithoutGrantingCurrencyCacheOrBalanceEvidence",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "zeroLimitIsPersistedAndSentWithoutResettingCycleOrSpend",
+            "result": "FAILED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "lateAckAfterLeaseLossIsRetainedAndReconciledWithoutASecondWrite",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "decreasedSpendAfterWriteRemainsUnknown",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "changedOrganizationAfterAcceptanceCannotSend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "positiveEnterpriseLimitAndLoweringBelowSpendRetainSpentSixty",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "repeatedBootstrapPreservesAllReceiptsAndNativeClaims",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "replacedBudgetAfterWriteRemainsUnknown",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "changedResetAfterWriteRemainsUnknown",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "twoConcurrentWorkersHaveOnlyOneIrreversibleSend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "acceptanceIsAtomicAndReplayNeverDoesNativeIo",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "lostAckCanOnlyObserveOriginalAndNeverBeReplacedByAMatchingRead",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "databaseRefusesACommittedOperationWithoutItsDurableBudgetIntent",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "optionalDepartmentRemoveChangesOnlyItsOwnLimitAndRetainsOriginalReferences",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "newCommandAndPreviewCannotBypassAnUnresolvedAdjustment",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "databaseRefusesAnIntentThatDiffersFromItsPreviewOrHasNoLimit",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "employeesDepartmentManagersDesktopAndPasswordChangeCannotWrite",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "auditFailureRollsBackControlIntentOperationCommandAndOutbox",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "revokedSessionOrActorAfterAcceptanceCannotSend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "missingReadAfterWriteIsNotPermissionToSendAgain",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "changedOrganizationAfterPreviewInvalidatesAcceptance",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "reparentWithoutVersionBumpDuringBaselineReadCannotSend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "expiredUnsentLeaseRequiresCancelAndANewExplicitCommand",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "retainedIntentClaimAmountAuthorityAndReceiptCannotBeRewritten",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "changedActorAuthVersionDuringBaselineReadCannotSend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "standalonePublicHttpRequiresVersionStrictDtoAndExplicitPreview",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "periodNotInitializedRefusesFirstWrite",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/litellm-mig01-session-foundation-20261031/TEST-org.dromara.web.enterprise.gateway.NativeBudgetQueryIT.xml",
+        "sha256": "f6ed213b9d1fe0ba188b4d23f1323b5fb3b98a0fbff27e29b0be86658bb1fd95",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "employeesDesktopAndUnqualifiedWebIdentitiesCannotReadBudgets",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "directScopeDoesNotIncludeDescendantsWithoutExplicitGrant",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "plannedAndMissingMappingsRemainUnknownWithoutNativeCalls",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "actualNullLimitIsUnlimitedButDepartmentSpendRemainsUnavailable",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "teamDriftDoesNotCreateAnotherAmountLayerOrGrantExecution",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "sessionRevocationDuringNativeReadIsRechecked",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "departmentManagerGetsNoHiddenAncestorIdentitiesOrGlobalUserSpend",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "nativeZeroIsAKnownLimitAndNeverRenderedAsUnlimited",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "wrongNativeBudgetIdentityIsAConflict",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "scopeRemovalDuringNativeReadIsNotAStaleAuthorizedResponse",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "disabledObjectsRemainReadableWithoutAcquiringExecutionAuthority",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[1]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[2]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "invalidNativeLimitIsNotUnlimitedOrTrusted(String)[3]",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "reparentDuringNativeReadDiscardsTheOldPathEvenWithoutVersionBump",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "runtimeOffNeverUsesInitialLimitsAsCurrentValues",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "pastCycleDoesNotBecomeCurrentSpendAndDoesNotInventCycleStart",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "nativeFailureIsAnExplicitGapAndDoesNotEchoUpstreamSecrets",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "noScopeOrHomeDepartmentDoesNotGrantBudgetAccess",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "orderedLayersUseActualValuesRetainPrecisionAndDoNotWriteMoneyOrCommands",
+            "result": "PASSED"
+          },
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetQueryIT",
+            "name": "movementDuringNativeReadDiscardsTheOldPath",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/tmp/litellm-mig01-session-foundation-20261031/TEST-org.dromara.web.enterprise.gateway.NativeSubjectIT.xml",
+        "sha256": "90bd5fa6107f78fcaf19ea4428d9bed96c756a32b0c23aabd1d4f5c971868020",
+        "tests": 1,
+        "failures": 0,
+        "errors": 1,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeSubjectIT",
+            "name": "zeroInitialLimitsAreStoredAndProvisionedWithoutBecomingUnlimited",
+            "result": "ERROR"
+          }
+        ]
+      }
+    ]
+  },
+  "backend_integration_targeted_retry": {
+    "cwd": "management/backend",
+    "argv": [
+      "./mvnw",
+      "-o",
+      "-B",
+      "-ntp",
+      "-Pdev,gen,integration-tests",
+      "-pl",
+      "ruoyi-admin",
+      "-am",
+      "verify",
+      "-Dtest=NoMatchingUnitTests",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "-Dit.test=EnterpriseContractIT#desktopDurationConfigurationOnlyAffectsNewNormalDesktopSessions,NativeBudgetAdjustmentIT#zeroLimitIsPersistedAndSentWithoutResettingCycleOrSpend,NativeSubjectIT#zeroInitialLimitsAreStoredAndProvisionedWithoutBecomingUnlimited"
+    ],
+    "exit_code": 0,
+    "totals": {
+      "tests": 3,
+      "passed": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "log": {
+      "path": "/tmp/litellm-mig01-session-budget-it-retry-20261031.log",
+      "sha256": "61309408461d7a76e9a7a7371a86e3dc57da0654c130322c394f5ff01eb1f153"
+    },
+    "junit": [
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.EnterpriseContractIT.xml",
+        "sha256": "502eb3d4f336cd6b99bb8f4e46a3f361cd9ce81dc78140d54536ebf9e782c137",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+            "name": "desktopDurationConfigurationOnlyAffectsNewNormalDesktopSessions",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT.xml",
+        "sha256": "19817f1a9e560bfe332cf93762243059059e5fbb6d965dc681be48018d20d7c8",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeBudgetAdjustmentIT",
+            "name": "zeroLimitIsPersistedAndSentWithoutResettingCycleOrSpend",
+            "result": "PASSED"
+          }
+        ]
+      },
+      {
+        "path": "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeSubjectIT.xml",
+        "sha256": "c1b5291eba4db7f4e5f14136a89387d172aaf99a5e90f2e6ce65a3b19886f139",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cases": [
+          {
+            "class": "org.dromara.web.enterprise.gateway.NativeSubjectIT",
+            "name": "zeroInitialLimitsAreStoredAndProvisionedWithoutBecomingUnlimited",
+            "result": "PASSED"
+          }
+        ]
+      }
+    ],
+    "interpretation": "The original 53 passing cases were not rerun; the three failed cases passed after fixture/assertion corrections. This is not a single all-56-passing run or a full integration baseline."
+  },
+  "frontend": [
+    {
+      "check": "unit",
+      "cwd": "management/frontend",
+      "argv": [
+        "./node_modules/.bin/playwright",
+        "test",
+        "--config=tests/unit/playwright.config.ts",
+        "native-budget-management.spec.ts",
+        "native-subject-command.spec.ts",
+        "native-budget-read.spec.ts"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/tmp/litellm-budget-frontend-direct-20261031.log",
+        "sha256": "2ae5b4d9e00d391f708e5743d44e38b6e0429cdccd2e866f2f594178837aa830"
+      },
+      "tests": 39,
+      "failures": 0
+    },
+    {
+      "check": "test-types",
+      "cwd": "management/frontend",
+      "argv": [
+        "./node_modules/.bin/tsc",
+        "-p",
+        "tests/tsconfig.json"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/tmp/litellm-budget-frontend-types-20261031.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "check": "lint",
+      "cwd": "management/frontend",
+      "argv": [
+        "./node_modules/.bin/oxlint",
+        "src",
+        "config",
+        "vite.config.ts"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/tmp/litellm-budget-frontend-lint-20261031.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "check": "umi-setup",
+      "cwd": "management/frontend",
+      "argv": [
+        "./node_modules/.bin/max",
+        "setup"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/tmp/litellm-management-umi-setup-20261031.log",
+        "sha256": "aa95e2388d2751aa8b85141727ae6734333e5c4796d76b1ead420433f3c98e6d"
+      },
+      "environment": {
+        "UMI_ENV": "development",
+        "BABEL_POLYFILL": "none"
+      }
+    },
+    {
+      "check": "application-types",
+      "cwd": "management/frontend",
+      "argv": [
+        "./node_modules/.bin/tsc",
+        "--noEmit"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/tmp/litellm-management-app-types-20261031.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "check": "production-build",
+      "cwd": "management/frontend",
+      "argv": [
+        "./node_modules/.bin/max",
+        "build"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/tmp/litellm-management-build-20261031.log",
+        "sha256": "8bdbef15980053784ec2b72948ca4d10ab374a0d674bea84027ed90ad7e94ae5"
+      },
+      "environment": {
+        "UMI_ENV": "production",
+        "BABEL_POLYFILL": "none"
+      },
+      "warnings": "Rollup annotation/deprecation and chunk-size warnings; build completed."
+    }
+  ],
+  "failures_and_fixes": [
+    {
+      "stage": "initial local unit attempt",
+      "failure": "Sandbox disallowed the localhost HTTPS fixture listener.",
+      "resolution": "Re-executed the same scoped tests with approved local-listener permission; 85 passed.",
+      "log": {
+        "path": "/tmp/litellm-mig01-unit-20261031.log",
+        "sha256": "ef74df3925d3a33cd707e446c9752d5897b4ef943e00b359fbd6ab78c44ae2fa"
+      }
+    },
+    {
+      "stage": "initial Desktop integration attempt",
+      "failure": "Existing V009 eight-hour maximum rejected 24-hour Desktop session inserts.",
+      "resolution": "Added V049 to drop only that maximum; retained positive expiry and immutable deadline trigger. Later selected Desktop tests passed across the broad run and retry.",
+      "log": {
+        "path": "/tmp/litellm-mig01-session-it-20261031.log",
+        "sha256": "bb481a5e2b24b10ae9c9c1dd4dcebcaac025ba106dfcbd743223799ea669abaf"
+      }
+    },
+    {
+      "stage": "integration fixture/assertions",
+      "failure": "Direct Sa-Token fixture omitted User-Agent; zero amount string/Mockito equality assumed no PostgreSQL numeric scale; employee initialization incorrectly supplied a non-null zero limit.",
+      "resolution": "Provided the actual Java HTTP client fixture agent, compared BigDecimal numerically, and kept employee initial limit null with subsequent adjustment semantics. Exactly these three cases passed on targeted retry."
+    },
+    {
+      "stage": "frontend wrapper",
+      "failure": "pnpm wrapper produced no progress and was interrupted.",
+      "resolution": "Used the already installed project CLIs for the same scoped test/type/lint/setup/build commands; each completed with exit 0."
+    }
+  ],
+  "verified_behaviors": [
+    "Default normal Desktop expiry is 24 hours; Web remains eight hours and restricted credential lifetime is unchanged.",
+    "Changing the trusted duration affects only newly issued Desktop sessions; PG immutable deadline guard still rejects deadline extension.",
+    "Session Key DTO freezes duration, uses stable session alias, supports multiple model routes and native blocked=true for empty authorization.",
+    "Single native create attempt and strict readback return native actual expiry without old 310-second clamp; response loss only triggers read-only lookup and never adapter auto-replay.",
+    "Native ownership/scope/metadata/expiry drift blocks secret delivery; temporary char/byte material is cleared.",
+    "LIMIT 0 remains a numeric limit in contracts, PG persistence, adjustment API and query/UI validation; REMOVE/null and existing cycle/spend identities remain separate."
+  ],
+  "not_verified": [
+    "Persistent session-Key association, cross-process issuance claims and concurrent login/retry deduplication.",
+    "Encrypted repeat delivery of the original secret, login callback, Main private credential receipt and all app-server request entry points.",
+    "Actual new Hook Java-session/account/ownership rejection, both expiry orders and zero-upstream behavior.",
+    "Real LiteLLM creation, in-place organization/model update, logout cleanup and native caches/topology.",
+    "Real native zero-budget enforcement, enterprise licensing, actual CNY Provider billing/statistics and formal deployment.",
+    "Browser E2E cases, complete backend integration baseline and complete Desktop/client baseline (Desktop/client unchanged)."
+  ],
+  "next_dependencies": [
+    "Complete MIG-01 durable session-Key association and protected repeated delivery, then login/Main integration.",
+    "Coordinate MIG-02 Hook and MIG-03 Main before release; retire old producers only after replacement paths pass.",
+    "Complete actual native MIG-09 budget checks separately."
+  ],
+  "provider_usage_this_round": {
+    "requests": 0,
+    "cost_increment_cny": "0.00",
+    "historical_paid_budget_reset": false
+  },
+  "privacy": "Raw Maven/JUnit logs may contain temporary fixture credentials and stay in local private/temp or target directories; only paths, hashes and test case results are committed in this record.",
+  "final_static_checks": {
+    "git_diff_check_exit_code": 0,
+    "markdown_files": 16,
+    "local_link_targets_checked": 290,
+    "broken_local_targets": 0,
+    "source_hashes_match_record": true,
+    "original_index_and_70_protected_files_unchanged": true,
+    "credential_patterns_in_structured_result": 0,
+    "link_check_note": "Angle-bracket Markdown destinations containing parentheses parsed as complete paths; only local file existence checked, not anchor semantics."
+  }
+}

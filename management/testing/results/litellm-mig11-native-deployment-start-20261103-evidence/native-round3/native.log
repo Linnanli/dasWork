@@ -1,0 +1,16 @@
+query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+INFO:     172.25.0.1:60200 - "GET /health/liveliness HTTP/1.1" 200 OK
+INFO:     172.25.0.7:43014 - "PATCH /credentials/dw-provider-2117337842562437120-managed HTTP/1.1" 404 Not Found
+INFO:     172.25.0.7:43022 - "POST /credentials HTTP/1.1" 200 OK
+INFO:     172.25.0.7:43026 - "GET /credentials/by_name/dw-provider-2117337842562437120-managed HTTP/1.1" 200 OK
+INFO:     172.25.0.1:58720 - "POST /organization/new HTTP/1.1" 403 Forbidden
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+19:26:44 - LiteLLM Proxy:WARNING: login_throttle.py:126 - trusted_proxy_ranges is not set or not a valid list of ranges, so failed Admin UI sign-in attempts are limited per source address and username only. Set it to the address ranges of the proxies in front of LiteLLM, or to an empty list when clients connect directly, to also limit each source address across usernames.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on https://0.0.0.0:4000 (Press CTRL+C to quit)
+19:27:35 - LiteLLM Proxy:ERROR: utils.py:8595 - Exception: 404: Credential not found in DB.
+Traceback (most recent call last):
+  File "/app/.venv/lib/python3.13/site-packages/litellm/proxy/credential_endpoints/endpoints.py", line 923, in update_credential
+    raise _not_found_unless_config_defined(credential_name, "Credential not found in DB.")
+fastapi.exceptions.HTTPException: 404: Credential not found in DB.

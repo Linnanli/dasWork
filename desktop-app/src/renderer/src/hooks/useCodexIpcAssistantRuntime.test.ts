@@ -4,7 +4,11 @@ import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { CodexApprovalRequest, DesktopCodexChatApi } from '../../../shared/codexIpcApi'
+import type {
+  CodexApprovalRequest,
+  CodexModelList,
+  DesktopCodexChatApi
+} from '../../../shared/codexIpcApi'
 import {
   useCodexIpcAssistantRuntime,
   type CodexIpcAssistantRuntimeState
@@ -133,6 +137,190 @@ describe('useCodexIpcAssistantRuntime approvals', () => {
     expect(state!.modelSelectionError).toContain('模型目录暂时无法核验')
   })
 
+  it('refreshes changed choices after a rejected selection and waits for explicit reselection', async () => {
+    vi.mocked(window.desktopApp.codex.listModels)
+      .mockResolvedValueOnce({
+        models: [{ id: '41', displayName: '旧模型', inputModalities: ['text'], isDefault: false }],
+        selectedModelId: '41'
+      })
+      .mockResolvedValue({
+        models: [{ id: '42', displayName: '保留模型', inputModalities: ['text'], isDefault: false }]
+      })
+    vi.mocked(window.desktopApp.codex.setSelectedModel).mockRejectedValueOnce(
+      new Error('模型授权已变化')
+    )
+    await renderProbe()
+
+    await act(async () => {
+      await expect(state!.setSelectedModelId('41')).rejects.toThrow('模型授权已变化')
+    })
+
+    expect(state!.models.map((model) => model.id)).toEqual(['42'])
+    expect(state!.activeEntry.selectedModelId).toBe('41')
+    expect(state!.selectedModelId).toBeUndefined()
+    expect(state!.modelSelectionError).toBe('模型授权已变化')
+    expect(window.desktopApp.codex.setSelectedModel).toHaveBeenCalledTimes(1)
+    expect(window.desktopApp.chat.startChatStream).not.toHaveBeenCalled()
+
+    await act(async () => state!.setSelectedModelId('42'))
+    expect(state!.selectedModelId).toBe('42')
+    expect(state!.modelSelectionError).toBeUndefined()
+    expect(window.desktopApp.codex.setSelectedModel).toHaveBeenCalledTimes(2)
+  })
+
+  it('clears stale choices when the refresh after a rejected selection is unavailable', async () => {
+    vi.mocked(window.desktopApp.codex.listModels)
+      .mockResolvedValueOnce({
+        models: [{ id: '41', displayName: '旧模型', inputModalities: ['text'], isDefault: false }],
+        selectedModelId: '41'
+      })
+      .mockRejectedValue(new Error('catalog transport unavailable'))
+    vi.mocked(window.desktopApp.codex.setSelectedModel).mockRejectedValueOnce(
+      new Error('模型授权已变化')
+    )
+    await renderProbe()
+
+    await act(async () => {
+      await expect(state!.setSelectedModelId('41')).rejects.toThrow('模型授权已变化')
+    })
+
+    expect(state!.models).toEqual([])
+    expect(state!.activeEntry.selectedModelId).toBe('41')
+    expect(state!.selectedModelId).toBeUndefined()
+    expect(state!.modelSelectionError).toBe('模型授权已变化')
+    expect(window.desktopApp.codex.setSelectedModel).toHaveBeenCalledTimes(1)
+    expect(window.desktopApp.chat.startChatStream).not.toHaveBeenCalled()
+  })
+
+  it('recovers an empty catalog by explicit refresh without choosing or sending', async () => {
+    vi.mocked(window.desktopApp.codex.listModels)
+      .mockRejectedValueOnce(new Error('initial read failed'))
+      .mockResolvedValue({
+        models: [
+          { id: '42', displayName: '恢复模型', inputModalities: ['text'], isDefault: false }
+        ],
+        selectedModelId: '42'
+      })
+    await renderProbe()
+    await act(async () => state!.refreshModelCatalog())
+
+    expect(state!.models.map((model) => model.id)).toEqual(['42'])
+    expect(state!.selectedModelId).toBeUndefined()
+    expect(state!.modelSelectionError).toBeUndefined()
+    expect(state!.modelCatalogRefreshing).toBe(false)
+    expect(window.desktopApp.codex.setSelectedModel).not.toHaveBeenCalled()
+    expect(window.desktopApp.chat.startChatStream).not.toHaveBeenCalled()
+    await act(async () => state!.setSelectedModelId('42'))
+    expect(state!.selectedModelId).toBe('42')
+  })
+
+  it('clears old choices while refreshing and after a failed read', async () => {
+    vi.mocked(window.desktopApp.codex.listModels).mockResolvedValueOnce({
+      models: [{ id: '41', displayName: '旧模型', inputModalities: ['text'], isDefault: false }],
+      selectedModelId: '41'
+    })
+    await renderProbe()
+    const read = deferred<CodexModelList>()
+    vi.mocked(window.desktopApp.codex.listModels).mockReturnValue(read.promise)
+    let pending!: Promise<void>
+    act(() => {
+      pending = state!.refreshModelCatalog()
+    })
+    expect(state!.modelCatalogRefreshing).toBe(true)
+    expect(state!.models).toEqual([])
+    expect(state!.selectedModelId).toBeUndefined()
+    await act(async () => {
+      read.reject(new Error('unavailable'))
+      await pending
+    })
+    expect(state!.models).toEqual([])
+    expect(state!.modelSelectionError).toContain('刷新模型目录')
+    expect(state!.modelCatalogRefreshing).toBe(false)
+    expect(state!.activeEntry.selectedModelId).toBe('41')
+  })
+
+  it('discards an older catalog read after a newer manual refresh', async () => {
+    const old = deferred<CodexModelList>()
+    vi.mocked(window.desktopApp.codex.listModels)
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValue({
+        models: [{ id: '42', displayName: '新模型', inputModalities: ['text'], isDefault: false }]
+      })
+    await renderProbe()
+    await act(async () => state!.refreshModelCatalog())
+    await act(async () =>
+      old.resolve({
+        models: [
+          { id: '41', displayName: '迟到模型', inputModalities: ['text'], isDefault: false }
+        ],
+        selectedModelId: '41'
+      })
+    )
+    expect(state!.models.map((model) => model.id)).toEqual(['42'])
+    expect(state!.selectedModelId).toBeUndefined()
+    expect(state!.modelSelectionError).toBeUndefined()
+  })
+
+  it('discards a late failed read after a newer successful refresh', async () => {
+    const old = deferred<CodexModelList>()
+    vi.mocked(window.desktopApp.codex.listModels)
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValue({
+        models: [{ id: '42', displayName: '新模型', inputModalities: ['text'], isDefault: false }]
+      })
+    await renderProbe()
+    await act(async () => state!.refreshModelCatalog())
+    await act(async () => old.reject(new Error('old unavailable')))
+    expect(state!.models.map((model) => model.id)).toEqual(['42'])
+    expect(state!.modelSelectionError).toBeUndefined()
+    expect(state!.modelCatalogRefreshing).toBe(false)
+  })
+
+  it('discards a catalog response from an unmounted account workbench', async () => {
+    const old = deferred<CodexModelList>()
+    vi.mocked(window.desktopApp.codex.listModels)
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValue({
+        models: [
+          { id: '42', displayName: '新账户模型', inputModalities: ['text'], isDefault: false }
+        ]
+      })
+    await renderProbe()
+    act(() => root.unmount())
+    root = createRoot(container)
+    await renderProbe()
+    await act(async () =>
+      old.resolve({
+        models: [
+          { id: '41', displayName: '旧账户模型', inputModalities: ['text'], isDefault: false }
+        ],
+        selectedModelId: '41'
+      })
+    )
+    expect(state!.models.map((model) => model.id)).toEqual(['42'])
+    expect(state!.selectedModelId).toBeUndefined()
+  })
+
+  it('discards a pending selection when manual refresh supersedes it', async () => {
+    vi.mocked(window.desktopApp.codex.listModels).mockResolvedValue({
+      models: [{ id: '42', displayName: '模型', inputModalities: ['text'], isDefault: false }]
+    })
+    await renderProbe()
+    const selection = deferred<{ selectedModelId: string }>()
+    vi.mocked(window.desktopApp.codex.setSelectedModel).mockReturnValue(selection.promise)
+    let pending!: Promise<void>
+    act(() => {
+      pending = state!.setSelectedModelId('42')
+    })
+    await act(async () => state!.refreshModelCatalog())
+    await act(async () => {
+      selection.resolve({ selectedModelId: '42' })
+      await pending
+    })
+    expect(state!.selectedModelId).toBeUndefined()
+    expect(window.desktopApp.chat.startChatStream).not.toHaveBeenCalled()
+  })
+
   async function renderProbe(): Promise<void> {
     await act(async () => {
       root.render(createElement(Probe, { onState: (nextState) => (state = nextState) }))
@@ -163,6 +351,20 @@ describe('useCodexIpcAssistantRuntime approvals', () => {
     })
   }
 })
+
+function deferred<T>(): {
+  promise: Promise<T>
+  resolve: (value: T) => void
+  reject: (error: Error) => void
+} {
+  let resolve!: (value: T) => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
 
 function Probe({ onState }: { onState: (state: CodexIpcAssistantRuntimeState) => void }): null {
   const runtime = useCodexIpcAssistantRuntime()

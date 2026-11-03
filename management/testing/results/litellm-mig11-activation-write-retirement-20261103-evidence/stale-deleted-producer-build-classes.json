@@ -1,0 +1,20 @@
+{
+  "preciseDeletedProducerClassesArchivedBeforeRemoval": [
+    {
+      "class": "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/execution/NativeTurnActivationService$1.class",
+      "sha256": "a1bbc761ce64a456b960d3b70deb555ae9206b64373b44ad0573bff3dc04321f",
+      "archive": "stale-deleted-producer-build-classes/NativeTurnActivationService$1.class"
+    },
+    {
+      "class": "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/execution/NativeTurnActivationService.class",
+      "sha256": "9184ac7d2cc8fc87ce0d479b3fecf6caa85408579204e04f231e1fdf47d41719",
+      "archive": "stale-deleted-producer-build-classes/NativeTurnActivationService.class"
+    },
+    {
+      "class": "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/execution/NativeTurnActivationService$Receipt.class",
+      "sha256": "1bad12963f9782c95835fe78c99e7647da98c2e86507e177bee16f107bb2a1ee",
+      "archive": "stale-deleted-producer-build-classes/NativeTurnActivationService$Receipt.class"
+    }
+  ],
+  "otherBuildFilesRemoved": false
+}

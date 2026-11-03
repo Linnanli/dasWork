@@ -1,0 +1,35 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="245.505325">
+<testsuite name="e2e/ai-native-budget-recovery.spec.ts" timestamp="2026-11-02T02:38:40.726Z" hostname="chromium" tests="1" failures="1" skipped="0" time="55.04" errors="0">
+<testcase name="actual native budget ACK/read faults, restart and concurrent commands retain original send ownership" classname="e2e/ai-native-budget-recovery.spec.ts" time="55.04">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../testing/results/litellm-mig09-budget-recovery-20261102-evidence/browser-round1/e2e-ai-native-budget-recov-88bd0-ain-original-send-ownership-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe">
+<![CDATA[  [chromium] › e2e/ai-native-budget-recovery.spec.ts:8:1 › actual native budget ACK/read faults, restart and concurrent commands retain original send ownership 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "VERIFIED"
+    Received: undefined
+
+    Call Log:
+    - Timeout 45000ms exceeded while waiting on the predicate
+
+      82 |     await expect
+      83 |       .poll(async () => (await api<any>('GET', '/ai/native-subjects/' + created.id)).state, { timeout: 45_000 })
+    > 84 |       .toBe('VERIFIED');
+         |        ^
+      85 |     return created.id as string;
+      86 |   };
+      87 |   const mapping = async (id: string) => {
+        at provision (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-budget-recovery.spec.ts:84:8)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-budget-recovery.spec.ts:185:5
+
+    Error Context: ../../testing/results/litellm-mig09-budget-recovery-20261102-evidence/browser-round1/e2e-ai-native-budget-recov-88bd0-ain-original-send-ownership-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

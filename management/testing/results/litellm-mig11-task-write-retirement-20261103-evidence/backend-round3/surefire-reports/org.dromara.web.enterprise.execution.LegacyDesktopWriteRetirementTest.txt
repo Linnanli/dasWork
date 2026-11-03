@@ -1,0 +1,24 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.execution.LegacyDesktopWriteRetirementTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 2.233 s <<< FAILURE! -- in org.dromara.web.enterprise.execution.LegacyDesktopWriteRetirementTest
+org.dromara.web.enterprise.execution.LegacyDesktopWriteRetirementTest.cancelledTaskConfigurationCannotBlockTheRemainingHistoryServiceFromStarting -- Time elapsed: 0.499 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <null> but was: <org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'enterpriseStore': Unsatisfied dependency expressed through method 'setOrganizationListeners' parameter 0: No qualifying bean of type 'java.util.List<org.dromara.web.enterprise.EnterpriseOrganizationChangeListener>' available: expected at least 1 bean which qualifies as autowire candidate. Dependency annotations: {}>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:158)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:139)
+	at org.junit.jupiter.api.AssertNull.failNotNull(AssertNull.java:56)
+	at org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:40)
+	at org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:34)
+	at org.junit.jupiter.api.Assertions.assertNull(Assertions.java:297)
+	at org.dromara.web.enterprise.execution.LegacyDesktopWriteRetirementTest.lambda$cancelledTaskConfigurationCannotBlockTheRemainingHistoryServiceFromStarting$8(LegacyDesktopWriteRetirementTest.java:40)
+	at org.springframework.boot.test.context.runner.AbstractApplicationContextRunner.accept(AbstractApplicationContextRunner.java:457)
+	at org.springframework.boot.test.context.runner.AbstractApplicationContextRunner.consumeAssertableContext(AbstractApplicationContextRunner.java:371)
+	at org.springframework.boot.test.context.runner.AbstractApplicationContextRunner.lambda$run$1(AbstractApplicationContextRunner.java:349)
+	at org.springframework.boot.test.util.TestPropertyValues.lambda$applyToSystemProperties$0(TestPropertyValues.java:176)
+	at org.springframework.boot.test.util.TestPropertyValues.applyToSystemProperties(TestPropertyValues.java:190)
+	at org.springframework.boot.test.util.TestPropertyValues.applyToSystemProperties(TestPropertyValues.java:175)
+	at org.springframework.boot.test.context.runner.AbstractApplicationContextRunner.lambda$run$0(AbstractApplicationContextRunner.java:349)
+	at org.springframework.boot.test.context.runner.AbstractApplicationContextRunner.withContextClassLoader(AbstractApplicationContextRunner.java:377)
+	at org.springframework.boot.test.context.runner.AbstractApplicationContextRunner.run(AbstractApplicationContextRunner.java:348)
+	at org.dromara.web.enterprise.execution.LegacyDesktopWriteRetirementTest.cancelledTaskConfigurationCannotBlockTheRemainingHistoryServiceFromStarting(LegacyDesktopWriteRetirementTest.java:40)
+

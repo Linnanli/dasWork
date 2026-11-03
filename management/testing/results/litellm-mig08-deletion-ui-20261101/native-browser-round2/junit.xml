@@ -1,0 +1,11 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="190.81349300000002">
+<testsuite name="e2e/ai-native-deletion.spec.ts" timestamp="2026-10-31T20:40:57.791Z" hostname="chromium" tests="1" failures="0" skipped="0" time="38.936" errors="0">
+<testcase name="真实页面保护停用模型绑定，删除模型后手动删除凭据，原结果与后续保存保持独立" classname="e2e/ai-native-deletion.spec.ts" time="38.936">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|native-deletion-positive/e2e-ai-native-deletion-真实页面保护停用模型绑定，删除模型后手动删除凭据，原结果与后续保存保持独立-chromium/attachments/native-deletion-proof-json-2e05376d82e78f90d14cf9626640fc877dcbdc3b.json]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,5 +1,7 @@
 # DasWork 企业管理项目
 
+2026-11-03 新增可选的[企业后端原生接入入口](docs/enterprise-native-deployment.md)：显式 profile/Compose 覆盖接通既有管理 API、会话 Key、Hook mTLS 和部署证明文件配置。交付及本机配置验收见[本批记录](../docs/specs/litellm-mig11-native-deployment-wiring-development-20261103.md)；未启动或切换共享部署，不能据此宣称原生服务、正式许可/CNY 或整链验收完成。
+
 采用官方 React 管理端、RuoYi-Vue-Plus Java 后端和 PostgreSQL。企业 AI 网关目标采用 LiteLLM 企业版原生模型/Provider 凭据管理、Virtual Key、费用记录和预算执行，固定参考 core 1.106.0 + enterprise 0.1.76，Java 保留企业身份/组织授权、任务与薄适配，不再扩展自研计价/金额账本和按模型配置包/容器发布。历史 OSS 决策见 [原生能力 ADR](../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)，职责与产品差异见 [LiteLLM 接入架构](../docs/specs/litellm-integration-architecture.md)。当前按下文原生专用新基线清理；模型检查、激活、生产资格及本方案真实验收仍未完成。桌面推理继续经过 Codex app-server，本轮不执行生产部署或真实 Provider 付费调用。
 
 A04 模型管理的页面参考、原生 API、固定版本与迁移归属见 [LiteLLM A04 功能与接口映射](../docs/specs/litellm-a04-feature-api-mapping.md)。行为合同见 [A04 页面与接口详细设计](../docs/specs/litellm-a04-detailed-design.md)；M1 配置管理已实现并通过隔离联调，在线检查、发布与员工调用按后续阶段实施。

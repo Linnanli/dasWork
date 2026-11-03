@@ -1,0 +1,39 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="152.699024">
+<testsuite name="e2e/ai-usage-groups-native.spec.ts" timestamp="2026-11-01T13:28:35.477Z" hostname="chromium" tests="1" failures="1" skipped="0" time="22.708" errors="0">
+<testcase name="企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，页面排行明细及来源丢失" classname="e2e/ai-usage-groups-native.spec.ts" time="22.708">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../../testing/results/litellm-mig09-statistics-groups-20261101-evidence/browser-round3/e2e-ai-usage-groups-native-11bda-筛选，跨日多-Key-不截总计，页面排行明细及来源丢失-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toBeVisible() failed" type="expect.toBeVisible">
+<![CDATA[  [chromium] › e2e/ai-usage-groups-native.spec.ts:11:1 › 企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，页面排行明细及来源丢失 ───
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('region', { name: '原生分组排行' }).getByText('unknown', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByRole('region', { name: '原生分组排行' }).getByText('unknown', { exact: true }) resolved to 2 elements:
+        1) <text fill="#54555a" text-anchor="end" dominant-baseline="central" transform="translate(68.0352 42.458)">unknown</text> aka getByRole('img', { name: 'This is a chart with type Bar' }).getByText('unknown')
+        2) <td class="ant-table-cell">unknown</td> aka getByRole('cell', { name: 'unknown' })
+
+    Call log:
+      - Expect "toBeVisible" getByRole('region', { name: '原生分组排行' }).getByText('unknown', { exact: true }) with timeout 15000ms
+      - waiting for getByRole('region', { name: '原生分组排行' }).getByText('unknown', { exact: true })
+
+
+      94 |   await groups.getByRole('combobox', { name: '排行指标', exact: true }).click();await page.getByRole('option', { name: '原始金额（币种未核验）', exact: true }).click();
+      95 |   await expect(groups.getByRole('img', { name: '原生 Provider按原始金额（币种未核验）排行图', exact: true })).toBeVisible();
+    > 96 |   await expect(groups.getByText('unknown', { exact: true })).toBeVisible();expect(reads).toBe(0);
+         |                                                              ^
+      97 |   await groups.screenshot({ path: testInfo.outputPath('provider-groups.png') });
+      98 |   await deployment.compose(['stop', 'native-management']);
+      99 |   await page.getByRole('button', { name: '刷新统计来源', exact: true }).click();
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-usage-groups-native.spec.ts:96:62
+
+    Error Context: ../../testing/results/litellm-mig09-statistics-groups-20261101-evidence/browser-round3/e2e-ai-usage-groups-native-11bda-筛选，跨日多-Key-不截总计，页面排行明细及来源丢失-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,37 @@
+{
+  "headUnchanged": true,
+  "indexUnchanged": true,
+  "changedTrackedFilesFromTaskStart": [
+    "docs/adr/2026-10-30-litellm-confirmed-business-alignment.md",
+    "docs/specs/litellm-a04-feature-api-mapping.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-integration-business-logic-review-20261028.md",
+    "docs/specs/litellm-mig04-native-session-update-development-20261101.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/AGENTS.md",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationService.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+    "management/enterprise-contract.md",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py",
+    "management/litellm-runtime/native-policy-v1/tests/test_key_permission.py",
+    "management/litellm-runtime/native-policy-v1/tests/test_startup.py"
+  ],
+  "existingEvidenceCount": 2081,
+  "existingEvidenceUnchanged": true,
+  "allSqlCount": 78,
+  "allSqlUnchanged": true,
+  "appliedSqlCount": 62,
+  "appliedSqlUnchanged": true,
+  "protectedAppServer": {
+    "repository": "codex",
+    "head": "451c0a437f2434a95c5e3893613f8afb192f4781",
+    "matchesRootIndexPin": true,
+    "trackedFileCount": 183,
+    "statusEmptyIncludingUntracked": true,
+    "check": "separate Git repository is clean at unchanged root index pin"
+  },
+  "protectedAppServerUnchanged": true
+}

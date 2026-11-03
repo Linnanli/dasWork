@@ -10,13 +10,14 @@ import {
   type NativeCreationResume,
   type NativeCreationStart,
   type NativeCreationTurn,
-  type NativeCreationSource,
+  type NativeConnectionSource,
   type NativeCreationPaths,
   type NativeWorkbenchSteer
 } from './NativeCreation'
 import { verifyNativeCredentialHelper } from './NativeCredentialChannel'
-import { localNativeThreadBootstrapSchema } from './NativeThreadBootstrap'
+import { localNativeConnectionBootstrapSchema } from './NativeThreadBootstrap'
 import type { CredentialRecipient } from './TaskService'
+import type { PrivateSession } from '../auth/SessionStore'
 import { createCodexHistoryClient, type CodexHistoryClient } from '@daswork/codex-app-server-client'
 import { createCodexClientInfo } from '../codexClientInfo'
 
@@ -38,10 +39,11 @@ export class NativeThreadHost {
   private closed = false
   private readonly controller = new AbortController()
   private readonly reads = new Set<Promise<unknown>>()
-  private readonly creationLayouts = new Map<string, NativeCreationSource>()
+  private readonly ephemeral = new Set<string>()
+  private readonly creationLayouts = new Map<string, NativeConnectionSource>()
   private readonly layoutHeads = new Map<string, string>()
   private readonly busyLayouts = new Set<string>()
-  private readonly metadataLayouts = new Map<string, NativeCreationSource>()
+  private readonly metadataLayouts = new Map<string, NativeConnectionSource>()
   private creations = new Map<string, Promise<NativeCreation>>()
   private metadata = new Map<string, Promise<HostCodexConnection>>()
   constructor(
@@ -55,12 +57,13 @@ export class NativeThreadHost {
     const original = input
     input = {
       ...input,
-      bootstrap: localNativeThreadBootstrapSchema.parse(input.bootstrap),
+      bootstrap: localNativeConnectionBootstrapSchema.parse(input.bootstrap),
       requireCurrent: () => original.requireCurrent()
     }
     const id = input.bootstrap.intent.creationOperationId
     if (this.creations.has(id) || this.layoutHeads.has(id) || this.busyLayouts.has(id))
       throw new Error('Original native creation already attempted')
+    if (input.lifetime === 'ephemeral') this.ephemeral.add(id)
     this.creationLayouts.set(id, input.bootstrap)
     this.layoutHeads.set(id, id)
     const pending = NativeCreation.start(this.root, this.paths, this.env, {
@@ -73,6 +76,23 @@ export class NativeThreadHost {
     })
     this.creations.set(id, pending)
     return (await pending).id
+  }
+  /** Release only a temporary creation; persistent layout ownership remains untouched. */
+  async releaseEphemeral(source: NativeConnectionSource): Promise<void> {
+    const id = localNativeConnectionBootstrapSchema.parse(source).intent.creationOperationId
+    if (!this.ephemeral.has(id)) return
+    const pending = this.creations.get(id)
+    const creation = await pending?.catch(() => undefined)
+    if (creation && !creation.matches(source))
+      throw new Error('Original native configuration differs')
+    try {
+      await creation?.disposeEphemeral()
+    } finally {
+      this.ephemeral.delete(id)
+      this.creations.delete(id)
+      this.creationLayouts.delete(id)
+      this.layoutHeads.delete(id)
+    }
   }
   /** Explicit new business workflow only; metadata reads never call this entry. */
   async resume(raw: NativeCreationResume): Promise<string> {
@@ -126,13 +146,13 @@ export class NativeThreadHost {
     this.creations.set(id, pending)
     return (await pending).id
   }
-  async abortCreation(source: NativeCreationSource): Promise<void> {
+  async abortCreation(source: NativeConnectionSource): Promise<void> {
     const original = await this.creations
       .get(source.intent.creationOperationId)
       ?.catch(() => undefined)
     if (original && original.matches(source)) await original.close()
   }
-  async recipient(threadId: string, source: NativeCreationSource): Promise<CredentialRecipient> {
+  async recipient(threadId: string, source: NativeConnectionSource): Promise<CredentialRecipient> {
     if (this.closed) throw new Error('Enterprise native host closed')
     const original = this.creations.get(source.intent.creationOperationId)
     if (!original) throw new Error('Original live native recipient unavailable')
@@ -140,9 +160,21 @@ export class NativeThreadHost {
     if (!creation.matches(source)) throw new Error('Original native configuration differs')
     return creation.recipient(threadId)
   }
+  async consumeSession(
+    threadId: string,
+    source: NativeConnectionSource,
+    session: PrivateSession,
+    signal: AbortSignal
+  ): Promise<void> {
+    if (this.closed) throw new Error('Enterprise native host closed')
+    const creation = await this.creations.get(source.intent.creationOperationId)
+    if (!creation || !creation.matches(source))
+      throw new Error('Original live native configuration unavailable')
+    creation.consumeSession(threadId, session, signal)
+  }
   async turn(
     threadId: string,
-    source: NativeCreationSource,
+    source: NativeConnectionSource,
     input: NativeCreationTurn
   ): ReturnType<NativeCreation['turn']> {
     if (this.closed) throw new Error('Enterprise native host closed')
@@ -153,7 +185,7 @@ export class NativeThreadHost {
   }
   async steer(
     threadId: string,
-    source: NativeCreationSource,
+    source: NativeConnectionSource,
     input: NativeWorkbenchSteer
   ): ReturnType<NativeCreation['steer']> {
     if (this.closed) throw new Error('Native host closed')
@@ -162,23 +194,27 @@ export class NativeThreadHost {
       throw new Error('Original live native creation unavailable')
     return creation.steer(threadId, input)
   }
-  async setGoal(threadId: string, source: NativeCreationSource, params: Parameters<NativeCreation['setGoal']>[1]): ReturnType<NativeCreation['setGoal']> {
+  async setGoal(
+    threadId: string,
+    source: NativeConnectionSource,
+    params: Parameters<NativeCreation['setGoal']>[1]
+  ): ReturnType<NativeCreation['setGoal']> {
     const creation = await this.creations.get(source.intent.creationOperationId)
     if (this.closed || !creation?.matches(source)) throw new Error('Original live goal unavailable')
     return creation.setGoal(threadId, params)
   }
-  async clearGoal(threadId: string, source: NativeCreationSource): Promise<boolean> {
+  async clearGoal(threadId: string, source: NativeConnectionSource): Promise<boolean> {
     const creation = await this.creations.get(source.intent.creationOperationId)
     if (this.closed || !creation?.matches(source)) throw new Error('Original live goal unavailable')
     return creation.clearGoal(threadId)
   }
-  read(threadId: string, source?: NativeCreationSource): Promise<void> {
+  read(threadId: string, source?: NativeConnectionSource): Promise<void> {
     const pending = this.readCurrent(threadId, source)
     this.reads.add(pending)
     void pending.finally(() => this.reads.delete(pending)).catch(() => undefined)
     return pending
   }
-  private async readCurrent(threadId: string, source?: NativeCreationSource): Promise<void> {
+  private async readCurrent(threadId: string, source?: NativeConnectionSource): Promise<void> {
     await this.withHistory(threadId, source, async (client) => {
       const thread = await client.readThread(threadId, { includeTurns: false })
       if (this.closed || thread.id !== threadId) throw new Error('Native thread identity mismatch')
@@ -186,7 +222,7 @@ export class NativeThreadHost {
   }
   withHistory<T>(
     threadId: string,
-    source: NativeCreationSource | undefined,
+    source: NativeConnectionSource | undefined,
     operation: (client: CodexHistoryClient) => Promise<T>
   ): Promise<T> {
     const pending = this.withHistoryCurrent(threadId, source, operation)
@@ -196,13 +232,13 @@ export class NativeThreadHost {
   }
   private async withHistoryCurrent<T>(
     threadId: string,
-    source: NativeCreationSource | undefined,
+    source: NativeConnectionSource | undefined,
     operation: (client: CodexHistoryClient) => Promise<T>
   ): Promise<T> {
     if (this.closed) throw new Error('Enterprise native host closed')
     let layout = source
     if (source) {
-      source = localNativeThreadBootstrapSchema.parse(source)
+      source = localNativeConnectionBootstrapSchema.parse(source)
       layout = this.creationLayouts.get(source.intent.creationOperationId) ?? source
       const layoutId = layout.intent.creationOperationId
       if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
@@ -225,7 +261,7 @@ export class NativeThreadHost {
     let host: HostCodexConnection
     if (source) {
       if (!this.paths) throw new Error('Original native config unavailable')
-      const id = JSON.stringify(localNativeThreadBootstrapSchema.parse(layout))
+      const id = JSON.stringify(localNativeConnectionBootstrapSchema.parse(layout))
       if (!this.metadata.has(id)) {
         const paths = this.paths
         const pending = (async () => {
@@ -263,9 +299,10 @@ export class NativeThreadHost {
     await this.ready?.catch(() => undefined)
     await this.host?.shutdown()
     await Promise.all(
-      [...this.creations.values()].map(async (pending) => {
+      [...this.creations.entries()].map(async ([id, pending]) => {
         const creation = await pending.catch(() => undefined)
-        await creation?.close()
+        if (this.ephemeral.has(id)) await creation?.disposeEphemeral()
+        else await creation?.close()
       })
     )
     await Promise.all(

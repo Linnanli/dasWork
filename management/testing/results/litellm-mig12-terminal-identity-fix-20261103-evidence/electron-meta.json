@@ -1,0 +1,13 @@
+{
+  "command": [
+    "./node_modules/.bin/playwright",
+    "test",
+    "tests/e2e/app-tools-host.e2e.ts",
+    "tests/e2e/right-workspace.e2e.ts",
+    "--workers=1",
+    "--retries=0",
+    "--output=/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 97.9
+}

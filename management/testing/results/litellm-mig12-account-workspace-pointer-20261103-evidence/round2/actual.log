@@ -1,0 +1,60 @@
+
+Running 1 test using 1 worker
+
+(node:37498) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › ../../../../../../../private/tmp/dascowork-account-pointer-live-20261103/existing-conversation-pointer.spec.ts:75:1 › actual existing conversation mouse click probes account and bottom workspace overlap (5ms)
+
+
+  1) [chromium] › ../../../../../../../private/tmp/dascowork-account-pointer-live-20261103/existing-conversation-pointer.spec.ts:75:1 › actual existing conversation mouse click probes account and bottom workspace overlap 
+
+    Error: Isolated Docker compose failed (1):  Image daswork-test-57384d80-backend Building 
+     Image daswork-test-57384d80-frontend Building 
+     Image daswork-test-57384d80-backend Built 
+     Image daswork-test-57384d80-frontend Built 
+     Volume daswork-test-57384d80_test-database Creating 
+     Volume daswork-test-57384d80_test-database Created 
+     Container daswork-test-57384d80-postgres-1 Creating 
+     Container daswork-test-57384d80-redis-1 Creating 
+     Container daswork-test-57384d80-delivery-redis-1 Creating 
+     Container daswork-test-57384d80-native-postgres-1 Running 
+     Container daswork-test-57384d80-native-management-1 Running 
+     Container daswork-test-57384d80-postgres-1 Created 
+     Container daswork-test-57384d80-delivery-redis-1 Created 
+     Container daswork-test-57384d80-redis-1 Created 
+     Container daswork-test-57384d80-backend-1 Creating 
+     Container daswork-test-57384d80-backend-1 Created 
+     Container daswork-test-57384d80-frontend-1 Creating 
+     Container daswork-test-57384d80-frontend-1 Created 
+     Container daswork-test-57384d80-postgres-1 Starting 
+     Container daswork-test-57384d80-native-postgres-1 Waiting 
+     Container daswork-test-57384d80-delivery-redis-1 Starting 
+     Container daswork-test-57384d80-redis-1 Starting 
+     Container daswork-test-57384d80-native-postgres-1 Healthy 
+     Container daswork-test-57384d80-delivery-redis-1 Started 
+     Container daswork-test-57384d80-redis-1 Started 
+     Container daswork-test-57384d80-postgres-1 Started 
+     Container daswork-test-57384d80-native-management-1 Waiting 
+     Container daswork-test-57384d80-postgres-1 Waiting 
+     Container daswork-test-57384d80-redis-1 Waiting 
+     Container daswork-test-57384d80-delivery-redis-1 Waiting 
+     Container daswork-test-57384d80-redis-1 Healthy 
+     Container daswork-test-57384d80-delivery-redis-1 Healthy 
+     Container daswork-test-57384d80-postgres-1 Healthy 
+     Container daswork-test-57384d80-native-management-1 Error dependency native-management failed to start
+    dependency failed to start: container daswork-test-57384d80-native-management-1 is unhealthy
+
+
+       at ../../../Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58
+
+      56 |       code === 0
+      57 |         ? resolve(output.trim())
+    > 58 |         : reject(new Error(`Isolated Docker ${args[0]} failed (${code}): ${safeError()}`));
+         |                  ^
+      59 |     });
+      60 |     child.stdin.end(input);
+      61 |   });
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)
+
+  1 failed
+    [chromium] › ../../../../../../../private/tmp/dascowork-account-pointer-live-20261103/existing-conversation-pointer.spec.ts:75:1 › actual existing conversation mouse click probes account and bottom workspace overlap 

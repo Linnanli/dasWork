@@ -1,0 +1,72 @@
+{
+  "baselineEntries": 6522,
+  "changedAllowedEntries": 13,
+  "unchangedEntries": 6509,
+  "changed": {
+    "docs/specs/litellm-a04-implementation-plan.md": {
+      "before": "6a2136f7dd4ba9f27e60f9768f6704fef146608c2886c6e0f0e551c99d274744",
+      "after": "c61ea447d9341b7c5f8b45a9a803df515fb8ca0e8855ba89338b1a3d77539107"
+    },
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": {
+      "before": "10569eb33e5a4cc1e0eacace4ac39e2a6358803c33ffe84393025b68668ea3b3",
+      "after": "046816d55e98e2dbd9573eba11828c9f57a49f8932cc812d443d70698c40b8a5"
+    },
+    "docs/specs/litellm-native-current-scope.md": {
+      "before": "d64d1f9fb998a51f39220bb88bc62b6c52f2aa32e2644570ae3bfdd64803be68",
+      "after": "dc346de98f6252c13a1d7d47f335c241886be5e372e64608fa8dbcf542d2dacf"
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": {
+      "before": "b0cf2a526b113accb4615eaae3d8eecefbbbf5d1fa3dfd9f1c7e36233d055608",
+      "after": "b482367dbca3a4cb58f23945ffd226da2a04279fefed43f53aabb6d8b01b79f6"
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialHandler.java": {
+      "before": "ab9b071caaee3da676bc1d491ef31583e30227cb36e977b1c708f6989559ad52",
+      "after": "e2fcbf16fa9693f81140ec8367399d367772669ab609e3a157fbd2f11d59bb0e"
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelActivationHandler.java": {
+      "before": "6b868f52110568439acc39a17c088a0ac8a1fcde5d7b6d645e1e1956822bc030",
+      "after": "8058bff1054bf59dfe9b34939c5921cea504ff5b37eb1fe865a53250b846437d"
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelRegistrationHandler.java": {
+      "before": "2324a001d254c15773fea2cc69d1ad44747e09b191c1ca204fa00722d316b12d",
+      "after": "6eb6e880cb91375dd1b103733dbee446d94f1be2c5870a9bd98beb6258401487"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": {
+      "before": "638ab6804c63c93093ac2b8762f0097185de8bf4c7f89825613c92d3bc259ad7",
+      "after": "061beb4d3b1a54aaf6f7de304999c215939d3ff51f46f0ce54fc7cd8bb587e94"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java": {
+      "before": "876d1740d9103536c6afd83af41ccc1c2b6fcc1d99b16ebeaec15a73fe3a07e2",
+      "after": "81490e39f7d951144b19f71fd56ffc67647c777377a37a1038e16eb527104cde"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchActivation.java": {
+      "before": "f019e1bc5082a8d6b24311390054ddea6bdb0b5fa8dcc016a83f253694c20d69",
+      "after": "2dfb4a558588f47311d408d6ba2dfb7ee1a607626a4d18bab2ffb15024e86d5b"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java": {
+      "before": "011b05ac77fe9473cd469a1136b49f237910c339657c7d6d14914d7650f6596e",
+      "after": "2f8078f7fea228aa4c1d0c15e62882caba95f7f04a2a60ccce1a454d302cf27e"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelActivationIT.java": {
+      "before": "35dfb88bc2feb7199051e75838f960edb10f8a872ae003868fa161f9ba3578a2",
+      "after": "699e9813e5416a50f5793b7162c0cb916ea7227ce34c727d650612065c4e2933"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java": {
+      "before": "c6ccd992fb80562bc818144fb49d585689a742e5979b8b50b17471dca94bbc2f",
+      "after": "6e3b571f35e7bafd74b002916455eb23f62143f2f8b7e8e41499b335b0cae065"
+    }
+  },
+  "unexpectedChanges": [],
+  "protectedMigrations": {
+    "count": 62,
+    "beforeAfterAggregateSha256": "dfd475bd23ec921ccea5ae58e342b8b0caa57a6e822a54d80c8f31b780b30b80"
+  },
+  "protectedPriorEvidence": {
+    "count": 1495,
+    "beforeAfterAggregateSha256": "94ff416ffccdd31365262e7826963ca19ee82613c94223df24d1e1e6babac832"
+  },
+  "headBeforeAfter": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "stagedPatchSha256BeforeAfter": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "nullBaselineEntries": 5,
+  "note": "Null entries were already missing tracked files or gitlink/directories. They are not deletions by this increment."
+}

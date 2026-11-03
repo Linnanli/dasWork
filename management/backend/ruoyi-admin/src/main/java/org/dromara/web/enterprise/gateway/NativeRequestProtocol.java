@@ -40,5 +40,5 @@ final class NativeRequestProtocol {
         String text;try{text=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();}
         catch(CharacterCodingException failure){throw AiJson.invalid();}return json.read(text,type);
     }
-    private static EnterpriseException oversized(){return new EnterpriseException("VALIDATION_ERROR",413,"V2 请求控制信封超出大小限制");}
+    private static EnterpriseException oversized(){return new EnterpriseException("VALIDATION_ERROR",413,"服务间控制请求超出大小限制");}
 }

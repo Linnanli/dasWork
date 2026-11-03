@@ -1,0 +1,46 @@
+
+Running 1 test using 1 worker
+
+(node:20765) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_BUDGET_CYCLE actual-native-before-boundary-tick-preserves-positive-shared-counters
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:32:1 › actual Desktop request settles after the registered native budget job crosses a controlled month boundary (3.4m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:32:1 › actual Desktop request settles after the registered native budget job crosses a controlled month boundary 
+
+    Error: Actual writer and each shared budget counter reach the expected phase
+
+    Actual writer and each shared budget counter reach the expected phase
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 45000ms exceeded while waiting on the predicate
+
+       at fixtures/native-budget-cycle.ts:69
+
+      67 |           { timeout: 45_000, message: 'Actual writer and each shared budget counter reach the expected phase' }
+      68 |         )
+    > 69 |         .toBe(true);
+         |          ^
+      70 |       return value;
+      71 |     };
+      72 |     const initial = await accounted(1);
+        at accounted (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-budget-cycle.ts:69:10)
+        at verifyNativeBudgetCycle (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-budget-cycle.ts:98:25)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:436:29
+
+    Error Context: ../testing/results/litellm-mig09-budget-cycle-20261102-evidence/browser-round1/e2e-desktop-native-session-67413-a-controlled-month-boundary-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:32:1 › actual Desktop request settles after the registered native budget job crosses a controlled month boundary 

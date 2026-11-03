@@ -15,9 +15,25 @@ public final class NativeModelPermissionProjection {
     public record Source(String controlVersion,String policyEpoch,String organizationVersion) {
         public Source {AiJson.version(controlVersion,false);AiJson.version(policyEpoch,false);AiJson.version(organizationVersion,false);}
     }
-    public record Route(String modelId,String modelRevision,String priceRevision) {
-        public Route {AiJson.version(modelId,false);AiJson.version(modelRevision,false);AiJson.version(priceRevision,false);}
-        public String nativeRoute(){return "dw-model-"+modelId+"-r"+modelRevision+"-p"+priceRevision;}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record Route(String modelId,String modelRevision,String priceRevision,String configurationCommandId,String route) {
+        /** Historical projections retain their exact three-field identity and wire representation. */
+        public Route(String modelId,String modelRevision,String priceRevision){this(modelId,modelRevision,priceRevision,null,null);}
+        public Route {
+            AiJson.version(modelId,false);AiJson.version(modelRevision,false);
+            if(priceRevision!=null){
+                AiJson.version(priceRevision,false);
+                if(configurationCommandId!=null || route!=null)throw AiJson.invalid();
+            }else{
+                if(configurationCommandId==null || !AiJson.uuid(configurationCommandId).toString().equals(configurationCommandId)
+                    || route==null || !route.matches("dw-model-"+modelId+"(-r[1-9][0-9]*-p[1-9][0-9]*)?"))throw AiJson.invalid();
+            }
+        }
+        /** Selected only from the saved current business configuration, never from caller-supplied native identity. */
+        public static Route current(String modelId,String mappingRevision,String configurationCommandId,String route){
+            return new Route(modelId,mappingRevision,null,configurationCommandId,route);
+        }
+        public String nativeRoute(){return route==null?"dw-model-"+modelId+"-r"+modelRevision+"-p"+priceRevision:route;}
     }
     public record Scope(Subject subject,Source source,List<Route> models,List<String> reasonCodes,String evaluationDigest) {
         /** Legacy projections remain readable but cannot supply the current directory or incremental evaluation. */
@@ -39,7 +55,7 @@ public final class NativeModelPermissionProjection {
             if(subject.type()!=SubjectType.DEPARTMENT)throw AiJson.invalid();
             return new NativeModelAccessContract.TeamScope(teamId,organizationId,routes());
         }
-        /** The issued Key remains tied to its selected price-version route, never widened to the whole subject scope. */
+        /** Compare the full selected binding, including the current configuration command when present. */
         public boolean permits(Route selected){return selected!=null && models.contains(selected);}
     }
     public record Batch(Source source,List<Scope> scopes) {

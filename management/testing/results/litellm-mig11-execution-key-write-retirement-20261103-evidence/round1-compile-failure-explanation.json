@@ -1,0 +1,6 @@
+{
+  "phase": "PRODUCTION_COMPILE",
+  "applicationTestsExecuted": false,
+  "cause": "Original diagnostic Key controller still reuses DesktopCredentialController.writeClaim. The serializer is a shared bounded metadata/Key response helper, not a task producer.",
+  "fix": "Retained original writeClaim exactly, restored existing shared-formatter tests and historical replacement caller. Retired task POST methods do not call it. No diagnostic business rule or SQL changed."
+}

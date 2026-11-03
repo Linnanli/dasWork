@@ -1,0 +1,7 @@
+{
+  "fullSuites": [
+    "ExecutionAdmissionPolicyTest",
+    "DesktopGenerationPreparationIT"
+  ],
+  "selectedNativeTurnMethod": "businessCurrentAuthorityRetirementRejectsActivationAndDispatchWithoutChangingOriginalFacts"
+}

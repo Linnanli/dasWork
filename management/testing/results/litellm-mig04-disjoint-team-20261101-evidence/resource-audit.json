@@ -1,0 +1,13 @@
+{
+  "baselineContainers": 28,
+  "baselineRunning": 8,
+  "containersSameIdentityImageNamePortsState": true,
+  "finalRoundProject": "daswork-test-1b1c20a9",
+  "finalRoundNetworksRemaining": 0,
+  "finalRoundVolumesRemaining": 0,
+  "networkVolumeBaselineCaptured": false,
+  "finalContainerAuditUnchanged": true,
+  "allComposeTestNetworksRemaining": 0,
+  "allComposeTestVolumesRemaining": 0,
+  "note": "No network/volume baseline was captured; final absence of daswork-test projects is independently checked."
+}

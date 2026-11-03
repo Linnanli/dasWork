@@ -1,0 +1,228 @@
+{
+  "originalLines": 3067,
+  "currentLines": 1220,
+  "originalMethodCount": 71,
+  "currentMethodCount": 39,
+  "removed": [
+    {
+      "name": "steerWorkbench",
+      "line": 332,
+      "endLine": 362
+    },
+    {
+      "name": "workbenchGoalOwner",
+      "line": 363,
+      "endLine": 379
+    },
+    {
+      "name": "setWorkbenchGoal",
+      "line": 380,
+      "endLine": 388
+    },
+    {
+      "name": "clearWorkbenchGoal",
+      "line": 389,
+      "endLine": 394
+    },
+    {
+      "name": "startNativeChat",
+      "line": 511,
+      "endLine": 518
+    },
+    {
+      "name": "startGitCommitMessage",
+      "line": 520,
+      "endLine": 534
+    },
+    {
+      "name": "continueNativeChat",
+      "line": 711,
+      "endLine": 733
+    },
+    {
+      "name": "runNativeChat",
+      "line": 734,
+      "endLine": 973
+    },
+    {
+      "name": "launchNativeChat",
+      "line": 991,
+      "endLine": 999
+    },
+    {
+      "name": "launchNativeChatContinuation",
+      "line": 1001,
+      "endLine": 1013
+    },
+    {
+      "name": "recoverNativeChat",
+      "line": 1053,
+      "endLine": 1068
+    },
+    {
+      "name": "attachNativeChat",
+      "line": 1070,
+      "endLine": 1088
+    },
+    {
+      "name": "reportGenerationLifecycle",
+      "line": 1214,
+      "endLine": 1297
+    },
+    {
+      "name": "reportGenerationClosure",
+      "line": 1299,
+      "endLine": 1389
+    },
+    {
+      "name": "createNativeOwner",
+      "line": 1488,
+      "endLine": 1565
+    },
+    {
+      "name": "claimCredential",
+      "line": 1567,
+      "endLine": 1601
+    },
+    {
+      "name": "startNativeTurn",
+      "line": 1603,
+      "endLine": 1847
+    },
+    {
+      "name": "readNativeTurn",
+      "line": 1849,
+      "endLine": 1874
+    },
+    {
+      "name": "withdrawTurnClaim",
+      "line": 1875,
+      "endLine": 1883
+    },
+    {
+      "name": "cleanupReplacementCredentials",
+      "line": 1884,
+      "endLine": 1920
+    },
+    {
+      "name": "currentChatBootstrap",
+      "line": 1931,
+      "endLine": 1936
+    },
+    {
+      "name": "currentPreparations",
+      "line": 1937,
+      "endLine": 1948
+    },
+    {
+      "name": "createNativeContinuation",
+      "line": 1949,
+      "endLine": 2004
+    },
+    {
+      "name": "requireWorkflowCurrent",
+      "line": 2014,
+      "endLine": 2020
+    },
+    {
+      "name": "workflowSignal",
+      "line": 2021,
+      "endLine": 2026
+    },
+    {
+      "name": "requireWorkflowBootstrap",
+      "line": 2027,
+      "endLine": 2034
+    },
+    {
+      "name": "requireBootstrapCurrent",
+      "line": 2035,
+      "endLine": 2054
+    },
+    {
+      "name": "prepare",
+      "line": 2114,
+      "endLine": 2243
+    },
+    {
+      "name": "issueCredential",
+      "line": 2508,
+      "endLine": 2615
+    },
+    {
+      "name": "markClaimCleanup",
+      "line": 2616,
+      "endLine": 2657
+    },
+    {
+      "name": "hasLiveReplacement",
+      "line": 2731,
+      "endLine": 2760
+    },
+    {
+      "name": "receiveCredential",
+      "line": 2761,
+      "endLine": 3019
+    },
+    {
+      "name": "generationResult",
+      "line": 3045,
+      "endLine": 3066
+    }
+  ],
+  "modified": [
+    {
+      "name": "updateSession",
+      "line": 117,
+      "endLine": 145
+    },
+    {
+      "name": "readWorkbenchExecution",
+      "line": 184,
+      "endLine": 232
+    },
+    {
+      "name": "execute",
+      "line": 259,
+      "endLine": 278
+    },
+    {
+      "name": "executeControl",
+      "line": 279,
+      "endLine": 344
+    },
+    {
+      "name": "finishGitCommitMessage",
+      "line": 474,
+      "endLine": 512
+    },
+    {
+      "name": "stopNativeChat",
+      "line": 568,
+      "endLine": 634
+    },
+    {
+      "name": "withdrawNativeChatLocally",
+      "line": 753,
+      "endLine": 763
+    },
+    {
+      "name": "nativeChatSnapshot",
+      "line": 764,
+      "endLine": 834
+    },
+    {
+      "name": "cleanupCredential",
+      "line": 931,
+      "endLine": 1055
+    },
+    {
+      "name": "recoverCredential",
+      "line": 1160,
+      "endLine": 1194
+    }
+  ],
+  "added": [
+    "reportStopFence"
+  ]
+}

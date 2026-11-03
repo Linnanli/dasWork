@@ -1,5 +1,67 @@
 # 管理端自动化测试
 
+2026-11-03 MIG-03/12 宿主终端归属修复：Main 统一客户端编号与原生 thread，保留窗口/thread 隔离。修复后独立 `HOST_TOOLS` 第 2 轮 1 项、12 检查点实际同次通过正常工作区按钮键盘创建、准确终端读取和 ANSI 清理、刷新/冷启动零重放、恢复无终端及普通续聊；原 Key 和各自期限保持，最终六张旧表零写入。修复前三轮失败和本批首轮测试准备失败保留。完整 Desktop 基线/构建和原生合约通过；通用 Electron 12 项因旧夹具调用已移除接口在启动准备阶段失败，未记通过。鼠标入口遮挡、Goal/Git、完整 AC-05/CNY/多实例/正式验收仍开放。见[当前记录](../../docs/specs/litellm-mig12-host-tools-development-20261103.md)、[本批结果](results/litellm-mig12-terminal-identity-fix-20261103.json)和[历史失败](results/litellm-mig12-host-tools-20261103.json)。场景为 `MANAGEMENT_NATIVE_SESSION_SCENARIO=HOST_TOOLS`，仅启用 Native Browser/Health/Session，单项上限 900 秒；固定镜像与完整命令见逐轮元数据。
+
+2026-11-03 MIG-03/12 原生命令工具增量：独立 `COMMAND_TOOLS` 第 2 轮 1 项、13 检查点同次通过实际命令允许一次/拒绝零执行、审批中刷新及结束后刷新/Main 冷重启零重放、随后明确续聊，原 Key、thread、工作区和各自原期限保持，六张旧执行链表零写入。第 1 轮最后普通续聊因合成夹具误消费历史拒绝结果失败，原失败及仅夹具修复保留；无生产改动。Goal/Git 缺口继续待确认，其他宿主工具/压缩、完整 AC-05、CNY、多实例及正式验收仍开放，见[本批记录](../../docs/specs/litellm-mig12-command-tools-development-20261103.md)。 [逐轮结果](results/litellm-mig12-command-tools-20261103.json)。独立 `MANAGEMENT_NATIVE_SESSION_SCENARIO=COMMAND_TOOLS` 配合 Native Browser/Health/Session 开关，关闭其余故障/预算/访问/日历/writer；同一 `desktop-native-session.spec.ts` 单项上限 900 秒，实际命令只作用于本轮临时工作区，完整命令及固定镜像见逐轮元数据。
+
+2026-11-03 MIG-03/12 Goal/steer 增量待确认：独立 `GOAL_STEER` 三轮整组失败，第三轮同次通过初始聊天和原 turn 引导的 8 个累计检查点；Goal 已设置并启动原生 turn，但历史适配器的可选能力误报使读取返回 `unsupported`，生产最小修复待用户确认，后续编辑/连续执行/刷新/重启未验。第二轮初始 HTTP 400 根因仍未定；只补测试，无生产改动。前批通过结论及 Git 待确认缺口保持，模拟许可/合成上游不证明 CNY、多实例或正式验收，见[本批记录](../../docs/specs/litellm-mig12-goal-steer-development-20261103.md)。 [逐轮结果](results/litellm-mig12-goal-steer-20261103.json)。独立 `MANAGEMENT_NATIVE_SESSION_SCENARIO=GOAL_STEER` 配合既有 Native Browser/Health/Session 开关，关闭其余故障/预算/访问/日历/writer；同一 `desktop-native-session.spec.ts` 单项上限 900 秒，完整命令和固定镜像见逐轮元数据。当前是可复现失败测试，不是可用性通过证明。
+
+2026-11-03 MIG-03/12 长执行及排队增量：独立 `LONG_QUEUE` 第 1 轮 1 项、18 检查点同次通过单次活跃流 306.309 秒、实际页面排队续聊、普通续聊和 Renderer 刷新/Main 冷重启读取零补发，原 Key、原 thread 及各自原期限保持，六张旧执行链表零写入。只补测试，无生产改动；模拟许可及合成上游/用量/价格，完整 AC-05、CNY、多实例及正式验收仍开放。Git 查询缺口仍待确认，见[本批记录](../../docs/specs/litellm-mig12-long-queue-development-20261103.md)。 [逐轮结果](results/litellm-mig12-long-queue-20261103.json)。独立设置 `MANAGEMENT_NATIVE_SESSION_SCENARIO=LONG_QUEUE`，启用既有 Native Browser/Health/Session，其余故障/预算/访问/日历/writer 模式关闭；运行同一 `desktop-native-session.spec.ts`，单项超时 900 秒。固定镜像/完整 ID 和执行命令见逐轮结果，真实活跃流约 306 秒，禁止以时钟跳转替代。
+
+2026-11-03 MIG-12 Git 边界增量待确认：第 1 轮测试启动环境标志丢失已修正；第 2 轮初始实际聊天通过，发送前取消后原查询报 `thread not loaded`，整组失败，终态边界/刷新/重启及最终 Git/Key 断言未执行。只新增测试，生产修复已按用户要求停止待确认，具体最小方案见[本批记录](../../docs/specs/litellm-mig12-git-races-development-20261103.md)。前批通过结论保持，本批未通过，正式验收未执行。 [逐轮结果](results/litellm-mig12-git-races-20261103.json)。独立模式为 `MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_RACES`，启用既有 Native Browser/Health/Session，其余故障/预算/访问/日历/writer 模式关闭。
+
+2026-11-03 MIG-12 Git 取消/未知增量：独立 `GIT_FAULTS` 在实际部分文本到达后验证页面取消及本测试 app-server 进程中断，分别保留取消/UNKNOWN 原编号；第 2 轮 1 项、14 检查点同次验证两笔均未暂存、提交或展示半截主题，原结果查询/刷新/Main 冷重启零重发、原 Key 与各自期限保持及随后聊天。只补测试，无生产改动；模拟许可/合成上游，完整 Git 故障、CNY、多实例及正式验收仍开放。见[本批记录](../../docs/specs/litellm-mig12-git-faults-development-20261103.md)。 [逐轮结果](results/litellm-mig12-git-faults-20261103.json)。运行环境同既有 `GIT_COMMIT_MESSAGE` 独立场景，改用 `MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_FAULTS`，其余故障/访问/预算/日历/writer 模式关闭；使用固定镜像及已封存构建。
+
+2026-11-03 MIG-12 当前会话 Git：[开发及三阶段记录](../../docs/specs/litellm-mig12-git-session-development-20261103.md)、[逐轮结果](results/litellm-mig12-git-session-20261103.json)。既有 `desktop-native-session.spec.ts` 新增独立 `MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_COMMIT_MESSAGE`（原生 Browser/Health/Session 开启，其余故障/访问/预算/日历/writer 模式关闭，使用已构建产物及本批固定镜像）。第三轮 1 项、11 检查点同次通过实际 Git 生成/隔离仓库提交、原结果显式填入、刷新/Main 重启零补发/零再提交、原 Key 及期限保持和随后聊天；前两轮刷新弹窗/冷启动假设失败及 pnpm 启动器终止保留，类型/lint最终通过。使用明确模拟许可和合成上游，不替代旧证据、不算正式验收或完整故障矩阵；原 28/8 容器保持，本批标签资源无残留。
+
+2026-11-03 MIG-11 原生部署实际启动：[开发及三阶段记录](../../docs/specs/litellm-mig11-native-deployment-start-development-20261103.md)、[逐轮结果](results/litellm-mig11-native-deployment-start-20261103.json)。新增显式 `python3 management/testing/native-deployment-smoke.py --run`（仓库根目录），完整参数及依赖见[部署说明](../docs/enterprise-native-deployment.md#隔离启动验证)。复用真实 Compose/profile、现有 JAR 和固定镜像，在唯一测试项目实际启动；第三轮同次选定场景通过，10 个检查点不计为 10 项独立测试。前两轮 internal 网络端口与密文断言失败保留，零许可模拟、零模型/付费调用；原 28 个容器/8 运行保持，测试容器/网络/卷无残留。未验证正常 Key/推理、完整部署证明或共享切换，不计正式验收，不重复前批未受影响的配置、前端和 Desktop 测试。
+
+2026-11-02 MIG-09 金额兼容及统一展示：[开发及三阶段记录](../../docs/specs/litellm-mig09-amount-compatibility-development-20261102.md)、[分轮证据](results/litellm-mig09-amount-compatibility-20261102.json)。37 项后端单元、22 项 PostgreSQL 集成、33 项前端单元及类型/lint/构建通过；当前同一构建的 DAILY_WRITER 实际 app-server → writer → 原生 API → Java → 页面 1 项通过，核对原值与 8 位显示及原值提示。后端首轮沙箱错误、pnpm 卡住、测试类型/构建引用问题、实际首轮环境超时及第二轮定位器失败与前八轮实际失败各自保留；不累加重复检查，不计入正式验收。受控时钟、合成上游/价格、模拟许可及 0 付费调用边界保持；CSV 仅复用既有原文保持单元回归，未新增实际导出联验。
+
+2026-11-02 MIG-09 当前每日 writer/私有统计入口：[开发及三阶段记录](../../docs/specs/litellm-mig09-day-boundary-development-20261102.md)、[八轮结果](results/litellm-mig09-day-boundary-20261102.json)。追加 `MANAGEMENT_NATIVE_CALENDAR_SCENARIO=DAILY_WRITER`（默认 BUDGET_CYCLE）；复用下段依赖/开关约束，第八轮使用结果封存的新 private-statistics 镜像。旧原生 CLI 绕过了 ProcessIngress，不能证明其入口已接通；本批补接 3 个既有 GET，旧镜像回归失败、新镜像入口 35 项通过。八轮浏览器均失败且保留：第八轮实际日表和原生 API 200 后，Java 因浮点金额超过 18 位小数返回 UNKNOWN，该批金额停点已由后续[只读金额合同](../../docs/specs/litellm-a04-t01-contract-checklist.md#native-statistics-amount)及[统一展示设计](../../docs/specs/litellm-management-frontend-design.md#native-statistics-amount-display)确认解除，后续金额兼容批已交付并完成选定本机同次联验，原八轮失败保持。部门 Java 读取 OBSERVED；独立日志/页面及 CSV 全链未验，无本批完整同次通过结论。模拟许可、合成上游/价格、受控时钟和 0 付费调用边界不变。
+
+2026-11-02 MIG-09 前批整体服务日历受控跨月：[三阶段记录](../../docs/specs/litellm-mig09-calendar-development-20261102.md)、[分轮结果](results/litellm-mig09-calendar-20261102.json)。沿用下方实际会话命令及完整固定镜像，开启 SESSION/BUDGET_CYCLE/CALENDAR，关闭 SESSION_ACCESS/SESSION_BUDGET/SESSION_FAULTS/LOG_WRITER/BUDGET_RECOVERY/TAG_USAGE。先运行 `python3 management/testing/prepare-native-calendar-clock.py --output /tmp/全新自有目录`（仓库根目录），将输出目录设为 `MANAGEMENT_NATIVE_CALENDAR_CLOCK_ROOT`；只支持 amd64。固定官方包校验摘要后解出测试库，不安装主机包。显式 Compose 覆盖统一六个服务日历，单调时间保持真实；相对偏移持续走时，测试 Main Date.now 同步注入。第三轮实际跨月原生 writer/重置、Java 新周期及页面调额同次 1 项通过；前两轮和准备失败保留。仅暂停注册重置任务跨过前拨，其他原生消费刷新任务保留；不证明自然月、自动调度、完整端侧日历、原生共享 Redis/多实例或正式许可/CNY。无生产业务变更、无测试写消费、零付费供应商调用，原 24 小时 Key/期限保持。
+
+2026-11-02 MIG-09 前批原生任务受控月界：[三阶段记录](../../docs/specs/litellm-mig09-budget-cycle-development-20261102.md)、[分轮结果](results/litellm-mig09-budget-cycle-20261102.json)。在下方真实会话命令及完整固定镜像 ID 基础上，显式增加 `MANAGEMENT_NATIVE_BUDGET_CYCLE=true`，关闭 SESSION_ACCESS/SESSION_BUDGET/SESSION_FAULTS/LOG_WRITER/BUDGET_RECOVERY/TAG_USAGE 模式，运行同一 `tests/e2e/desktop-native-session.spec.ts`，单项超时 600 秒。只在隔离测试挂载中控制注册重置任务的 now/utcnow，真实 serving/auth/Java/writer/Key 到期时钟不改；不写入假消费或重置日期。双向标记采用同目录原子替换，第二、三轮各自实际场景通过，首轮夹具及准备失败保留；不能冒充自然月、Java 切换、CNY、多实例或正式验收，生产默认不开启。
+
+2026-11-01 MIG-09 前批三级预算矩阵增量：[开发、本机及正式边界](../../docs/specs/litellm-mig09-budget-matrix-development-20261101.md)、[逐轮结果](results/litellm-mig09-budget-matrix-20261101.json)。沿用下方会话命令，显式开启 SESSION/ACCESS/BUDGET、关闭 FAULTS，并核对同一完整镜像 ID；预算模式增加三级部门路径，总超时 900 秒。只改测试，无运行时代码/缓存展示变化。第一轮错误要求模型目录变化提示而失败，修正后第二轮同次选定场景通过：20 次 SUCCEEDED，11 次原生 422 零上游，7 次恢复/REMOVE 后请求成功，12 笔正费用日志；企业/员工/三级部门独立限制、正消费下 LIMIT 0、部门/员工 REMOVE、原 Key/期限/周期/消费及历史归属保持。561 个构建产物前后摘要一致；两轮独占资源清理、原有 28 个容器保持。完整 EB/多实例/Redis/跨月/故障、真实 24 小时和正式许可/CNY 继续开放；CNY0.00，累计 CNY1.00 上限保持。不能将正消费下零预算推广为零成本请求统一即时拒绝。
+
+2026-11-01 MIG-09 前批调额完成增量：[开发、本机及正式阶段](../../docs/specs/litellm-mig09-budget-completion-development-20261101.md)、[新证据](results/litellm-mig09-budget-completion-20261101.json)。确认原写入并回读匹配后 SUCCEEDED，缓存未知不持续占用；保留未知原编号核对、版本和并发保护，页面仅“额度已更新”，移除调额缓存说明。后端 24 单元、21 查询 IT 分别首轮通过，33 调额 IT 修正新增金额断言后第二轮通过；前端 25 单元及 13 浏览器通过。另轮默认 24 小时、同一固定镜像的真实 Java/LiteLLM/Hook/两个 Electron/固定 app-server 同次选定预算整组通过：延后费用原归属、下调 422 零上游、连续明确上调及新请求恢复，三次调额均 SUCCEEDED。页面调额及未知/并发保护分别为响应夹具和 PG＋原生 API 夹具，不能冒充原生故障整链。完整矩阵、多实例/Redis、实际未知写入/重启及正式许可/CNY 继续开放；本轮 CNY0.00，累计 CNY1.00 上限保持。
+
+2026-11-01 MIG-04 历史预算批次（失败原记录，后续已按确认设计修复并复验，见上段）：[开发、实际阻碍及三阶段结论](../../docs/specs/litellm-mig04-budget-attribution-development-20261101.md)、[三轮原始证据](results/litellm-mig04-budget-attribution-20261101.json)。显式增加 `MANAGEMENT_NATIVE_SESSION_BUDGET=true`，同时要求 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`、故障模式关闭，沿用下方原生会话命令和完整固定镜像 ID。第三轮实际证明原请求调岗后延后费用保留旧归属、新请求走新部门预算及超额原生 422 零上游；恢复额度预览被预算操作持续占用阻断，整组失败。当批相关生产状态逻辑待确认；此为历史结论，原失败证据保持。前批不相交模型调岗已通过选定双客户端整组，见[前批记录](../../docs/specs/litellm-mig04-disjoint-team-development-20261101.md)。本批许可、上游和价格仍为明确夹具，不作为正式验收，累计 CNY1.00 上限不变。
+
+2026-11-01 MIG-04 历史增量（后续四条规则确认及修复已推进，以下保留当批范围）：[交付、冲突位置及三阶段结论](../../docs/specs/litellm-mig04-native-session-update-development-20261101.md)、[分轮证据](results/litellm-mig04-native-session-update-20261101.json)。增加显式 `MANAGEMENT_NATIVE_SESSION_ACCESS=true`，与到期故障模式互斥、保持默认 24 小时。第四轮实际同 Key 双模型、撤权原生 403 且零上游、修复目录后保留模型明确重选成功；随后员工调岗原 Key 消失，整组失败。既有调岗递增认证版本与 L07 原地更新目标冲突，相关修复等待用户确认，未实施替换。Team/Tags、零授权、恢复与完整矩阵未通过。Desktop 完整基线本轮通过，历史失败保持各自原结论；模拟许可和合成上游不代表正式验收。
+
+2026-11-01 MIG-12 会话失效与清理增量：[开发及三阶段结论](../../docs/specs/litellm-mig12-session-faults-development-20261101.md)、[分轮结果与原始证据](results/litellm-mig12-session-faults-20261101.json)。第五轮真实 Java/LiteLLM/Hook/Electron/固定 app-server 同次通过选定故障组：Hook 不可用及两种到期先后拒绝且零上游、恢复后原 Key 跨新对话成功、实际页面注销后删除 503 为 PENDING 并重试原 Key 至 CONFIRMED。前四轮失败独立保留；没有生产代码修改，默认 24 小时不变。关闭故障开关后的默认 24 小时正向复验另轮通过；完整故障矩阵和正式验收仍未完成。
+
+在下方原生会话命令的显式开关、固定镜像及完整 ID 之外，增加 `MANAGEMENT_NATIVE_SESSION_FAULTS=true` 运行同一 `tests/e2e/desktop-native-session.spec.ts`。仅故障模式将本机服务端时长设为 90 秒、延迟原生创建并受控注入传输故障；两侧仍用同一 duration，Java 到期实际等待，不改不可变到期记录。关闭该开关不覆盖 86400 秒默认值。许可/价格/上游仍是明确夹具，无付费供应商调用；不用于正式部署，原累计 CNY1.00 上限不变。
+
+2026-11-01 MIG-07/12 原生会话正向整链增量：[开发及三阶段结论](../../docs/specs/litellm-mig12-native-session-chain-development-20261101.md)、[分轮结果与原始证据](results/litellm-mig12-native-session-chain-20261101.json)。Provider 显式启用接口/页面及当前 Chat 模型的 LiteLLM 原生 Responses 转换已接；第八轮实际 Java/LiteLLM/会话 Hook/Electron/固定 app-server 同次正向场景通过，一个原生 Key 的时长为 86400 秒，Renderer 收到回答，六张旧链状态表零新写入。本机明确模拟企业许可并使用 TLS 合成上游及合成价格，不代表正式许可、真实 CNY、到期/撤销故障矩阵或整包通过；先前失败分轮保留，累计 CNY1.00 上限不变。
+
+独占测试从 `management/frontend` 执行；须先构建当前后端 JAR、管理前端及 Desktop。显式设置 `MANAGEMENT_NATIVE_BROWSER=true MANAGEMENT_NATIVE_HEALTH=true MANAGEMENT_NATIVE_SESSION=true`，并提供已核对的 `MANAGEMENT_NATIVE_IMAGE`、完整 `MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`，运行 `./node_modules/.bin/playwright test tests/e2e/desktop-native-session.spec.ts --project=chromium`。夹具复用既有 TLS/源码摘要核对和本轮 Compose 清理；实际镜像、命令和未验范围见上述记录。不得将模拟许可测试覆盖用于正式部署。
+
+2026-11-01 MIG-12 企业会话入口增量：[开发及三阶段结论](../../docs/specs/litellm-mig12-desktop-session-entry-development-20261101.md)、[分轮原始结果](results/litellm-mig12-desktop-session-entry-20261101.json)。独立命令 `npm --prefix desktop-app run test:e2e:enterprise-session` 验证真实企业登录默认 24 小时、重启及配置不续期、新会话采用新配置和原生服务未配置时无本地回退；修复普通管理员登录自动建立旧诊断证明的问题。第三轮通过，前两轮失败保留；没有实际 LiteLLM/模型推理/CNY 或正式验收，不代表整包完成。完整基线与资源核对见本批结果，累计 CNY1.00 上限不变。
+
+2026-11-01 MIG-11 延期诊断收口（前批范围）：[开发及三阶段结论](../../docs/specs/litellm-mig11-diagnostic-retirement-development-20261101.md)、[分轮记录](results/litellm-mig11-diagnostic-retirement-20261101.json)。七个新诊断执行入口关闭；旧工作者只关闭执行资格和清理原 Key，历史/原结果接收/UNKNOWN 查询及必要清理保留；页面撤下新建、桌面启动和历史报告激活/回退。开发/定向本机验证与正式验收分别记录，未接通真实 LiteLLM/模型推理同次整链，也不代表 MIG-11 完成。旧诊断/历史激活浏览器专项 3 项延期跳过，保留组件和旧证据；默认 24 小时、分别计时及累计 CNY1.00 上限不变。
+
+2026-11-01 MIG-11 旧执行写入口退出增量（前批范围）：[开发及三阶段结论](../../docs/specs/litellm-mig11-execution-entry-retirement-development-20261101.md)、[精确命令与分轮原件](results/litellm-mig11-execution-entry-retirement-20261101.json)。现有认证边界关闭 14 个 Desktop 旧任务/Key/候选/证明 POST 和 4 个网关旧 hold/registration 创建及准入 POST；原查询、精确撤销/收尾及当前会话入口保留。81 项单元、5 项 PG/Redis 存量组件、8 项真实登录/TLS HTTP 共 94 项不同检查分轮通过；第三轮集成有 1 项因夹具复用不可变服务身份报错，独立身份后第四轮重跑受影响类通过，不能计为第三轮整体通过。Key API/D01 为明确夹具，无 LiteLLM/模型推理或供应商费用。MIG-11 整包、部署存量和新链/正式验收未完成；旧内部消费者、延期诊断及 SQL 责任尚未全退出，默认 24 小时和累计 CNY1.00 上限不变。
+
+2026-11-01 MIG-10 独立原生日志增量（前批范围）：[开发及三阶段结论](../../docs/specs/litellm-mig10-native-logs-development-20261101.md)、[分轮结果与原始证据](results/litellm-mig10-native-logs-20261101.json)。正常 Web 企业管理员独立筛选/分页、记录自身企业与历史祖先 Tag 隔离及页面已接；不依赖 A09/原登记/任务 Key，不返回 Key/hash/正文。96 项不同后端检查（81 单元/回归、15 PG）、134 项前端单元、lint/应用与测试类型/构建通过；实际固定原生场景 1 项、明确响应夹具 1 项分轮通过。首轮仅交互夹具失败，修正按钮名称/加载等待及离开页面的响应等待后单独复验通过；不是一次整组通过。实际链使用明确合成映射/22 条日志，分页 20/2、跨企业/上海边界及组合筛选已核对，无许可模拟、无推理/供应商费用。不能据此确认实际 writer、完整性、CNY、多实例或正式企业许可。前批 CSV 和旧文件原期职责保持原结论；MIG-09/10 整包、MIG-11/12 与正式验收继续开放，默认 24 小时及既有累计 CNY1.00 上限不变。
+
+2026-11-01 MIG-10 原生 CSV 增量（前批范围）：[开发及三阶段结论](../../docs/specs/litellm-mig10-native-csv-development-20261101.md)、[分轮结果及原始证据](results/litellm-mig10-native-csv-20261101.json)。企业 Organization 按日/按日模型的 V2 原生 CSV、直接下载、前后权限/会话核对和旧创建 410 已接；不改原生列/值，不创建新文件。149 项不同后端检查（136 Java/TLS/HTTP/配置、13 PG）、131 项最终前端单元、lint/应用与测试类型/构建及 5 项不同浏览器场景分轮通过。第七轮最终 JAR 原生场景复验通过，原生/Java/浏览器文件字节一致，复验不累计。实际链使用明确合成映射/日记录，无许可模拟、无推理和新增费用，不证明 writer、CNY、日界或正式企业许可。V1 文件的原权限/原期读取、SHA 及到期清理保留，部署存量未验；独立原生日志、MIG-10 整包及 MIG-11/12 继续开放，默认 24 小时和既有累计 CNY1.00 上限不变。下方均按日期保留前批范围。
+
+2026-11-01 MIG-09 部门日期统计增量（前批范围）：[开发及三阶段结论](../../docs/specs/litellm-mig09-department-usage-development-20261101.md)、[分轮结果与原始证据](results/litellm-mig09-department-usage-20261101.json)。已接可信单 Tag 全分页、跨页同日合并、缓存 token 和独立日期表；前后复核身份/会话/范围，历史权限无可靠来源明确不支持。固定镜像每页 100 条响应超过既有 256 KiB 上限，缩为 50 条并保留整份失败语义。57 项不同后端检查、127 项不同前端单元按分轮记录，不重复累计复验；应用 lint/类型/构建和最终测试类型/lint 已核对。原生浏览器使用明确合成映射/日记录，不执行推理或许可模拟；第五轮同次链通过；中文提示变更后第六轮同一场景复验通过，旧数值清除且不显示内部原因码。两次通过不累计为两项新增用例，也不作为实际 writer、上海日界、CNY 或正式许可验收。MIG-09 整包和后续 MIG-10–12 继续开放；默认 24 小时与既有累计 CNY1.00 上限不变。下方保留前批历史。
+
+2026-11-01 MIG-09 基础指标与趋势页面前批（当批范围）：[开发及阶段结论](../../docs/specs/litellm-mig09-basic-trends-development-20261101.md)、[分轮结果和原始证据](results/litellm-mig09-basic-trends-20261101.json)。同范围成功率、平均原始金额及请求/token/金额/有效样本耗时趋势已接；缺失日不补零，零分母不适用，大数提示保留精度。123 项前端单元、最终 8 项定向复验、lint/类型/构建通过；首轮 2 项真实业务 HTTP 通过、非空响应夹具因虚拟选项不可见失败，关闭四项列表虚拟化后仅复验受影响夹具通过。各轮独立，不重复累计用例，也不拼成原生统计整链。未执行模型调用；Tag 日期统计、可靠历史权限、缓存 token/分组及预算完整联验仍待推进，正式验收未执行。下方按日期保留其他实施包的结论。
+
+2026-11-01 MIG-08 删除页面批次（当前状态）：[开发与验收说明](../../docs/specs/litellm-mig08-deletion-ui-development-20261101.md)、[结果及原始证据](results/litellm-mig08-deletion-ui-20261101.json)。模型及凭据确认、版本/代次变化重新确认、未知只查原结果、删除后只读已接。115 项前端单元、3 项后端能力测试、9 项明确的失败交互夹具通过；另 1 项真实公共 HTTP/浏览器/固定摘要 LiteLLM 同次删除闭环通过，覆盖停用绑定保护、模型删除释放绑定、凭据删除及后续明确重新保存。无许可模拟、无推理或供应商费用；正式许可、多实例及完整新链未验。首轮按钮名称失败、中断和镜像参数拒绝均保留。下方两项后端批次是当批历史，不能据其未接页面的结论覆盖当前状态。
+
+2026-11-01 MIG-08 凭据手动删除后端批次：[开发说明](../../docs/specs/litellm-mig08-credential-delete-development-20261101.md)、[分层结果及原始证据](results/litellm-mig08-credential-delete-20261101.json)。已接明确确认、原结果查询、当前/可能实际绑定和并发保护；V062 不改历史迁移，不建自动退役或任务/Key/费用排空。最终 65 项单元、181 项真实 PG 及 1 项固定摘要镜像原生管理删除分批通过；原生用例未模拟许可、无推理或供应商费用。两轮夹具失败及修正复验均保留，不能拼作公共 HTTP/浏览器/原生同次闭环。管理页面及完整 MIG-08/正式验收仍未完成；默认 24 小时、同一时长分别计时的会话方案不变。
+
+2026-11-01 MIG-08 模型手动删除后端批次（前一批范围）：[开发说明](../../docs/specs/litellm-mig08-model-delete-development-20261101.md)、[分层结果及原始证据](results/litellm-mig08-model-delete-20261101.json)。后端复用原命令、权限、版本和审计，新增 V061 的一次发送记录及并发保护；共享凭据与历史保留，未知只查原目标。固定摘要 LiteLLM 实际管理删除已验，无模型推理。最终 41 项单元、156 项 PG 及 1 项固定镜像原生删除通过；当批凭据删除、管理页及完整 MIG-08/正式验收未完成；后续凭据后端结果见上方新批次。
+
+2026-11-01 MIG-07 员工目录批次（前一批范围）：[开发说明](../../docs/specs/litellm-mig07-desktop-catalog-development-20261101.md)、[结果及原始证据](results/litellm-mig07-desktop-catalog-20261101.json)。已接当前配置 V2 目录、Main 选择/启动和登录 D01 确切路由，不要求旧价格版本；正常 Desktop/会话 Key 默认均为 24 小时，同一配置时长分别计时。Java 8 项单元/48 项集成、Desktop 最终定向 190 项及真实固定 app-server 本地模型探针通过。完整 Desktop 为 3977 通过、6 失败、3 跳过；修正一处迁入夹具及分别复测后仍保留一项旧流程 5 秒超时，局部原字节旧源码对照亦超时，不能记完整基线通过。类型/lint/协议与三组 44/10/35 项 Node 合同通过。实际 Java/LiteLLM/Renderer 同次闭环及正式验收未执行，MIG-07 尚未整包完成。付费调用为零，原 CNY1.00 上限不重置；下方注明日期的旧链记录保持原范围。
+
 2026-10-23 的 [Main 自动候选交接报告](results/litellm-native-main-auto-renewal-20261023.json)：Main 已接同一执行内的首次自动续租、独立 ISSUE/CLAIM 和私有通道候选交接；先持久 CONSUMING、交付成功后持久 CONSUMED，再更新有效凭据计时。原准备、代次、任务版本和累计限额不重建，原任务/会话/证明的业务期限不可延长。hold 监听保留旧请求归属并接纳精确新候选；旧 CLAIM 的 REVOKED/到期观察不误停已安装的新候选。结束时撤回本机候选并发起精确 ISSUE 清理，丢回执只查原操作，PENDING 不作已删除。 本轮生产 Main/store 的自动交接使用明确 Java/原生回调夹具；固定真实 Codex 二进制另有本机合成模型/命令认证探测，不能拼作同次整链。Electron/Main→Java/PG/Redis→LiteLLM 的自动轮换、实际采用与撤旧竞态、多次候选链、重启/注销后的自动清理重试及通用清理 worker 仍未完成，L09/G01/G02/L23 保持开放。供应商调用与费用增量为零，原累计 CNY1.00 上限不重置。 历史报告中的“尚未自动接线”保留其当时范围；当前回归数量与初次失败原因以新报告为准。
 
 2026-10-23 的 [L09 续租事务报告](results/litellm-native-renewal-pending-hold-20261023.json)：V026 在原企业/AI 控制锁内拒绝推进仍有未过期 HELD/CONFIRMED 请求的租约序列，Java 签名入口将 BINDING_LEASE_REQUEST_PENDING 固定为原 REJECTED 回执，直接 SQL 续租也受守卫约束。原请求、Key、任务版本和累计用量不改写；请求取得一次发送权后，可用新的独立意图续租，原拒绝号仅查询且签名不可重放。已发送请求可继续收尾，过期/取消请求不阻塞，撤销不等待。该保护只约束续租，已接受续租下的候选 ISSUE/CLAIM 不被旧待发送请求阻塞。 最终按不同用例去重为 8 项单元与 86 项集成通过，含 21 项完整迁移、9 项租约及签名续租/候选采用回归；并非一次整套通过。第二轮 86 项集成中 84 项通过，2 项新增夹具错误地要求串行签发/领取后的旧 10 秒请求仍可发送；第三轮仅修测试，分别在原新窗口内核对每种动作不被待发请求阻塞，两项复测通过，697 份生产 class 哈希完全相同。首轮另保留 1 项过期确认错误预期抛异常，最终按原 EXPIRED/禁止发送合同核对，生产期限不变。 本轮只有隔离 PostgreSQL/Redis、真实 Java/Ed25519 与明确原生 API/登录夹具，未升级共享 Compose、未调用供应商。V001–V025 字节不变，供应商调用与费用增量为零，原累计 CNY1.00 上限不重置。TaskService 自动轮换、运行中有效 Key 期限与 hold 归属、原生缓存实际采用、多次链及自动结束清理仍未完成，L09/G01/G02 保持开放。
@@ -97,7 +159,7 @@ node desktop-app/scripts/verify-workbench-native-chat.mjs --scenario authenticat
 
 `--git-commit` 通过原提交弹窗生成并提交，在同一临时仓库核对原结果查询、刷新、完整 Main 重启、线程归档/聊天列表隔离及凭据清理。取消场景核对零暂存/提交，流式场景向原生连接实际转发部分 SSE，UNKNOWN 保留原记录；模型不可用场景核对零执行。Java/LiteLLM 联验在现有完整 employee + atomic-admission 模式上追加 `-Ddaswork.native.desktop-diagnostic-git-commit=true`，复用同一个 `NativeDiagnosticWorkbenchIT` 和生产员工入口，具体命令与各轮状态见 [L11 报告](results/litellm-git-commit-message-20261027.json)。本地网络场景与真实 V2 联验分别记录，不相互替代。
 
-2026-10-27 当前结论：L11 本机实现、四项网络场景、完整 Desktop 基线及真实 Java/LiteLLM V2 员工 Git 正向验收通过。正式企业许可、真实供应商 CNY/收费、完整预算边界及其他部署拓扑仍未验收，不因本次通过关闭 L23。
+2026-10-27 当批结论（旧任务 Key/V2 链路）：L11 本机实现、四项网络场景、完整 Desktop 基线及真实 Java/LiteLLM V2 员工 Git 正向验收通过。正式企业许可、真实供应商 CNY/收费、完整预算边界及其他部署拓扑仍未验收，不因本次通过关闭 L23。
 
 实际 Java/PG 联验继续由 `NativeTurnActivationIT` 的 `daswork.native.desktop-java=true` 和 `daswork.native.desktop-java-terminal=true` 显式门禁启动。Java 自动以临时 0600 配置调用统一脚本的 `--java-refusal` 或 `--scenario`，核验原签名任务/准备、真实 Key 拒绝、可见停止按钮、生命周期原 GET 恢复，以及缺少实际发送来源时闭合明确拒绝；deadline 场景使用原 Java/PG 时钟。不得把手写本地配置或夹具权威当作该联验通过。
 
@@ -410,6 +472,54 @@ native_http_image_id=$(docker image inspect daswork/litellm-native-runtime:246c0
 可用 `-Ddaswork.native.public-http.image=<本地精确目标镜像>` 指定已构建镜像，仍须传入并核对对应 image ID。构建方式见 [目标运行时](../litellm-runtime/README.md)。默认普通测试不启动此 opt-in 集成；上述显式命令运行 1 项完整链。测试断言原 202 回执、协议分流、ACK 与采用分离、三项价格合成证据未核验、无旧 Java secret/价格项写入、无敏感值落入业务表/返回体/应用日志、未启用/未激活，以及无授权 Organization 403。本项不能替代浏览器正向链、实际人民币扣费、完整费用冻结、全服务采用或有效授权 EB01–EB06。结果见 [公共 HTTP 报告](results/litellm-native-v1-public-http-20261016.json)。
 
 
+### MIG-07 当前端点检查（2026-10-31）
+
+新链使用 `ai-native-health.spec.ts`，独立业务与原生 PostgreSQL、Redis、Java、页面和固定策略镜像，经本机 HTTPS 合成上游核验 PASSED/FAILED/PASSED、查询/同命令重放零额外探测、配置及凭据覆盖失效。`ai-native-health-input.spec.ts` 是明确的响应夹具，只验证页面失败和未知交互，不能作为实际原生故障证据。准备 Java 21、Docker、OpenSSL、keytool、已构建的当前后端 JAR/前端 dist 和对应策略镜像；构建完再启动浏览器用例，运行期间不更新这些制品。
+
+```sh
+# 在 management/frontend 执行；镜像须已按固定配方构建并核实 ID。
+MANAGEMENT_NATIVE_BROWSER=true \
+MANAGEMENT_NATIVE_HEALTH=true \
+MANAGEMENT_NATIVE_IMAGE=daswork/litellm-native-policy:mig07-live-health-scope-20261031 \
+MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID=sha256:fb859e9cbdcc32821c525831e3eeddf266ec036bb333d1a2f0db0f66b269ebf7 \
+pnpm exec playwright test tests/e2e/ai-native-health.spec.ts tests/e2e/ai-native-health-input.spec.ts --project=chromium
+```
+
+`compose.native-health.yml` 仅在显式开关下启用，沿用原生管理夹具的随机私有 TLS/凭据、安装清单/源码摘要核对和本次项目资源清理，不切换共享 profile、不模拟企业许可、不调用收费供应商。单次成功原生用例有 3 次合成探测，不证明真实 CNY、预算、启用或完整 MIG-07 通过。当前结果及失败修复见[开发记录](../../docs/specs/litellm-mig07-check-command-development-20261031.md)。下列正向链及其既有证据继续按各自原合同和日期解释。
+
+### MIG-07 当前配置启用页面（2026-11-01）
+
+当前配置启用表单及专用原编号查询已接，未知结果不重发、404 不提供重试、错误回执拒绝、冲突后重读并明确新提交、撤权清表单。最终冻结 JAR/dist 上以下 14 项浏览器选择全部通过，其中启用回执为明确响应夹具；登录与草稿模型来自隔离 Java/PG。实际原生启用和员工 Desktop 整链仍待验，MIG-07 未完成。开发交付、本机与正式验收边界及两轮失败修复见[页面记录](../../docs/specs/litellm-mig07-current-enable-ui-development-20261101.md)和[结构化结果](results/litellm-mig07-current-enable-ui-20261101.json)。准备 Docker 及已构建的当前 JAR/dist，运行期间不更新制品。
+
+```sh
+cd management/frontend
+pnpm exec playwright test \
+  tests/e2e/ai-native-current-enable-input.spec.ts \
+  tests/e2e/ai-native-qualification-input.spec.ts \
+  tests/e2e/ai-native-health-input.spec.ts \
+  tests/e2e/ai-native-model-input.spec.ts \
+  tests/e2e/ai-native-price-input.spec.ts \
+  tests/e2e/ai-default-model.spec.ts
+```
+
+既有单元检查 94 项及最终静态检查通过；通用命令真实 Java/PG 故障恢复 2 项仅在首轮制品通过，未计入最终 14 项。三轮标签资源无残留，原有 28 个容器及 8 个运行 HiMarket 服务保留。本批零收费调用，无部署/profile 切换；历史证据不覆盖、不复用为本批实际原生通过。
+
+### MIG-07 当前配置启用后端与资格生产端（2026-11-01）
+
+当前配置显式启用 API、V060 私有启用依据及本地 `ModelGrantPolicy` 分支已接；实际 D01/default/停用/所选恢复复用验证和前端活动绑定兼容见[开发记录](../../docs/specs/litellm-mig07-current-enable-development-20261101.md)与[结构化结果](results/litellm-mig07-current-enable-20261101.json)。该后端批次原生管理读取为明确替身，不代表真实 LiteLLM 或正式验收；当时启用页面尚待接入，现已按上节交付，员工 Desktop 目录/选择/启动合同仍待迁移。正常会话默认 24 小时及原地 Key 更新不变。
+
+### MIG-07 当前配置权限路由（2026-11-01）
+
+当前配置内部路由绑定映射、保存命令及稳定原生路由，V059 接通 D01、Team 和同一会话 Key 的授权更新；历史三字段格式保持。该批只交付路由消费端；当前资格生产端与启用后端随后按前述增量交付，员工 Desktop 目录和完整管理闭环仍待迁移。阶段边界、镜像及迁移验证见[开发记录](../../docs/specs/litellm-mig07-current-routes-development-20261101.md)与[结构化结果](results/litellm-mig07-current-routes-20261101.json)。
+
+主选择为 `NativeModelPermissionProjectionTest/NativeModelPermissionWorkerTest/NativeModelPermissionSyncWorkerTest/NativeModelAccessContractTest/NativeSessionKeyContractTest` 以及 `ModelGrantIT/NativeSessionAccessIT`。迁移选择为 `NativeBaselineIT#freshInstallIsRepeatableAndCreatesNoExecutionAuthority+currentPermissionRouteUpgradeRollsBackAndRetainsHistoricalScopesAndOtherGuards`；PG 使用隔离容器。策略在冻结镜像中以 `--network none` 执行 `python -m unittest discover -s /opt/daswork-policy/tests -v`，稳定路由的原生管理处理器为明确 ASGI 夹具。实际原生联验的跳过不能计入通过；原始失败及最终选择分开记录。
+
+### MIG-07 当前配置资格（2026-10-31）
+
+复用上节固定原生镜像和已构建制品，选择 `ai-native-health.spec.ts`、`ai-native-health-input.spec.ts` 及 `ai-native-qualification-input.spec.ts`。实际原生用例新增当前资格 GET 和页面检查：健康通过不放宽独立 CNY 条件，资格查询不增加合成探测；后两项为显式响应夹具。当前资格夹具还通过真实 Java HTTP 验证未保存配置阻断、未认证拒绝及额外查询参数拒绝。无需模拟许可、无需收费调用，不在运行期间重建 Java/dist。后端选择 `NativeCnyPriceSourceTest,NativeCurrentModelQualificationControllerTest,NativeModelHealthControllerTest` 与 `NativeModelConfigurationIT`；原生在 PG 测试中明确为 mock。
+
+价格独立审核 V2 延用原部署路径和 SHA 配置，可同时携带旧 `prices` 与新 `currentPrices`，不修改 SQL。审核匹配、迁移范围及实际结果见[开发记录](../../docs/specs/litellm-mig07-current-qualification-development-20261031.md)。当前资格卡片不授予启用或员工权限。
+
 ### 真实浏览器原生管理正向链
 
 `ai-native-management-positive.spec.ts` 需要已构建的前端、Java 包、Docker、OpenSSL、Java keytool 和 [精确目标运行时镜像](../litellm-runtime/README.md)。独立 Compose override 仅在该 opt-in 用例使用，保留普通测试默认配置。原生 PG 使用 tmpfs，不增加持久卷；原生服务仅暴露内部网络，Java 通过固定证书 HTTPS 连接。真实表单完成 P05→M07→M11，实际模型调用次数为零。
@@ -426,6 +536,25 @@ pnpm exec playwright test tests/e2e/ai-native-management-positive.spec.ts --proj
 
 测试核对一次发送、合同头、原操作待核验状态、原生凭据加密、三项成本样本和未启用。Provider/模型初始草稿由真实 API 准备，其余三次提交来自浏览器。合成 CNY 输入不证明真实人民币计价；此用例不替代有效授权企业预算、全成本冻结、全部服务采用或真实 Desktop/app-server 验收。阶段证据见 [报告](results/litellm-native-v1-positive-browser-20261016.json)。
 
+
+### 手动删除页面验收
+
+```bash
+cd management/frontend
+pnpm exec playwright test tests/e2e/ai-native-deletion-input.spec.ts --project=chromium --workers=1
+```
+
+上述 9 项使用真实隔离业务服务及明确的浏览器故障响应，不能作为原生删除证据。真实链需先按上一节准备固定镜像，每次单独运行下列文件，使用全新原生数据库；不与其他原生正例拼在同一 worker 中：
+
+```bash
+native_deletion_image_id=$(docker image inspect daswork/litellm-native-runtime:246c0e12-cost-replay-v1 --format '{{.Id}}')
+MANAGEMENT_NATIVE_BROWSER=true \
+MANAGEMENT_NATIVE_IMAGE="$native_deletion_image_id" \
+MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID="$native_deletion_image_id" \
+pnpm exec playwright test tests/e2e/ai-native-deletion.spec.ts --project=chromium --workers=1
+```
+
+原生用例只观察实际浏览器请求，不替换响应；通过真实业务 API 准备合成凭据和配置，核对原生记录、业务历史及零 SpendLogs，并输出无秘密的 `native-deletion-proof.json`。不启用模型、不执行基础检查或推理。测试容器、网络、卷和临时 TLS 文件按本轮标签回收；不清理共享环境。默认 24 小时会话规则不变。
 
 ### 原生主体装配与无授权恢复
 

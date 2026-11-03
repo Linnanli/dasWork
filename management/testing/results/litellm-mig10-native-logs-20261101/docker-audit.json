@@ -1,0 +1,34 @@
+{
+  "originalCount": 28,
+  "originalRunning": 8,
+  "finalCount": 28,
+  "finalRunning": 8,
+  "originalStoredIdsNamesImagesStatesUnchanged": true,
+  "runOwnedRemaining": {
+    "e4101201": {
+      "container": [],
+      "network": [],
+      "volume": [],
+      "image": []
+    },
+    "e4101202": {
+      "container": [],
+      "network": [],
+      "volume": [],
+      "image": []
+    },
+    "e4101203": {
+      "container": [],
+      "network": [],
+      "volume": [],
+      "image": []
+    },
+    "e4101204": {
+      "container": [],
+      "network": [],
+      "volume": [],
+      "image": []
+    }
+  },
+  "runOwnedAllZero": true
+}

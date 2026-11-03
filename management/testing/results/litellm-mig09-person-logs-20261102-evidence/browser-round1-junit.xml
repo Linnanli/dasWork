@@ -1,0 +1,32 @@
+<testsuites id="" name="" tests="6" failures="0" skipped="6" errors="0" time="203.48864300000002">
+<testsuite name="e2e/ai-native-logs.spec.ts" timestamp="2026-11-02T01:36:35.965Z" hostname="chromium" tests="2" failures="0" skipped="2" time="0.029" errors="0">
+<testcase name="独立原生日志实际分页、历史归属、筛选及安全输出，无任务和 Key 前置" classname="e2e/ai-native-logs.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查" classname="e2e/ai-native-logs.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/person-ai-read.spec.ts" timestamp="2026-11-02T01:36:35.965Z" hostname="chromium" tests="3" failures="0" skipped="3" time="0" errors="0">
+<testcase name="真实后端：人员详情读取当前有效模型和逐层预算，缺失来源保持未知且刷新只读" classname="e2e/person-ai-read.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="真实后端：部门管理员的人员模型隐藏上级明细，人员移出范围后清除原详情" classname="e2e/person-ai-read.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="响应夹具：可用模型显示原读取时间，暂时失败标旧，失权清除，串人响应不能显示" classname="e2e/person-ai-read.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/person-native-logs.spec.ts" timestamp="2026-11-02T01:36:35.965Z" hostname="chromium" tests="1" failures="0" skipped="1" time="0" errors="0">
+<testcase name="人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除" classname="e2e/person-native-logs.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+</testsuites>

@@ -2,7 +2,7 @@ import { Alert, Button, Descriptions, Form, Input, Pagination, Radio, Select, Ty
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { listDepartments, listPeople, queryCommand } from '@/api/enterprise';
 import { actOnNativeSubject, createNativeSubject, getNativeSubject, listNativeSubjects } from '@/api/enterprise/nativeSubjects';
-import { isNativeSubjectReceipt, matchesNativePlan, positiveInitialLimit } from '@/api/enterprise/nativeSubjectTypes';
+import { isNativeSubjectReceipt, matchesNativePlan, validBudgetLimit } from '@/api/enterprise/nativeSubjectTypes';
 import type { NativeSubject, NativeSubjectAction, NativeSubjectMapping, NativeSubjectPlan, NativeSubjectReceipt, NativeSubjectView } from '@/api/enterprise/nativeSubjectTypes';
 import { errorText } from '@/api/enterprise/request';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
@@ -151,9 +151,9 @@ export default function SubjectEditor({ target, onClose, onAccepted, onLocated }
           <Alert type="info" title="员工首次只建立月度周期，额度后续通过调整工作流设置" />
         </>}
         <Form.Item name="initialBudgetAction" label="原初始化上限意图" rules={[{ required: true }]}><Radio.Group options={[
-          ...(subject !== 'USER' ? [{ value: 'LIMIT', label: '设置正额度' }] : []), ...(subject !== 'ORGANIZATION' ? [{ value: 'REMOVE', label: '不限额意图（明确移除）' }] : [])
+          ...(subject !== 'USER' ? [{ value: 'LIMIT', label: '设置额度（含零预算）' }] : []), ...(subject !== 'ORGANIZATION' ? [{ value: 'REMOVE', label: '不限额意图（明确移除）' }] : [])
         ]} /></Form.Item>
-        {budgetAction === 'LIMIT' && <Form.Item name="initialLimit" label="初始化额度声明（目标 CNY，原生费用币种仍待核验）" rules={[{ required: true }, { validator: (_, value) => typeof value === 'string' && positiveInitialLimit(value) ? Promise.resolve() : Promise.reject(new Error('请输入正数普通十进制，最多20位整数、18位小数；零值语义尚未确定')) }]}>
+        {budgetAction === 'LIMIT' && <Form.Item name="initialLimit" label="初始化额度声明（目标 CNY，原生费用币种仍待核验）" extra="0 表示零预算，不等于不限额或账号停用；请求限制遵循原生行为。" rules={[{ required: true }, { validator: (_, value) => typeof value === 'string' && validBudgetLimit(value) ? Promise.resolve() : Promise.reject(new Error('请输入非负普通十进制，最多20位整数、18位小数')) }]}>
           <Input inputMode="decimal" maxLength={39} autoComplete="off" /></Form.Item>}
       </>}
       <Form.Item name="reason" label="原因" rules={[{ required: true, whitespace: true, max: 500 }]}><Input.TextArea maxLength={500} rows={3} /></Form.Item>

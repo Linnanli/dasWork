@@ -1,0 +1,748 @@
+--- opening/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ current/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -14,6 +14,7 @@
+ import { verifyNativeGitFaults } from '../fixtures/native-git-faults.js';
+ import { prepareNativeGitRepository, verifyNativeGitSession } from '../fixtures/native-git-session.js';
+ import { verifyNativeLogWriter } from '../fixtures/native-log-writer.js';
++import { verifyNativeLongQueue } from '../fixtures/native-long-queue.js';
+ import { verifyNativeSecurityRevocation } from '../fixtures/native-security-revocation.js';
+ import { test, expect } from '../fixtures/native-session.js';
+ 
+@@ -27,14 +28,17 @@
+ const calendar = process.env.MANAGEMENT_NATIVE_CALENDAR === 'true';
+ const calendarScenario = process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO ?? 'BUDGET_CYCLE';
+ const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
+-if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
++if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
+ const securityRevocation = sessionScenario === 'SECURITY_REVOCATION';
+ const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
+ const gitFaults = sessionScenario === 'GIT_FAULTS';
+ const gitRaces = sessionScenario === 'GIT_RACES';
++const longQueue = sessionScenario === 'LONG_QUEUE';
+ const gitScenario = gitCommitMessage || gitFaults || gitRaces;
+ if (gitScenario && (faults || access || budget || logWriter || budgetCycle || calendar))
+   throw new Error('Run the default-duration Git session scenario independently');
++if (longQueue && (faults || access || budget || logWriter || budgetCycle || calendar))
++  throw new Error('Run the default-duration long queue scenario independently');
+ if (securityRevocation && (faults || access || budget || logWriter || budgetCycle || calendar))
+   throw new Error('Run the default-duration security revocation scenario independently');
+ if (!['BUDGET_CYCLE', 'DAILY_WRITER'].includes(calendarScenario) || (!calendar && calendarScenario !== 'BUDGET_CYCLE'))
+@@ -51,9 +55,11 @@
+ if (budget && (!access || faults))
+   throw new Error('Budget attribution requires the owned default-duration access mode');
+ // Apply the existing scenario budget before per-test enterprise setup starts.
+-test.describe.configure({ timeout: securityRevocation || budget || access ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
++test.describe.configure({ timeout: securityRevocation || budget || access || longQueue ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
+ test(
+-  gitRaces
++  longQueue
++    ? 'actual Desktop active stream exceeds 300 seconds and queued continuation keeps the original session Key'
++    : gitRaces
+     ? 'actual Desktop Git before-send and completed-native cancellation never commit or replay'
+     : gitFaults
+     ? 'actual Desktop Git cancellation and app-server crash retain original results without replay or commit'
+@@ -381,7 +387,7 @@
+           DASWORK_ENTERPRISE_API_BASE_URL: deployment.backendURL,
+           DASWORK_E2E_USER_DATA_DIR: join(root, 'profile'),
+           DASWORK_E2E_DOCUMENTS_DIR: join(root, 'documents'),
+-          ...(access || securityRevocation || gitFaults || gitRaces ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
++          ...(access || securityRevocation || gitFaults || gitRaces || longQueue ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
+           SSL_CERT_FILE: join((deployment.env as NodeJS.ProcessEnv).TEST_NATIVE_TLS_ROOT!, 'ca.crt')
+         }).filter((entry): entry is [string, string] =>
+           typeof entry[1] === 'string' && !(gitScenario && entry[0].startsWith('GIT_')))
+@@ -403,7 +409,7 @@
+           }
+         });
+         clients.push(client);
+-        if (access || securityRevocation || gitFaults || gitRaces) {
++        if (access || securityRevocation || gitFaults || gitRaces || longQueue) {
+           // Reuse Main's existing redacted packet logger. Keep terminal metadata only.
+           const diagnostics = {
+             client: clients.length,
+@@ -546,6 +552,18 @@
+         expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
+       proof.positiveInferenceAccepted = true;
+       checkpoint('actual-renderer-native-response-and-zero-legacy-writes');
++      if (longQueue) {
++        proof.longQueue = { accepted: false };
++        await verifyNativeLongQueue({
++          page, deployment, checkpoint, proof: proof.longQueue,
++          restart: async () => {
++            await app!.close();
++            clients.splice(clients.indexOf(app!), 1);
++            app = await launchClient('');
++            return app.firstWindow();
++          }
++        });
++      }
+       if (gitCommitMessage) {
+         proof.gitSession = { accepted: false };
+         await verifyNativeGitSession({
+@@ -2072,6 +2090,7 @@
+         (gitCommitMessage && !proof.gitSession?.accepted) ||
+         (gitFaults && !proof.gitFaults?.accepted) ||
+         (gitRaces && !proof.gitRaces?.accepted) ||
++        (longQueue && !proof.longQueue?.accepted) ||
+         (securityRevocation && !proof.securityRevocation?.accepted) ||
+         (budgetCycle && !proof.budgetCycle?.accepted) ||
+         (faults && !proof.faultMatrixAccepted) ||
+--- opening/management/frontend/tests/fixtures/native-session.ts
++++ current/management/frontend/tests/fixtures/native-session.ts
+@@ -214,7 +214,7 @@
+       (process.env.MANAGEMENT_NATIVE_SESSION_FAULTS !== 'true' &&
+         process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true' &&
+         process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' &&
+-        !['SECURITY_REVOCATION', 'GIT_FAULTS'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
++        !['SECURITY_REVOCATION', 'GIT_FAULTS', 'LONG_QUEUE'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
+     )
+       throw new Error('Explicit owned session fault fixture required');
+     return join(this.tlsRoot, 'session-faults', name);
+@@ -245,6 +245,23 @@
+   }
+   async releaseGitStreamGate(id: string) {
+     await writeFile(this.faultPath(id + '.git-release'), '', { mode: 0o600 });
++  }
++  async armLongQueueStreamGate() {
++    if (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'LONG_QUEUE')
++      throw new Error('Explicit owned long queue stream fixture required');
++    const id = randomUUID();
++    await writeFile(this.faultPath('long-queue-arm.json'), JSON.stringify({ id }), { mode: 0o600 });
++    return id;
++  }
++  async longQueueStreamState(id: string, stage: 'arrived' | 'settled') {
++    try { return JSON.parse(await readFile(this.faultPath(id + '.long-' + stage), 'utf8')); }
++    catch (error) {
++      if ((error as NodeJS.ErrnoException).code === 'ENOENT' || error instanceof SyntaxError) return null;
++      throw error;
++    }
++  }
++  async releaseLongQueueStreamGate(id: string) {
++    await writeFile(this.faultPath(id + '.long-release'), '', { mode: 0o600 });
+   }
+   async armBudgetResponseGate() {
+     if (
+--- opening/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
++++ current/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
+@@ -62,6 +62,49 @@
+         time.sleep(0.025)
+ 
+ 
++def take_long_queue_gate():
++    if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "LONG_QUEUE":
++        return None
++    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
++            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
++        raise RuntimeError("Long stream requires the explicit owned synthetic fixture")
++    with gate_lock:
++        try:
++            marker = Path("/test-native-faults/long-queue-arm.json")
++            identity = json.loads(marker.read_text())["id"]
++            if str(uuid.UUID(identity)) != identity:
++                raise ValueError("Invalid owned long stream identity")
++            marker.unlink()
++            return identity
++        except FileNotFoundError:
++            return None
++
++
++def wait_for_long_queue_release(identity, emit):
++    """Actual active synthetic stream, not a clock jump or an idle connection."""
++    root = Path("/test-native-faults")
++    started = time.monotonic()
++    beats = 0
++    result = {"state": "FAILED", "elapsedSeconds": 0, "contentBeats": 0}
++    (root / (identity + ".long-arrived")).write_text("{}")
++    try:
++        while not (root / (identity + ".long-release")).exists():
++            elapsed = time.monotonic() - started
++            if elapsed > 390:
++                raise RuntimeError("Owned long stream release timed out")
++            if elapsed >= (beats + 1) * 15:
++                emit(".")
++                beats += 1
++            time.sleep(0.025)
++        if time.monotonic() - started < 305:
++            raise RuntimeError("Owned long stream released before the required duration")
++        emit("done")
++        result["state"] = "RELEASED"
++    finally:
++        result.update(elapsedSeconds=round(time.monotonic() - started, 3), contentBeats=beats)
++        (root / (identity + ".long-settled")).write_text(json.dumps(result))
++
++
+ class SessionFixture(BaseHTTPRequestHandler):
+     def log_message(self, *_args):
+         pass
+@@ -82,14 +125,25 @@
+         usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+         self.send_response(200)
+         if body.get("stream"):
++            long_gate = take_long_queue_gate()
+             self.send_header("Content-Type", "text/event-stream")
+             self.end_headers()
+-            for delta, finish in [({"role": "assistant", "content": "session-chain-ok"}, None), ({}, "stop")]:
++            for delta, finish in [({"role": "assistant", "content": "long-session-" if long_gate else "session-chain-ok"}, None), ({}, "stop")]:
+                 chunk = {**identity, "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+                 self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
+                 if finish is None and os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") == "GIT_FAULTS":
+                     self.wfile.flush()
+                     wait_for_git_stream_release()
++                if finish is None and long_gate:
++                    self.wfile.flush()
++
++                    def emit(content):
++                        progress = {**identity, "object": "chat.completion.chunk", "choices": [
++                            {"index": 0, "delta": {"content": content}, "finish_reason": None}]}
++                        self.wfile.write(("data: " + json.dumps(progress) + "\n\n").encode())
++                        self.wfile.flush()
++
++                    wait_for_long_queue_release(long_gate, emit)
+             self.wfile.write(("data: " + json.dumps({**identity, "object": "chat.completion.chunk", "choices": [], "usage": usage}) + "\n\ndata: [DONE]\n\n").encode())
+             self.wfile.flush()
+         else:
+--- opening/docs/specs/litellm-a04-implementation-plan.md
++++ current/docs/specs/litellm-a04-implementation-plan.md
+@@ -37,7 +37,7 @@
+ | L06 | 原生预算生效与异常验收，不新建预算系统 | 已复用 SUCCEEDED 完成回执已知、原发送结束且回读匹配的写入；未知核对和并发保护保留，迟到的已完成操作核对不再观察新额度；预算缓存展示已移除 | 前批同次实际预算下调原生 422 零上游、再上调后桌面新请求恢复通过，三次调额均 SUCCEEDED，Budget/周期/消费保持；原三轮失败保留。未知不重发、连续操作及旧核对的前批 PG/API 夹具见[原记录](litellm-mig09-budget-completion-development-20261101.md)；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)修复纯业务 ID 与对象类型的回执绑定，第三轮实际原生提交后回读/ACK 故障、Java 重建、页面明确核对和并发通过；丢 ACK 仍 UNKNOWN；[后续三级矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验独立层级、正消费下 LIMIT 0/REMOVE 和恢复通过；跨月、原生崩溃/在途租约及多实例待验；前批[任务时钟月界](litellm-mig09-budget-cycle-development-20261102.md)后，最新[整体服务日历](litellm-mig09-calendar-development-20261102.md)补验 Java 新周期查询/页面调额及实际迟到 writer；自然月、自动调度及多实例仍待验 | 待验 |
+ | L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；普通编辑/导入调岗保持认证版本，准备并确认新 Team 成员；固定版用旧模型校验换 Team 时，在同一原操作内先阻断并清空原 Key 模型，明确成功后再提交完整目标，不改身份/期限；安全清理保留，无旧成员删除或替换链，见[运行时前批](litellm-mig04-transfer-membership-development-20261101.md)及[最新双客户端批次](litellm-mig04-disjoint-team-development-20261101.md) | 2026-11-01 第六轮两真实客户端目标 Team/旧 Key 模型不相交的调岗、新模型调用和旧模型原生 403 零上游通过，同次回归普通/导入调岗、原会话/Key/期限及完整 Tags 保持、部分失败最新授权人工重试、成功回执503后同原操作查回再明确应用最新授权、零授权和恢复；本轮预算整组同次通过新/旧路径记账、调岗期间延后费用保持原归属、新预算拒绝零上游及明确上调后的新请求恢复，见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)；原失败记录保留；历史查询权限、跨月迟到、完整超时/重启/多实例、安全整链待验；2026-11-02 收窄后最终失败及最新来源人工恢复选定同次通过，见[本批](litellm-mig04-restricted-transfer-development-20261102.md)；一轮首回复超时原因未明，模拟许可不代表正式条件 | 待验 |
+ | L08 | Hook 用户/会话/Key 归属＋原生权限预算；取消登记/签名/任务限额 | 已接 Java 检查、新 Hook factory 及开发镜像；Main 普通入口已实际接通，其他入口和正式部署待验；旧内部依赖按 MIG-11 退出；[MIG-02 记录](litellm-mig02-development-20261031.md) | Java HTTP/PG/Redis/mTLS 与固定版 Router 组件检查保留原范围；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际原生认证/授权/预算主体和会话 Hook 的桌面正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际两种到期顺序、Hook 不可用及注销失败清理同次通过，完整拒绝/故障矩阵待验 | 待验 |
+-| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；全部入口及完整故障矩阵未验 | 待验 |
++| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；[超过 300 秒及排队](litellm-mig12-long-queue-development-20261103.md)选定实际同次通过；全部入口及完整故障矩阵未验 | 待验 |
+ | L10 | 退出/禁用撤销、单对话 Stop、app-server 中断和恢复 | 新 Main 已接本地 Stop、单连接缓存清理、冷观察零补发；MIG-04 已接共享 Key 原目标安全清理及原授权更新排序 | 本地真实 app-server Stop 不影响其它对话已验；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际页面注销、原生删除 503 后 PENDING、原 Key 重试 CONFIRMED 及零新推理同次通过；前批[安全撤销及重置改密](litellm-mig04-security-revocation-development-20261102.md)三轮失败保持；后续[Desktop 目录刷新](litellm-mig04-model-catalog-refresh-development-20261102.md)已实现，并在独立实际第 1 轮同次通过退出、禁用/启用、重置及改密后明确刷新/选择和推理；正式、本机账户恢复及完整故障矩阵仍待验 | 待验 |
+ | L11 | Git 生成复用同一新链 | Main Git 生成/读取/归档已接当前会话入口；已补[当前会话实际 Git 验证](litellm-mig12-git-session-development-20261103.md) | 第三轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 同次通过隔离仓库生成并提交、原编号查询/刷新/Main 重启零补发及原 Key/原期限保持、随后聊天；正向批次前两轮失败保留；[流式取消/实际进程中断](litellm-mig12-git-faults-development-20261103.md)第 2 轮同次补齐两笔原查询/刷新/重启零重发及原 Key 保持；[本批发送前取消](litellm-mig12-git-races-development-20261103.md)第 2 轮在原查询报 thread not loaded，生产修复待确认，完整 Git 故障仍待验 | 许可/CNY/完整预算待验 |
+ | L12/L13 | 诊断命令/专用 Key/套件 | 延期，保留组件和清理 | 不列本期专项 | 不列本期前置 |
+@@ -64,7 +64,7 @@
+ | --- | --- | --- | --- |
+ | MIG-01 会话合同，L08–L10 | 现有登录/Key 原语 | 复用 EnterpriseSessions、DesktopAuthController、NativeV1Contracts、交付存储；正常 Desktop 默认 24 小时，同一配置时长传原生 duration，各自保存期限；接登录立即创建/交付与 Main 私有接收；必要关联/增量 schema、显式 DTO 版本，不增加绝对到期补丁 | 并发/丢响应不重复有效 Key，同一时长分别计时、原生实际期限回读、配置不改既有期限、无续期、受限会话无资格、秘密不进 Renderer |
+ | MIG-02 新 Hook，L08 | MIG-01 关联可查 | Java 新账户/会话/归属检查与可信服务入口；替换 native-policy 的登记等待、证明及最终计次路径，保留原生鉴权/权限/预算 | 无旧登记/证明/任务计数，失效/不可用拒绝零上游，越权模型由原生拒绝 |
+-| MIG-03 Main 与所有入口，L09–L11 | MIG-01/02 | TaskService/NativeExecution/认证助手/共享 schema 接会话 Key；普通聊天、续聊、Goal、steer、压缩、工具和 Git 统一；移除自动轮换/任务限额计时，保留 owner/恢复/中断 | 跨对话跨模型复用，长于旧 300 秒不换 Key，单对话 Stop 不影响其他对话，未知恢复零补发 |
++| MIG-03 Main 与所有入口，L09–L11 | MIG-01/02 | TaskService/NativeExecution/认证助手/共享 schema 接会话 Key；普通聊天、续聊、Goal、steer、压缩、工具和 Git 统一；移除自动轮换/任务限额计时，保留 owner/恢复/中断 | 跨对话跨模型复用，长于旧 300 秒不换 Key，单对话 Stop 不影响其他对话，未知恢复零补发；[长执行及排队选定实际联验](litellm-mig12-long-queue-development-20261103.md)通过，完整入口及故障仍待验 |
+ | MIG-04 授权同步及撤销，L07/L10 | MIG-01/02 | 普通编辑/导入调岗不递增 auth_version，保留数据/组织版本及独立安全规则；复用 D01/现有会话 Key 服务更新全部相关有效会话；核对新 Team 成员关系，Key 迁移或安全清理确认后才按需清理旧成员；失败人工核对重试，安全撤销清理独立保留；证实原地更新不足时停止并提交替换设计待确认 | 调岗后会话、Key 身份/秘密/各自原期限不变，新 Team/完整 Tags 及预算生效；移除旧成员不误删原 Key；保留模型可用/撤销模型拒绝/零授权拒绝且登录保持；失败/未知/部分成功不强退、不提前删成员，旧重试不覆盖新授权；退出/禁用/重置安全清理回归；不以替换链作为默认交付物 |
+ | MIG-05 凭据直接保存，S03/L04 | 原生凭据 API 核实 | 改 NativeProviderCredentialService/Controller、前端；移除专用 HMAC/登记/恢复，模型关联转原生凭据 ID；存量只读核对 | 允许覆盖，未知不重放/不凭对象存在认成功，秘密不泄漏，旧入口不再创建意图 |
+ | MIG-06 价格与配置，L02/L03/L04 | MIG-05 必要关联 | 合并新增/编辑价格表单，扩适用字段/精确单位，接原生更新；解除价格版本/deployment 强制绑定 | 单模型往返、空/零/继承/未修改/清空、适用费项读回；历史费用不重算 |
+@@ -73,7 +73,7 @@
+ | MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、选定本机分轮验证通过）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读；实际 writer 后原生/Java/浏览器两种 CSV 选定同次核对已通过，见[本批](litellm-mig10-writer-csv-development-20261102.md) | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+ | MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已交付可选企业后端原生 profile/Compose [接线](litellm-mig11-native-deployment-wiring-development-20261103.md)及[隔离实际启动验证](litellm-mig11-native-deployment-start-development-20261103.md)，第三轮同次核对启动、凭据及物理 mTLS/未知会话拒绝，未切换共享部署，正常会话及正式新链仍待验；已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；[旧凭据续期准备/候选 Key 写](litellm-mig11-replacement-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/必要清理保持；[原任务 Key 与租约旧写](litellm-mig11-execution-key-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/租约期限/安全清理及共用诊断格式保持；[旧逐请求来源回调](litellm-mig11-admission-scope-retirement-development-20261103.md)已关闭，旧候选来源构造退出，原已发送期限读取保持；[旧准入准备](litellm-mig11-admission-preparation-retirement-development-20261103.md)及专用结果类型已退出，原已发送范围核对保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+-| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；[当前会话 Git](litellm-mig12-git-session-development-20261103.md)第三轮 1 项实际整组选定入口/原查询/刷新/Main 重启通过，原 Key 与期限保持，前两轮失败保留；[Git 取消/未知](litellm-mig12-git-faults-development-20261103.md)第 2 轮补齐选定部分流式取消及实际 app-server 中断、原查询/刷新/冷重启零重发；[Git 取消边界](litellm-mig12-git-races-development-20261103.md)新增测试，第 2 轮发送前取消原查询失败，最小修复待确认；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
++| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；[当前会话 Git](litellm-mig12-git-session-development-20261103.md)第三轮 1 项实际整组选定入口/原查询/刷新/Main 重启通过，原 Key 与期限保持，前两轮失败保留；[Git 取消/未知](litellm-mig12-git-faults-development-20261103.md)第 2 轮补齐选定部分流式取消及实际 app-server 中断、原查询/刷新/冷重启零重发；[Git 取消边界](litellm-mig12-git-races-development-20261103.md)新增测试，第 2 轮发送前取消原查询失败，最小修复待确认；[长执行及排队](litellm-mig12-long-queue-development-20261103.md)第 1 轮补齐选定实际同次场景；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ 2026-11-02 MIG-10 实际 writer CSV 增量：复用现有正向 Desktop/app-server 场景，只增实际日聚合的私有入口、Java 和浏览器文件核对，无合成日表插入，无新 API/表/任务。测试类型/lint通过，前两轮失败保留，第三轮 1 项实际 writer/CSV/Java/浏览器两种下载同次通过；原生日标签、金额和完整性仍保持未核验，正式未验，见[本批三阶段记录](litellm-mig10-writer-csv-development-20261102.md)。
+ 
+@@ -216,3 +216,5 @@
+ 2026-11-03 MIG-12 Git 取消/未知增量：独立 `GIT_FAULTS` 在实际部分文本到达后验证页面取消及本测试 app-server 进程中断，分别保留取消/UNKNOWN 原编号；第 2 轮 1 项、14 检查点同次验证两笔均未暂存、提交或展示半截主题，原结果查询/刷新/Main 冷重启零重发、原 Key 与各自期限保持及随后聊天。只补测试，无生产改动；模拟许可/合成上游，完整 Git 故障、CNY、多实例及正式验收仍开放。见[本批记录](litellm-mig12-git-faults-development-20261103.md)。
+ 
+ 2026-11-03 MIG-12 Git 边界增量待确认：第 1 轮测试启动环境标志丢失已修正；第 2 轮初始实际聊天通过，发送前取消后原查询报 `thread not loaded`，整组失败，终态边界/刷新/重启及最终 Git/Key 断言未执行。只新增测试，生产修复已按用户要求停止待确认，具体最小方案见[本批记录](litellm-mig12-git-races-development-20261103.md)。前批通过结论保持，本批未通过，正式验收未执行。
++
++2026-11-03 MIG-03/12 长执行及排队增量：独立 `LONG_QUEUE` 第 1 轮 1 项、18 检查点同次通过单次活跃流 306.309 秒、实际页面排队续聊、普通续聊和 Renderer 刷新/Main 冷重启读取零补发，原 Key、原 thread 及各自原期限保持，六张旧执行链表零写入。只补测试，无生产改动；模拟许可及合成上游/用量/价格，完整 AC-05、CNY、多实例及正式验收仍开放。Git 查询缺口仍待确认，见[本批记录](litellm-mig12-long-queue-development-20261103.md)。
+--- opening/docs/specs/litellm-native-current-scope.md
++++ current/docs/specs/litellm-native-current-scope.md
+@@ -1,6 +1,8 @@
+ # LiteLLM 现行范围与文档入口
+ 
+-更新：2026-11-03（含 MIG-12 Git 发送前取消原查询缺口待确认、当前会话 Git 选定正向及流式取消/进程中断联验、MIG-11 原生部署实际启动、可选接线及旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++更新：2026-11-03（含 MIG-03/12 长执行及排队选定联验、MIG-12 Git 发送前取消原查询缺口待确认、当前会话 Git 选定正向及流式取消/进程中断联验、MIG-11 原生部署实际启动、可选接线及旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++
++2026-11-03 MIG-03/12 长执行及排队增量：独立 `LONG_QUEUE` 第 1 轮 1 项、18 检查点同次通过单次活跃流 306.309 秒、实际页面排队续聊、普通续聊和 Renderer 刷新/Main 冷重启读取零补发，原 Key、原 thread 及各自原期限保持，六张旧执行链表零写入。只补测试，无生产改动；模拟许可及合成上游/用量/价格，完整 AC-05、CNY、多实例及正式验收仍开放。Git 查询缺口仍待确认，见[本批记录](litellm-mig12-long-queue-development-20261103.md)。
+ 
+ 2026-11-03 MIG-12 Git 边界增量待确认：第 1 轮测试启动环境标志丢失已修正；第 2 轮初始实际聊天通过，发送前取消后原查询报 `thread not loaded`，整组失败，终态边界/刷新/重启及最终 Git/Key 断言未执行。只新增测试，生产修复已按用户要求停止待确认，具体最小方案见[本批记录](litellm-mig12-git-races-development-20261103.md)。前批通过结论保持，本批未通过，正式验收未执行。
+ 
+--- opening/management/testing/README.md
++++ current/management/testing/README.md
+@@ -1,4 +1,6 @@
+ # 管理端自动化测试
++
++2026-11-03 MIG-03/12 长执行及排队增量：独立 `LONG_QUEUE` 第 1 轮 1 项、18 检查点同次通过单次活跃流 306.309 秒、实际页面排队续聊、普通续聊和 Renderer 刷新/Main 冷重启读取零补发，原 Key、原 thread 及各自原期限保持，六张旧执行链表零写入。只补测试，无生产改动；模拟许可及合成上游/用量/价格，完整 AC-05、CNY、多实例及正式验收仍开放。Git 查询缺口仍待确认，见[本批记录](../../docs/specs/litellm-mig12-long-queue-development-20261103.md)。 [逐轮结果](results/litellm-mig12-long-queue-20261103.json)。独立设置 `MANAGEMENT_NATIVE_SESSION_SCENARIO=LONG_QUEUE`，启用既有 Native Browser/Health/Session，其余故障/预算/访问/日历/writer 模式关闭；运行同一 `desktop-native-session.spec.ts`，单项超时 900 秒。固定镜像/完整 ID 和执行命令见逐轮结果，真实活跃流约 306 秒，禁止以时钟跳转替代。
+ 
+ 2026-11-03 MIG-12 Git 边界增量待确认：第 1 轮测试启动环境标志丢失已修正；第 2 轮初始实际聊天通过，发送前取消后原查询报 `thread not loaded`，整组失败，终态边界/刷新/重启及最终 Git/Key 断言未执行。只新增测试，生产修复已按用户要求停止待确认，具体最小方案见[本批记录](../../docs/specs/litellm-mig12-git-races-development-20261103.md)。前批通过结论保持，本批未通过，正式验收未执行。 [逐轮结果](results/litellm-mig12-git-races-20261103.json)。独立模式为 `MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_RACES`，启用既有 Native Browser/Health/Session，其余故障/预算/访问/日历/writer 模式关闭。
+ 
+--- opening/management/frontend/tests/fixtures/native-long-queue.ts
++++ current/management/frontend/tests/fixtures/native-long-queue.ts
+@@ -0,0 +1,138 @@
++import { expect, type Page } from '@playwright/test';
++import { performance } from 'node:perf_hooks';
++import type { NativeSessionDeployment } from './native-session.js';
++
++/** Real elapsed active streaming and existing UI queue, with no native protocol emulation. */
++export async function verifyNativeLongQueue({
++  page: initialPage, deployment, restart, checkpoint, proof
++}: {
++  page: Page;
++  deployment: NativeSessionDeployment;
++  restart(): Promise<Page>;
++  checkpoint(name: string): void;
++  proof: Record<string, any>;
++}) {
++  let page = initialPage;
++  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
++    .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
++  // Compare original identity, permissions, secret and deadlines only in memory. Spend is mutable.
++  const keys = async () => ({
++    business: await deployment.sql(`select coalesce(json_agg(x order by x.ref),'[]'::json) from (
++      select s.ref,s.issued_at,s.expires_at,s.revoked_at,k.native_fingerprint,k.native_expires_at
++      from enterprise_ai_desktop_session s join enterprise_ai_session_key k on k.session_ref=s.ref) x`),
++    native: await deployment.nativeSql(`select coalesce(json_agg(x order by x.token),'[]'::json) from (
++      select token,expires,user_id,team_id,models from "LiteLLM_VerificationToken") x`)
++  });
++  const conversations = async (): Promise<{ id: string; threadId?: string }[]> => page.evaluate(async () =>
++    (await (window as any).desktopApp.conversations.getConversationList()).conversations);
++  await expect.poll(conversations, { timeout: 20_000 }).toHaveLength(1);
++  const original = (await conversations())[0];
++  expect(original.threadId).toMatch(/^[a-f0-9-]{36}$/);
++  const originalKeys = await keys();
++  const beforeCalls = await calls();
++  const input = () => page.locator('.aui-lexical-input[contenteditable="true"]').last();
++  const answer = () => page.getByText('session-chain-ok', { exact: true });
++  const rows = () => page.locator('[data-slot="queued-follow-up-row"]');
++  const queue = () => page.evaluate(async key => {
++    const state = await (window as any).desktopApp.followUps.getState(key);
++    return { defaultMode: state.defaultMode, items: state.items.map((item: any) =>
++      ({ id: item.id, status: item.status, preferredMode: item.preferredMode })) };
++  }, original.threadId!);
++  const gate = await deployment.armLongQueueStreamGate();
++  proof.streamGate = gate;
++  try {
++    await input().fill('Keep this synthetic active turn running until its owned stream is released.');
++    await page.getByRole('button', { name: '发送消息', exact: true }).click();
++    await expect.poll(() => deployment.longQueueStreamState(gate, 'arrived'), { timeout: 60_000 }).not.toBeNull();
++    const observedAt = performance.now();
++    proof.actualActiveStreamStarted = true;
++    expect(await calls()).toBe(beforeCalls + 1);
++    await expect(page.getByText(/^long-session-/)).toBeVisible({ timeout: 30_000 });
++    await input().fill('This is the explicit queued follow-up after the long turn.');
++    await page.getByRole('button', { name: '将追问加入队列', exact: true }).click();
++    await expect(rows()).toHaveCount(1);
++    const queued = await queue();
++    expect(queued.defaultMode).toBe('queue');
++    expect(queued.items).toHaveLength(1);
++    expect(queued.items[0]).toMatchObject({ status: 'queued', preferredMode: 'queue' });
++    proof.queuedItemId = queued.items[0].id;
++    checkpoint('actual-long-stream-and-ui-follow-up-queued-without-extra-model-call');
++    for (let target = 30_000; target <= 300_000; target += 30_000) {
++      const delay = target - (performance.now() - observedAt);
++      if (delay > 0) await page.waitForTimeout(delay);
++      await expect(page.getByRole('button', { name: '停止生成', exact: true })).toBeVisible();
++      await expect(rows()).toHaveCount(1);
++      if (target % 60_000 === 0) {
++        expect(await calls()).toBe(beforeCalls + 1);
++        expect(await keys()).toEqual(originalKeys);
++        const pending = await queue();
++        expect(pending.items).toContainEqual({ ...queued.items[0], status: 'queued' });
++        const elapsedSeconds = Math.round((performance.now() - observedAt) / 1000);
++        (proof.activeChecks ??= []).push({ elapsedSeconds, modelCallIncrement: 1, queueDepth: 1, originalKeysUnchanged: true });
++        checkpoint('active-stream-and-original-key-preserved-at-' + target / 1000 + '-seconds');
++      }
++    }
++    const remaining = 306_000 - (performance.now() - observedAt);
++    if (remaining > 0) await page.waitForTimeout(remaining);
++    proof.clientActiveElapsedSeconds = (performance.now() - observedAt) / 1000;
++    expect(proof.clientActiveElapsedSeconds).toBeGreaterThanOrEqual(306);
++    await deployment.releaseLongQueueStreamGate(gate);
++    await expect.poll(() => deployment.longQueueStreamState(gate, 'settled'), { timeout: 20_000 }).not.toBeNull();
++    const settled = await deployment.longQueueStreamState(gate, 'settled');
++    proof.streamSettled = settled;
++    expect(settled.state).toBe('RELEASED');
++    expect(settled.elapsedSeconds).toBeGreaterThanOrEqual(305);
++    expect(settled.contentBeats).toBeGreaterThanOrEqual(20);
++    checkpoint('single-actual-active-stream-exceeded-old-300-seconds-without-key-replacement');
++    await expect(page.getByText(/^long-session-\.+done$/)).toBeVisible({ timeout: 45_000 });
++    await expect(answer()).toHaveCount(2, { timeout: 90_000 });
++    await expect(rows()).toHaveCount(0);
++    expect(await calls()).toBe(beforeCalls + 2);
++    expect(await keys()).toEqual(originalKeys);
++    expect((await conversations()).map(value => value.threadId)).toEqual([original.threadId]);
++    checkpoint('queued-follow-up-drained-on-original-thread-after-actual-long-terminal');
++  } finally {
++    await deployment.releaseLongQueueStreamGate(gate);
++  }
++  const sendOrdinary = async (expectedAnswers: number, expectedCalls: number) => {
++    await input().fill('Explicit ordinary continuation: reply with session-chain-ok.');
++    await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled({ timeout: 30_000 });
++    await page.getByRole('button', { name: '发送消息', exact: true }).click();
++    await expect(answer()).toHaveCount(expectedAnswers, { timeout: 90_000 });
++    expect(await calls()).toBe(expectedCalls);
++    expect(await keys()).toEqual(originalKeys);
++    expect((await conversations()).map(value => value.threadId)).toEqual([original.threadId]);
++  };
++  await sendOrdinary(3, beforeCalls + 3);
++  checkpoint('ordinary-continuation-after-long-and-queued-turns-keeps-original-key-and-thread');
++  const settledCalls = await calls();
++  const inspectOriginal = async (stage: string) => {
++    await expect(answer()).toHaveCount(3, { timeout: 30_000 });
++    await expect(page.getByText(/^long-session-\.+done$/)).toBeVisible();
++    await expect(rows()).toHaveCount(0);
++    expect(await calls()).toBe(settledCalls);
++    expect(await keys()).toEqual(originalKeys);
++    expect((await conversations()).map(value => value.threadId)).toEqual([original.threadId]);
++    (proof.readStages ??= []).push(stage);
++    checkpoint('long-and-queued-history-read-without-model-replay-' + stage);
++  };
++  await page.reload();
++  await inspectOriginal('renderer-reload');
++  page = await restart();
++  await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible({ timeout: 30_000 });
++  await page.getByRole('button', { name: /^Reply with session-chain-ok\./ }).click();
++  await inspectOriginal('cold-main-restart');
++  await page.locator('[data-slot="model-selector-trigger"]').last().click();
++  await page.getByRole('option', { name: '本地会话整链模型', exact: true }).click();
++  await sendOrdinary(4, beforeCalls + 4);
++  for (const table of ['enterprise_ai_execution_instance', 'enterprise_ai_task', 'enterprise_ai_generation',
++    'enterprise_ai_binding', 'enterprise_ai_binding_lease', 'enterprise_ai_native_credential'])
++    expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
++  proof.accepted = true;
++  proof.actualSyntheticModelCallIncrement = 4;
++  proof.originalSessionKeyAndBothDeadlinesPreserved = true;
++  proof.originalNativeThreadPreserved = true;
++  proof.legacyExecutionWrites = 0;
++  proof.formalAcceptance = false;
++  checkpoint('actual-chat-after-restart-preserves-original-key-and-zero-legacy-writes');
++}
+--- opening/docs/specs/litellm-mig12-long-queue-development-20261103.md
++++ current/docs/specs/litellm-mig12-long-queue-development-20261103.md
+@@ -0,0 +1,37 @@
++# MIG-03/12 超过 300 秒的实际执行及排队续聊
++
++日期：2026-11-03。按[实施计划 AC-05](litellm-a04-implementation-plan.md)补现有普通发送及排队入口的选定实际证据。接续现有新会话链，独立于[Git 发送前取消查询缺口](litellm-mig12-git-races-development-20261103.md)；该业务修复仍待用户确认，未由本批修改或覆盖。
++
++## 三阶段结论
++
++| 阶段 | 当前结论 |
++| --- | --- |
++| 开发交付 | 新增独立 `LONG_QUEUE` 实际测试及本轮受控合成长流，复用现有普通聊天、排队、历史读取和共享会话 Key，无生产源码修改。 |
++| 本机验收 | 第 1 轮 1 项、18 个检查点同次通过选定 Java/LiteLLM/Hook/Electron/Main/preload/Renderer/固定 app-server 场景。单次实际活跃流 306.309 秒，排队后续及普通续聊保持原 Key、原 thread 和各自原期限。 |
++| 正式验收 | 未执行。模拟企业许可、合成上游/用量/价格；真实供应商 CNY、共享部署、多实例及完整入口/故障矩阵未验。 |
++
++## 实现及证据边界
++
++- 固定实际 Codex app-server 处理推理，复用既有生产普通发送与排队接口，不使用 Git stdio 暂停转发器、不伪造原生协议。唯一新增是测试模式、合成上游的本轮随机编号流释放点及只读断言；没有新增生产 API、表、后台任务、模型客户端或会话机制。
++- 合成上游只在显式 `LONG_QUEUE`、隔离会话测试和模拟许可开关同时启用时接收测试标记，写出初始内容后每 15 秒发送并 flush 文本增量，以真实单调时钟运行。没有修改 Java、原生服务、Key、宿主或浏览器时钟，也没有将空闲连接等待冒充持续执行；超时上限和 finally 释放只服务本轮清理。
++- 实际页面点击“将追问加入队列”，既有 preload 只读状态核对其仍为 queued；每 30 秒核对运行中与队列条目，每 60 秒核对上游调用仅增加 1、原业务会话和原生 Key 身份/秘密/权限/期限保持。客户端观察至少 306 秒后释放；原生上游记录 306.309 秒、20 次内容增量，然后由真实终态触发现有队列续聊，只增加该笔明确排队调用。
++- 同一 thread 再明确发送普通续聊。Renderer 刷新和 Main 冷重启后显式打开原聊天读取完整已完成记录，均不增加模型调用、排队或重放；冷重启后用户明确选择模型再发送成功。长流、排队和两次普通续聊合计新增 4 次合成上游调用，不含前置基础检查和初始聊天。
++- 原业务会话签发/到期/撤销及原生 Key 身份、秘密、模型范围和原期限只在内存比较，不写入证据。六张旧执行链状态表仍零写入；保持默认 86400 秒，不替换、撤销或续期共享 Key。
++
++合成用量和价格不能证明费用完整性、真实 token 计量或币种。本轮通过不覆盖 Goal/steer、工具、压缩/辅助、全部拒绝/未知和多实例；AC-05 及 MIG-03/12 整包不能据此关闭。待确认 Git 查询缺口继续阻碍该原编号取消状态读取。
++
++## 分轮与封存
++
++| 轮次 | 终端退出码 | JUnit failure / error | 检查点 | 耗时（秒） |
++| --- | --- | --- | --- | --- |
++| 1 | 0 | 0 / 0 | 18 | 614.36 |
++
++本批无失败轮次。 各轮状态来自实际进程终端退出码和 JUnit，未拼接不同轮次为同次通过。测试 TypeScript、选定测试文件 lint、上游 Python 语法最终通过；只改测试资源，生产源码及构建与前批封存一致，不重复无关应用单测、构建或完整 Desktop 基线。
++
++[机器结果](../../management/testing/results/litellm-mig12-long-queue-20261103.json)、[原始证据](../../management/testing/results/litellm-mig12-long-queue-20261103-evidence/)，最终证据清单位于该目录的 `SHA256SUMS.json`。逐轮源码、实际 JAR/67 个管理前端 dist、固定镜像及挂载测试文件摘要和完整工作区保留核对分别保存。原有暂存、未暂存及未跟踪成果、已应用 SQL 和历史证据保留，无提交、重置或工作区清理；受保护 app-server 无改动。
++
++原有 28 个容器、8 个运行的身份、镜像、状态和端口保持；所有本批标签容器、网络和卷无残留。各轮 Desktop 及已记录原生进程均退出，无付费供应商调用。
++
++## 用户仍不能完成的操作和下一步
++
++本批补验现有长执行与排队能力，不新增用户功能。无已确认 turn 的 Git 发送前取消原查询修复继续等待用户确认；其终态边界和恢复矩阵仍未通过。继续按依赖推进 Goal/steer、工具/辅助入口及完整新链；正式许可、真实人民币来源与共享部署/多实例条件仍需对应环境，不能用本轮模拟许可及合成上游替代。
+--- opening/management/testing/results/litellm-mig12-long-queue-20261103.json
++++ current/management/testing/results/litellm-mig12-long-queue-20261103.json
+@@ -0,0 +1,306 @@
++{
++  "date": "2026-11-03",
++  "package": "MIG-03 / MIG-12 / L09 selected AC-05",
++  "increment": "actual active execution beyond 300 seconds and same-Key queued continuation",
++  "development": {
++    "status": "DELIVERED_SELECTED_TEST_INFRASTRUCTURE",
++    "productionSourceChanges": false,
++    "newProductionApisTablesJobsOrModelClients": 0,
++    "implementation": [
++      "independent existing native session LONG_QUEUE mode",
++      "owned synthetic SSE content every 15 seconds with real monotonic elapsed time",
++      "existing UI queue and read-only preload state",
++      "ordinary continuation, renderer reload and cold Main restart"
++    ]
++  },
++  "localAcceptance": {
++    "status": "PASSED_SELECTED_CURRENT_CHAIN",
++    "rounds": [
++      {
++        "round": 1,
++        "terminalExitCodeObserved": 0,
++        "elapsedSeconds": 614.36,
++        "tests": 1,
++        "failures": 0,
++        "errors": 0,
++        "proof": "native-round1/e2e-desktop-native-session-7c3fc-ps-the-original-session-Key-chromium/native-session-chain-proof.json",
++        "checkpoints": [
++          "real-business-employee-active",
++          "actual-native-budget-subjects-verified",
++          "actual-management-provider-enable-without-model-activation",
++          "current-model-qualified-enabled-and-granted",
++          "actual-desktop-login-native-key-ready",
++          "actual-renderer-native-response-and-zero-legacy-writes",
++          "actual-long-stream-and-ui-follow-up-queued-without-extra-model-call",
++          "active-stream-and-original-key-preserved-at-60-seconds",
++          "active-stream-and-original-key-preserved-at-120-seconds",
++          "active-stream-and-original-key-preserved-at-180-seconds",
++          "active-stream-and-original-key-preserved-at-240-seconds",
++          "active-stream-and-original-key-preserved-at-300-seconds",
++          "single-actual-active-stream-exceeded-old-300-seconds-without-key-replacement",
++          "queued-follow-up-drained-on-original-thread-after-actual-long-terminal",
++          "ordinary-continuation-after-long-and-queued-turns-keeps-original-key-and-thread",
++          "long-and-queued-history-read-without-model-replay-renderer-reload",
++          "long-and-queued-history-read-without-model-replay-cold-main-restart",
++          "actual-chat-after-restart-preserves-original-key-and-zero-legacy-writes"
++        ],
++        "positiveInferenceAccepted": true,
++        "longQueue": {
++          "accepted": true,
++          "streamGate": "4c0f3ab4-635e-424b-9abd-51b5d1292d66",
++          "actualActiveStreamStarted": true,
++          "queuedItemId": "cbee2fba-31d0-4d91-8d10-7f2652894a03",
++          "activeChecks": [
++            {
++              "elapsedSeconds": 61,
++              "modelCallIncrement": 1,
++              "queueDepth": 1,
++              "originalKeysUnchanged": true
++            },
++            {
++              "elapsedSeconds": 122,
++              "modelCallIncrement": 1,
++              "queueDepth": 1,
++              "originalKeysUnchanged": true
++            },
++            {
++              "elapsedSeconds": 181,
++              "modelCallIncrement": 1,
++              "queueDepth": 1,
++              "originalKeysUnchanged": true
++            },
++            {
++              "elapsedSeconds": 241,
++              "modelCallIncrement": 1,
++              "queueDepth": 1,
++              "originalKeysUnchanged": true
++            },
++            {
++              "elapsedSeconds": 301,
++              "modelCallIncrement": 1,
++              "queueDepth": 1,
++              "originalKeysUnchanged": true
++            }
++          ],
++          "clientActiveElapsedSeconds": 306.003997722,
++          "streamSettled": {
++            "state": "RELEASED",
++            "elapsedSeconds": 306.309,
++            "contentBeats": 20
++          },
++          "readStages": [
++            "renderer-reload",
++            "cold-main-restart"
++          ],
++          "actualSyntheticModelCallIncrement": 4,
++          "originalSessionKeyAndBothDeadlinesPreserved": true,
++          "originalNativeThreadPreserved": true,
++          "legacyExecutionWrites": 0,
++          "formalAcceptance": false
++        },
++        "primaryFailure": null,
++        "dockerPreservation": {
++          "beforeCount": 28,
++          "afterCount": 28,
++          "runningBefore": 8,
++          "runningAfter": 8,
++          "baselineIdentityImageAndStateUnchanged": true,
++          "ownedResourcesRemaining": {
++            "containers": [],
++            "networks": [],
++            "volumes": []
++          },
++          "originalIdsImagesStatesAndPortsUnchanged": true
++        }
++      }
++    ],
++    "testChecks": {
++      "test-typecheck": [
++        {
++          "command": [
++            "./node_modules/.bin/tsc",
++            "-p",
++            "tests/tsconfig.json"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 4.6
++        }
++      ],
++      "test-lint": [
++        {
++          "command": [
++            "./node_modules/.bin/oxlint",
++            "tests/e2e/desktop-native-session.spec.ts",
++            "tests/fixtures/native-long-queue.ts",
++            "tests/fixtures/native-session.ts"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 0.3
++        }
++      ],
++      "python-syntax": [
++        {
++          "command": [
++            "python3",
++            "-c",
++            "import ast,pathlib;ast.parse(pathlib.Path('management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py').read_text());print('Python AST syntax OK')"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 0.07
++        }
++      ]
++    },
++    "dockerFinalIndependentCheck": {
++      "status": "PASSED",
++      "originalContainers": 28,
++      "originalRunning": 8,
++      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
++      "allRoundOpeningSnapshotsEqual": true,
++      "newContainersRemaining": [],
++      "finalLabelResourceQueries": {
++        "com.daswork.test-run=e512c37b": {
++          "containers": [],
++          "networks": [],
++          "volumes": []
++        }
++      }
++    },
++    "unaffectedTestsNotRerun": [
++      "previous Git positive/fault/races tests",
++      "backend/frontend application tests and builds",
++      "full Desktop baseline/build"
++    ]
++  },
++  "formalAcceptance": {
++    "status": "NOT_RUN",
++    "reasons": [
++      "explicit mock enterprise licence",
++      "synthetic upstream, usage and price",
++      "real supplier CNY, shared deployment and multi-instance not verified"
++    ]
++  },
++  "currentAcceptedFacts": {
++    "accepted": true,
++    "streamGate": "4c0f3ab4-635e-424b-9abd-51b5d1292d66",
++    "actualActiveStreamStarted": true,
++    "queuedItemId": "cbee2fba-31d0-4d91-8d10-7f2652894a03",
++    "activeChecks": [
++      {
++        "elapsedSeconds": 61,
++        "modelCallIncrement": 1,
++        "queueDepth": 1,
++        "originalKeysUnchanged": true
++      },
++      {
++        "elapsedSeconds": 122,
++        "modelCallIncrement": 1,
++        "queueDepth": 1,
++        "originalKeysUnchanged": true
++      },
++      {
++        "elapsedSeconds": 181,
++        "modelCallIncrement": 1,
++        "queueDepth": 1,
++        "originalKeysUnchanged": true
++      },
++      {
++        "elapsedSeconds": 241,
++        "modelCallIncrement": 1,
++        "queueDepth": 1,
++        "originalKeysUnchanged": true
++      },
++      {
++        "elapsedSeconds": 301,
++        "modelCallIncrement": 1,
++        "queueDepth": 1,
++        "originalKeysUnchanged": true
++      }
++    ],
++    "clientActiveElapsedSeconds": 306.003997722,
++    "streamSettled": {
++      "state": "RELEASED",
++      "elapsedSeconds": 306.309,
++      "contentBeats": 20
++    },
++    "readStages": [
++      "renderer-reload",
++      "cold-main-restart"
++    ],
++    "actualSyntheticModelCallIncrement": 4,
++    "originalSessionKeyAndBothDeadlinesPreserved": true,
++    "originalNativeThreadPreserved": true,
++    "legacyExecutionWrites": 0,
++    "formalAcceptance": false
++  },
++  "paidSupplierCalls": 0,
++  "paidSupplierCostCny": "0.00",
++  "limitations": [
++    "One active turn and queued continuation selected; complete AC-05 entrance/fault matrix remains open",
++    "Unconfirmed Git turn original-query business gap still awaits user confirmation; no production fix in this batch",
++    "Synthetic usage does not prove complete token/fee accounting or supplier currency",
++    "No native, business, host or browser clock changed; production default duration remains 86400 seconds"
++  ],
++  "closure": {
++    "status": "PASSED",
++    "workspace": {
++      "baselineFiles": 12505,
++      "changedExistingFiles": [
++        "docs/specs/litellm-a04-implementation-plan.md",
++        "docs/specs/litellm-native-current-scope.md",
++        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
++        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
++        "management/frontend/tests/fixtures/native-session.ts",
++        "management/testing/README.md"
++      ],
++      "newExternalFiles": [
++        "management/frontend/tests/fixtures/native-long-queue.ts",
++        "docs/specs/litellm-mig12-long-queue-development-20261103.md",
++        "management/testing/results/litellm-mig12-long-queue-20261103.json"
++      ],
++      "missingOriginalFiles": [],
++      "unexpectedNewFiles": [],
++      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
++      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
++      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
++      "indexStagedAndHeadUnchanged": true,
++      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
++      "appServerClean": true,
++      "protectedGroups": {
++        "appliedSql": {
++          "files": 78,
++          "unchanged": true
++        },
++        "desktop": {
++          "files": 1968,
++          "unchanged": true
++        },
++        "frontendExceptSelectedTest": {
++          "files": 546,
++          "unchanged": true
++        },
++        "nativeRuntime": {
++          "files": 45,
++          "unchanged": true
++        },
++        "previousEvidence": {
++          "files": 7345,
++          "unchanged": true
++        },
++        "backendExceptSelectedFixture": {
++          "files": 1468,
++          "unchanged": true
++        }
++      },
++      "markdownLinksChecked": 539,
++      "diffCheckPassed": true,
++      "newFileWhitespacePassed": true,
++      "priorEvidenceAndUnchangedExternalVerified": true,
++      "frozenSeal": "seal-before-native-round1.json",
++      "frozenSourcesAndArtifactsUnchanged": {
++        "sources": 2399,
++        "artifacts": 566
++      }
++    },
++    "evidenceManifest": "SHA256SUMS.json"
++  }
++}

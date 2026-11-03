@@ -1,0 +1,134 @@
+{
+  "scope": "actual complete Electron/Main/preload/Renderer/app-server; persisted existing conversation normal mouse probe; isolated Java/LiteLLM with synthetic upstream",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-existing-conversation-normal-mouse-probe-recorded"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 3787
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 9529
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 84216
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 85662
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 107398
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 140378
+    },
+    {
+      "checkpoint": "actual-existing-conversation-normal-mouse-probe-recorded",
+      "elapsedMs": 145076
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117504323501330432",
+    "modelVersion": "3",
+    "configurationCommandId": "6a44dcff-46e4-47ac-9544-61013e800349",
+    "mappingRevision": "1",
+    "healthCommandId": "f7683fe9-8bf1-4de9-8083-80d4de39bfd4",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-03T06:30:08.947761Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-03T06:30:21.013332481Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86394.580303,
+  "syntheticCalls": 2,
+  "pointerProbe": {
+    "classification": "CONFIRMED_EXISTING_CONVERSATION_ACCOUNT_INTERCEPT",
+    "persistedNativeThread": true,
+    "reopenedFromSidebar": true,
+    "completedReplyVisible": true,
+    "normalMouseClick": true,
+    "forcedClick": false,
+    "keyboardActivation": false,
+    "before": {
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "bottom": {
+        "x": 1608,
+        "y": 8,
+        "width": 32,
+        "height": 32
+      },
+      "account": {
+        "x": 1615.4765625,
+        "y": 12,
+        "width": 52.5234375,
+        "height": 36.5703125
+      },
+      "center": {
+        "x": 1624,
+        "y": 24
+      },
+      "hitText": "账户",
+      "hitAriaLabel": null,
+      "bodyHasCompletedReply": true
+    },
+    "locatorTrial": {
+      "passed": false,
+      "accountIntercepted": true
+    },
+    "after": {
+      "accountPanelVisible": true,
+      "bottomStillClosed": true,
+      "bottomOpen": false
+    },
+    "terminalCountBefore": 0,
+    "terminalCountAfter": 0
+  },
+  "pointerProbeAccepted": true,
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

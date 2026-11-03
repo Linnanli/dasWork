@@ -1,0 +1,42 @@
+{
+  "sources": {
+    "docs/specs/litellm-a04-implementation-plan.md": "919b218d9b0a1c34ba80295e21a2e65233bc29855c77b61b9b96d2f883eb2c22",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": "ae0b66313fcd0fd938ddce6de4fb85847eb9362d10b733d06b5f20cf6af01c95",
+    "docs/specs/litellm-mig11-replacement-write-retirement-development-20261103.md": "f3ac3c1b48bfd4cd1752e277c24e98f5e4ab8c49a3271e404ed08f4cc82a8bce",
+    "docs/specs/litellm-native-current-scope.md": "bb9af7a85e3d291a89c4464797b1afdeb35034cf59d03ff97d4a070c728152f7",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialReplacementController.java": "68a2863c8fdb0bc531433fe6f06adcd03598ef1038d356f4d024bce438031c1f",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopReplacementKeyController.java": "2e0d2702853e9d0fe2c4277b8bef5101b22d5d281c242833b75f96e5cc72f056",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopCredentialReplacementService.java": "07e7c104ed2df43099f3b707dc61263b7f448499831b90ceed6a0c1620ab2689",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopReplacementKeyService.java": "eba2af737176ef902dd3a15937e02fdbc5552a2d3bd4e63f2b57e0cc8b8adc70",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java": "8130ac07d9e231b4a0c89b72e9b3d2fd7c4ae4c79ea1e0b77bdee4f7b566ae26",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialReplacementIntentService.java": null,
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopCredentialReplacementControllerFixture.java": "e65d34937c96b4fd0850e567574afe7aa2ae97cbcbe577284010de55fc8b006c",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopReplacementKeyControllerFixture.java": "cf0db1da50b87417bb20c8127c5cbf93471f087e39dad937779860d9b2518b73",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopCredentialReplacementServiceFixture.java": "87e4aed96f5ee38ea2b138cfb07f359ff85c54b1cb5b994e3d2df570e79967e3",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopReplacementKeyServiceFixture.java": "59c9e28a96097cbc8d186ef0b4a95b11ea1f72cb0193959cb6a7bd4bcceff7d8",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeCredentialReplacementIntentFixture.java": "69439acac8f28d873b5c5c65684074ca51772db78f42a59566ccd41e25a8aa97",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/LegacyReplacementWriteRetirementTest.java": "1cc85278bdf0624695011fe1ec11128d0a96dda83522a63b9495f34f36db803b",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java": "38e3ee5184756462f253c385ffdfbaeea4af02e3c4789f427ac93a6aae89c5c2",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java": "823b244f1f2d808608ecbec7ac575759fdd6c4f8a0905591c999f091950edc0a",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "f1765b2b2068a7c1574a449c5f98a7b09a9ba02cd23384dd1f5d7401c4f9a1e8",
+    "management/testing/results/litellm-mig11-replacement-write-retirement-20261103.json": "8c3ea6713425b118f73fb4504174e8137a6cef452fed7939b968502c0b694cdf"
+  },
+  "deletedOriginalSources": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialReplacementIntentService.java": "d33fd6f22f5af9093e53316598f2981dbe81875b434d1c06674ae2d67cec976e"
+  },
+  "javaJar": {
+    "path": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+    "sha256": "13c943257be1d26e835efe71a3dc2116d0e1ae046fd9847159bfa55cab1c8a4b"
+  },
+  "compiledGatewayClasses": {
+    "org/dromara/web/enterprise/gateway/DesktopCredentialReplacementService$Live.class": "800e1011676f10186978a09153e5146caee62eda375e9c49eb72237ca1a8345c",
+    "org/dromara/web/enterprise/gateway/DesktopCredentialReplacementService.class": "d4a43ebed151b48dc52f9add0f0d7f43ea64b09705f91e403921db7426a87a3a",
+    "org/dromara/web/enterprise/gateway/DesktopReplacementKeyService$Live.class": "944c75804ef80a81ca1d8f56e6ab865f5dc6a6a15afa931217f7331b517ac491",
+    "org/dromara/web/enterprise/gateway/DesktopReplacementKeyService.class": "1ae06d22ae9e5d32f025f50fa2b20fefc3b04ed854ad0c078c7e4adce71662d5",
+    "org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.class": "707e07e626f4d429e8b7433e8dbe5aff106d481f8126d7c02b2f0690fc3ec8a1",
+    "org/dromara/web/enterprise/execution/DesktopCredentialReplacementController$Signed.class": "c2d251b683c35890316ddb9614bc928ddbee23a7ac329c0dc0c25eb45f6f7fc2",
+    "org/dromara/web/enterprise/execution/DesktopCredentialReplacementController.class": "5229ff80295d5cbc28b405f0e61a20943b5c05b9a9b697e33585de1864a818a7",
+    "org/dromara/web/enterprise/execution/DesktopReplacementKeyController$Signed.class": "beeb773bcee0499ea297e82a66465699ff54b72389d7acbdbba3d4c5d9d2e811",
+    "org/dromara/web/enterprise/execution/DesktopReplacementKeyController.class": "8e720db75a6e3f029e69378c2ccf8340c63af4b5b916e0207eb7e8c185966a20"
+  }
+}

@@ -29,21 +29,21 @@ class GatewayRequestHoldControllerTest {
         assertEquals("SERVICE_IDENTITY_UNTRUSTED",assertThrows(EnterpriseException.class,()->controller.claim(original.id(),r)).code());verifyNoInteractions(holds);
     }
     @Test void strictControlEnvelopeRejectsDuplicatesExtensionsWrongTypesOversizeAndMalformedUtf8() throws Exception {
-        for(String body:List.of("{\"schemaVersion\":1,\"schemaVersion\":1}","{\"schemaVersion\":1,\"maySend\":true}","{\"schemaVersion\":\"1\"}","{\"schemaVersion\":2}","null","x".repeat(2049))){var r=request(body,true);assertThrows(EnterpriseException.class,()->controller.claim(original.id(),r));}
+        for(String body:List.of("{\"schemaVersion\":1,\"schemaVersion\":1}","{\"schemaVersion\":1,\"maySend\":true}","{\"schemaVersion\":\"1\"}","{\"schemaVersion\":2}","null","x".repeat(2049))){var r=request(body,true);assertThrows(EnterpriseException.class,()->controller.cancel(original.id(),r));}
         var malformed=request("",true);malformed.setContent(new byte[]{(byte)0xc3,0x28});assertThrows(EnterpriseException.class,()->controller.cancel(original.id(),malformed));verifyNoInteractions(holds);
     }
-    @Test void observationCannotAcceptCallerCredentialIdBodyOrGrantAndDelegatesOnlyAuthenticatedHash() throws Exception {
-        var input=new GatewayRequestHoldController.Observation(1,"a".repeat(64),UUID.randomUUID().toString(),"thread","turn","b".repeat(64));String body=json.write(input);
-        for(String extension:List.of("credentialId","body","maySend")){var r=request(body.substring(0,body.length()-1)+",\""+extension+"\":\"forged\"}",true);assertThrows(EnterpriseException.class,()->controller.observe(r));}
-        var r=request(body,true);when(holds.observeAuthenticated(principal,input.authenticatedKeyFingerprint(),input.logicalRequestId(),input.nativeThreadId(),input.nativeTurnId(),input.requestDigest())).thenReturn(original);
-        var result=controller.observe(r).getData();assertEquals(original.id(),result.get("id"));assertFalse(result.containsKey("maySend"));
-        verify(holds).observeAuthenticated(principal,input.authenticatedKeyFingerprint(),input.logicalRequestId(),input.nativeThreadId(),input.nativeTurnId(),input.requestDigest());verifyNoMoreInteractions(holds);
+    @Test void retiredObservationNeverParsesOrWritesCallerSuppliedScope() throws Exception {
+        for(String body:List.of("{\"schemaVersion\":1,\"maySend\":true}","not-json","x".repeat(2049))){
+            var failure=assertThrows(EnterpriseException.class,()->controller.observe(request(body,true)));
+            assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",failure.code());
+        }
+        assertEquals("SERVICE_IDENTITY_UNTRUSTED",assertThrows(EnterpriseException.class,()->controller.observe(request("not-json",false))).code());verifyNoInteractions(holds);
     }
-    @Test void onlyFreshClaimReplyContainsEphemeralPermissionAndGetCannotRecoverIt() throws Exception {
-        when(holds.claim(principal,original.id())).thenReturn(new Claim(original,true),new Claim(original,false));when(holds.get(principal,original.id())).thenReturn(original);
-        assertEquals(true,controller.claim(original.id(),request("{\"schemaVersion\":1}",true)).getData().get("maySend"));
-        assertFalse(controller.get(original.id(),request("",true)).getData().containsKey("maySend"));
-        assertEquals(false,controller.claim(original.id(),request("{\"schemaVersion\":1}",true)).getData().get("maySend"));
+    @Test void retiredClaimCannotGrantSendAndOriginalGetRemainsReadOnly() throws Exception {
+        for(String body:List.of("{\"schemaVersion\":1}","not-json","x".repeat(2049)))
+            assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",assertThrows(EnterpriseException.class,()->controller.claim(original.id(),request(body,true))).code());
+        verifyNoInteractions(holds);when(holds.get(principal,original.id())).thenReturn(original);
+        var result=controller.get(original.id(),request("",true)).getData();assertEquals(original.id(),result.get("id"));assertEquals("SEND_CLAIMED",result.get("state"));assertFalse(result.containsKey("maySend"));verify(holds).get(principal,original.id());verifyNoMoreInteractions(holds);
     }
     @Test void completionRequiresExplicitTransportBooleanAndCancelDelegatesTheOriginalOnly() throws Exception {
         for(String body:List.of("{\"schemaVersion\":1}","{\"schemaVersion\":1,\"transportFinished\":null}","{\"schemaVersion\":1,\"transportFinished\":\"true\"}","{\"schemaVersion\":1,\"transportFinished\":true,\"cost\":0}")){var r=request(body,true);assertThrows(EnterpriseException.class,()->controller.finish(original.id(),r));}

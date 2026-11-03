@@ -1,0 +1,12 @@
+{
+  "round": 2,
+  "failedCase": "businessCurrentOriginalCredentialRetirementKeepsReceiptWithoutWritesOrNativeSends",
+  "failureStage": "Historical accepted receipt setup before current HTTP assertions",
+  "cause": "Default setup issued the original Key because new test name was outside the existing businessSignedCredential unissued fixture group. Explicit second ISSUE correctly failed the legacy contract.",
+  "repair": "Rename only the new test to use the existing unissued fixture group.",
+  "newCase": "businessSignedCredentialCurrentRetirementKeepsReceiptWithoutWritesOrNativeSends",
+  "productionChanges": false,
+  "businessRuleChanges": false,
+  "targetedRerunOnly": true,
+  "failedSourcesPreserved": "sources/failed-backend-round2/"
+}

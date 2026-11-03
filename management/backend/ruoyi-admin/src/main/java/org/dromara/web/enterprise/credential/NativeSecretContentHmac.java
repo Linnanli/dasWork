@@ -2,9 +2,6 @@ package org.dromara.web.enterprise.credential;
 
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.integration.AiJson;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.*;
@@ -12,9 +9,7 @@ import java.nio.charset.*;
 import java.security.*;
 import java.util.*;
 
-/** Native-only irreversible content proof. Its key ring and canonical form never reuse legacy command/volume stamps. */
-@Component
-@ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+/** Historical content-proof types and test utility; no Spring key-ring dependency for current credential saves. */
 public final class NativeSecretContentHmac {
     public static final String ALGORITHM="HMAC_SHA256",CANONICAL="NATIVE_SECRET_CONTENT_V1";
     public enum Action { KEEP, REPLACE, DELETE }
@@ -57,8 +52,7 @@ public final class NativeSecretContentHmac {
     }
     private final String current;private final Map<String,byte[]> keys;private final boolean valid;
     /** A dedicated configuration namespace; JWT, command keys and the legacy secret-volume key ring are never fallbacks. */
-    public NativeSecretContentHmac(@Value("${enterprise.native-secret-content.current-key-id:}") String current,
-                                   @Value("${enterprise.native-secret-content.keys:}") String entries){
+    public NativeSecretContentHmac(String current,String entries){
         this.current=current;var parsed=new HashMap<String,byte[]>();boolean ok=true;
         try {if(!entries.isBlank())for(String entry:entries.split(",",-1)){
             String[] pair=entry.split(":",-1);if(pair.length!=2 || !id(pair[0]))throw new IllegalArgumentException();

@@ -1,0 +1,220 @@
+/app/.venv/lib/python3.13/site-packages/litellm/proxy/management_endpoints/model_management_endpoints.py 963a02aaebc71ced7bbfbcc0c58ebe2068ddff18e2d81cabd700c2bae9782f33
+2698:        )
+2699:
+2700:
+2701:#### MODEL MANAGEMENT ####
+2702:@router.post(
+2703:    "/model/update",
+2704:    description="Edit existing model params",
+2705:    tags=["model management"],
+2706:    dependencies=[Depends(user_api_key_auth)],
+2707:)
+2708:async def update_model(
+2709:    model_params: updateDeployment,
+2710:    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+2711:):
+2712:    """
+2713:    Old endpoint for model update. Makes a PUT request.
+2714:
+2715:    Use `/model/{model_id}/update` to PATCH the stored model in db.
+2716:    """
+2717:    from litellm.proxy.proxy_server import (
+2718:        LITELLM_PROXY_ADMIN_NAME,
+2719:        llm_router,
+2720:        premium_user,
+2721:        prisma_client,
+2722:        store_model_in_db,
+2723:        user_api_key_cache,
+2724:    )
+2725:
+2726:    try:
+2727:        if prisma_client is None:
+2728:            raise HTTPException(
+2729:                status_code=500,
+2730:                detail={
+2731:                    "error": "No DB Connected. Here's how to do it - https://docs.litellm.ai/docs/proxy/virtual_keys"
+2732:                },
+2733:            )
+2734:
+2735:        _model_id: str | None = None
+2736:        _model_info: Final[ModelInfo | None] = getattr(model_params, "model_info", None)
+2737:        if _model_info is None:
+2738:            raise Exception("model_info not provided")
+2739:
+2740:        _model_id = _model_info.id
+2741:        if _model_id is None:
+2742:            raise Exception("model_info.id not provided")
+2743:
+2744:        _existing_litellm_params = await ModelRepository(prisma_client).table.find_unique(where={"model_id": _model_id})
+2745:
+2746:        if _existing_litellm_params is None:
+2747:            if llm_router is not None and llm_router.get_deployment(model_id=_model_id) is not None:
+2748:                raise HTTPException(
+2749:                    status_code=400,
+2750:                    detail={"error": "Can't edit model. Model in config. Store model in db via `/model/new`. to edit."},
+2751:                )
+2752:            else:
+2753:                raise Exception("model not found")
+2754:        deployment: Final = Deployment(**_existing_litellm_params.model_dump())
+2755:
+2756:        write_authorization: Final = await ModelManagementAuthChecks.can_user_make_model_call(
+2757:            model_params=deployment,
+2758:            user_api_key_dict=user_api_key_dict,
+2759:            prisma_client=prisma_client,
+2760:            premium_user=premium_user,
+2761:            incoming_params=submitted_litellm_params(model_params.litellm_params),
+2762:            member_operation="update",
+2763:            incoming_model_params=model_params,
+2764:        )
+2765:        member_write: Final = write_authorization if isinstance(write_authorization, MemberAutoRouterWrite) else None
+2766:
+2767:        ModelManagementAuthChecks.can_user_attach_credential(
+2768:            litellm_params=model_params.litellm_params,
+2769:            user_api_key_dict=user_api_key_dict,
+2770:            existing_litellm_params=deployment.litellm_params,
+2771:        )
+2772:
+2773:        ModelManagementAuthChecks.can_user_set_aws_session_tags(
+2774:            litellm_params=model_params.litellm_params,
+2775:            user_api_key_dict=user_api_key_dict,
+2776:            existing_litellm_params=deployment.litellm_params,
+2777:        )
+2778:
+2779:        _raise_on_strategy_router_write_violation(
+2780:            incoming_params=model_params.litellm_params,
+2781:            existing_params=deployment.litellm_params,
+2782:        )
+2783:        effective_params: Final = _effective_complexity_router_params(
+2784:            model_params.litellm_params, deployment.litellm_params
+2785:        )
+2786:        member_marker: Final = _member_auto_router_marker_for_update(
+2787:            incoming_params=model_params.litellm_params, existing=deployment, member_write=member_write
+2788:        )
+2789:
+2790:        # update DB
+2791:        if store_model_in_db is True:
+2792:            existing_model_row: Final = cast(  # cast-ok: prisma types Json columns as `str`; the driver parses them
+2793:                "_ExistingModelRow", _existing_litellm_params
+2794:            )
+2795:            _existing_litellm_params_dict: Final = dict(existing_model_row.litellm_params)
+2796:
+2797:            if model_params.litellm_params is None:
+2798:                raise Exception("litellm_params not provided")
+2799:
+2800:            _new_litellm_params_dict: Final = model_params.litellm_params.dict(exclude_none=True)
+2801:
+2802:            ### ENCRYPT PARAMS ###
+2803:            encrypted_params: Final = MappingProxyType(
+2804:                {
+2805:                    k: (
+2806:                        _effective_complexity_router_config(model_params.litellm_params, deployment.litellm_params)
+2807:                        if k == "complexity_router_config"
+2808:                        else encrypt_value_helper(value=v)
+2809:                    )
+2810:                    for k, v in _new_litellm_params_dict.items()
+2811:                }
+2812:            )
+2813:
+2814:            ### MERGE WITH EXISTING DATA ###
+2815:            _mp: Final[dict[str, object]] = model_params.litellm_params.dict()
+2816:            merged_dictionary: Final = {
+2817:                key: _existing_litellm_params_dict[key] if value is None else encrypted_params[key]
+2818:                for key, value in _mp.items()
+2819:                if value is not None or _existing_litellm_params_dict.get(key) is not None
+2820:            }
+2821:
+2822:            renamed_to: Final = (
+2823:                model_params.model_name
+2824:                if model_params.model_name not in (None, deployment.model_name)
+2825:                and deployment.model_info.team_id is None
+2826:                else None
+2827:            )
+2828:            base_update: Final[PrismaCompatibleUpdateDBModel] = {
+2829:                "litellm_params": json.dumps(merged_dictionary),
+2830:                "updated_by": user_api_key_dict.user_id or LITELLM_PROXY_ADMIN_NAME,
+2831:            }
+2832:            renamed_update: Final[PrismaCompatibleUpdateDBModel] = (
+2833:                {**base_update, "model_name": renamed_to} if renamed_to is not None else base_update
+2834:            )
+2835:            _data: Final[PrismaCompatibleUpdateDBModel] = (
+2836:                {
+2837:                    **renamed_update,
+2838:                    "model_info": deployment.model_info.model_copy(
+2839:                        update=MappingProxyType({"member_auto_router": member_marker})
+2840:                    ).model_dump_json(exclude_none=True),
+2841:                }
+2842:                if member_marker is not None
+2843:                else renamed_update
+2844:            )
+2845:            async with _auto_router_capability_slot(
+2846:                prisma_client,
+2847:                effective_params=effective_params,
+2848:                model_id=_model_id,
+2849:                member_write=member_write,
+2850:            ) as table:
+2851:                model_response: Final = await table.update(
+2852:                    where={"model_id": _model_id},
+2853:                    data=_data,
+2854:                )
+2855:            if renamed_to is not None:
+2856:                await sync_access_groups_for_renamed_model(
+2857:                    prisma_client=prisma_client,
+2858:                    model_id=_model_id,
+2859:                    old_name=deployment.model_name,
+2860:                    new_name=renamed_to,
+2861:                    llm_router=llm_router,
+2862:                )
+2863:                await sync_model_allowlists_for_renamed_model(
+2864:                    prisma_client=prisma_client,
+2865:                    model_id=_model_id,
+2866:                    old_name=deployment.model_name,
+2867:                    new_name=renamed_to,
+2868:                    llm_router=llm_router,
+2869:                    user_api_key_cache=user_api_key_cache,
+2870:                )
+2871:
+2872:            # Clear cache and reload models (uses config setting or defaults to preserving config models for DB updates)
+2873:            live_before_reload: Final = live_model_ids_snapshot()
+2874:            reload_outcome: Final = await clear_cache()
+2875:            ## CREATE AUDIT LOG ##
+2876:            asyncio.create_task(
+2877:                create_object_audit_log(
+2878:                    object_id=_model_id,
+2879:                    action="updated",
+2880:                    user_api_key_dict=user_api_key_dict,
+2881:                    table_name=LitellmTableNames.PROXY_MODEL_TABLE_NAME,
+2882:                    before_value=(
+2883:                        existing_model_row.model_dump_json(exclude_none=True)
+2884:                        if isinstance(existing_model_row, BaseModel)
+2885:                        else None
+2886:                    ),
+2887:                    after_value=(
+2888:                        model_response.model_dump_json(exclude_none=True)
+2889:                        if isinstance(model_response, BaseModel)
+2890:                        else None
+2891:                    ),
+2892:                    litellm_changed_by=user_api_key_dict.user_id,
+2893:                    litellm_proxy_admin_name=LITELLM_PROXY_ADMIN_NAME,
+2894:                )
+2895:            )
+2896:
+2897:            raise_if_reload_degraded_serving(
+2898:                before=live_before_reload,
+2899:                written_models=[(_model_id, getattr(model_response, "model_info", None))],
+2900:                action="update",
+2901:                still_desired=reload_outcome.still_desired,
+2902:                live_after=reload_outcome.live_after,
+2903:            )
+2904:
+2905:            return None if model_response is None else _model_write_response(model_response, member_write)
+2906:    except Exception as e:
+2907:        verbose_proxy_logger.exception("litellm.proxy.proxy_server.update_model(): Exception occured - %s", e)
+2908:        if isinstance(e, HTTPException):
+2909:            raise ProxyException(
+2910:                message=getattr(e, "detail", f"Authentication Error({e})"),
+2911:                type=ProxyErrorTypes.auth_error,
+2912:                param=getattr(e, "param", "None"),
+2913:                code=getattr(e, "status_code", status.HTTP_400_BAD_REQUEST),
+2914:            )
+2915:        elif isinstance(e, ProxyException):
+2916:            raise e

@@ -1,0 +1,46 @@
+test_aliases_mounts_and_wrong_methods_do_not_reach_native (test_process.ProcessTests.test_aliases_mounts_and_wrong_methods_do_not_reach_native) ... ok
+test_all_other_inference_and_async_entrypoints_are_closed_before_native (test_process.ProcessTests.test_all_other_inference_and_async_entrypoints_are_closed_before_native) ... ok
+test_background_is_rejected_before_business_observation_or_dispatch (test_process.ProcessTests.test_background_is_rejected_before_business_observation_or_dispatch) ... ok
+test_control_requires_exact_master_header_and_strict_bounded_intent (test_process.ProcessTests.test_control_requires_exact_master_header_and_strict_bounded_intent) ... ok
+test_cost_date_extension_crosses_ingress_only_with_exact_native_proof (test_process.ProcessTests.test_cost_date_extension_crosses_ingress_only_with_exact_native_proof) ... /app/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1480: UserWarning: Item 'summary' on TypedDict class 'ChatCompletionReasoningItem' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+  warnings.warn(
+05:28:37 - LiteLLM:WARNING: utils.py:3439 - register_model: model=openai/offline-cost-fixture has custom pricing but not in built-in cost map and no prefix/region variant matched; cache_creation_input_token_cost and cache_read_input_token_cost will default to 0 for this model (input/output cost tracking is unaffected). To track cache cost, add them to model_info
+Executing <Task finished name='Task-22' coro=<ProcessTests.test_cost_date_extension_crosses_ingress_only_with_exact_native_proof() done, defined at /tests/test_process.py:181> result=None created at /usr/lib/python3.13/asyncio/runners.py:101> took 0.199 seconds
+ok
+test_cost_observation_requires_private_fresh_same_accepting_process (test_process.ProcessTests.test_cost_observation_requires_private_fresh_same_accepting_process) ... 05:28:37 - LiteLLM:WARNING: utils.py:3439 - register_model: model=openai/offline-cost-fixture has custom pricing but not in built-in cost map and no prefix/region variant matched; cache_creation_input_token_cost and cache_read_input_token_cost will default to 0 for this model (input/output cost tracking is unaffected). To track cache cost, add them to model_info
+ok
+test_cost_reload_requires_master_and_accepting_process_and_preserves_native_auth (test_process.ProcessTests.test_cost_reload_requires_master_and_accepting_process_and_preserves_native_auth) ... ok
+test_credential_proof_cannot_outlive_concurrent_process_quiesce (test_process.ProcessTests.test_credential_proof_cannot_outlive_concurrent_process_quiesce) ... ok
+test_credential_proof_is_private_fresh_and_binds_actual_native_loader (test_process.ProcessTests.test_credential_proof_is_private_fresh_and_binds_actual_native_loader) ... ok
+test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial (test_process.ProcessTests.test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial) ... ok
+test_different_workers_and_restart_never_share_identity_or_quiescence (test_process.ProcessTests.test_different_workers_and_restart_never_share_identity_or_quiescence) ... ok
+test_direct_credential_update_stops_on_quiesce_while_observation_remains_read_only (test_process.ProcessTests.test_direct_credential_update_stops_on_quiesce_while_observation_remains_read_only) ... ok
+test_direct_credentials_use_exact_native_routes_and_keep_native_auth (test_process.ProcessTests.test_direct_credentials_use_exact_native_routes_and_keep_native_auth) ... ok
+test_disconnect_cancellation_and_incomplete_response_retain_unknown (test_process.ProcessTests.test_disconnect_cancellation_and_incomplete_response_retain_unknown) ... ok
+test_duplicate_json_fragment_exhaustion_and_slow_body_do_not_change_state (test_process.ProcessTests.test_duplicate_json_fragment_exhaustion_and_slow_body_do_not_change_state) ... ok
+test_fixed_management_contracts_still_reach_native_auth (test_process.ProcessTests.test_fixed_management_contracts_still_reach_native_auth) ... ok
+test_inherited_pre_fork_state_cannot_authorize_child_worker (test_process.ProcessTests.test_inherited_pre_fork_state_cannot_authorize_child_worker) ... ok
+test_live_health_delegates_native_auth_result_and_adds_only_scope_header (test_process.ProcessTests.test_live_health_delegates_native_auth_result_and_adds_only_scope_header) ... ok
+test_live_stream_and_original_create_are_counted_until_handler_returns (test_process.ProcessTests.test_live_stream_and_original_create_are_counted_until_handler_returns) ... ok
+test_model_adoption_binds_one_router_row_to_this_actual_process (test_process.ProcessTests.test_model_adoption_binds_one_router_row_to_this_actual_process) ... ok
+test_model_adoption_does_not_report_after_concurrent_quiesce (test_process.ProcessTests.test_model_adoption_does_not_report_after_concurrent_quiesce) ... ok
+test_model_date_write_checks_receiving_worker_and_preserves_exact_native_body (test_process.ProcessTests.test_model_date_write_checks_receiving_worker_and_preserves_exact_native_body) ... ok
+test_model_patch_is_private_uses_exact_uuid_path_and_preserves_native_rejection (test_process.ProcessTests.test_model_patch_is_private_uses_exact_uuid_path_and_preserves_native_rejection) ... ok
+test_native_background_cleanup_is_included_after_final_response_body (test_process.ProcessTests.test_native_background_cleanup_is_included_after_final_response_body) ... ok
+test_observation_is_fresh_metadata_and_never_stops_serving (test_process.ProcessTests.test_observation_is_fresh_metadata_and_never_stops_serving) ... ok
+test_one_way_quiesce_binds_original_process_and_intent (test_process.ProcessTests.test_one_way_quiesce_binds_original_process_and_intent) ... ok
+test_organization_budget_update_uses_pinned_patch_and_native_authorization (test_process.ProcessTests.test_organization_budget_update_uses_pinned_patch_and_native_authorization) ... ok
+test_pinned_litellm_router_exposes_the_same_selected_row_without_inference (test_process.ProcessTests.test_pinned_litellm_router_exposes_the_same_selected_row_without_inference) ... ok
+test_pricing_extensions_are_fresh_private_optional_and_exact (test_process.ProcessTests.test_pricing_extensions_are_fresh_private_optional_and_exact) ... ok
+test_retention_proof_is_optional_but_supplied_proofs_must_be_exact (test_process.ProcessTests.test_retention_proof_is_optional_but_supplied_proofs_must_be_exact) ... 05:28:39 - LiteLLM:WARNING: utils.py:3439 - register_model: model=openai/offline-cost-fixture has custom pricing but not in built-in cost map and no prefix/region variant matched; cache_creation_input_token_cost and cache_read_input_token_cost will default to 0 for this model (input/output cost tracking is unaffected). To track cache cost, add them to model_info
+ok
+test_router_model_adoption_rejects_config_and_alias_instead_of_reporting_presence (test_process.ProcessTests.test_router_model_adoption_rejects_config_and_alias_instead_of_reporting_presence) ... ok
+test_spend_v2_is_an_exact_read_only_management_route (test_process.ProcessTests.test_spend_v2_is_an_exact_read_only_management_route) ... ok
+test_stopped_process_cannot_reopen_or_claim_drained (test_process.ProcessTests.test_stopped_process_cannot_reopen_or_claim_drained) ... ok
+test_targeted_health_requires_private_exact_target_and_live_receiving_worker (test_process.ProcessTests.test_targeted_health_requires_private_exact_target_and_live_receiving_worker) ... ok
+test_team_permission_update_requires_private_key_and_accepting_process (test_process.ProcessTests.test_team_permission_update_requires_private_key_and_accepting_process) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 2.441s
+
+OK

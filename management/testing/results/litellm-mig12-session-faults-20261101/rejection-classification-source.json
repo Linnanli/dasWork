@@ -1,0 +1,23 @@
+{
+  "scope": "Read-only production source explaining native authentication sanitization; not an acceptance result",
+  "sources": {
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py": {
+      "sha256": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+      "startLine": 9,
+      "endLine": 29,
+      "source": "TERMINATED = \"NATIVE_AUTHENTICATION_TERMINATED\"\nSOURCE_UNAVAILABLE = \"NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE\"\n\n\nclass MissingAdmission:\n    \"\"\"No production request/turn authority exists yet. Never infer one.\"\"\"\n    async def observe(self, captured, authenticated_key, data):\n        raise HTTPException(status_code=400, detail=SOURCE_UNAVAILABLE)\n\n    async def claim(self, captured, request_data):\n        raise HTTPException(status_code=400, detail=SOURCE_UNAVAILABLE)\n\n\ndef authentication_error(exception):\n    if isinstance(exception, AuthenticationError):\n        return True\n    # A generic permission/licensing/budget 403 is not a Key authentication error.\n    value = getattr(exception, \"status_code\", None)\n    if value is None:\n        value = getattr(exception, \"code\", None)\n    return type(value) in (str, int) and value in (401, \"401\")"
+    },
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": {
+      "sha256": "540ec92e3b061bb67590f09205e179868c98a20c0027b7ccf02c2babea2c79a1",
+      "startLine": 245,
+      "endLine": 261,
+      "source": "        async def native_response(message):\n            nonlocal started, finished, streaming\n            if finished:\n                return\n            if captured.deadline_elapsed():\n                await reject_output(captured.execution_failure_code or EXECUTION_EXPIRED)\n                return\n            if message[\"type\"] == \"http.response.start\":\n                # Also cover native 401 exits that do not call a logging hook.\n                if message[\"status\"] == 401:\n                    await self._policy._fail(captured)\n                if captured.authentication_failed:\n                    await terminal_response(send, TERMINATED)\n                    finished = True\n                    return\n                streaming = any(name.lower() == b\"content-type\" and value.lower().startswith(b\"text/event-stream\") for name, value in message.get(\"headers\", ()))\n                started = True"
+    },
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/session.py": {
+      "sha256": "004fd8d9904db9560ebf9ec737e61de351ecae61537f50c7398fe06e2f293260",
+      "startLine": 97,
+      "endLine": 110,
+      "source": "    async def _fail(self, captured):\n        # There is no legacy task-generation denial, credential replacement or resend.\n        captured.authentication_failed = True\n        return HTTPException(400, TERMINATED)\n\n    async def async_post_call_failure_hook(self, request_data, original_exception, user_api_key_dict, traceback_str=None):\n        captured = current_request()\n        if captured is not None and (captured.authentication_failed or authentication_error(original_exception)):\n            return await self._fail(captured)\n\n    async def async_post_call_failure_deployment_hook(self, request_data, exception, call_type, fallback_depth=None):\n        captured = current_request()\n        if captured is not None and (captured.authentication_failed or authentication_error(exception)):\n            await self._fail(captured)"
+    }
+  }
+}

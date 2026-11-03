@@ -1,0 +1,409 @@
+{
+  "scope": "MIG-11 native historical mapping/price/register/report-activation producer retirement; current mapping/configuration/control and historical results retained",
+  "evidenceDate": "20261102",
+  "phases": {
+    "development": "DELIVERED_FOR_LISTED_MODEL_PRODUCERS",
+    "localAcceptance": "ROUND_2_UNIT_POSTGRES_PASSED; PUBLIC_HTTP_FAILED_PARAMETER_GATE; ROUND_3_ONLY_PUBLIC_HTTP_PASSED",
+    "formalAcceptance": "NOT_EXECUTED",
+    "overallMig11": "INCOMPLETE",
+    "overallIntegration": "INCOMPLETE"
+  },
+  "implementation": {
+    "catalogDependenciesBefore": 9,
+    "catalogDependenciesAfter": 7,
+    "removedProductionCatalogMethods": [
+      "addRevision",
+      "addPrice",
+      "costFields",
+      "credential",
+      "sources"
+    ],
+    "historicalActivationAndRegistrationServices": "Request record types retained at original paths; no Spring registration, dependencies or producer methods",
+    "historicalActivationController": "Existing administrator checks then 410 LEGACY_MODEL_ACTIVATION_RETIRED; does not decode into commands",
+    "historicalFixtures": [
+      "HistoricalNativeModelCatalogFixture",
+      "HistoricalNativeModelRegistrationServiceFixture",
+      "HistoricalNativeModelActivationServiceFixture"
+    ],
+    "retained": "Current mapping/configuration/health/qualification/explicit activation, historical reads and original UNKNOWN/cleanup",
+    "newApis": 0,
+    "newTables": 0,
+    "newMigrations": 0,
+    "newWorkers": 0,
+    "newModelClients": 0
+  },
+  "checksByRound": {
+    "2": {
+      "surefire-reports": {
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+            "tests": 9,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelActivationControllerTest",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ],
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "failsafe-reports": {
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT",
+            "tests": 1,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+            "tests": 46,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+            "tests": 57,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelMappingIT",
+            "tests": 10,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+            "tests": 94,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ],
+        "tests": 208,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "3": {
+      "failsafe-reports": {
+        "suites": [
+          {
+            "name": "org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ],
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "rounds": {
+    "1": {
+      "command": [
+        "./mvnw",
+        "-o",
+        "-B",
+        "-ntp",
+        "-Pdev,gen,integration-tests",
+        "-pl",
+        "ruoyi-admin",
+        "-am",
+        "-Dtest=NativeModelActivationControllerTest,NativeModelConfigurationControllerTest,NativeCurrentModelActivationControllerTest,NativeCurrentModelQualificationControllerTest,LegacyModelCommandGateTest,LegacyNativeWorkerRetirementTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "-Dit.test=NativeModelMappingIT,NativeModelConfigurationIT,NativeModelRegistrationIT,NativeModelActivationIT",
+        "-Dfailsafe.failIfNoSpecifiedTests=false",
+        "verify"
+      ],
+      "cwd": "management/backend",
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 28.4,
+      "copiedReports": []
+    },
+    "2": {
+      "command": [
+        "./mvnw",
+        "-o",
+        "-B",
+        "-ntp",
+        "-Pdev,gen,integration-tests",
+        "-pl",
+        "ruoyi-admin",
+        "-am",
+        "-Dtest=NativeModelActivationControllerTest,NativeModelConfigurationControllerTest,NativeCurrentModelActivationControllerTest,NativeCurrentModelQualificationControllerTest,LegacyModelCommandGateTest,LegacyNativeWorkerRetirementTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "-Dit.test=NativeModelMappingIT,NativeModelConfigurationIT,NativeModelRegistrationIT,NativeModelActivationIT,NativeManagementPublicHttpIT",
+        "-Ddaswork.native.public-http=true",
+        "-Ddaswork.native.public-http.image=daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "-Dfailsafe.failIfNoSpecifiedTests=false",
+        "verify"
+      ],
+      "cwd": "management/backend",
+      "state": "FINISHED",
+      "exitCode": 1,
+      "seconds": 712.15,
+      "copiedReports": [
+        "backend-round2/surefire-reports/TEST-org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest.xml",
+        "backend-round2/surefire-reports/TEST-org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest.xml",
+        "backend-round2/surefire-reports/TEST-org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest.xml",
+        "backend-round2/surefire-reports/TEST-org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest.xml",
+        "backend-round2/surefire-reports/TEST-org.dromara.web.enterprise.model.NativeModelActivationControllerTest.xml",
+        "backend-round2/surefire-reports/TEST-org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest.xml",
+        "backend-round2/surefire-reports/org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest.txt",
+        "backend-round2/surefire-reports/org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest.txt",
+        "backend-round2/surefire-reports/org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest.txt",
+        "backend-round2/surefire-reports/org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest.txt",
+        "backend-round2/surefire-reports/org.dromara.web.enterprise.model.NativeModelActivationControllerTest.txt",
+        "backend-round2/surefire-reports/org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest.txt",
+        "backend-round2/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml",
+        "backend-round2/failsafe-reports/TEST-org.dromara.web.enterprise.model.NativeModelActivationIT.xml",
+        "backend-round2/failsafe-reports/TEST-org.dromara.web.enterprise.model.NativeModelConfigurationIT.xml",
+        "backend-round2/failsafe-reports/TEST-org.dromara.web.enterprise.model.NativeModelMappingIT.xml",
+        "backend-round2/failsafe-reports/TEST-org.dromara.web.enterprise.model.NativeModelRegistrationIT.xml",
+        "backend-round2/failsafe-reports/failsafe-summary.xml",
+        "backend-round2/failsafe-reports/org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.txt",
+        "backend-round2/failsafe-reports/org.dromara.web.enterprise.model.NativeModelActivationIT.txt",
+        "backend-round2/failsafe-reports/org.dromara.web.enterprise.model.NativeModelConfigurationIT.txt",
+        "backend-round2/failsafe-reports/org.dromara.web.enterprise.model.NativeModelMappingIT.txt",
+        "backend-round2/failsafe-reports/org.dromara.web.enterprise.model.NativeModelRegistrationIT.txt"
+      ]
+    },
+    "3": {
+      "command": [
+        "./mvnw",
+        "-o",
+        "-B",
+        "-ntp",
+        "-Pdev,gen,integration-tests",
+        "-pl",
+        "ruoyi-admin",
+        "-am",
+        "-Dtest=NoSelectedUnitTests",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "-Dit.test=NativeManagementPublicHttpIT",
+        "-Ddaswork.native.public-http=true",
+        "-Ddaswork.native.public-http.image=daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "-Ddaswork.native.expected-image-id=sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+        "-Dfailsafe.failIfNoSpecifiedTests=false",
+        "verify"
+      ],
+      "cwd": "management/backend",
+      "state": "FINISHED",
+      "exitCode": 0,
+      "seconds": 123.54,
+      "copiedReports": [
+        "backend-round3/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.xml",
+        "backend-round3/failsafe-reports/failsafe-summary.xml",
+        "backend-round3/failsafe-reports/org.dromara.web.enterprise.gateway.NativeManagementPublicHttpIT.txt"
+      ]
+    }
+  },
+  "failures": {
+    "1": "Production compile failed after mistakenly removing Instant import still used by history reads; no selected tests executed",
+    "2": "26 unit and 207 PG passed; public HTTP failed missing explicit expected-image-id argument before business assertions; failure retained",
+    "3": "Only public HTTP retried with fixed expected image ID, no source or assertion change"
+  },
+  "currentWorkerCases": [
+    {
+      "suite": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+      "case": "currentWorkerRetiresQueuedLegacyActivationAfterOriginExpiryWithoutChangingModelOrPolicy"
+    },
+    {
+      "suite": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+      "case": "currentWorkerReconcilePreservesAnAlreadyCommittedOriginalReceiptWithoutReapplying"
+    },
+    {
+      "suite": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+      "case": "currentWorkerPreservesCancellationOfTheOriginalQueuedActivation"
+    },
+    {
+      "suite": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+      "case": "currentWorkerKeepsSentCancellationAsUnknownCleanupAndDoesNotDeleteOrReplace"
+    },
+    {
+      "suite": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+      "case": "currentWorkerKeepsOriginalLostReplyUnknownAndNeverRecreatesTheModel"
+    },
+    {
+      "suite": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+      "case": "currentWorkerClosesUnsentRegistrationWithoutClaimCreateOrCostRead"
+    }
+  ],
+  "sourceAndJarProof": {
+    "currentCatalogBlocksByteIdentical": {
+      "enterpriseId": true,
+      "currentMappingWriteAndGuards": true,
+      "historyAndAdoptionReads": true,
+      "remainingGuards": true
+    },
+    "catalogDependenciesBefore": 9,
+    "catalogDependenciesAfter": 7,
+    "oldActivationAndRegistrationFiles": "Historical Request record types only; no Spring registration or command methods",
+    "historicalFixtureEntriesInJar": [],
+    "retainedCurrentAndHistoricalClasses": [
+      "NativeModelConfigurationService",
+      "NativeModelHealthService",
+      "NativeCurrentModelActivationService",
+      "NativeCurrentModelQualificationService",
+      "NativeModelRegistrationHandler",
+      "NativeModelActivationHandler",
+      "NativeModelIntentRepository",
+      "NativeModelActivationRepository"
+    ],
+    "compiledClassHashesMatchJar": {
+      "org/dromara/web/enterprise/model/NativeModelCatalogService.class": "81f2b6fac3ead84063a2eb878c777562fdf5fe4a99bc604e8fb57c55f4999aed",
+      "org/dromara/web/enterprise/model/NativeModelActivationService.class": "77b2cfbefe2f861dd58fec1da5048dd494b40af08a93c3540ab76b373fa4cf8f",
+      "org/dromara/web/enterprise/model/NativeModelRegistrationService.class": "f6dd222fbac1e3cad342fa412fa162aedbceba3dd414c6902d53ae67e7cc9b8b",
+      "org/dromara/web/enterprise/model/NativeModelActivationController.class": "d663aa85563cb87893a171190c3db2ec2bbda7cf9f3591ef4b8daec956b74cd1"
+    },
+    "allRound2JavaSourcesMatch": true,
+    "allRound3JavaSourcesMatch": true,
+    "jarSha256": "92a610c598ef78962ef7bcf0871088ac6dbbe52993bbcb3fe69ae6f13f17ea1c",
+    "inferenceCalls": 0,
+    "paidCalls": 0,
+    "formalAcceptance": false
+  },
+  "nativeImage": {
+    "tag": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "id": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "created": "2026-11-02T05:28:29.038278773Z",
+    "platform": "linux/amd64"
+  },
+  "nativePublicHttpRuntimeByRound": {
+    "2": {
+      "observedAtUtc": "2026-11-02T15:52:44.959612+00:00",
+      "imageMatchesPinnedId": true,
+      "native": {
+        "id": "6ddd1714d6adb1ff507482451ea06e8591fb7111c84146755f088191815d54ed",
+        "name": "/jolly_lederberg",
+        "image": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+        "imageTag": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "status": "running",
+        "running": true,
+        "ports": {
+          "4000/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "55752"
+            }
+          ]
+        },
+        "testcontainersLabels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "073ad429-93e8-4ece-bbba-1dc3aa06e6bd",
+          "org.testcontainers.version": "2.0.5"
+        }
+      },
+      "scope": "Actual public HTTP test native container; environment values excluded"
+    },
+    "3": {
+      "observedAtUtc": "2026-11-02T15:56:00.100621+00:00",
+      "imageMatchesPinnedId": true,
+      "native": {
+        "id": "d420426785e49d69a525f383185730248517ce271beb7367f3ef28e755107baf",
+        "name": "/gifted_lewin",
+        "image": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+        "imageTag": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+        "status": "running",
+        "running": true,
+        "ports": {
+          "4000/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "55756"
+            }
+          ]
+        },
+        "testcontainersLabels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "be17f1ce-6306-4252-b214-f29abcecb913",
+          "org.testcontainers.version": "2.0.5"
+        }
+      },
+      "scope": "Actual public HTTP test native container; environment values excluded"
+    }
+  },
+  "dockerPreservation": {
+    "originalContainers": 28,
+    "originalRunning": 8,
+    "missingOriginalContainers": [],
+    "changedOriginalContainers": [],
+    "newRemainingContainers": [],
+    "preserved": true
+  },
+  "dockerCheckCorrection": {
+    "initialCheck": "docker-preservation-check-field-mismatch.json",
+    "cause": "Compared NetworkSettings.Ports against baseline HostConfig.PortBindings; stopped containers keep configured bindings but have no active network ports",
+    "observedOtherChangedFields": [],
+    "fix": "Compare HostConfig.PortBindings as captured before test",
+    "containerMutationsByCorrection": 0,
+    "note": "First failed comparison preserved; inspect-only correction. Final check follows all tests.",
+    "allNonPortFieldsCompared": true
+  },
+  "limits": {
+    "historicalSuites": "Registration/activation suites use explicit historical construction and HTTP fixtures; currentWorker cases explicitly use actual production retirement handlers",
+    "publicHttp": "Actual Spring test application from compiled classes, fixed LiteLLM HTTPS, PG/Redis; no license mock, inference or supplier calls",
+    "newJarBooted": false,
+    "jarRelation": "Relevant compiled production class bytes match packaged JAR",
+    "formalLicense": "Unlicensed rejection only; valid formal license not verified",
+    "cny": "NOT_VERIFIED",
+    "multiInstance": "NOT_VERIFIED",
+    "desktopSameRun": "NOT_EXECUTED",
+    "deploymentCutover": "NOT_EXECUTED",
+    "actualOldWorkloadInventory": "NOT_VERIFIED",
+    "paidCalls": 0,
+    "appliedSqlRewrite": false
+  },
+  "closure": "final-closure-verification.json and SHA256SUMS.json under evidence directory"
+}

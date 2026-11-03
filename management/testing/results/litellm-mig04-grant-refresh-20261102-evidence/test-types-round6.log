@@ -1,0 +1,2 @@
+tests/e2e/desktop-native-session.spec.ts(2058,36): error TS2304: Cannot find name 'run'.
+tests/e2e/desktop-native-session.spec.ts(2061,99): error TS7006: Parameter 'line' implicitly has an 'any' type.

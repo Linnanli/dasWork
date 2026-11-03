@@ -1,0 +1,62 @@
+
+Running 3 tests using 1 worker
+
+(node:58352) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/ai-usage-overview.spec.ts:5:1 › 真实 HTTP：企业统计缺少原生映射时保持未知，拒绝筛选覆盖、错误日期及部门全局读取 (14.5s)
+  ✓  2 [chromium] › tests/e2e/ai-usage-overview.spec.ts:36:1 › 真实 HTTP 与浏览器下载：回执丢失只查原导出，未知保留缺口，篡改与跨会话读取拒绝 (41.8s)
+  ✘  3 [chromium] › tests/e2e/ai-usage-overview.spec.ts:74:1 › 响应夹具：参考总计与日记录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计 (1.5m)
+
+
+  1) [chromium] › tests/e2e/ai-usage-overview.spec.ts:74:1 › 响应夹具：参考总计与日记录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Browser logs:
+
+    <launching> /Users/nallylin/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-x64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/playwright_chromiumdev_profile-EoOnlG --remote-debugging-pipe --no-startup-window
+    <launched> pid=59593
+    [pid=59593][err] [1101/045735.571055:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045743.973390:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045747.331409:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045749.690188:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045752.207829:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045756.038300:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045831.513225:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045835.165150:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593][err] [1101/045838.648605:ERROR:ui/display/mac/cv_display_link_mac.mm:188] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=59593] <gracefully close start>
+    Call log:
+      - waiting for getByRole('option', { name: '上报 token', exact: true })
+        - locator resolved to <div role="option" id="_r_1i__list_1" aria-label="上报 token" aria-selected="false">tokens</div>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not visible
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+          - waiting 100ms
+        157 × waiting for element to be visible, enabled and stable
+            - element is not visible
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      119 |   await expect(overview.getByText('0.041667', { exact: true }).first()).toBeVisible();
+      120 |   const queriesBeforeChartSwitch = methods.length;
+    > 121 |   await trends.getByRole('combobox', { name: '趋势指标', exact: true }).click();
+          |                                                                     ^
+      122 |   await page.getByRole('option', { name: '上报 token', exact: true }).click();
+      123 |   const tokenChart = trends.getByRole('img', { name: /^上报 token趋势图/ });
+      124 |   await expect(tokenChart).toBeVisible();
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-usage-overview.spec.ts:121:69
+
+    Error Context: test-results/playwright/e2e-ai-usage-overview-响应夹具-a07c3-录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/ai-usage-overview.spec.ts:74:1 › 响应夹具：参考总计与日记录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计 
+  2 passed (3.4m)

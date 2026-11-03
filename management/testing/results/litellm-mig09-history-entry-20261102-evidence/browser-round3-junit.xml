@@ -1,0 +1,16 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="363.702752">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T09:27:07.691Z" hostname="chromium" tests="1" failures="0" skipped="0" time="194.397" errors="0">
+<testcase name="actual Desktop native log writer reaches private Java read and fixed-employee personnel page" classname="e2e/desktop-native-session.spec.ts" time="194.397">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT actual-native-writer-to-personnel-log-read-and-browser
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

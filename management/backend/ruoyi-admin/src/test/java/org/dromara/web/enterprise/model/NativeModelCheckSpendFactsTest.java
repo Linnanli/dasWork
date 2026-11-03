@@ -41,7 +41,7 @@ class NativeModelCheckSpendFactsTest {
             operationId, AiContracts.Kind.MODEL_CHECK, "100", "1", AiContracts.State.RUNNING,
             AiContracts.Phase.CHECKING, "1", null, null, null,
             AiContracts.CleanupState.NOT_REQUIRED, observedAt.toString(), 2, List.of(),
-            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API, UUID.randomUUID().toString()));
+            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API, UUID.randomUUID().toString(), AiContracts.TargetType.MODEL));
         var key = new NativeDiagnosticKeyContract.Specification(checkId, "dw-model-100-r1-p1",
             LiteLlmAdminAdapter.Protocol.RESPONSES,
             new NativeV1Contracts.KeyBinding("dw-org", "dw-diagnostic-user-test", "dw-diagnostic-team-test",
@@ -97,7 +97,7 @@ class NativeModelCheckSpendFactsTest {
             operationId, AiContracts.Kind.MODEL_CHECK, "100", "1", AiContracts.State.RUNNING,
             AiContracts.Phase.CHECKING, "1", null, null, null,
             AiContracts.CleanupState.NOT_REQUIRED, now.toString(), 2, List.of(),
-            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API, UUID.randomUUID().toString()));
+            NativeV1Contracts.ExecutionBackend.LITELLM_DB_API, UUID.randomUUID().toString(), AiContracts.TargetType.MODEL));
         var spec = new NativeDiagnosticKeyContract.Specification(checkId, "dw-model-100-r1-p1",
             LiteLlmAdminAdapter.Protocol.RESPONSES,
             new NativeV1Contracts.KeyBinding("dw-org", "dw-diagnostic-user-test", "dw-diagnostic-team-test",

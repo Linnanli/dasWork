@@ -84,6 +84,21 @@ class TeamPermissionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("SUCCEEDED", (await self.request(":write"))[1]["state"])
         self.assertEqual({"team_id": "dw-team", "blocked": True}, json.loads(self.calls[0][3]["body"]))
 
+    async def test_stable_and_imported_routes_preserve_auth_and_single_original_handler(self):
+        routes = ["dw-model-11-r1-p2", "dw-model-42"]
+        self.value["scope"]["routes"] = routes
+        self.assertEqual(401, (await self.request(":write", key="wrong"))[0])
+        self.assertEqual([], self.calls)
+        status, result = await self.request(":write")
+        self.assertEqual((200, "SUCCEEDED"), (status, result["state"]))
+        method, path, headers, body = self.calls[0]
+        self.assertEqual(("POST", "/team/update"), (method, path))
+        self.assertIn((b"authorization", ("Bearer " + KEY).encode()), headers)
+        self.assertEqual({"team_id": "dw-team", "blocked": False, "models": routes}, json.loads(body["body"]))
+        self.assertEqual("SUCCEEDED", (await self.request(":observe"))[1]["state"])
+        self.assertEqual(409, (await self.request(":write"))[0])
+        self.assertEqual(1, len(self.calls))
+
     async def team_read(self, **changes):
         value = {k: self.value[k] for k in ("schemaVersion", "requestId", "expectedProcessId")}
         value.update({"teamId": "dw-team", "organizationId": "dw-org", **changes})

@@ -1,0 +1,10 @@
+{
+  "against": "seal-before-browser-round3.json",
+  "sourceFiles": 1099,
+  "artifacts": 66,
+  "changedOrMissing": {
+    "sources": [],
+    "artifacts": []
+  },
+  "match": true
+}

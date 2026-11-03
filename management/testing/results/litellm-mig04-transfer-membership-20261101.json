@@ -1,0 +1,201 @@
+{
+  "package": "MIG-04",
+  "date": "2026-11-01",
+  "scope": "ordinary transfer without auth_version change; native target Team membership preparation within original Key update operation; actual single-client selected access-update group",
+  "currentConclusion": "PARTIAL_DELIVERY_SELECTED_LOCAL_GROUP_PASSED",
+  "packageComplete": false,
+  "goalComplete": false,
+  "phases": {
+    "development": {
+      "status": "PARTIAL",
+      "delivered": [
+        "ordinary edit/import preserves auth_version and existing sessions while data/organization versions and D01 change",
+        "exact original native Key read and target Team member add/readback before in-place Key update",
+        "unknown original operation retained with sanitized checkpoints; fixed native Key and Team source gates"
+      ],
+      "additionalApiTableOrBackgroundTask": false,
+      "replacementKeyFlow": false,
+      "oldTeamMemberDeletionAdded": false
+    },
+    "localAcceptance": {
+      "status": "SELECTED_SINGLE_CLIENT_GROUP_PASSED",
+      "notWholePackage": true,
+      "actualFinalRound": 3,
+      "fixtureEnterpriseLicence": true,
+      "syntheticProviderAndPrices": true
+    },
+    "formalAcceptance": {
+      "status": "NOT_EXECUTED"
+    }
+  },
+  "checks": {
+    "backendFirst": {
+      "exitCode": 1,
+      "tests": 35,
+      "passed": 33,
+      "failed": 2,
+      "reason": "two new test assertions compared numeric versions as strings",
+      "evidence": [
+        "backend-first-enterprise.json",
+        "backend-native-session-access.json"
+      ]
+    },
+    "backendTransferRetry": {
+      "exitCode": 0,
+      "tests": 2,
+      "passed": 2,
+      "skipped": 0,
+      "evidence": "backend-transfer-retry.json"
+    },
+    "nativePolicyR1": {
+      "exitCode": 0,
+      "tests": 202,
+      "evidence": "policy-tests.log"
+    },
+    "nativePolicyFinal": {
+      "exitCode": 0,
+      "tests": 202,
+      "evidence": "policy-tests-r2.log"
+    },
+    "frontendTests": {
+      "frontend-test-types": 0,
+      "frontend-test-lint": 0,
+      "frontend-test-format": 0
+    },
+    "actualRounds": [
+      {
+        "round": 1,
+        "variant": "sql-only",
+        "result": "FAILED",
+        "proof": "round-1-proof.json",
+        "log": "round-1.log",
+        "originalProofSha256": "b17b8c7e78e0b8e99e5f1002d41b51ada6996cb0195977a7dd427626c006b501"
+      },
+      {
+        "round": 2,
+        "variant": "membership-r1",
+        "result": "FAILED",
+        "proof": "round-2-proof.json",
+        "log": "round-2.log",
+        "originalProofSha256": "e556f90ea658100e7d97917ecced979efa6bf3d85c97b18e30135cb120e041bd"
+      },
+      {
+        "round": 3,
+        "variant": "membership-r2",
+        "result": "PASSED",
+        "proof": "round-3-proof.json",
+        "log": "round-3.log",
+        "originalProofSha256": "91d0e45fb5f70ea10940ff25a0474820cf73326d45d6344e187da1531e0cfdeb"
+      }
+    ],
+    "gitDiffCheck": {
+      "exitCode": 0
+    },
+    "documentationLinks": {
+      "documents": 9,
+      "localLinksChecked": 253,
+      "missing": [],
+      "check": "relative/absolute local file existence; anchors and remote URLs not fetched"
+    }
+  },
+  "finalNativeImage": {
+    "tag": "daswork/litellm-native-policy:mig04-team-membership-20261101-ohp-glk7-r2",
+    "id": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df"
+  },
+  "configuredDurationSeconds": 86400,
+  "javaAndNativeExpiryComputedSeparately": true,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "previousCumulativeCnyLimit": "1.00",
+  "actualRemaining": [
+    "multiple real native client Keys affected by one edit/import",
+    "complete known failure/unknown/partial success and explicit administrator retry matrix with latest source",
+    "disjoint target Team and old Key model sets",
+    "new budget execution attribution and unchanged historical usage",
+    "all applicable cache/multi-instance behavior",
+    "complete real logout/disable/reset/recovery matrix",
+    "conditional old Team membership cleanup only after all relevant Keys migrated or safety-cleaned if needed"
+  ],
+  "nextWork": [
+    "MIG-04 real multi-client and failure/partial-success administrator reconciliation",
+    "remaining MIG-04 budget/cache/security scope",
+    "corresponding MIG-11 legacy exit conditions and MIG-12 integration"
+  ],
+  "preservation": {
+    "headUnchanged": true,
+    "indexUnchanged": true,
+    "changedTrackedFilesFromTaskStart": [
+      "docs/adr/2026-10-30-litellm-confirmed-business-alignment.md",
+      "docs/specs/litellm-a04-feature-api-mapping.md",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-integration-business-logic-review-20261028.md",
+      "docs/specs/litellm-mig04-native-session-update-development-20261101.md",
+      "docs/specs/litellm-native-current-scope.md",
+      "management/AGENTS.md",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseOrganizationService.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java",
+      "management/enterprise-contract.md",
+      "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py",
+      "management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py",
+      "management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py",
+      "management/litellm-runtime/native-policy-v1/tests/test_key_permission.py",
+      "management/litellm-runtime/native-policy-v1/tests/test_startup.py"
+    ],
+    "existingEvidenceCount": 2081,
+    "existingEvidenceUnchanged": true,
+    "allSqlCount": 78,
+    "allSqlUnchanged": true,
+    "appliedSqlCount": 62,
+    "appliedSqlUnchanged": true,
+    "protectedAppServer": {
+      "repository": "codex",
+      "head": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "matchesRootIndexPin": true,
+      "trackedFileCount": 183,
+      "statusEmptyIncludingUntracked": true,
+      "check": "separate Git repository is clean at unchanged root index pin"
+    },
+    "protectedAppServerUnchanged": true
+  },
+  "resources": {
+    "originalContainerCount": 28,
+    "currentContainerCount": 28,
+    "originalRunningCount": 8,
+    "currentRunningCount": 8,
+    "baselineFieldsUnchanged": true,
+    "missingBaselineContainers": [],
+    "unexpectedContainers": [],
+    "changedBaselineContainers": [],
+    "ownedProjects": {
+      "daswork-test-b16b4e59": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "daswork-test-3536f421": {
+        "container": [],
+        "network": [],
+        "volume": []
+      },
+      "daswork-test-7cf4ac2e": {
+        "container": [],
+        "network": [],
+        "volume": []
+      }
+    },
+    "preservedBaseImage": "sha256:67af6d8d03019bf7ee4d289535ce2c0950c0f08c05bd3c50ef2f2afa608cf37e",
+    "finalImage": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df",
+    "comparison": "same docker ps -a JSON format; ignores uptime and health text"
+  },
+  "report": "../../../docs/specs/litellm-mig04-transfer-membership-development-20261101.md",
+  "evidenceDirectory": "litellm-mig04-transfer-membership-20261101-evidence",
+  "evidenceManifest": "litellm-mig04-transfer-membership-20261101-evidence/manifest.sha256.json",
+  "limitations": [
+    "Backend NativeSessionAccessIT uses mocked native adapter with real PostgreSQL; not actual multi-client native acceptance",
+    "Final actual stack uses one Desktop client and synthetic provider/price plus explicit mock enterprise licence",
+    "Default duration configured/read back; real 24-hour elapsed wait not performed",
+    "Earlier failed rounds remain failed; final successful round is not a merged result from other rounds",
+    "No deployment, commit, or staged-content change"
+  ]
+}

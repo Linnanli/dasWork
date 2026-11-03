@@ -4,6 +4,8 @@ import { APP_RENDERER_ORIGIN, frameOriginFromUrl } from '../localMediaProtocol'
 /** One authenticated Main workbench. Revocation removes its entry points immediately. */
 export class AccountIpcScope {
   private disposed = false
+  private readonly controller = new AbortController()
+  readonly signal = this.controller.signal
   private readonly handles = new Set<string>()
   private readonly pending = new Set<Promise<unknown>>()
   private readonly listeners = new Map<
@@ -84,6 +86,7 @@ export class AccountIpcScope {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.controller.abort()
     for (const channel of this.handles) this.options.ipcMain.removeHandler(channel)
     for (const [channel, listeners] of this.listeners)
       for (const listener of listeners) this.options.ipcMain.removeListener(channel, listener)

@@ -1,0 +1,48 @@
+[
+  {
+    "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java",
+    "headBytesMatchPreIncrementBaseline": false,
+    "archived": true,
+    "indexBytesMatchPreIncrementBaseline": true
+  },
+  {
+    "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiContracts.java",
+    "headBytesMatchPreIncrementBaseline": true,
+    "archived": true
+  },
+  {
+    "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java",
+    "headBytesMatchPreIncrementBaseline": true,
+    "archived": true
+  },
+  {
+    "path": "management/frontend/src/api/enterprise/aiTypes.ts",
+    "headBytesMatchPreIncrementBaseline": false,
+    "archived": true,
+    "indexBytesMatchPreIncrementBaseline": true
+  },
+  {
+    "path": "management/frontend/src/api/enterprise/budgetManagement.ts",
+    "headBytesMatchPreIncrementBaseline": false,
+    "archived": true,
+    "indexBytesMatchPreIncrementBaseline": true
+  },
+  {
+    "path": "management/frontend/src/pages/admin/CommandLookup.tsx",
+    "headBytesMatchPreIncrementBaseline": true,
+    "archived": true
+  },
+  {
+    "path": "management/frontend/src/pages/admin/budgets/BudgetOperation.tsx",
+    "headBytesMatchPreIncrementBaseline": false,
+    "archived": true,
+    "indexBytesMatchPreIncrementBaseline": false,
+    "reversedOnlyThisIncrementScopeArgumentAndMatchedBaseline": true,
+    "earlierReconstructionProbe": "Wrong constructor pattern produced no matching baseline and wrote nothing"
+  },
+  {
+    "path": "management/frontend/src/pages/admin/budgets/useBudgetCommand.ts",
+    "headBytesMatchPreIncrementBaseline": true,
+    "archived": true
+  }
+]

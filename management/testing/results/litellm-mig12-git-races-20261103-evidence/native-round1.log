@@ -1,0 +1,46 @@
+
+Running 1 test using 1 worker
+
+(node:87514) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2536}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7253}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":59465}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":60863}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":70022}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:532:80"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:55:1 › actual Desktop Git before-send and completed-native cancellation never commit or replay (2.9m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:55:1 › actual Desktop Git before-send and completed-native cancellation never commit or replay 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('session-chain-ok', { exact: true }).last()
+    Expected: visible
+    Timeout: 90000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('session-chain-ok', { exact: true }).last() with timeout 90000ms
+      - waiting for getByText('session-chain-ok', { exact: true }).last()
+
+
+      530 |       await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
+      531 |       await page.getByRole('button', { name: '发送消息', exact: true }).click();
+    > 532 |       await expect(page.getByText('session-chain-ok', { exact: true }).last()).toBeVisible({ timeout: 90_000 });
+          |                                                                                ^
+      533 |       expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe(beforeKeys);
+      534 |       const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+      535 |       proof.syntheticCalls = (logs.match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:532:80
+
+    Error Context: ../testing/results/litellm-mig12-git-races-20261103-evidence/native-round1/e2e-desktop-native-session-de255-tion-never-commit-or-replay-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:55:1 › actual Desktop Git before-send and completed-native cancellation never commit or replay 

@@ -16,6 +16,8 @@ public final class NativeProcessApiAdapter {
         boolean handlerDrained,Instant observedAt) { }
     /** Runtime PID and namespace inode. These facts identify one reached worker, never a complete worker census. */
     public record ProcessIdentity(Observation observation,int namespacePid,long pidNamespaceInode,long hostStartTicks) { }
+    /** One challenged process's installed extensions; no currency or fleet qualification. */
+    public record PricingExtensions(ProcessIdentity process,boolean offPeakDatesSupported) { }
     /** Only the selected Router row's declared identity, not actual cost or credential qualification. */
     public record ModelAdoption(String deploymentId,String route,String contractVersion,String modelId,
         String modelRevision,String priceRevision,String effectiveCostDigest) { }
@@ -54,6 +56,16 @@ public final class NativeProcessApiAdapter {
         if(expectedProcessId!=null)AiJson.uuid(expectedProcessId);
         String request=UUID.randomUUID().toString();
         return exchange(":observe",Map.of("schemaVersion",1,"requestId",request),request,expectedProcessId,null,timeout);
+    }
+    public PricingExtensions inspectPricingExtensions(){
+        String request=UUID.randomUUID().toString();
+        var row=fetch(":observe",Map.of("schemaVersion",1,"requestId",request,"includePricingExtensions",true),null);
+        Object extensions=row.get("pricingExtensions");
+        if(!(extensions instanceof Map<?,?> proof) || !proof.isEmpty() && !Map.of("offPeakDatesV1",NativeCostSchema.OFF_PEAK_DATES_SOURCE_SHA256).equals(proof))throw unknown();
+        var copy=new LinkedHashMap<>(row);copy.remove("pricingExtensions");
+        var process=parseIdentity(copy,request,null,null);
+        if(!"ACCEPTING".equals(process.observation().state()))throw unknown();
+        return new PricingExtensions(process,!proof.isEmpty());
     }
     /** Challenge the same pinned process for its in-memory Router mapping. Absence remains absence. */
     public ModelInspection inspectModelWithin(String expectedProcessId,String deploymentId,Duration timeout){

@@ -1,0 +1,24 @@
+{
+  "testTypes": {
+    "command": "node_modules/.bin/tsc -p tests/tsconfig.json",
+    "toolSequenceCompleted": true,
+    "diagnosticLog": "test-types-r2-final.log",
+    "diagnosticBytes": 0
+  },
+  "scopedLint": {
+    "command": "node_modules/.bin/oxlint tests/e2e/desktop-native-session.spec.ts tests/fixtures/native-session.ts",
+    "toolSequenceCompleted": true,
+    "diagnosticLog": "test-lint-r2.log",
+    "diagnosticBytes": 0
+  },
+  "format": {
+    "command": "node_modules/.bin/oxfmt --check tests/e2e/desktop-native-session.spec.ts tests/fixtures/native-session.ts",
+    "toolTerminalExitCode": 0,
+    "output": "All matched files use the correct format."
+  },
+  "pythonSyntax": {
+    "check": "ast.parse test-only session-chain server",
+    "exitCode": 0
+  },
+  "note": "No production source changed this batch; no repeat of prior Desktop/Java/policy full baselines."
+}

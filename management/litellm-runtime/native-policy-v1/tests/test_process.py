@@ -48,8 +48,39 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
         actual_headers = [(b"authorization", ("Bearer " + key).encode())] if key else []
         await self.app({"type": "http", "method": method, "path": path, "headers": headers if headers is not None else actual_headers, **extra}, receive, send)
         status = messages[0]["status"]
+        self.response_headers = dict(messages[0].get("headers", ()))
         body = b"".join(x.get("body", b"") for x in messages)
         return status, json.loads(body) if path.startswith("/daswork/") else body
+
+    async def test_targeted_health_requires_private_exact_target_and_live_receiving_worker(self):
+        self.app = ProcessIngress(self.normal, self.control, live_health=lambda: True)
+        target = ("model_id=" + uuid()).encode()
+        for query in (b"", b"model=x", b"model_id=bad", target + b"&model=other", target + b"&" + target,
+                      b"model_id=" + b"A" * 36, b"model_id=%30" + target[10:]):
+            self.assertEqual(400, (await self.request("/health", "GET", query_string=query))[0])
+        self.assertEqual(401, (await self.request("/health", "GET", key="sk-other", query_string=target))[0])
+        for mode in (None, False, 1, "true"):
+            self.app = ProcessIngress(self.normal, self.control, live_health=(None if mode is None else lambda: mode))
+            self.assertEqual(409, (await self.request("/health", "GET", query_string=target))[0])
+        self.assertEqual([], self.calls)
+
+    async def test_live_health_delegates_native_auth_result_and_adds_only_scope_header(self):
+        seen = []
+        async def native(scope, receive, send):
+            seen.append(scope["query_string"])
+            await send({"type": "http.response.start", "status": 403, "headers": [(b"cache-control", b"max-age=60")]})
+            await send({"type": "http.response.body", "body": b"native auth denial"})
+        self.app = ProcessIngress(native, self.control, live_health=lambda: True)
+        query = ("model_id=" + uuid()).encode()
+        status, body = await self.request("/health", "GET", query_string=query)
+        self.assertEqual((403, b"native auth denial"), (status, body))
+        self.assertEqual([query], seen)
+        self.assertEqual(b"LIVE_TARGETED_V1", self.response_headers[b"x-daswork-native-health-mode"])
+        self.assertEqual(b"no-store", self.response_headers[b"cache-control"])
+        self.assertEqual(0, self.control.snapshot(uuid())["activeNativeHandlers"])
+        self.control.snapshot(uuid(), quiesce=uuid())
+        self.assertEqual(503, (await self.request("/health", "GET", query_string=query))[0])
+        self.assertEqual([query], seen)
 
     async def observe(self):
         nonce = uuid()
@@ -57,6 +88,46 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(200, status)
         self.assertEqual(nonce, body["requestId"])
         return body
+
+    async def test_pricing_extensions_are_fresh_private_optional_and_exact(self):
+        self.app = ProcessIngress(self.normal, self.control, pricing_extensions=lambda: {})
+        value = {"schemaVersion": 1, "requestId": uuid(), "includePricingExtensions": True}
+        path = "/daswork/native-process:observe"
+        status, body = await self.request(path, value=value)
+        self.assertEqual(200, status)
+        self.assertEqual({}, body["pricingExtensions"])
+        self.assertEqual(value["requestId"], body["requestId"])
+        self.assertNotIn("pricingExtensions", await self.observe())
+        proof = {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}
+        self.app = ProcessIngress(self.normal, self.control, pricing_extensions=lambda: proof)
+        self.assertEqual(proof, (await self.request(path, value=value))[1]["pricingExtensions"])
+        self.assertEqual(401, (await self.request(path, value=value, key="sk-wrong"))[0])
+        for invalid in (False, 1, "true", None):
+            self.assertEqual(409, (await self.request(path, value={**value, "includePricingExtensions": invalid}))[0])
+        for invalid in ({"offPeakDatesV1": "0" * 64}, {**proof, "extra": True}, None):
+            self.app = ProcessIngress(self.normal, self.control, pricing_extensions=lambda: invalid)
+            self.assertEqual(409, (await self.request(path, value=value))[0])
+        self.assertEqual([], self.calls)
+
+    async def test_model_date_write_checks_receiving_worker_and_preserves_exact_native_body(self):
+        seen = []
+        async def native(scope, receive, send):
+            seen.append((scope["path"], (await receive())["body"]))
+            await self.normal(scope, receive, send)
+        proof = {}
+        self.app = ProcessIngress(native, self.control, pricing_extensions=lambda: proof)
+        path = "/model/" + uuid() + "/update"
+        value = {"model_info": {"off_peak_pricing": {"off_peak_dates": ["2026-10-31"], "weekday_timezone": "UTC"}}}
+        self.assertEqual(422, (await self.request(path, "PATCH", value))[0])
+        self.assertEqual([], seen)
+        proof["offPeakDatesV1"] = OFF_PEAK_DATES_SOURCE_SHA256
+        self.assertEqual(200, (await self.request(path, "PATCH", value))[0])
+        self.assertEqual([(path, json.dumps(value).encode())], seen)
+        proof.clear()
+        self.assertEqual(200, (await self.request("/model/new", value={"model_info": {}}))[0])
+        self.assertEqual(422, (await self.request("/model/new", value={"litellm_params": value["model_info"]}))[0])
+        self.assertEqual(401, (await self.request(path, "PATCH", value, key="sk-wrong"))[0])
+        self.assertEqual(2, len(seen))
 
     async def test_cost_observation_requires_private_fresh_same_accepting_process(self):
         from test_cost_adoption import DEPLOYMENT, SOURCE, router
@@ -408,7 +479,7 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
     async def test_all_other_inference_and_async_entrypoints_are_closed_before_native(self):
         for method, path in (("POST", "/chat/completions"), ("POST", "/v1/chat/completions"), ("POST", "/completions"),
             ("POST", "/embeddings"), ("POST", "/batches"), ("POST", "/v1/responses/"), ("GET", "/responses/previous"),
-            ("DELETE", "/responses/previous"), ("GET", "/health"), ("GET", "/model/health"),
+            ("DELETE", "/responses/previous"), ("GET", "/model/health"),
             ("POST", "/model/test"), ("POST", "/agents"), ("POST", "/files"), ("GET", "/docs")):
             self.assertEqual(404, (await self.request(path, method))[0], (method, path))
         self.assertEqual([], self.calls)
@@ -422,6 +493,56 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
         for method, path in READS | WRITES | {("GET", "/credentials/by_name/dw-provider-42-c8"), ("DELETE", "/credentials/dw-provider-42-c8")}:
             self.assertEqual(200, (await self.request(path, method))[0], (method, path))
         self.assertEqual(len(READS | WRITES) + 2, len(self.calls))
+
+    async def test_direct_credentials_use_exact_native_routes_and_keep_native_auth(self):
+        async def native(scope, receive, send):
+            authorized = (b"authorization", ("Bearer " + KEY).encode()) in scope["headers"]
+            await send({"type": "http.response.start", "status": 200 if authorized else 401, "headers": []})
+            await send({"type": "http.response.body", "body": b"native"})
+        self.native = native
+        for suffix in ("managed", "c8"):
+            for method, path in (("PATCH", "/credentials/dw-provider-42-" + suffix),
+                                 ("GET", "/credentials/by_name/dw-provider-42-" + suffix)):
+                self.assertEqual(200, (await self.request(path, method))[0])
+                self.assertEqual(401, (await self.request(path, method, key="sk-wrong"))[0])
+        self.assertEqual(8, len(self.calls))
+        for path in ("/credentials/dw-provider-0-managed", "/credentials/dw-provider-42-c0",
+                     "/credentials/dw-provider-42-managed/", "/credentials/dw-provider-42-managed/other",
+                     "/credentials/other", "/credentials/dw-provider-42-MANAGED"):
+            self.assertEqual(404, (await self.request(path, "PATCH"))[0])
+        self.assertEqual(404, (await self.request("/credentials/dw-provider-42-managed", "PUT"))[0])
+        self.assertEqual(404, (await self.request("/credentials/dw-provider-42-managed", "DELETE"))[0])
+        self.assertEqual(8, len(self.calls))
+
+    async def test_model_patch_is_private_uses_exact_uuid_path_and_preserves_native_rejection(self):
+        async def native(scope, receive, send):
+            authorized = (b"authorization", ("Bearer " + KEY).encode()) in scope["headers"]
+            await send({"type": "http.response.start", "status": 200 if authorized else 401, "headers": []})
+            await send({"type": "http.response.body", "body": b"native"})
+        self.native = native
+        path = "/model/" + uuid() + "/update"
+        self.assertEqual(200, (await self.request(path, "PATCH"))[0])
+        self.assertEqual(401, (await self.request(path, "PATCH", key="sk-wrong"))[0])
+        for method, wrong in (("POST", path), ("PUT", path), ("PATCH", path + "/"),
+                              ("PATCH", "/model/not-a-uuid/update"), ("PATCH", "/model/update")):
+            self.assertEqual(404, (await self.request(wrong, method))[0])
+        self.assertEqual(1, len(self.calls))
+        async def native_reject(scope, receive, send):
+            await send({"type": "http.response.start", "status": 403, "headers": []})
+            await send({"type": "http.response.body", "body": b"native authorization rejected"})
+        self.native = native_reject
+        self.assertEqual(403, (await self.request(path, "PATCH"))[0])
+        self.assertEqual(2, len(self.calls))
+        await self.quiesce((await self.observe())["processId"])
+        self.assertEqual(503, (await self.request(path, "PATCH"))[0])
+        self.assertEqual(2, len(self.calls))
+
+    async def test_direct_credential_update_stops_on_quiesce_while_observation_remains_read_only(self):
+        await self.quiesce((await self.observe())["processId"])
+        self.assertEqual(503, (await self.request("/credentials/dw-provider-42-managed", "PATCH"))[0])
+        self.assertEqual(503, (await self.request("/credentials/dw-provider-42-c8", "PATCH"))[0])
+        self.assertEqual(200, (await self.request("/credentials/by_name/dw-provider-42-managed", "GET"))[0])
+        self.assertEqual([("GET", "/credentials/by_name/dw-provider-42-managed")], self.calls)
 
     async def test_organization_budget_update_uses_pinned_patch_and_native_authorization(self):
         path = "/organization/update"
@@ -458,6 +579,25 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
                              ("GET", "/spend/logs/ui"), ("GET", "/spend/logs/v2/")):
             self.assertEqual(404, (await self.request(path, method))[0], (method, path))
         self.assertEqual([("GET", "/spend/logs/v2", query)], seen)
+
+    async def test_daily_statistics_and_csv_require_master_preserve_query_and_native_denial(self):
+        seen = []
+        async def denied(scope, receive, send):
+            seen.append((scope["method"], scope["path"], scope["query_string"]))
+            await send({"type": "http.response.start", "status": 403, "headers": []})
+            await send({"type": "http.response.body", "body": b"native scope denied"})
+        self.app = ProcessIngress(denied, self.control)
+        paths = ("/organization/daily/activity/aggregated", "/tag/daily/activity", "/organization/daily/activity/export")
+        query = b"start_date=2026-11-30&end_date=2026-12-01&organization_ids=dw-business"
+        for path in paths:
+            for headers in ([], [(b"authorization", b"Bearer sk-wrong")],
+                            [(b"authorization", ("Bearer " + KEY).encode())] * 2):
+                self.assertEqual(401, (await self.request(path, "GET", headers=headers, query_string=query))[0])
+            self.assertEqual((403, b"native scope denied"), await self.request(path, "GET", query_string=query))
+            for method, alias in (("POST", path), ("GET", path + "/"), ("GET", path + "/keys")):
+                self.assertEqual(404, (await self.request(alias, method, query_string=query))[0])
+        self.assertEqual([("GET", path, query) for path in paths], seen)
+        self.assertEqual(0, self.control.snapshot(uuid())["activeNativeHandlers"])
 
     async def test_cost_reload_requires_master_and_accepting_process_and_preserves_native_auth(self):
         path = "/reload/model_cost_map"

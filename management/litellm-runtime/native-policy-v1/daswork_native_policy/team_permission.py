@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import json
+import logging
 import re
 from datetime import datetime, timezone
 from urllib.parse import urlencode
@@ -30,6 +31,10 @@ def _uuid(value):
 
 
 class TeamPermissionWrites:
+    prefix = PREFIX
+    profile = PROFILE
+    error_code = "NATIVE_TEAM_WRITE_UNKNOWN"
+    actions = (":write", ":observe", ":ready", ":read", ":auth-object")
     # Never evict an identity while this process lives: a delayed duplicate must
     # not become a second native write. Capacity exhaustion rejects new writes.
     def __init__(self, app, control, capacity=4096, team_auth_object=None):
@@ -41,7 +46,7 @@ class TeamPermissionWrites:
     async def __call__(self, scope, receive, send):
         try:
             if scope.get("method") != "POST" or scope.get("query_string", b"") \
-                    or scope["path"] not in (PREFIX + ":write", PREFIX + ":observe", PREFIX + ":ready", PREFIX + ":read", PREFIX + ":auth-object"):
+                    or scope["path"] not in tuple(self.prefix + action for action in self.actions):
                 raise ValueError()
             body = bytearray()
             async with asyncio.timeout(2):
@@ -71,7 +76,7 @@ class TeamPermissionWrites:
                 identity = self._control.snapshot(_uuid(data["requestId"]))
                 if identity["state"] != "ACCEPTING" or len(self._records) >= self._capacity:
                     raise DenialUnavailable()
-                await _reply(send, 200, {"schemaVersion": 1, "profile": PROFILE, "requestId": data["requestId"],
+                await _reply(send, 200, {"schemaVersion": 1, "profile": self.profile, "requestId": data["requestId"],
                                          "processId": identity["processId"], "state": "READY",
                                          "observedAt": datetime.now(timezone.utc).isoformat()})
                 return
@@ -82,15 +87,7 @@ class TeamPermissionWrites:
             request, process, intent, token = (_uuid(data[k]) for k in
                                                ("requestId", "expectedProcessId", "intentId", "sendToken"))
             target = data["scope"]
-            if type(target) is not dict or set(target) != {"teamId", "organizationId", "routes"} \
-                    or any(type(target[k]) is not str or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", target[k]) is None
-                           for k in ("teamId", "organizationId")):
-                raise ValueError()
-            routes = target["routes"]
-            if type(routes) is not list or len(routes) > 10_000 \
-                    or any(type(r) is not str or re.fullmatch(r"dw-model-[1-9][0-9]*-r[1-9][0-9]*-p[1-9][0-9]*", r) is None for r in routes) \
-                    or routes != sorted(set(routes)):
-                raise ValueError()
+            self._validate_target(target)
             digest = hashlib.sha256(json.dumps(target, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
             identity = self._control.snapshot(request, process)
             record = self._records.get(intent)
@@ -101,21 +98,41 @@ class TeamPermissionWrites:
                 if record is not None or len(self._records) >= self._capacity or identity["state"] != "ACCEPTING":
                     raise DenialUnavailable()
                 # No await separates checking and reserving this process-local identity.
-                record = {"sendToken": token, "scopeDigest": digest, "state": "RUNNING", "nativeStatus": None}
+                record = {"intentId": intent, "sendToken": token, "scopeDigest": digest, "state": "RUNNING", "nativeStatus": None}
                 self._records[intent] = record
                 if not self._control.enter(False):
                     record["state"] = "UNKNOWN"
                     raise DenialUnavailable()
                 await self._native(scope, target, record)
             state = record["state"] if record is not None else "NOT_FOUND"
-            result = {"schemaVersion": 1, "profile": PROFILE, "requestId": request, "processId": process,
+            result = {"schemaVersion": 1, "profile": self.profile, "requestId": request, "processId": process,
                       "intentId": intent, "sendToken": token, "scopeDigest": digest, "state": state,
                       "nativeStatus": record["nativeStatus"] if record is not None else None,
                       "observedAt": datetime.now(timezone.utc).isoformat()}
         except (ValueError, TypeError, KeyError, DenialUnavailable, TimeoutError, UnicodeError):
-            await _reply(send, 409, {"error": "NATIVE_TEAM_WRITE_UNKNOWN"})
+            await _reply(send, 409, {"error": self.error_code})
             return
         await _reply(send, 200, result)
+
+    def _validate_target(self, target):
+        if type(target) is not dict or set(target) != {"teamId", "organizationId", "routes"} \
+                or any(type(target[k]) is not str or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", target[k]) is None
+                       for k in ("teamId", "organizationId")):
+            raise ValueError()
+        routes = target["routes"]
+        if type(routes) is not list or len(routes) > 10_000 \
+                or any(type(r) is not str or re.fullmatch(r"dw-model-[1-9][0-9]*(-r[1-9][0-9]*-p[1-9][0-9]*)?", r) is None for r in routes) \
+                or routes != sorted(set(routes)):
+            raise ValueError()
+
+    def _native_request(self, target):
+        payload = {"team_id": target["teamId"], "blocked": not target["routes"]}
+        if target["routes"]:
+            payload["models"] = target["routes"]
+        return "/team/update", payload
+
+    def _native_state(self, status, finished, value):
+        return "SUCCEEDED" if finished and type(status) is int and status == 200 and type(value) is dict else "UNKNOWN"
 
     def _read_identity(self, data):
         if type(data) is not dict or set(data) != {"schemaVersion", "requestId", "expectedProcessId", "teamId", "organizationId"} \
@@ -201,15 +218,14 @@ class TeamPermissionWrites:
             self._control.leave(complete)
         await _reply(send, 200, result)
 
-    async def _native(self, original, target, record):
-        payload = {"team_id": target["teamId"], "blocked": not target["routes"]}
-        if target["routes"]:
-            payload["models"] = target["routes"]
-        raw = json.dumps(payload, separators=(",", ":")).encode()
-        scope = {**original, "path": "/team/update", "raw_path": b"/team/update", "query_string": b""}
+    async def _call_native(self, original, method, path, payload=None):
+        raw = b"" if payload is None else json.dumps(payload, separators=(",", ":")).encode()
+        path, _, query = path.partition("?")
+        scope = {**original, "method": method, "path": path, "raw_path": path.encode(), "query_string": query.encode()}
         scope["headers"] = [(k, v) for k, v in original.get("headers", ())
                             if k.lower() not in (b"content-length", b"content-type", b"transfer-encoding")]
-        scope["headers"] += [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode())]
+        if payload is not None:
+            scope["headers"] += [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode())]
         consumed = False
 
         async def receive():
@@ -233,20 +249,34 @@ class TeamPermissionWrites:
             else:
                 raise DenialUnavailable()
 
+        await self._app(scope, receive, capture)
+        value = json.loads(captured.decode("utf-8", errors="strict"), object_pairs_hook=_strict_object,
+                           parse_constant=_invalid_constant)
+        return status, finished, value
+
+    async def _native_response(self, original, target, record):
+        record["checkpoint"] = "NATIVE_UPDATE"
+        path, payload = self._native_request(target)
+        return await self._call_native(original, "POST", path, payload)
+
+    async def _native(self, original, target, record):
         complete = False
+        failure_code = "NATIVE_RESPONSE_UNCONFIRMED"
         try:
-            # Native auth, permission validation, DB update and native cache work
-            # still execute in the original handler. The caller's socket is not
-            # used to capture its result; no native request is retried.
-            await self._app(scope, receive, capture)
-            value = json.loads(captured.decode("utf-8", errors="strict"), object_pairs_hook=_strict_object,
-                               parse_constant=_invalid_constant)
-            complete = finished and type(status) is int and status == 200 and type(value) is dict
-            record["state"] = "SUCCEEDED" if complete else "UNKNOWN"
+            # The original operation owns every native handler until completion.
+            # An unknown result cannot authorize a second send.
+            status, finished, value = await self._native_response(original, target, record)
+            record["state"] = self._native_state(status, finished, value)
+            complete = record["state"] in ("SUCCEEDED", "REJECTED")
             record["nativeStatus"] = status if type(status) is int else None
+        except BaseException as failure:
+            failure_code = type(failure).__name__
+            raise
         finally:
             if not complete:
                 record["state"] = "UNKNOWN"
+                logging.getLogger(__name__).warning("Native authorization result_unknown checkpoint=%s intent=%s code=%s status=%s",
+                    record.get("checkpoint", "NATIVE_UPDATE"), record["intentId"], failure_code, record["nativeStatus"])
             self._control.leave(complete)
 
 

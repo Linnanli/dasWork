@@ -1,3 +1,4 @@
+// Historical L12/L13/report-based activation flows are deferred; current retirement is covered by ai-diagnostic-retirement.spec.ts.
 import { randomUUID } from 'node:crypto';
 import type {
   NativeDiagnosticPreflight,
@@ -7,7 +8,7 @@ import type {
 } from '../../src/api/enterprise/aiTypes.js';
 import { test, expect, loginPage } from '../fixtures/enterprise.js';
 
-test('响应夹具：检查只由显式命令受理，未知结果使用原内容，桌面链接及报告不授生产资格', async ({
+test.skip('响应夹具：检查只由显式命令受理，未知结果使用原内容，桌面链接及报告不授生产资格', async ({
   page,
   admin,
   deployment

@@ -1,0 +1,5 @@
+{
+  "status": "SIGINT_SENT_TO_OWN_VITEST",
+  "reason": "Sandbox native/Pipe failures observed; stop the owned broad run before retrying with socket access and bounded worker concurrency.",
+  "completedAcceptance": false
+}

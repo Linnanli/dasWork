@@ -1,0 +1,82 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 6, Skipped: 0, Time elapsed: 2.067 s <<< FAILURE! -- in org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest
+org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.pageFragmentsKeepNativeDecimalTailAndExactSumsAcrossDifferentScales -- Time elapsed: 0.019 s <<< ERROR!
+java.net.SocketException: Operation not permitted
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:577)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:344)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.bind(ServerSocketChannelImpl.java:301)
+	at java.base/sun.nio.ch.ServerSocketAdaptor.bind(ServerSocketAdaptor.java:89)
+	at jdk.httpserver/sun.net.httpserver.ServerImpl.<init>(ServerImpl.java:146)
+	at jdk.httpserver/sun.net.httpserver.HttpsServerImpl.<init>(HttpsServerImpl.java:50)
+	at jdk.httpserver/sun.net.httpserver.DefaultHttpServerProvider.createHttpsServer(DefaultHttpServerProvider.java:39)
+	at jdk.httpserver/com.sun.net.httpserver.HttpsServer.create(HttpsServer.java:95)
+	at org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.start(NativeDepartmentUsageApiAdapterTest.java:32)
+
+org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.allPagesMergeSameDayFragmentsAndKeepExactCachesWithoutReturningBreakdowns -- Time elapsed: 0.024 s <<< ERROR!
+java.net.SocketException: Operation not permitted
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:577)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:344)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.bind(ServerSocketChannelImpl.java:301)
+	at java.base/sun.nio.ch.ServerSocketAdaptor.bind(ServerSocketAdaptor.java:89)
+	at jdk.httpserver/sun.net.httpserver.ServerImpl.<init>(ServerImpl.java:146)
+	at jdk.httpserver/sun.net.httpserver.HttpsServerImpl.<init>(HttpsServerImpl.java:50)
+	at jdk.httpserver/sun.net.httpserver.DefaultHttpServerProvider.createHttpsServer(DefaultHttpServerProvider.java:39)
+	at jdk.httpserver/com.sun.net.httpserver.HttpsServer.create(HttpsServer.java:95)
+	at org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.start(NativeDepartmentUsageApiAdapterTest.java:32)
+
+org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.foreignTagsBadDatesMissingOrNegativeCachesAndPageTotalConflictAreRejected -- Time elapsed: 0.022 s <<< ERROR!
+java.net.SocketException: Operation not permitted
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:577)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:344)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.bind(ServerSocketChannelImpl.java:301)
+	at java.base/sun.nio.ch.ServerSocketAdaptor.bind(ServerSocketAdaptor.java:89)
+	at jdk.httpserver/sun.net.httpserver.ServerImpl.<init>(ServerImpl.java:146)
+	at jdk.httpserver/sun.net.httpserver.HttpsServerImpl.<init>(HttpsServerImpl.java:50)
+	at jdk.httpserver/sun.net.httpserver.DefaultHttpServerProvider.createHttpsServer(DefaultHttpServerProvider.java:39)
+	at jdk.httpserver/com.sun.net.httpserver.HttpsServer.create(HttpsServer.java:95)
+	at org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.start(NativeDepartmentUsageApiAdapterTest.java:32)
+
+org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.emptyPageZeroIsAnUnqualifiedObservationNotInventedDailyZero -- Time elapsed: 0.013 s <<< ERROR!
+java.net.SocketException: Operation not permitted
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:577)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:344)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.bind(ServerSocketChannelImpl.java:301)
+	at java.base/sun.nio.ch.ServerSocketAdaptor.bind(ServerSocketAdaptor.java:89)
+	at jdk.httpserver/sun.net.httpserver.ServerImpl.<init>(ServerImpl.java:146)
+	at jdk.httpserver/sun.net.httpserver.HttpsServerImpl.<init>(HttpsServerImpl.java:50)
+	at jdk.httpserver/sun.net.httpserver.DefaultHttpServerProvider.createHttpsServer(DefaultHttpServerProvider.java:39)
+	at jdk.httpserver/com.sun.net.httpserver.HttpsServer.create(HttpsServer.java:95)
+	at org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.start(NativeDepartmentUsageApiAdapterTest.java:32)
+
+org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.injectionCannotTurnOneTagIntoAncestorOrForeignTagSummation -- Time elapsed: 0.011 s <<< ERROR!
+java.net.SocketException: Operation not permitted
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:577)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:344)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.bind(ServerSocketChannelImpl.java:301)
+	at java.base/sun.nio.ch.ServerSocketAdaptor.bind(ServerSocketAdaptor.java:89)
+	at jdk.httpserver/sun.net.httpserver.ServerImpl.<init>(ServerImpl.java:146)
+	at jdk.httpserver/sun.net.httpserver.HttpsServerImpl.<init>(HttpsServerImpl.java:50)
+	at jdk.httpserver/sun.net.httpserver.DefaultHttpServerProvider.createHttpsServer(DefaultHttpServerProvider.java:39)
+	at jdk.httpserver/com.sun.net.httpserver.HttpsServer.create(HttpsServer.java:95)
+	at org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.start(NativeDepartmentUsageApiAdapterTest.java:32)
+
+org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.changingPaginationOverCapacityAndUnexpectedHasMoreNeverReturnPartialResults -- Time elapsed: 0.010 s <<< ERROR!
+java.net.SocketException: Operation not permitted
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:577)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:344)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.bind(ServerSocketChannelImpl.java:301)
+	at java.base/sun.nio.ch.ServerSocketAdaptor.bind(ServerSocketAdaptor.java:89)
+	at jdk.httpserver/sun.net.httpserver.ServerImpl.<init>(ServerImpl.java:146)
+	at jdk.httpserver/sun.net.httpserver.HttpsServerImpl.<init>(HttpsServerImpl.java:50)
+	at jdk.httpserver/sun.net.httpserver.DefaultHttpServerProvider.createHttpsServer(DefaultHttpServerProvider.java:39)
+	at jdk.httpserver/com.sun.net.httpserver.HttpsServer.create(HttpsServer.java:95)
+	at org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.start(NativeDepartmentUsageApiAdapterTest.java:32)
+

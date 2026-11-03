@@ -1,0 +1,359 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "security-two-employee-clients-and-independent-control-app-server-ready",
+    "security-ui-logout-one-original-key-hook-rejection-other-client-survives",
+    "security-ui-disable-both-original-keys-and-enable-never-restores-old-sessions",
+    "security-ui-password-reset-both-original-keys-hook-rejection-and-exact-cleanup",
+    "security-reset-code-login-restricted-without-native-key"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 3964
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 8886
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 62028
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 64081
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 81418
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 107367
+    },
+    {
+      "checkpoint": "security-two-employee-clients-and-independent-control-app-server-ready",
+      "elapsedMs": 149485
+    },
+    {
+      "checkpoint": "security-ui-logout-one-original-key-hook-rejection-other-client-survives",
+      "elapsedMs": 196939
+    },
+    {
+      "checkpoint": "security-ui-disable-both-original-keys-and-enable-never-restores-old-sessions",
+      "elapsedMs": 259611
+    },
+    {
+      "checkpoint": "security-ui-password-reset-both-original-keys-hook-rejection-and-exact-cleanup",
+      "elapsedMs": 336699
+    },
+    {
+      "checkpoint": "security-reset-code-login-restricted-without-native-key",
+      "elapsedMs": 338293
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117260506557165568",
+    "modelVersion": "3",
+    "configurationCommandId": "ff47db7c-92e7-457b-b325-cee6955fc1c6",
+    "mappingRevision": "1",
+    "healthCommandId": "d7166451-46a2-4c29-bffc-e630b83304cc",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-02T14:20:59.190883Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-02T14:21:09.229079421Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "failed",
+          "errorInfo": "other"
+        }
+      ],
+      "workflowFailures": [
+        {
+          "checkpoint": "NATIVE_TURN",
+          "category": "OPERATION_UNCONFIRMED"
+        },
+        {
+          "checkpoint": "NATIVE_TURN",
+          "category": "OPERATION_UNCONFIRMED"
+        }
+      ],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    },
+    {
+      "client": 2,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "failed",
+          "errorInfo": "other"
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "workflowFailures": [
+        {
+          "checkpoint": "NATIVE_TURN",
+          "category": "OPERATION_UNCONFIRMED"
+        }
+      ],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    },
+    {
+      "client": 3,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "workflowFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86396.955049,
+  "syntheticCalls": 2,
+  "securityRevocation": {
+    "accepted": false,
+    "phases": [
+      {
+        "action": "LOGOUT_CURRENT",
+        "rejected": {
+          "status": 400,
+          "sessionCheckRejected": true,
+          "nativeAuthenticationRejected": false,
+          "nativeModelAuthorizationRejected": false
+        },
+        "pending": [
+          {
+            "sessionRef": "ab033bfc-b87f-4b82-aff4-b436c8d704bd",
+            "invalid": true,
+            "cleanupState": "PENDING",
+            "cleanupCode": "NATIVE_RESULT_UNKNOWN"
+          }
+        ],
+        "otherEmployeeSessionUnchanged": true,
+        "independentEmployeeUnaffected": true,
+        "cleanupConfirmed": true
+      },
+      {
+        "action": "DISABLE_ALL_AND_ENABLE",
+        "forms": [
+          {
+            "action": "DISABLE",
+            "status": 200,
+            "code": 200
+          },
+          {
+            "action": "ENABLE",
+            "status": 200,
+            "code": 200
+          }
+        ],
+        "rejected": {
+          "status": 400,
+          "sessionCheckRejected": true,
+          "nativeAuthenticationRejected": false,
+          "nativeModelAuthorizationRejected": false
+        },
+        "pending": [
+          {
+            "sessionRef": "cc61af44-5344-43ed-b8ba-869b717de20c",
+            "invalid": true,
+            "cleanupState": "PENDING",
+            "cleanupCode": "NATIVE_RESULT_UNKNOWN"
+          },
+          {
+            "sessionRef": "171fe0aa-1aae-460c-b9de-c2eeabde42cc",
+            "invalid": true,
+            "cleanupState": "PENDING",
+            "cleanupCode": "NATIVE_RESULT_UNKNOWN"
+          }
+        ],
+        "clients": 2,
+        "oldSessionsRemainInvalidAfterEnable": true,
+        "independentEmployeeUnaffected": true,
+        "cleanupConfirmed": true
+      },
+      {
+        "action": "PASSWORD_RESET_ALL",
+        "form": {
+          "action": "RESET",
+          "status": 200,
+          "code": 200
+        },
+        "rejected": {
+          "status": 400,
+          "sessionCheckRejected": true,
+          "nativeAuthenticationRejected": false,
+          "nativeModelAuthorizationRejected": false
+        },
+        "pending": [
+          {
+            "sessionRef": "4e357c3f-3a34-4dac-b006-626439c78e2e",
+            "invalid": true,
+            "cleanupState": "PENDING",
+            "cleanupCode": "NATIVE_RESULT_UNKNOWN"
+          },
+          {
+            "sessionRef": "0c61d10d-777b-43af-9adb-d39da8171a25",
+            "invalid": true,
+            "cleanupState": "PENDING",
+            "cleanupCode": "NATIVE_RESULT_UNKNOWN"
+          }
+        ],
+        "clients": 2,
+        "independentEmployeeUnaffected": true,
+        "cleanupConfirmed": true
+      }
+    ],
+    "syntheticUpstreamAndPrices": true,
+    "mockEnterpriseLicense": true,
+    "formalAcceptance": false,
+    "paidSupplierCalls": 0
+  },
+  "primaryFailure": {
+    "name": "TimeoutError",
+    "sourceFrames": [
+      "    at conversation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:115:70)",
+      "    at success (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:123:5)",
+      "    at verifyNativeSecurityRevocation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:341:5)",
+      "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:526:9"
+    ]
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopFailureText": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/2 22:22:49\nReply with session-chain-ok.\n2026/11/2 22:21:49\n安全撤销独立登录 1793629407393\nReply with session-chain-ok.\n2026/11/2 22:23:35\n安全撤销独立登录 1793629468776\nReply with session-chain-ok.\n2026/11/2 22:25:05\nReply with session-chain-ok.\n2026/11/2 22:24:42\nQUICK CHATS\nNo quick chats\nHow can I help you today?\n安全撤销独立登录 1793629468776\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n模型目录暂时无法核验，请刷新账户后重试。\nSelect model\n账户\n模型目录暂时无法核验，请刷新账户后重试。",
+  "desktopFailureTexts": [
+    {
+      "client": 1,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/2 22:22:49\nReply with session-chain-ok.\n2026/11/2 22:21:49\n安全撤销独立登录 1793629407393\nReply with session-chain-ok.\n2026/11/2 22:23:35\n安全撤销独立登录 1793629468776\nReply with session-chain-ok.\n2026/11/2 22:25:05\nReply with session-chain-ok.\n2026/11/2 22:24:42\nQUICK CHATS\nNo quick chats\nHow can I help you today?\n安全撤销独立登录 1793629468776\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n模型目录暂时无法核验，请刷新账户后重试。\nSelect model\n账户\n模型目录暂时无法核验，请刷新账户后重试。"
+    },
+    {
+      "client": 2,
+      "text": "账户\n\n使用分配给你的账号登录。\n\n账号\n密码\n登录\n使用重置码"
+    },
+    {
+      "client": 3,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n安全撤销独立登录 1793629345017\nReply with session-chain-ok.\n2026/11/2 22:25:22\nReply with session-chain-ok.\n2026/11/2 22:24:08\nReply with session-chain-ok.\n2026/11/2 22:23:14\nReply with session-chain-ok.\n2026/11/2 22:22:36\nQUICK CHATS\nNo quick chats\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型\n账户"
+    }
+  ],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 400",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 200",
+    "\"POST /v1/responses HTTP/1.1\" 400",
+    "\"POST /v1/responses HTTP/1.1\" 200"
+  ],
+  "nativeFailureClasses": [
+    "fastapi.exceptions.HTTPException"
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

@@ -135,7 +135,7 @@ public final class NativeBudgetQueryService {
             && !observed.asOf().isAfter(Instant.now().plusSeconds(5)) && valid(observed.limit(),mapping.subject()==Subject.ORGANIZATION)
             && (!spendVisible || observed.spend()==null || observed.spend().signum()>=0);
     }
-    private static boolean valid(BigDecimal value,boolean required){return value==null?!required:value.signum()>0 && value.scale()<=18 && value.precision()-value.scale()<=20;}
+    private static boolean valid(BigDecimal value,boolean required){return value==null?!required:value.signum()>=0 && value.scale()<=18 && value.precision()-value.scale()<=20;}
     private static String amount(BigDecimal value){return value==null?null:value.toPlainString();}
     private static String spendSource(SubjectType type){return switch(type){case ENTERPRISE->"ORGANIZATION_COUNTER";case USER->"GLOBAL_USER_COUNTER";case DEPARTMENT->"SOURCE_UNAVAILABLE";};}
     private static EnterpriseException notFound(){return new EnterpriseException("NOT_FOUND",404,"\u5bf9\u8c61\u4e0d\u5b58\u5728\u6216\u4e0d\u5728\u6388\u6743\u8303\u56f4\u5185");}

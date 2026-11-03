@@ -1,0 +1,199 @@
+{
+  "package": "MIG-11",
+  "increment": "Retire legacy task admission preparation and its production-only result type; retain original sent-request scope checks",
+  "evidenceDate": "20261103",
+  "development": "DELIVERED_FOR_INCREMENT",
+  "localAcceptance": "PASSED_SELECTED_SCOPE_SAME_MAVEN_ROUND2",
+  "formalAcceptance": "NOT_EXECUTED",
+  "overallMig11Complete": false,
+  "goalComplete": false,
+  "testRounds": [
+    {
+      "round": 1,
+      "exitCode": 1,
+      "seconds": 43.15,
+      "result": "TEST_COMPILATION_FAILED",
+      "applicationTestsExecuted": false,
+      "reason": "Two missed test-only prepare callers still referenced the removed production method; production compilation succeeded.",
+      "log": "backend-round1.log",
+      "sourceSeal": "backend-round1-source-seal.json"
+    },
+    {
+      "round": 2,
+      "exitCode": 0,
+      "seconds": 141.17,
+      "result": "PASSED_SELECTED_SCOPE_SAME_MAVEN_RUN",
+      "unit": {
+        "tests": 3,
+        "passed": 3,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "postgresql": {
+        "tests": 17,
+        "passed": 17,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "log": "backend-round2.log",
+      "sourceSeal": "backend-round2-source-seal.json"
+    }
+  ],
+  "preflightFailures": [
+    {
+      "exitCode": 1,
+      "applicationTestsStarted": false,
+      "failedCheckpoint": "Original-to-historical prepare source equality",
+      "cause": "Fixture generator added one blank line after the copied method; declaration helper includes that inter-method blank line. Method body was unchanged.",
+      "repair": "Remove that single additional blank line in the test-only fixture and rerun unchanged preflight",
+      "failureTrace": "preflight-fixture-boundary-failure.txt",
+      "failedFixture": "sources/failed-preflight/HistoricalExecutionAdmissionPolicyFixture.java"
+    },
+    {
+      "exitCode": 1,
+      "applicationTestsStarted": false,
+      "failedCheckpoint": "Production preparation and result type absence",
+      "cause": "The edit requested an additional boundary newline that was absent in original source; the method replacement did not match, although its result record had been removed.",
+      "repair": "Remove the exact original method span, assert one match and absence, then rerun unchanged source preflight.",
+      "failureTrace": "preflight-source-removal-failure.txt",
+      "failedProductionSource": "sources/failed-preflight-round2/ExecutionAdmissionPolicy.java"
+    }
+  ],
+  "suites": [
+    {
+      "tests": 16,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "name": "org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT",
+      "report": "backend-round2/failsafe-reports/TEST-org.dromara.web.enterprise.execution.DesktopGenerationPreparationIT.xml",
+      "seconds": 72.192,
+      "cases": [
+        "signedBusinessPreparationStillRejectsWrongSignatureWithoutConsumingIntent",
+        "credentialSendCannotBeCommittedInsideTheOriginalPreparationTransaction",
+        "originallySignedChoiceCannotBeSubstitutedInsidePreparation",
+        "preparationDoesNotActivateLeaseRenewalTurnBindingOrDispatch",
+        "logoutClosesPreparingAccessWithoutResettingOriginalLeaseOrIntent",
+        "originalModelMappingChangeRollsBackSignedPreparation",
+        "elapsedOriginalBusinessScopeCannotBeUsedForCredentialPreparation",
+        "signedBusinessPreparationSucceedsWithoutIndependentSourceAndKeepsFalseQualification",
+        "trustedMainScopeCannotOutliveSession",
+        "lateReceiptFailureRollsBackEveryPriorPreparationSource",
+        "originalPreparationCommitsAllSourcesWithoutKeyTurnOrDispatch",
+        "businessOriginMismatchRollsBackChallengeVersionClockLeaseAndCredential",
+        "trustedMainPreparationRetainsBusinessScopeWithoutIndependentEvidence",
+        "missingOriginalLimitsNeverGetBackfilledByPreparation",
+        "preparedGenerationCannotCommitWithoutItsCompleteOriginalOperation",
+        "concurrentFirstPreparationsCannotConsumeTwoSignaturesOrCreateTwoGenerations"
+      ],
+      "passed": 16
+    },
+    {
+      "tests": 1,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "name": "org.dromara.web.enterprise.gateway.NativeTurnActivationIT",
+      "report": "backend-round2/failsafe-reports/TEST-org.dromara.web.enterprise.gateway.NativeTurnActivationIT.xml",
+      "seconds": 22.2,
+      "cases": [
+        "businessCurrentAuthorityRetirementRejectsActivationAndDispatchWithoutChangingOriginalFacts"
+      ],
+      "passed": 1
+    },
+    {
+      "tests": 3,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "name": "org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest",
+      "report": "backend-round2/surefire-reports/TEST-org.dromara.web.enterprise.execution.ExecutionAdmissionPolicyTest.xml",
+      "seconds": 0.108,
+      "cases": [
+        "currentBusinessScopeRejectsProfileScopeExpiryAndFabricatedEvidence",
+        "unknownServerConfigurationAndCallsOutsideTransactionAreRejected",
+        "historicalPreparationRetainsIdentityAndExpiryWhileCurrentChecksOriginal"
+      ],
+      "passed": 3
+    }
+  ],
+  "sourceAndBuild": {
+    "retainedProductionMethodAndConstructorHashes": {
+      "requireCurrent": "ae17cb3564f9f46252e529a16f88e9f07f3319638e7c71c78565bc5cbc1a0d63",
+      "transaction": "4462be1e93759ae01b8259fd868857e8d617bd0abaad201e347bad35606d58a1",
+      "unavailable": "f6958de55f29df98f6452051a7780f826a5ce6f315340238e74784421d2f90c4",
+      "ExecutionAdmissionPolicy": "4a14de697de7137daafe0b53175591cc436dd1d06e173edfde3bc088e7dae684"
+    },
+    "profileAndScopeExactlyUnchanged": true,
+    "historicalPrepareAndHelpersExactlyUnchanged": true,
+    "admissionRecordOnlyInExplicitTestFixture": true,
+    "allFrozenBackendSourcesMatch": true,
+    "frozenSourceEntries": 9,
+    "productionPrepareAndAdmissionClassAbsent": true,
+    "compiledClassHashesMatchJar": {
+      "org/dromara/web/enterprise/execution/DesktopCredentialCleanupService.class": "d26d07623ec05a03a127e6b9aa7791fa8df6328d78de37b3e548b7b9974058ca",
+      "org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy$Profile.class": "81c1e5d92d035ec6e8139407e3703cd371b30d5390e357e925271e39c760640b",
+      "org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy$Scope.class": "5179953fd8804b3945a79d835551e297a3f87ca68fb2341d6c2103901e751740",
+      "org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.class": "495418418776427bb1c0747bc91761fbf09ee057e92f1b42d6e97d44834f3fb6",
+      "org/dromara/web/enterprise/execution/ExecutionInstanceService.class": "c8d498f2bbd77a0bec3911371ea9679f4b9cf78d2a371813f3ad4a9acdf7fa23",
+      "org/dromara/web/enterprise/execution/NativeDiagnosticKeyDeliveryService.class": "dc38e8bd1e65f13f701b494871b4cda46037ce4306e69e11b52efbbe7294999b",
+      "org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.class": "d3c24ecc19ddbdc5ef98980c2b96c0fa9351606b6d45f3f5982c942e0bc7f4ea",
+      "org/dromara/web/enterprise/gateway/NativeCredentialCleanupWorker.class": "98f121e72c73a711dc9e1ca867a18cfb497213f053ef54f53786fe0c0a0b8f58",
+      "org/dromara/web/enterprise/gateway/NativeSessionAdmissionService.class": "75d53d93b68fcd02c8ca19c2beb5741ec291e42d4cf0d3d870f8879d5fe1c77b",
+      "org/dromara/web/enterprise/gateway/NativeSessionKeyService.class": "5f613f10d7d6d3d81db80a828d639998c3ffd5b1a21a1a3e1c65c75c8d65d60d",
+      "org/dromara/web/enterprise/model/DesktopNativeDiagnosticResultService.class": "f248568303bcb6ac7eabe0fb475dd18520c037e26a1d8131682889a8010a3b10"
+    },
+    "previousProductionDeadlineAuthorityByteIdentical": true,
+    "currentSessionAndSafetyClassesRetained": [
+      "gateway/NativeBusinessRequestAuthority",
+      "gateway/NativeSessionAdmissionService",
+      "gateway/NativeSessionKeyService",
+      "gateway/NativeCredentialCleanupWorker",
+      "execution/ExecutionInstanceService",
+      "execution/DesktopCredentialCleanupService",
+      "execution/NativeDiagnosticKeyDeliveryService",
+      "model/DesktopNativeDiagnosticResultService"
+    ],
+    "jarSha256": "ebb2a06c03170637ad50212e9bd9cb290f04e73f3fb707dfc84b9f45cabceb34",
+    "jarBootedSeparately": false,
+    "formalAcceptance": false
+  },
+  "docker": {
+    "originalContainers": 28,
+    "originalRunning": 8,
+    "missingOriginalContainers": [],
+    "changedOriginalContainers": [],
+    "newRemainingContainers": [],
+    "preserved": true
+  },
+  "evidenceScope": {
+    "currentProduction": "Actual unchanged requireCurrent, original Profile/Scope, constructor/default profile validation, transaction and failure classification; no new task preparation API or result class remains.",
+    "historicalPreparation": "Explicit test-only fixture preserves original prepare method, Admission record and helpers. PG preparation cases use historical producers and fake native setup; they do not restore current execution writers or prove live LiteLLM generation.",
+    "originalSentDeadline": "Actual current NativeBusinessRequestAuthority in a real PG transaction still reads original sent deadline and rejects retired callbacks; original twelve tables remain unchanged.",
+    "historicalWorkbench": "All sources compiled. Opt-in historical workbench and old HTTP scenarios not run.",
+    "publicHttpOrMtlsSameRun": false,
+    "productionJarBootedSeparately": false,
+    "desktopRendererSameRun": false,
+    "nativeContainerStarted": false,
+    "modelOrPaidCalls": false,
+    "formalAcceptance": false
+  },
+  "retained": [
+    "Original sent-request scope, ownership, signed lease and deadlines",
+    "UNKNOWN, original receipts and necessary security cleanup",
+    "Current employee/session Key, native authorization/budget and session Hook",
+    "Diagnostic original-result reception/readback and exact cleanup",
+    "Applied SQL and prior evidence"
+  ],
+  "notVerified": [
+    "Coordinated deployment, actual legacy stored objects and SQL dependency exit",
+    "Valid enterprise licence",
+    "Full Desktop/Java/LiteLLM inference on this build",
+    "Full historical authorization and real CNY/day-boundary writer",
+    "Multiple instances and remaining formal form acceptance"
+  ],
+  "nextStep": "Continue auditing remaining internal legacy producers and deployment wiring; assess actual stored original records before retiring shared guard, query or cleanup",
+  "evidenceDirectory": "management/testing/results/litellm-mig11-admission-preparation-retirement-20261103-evidence"
+}

@@ -1,0 +1,11 @@
+{
+  "originalDockerResourcesUnchanged": true,
+  "beforeCount": 28,
+  "afterCount": 28,
+  "ownedResourcesRemaining": {
+    "containers": [],
+    "networks": [],
+    "volumes": []
+  },
+  "sourceOrBuildDifferences": []
+}

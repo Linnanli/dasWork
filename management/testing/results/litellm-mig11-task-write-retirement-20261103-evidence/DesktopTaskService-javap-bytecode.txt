@@ -1,0 +1,595 @@
+Compiled from "DesktopTaskService.java"
+public final class org.dromara.web.enterprise.execution.DesktopTaskService {
+  private final org.dromara.web.enterprise.EnterpriseStore store;
+
+  private final org.dromara.web.enterprise.EnterpriseSessions sessions;
+
+  private final org.dromara.web.enterprise.execution.ExecutionInstanceService instances;
+
+  private final org.dromara.web.enterprise.execution.TaskExecutionLimitService limits;
+
+  public org.dromara.web.enterprise.execution.DesktopTaskService(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.EnterpriseSessions, org.dromara.web.enterprise.execution.ExecutionInstanceService, org.dromara.web.enterprise.execution.TaskExecutionLimitService);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+      14: aload_0
+      15: aload_3
+      16: putfield      #17                 // Field instances:Lorg/dromara/web/enterprise/execution/ExecutionInstanceService;
+      19: aload_0
+      20: aload         4
+      22: putfield      #21                 // Field limits:Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService;
+      25: return
+
+  public java.util.Map<java.lang.String, java.lang.Object> task(java.lang.String);
+    Code:
+       0: aload_1
+       1: invokestatic  #25                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       4: invokevirtual #31                 // Method java/util/UUID.toString:()Ljava/lang/String;
+       7: astore_2
+       8: aload_0
+       9: invokevirtual #37                 // Method live:()Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;
+      12: astore_3
+      13: aload_0
+      14: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      17: aload_0
+      18: aload_3
+      19: aload_2
+      20: invokedynamic #41,  0             // InvokeDynamic #0:get:(Lorg/dromara/web/enterprise/execution/DesktopTaskService;Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;Ljava/lang/String;)Ljava/util/function/Supplier;
+      25: invokevirtual #45                 // Method org/dromara/web/enterprise/EnterpriseStore.tx:(Ljava/util/function/Supplier;)Ljava/lang/Object;
+      28: checkcast     #51                 // class java/util/Map
+      31: areturn
+
+  public java.util.Map<java.lang.String, java.lang.Object> executionDeadline(java.lang.String);
+    Code:
+       0: aload_1
+       1: invokestatic  #25                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       4: invokevirtual #31                 // Method java/util/UUID.toString:()Ljava/lang/String;
+       7: astore_2
+       8: aload_0
+       9: invokevirtual #37                 // Method live:()Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;
+      12: astore_3
+      13: aload_0
+      14: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      17: aload_0
+      18: aload_3
+      19: aload_2
+      20: invokedynamic #53,  0             // InvokeDynamic #1:get:(Lorg/dromara/web/enterprise/execution/DesktopTaskService;Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;Ljava/lang/String;)Ljava/util/function/Supplier;
+      25: invokevirtual #45                 // Method org/dromara/web/enterprise/EnterpriseStore.tx:(Ljava/util/function/Supplier;)Ljava/lang/Object;
+      28: checkcast     #51                 // class java/util/Map
+      31: areturn
+
+  private static org.dromara.web.enterprise.EnterpriseException deadlineUnavailable();
+    Code:
+       0: new           #54                 // class org/dromara/web/enterprise/EnterpriseException
+       3: dup
+       4: ldc           #56                 // String TASK_EXECUTION_DEADLINE_UNAVAILABLE
+       6: sipush        409
+       9: ldc           #58                 // String 当前原代次的截止时间无法核对
+      11: invokespecial #60                 // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      14: areturn
+
+  public java.util.Map<java.lang.String, java.lang.Object> operation(java.lang.String);
+    Code:
+       0: aload_1
+       1: invokestatic  #25                 // Method org/dromara/web/enterprise/integration/AiJson.uuid:(Ljava/lang/String;)Ljava/util/UUID;
+       4: invokevirtual #31                 // Method java/util/UUID.toString:()Ljava/lang/String;
+       7: astore_2
+       8: aload_0
+       9: invokevirtual #37                 // Method live:()Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;
+      12: astore_3
+      13: aload_0
+      14: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      17: aload_0
+      18: aload_3
+      19: aload_2
+      20: invokedynamic #63,  0             // InvokeDynamic #2:get:(Lorg/dromara/web/enterprise/execution/DesktopTaskService;Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;Ljava/lang/String;)Ljava/util/function/Supplier;
+      25: invokevirtual #45                 // Method org/dromara/web/enterprise/EnterpriseStore.tx:(Ljava/util/function/Supplier;)Ljava/lang/Object;
+      28: checkcast     #51                 // class java/util/Map
+      31: areturn
+
+  private org.dromara.web.enterprise.execution.DesktopTaskService$Live live();
+    Code:
+       0: aload_0
+       1: getfield      #13                 // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+       4: invokevirtual #64                 // Method org/dromara/web/enterprise/EnterpriseSessions.requireDesktop:()Lorg/dromara/web/enterprise/EnterpriseActor;
+       7: astore_1
+       8: new           #70                 // class org/dromara/web/enterprise/execution/DesktopTaskService$Live
+      11: dup
+      12: aload_1
+      13: aload_0
+      14: getfield      #13                 // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+      17: aload_1
+      18: invokevirtual #72                 // Method org/dromara/web/enterprise/EnterpriseActor.userId:()J
+      21: aload_1
+      22: invokevirtual #78                 // Method org/dromara/web/enterprise/EnterpriseActor.authVersion:()J
+      25: aload_0
+      26: getfield      #13                 // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+      29: invokevirtual #81                 // Method org/dromara/web/enterprise/EnterpriseSessions.desktopOriginReference:()Ljava/lang/String;
+      32: invokevirtual #84                 // Method org/dromara/web/enterprise/EnterpriseSessions.requireDesktopOrigin:(JJLjava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;
+      35: invokespecial #88                 // Method org/dromara/web/enterprise/execution/DesktopTaskService$Live."<init>":(Lorg/dromara/web/enterprise/EnterpriseActor;Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;)V
+      38: areturn
+
+  private org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin commit(org.dromara.web.enterprise.execution.DesktopTaskService$Live);
+    Code:
+       0: aload_0
+       1: getfield      #13                 // Field sessions:Lorg/dromara/web/enterprise/EnterpriseSessions;
+       4: aload_1
+       5: invokevirtual #91                 // Method org/dromara/web/enterprise/execution/DesktopTaskService$Live.actor:()Lorg/dromara/web/enterprise/EnterpriseActor;
+       8: invokevirtual #72                 // Method org/dromara/web/enterprise/EnterpriseActor.userId:()J
+      11: aload_1
+      12: invokevirtual #91                 // Method org/dromara/web/enterprise/execution/DesktopTaskService$Live.actor:()Lorg/dromara/web/enterprise/EnterpriseActor;
+      15: invokevirtual #78                 // Method org/dromara/web/enterprise/EnterpriseActor.authVersion:()J
+      18: aload_1
+      19: invokevirtual #94                 // Method org/dromara/web/enterprise/execution/DesktopTaskService$Live.origin:()Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;
+      22: invokevirtual #98                 // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.reference:()Ljava/lang/String;
+      25: invokevirtual #103                // Method org/dromara/web/enterprise/EnterpriseSessions.requireDesktopOriginCommit:(JJLjava/lang/String;)Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;
+      28: areturn
+
+  private java.util.Map<java.lang.String, java.lang.Object> proof(org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin, java.lang.String);
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field instances:Lorg/dromara/web/enterprise/execution/ExecutionInstanceService;
+       4: aload_1
+       5: invokevirtual #106                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.userId:()J
+       8: aload_1
+       9: invokevirtual #107                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.authVersion:()J
+      12: aload_1
+      13: invokevirtual #98                 // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.reference:()Ljava/lang/String;
+      16: aload_2
+      17: invokevirtual #108                // Method org/dromara/web/enterprise/execution/ExecutionInstanceService.requireCurrentProofCommit:(JJLjava/lang/String;Ljava/lang/String;)V
+      20: aload_0
+      21: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      24: invokevirtual #114                // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      27: ldc           #118                // String select * from enterprise_ai_execution_instance where id=?::uuid and session_ref=?::uuid
+      29: iconst_2
+      30: anewarray     #2                  // class java/lang/Object
+      33: dup
+      34: iconst_0
+      35: aload_2
+      36: aastore
+      37: dup
+      38: iconst_1
+      39: aload_1
+      40: invokevirtual #98                 // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.reference:()Ljava/lang/String;
+      43: aastore
+      44: invokevirtual #120                // Method org/springframework/jdbc/core/JdbcTemplate.queryForMap:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/Map;
+      47: areturn
+
+  private java.util.Map<java.lang.String, java.lang.Object> taskRow(java.lang.String, long);
+    Code:
+       0: aload_0
+       1: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+       4: invokevirtual #114                // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+       7: ldc           #126                // String select t.*,o.actor_id,o.operation_id,o.client_task_id,c.native_thread_id\nfrom enterprise_ai_task t join enterprise_ai_desktop_task_owner o on o.task_id=t.id\njoin enterprise_ai_task_create_challenge c on c.operation_id=o.operation_id where t.id=?::uuid and o.actor_id=?\n
+       9: iconst_2
+      10: anewarray     #2                  // class java/lang/Object
+      13: dup
+      14: iconst_0
+      15: aload_1
+      16: aastore
+      17: dup
+      18: iconst_1
+      19: lload_2
+      20: invokestatic  #128                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      23: aastore
+      24: invokevirtual #134                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+      27: astore        4
+      29: aload         4
+      31: invokeinterface #138,  1          // InterfaceMethod java/util/List.size:()I
+      36: iconst_1
+      37: if_icmpeq     44
+      40: invokestatic  #144                // Method missing:()Lorg/dromara/web/enterprise/EnterpriseException;
+      43: athrow
+      44: aload         4
+      46: invokeinterface #148,  1          // InterfaceMethod java/util/List.getFirst:()Ljava/lang/Object;
+      51: checkcast     #51                 // class java/util/Map
+      54: areturn
+
+  private java.util.Map<java.lang.String, java.lang.Object> view(java.util.Map<java.lang.String, java.lang.Object>, org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin, boolean);
+    Code:
+       0: new           #152                // class java/util/LinkedHashMap
+       3: dup
+       4: invokespecial #154                // Method java/util/LinkedHashMap."<init>":()V
+       7: astore        4
+       9: aload         4
+      11: ldc           #155                // String schemaVersion
+      13: iconst_1
+      14: invokestatic  #157                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      17: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      22: pop
+      23: aload         4
+      25: ldc           #166                // String taskId
+      27: aload_1
+      28: ldc           #168                // String id
+      30: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      35: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+      38: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      43: pop
+      44: aload         4
+      46: ldc           #174                // String operationId
+      48: aload_1
+      49: ldc           #176                // String operation_id
+      51: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      56: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+      59: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      64: pop
+      65: aload         4
+      67: ldc           #178                // String clientTaskId
+      69: aload_1
+      70: ldc           #180                // String client_task_id
+      72: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      77: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+      80: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      85: pop
+      86: aload         4
+      88: ldc           #182                // String nativeThreadId
+      90: aload_1
+      91: ldc           #184                // String native_thread_id
+      93: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      98: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     103: pop
+     104: aload         4
+     106: ldc           #186                // String enterpriseId
+     108: aload_2
+     109: invokevirtual #188                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.enterpriseId:()Ljava/lang/String;
+     112: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     117: pop
+     118: aload         4
+     120: ldc           #190                // String createdSessionRef
+     122: aload_1
+     123: ldc           #192                // String created_session_ref
+     125: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     130: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+     133: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     138: pop
+     139: aload         4
+     141: ldc           #194                // String createdInstanceId
+     143: aload_1
+     144: ldc           #196                // String created_instance_id
+     146: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     151: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+     154: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     159: pop
+     160: aload         4
+     162: ldc           #198                // String version
+     164: iload_3
+     165: ifeq          173
+     168: ldc           #200                // String 1
+     170: goto          184
+     173: aload_1
+     174: ldc           #198                // String version
+     176: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     181: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+     184: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     189: pop
+     190: aload         4
+     192: ldc           #202                // String state
+     194: iload_3
+     195: ifeq          203
+     198: ldc           #204                // String READY
+     200: goto          211
+     203: aload_1
+     204: ldc           #202                // String state
+     206: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     211: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     216: pop
+     217: aload         4
+     219: ldc           #206                // String runtimeQualified
+     221: iconst_0
+     222: invokestatic  #208                // Method java/lang/Boolean.valueOf:(Z)Ljava/lang/Boolean;
+     225: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     230: pop
+     231: aload         4
+     233: areturn
+
+  private static org.dromara.web.enterprise.EnterpriseException missing();
+    Code:
+       0: new           #54                 // class org/dromara/web/enterprise/EnterpriseException
+       3: dup
+       4: ldc           #213                // String TASK_NOT_FOUND
+       6: sipush        404
+       9: ldc           #215                // String 本人任务或操作无法核对
+      11: invokespecial #60                 // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      14: areturn
+
+  private java.util.Map lambda$operation$2(org.dromara.web.enterprise.execution.DesktopTaskService$Live, java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #217                // Method commit:(Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;)Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;
+       5: astore_3
+       6: aload_0
+       7: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      10: invokevirtual #114                // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      13: ldc           #221                // String select r.task_id from enterprise_ai_task_create_receipt r join enterprise_ai_desktop_task_owner o using(task_id) where r.operation_id=?::uuid and o.actor_id=?
+      15: iconst_2
+      16: anewarray     #2                  // class java/lang/Object
+      19: dup
+      20: iconst_0
+      21: aload_2
+      22: aastore
+      23: dup
+      24: iconst_1
+      25: aload_3
+      26: invokevirtual #106                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.userId:()J
+      29: invokestatic  #128                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      32: aastore
+      33: invokevirtual #134                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+      36: astore        4
+      38: aload         4
+      40: invokeinterface #138,  1          // InterfaceMethod java/util/List.size:()I
+      45: iconst_1
+      46: if_icmpeq     53
+      49: invokestatic  #144                // Method missing:()Lorg/dromara/web/enterprise/EnterpriseException;
+      52: athrow
+      53: aload_0
+      54: aload_0
+      55: aload         4
+      57: invokeinterface #148,  1          // InterfaceMethod java/util/List.getFirst:()Ljava/lang/Object;
+      62: checkcast     #51                 // class java/util/Map
+      65: ldc           #223                // String task_id
+      67: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      72: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+      75: aload_3
+      76: invokevirtual #106                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.userId:()J
+      79: invokevirtual #225                // Method taskRow:(Ljava/lang/String;J)Ljava/util/Map;
+      82: aload_3
+      83: iconst_1
+      84: invokevirtual #229                // Method view:(Ljava/util/Map;Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;Z)Ljava/util/Map;
+      87: areturn
+
+  private java.util.Map lambda$executionDeadline$1(org.dromara.web.enterprise.execution.DesktopTaskService$Live, java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #217                // Method commit:(Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;)Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;
+       5: astore_3
+       6: aload_0
+       7: aload_2
+       8: aload_3
+       9: invokevirtual #106                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.userId:()J
+      12: invokevirtual #225                // Method taskRow:(Ljava/lang/String;J)Ljava/util/Map;
+      15: pop
+      16: aload_0
+      17: getfield      #21                 // Field limits:Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService;
+      20: aload_2
+      21: invokevirtual #233                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService.snapshotCommit:(Ljava/lang/String;)Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot;
+      24: astore        4
+      26: aload         4
+      28: invokevirtual #239                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      31: ifnull        42
+      34: aload         4
+      36: invokevirtual #245                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.priorExecutionUnresolved:()Z
+      39: ifeq          46
+      42: invokestatic  #249                // Method deadlineUnavailable:()Lorg/dromara/web/enterprise/EnterpriseException;
+      45: athrow
+      46: aload_0
+      47: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+      50: invokevirtual #114                // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+      53: ldc           #252                // String select t.version,g.thread_id,g.execution_instance_id,p.operation_id,p.runtime_expires_at\nfrom enterprise_ai_task t join enterprise_ai_generation g on g.task_id=t.id\njoin enterprise_ai_generation_preparation p on p.task_id=g.task_id and p.generation=g.generation\nwhere t.id=?::uuid and g.generation=? and t.state in (\'READY\',\'RUNNING\') and g.state in (\'PREPARED\',\'RUNNING\')\n    and g.session_ref=?::uuid and p.runtime_session_ref=g.session_ref\n    and p.runtime_execution_instance_id=g.execution_instance_id and p.runtime_actor_id=? and p.runtime_auth_version=?\n    and p.runtime_enterprise_id=?::uuid\n
+      55: bipush        6
+      57: anewarray     #2                  // class java/lang/Object
+      60: dup
+      61: iconst_0
+      62: aload_2
+      63: aastore
+      64: dup
+      65: iconst_1
+      66: aload         4
+      68: invokevirtual #239                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+      71: aastore
+      72: dup
+      73: iconst_2
+      74: aload_3
+      75: invokevirtual #98                 // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.reference:()Ljava/lang/String;
+      78: aastore
+      79: dup
+      80: iconst_3
+      81: aload_3
+      82: invokevirtual #106                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.userId:()J
+      85: invokestatic  #128                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      88: aastore
+      89: dup
+      90: iconst_4
+      91: aload_3
+      92: invokevirtual #107                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.authVersion:()J
+      95: invokestatic  #128                // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      98: aastore
+      99: dup
+     100: iconst_5
+     101: aload_3
+     102: invokevirtual #188                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.enterpriseId:()Ljava/lang/String;
+     105: aastore
+     106: invokevirtual #134                // Method org/springframework/jdbc/core/JdbcTemplate.queryForList:(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/List;
+     109: astore        5
+     111: aload         5
+     113: invokeinterface #138,  1          // InterfaceMethod java/util/List.size:()I
+     118: iconst_1
+     119: if_icmpeq     126
+     122: invokestatic  #249                // Method deadlineUnavailable:()Lorg/dromara/web/enterprise/EnterpriseException;
+     125: athrow
+     126: aload         5
+     128: invokeinterface #148,  1          // InterfaceMethod java/util/List.getFirst:()Ljava/lang/Object;
+     133: checkcast     #51                 // class java/util/Map
+     136: astore        6
+     138: aload_0
+     139: aload_3
+     140: aload         6
+     142: ldc           #254                // String execution_instance_id
+     144: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     149: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+     152: invokevirtual #256                // Method proof:(Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;Ljava/lang/String;)Ljava/util/Map;
+     155: astore        7
+     157: aload_3
+     158: invokevirtual #260                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.expiresAt:()Ljava/time/Instant;
+     161: astore        8
+     163: aload         6
+     165: ldc_w         #264                // String runtime_expires_at
+     168: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     173: invokestatic  #266                // Method org/dromara/web/enterprise/EnterpriseStore.instant:(Ljava/lang/Object;)Ljava/time/Instant;
+     176: aload         7
+     178: ldc_w         #270                // String expires_at
+     181: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     186: invokestatic  #266                // Method org/dromara/web/enterprise/EnterpriseStore.instant:(Ljava/lang/Object;)Ljava/time/Instant;
+     189: invokestatic  #272                // InterfaceMethod java/util/List.of:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;
+     192: invokeinterface #276,  1          // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     197: astore        9
+     199: aload         9
+     201: invokeinterface #280,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     206: ifeq          238
+     209: aload         9
+     211: invokeinterface #285,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     216: checkcast     #288                // class java/time/Instant
+     219: astore        10
+     221: aload         10
+     223: aload         8
+     225: invokevirtual #290                // Method java/time/Instant.isBefore:(Ljava/time/Instant;)Z
+     228: ifeq          235
+     231: aload         10
+     233: astore        8
+     235: goto          199
+     238: aload_0
+     239: getfield      #21                 // Field limits:Lorg/dromara/web/enterprise/execution/TaskExecutionLimitService;
+     242: aload_2
+     243: aload         8
+     245: invokevirtual #294                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService.capActiveDeadlineCommit:(Ljava/lang/String;Ljava/time/Instant;)Ljava/time/Instant;
+     248: astore        9
+     250: aload_0
+     251: getfield      #7                  // Field store:Lorg/dromara/web/enterprise/EnterpriseStore;
+     254: invokevirtual #114                // Method org/dromara/web/enterprise/EnterpriseStore.jdbc:()Lorg/springframework/jdbc/core/JdbcTemplate;
+     257: ldc_w         #298                // String select clock_timestamp()
+     260: ldc_w         #300                // class java/sql/Timestamp
+     263: invokevirtual #302                // Method org/springframework/jdbc/core/JdbcTemplate.queryForObject:(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+     266: invokestatic  #266                // Method org/dromara/web/enterprise/EnterpriseStore.instant:(Ljava/lang/Object;)Ljava/time/Instant;
+     269: astore        10
+     271: aload         9
+     273: aload         10
+     275: invokevirtual #306                // Method java/time/Instant.isAfter:(Ljava/time/Instant;)Z
+     278: ifne          298
+     281: new           #54                 // class org/dromara/web/enterprise/EnterpriseException
+     284: dup
+     285: ldc_w         #309                // String TASK_ACTIVE_TIME_LIMIT_EXCEEDED
+     288: sipush        409
+     291: ldc_w         #311                // String 任务累计时长已到期
+     294: invokespecial #60                 // Method org/dromara/web/enterprise/EnterpriseException."<init>":(Ljava/lang/String;ILjava/lang/String;)V
+     297: athrow
+     298: new           #152                // class java/util/LinkedHashMap
+     301: dup
+     302: invokespecial #154                // Method java/util/LinkedHashMap."<init>":()V
+     305: astore        11
+     307: aload         11
+     309: ldc           #155                // String schemaVersion
+     311: iconst_1
+     312: invokestatic  #157                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     315: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     320: pop
+     321: aload         11
+     323: ldc_w         #313                // String profile
+     326: ldc_w         #315                // String DESKTOP_TASK_EXECUTION_DEADLINE_V1
+     329: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     334: pop
+     335: aload         11
+     337: ldc           #166                // String taskId
+     339: aload_2
+     340: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     345: pop
+     346: aload         11
+     348: ldc_w         #317                // String taskVersion
+     351: aload         6
+     353: ldc           #198                // String version
+     355: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     360: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+     363: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     368: pop
+     369: aload         11
+     371: ldc_w         #319                // String generation
+     374: aload         4
+     376: invokevirtual #239                // Method org/dromara/web/enterprise/execution/TaskExecutionLimitService$Snapshot.currentGeneration:()Ljava/lang/Long;
+     379: invokevirtual #321                // Method java/lang/Long.toString:()Ljava/lang/String;
+     382: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     387: pop
+     388: aload         11
+     390: ldc_w         #322                // String preparationOperationId
+     393: aload         6
+     395: ldc           #176                // String operation_id
+     397: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     402: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+     405: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     410: pop
+     411: aload         11
+     413: ldc           #182                // String nativeThreadId
+     415: aload         6
+     417: ldc_w         #324                // String thread_id
+     420: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     425: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     430: pop
+     431: aload         11
+     433: ldc           #186                // String enterpriseId
+     435: aload_3
+     436: invokevirtual #188                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.enterpriseId:()Ljava/lang/String;
+     439: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     444: pop
+     445: aload         11
+     447: ldc_w         #326                // String sessionRef
+     450: aload_3
+     451: invokevirtual #98                 // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.reference:()Ljava/lang/String;
+     454: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     459: pop
+     460: aload         11
+     462: ldc_w         #328                // String executionInstanceId
+     465: aload         6
+     467: ldc           #254                // String execution_instance_id
+     469: invokeinterface #170,  2          // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     474: invokevirtual #173                // Method java/lang/Object.toString:()Ljava/lang/String;
+     477: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     482: pop
+     483: aload         11
+     485: ldc_w         #330                // String observedAt
+     488: aload         10
+     490: invokevirtual #332                // Method java/time/Instant.toString:()Ljava/lang/String;
+     493: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     498: pop
+     499: aload         11
+     501: ldc_w         #333                // String expiresAt
+     504: aload         9
+     506: invokevirtual #332                // Method java/time/Instant.toString:()Ljava/lang/String;
+     509: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     514: pop
+     515: aload         11
+     517: ldc_w         #334                // String executionAuthorized
+     520: iconst_0
+     521: invokestatic  #208                // Method java/lang/Boolean.valueOf:(Z)Ljava/lang/Boolean;
+     524: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     529: pop
+     530: aload         11
+     532: ldc           #206                // String runtimeQualified
+     534: iconst_0
+     535: invokestatic  #208                // Method java/lang/Boolean.valueOf:(Z)Ljava/lang/Boolean;
+     538: invokeinterface #162,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     543: pop
+     544: aload         11
+     546: areturn
+
+  private java.util.Map lambda$task$0(org.dromara.web.enterprise.execution.DesktopTaskService$Live, java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #217                // Method commit:(Lorg/dromara/web/enterprise/execution/DesktopTaskService$Live;)Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;
+       5: astore_3
+       6: aload_0
+       7: aload_0
+       8: aload_2
+       9: aload_3
+      10: invokevirtual #106                // Method org/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin.userId:()J
+      13: invokevirtual #225                // Method taskRow:(Ljava/lang/String;J)Ljava/util/Map;
+      16: aload_3
+      17: iconst_0
+      18: invokevirtual #229                // Method view:(Ljava/util/Map;Lorg/dromara/web/enterprise/EnterpriseSessions$DesktopOrigin;Z)Ljava/util/Map;
+      21: areturn
+}

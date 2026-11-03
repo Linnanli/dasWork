@@ -1,0 +1,18 @@
+
+Running 1 test using 1 worker
+
+(node:65929) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream
+NATIVE_SESSION_CHECKPOINT native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags
+NATIVE_SESSION_CHECKPOINT new-department-request-allowed-while-old-department-budget-is-exceeded
+NATIVE_SESSION_CHECKPOINT new-native-tag-budget-rejects-zero-upstream-and-explicit-increase-retains-spend-and-cycle
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer (3.1m)
+
+  1 passed (5.3m)

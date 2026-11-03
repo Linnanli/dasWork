@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+(node:65887) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2531}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":8048}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":60690}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":61981}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":70518}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":86815}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"git-cancel-partial-actual-agent-delta-before-terminal","elapsedMs":95796}
+NATIVE_SESSION_CHECKPOINT git-cancel-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-cancel-partial-no-stage-commit-partial-subject-or-replay","elapsedMs":99781}
+NATIVE_SESSION_CHECKPOINT git-cancel-partial-no-stage-commit-partial-subject-or-replay
+NATIVE_SESSION_TIMING {"checkpoint":"git-crash-partial-actual-agent-delta-before-terminal","elapsedMs":106535}
+NATIVE_SESSION_CHECKPOINT git-crash-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-crash-partial-no-stage-commit-partial-subject-or-replay","elapsedMs":109789}
+NATIVE_SESSION_CHECKPOINT git-crash-partial-no-stage-commit-partial-subject-or-replay
+NATIVE_SESSION_TIMING {"checkpoint":"git-fault-originals-read-without-model-or-git-effects-live","elapsedMs":112000}
+NATIVE_SESSION_CHECKPOINT git-fault-originals-read-without-model-or-git-effects-live
+NATIVE_SESSION_TIMING {"checkpoint":"git-fault-originals-read-without-model-or-git-effects-renderer-reload","elapsedMs":116140}
+NATIVE_SESSION_CHECKPOINT git-fault-originals-read-without-model-or-git-effects-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"git-fault-originals-read-without-model-or-git-effects-cold-main-restart","elapsedMs":124426}
+NATIVE_SESSION_CHECKPOINT git-fault-originals-read-without-model-or-git-effects-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"git-faults-preserve-shared-key-for-actual-chat-after-cold-restart","elapsedMs":138143}
+NATIVE_SESSION_CHECKPOINT git-faults-preserve-shared-key-for-actual-chat-after-cold-restart
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:53:1 › actual Desktop Git cancellation and app-server crash retain original results without replay or commit (2.4m)
+
+  1 passed (4.3m)

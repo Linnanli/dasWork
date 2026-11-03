@@ -1,12 +1,14 @@
+import { validNativeAmount } from '../../utils/nativeAmount';
 import { EnterpriseError, enterpriseRequest } from './request';
 import type { UsageCounters, UsageExport, UsageOverview, UsageRange, UsageTiming } from './usageTypes';
+import { validUsageBreakdowns } from './usageBreakdowns';
 
 const headers = { 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' };
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 
 const integer = (v: unknown) => typeof v === 'string' && /^(0|[1-9][0-9]{0,37})$/.test(v);
 const counters = (v: UsageCounters | null) => !!v && [v.nativeCalls, v.successfulCalls, v.failedCalls, v.inputTokens, v.outputTokens, v.totalTokens].every(integer) &&
-  typeof v.rawSpend === 'string' && /^\d+(\.\d+)?$/.test(v.rawSpend);
+  validNativeAmount(v.rawSpend);
 function timing(v: UsageTiming, counts: UsageCounters | null) {
   if (!v || v.sampleScope !== 'SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS') return false;
   if (v.state === 'UNKNOWN') return v.totalResponseTimeMs === null && v.timedRequests === null && v.meanResponseTimeMs === null &&
@@ -49,7 +51,7 @@ export async function getUsageOverview(range: UsageRange) {
       if (ref.days.reduce((sum, day) => sum + BigInt(day.counters[field]), 0n).toString() !== ref.totals![field]) throw conflict();
     }
   }
-  if (!timing(ref.timing, ref.totals)) throw conflict();
+  if (!timing(ref.timing, ref.totals) || !validUsageBreakdowns(ref)) throw conflict();
   if (ref.timing.state === 'UNKNOWN') {
     if (ref.days.some(d => d.timing.state !== 'UNKNOWN' || d.timing.reasonCode !== ref.timing.reasonCode)) throw conflict();
   } else {
@@ -75,10 +77,6 @@ function checkedExport(value: UsageExport, snapshot: UsageOverview) {
     !Number.isFinite(Date.parse(value.expiresAt)) || Date.parse(value.expiresAt) !== Date.parse(snapshot.exportSnapshot.expiresAt ?? '') ||
     Date.parse(value.expiresAt) <= Date.now()) throw new EnterpriseError('导出与当前查询快照不符或已过期，请刷新统计', 'USAGE_EXPORT_CONFLICT', 409);
   return value;
-}
-export async function createUsageExport(snapshot: UsageOverview) {
-  return checkedExport(await enterpriseRequest<UsageExport>({ url: '/enterprise/ai/usage/exports', method: 'post', headers,
-    data: { contractVersion: 'LITELLM_NATIVE_V1', snapshot } }), snapshot);
 }
 export async function getUsageExport(snapshot: UsageOverview) {
   return checkedExport(await enterpriseRequest<UsageExport>({ url: `/enterprise/ai/usage/exports/${encodeURIComponent(snapshot.snapshotId)}`, method: 'get', headers }), snapshot);

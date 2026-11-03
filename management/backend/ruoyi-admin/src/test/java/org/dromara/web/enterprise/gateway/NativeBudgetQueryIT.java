@@ -44,7 +44,7 @@ class NativeBudgetQueryIT {
     private JdbcTemplate jdbc;private EnterpriseStore store;private NativeV1AdminAdapter api;private NativeSubjectService subjects;
     @BeforeEach void fixture(){
         jdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/budget_read","budget_read",PASSWORD));
-        assertEquals(15,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
+        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_schema_history where version='V048'",Integer.class));
         jdbc.execute("truncate enterprise_ai_native_subject,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,enterprise_management_scope,sys_user_role,sys_user,sys_dept restart identity cascade");
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','root-company','ROOT'),(101,100,'0,100','hidden-parent','PARENT'),(102,101,'0,100,101','visible-leaf','LEAF'),(103,100,'0,100','outside','OUTSIDE')");
         jdbc.update("update enterprise_instance set state='READY',root_dept_id=100,organization_version=1,version=1 where id=1");
@@ -104,7 +104,14 @@ class NativeBudgetQueryIT {
         readAnswer(call->{var old=observation(call.getArgument(0),call.getArgument(1));return new NativeV1AdminAdapter.BudgetObservation(old.subject(),old.nativeId(),"wrong-budget",old.limit(),old.resetAt(),old.duration(),old.spend(),old.spendPresence(),old.asOf());});
         var view=query(api).read(ADMIN,SubjectType.ENTERPRISE,1);assertEquals("CONFLICT",view.evidenceStatus());assertNull(view.layers().getFirst().nativeValues());
     }
-    @ParameterizedTest @ValueSource(strings={"0","-1","1.0000000000000000001","100000000000000000000"})
+    @Test void nativeZeroIsAKnownLimitAndNeverRenderedAsUnlimited(){
+        readAnswer(call->{var old=observation(call.getArgument(0),call.getArgument(1));return new NativeV1AdminAdapter.BudgetObservation(old.subject(),old.nativeId(),old.budgetId(),BigDecimal.ZERO,old.resetAt(),old.duration(),old.spend(),old.spendPresence(),old.asOf());});
+        var view=query(api).read(ADMIN,SubjectType.ENTERPRISE,1);
+        assertEquals("PARTIAL",view.evidenceStatus());
+        assertEquals("LIMIT",view.layers().getFirst().limitMode());
+        assertEquals("0",view.layers().getFirst().nativeValues().maxBudget());
+    }
+    @ParameterizedTest @ValueSource(strings={"-1","1.0000000000000000001","100000000000000000000"})
     void invalidNativeLimitIsNotUnlimitedOrTrusted(String amount){
         readAnswer(call->{var old=observation(call.getArgument(0),call.getArgument(1));return new NativeV1AdminAdapter.BudgetObservation(old.subject(),old.nativeId(),old.budgetId(),new BigDecimal(amount),old.resetAt(),old.duration(),old.spend(),old.spendPresence(),old.asOf());});
         assertEquals("CONFLICT",query(api).read(ADMIN,SubjectType.ENTERPRISE,1).evidenceStatus());

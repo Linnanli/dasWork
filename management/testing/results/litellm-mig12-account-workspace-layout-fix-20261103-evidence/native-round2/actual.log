@@ -1,0 +1,24 @@
+
+Running 1 test using 1 worker
+
+(node:88373) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2924}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7651}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":82072}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":83693}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":96562}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":122783}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-existing-conversation-normal-mouse-probe-recorded","elapsedMs":125996}
+NATIVE_SESSION_CHECKPOINT actual-existing-conversation-normal-mouse-probe-recorded
+ACTUAL_EXISTING_CONVERSATION_POINTER {"classification":"FIXED_EXISTING_CONVERSATION_MOUSE_PATH","persistedNativeThread":true,"reopenedFromSidebar":true,"completedReplyVisible":true,"normalMouseClick":true,"forcedClick":false,"keyboardActivation":false,"before":{"viewport":{"width":1680,"height":1050},"account":{"x":1467.4765625,"y":12,"width":52.5234375,"height":36.5703125},"bottom":{"x":1608,"y":8,"width":32,"height":32},"buttons":[{"label":"打开底部工作区","x":1608,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"打开工作区","x":1640,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"切换置顶摘要","x":1567,"y":9,"width":32,"height":32,"accountOverlap":false,"centerHit":true}],"overlaps":[],"bottomCenter":{"x":1624,"y":24},"bottomCenterHit":"打开底部工作区"},"rightOpen":{"viewport":{"width":1680,"height":1050},"account":{"x":1467.4765625,"y":12,"width":52.5234375,"height":36.5703125},"bottom":{"x":1608,"y":8,"width":32,"height":32},"buttons":[{"label":"最大化工作区","x":1576,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"关闭底部工作区","x":1608,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"关闭工作区","x":1640,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"切换置顶摘要","x":1264.9921875,"y":9,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"Resize workspace","x":1335.640625,"y":0,"width":8,"height":722,"accountOverlap":false,"centerHit":true}],"overlaps":[],"bottomCenter":{"x":1624,"y":24},"bottomCenterHit":"关闭底部工作区"},"rightMaximized":{"viewport":{"width":1680,"height":1050},"account":{"x":1467.4765625,"y":12,"width":52.5234375,"height":36.5703125},"bottom":{"x":1608,"y":8,"width":32,"height":32},"buttons":[{"label":"恢复工作区宽度","x":1576,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"关闭底部工作区","x":1608,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"关闭工作区","x":1640,"y":8,"width":32,"height":32,"accountOverlap":false,"centerHit":true},{"label":"切换置顶摘要","x":1631,"y":9,"width":32,"height":32,"accountOverlap":false,"centerHit":false}],"overlaps":[],"bottomCenter":{"x":1624,"y":24},"bottomCenterHit":"关闭底部工作区"},"after":{"bottomOpen":true,"accountButtonClickable":true,"accountPanelClosed":true},"terminalCountBefore":0,"terminalCountAfter":1}
+  ✓  1 [chromium] › ../../../../../../../private/tmp/dascowork-account-layout-fix-20261103/existing-conversation-pointer.spec.ts:76:1 › actual existing conversation account button clears all workspace controls (2.2m)
+
+  1 passed (5.2m)

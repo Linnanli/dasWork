@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 import static org.dromara.web.enterprise.integration.AiContracts.*;
 
-/** Once-send native model worker; observation may continue without the origin, but new sends require fresh authority. */
+/** Legacy registration observer. Unsent work terminates; original sent results remain readable without resending. */
 @Component
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeModelRegistrationHandler implements AiOperationHandler {
@@ -20,19 +20,18 @@ public final class NativeModelRegistrationHandler implements AiOperationHandler 
     @Override public Set<String> allowedActions(AiOperationService.Snapshot operation){return Set.of("RECONCILE","CANCEL");}
     @Override public boolean requiresOrigin(AiOperationService.Work work){return false;}
     @Override public Transition perform(AiOperationService.Work work,LeaseControl lease){
-        lease.requireCurrent();var plan=intents.get(work.operation().id());
-        if("NOT_STARTED".equals(plan.sendState()) && (work.operation().cancelRequested() || plan.cancelledAt()!=null))
-            return new Transition(State.CANCELLED,work.operation().phase(),CleanupState.NOT_REQUIRED,null,null,false);
-        var adapter=api.getIfAvailable();if(adapter==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"原生管理通道尚未配置");
-        if("NOT_STARTED".equals(plan.sendState())){
-            var claim=intents.claim(work,lease);
-            if(claim.isPresent()){
-                lease.requireCurrent();
-                try{intents.acknowledge(claim.get(),adapter.create(claim.get().specification()));}
-                catch(EnterpriseException unknown){/* Claimed creates are never repeated, even if a local GET is missing. */}
-            }
+        lease.requireCurrent();var original=work.operation();
+        if(original.kind()!=Kind.MODEL_REGISTER||original.executionBackend()!=executionBackend())throw new IllegalArgumentException("非原生模型注册操作");
+        if(original.state()==State.SUCCEEDED)
+            return new Transition(original.state(),original.phase(),original.cleanupState(),original.result(),original.errorCode(),false);
+        var plan=intents.get(original.id());
+        if("NOT_STARTED".equals(plan.sendState())) {
+            boolean cancelled=work.operation().cancelRequested() || work.action()==WorkAction.CANCEL || plan.cancelledAt()!=null;
+            return new Transition(cancelled?State.CANCELLED:State.FAILED,work.operation().phase(),CleanupState.NOT_REQUIRED,null,
+                cancelled?null:"LEGACY_MODEL_REGISTRATION_RETIRED",false);
         }
-        lease.requireCurrent();plan=intents.get(work.operation().id());
+        var adapter=api.getIfAvailable();if(adapter==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"原生管理通道尚未配置");
+        lease.requireCurrent();
         if(!"SEND_CLAIMED".equals(plan.sendState()))throw new EnterpriseException("NATIVE_MODEL_SEND_NOT_ALLOWED",409,"此意图未取得原发送占用");
         boolean matched;
         try{intents.observe(plan.operationId(),adapter.lookup(plan.specification()));matched=true;}

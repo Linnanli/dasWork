@@ -1,0 +1,36 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active"
+  ],
+  "positiveInferenceAccepted": false,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 27790
+    }
+  ],
+  "primaryFailure": {
+    "name": "Error",
+    "sourceFrames": [
+      "    at provision (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:183:69)",
+      "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:185:7"
+    ]
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopFailureTexts": [],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [],
+  "nativeFailureClasses": [],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": null,
+  "appServerProcessesRemaining": []
+}

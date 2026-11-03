@@ -1,0 +1,52 @@
+<testsuites id="" name="" tests="10" failures="0" skipped="3" errors="0" time="154.26442799999998">
+<testsuite name="e2e/ai-diagnostic-retirement.spec.ts" timestamp="2026-10-31T23:46:39.997Z" hostname="chromium" tests="1" failures="0" skipped="0" time="12.718" errors="0">
+<testcase name="延期诊断退出：新建命令返回 410，模型页保留历史读取且不再提供诊断或历史激活" classname="e2e/ai-diagnostic-retirement.spec.ts" time="12.718">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-activation.spec.ts" timestamp="2026-10-31T23:46:39.997Z" hostname="chromium" tests="2" failures="0" skipped="2" time="0" errors="0">
+<testcase name="响应夹具：激活显示真实阻断，丢回执后仅使用原命令和原候选显式重试" classname="e2e/ai-native-activation.spec.ts">
+<properties>
+<property name="skip" value="">
+</property>
+</properties>
+<skipped>
+</skipped>
+</testcase>
+<testcase name="响应夹具：回退显示真实阻断，丢回执后仅使用原命令和原候选显式重试" classname="e2e/ai-native-activation.spec.ts">
+<properties>
+<property name="skip" value="">
+</property>
+</properties>
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-check-key-diagnostic.spec.ts" timestamp="2026-10-31T23:46:39.997Z" hostname="chromium" tests="1" failures="0" skipped="0" time="8.836" errors="0">
+<testcase name="响应夹具：检查凭据只读快照、未知清值、错绑隐藏及失权清除" classname="e2e/ai-native-check-key-diagnostic.spec.ts" time="8.836">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-current-enable-input.spec.ts" timestamp="2026-10-31T23:46:39.997Z" hostname="chromium" tests="4" failures="0" skipped="0" time="36.238" errors="0">
+<testcase name="当前启用：专用 GET 确认终态，刷新后按原编号查回，查询失败隐藏旧结果" classname="e2e/ai-native-current-enable-input.spec.ts" time="10.507">
+</testcase>
+<testcase name="当前启用丢响应：404 与错误命令回执均不能重发，未确认后须明确新命令重核" classname="e2e/ai-native-current-enable-input.spec.ts" time="8.943">
+</testcase>
+<testcase name="当前启用冲突：须重查当前版本和配置再明确提交，不回退旧激活入口" classname="e2e/ai-native-current-enable-input.spec.ts" time="8.363">
+</testcase>
+<testcase name="当前启用：资格失败隐藏旧通过并禁止提交，原结果查询撤权后清除表单" classname="e2e/ai-native-current-enable-input.spec.ts" time="8.425">
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-diagnostic-launch.spec.ts" timestamp="2026-10-31T23:46:39.997Z" hostname="chromium" tests="1" failures="0" skipped="1" time="0" errors="0">
+<testcase name="响应夹具：检查只由显式命令受理，未知结果使用原内容，桌面链接及报告不授生产资格" classname="e2e/ai-native-diagnostic-launch.spec.ts">
+<properties>
+<property name="skip" value="">
+</property>
+</properties>
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="e2e/ai-native-health-input.spec.ts" timestamp="2026-10-31T23:46:39.997Z" hostname="chromium" tests="1" failures="0" skipped="0" time="8.874" errors="0">
+<testcase name="显式检查响应夹具：查询失败隐藏旧通过，未知提交只查询原命令且不自动补发" classname="e2e/ai-native-health-input.spec.ts" time="8.874">
+</testcase>
+</testsuite>
+</testsuites>

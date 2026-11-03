@@ -1,0 +1,20 @@
+{
+  "status": "PASSED",
+  "originalContainers": 28,
+  "originalRunning": 8,
+  "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+  "allRoundOpeningSnapshotsEqual": true,
+  "newContainersRemaining": [],
+  "finalLabelResourceQueries": {
+    "com.daswork.native-deployment-smoke": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "com.daswork.native-network-probe": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  }
+}

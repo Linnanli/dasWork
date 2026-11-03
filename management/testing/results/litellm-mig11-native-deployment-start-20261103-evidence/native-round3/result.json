@@ -1,0 +1,76 @@
+{
+  "state": "PASSED",
+  "project": "daswork-native-smoke-a90eee5022f8",
+  "modelCalls": 0,
+  "licenceMock": false,
+  "fullSessionInferenceVerified": false,
+  "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+  "images": {
+    "native": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "java": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+    "postgres": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+    "redis": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
+  },
+  "cleanupExitCode": 0,
+  "preservation": {
+    "originalContainers": 28,
+    "originalRunning": 8,
+    "missingOriginal": [],
+    "changedOriginal": [],
+    "ownedContainersRemaining": [],
+    "ownedNetworksRemaining": [],
+    "ownedVolumesRemaining": [],
+    "newContainersRemaining": []
+  },
+  "checkpoints": [
+    {
+      "name": "isolated-real-overlay-resolved"
+    },
+    {
+      "name": "pinned-unlicensed-native-ready"
+    },
+    {
+      "name": "packaged-native-profile-backend-ready"
+    },
+    {
+      "name": "java-native-real-credential-save-read",
+      "nativePresence": "PRESENT",
+      "submittedValueConfirmed": false,
+      "encryptedAtRest": true,
+      "decryptedValueMatches": true
+    },
+    {
+      "name": "physical-mtls-worker",
+      "status": 403,
+      "errorCode": "SESSION_KEY_NOT_ACTIVE"
+    },
+    {
+      "name": "physical-mtls-outsider",
+      "status": 401,
+      "errorCode": "SERVICE_IDENTITY_UNTRUSTED"
+    },
+    {
+      "name": "ordinary-http-service-route-denied",
+      "status": 403,
+      "errorCode": "SERVICE_CHANNEL_REQUIRED"
+    },
+    {
+      "name": "no-client-certificate-denied",
+      "transport": "TLS_REJECTED"
+    },
+    {
+      "name": "actual-native-hook-mtls-denial",
+      "status": 403,
+      "errorCode": "SESSION_KEY_NOT_ACTIVE",
+      "currentSessionAdmissionDenied": true
+    },
+    {
+      "name": "unlicensed-no-inference-boundary",
+      "enterpriseStatus": 403,
+      "nativeKeys": 0,
+      "sessionKeys": 0
+    }
+  ],
+  "deployedProfile": "management,enterprise,enterprise-native",
+  "formalAcceptance": "NOT_RUN"
+}

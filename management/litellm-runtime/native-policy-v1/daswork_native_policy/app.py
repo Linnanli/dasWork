@@ -10,15 +10,34 @@ from pathlib import Path
 from collections.abc import Mapping
 
 from .context import CaptureMiddleware, current_request, terminal_response
-from .control import DenialClient, DenialConfiguration, DenialUnavailable
+from .control import MtlsControlClient, DenialConfiguration, DenialUnavailable
 from .hooks import NativePolicy, SOURCE_UNAVAILABLE, TERMINATED
-from .admission import HoldAdmission
-from .atomic_admission import AtomicAdmission, ADMISSION_PROFILE
+from .session import SessionPolicy, CONTRACT as SESSION_CONTRACT
 from .process import ProcessControl, ProcessIngress, OFF_PEAK_DATES_SOURCE_SHA256, PRICE_RETENTION
 from .credential import CredentialContentProof, validate_intent
 from .team_permission import TEAM_SOURCE_SHA256, AUTH_SOURCES
+from .key_permission import KEY_SOURCE_SHA256
 
 EXECUTION_EXPIRED = "NATIVE_EXECUTION_DEADLINE_EXCEEDED"
+HEALTH_SOURCES = {
+    "litellm.proxy.health_endpoints._health_endpoints": "ea3d7cc656a08ce975bb0fe1527d64675ddfac2a64c6acd66f75b6c7f3ef47aa",
+    "litellm.proxy.health_check": "1c0dd056740f67b8afb9db5c186e98f04b3284275620fc94b1f36ea45492e3df",
+}
+
+
+def _installed_live_health():
+    """Native /health has no force-live parameter. Refuse cached or unreviewed implementations."""
+    try:
+        proxy = importlib.import_module("litellm.proxy.proxy_server")
+        if proxy.use_background_health_checks is not False:
+            return False
+        for name, digest in HEALTH_SOURCES.items():
+            path = Path(importlib.import_module(name).__file__).resolve()
+            if not path.is_relative_to(Path("/app/.venv")) or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                return False
+        return True
+    except (ImportError, OSError, TypeError, ValueError, AttributeError):
+        return False
 
 
 def _installed_price_retention():
@@ -37,6 +56,18 @@ def _installed_price_retention():
     except (ImportError, OSError, TypeError, ValueError):
         return None
     return dict(PRICE_RETENTION)
+
+
+def _installed_pricing_extensions():
+    """Only reviewed code actually imported by this process can enable explicit dates."""
+    try:
+        native = importlib.import_module("litellm.litellm_core_utils.llm_cost_calc.utils")
+        path = Path(native.__file__).resolve()
+        if path.is_relative_to(Path("/app/.venv")) and hashlib.sha256(path.read_bytes()).hexdigest() == OFF_PEAK_DATES_SOURCE_SHA256:
+            return {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}
+    except (ImportError, OSError, TypeError, ValueError):
+        pass
+    return {}
 
 
 def _router_model_adoption(router, deployment_id):
@@ -139,26 +170,26 @@ def _router_cost_adoption(router, deployment_id, cost_map, source):
         adopted["costObservation"]["priceRetention"] = retention
     off_peak = pricing.get("off_peak_pricing")
     if isinstance(off_peak, Mapping) and "off_peak_dates" in off_peak:
-        native = importlib.import_module("litellm.litellm_core_utils.llm_cost_calc.utils")
-        path = Path(native.__file__).resolve()
-        if not path.is_relative_to(Path("/app/.venv")) or hashlib.sha256(path.read_bytes()).hexdigest() != OFF_PEAK_DATES_SOURCE_SHA256:
+        extensions = _installed_pricing_extensions()
+        if not extensions:
             raise DenialUnavailable()
-        adopted["costObservation"]["pricingExtensions"] = {"offPeakDatesV1": OFF_PEAK_DATES_SOURCE_SHA256}
+        adopted["costObservation"]["pricingExtensions"] = extensions
     return adopted
 
 
 class PolicyApplication:
     def __init__(self, native_app, policy, callbacks, validate_startup, process_control, model_adoption=None,
-                 credential_adoption=None, cost_adoption=None, team_permission_writes=False, team_auth_object=None):
+                 credential_adoption=None, cost_adoption=None, team_permission_writes=False, team_auth_object=None,
+                 key_permission_writes=False, pricing_extensions=None, live_health=None):
         self._native_app = native_app
         self._policy = policy
         self._callbacks = callbacks
         self._validate_startup = validate_startup
         self._ready = False
-        self._capture = CaptureMiddleware(self._dispatch)
+        self._capture = CaptureMiddleware(self._dispatch, legacy_metadata=isinstance(policy, NativePolicy))
         self._process = process_control
         self._ingress = ProcessIngress(self._capture, process_control, model_adoption, credential_adoption, cost_adoption,
-                                       team_permission_writes, team_auth_object)
+                                       team_permission_writes, team_auth_object, key_permission_writes, pricing_extensions, live_health)
 
     async def __call__(self, scope, receive, send):
         await self._ingress(scope, receive, send)
@@ -170,7 +201,7 @@ class PolicyApplication:
                     # Native config loading must finish before callback registration.
                     master = self._validate_startup()
                     callbacks = self._callbacks()
-                    if not isinstance(callbacks, list) or any(isinstance(item, NativePolicy) for item in callbacks):
+                    if not isinstance(callbacks, list) or any(isinstance(item, (NativePolicy, SessionPolicy)) for item in callbacks):
                         raise DenialUnavailable()
                     callbacks.insert(0, self._policy)
                     self._process.start(master)
@@ -190,7 +221,7 @@ class PolicyApplication:
             return
         callbacks = self._callbacks()
         if not self._ready or not callbacks or callbacks[0] is not self._policy:
-            await terminal_response(send, SOURCE_UNAVAILABLE)
+            await terminal_response(send, getattr(self._policy, "source_unavailable", SOURCE_UNAVAILABLE))
             return
 
         started = False
@@ -243,6 +274,10 @@ class PolicyApplication:
             await send(message)
 
         completed = False
+        if isinstance(self._policy, SessionPolicy):
+            # No task deadline, watcher, registration or finish command on this path.
+            await self._native_app(scope, receive, native_response)
+            return
         timeout = asyncio.timeout(None)
         try:
             async with timeout:
@@ -268,6 +303,17 @@ def _installed_team_permission_source():
         module = importlib.import_module("litellm.proxy.management_endpoints.team_endpoints")
         path = Path(module.__file__).resolve()
         return path.is_relative_to(Path("/app/.venv")) and hashlib.sha256(path.read_bytes()).hexdigest() == TEAM_SOURCE_SHA256
+    except (ImportError, OSError, TypeError):
+        return False
+
+
+def _installed_key_permission_source():
+    """Keep unknown-result recovery tied to the reviewed native Key update handler."""
+    try:
+        module = importlib.import_module("litellm.proxy.management_endpoints.key_management_endpoints")
+        path = Path(module.__file__).resolve()
+        return path.is_relative_to(Path("/app/.venv")) and hashlib.sha256(path.read_bytes()).hexdigest() == KEY_SOURCE_SHA256 \
+            and _installed_team_permission_source()
     except (ImportError, OSError, TypeError):
         return False
 
@@ -311,12 +357,11 @@ def create_app():
         certificate_file=os.environ.get("DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE", ""),
         private_key_file=os.environ.get("DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE", ""),
     )
-    profile = os.environ.get("DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE", "NATIVE_REQUEST_HOLD_STORE_V1")
-    if profile not in {"NATIVE_REQUEST_HOLD_STORE_V1", ADMISSION_PROFILE}:
+    profile = os.environ.get("DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE", SESSION_CONTRACT)
+    if profile != SESSION_CONTRACT:
         raise DenialUnavailable()
-    control = DenialClient(configuration)
-    admission = AtomicAdmission(control) if profile == ADMISSION_PROFILE else HoldAdmission(control)
-    policy = NativePolicy(control, admission)
+    control = MtlsControlClient(configuration)
+    policy = SessionPolicy(control)
     import litellm
     from litellm.proxy import proxy_server
     from litellm.utils import load_credentials_from_list
@@ -350,4 +395,5 @@ def create_app():
 
     return PolicyApplication(proxy_server.app, policy, lambda: litellm.callbacks, validate_startup,
                              ProcessControl(), model_adoption, credential_adoption, cost_adoption,
-                             _installed_team_permission_source(), _native_team_auth_object)
+                             _installed_team_permission_source(), _native_team_auth_object,
+                             _installed_key_permission_source(), _installed_pricing_extensions, _installed_live_health)

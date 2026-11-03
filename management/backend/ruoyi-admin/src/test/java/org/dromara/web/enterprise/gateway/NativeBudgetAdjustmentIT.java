@@ -59,7 +59,7 @@ class NativeBudgetAdjustmentIT {
 
     @BeforeEach void fixture(){
         jdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/budget_adjust","budget_adjust",PASSWORD));
-        assertEquals(14,jdbc.queryForObject("select count(*) from enterprise_schema_history",Integer.class));
+        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_schema_history where version='V048'",Integer.class));
         jdbc.execute("truncate enterprise_ai_native_subject,enterprise_ai_operation,enterprise_ai_origin_session,enterprise_ai_impact_preview,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user,sys_dept restart identity cascade");
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','root','ROOT'),(101,100,'0,100','parent','PARENT'),(102,101,'0,100,101','leaf','LEAF'),(103,100,'0,100','other','OTHER')");
         jdbc.update("update enterprise_instance set state='READY',root_dept_id=100,organization_version=1,version=1 where id=1");
@@ -86,19 +86,27 @@ class NativeBudgetAdjustmentIT {
         var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100.123456789123456789");int before=reads.get();var receipt=adjust(SubjectType.USER,"2",input);
         assertEquals(Kind.BUDGET_ADJUST,receipt.kind());assertEquals(State.ACCEPTED,receipt.state());assertEquals(0,sends.get());assertEquals(before,reads.get());
         assertEquals(receipt,adjust(SubjectType.USER,"2",input));assertEquals(before,reads.get());assertEquals("2",budgets.get(ADMIN,SubjectType.USER,"2").version());
-        drain();assertEquals(1,sends.get());assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.USER,"2").writeState());
-        assertEquals("UNKNOWN",budgets.get(ADMIN,SubjectType.USER,"2").cacheState());assertEquals("NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE",operations.get(ADMIN,receipt.operationId()).error().code());
+        drain();assertEquals(1,sends.get());assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.USER,"2").writeState());
+        assertEquals("UNKNOWN",budgets.get(ADMIN,SubjectType.USER,"2").cacheState());assertNull(operations.get(ADMIN,receipt.operationId()).error());assertTrue(operations.get(ADMIN,receipt.operationId()).allowedActions().isEmpty());
         int readAfter=reads.get();assertEquals(receipt,adjust(SubjectType.USER,"2",input));assertEquals(readAfter,reads.get());assertEquals(1,sends.get());
         assertEquals(JSON.map(receipt),store.commandResult(ADMIN,input.commandId()).get("result"));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_ledger_entry\')",String.class));
     }
     @Test void optionalDepartmentRemoveChangesOnlyItsOwnLimitAndRetainsOriginalReferences(){
         var receipt=adjust(SubjectType.DEPARTMENT,"102",request(SubjectType.DEPARTMENT,"102",BudgetAction.REMOVE,null));drain();
         assertEquals(1,sends.get());verify(api).sendBudgetAdjustment(eq(department.nativeId()),eq(new BudgetChange(Subject.DEPARTMENT,BudgetAction.REMOVE,null)),eq(Instant.parse(department.initialResetAt())));
-        assertEquals(department,subjects.read(ADMIN,department.id()));assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());
+        assertEquals(department,subjects.read(ADMIN,department.id()));assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
     }
     @Test void positiveEnterpriseLimitAndLoweringBelowSpendRetainSpentSixty(){
         var receipt=adjust(SubjectType.ENTERPRISE,"1",request(SubjectType.ENTERPRISE,"1",BudgetAction.LIMIT,"20"));drain();
         assertEquals("60",intents.get(receipt.operationId()).baseline().minimumSpend());assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.ENTERPRISE,"1").writeState());assertEquals(1,sends.get());
+    }
+    @Test void zeroLimitIsPersistedAndSentWithoutResettingCycleOrSpend(){
+        var receipt=adjust(SubjectType.ENTERPRISE,"1",request(SubjectType.ENTERPRISE,"1",BudgetAction.LIMIT,"0"));drain();
+        assertEquals(1,sends.get());assertEquals(0,new BigDecimal(intents.get(receipt.operationId()).amount()).signum());
+        assertEquals("60",intents.get(receipt.operationId()).baseline().minimumSpend());
+        assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.ENTERPRISE,"1").writeState());
+        verify(api).sendBudgetAdjustment(eq(enterprise.nativeId()),argThat(change->change.subject()==Subject.ORGANIZATION && change.action()==BudgetAction.LIMIT && change.amount()!=null && change.amount().signum()==0),eq(Instant.parse(enterprise.initialResetAt())));
+        assertEquals(enterprise,subjects.read(ADMIN,enterprise.id()));
     }
     @Test void lostAckCanOnlyObserveOriginalAndNeverBeReplacedByAMatchingRead(){
         lostAck.set(true);var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));drain();
@@ -109,7 +117,7 @@ class NativeBudgetAdjustmentIT {
     @Test void missingReadAfterWriteIsNotPermissionToSendAgain(){
         onSend.set(()->readUnavailable.set(true));var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));drain();
         assertEquals(State.UNKNOWN,operations.get(ADMIN,receipt.operationId()).state());recover(receipt.operationId());drain();assertEquals(1,sends.get());
-        readUnavailable.set(false);recover(receipt.operationId());drain();assertEquals(1,sends.get());assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());
+        readUnavailable.set(false);recover(receipt.operationId());drain();assertEquals(1,sends.get());assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
     }
     @Test void crashAfterClaimBeforeSendAndExpiredLeaseNeverReclaimsSend(){
         var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var original=next();
@@ -126,10 +134,55 @@ class NativeBudgetAdjustmentIT {
         adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var old=next();expire(old);var current=next();worker.process(old);worker.process(current);drain();assertEquals(0,sends.get());
     }
     @Test void newCommandAndPreviewCannotBypassAnUnresolvedAdjustment(){
-        var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");var receipt=adjust(SubjectType.USER,"2",input);drain();
+        lostAck.set(true);var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");var receipt=adjust(SubjectType.USER,"2",input);drain();
         var preview=budgets.preview(ADMIN,SubjectType.USER,"2",proposal("2",BudgetAction.LIMIT,"200"));assertEquals(List.of("BUDGET_OPERATION_IN_PROGRESS"),preview.blockedReasons());
         assertCode("IMPACT_BLOCKED",()->adjust(SubjectType.USER,"2",new Adjust(VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"synthetic new command","2",preview.previewId(),BudgetAction.LIMIT,"200")));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_budget_intent",Integer.class));assertEquals(1,sends.get());assertNotNull(receipt.operationId());
+    }
+    @Test void confirmedAdjustmentsReleaseBothOccupancyChecksForEverySubject(){
+        for(var target:List.of(new String[]{"ENTERPRISE","1"},new String[]{"DEPARTMENT","102"},new String[]{"USER","2"})){
+            var type=SubjectType.valueOf(target[0]);String id=target[1];
+            var firstInput=request(type,id,BudgetAction.LIMIT,"20");var first=adjust(type,id,firstInput);drain();
+            assertEquals(TargetType.valueOf(type.name()),first.targetType());assertEquals(id,first.targetId());
+            var firstView=operations.get(ADMIN,first.operationId());
+            assertEquals(first.targetType(),firstView.targetType());assertEquals(id,firstView.targetId());
+            assertEquals(State.SUCCEEDED,operations.get(ADMIN,first.operationId()).state());
+            assertEquals("UNKNOWN",budgets.get(ADMIN,type,id).cacheState());
+            assertEquals("2",budgets.get(ADMIN,type,id).version());
+            assertEquals(List.of(),budgets.preview(ADMIN,type,id,proposal("2",BudgetAction.LIMIT,"200")).blockedReasons());
+            var second=adjust(type,id,request(type,id,BudgetAction.LIMIT,"200"));drain();
+            assertNotEquals(first.operationId(),second.operationId());assertEquals(State.SUCCEEDED,operations.get(ADMIN,second.operationId()).state());
+            assertEquals("3",budgets.get(ADMIN,type,id).version());assertEquals(second.operationId(),budgets.get(ADMIN,type,id).operationId());
+            assertEquals(intents.get(first.operationId()).baseline().budgetId(),intents.get(second.operationId()).baseline().budgetId());
+            assertEquals(intents.get(first.operationId()).baseline().resetAt(),intents.get(second.operationId()).baseline().resetAt());
+            int before=reads.get();assertEquals(first,adjust(type,id,firstInput));assertEquals(before,reads.get());
+            assertCode("VERSION_CONFLICT",()->budgets.preview(ADMIN,type,id,proposal("2",BudgetAction.LIMIT,"300")));
+        }
+        assertEquals(6,sends.get());
+    }
+    @Test void previouslyCacheOnlyRecoveryCompletesByReadingItsOriginalIntent(){
+        var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");var receipt=adjust(SubjectType.USER,"2",input);var work=next();
+        var handler=operations.findHandler(Kind.BUDGET_ADJUST,ExecutionBackend.LITELLM_DB_API).orElseThrow();
+        assertEquals(State.SUCCEEDED,handler.perform(work,lease(work)).state());
+        // Reproduce the old worker's persisted outcome without changing its original send or ACK.
+        operations.finish(work,new AiOperationHandler.Transition(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,CleanupState.NOT_REQUIRED,null,"NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE",false),()->{});
+        assertNotNull(intents.get(receipt.operationId()).writeAckAt());recover(receipt.operationId());drain();
+        assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());assertNull(operations.get(ADMIN,receipt.operationId()).error());
+        assertEquals("UNKNOWN",budgets.get(ADMIN,SubjectType.USER,"2").cacheState());assertEquals(1,sends.get());
+        assertEquals(receipt,adjust(SubjectType.USER,"2",input));
+    }
+    @Test void completedHistoryAndLateQueuedReconcileCannotTouchANewerAdjustment(){
+        var first=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"20"));drain();
+        var historical=intents.get(first.operationId());var oldOperation=operations.get(ADMIN,first.operationId());
+        var second=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"200"));drain();
+        var latestControl=budgets.get(ADMIN,SubjectType.USER,"2");var latestOperation=operations.get(ADMIN,second.operationId());
+        assertCode("RECOVERY_ACTION_NOT_ALLOWED",()->recover(first.operationId()));
+        jdbc.update("insert into enterprise_ai_integration_outbox(id,operation_id,aggregate_version,event_type) values(?::uuid,?::uuid,?,'RECONCILE')",UUID.randomUUID().toString(),first.operationId(),Long.parseLong(oldOperation.version()));
+        int before=reads.get();drain();
+        assertEquals(before,reads.get());assertEquals(2,sends.get());assertEquals(historical,intents.get(first.operationId()));
+        assertEquals(State.SUCCEEDED,operations.get(ADMIN,first.operationId()).state());assertNull(operations.get(ADMIN,first.operationId()).error());
+        assertEquals(latestControl,budgets.get(ADMIN,SubjectType.USER,"2"));assertEquals(latestOperation,operations.get(ADMIN,second.operationId()));
+        assertEquals(0,new BigDecimal("200").compareTo(limits.get(user.nativeId())));
     }
     @Test void changedIntentUnderSameCommandIsAConflict(){
         var input=request(SubjectType.USER,"2",BudgetAction.LIMIT,"100");adjust(SubjectType.USER,"2",input);
@@ -170,12 +223,15 @@ class NativeBudgetAdjustmentIT {
     }
     @Test void lateAckAfterLeaseLossIsRetainedAndReconciledWithoutASecondWrite(){
         var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var original=next();onSend.set(()->expire(original));worker.process(original);drain();
-        assertNotNull(intents.get(receipt.operationId()).writeAckAt());assertEquals(1,sends.get());assertEquals(State.RECOVERY_REQUIRED,operations.get(ADMIN,receipt.operationId()).state());
+        assertNotNull(intents.get(receipt.operationId()).writeAckAt());assertEquals(1,sends.get());assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
     }
     @Test void twoConcurrentWorkersHaveOnlyOneIrreversibleSend() throws Exception {
         var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));var work=next();var entered=new CountDownLatch(1);var release=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
         onSend.set(()->{entered.countDown();try{assertTrue(release.await(15,TimeUnit.SECONDS));}catch(InterruptedException failure){Thread.currentThread().interrupt();throw new IllegalStateException(failure);}});
-        try{var first=pool.submit(()->worker.process(work));assertTrue(entered.await(15,TimeUnit.SECONDS));pool.submit(()->worker.process(work)).get(15,TimeUnit.SECONDS);release.countDown();first.get(15,TimeUnit.SECONDS);}
+        try{var first=pool.submit(()->worker.process(work));assertTrue(entered.await(15,TimeUnit.SECONDS));pool.submit(()->worker.process(work)).get(15,TimeUnit.SECONDS);
+            assertNull(intents.get(receipt.operationId()).writeAckAt());
+            assertEquals(List.of("BUDGET_OPERATION_IN_PROGRESS"),budgets.preview(ADMIN,SubjectType.USER,"2",proposal("2",BudgetAction.LIMIT,"200")).blockedReasons());
+            release.countDown();first.get(15,TimeUnit.SECONDS);}
         finally{release.countDown();pool.shutdownNow();}drain();assertEquals(1,sends.get());assertNotNull(intents.get(receipt.operationId()).writeAckAt());
     }
     @Test void retainedIntentClaimAmountAuthorityAndReceiptCannotBeRewritten(){

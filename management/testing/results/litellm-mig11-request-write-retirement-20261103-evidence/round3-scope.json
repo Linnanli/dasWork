@@ -1,0 +1,12 @@
+{
+  "reason": "Independently validate actual production Controller, mTLS filter and enterprise gate for retired writes and original read/cancel/finish without another send",
+  "changedPaths": [
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestRegistrationFixture.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestAdmissionFixture.java"
+  ],
+  "productionCodeChanged": false,
+  "existingAssertionsChanged": false,
+  "selectedCase": "NativeTurnActivationIT#businessCurrentV2RetirementKeepsOriginalRecoveryAndCleanupOnActualMtls",
+  "inferenceCalls": 0
+}

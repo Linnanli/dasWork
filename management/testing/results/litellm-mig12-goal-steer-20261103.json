@@ -1,0 +1,441 @@
+{
+  "date": "2026-11-03",
+  "package": "MIG-03 / MIG-12 / selected AC-05",
+  "increment": "Actual original-turn steering and Goal read verification; Goal read capability gap awaiting confirmation",
+  "development": {
+    "status": "DELIVERED_SELECTED_TEST_INFRASTRUCTURE_PRODUCTION_FIX_PENDING",
+    "productionSourceChanges": false,
+    "newProductionApisTablesJobsOrModelClients": 0,
+    "implemented": [
+      "independent GOAL_STEER fixture through existing UI and whitelist",
+      "owned synthetic partial-stream gate reusing existing Git mechanism with separate markers",
+      "public protocol methods/direction/IDs and fixed error classification only"
+    ],
+    "plannedButNotExecuted": [
+      "Goal edit and second automatic native turn",
+      "clear-drain acceptance",
+      "reload and cold Main restart zero replay",
+      "final ordinary chat and Key/legacy assertions"
+    ]
+  },
+  "localAcceptance": {
+    "status": "FAILED_GOAL_READ_AWAITING_USER_CONFIRMATION",
+    "rounds": [
+      {
+        "round": 1,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 266.65,
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "proof": "native-round1/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes"
+        ],
+        "positiveInferenceAccepted": true,
+        "goalSteer": {
+          "accepted": false,
+          "streamGates": [
+            "5c454a8b-4b34-41e6-b998-6a710f7be609"
+          ],
+          "streamCleanupReleaseFailures": 0
+        },
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at verifyNativeGoalSteer (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:86:33)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:577:9"
+          ]
+        },
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      },
+      {
+        "round": 2,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 316.88,
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "proof": "native-round2/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready"
+        ],
+        "positiveInferenceAccepted": false,
+        "goalSteer": null,
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:559:80"
+          ]
+        },
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      },
+      {
+        "round": 3,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 271.04,
+        "tests": 1,
+        "failures": 0,
+        "errors": 1,
+        "proof": "native-round3/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call",
+          "actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests"
+        ],
+        "positiveInferenceAccepted": true,
+        "goalSteer": {
+          "accepted": false,
+          "streamGates": [
+            "06fa80fc-089a-4841-8aa1-ba7d6ca0c085",
+            "3156fa52-91c0-47ec-a135-6e3303aafa12"
+          ],
+          "steerOriginalTurnId": "01a19e20-fe7c-7923-9446-33f539594f62",
+          "failureCleanupGoalClear": [
+            "fulfilled"
+          ],
+          "streamCleanupReleaseFailures": 0
+        },
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at goal (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:43:27)",
+            "    at verifyNativeGoalSteer (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:118:5)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:585:9"
+          ]
+        },
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      }
+    ],
+    "testChecks": {
+      "test-typecheck": [
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 4.14
+        },
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 5.73
+        },
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 5.5
+        }
+      ],
+      "test-lint": [
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-goal-steer.ts",
+            "tests/fixtures/native-session.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.33
+        },
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-goal-steer.ts",
+            "tests/fixtures/native-session.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.47
+        },
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-goal-steer.ts",
+            "tests/fixtures/native-session.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.34
+        }
+      ],
+      "python-syntax": [
+        {
+          "command": [
+            "python3",
+            "-c",
+            "import ast,pathlib;ast.parse(pathlib.Path('management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py').read_text());print('Python AST syntax OK')"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.07
+        },
+        {
+          "command": [
+            "python3",
+            "-c",
+            "import ast,pathlib;ast.parse(pathlib.Path('management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py').read_text());print('Python AST syntax OK')"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.08
+        }
+      ]
+    },
+    "dockerFinalIndependentCheck": {
+      "status": "PASSED",
+      "originalContainers": 28,
+      "originalRunning": 8,
+      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+      "allRoundOpeningSnapshotsEqual": true,
+      "newContainersRemaining": [],
+      "finalLabelResourceQueries": {
+        "com.daswork.test-run=9e31db74": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.test-run=73cb0f91": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.test-run=b548f6ce": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      }
+    },
+    "unaffectedTestsNotRerun": [
+      "previous Git and long-queue scenarios",
+      "backend/frontend application checks and builds",
+      "full Desktop baseline and build"
+    ]
+  },
+  "formalAcceptance": {
+    "status": "NOT_RUN",
+    "reasons": [
+      "explicit mock enterprise licence",
+      "synthetic upstream/usage/pricing",
+      "actual supplier CNY, shared deployment and multi-instance not verified"
+    ]
+  },
+  "currentAcceptedFacts": {
+    "round3SelectedSubcase": "original active turn steer completed; exact native turn/thread, original Key and both deadlines preserved at steer checkpoints",
+    "round3Setup": "actual ordinary chat and six legacy execution tables zero writes at initial checkpoint",
+    "goalSetAndOneTurnObserved": true,
+    "fullGoalScenarioAccepted": false,
+    "goalEditReloadRestartVerified": false
+  },
+  "businessGap": {
+    "round": 3,
+    "status": "FAILED_CURRENT_GOAL_READ_BUSINESS_GAP_AWAITING_USER_CONFIRMATION",
+    "actualProof": "native-round3/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/native-session-chain-proof.json",
+    "terminalExitCode": 1,
+    "checkpoints": [
+      "real-business-employee-active",
+      "actual-native-budget-subjects-verified",
+      "actual-management-provider-enable-without-model-activation",
+      "current-model-qualified-enabled-and-granted",
+      "actual-desktop-login-native-key-ready",
+      "actual-renderer-native-response-and-zero-legacy-writes",
+      "actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call",
+      "actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests"
+    ],
+    "actualCompletedSubcase": "queued guidance reached turn/steer for original thread/turn and completed, original Key/deadlines and zero extra turn preserved by assertions",
+    "failedObservation": "getConversationGoal returned unsupported while actual thread/goal/set and Goal turn/started were observed",
+    "cause": "workbenchHistory does not expose optional listExperimentalFeatures; AppServerThreadClient exposes it unconditionally and throws not supported; ConversationApiService calls that optional check before native get and classifies the adapter error as unsupported",
+    "goalReadNativeRpcReached": false,
+    "productionFixImplemented": false,
+    "fullScenarioAccepted": false,
+    "notExecuted": [
+      "Goal edit",
+      "second automatic Goal turn",
+      "clear-drain acceptance",
+      "Renderer reload",
+      "cold Main restart",
+      "final ordinary chat and final Key/legacy assertions"
+    ],
+    "cleanup": {
+      "goalClear": [
+        "fulfilled"
+      ],
+      "streamReleaseFailures": 0,
+      "desktopClosed": true,
+      "nativeProcessesExited": true
+    },
+    "separateRound2InitialHttp400RootCause": "UNDETERMINED",
+    "sources": {
+      "desktop-app/src/main/taskExecution/workbenchHistory.ts": {
+        "lines": [
+          8,
+          26
+        ],
+        "sha256": "5254061e87e253f3a660936ffb86a38f46e85fc892eab6de91ce127969ecb1e8"
+      },
+      "desktop-app/src/main/conversations/AppServerThreadClient.ts": {
+        "lines": [
+          138,
+          143
+        ],
+        "sha256": "ddd39fc3e4f94010dbb9dd3ba300cc5cb27c9c12258f7a0feb975415af8649a7"
+      },
+      "desktop-app/src/main/conversations/ConversationApiService.ts": {
+        "lines": [
+          306,
+          323
+        ],
+        "sha256": "ee53ca21f6082c42452805f7c7f73e3f4cf3239a18ee1ff089802c80cdc7e4b5"
+      },
+      "desktop-app/src/main/taskExecution/TaskService.ts": {
+        "lines": [
+          820,
+          832
+        ],
+        "sha256": "4b8c26769f3db21ed4ec3b75ac70d52f88275bf6517e8a946a1a1b5e77273bd6"
+      },
+      "codex/codex-rs/app-server/src/request_processors/thread_goal_processor.rs": {
+        "lines": [
+          165,
+          181
+        ],
+        "sha256": "a98c1e299278b447669f34b02701a011cdca54fad7274a409e0445108da99a5d"
+      }
+    }
+  },
+  "failureHistory": {
+    "round1": "Immediate turn/steer counter assertion failed after optimistic Renderer insertion. Test-only bounded method polling added; round never reached Goal. Not accepted.",
+    "round2": "Initial ordinary native chat failed with HTTP400, errorInfo other and NATIVE_UNAVAILABLE before Goal/steer ran. Root cause undetermined. No resend or production change. Test-only whitelisted codes and package-relative frames added for the independent next round.",
+    "round3": "Actual original-turn steer completed and its assertions passed. Goal set and an automatic native Goal turn observed, but getConversationGoal returned unsupported due to the history adapter exposing an unavailable optional feature catalog. Full scenario failed; production fix awaits user confirmation."
+  },
+  "paidSupplierCalls": 0,
+  "paidSupplierCostCny": "0.00",
+  "limitations": [
+    "initial HTTP400 root cause undetermined",
+    "Goal capability fix awaits confirmation; no production fix implemented",
+    "Git before-send cancellation original-query gap separately awaits confirmation",
+    "complete AC-05/tools/compression/fault matrix, CNY, multi-instance and formal acceptance open"
+  ],
+  "closure": {
+    "status": "PASSED",
+    "workspace": {
+      "baselineFiles": 12568,
+      "changedExistingFiles": [
+        "docs/specs/litellm-a04-implementation-plan.md",
+        "docs/specs/litellm-native-current-scope.md",
+        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
+        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+        "management/frontend/tests/fixtures/native-session.ts",
+        "management/testing/README.md"
+      ],
+      "newExternalFiles": [
+        "management/frontend/tests/fixtures/native-goal-steer.ts",
+        "docs/specs/litellm-mig12-goal-steer-development-20261103.md",
+        "management/testing/results/litellm-mig12-goal-steer-20261103.json"
+      ],
+      "missingOriginalFiles": [],
+      "unexpectedNewFiles": [],
+      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "indexStagedAndHeadUnchanged": true,
+      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "appServerClean": true,
+      "protectedGroups": {
+        "appliedSql": {
+          "files": 78,
+          "unchanged": true
+        },
+        "desktop": {
+          "files": 1968,
+          "unchanged": true
+        },
+        "frontendExceptSelectedTest": {
+          "files": 547,
+          "unchanged": true
+        },
+        "nativeRuntime": {
+          "files": 45,
+          "unchanged": true
+        },
+        "previousEvidence": {
+          "files": 7406,
+          "unchanged": true
+        },
+        "backendExceptSelectedFixture": {
+          "files": 1468,
+          "unchanged": true
+        }
+      },
+      "markdownLinksChecked": 550,
+      "diffCheckPassed": true,
+      "newFileWhitespacePassed": true,
+      "priorEvidenceAndUnchangedExternalVerified": true,
+      "frozenSeal": "seal-before-native-round3.json",
+      "frozenSourcesAndArtifactsUnchanged": {
+        "sources": 2400,
+        "artifacts": 566
+      }
+    },
+    "evidenceManifest": "SHA256SUMS.json"
+  }
+}

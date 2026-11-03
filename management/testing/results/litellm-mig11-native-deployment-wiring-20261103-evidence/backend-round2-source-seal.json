@@ -1,0 +1,7 @@
+{
+  "management/compose.enterprise-native.yml": "e3ed830e3234b51f65c2c992789b4a3114d169f4d78a9e82b29e26f3590fc496",
+  "management/scripts/enterprise-native-compose.sh": "bd6824f4d591af3bcfa3fa4d78912bba2a0a3c38cf31870be59792ed89565b76",
+  "management/.env.enterprise-native.example": "c42c187e61472fc111acffb83c17ba5983115e1a409143e1c7fa3a58bbc8d283",
+  "management/backend/ruoyi-admin/src/main/resources/application-enterprise-native.yml": "1433f56f9eef14010a8a4a7d6eba0ac20aa8a56c9585386550e9f59bfccbbd95",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/EnterpriseNativeProfileTest.java": "ca51c2cc88048dee218d7cece78ee755675f8d591a29959005f839c681620912"
+}

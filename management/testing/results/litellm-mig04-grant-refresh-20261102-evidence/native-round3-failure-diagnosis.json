@@ -1,0 +1,15 @@
+{
+  "failureType": "EXPECTED_RESPONSE_ABSENT_AFTER_DISJOINT_MODEL_TRANSFER",
+  "expectationTimeoutMilliseconds": 30000,
+  "sourceLine": "management/frontend/tests/e2e/desktop-native-session.spec.ts:1480 (round3 sealed source)",
+  "oldModelAuthorizationRejected": true,
+  "newTargetTeamAndModelsDatabaseAssertionsPassed": true,
+  "newTargetPositiveInferenceAccepted": false,
+  "targetGrantRefreshBranchReached": false,
+  "mainUserFacingFailure": "本次调用未完成，请核对原任务状态。",
+  "underlyingTurnTerminalCause": "NOT_CAPTURED",
+  "causalAttribution": "NOT_ESTABLISHED",
+  "replacementKeyImplemented": false,
+  "nextDiagnostic": "Reuse existing CODEX_ASP_DEBUG_PACKETS with allowlisted terminal metadata and Main workflow checkpoints; no raw packets, text, credentials or Main/app-server changes.",
+  "sourceProof": "management/testing/results/litellm-mig04-grant-refresh-20261102-evidence/native-round3/e2e-desktop-native-session-7fe6a-ate-and-administrator-retry-chromium/native-session-chain-proof.json"
+}

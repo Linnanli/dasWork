@@ -1,0 +1,34 @@
+{
+  "failureType": "PROCESS_EXIT_ASSERTION_AND_WORKER_TEARDOWN_TIMEOUT",
+  "scenarioLastCompletedCheckpoint": "actual-import-transfer-updates-both-original-keys-and-app-server-chats",
+  "targetGrantRefreshBranchReached": false,
+  "originalBusinessFailure": "NOT_CAPTURED_BEFORE_TEARDOWN",
+  "proofFileWritten": false,
+  "appServerProcessIdsRecorded": 13,
+  "processesObservedByFailedAssertion": 11,
+  "subsequentProcessRecheck": {
+    "checkedAt": "2026-11-02T12:57:43.766094+00:00",
+    "psListedAnyRecordedPid": false,
+    "pidSet": [
+      11904,
+      11967,
+      12139,
+      12607,
+      12748,
+      12877,
+      13419,
+      13493,
+      13651,
+      14006,
+      14138,
+      14751,
+      14885
+    ],
+    "exitCode": 1,
+    "command": "ps -p <recorded PID set> -o pid=,ppid=,stat=,etime=,comm="
+  },
+  "dockerBaselineIdentityAndStateUnchanged": true,
+  "ownedDockerResourcesRemaining": false,
+  "nativeKeyInPlaceUpdateInsufficient": "NOT_ESTABLISHED",
+  "nextDiagnostic": "Persist primary failure and incremental cleanup proof before assertions or teardown; record process states if exit check fails. No business deadlines or assertions relaxed."
+}

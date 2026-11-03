@@ -1,16 +1,18 @@
 import { execFile } from 'node:child_process';
-import { X509Certificate, randomBytes } from 'node:crypto';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { X509Certificate, createHash, randomBytes } from 'node:crypto';
+import { chmod, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test as base, Deployment, execute, expect } from './enterprise.js';
+import { calendarEnabled } from './native-calendar-clock.js';
 
 const run = promisify(execFile);
 
 /** One isolated positive browser chain, real pinned TLS/runtime and separate native DB; no transport fixtures. */
-class NativeManagementDeployment extends Deployment {
-  private tlsRoot?: string;
+export class NativeManagementDeployment extends Deployment {
+  protected tlsRoot?: string;
+  protected openssl = process.env.MANAGEMENT_TEST_OPENSSL_BIN?.trim() || 'openssl';
   private configured = false;
   override compose(args: string[], input?: string, timeout?: number) {
     return execute(
@@ -24,6 +26,7 @@ class NativeManagementDeployment extends Deployment {
         'testing/compose.yml',
         '-f',
         'testing/compose.native-management.yml',
+        ...(process.env.MANAGEMENT_NATIVE_HEALTH === 'true' ? ['-f', 'testing/compose.native-health.yml'] : []),
         ...args
       ],
       this.env,
@@ -33,7 +36,7 @@ class NativeManagementDeployment extends Deployment {
   }
   private async certificateCommand(command: string, args: string[]) {
     try {
-      await run(command, args, { cwd: this.tlsRoot, env: this.env, timeout: 30_000, maxBuffer: 1024 * 1024 });
+      await run(command === 'openssl' ? this.openssl : command, args, { cwd: this.tlsRoot, env: this.env, timeout: 30_000, maxBuffer: 1024 * 1024 });
     } catch {
       throw new Error('Cannot create isolated native browser TLS certificates; OpenSSL and Java keytool are required');
     }
@@ -42,6 +45,10 @@ class NativeManagementDeployment extends Deployment {
     const imageId = process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID;
     if (!imageId || !/^sha256:[a-f0-9]{64}$/.test(imageId))
       throw new Error('Explicit immutable native runtime image identity is required');
+    const { stdout: opensslVersion } = await run(this.openssl, ['version'], { env: this.env, timeout: 10_000 });
+    if (!/^OpenSSL 3\./.test(opensslVersion))
+      throw new Error('Isolated native TLS requires OpenSSL 3; set MANAGEMENT_TEST_OPENSSL_BIN to its executable');
+    console.log('NATIVE_TEST_TLS ' + JSON.stringify({ opensslVersion: opensslVersion.trim(), strictVerification: true }));
     this.tlsRoot = await mkdtemp(join(tmpdir(), 'daswork-native-browser-'));
     await chmod(this.tlsRoot, 0o700);
     const tlsPassword = randomBytes(32).toString('hex'),
@@ -68,11 +75,13 @@ class NativeManagementDeployment extends Deployment {
       '-subj',
       '/CN=Native Browser Test CA',
       '-days',
-      '2',
+      calendarEnabled() ? '90' : '2',
       '-addext',
       'basicConstraints=critical,CA:TRUE',
       '-addext',
-      'keyUsage=critical,keyCertSign,cRLSign'
+      'keyUsage=critical,keyCertSign,cRLSign',
+      '-addext',
+      'subjectKeyIdentifier=hash'
     ]);
     await this.certificateCommand('openssl', [
       'req',
@@ -88,7 +97,7 @@ class NativeManagementDeployment extends Deployment {
     ]);
     await writeFile(
       join(this.tlsRoot, 'server.ext'),
-      'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,DNS:native-management\n',
+      'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\nsubjectAltName=DNS:localhost,DNS:native-management,DNS:backend,DNS:api.provider.test\n',
       { mode: 0o600 }
     );
     await this.certificateCommand('openssl', [
@@ -104,9 +113,12 @@ class NativeManagementDeployment extends Deployment {
       '-out',
       'server.crt',
       '-days',
-      '1',
+      calendarEnabled() ? '90' : '1',
       '-extfile',
       'server.ext'
+    ]);
+    await this.certificateCommand('openssl', [
+      'verify', '-x509_strict', '-CAfile', 'ca.crt', '-purpose', 'sslserver', '-verify_hostname', 'localhost', 'server.crt'
     ]);
     await this.certificateCommand('keytool', [
       '-importcert',
@@ -128,10 +140,71 @@ class NativeManagementDeployment extends Deployment {
     const pin = new X509Certificate(await readFile(join(this.tlsRoot, 'server.crt'))).fingerprint256
       .replaceAll(':', '')
       .toLowerCase();
+    if (process.env.MANAGEMENT_NATIVE_HEALTH === 'true') {
+      Object.assign(this.env, { TEST_NATIVE_CERTIFICATE_SHA256: pin });
+      await writeFile(
+        join(this.tlsRoot, 'content-proof.json'),
+        JSON.stringify({
+          schemaVersion: 1,
+          kind: 'DASWORK_NATIVE_CONTENT_PROOF_KEYS_V1',
+          keys: { fixture: randomBytes(32).toString('base64') }
+        }),
+        { mode: 0o600 }
+      );
+      await this.certificateCommand('openssl', [
+        'req',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-keyout',
+        'worker.key',
+        '-out',
+        'worker.csr',
+        '-subj',
+        '/CN=native-health-browser'
+      ]);
+      await writeFile(
+        join(this.tlsRoot, 'worker.ext'),
+        'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=clientAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n',
+        { mode: 0o600 }
+      );
+      await this.certificateCommand('openssl', [
+        'x509',
+        '-req',
+        '-in',
+        'worker.csr',
+        '-CA',
+        'ca.crt',
+        '-CAkey',
+        'ca.key',
+        '-CAcreateserial',
+        '-out',
+        'worker.crt',
+        '-days',
+        calendarEnabled() ? '90' : '1',
+        '-extfile',
+        'worker.ext'
+      ]);
+      await this.certificateCommand('openssl', [
+        'verify', '-x509_strict', '-CAfile', 'ca.crt', '-purpose', 'sslclient', 'worker.crt'
+      ]);
+      await chmod(join(this.tlsRoot, 'worker.key'), 0o600);
+    }
+    const requiresDiagnosticIsolation = process.env.MANAGEMENT_NATIVE_TAG_USAGE === 'true' ||
+      (process.env.MANAGEMENT_NATIVE_CALENDAR === 'true' && process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO === 'DAILY_WRITER');
+    let diagnosticSubject: { path: string; sha256: string } | undefined;
+    if (requiresDiagnosticIsolation) {
+      // Explicit isolated diagnostic mapping; this fixture performs no diagnostic/model request.
+      const raw = JSON.stringify({ schemaVersion: 1, kind: 'DASWORK_LITELLM_DIAGNOSTIC_SUBJECT_V1', departmentId: 1,
+        organizationId: 'dw-diagnostic-tag-browser', userId: 'dw-diagnostic-user-tag-browser', teamId: 'dw-diagnostic-team-tag-browser', maxCheckBudgetCny: 1 });
+      await writeFile(join(this.tlsRoot, 'diagnostic-subject.json'), raw, { mode: 0o600 });
+      diagnosticSubject = { path: '/test-native/diagnostic-subject.json', sha256: createHash('sha256').update(raw).digest('hex') };
+    }
     Object.assign(this.env, {
       TEST_NATIVE_MANAGEMENT_JSON: JSON.stringify({
         enterprise: {
           ai: {
+            ...(diagnosticSubject ? { 'native-diagnostic-subject': diagnosticSubject } : {}),
             'native-management': {
               enabled: true,
               'admin-origin': 'https://native-management:4000',
@@ -167,6 +240,7 @@ litellm_settings:
       { mode: 0o600 }
     );
     this.configured = true;
+    await this.beforeBackendStart();
     await super.start();
     const id = await this.compose(['ps', '-q', 'native-management']);
     expect(await this.docker(['container', 'inspect', '--format', '{{.Image}}', id])).toBe(imageId);
@@ -178,7 +252,28 @@ litellm_settings:
     expect(verified.sourceCommit).toBe('246c0e126b6ef09654af058a9f0cb966ad78c18d');
     expect(verified.packages.litellm).toBe('1.106.0');
     expect(verified.packages['litellm-enterprise']).toBe('0.1.76');
+    if (process.env.MANAGEMENT_NATIVE_HEALTH === 'true') {
+      const installed = JSON.parse(
+        await this.compose([
+          'exec',
+          '-T',
+          'native-management',
+          'python',
+          '-c',
+          "import hashlib,json,pathlib; print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('/opt/daswork-policy/daswork_native_policy').glob('*.py')}))"
+        ])
+      );
+      const source = new URL('../../../litellm-runtime/native-policy-v1/daswork_native_policy/', import.meta.url);
+      const expected: Record<string, string> = {};
+      for (const name of (await readdir(source)).filter(name => name.endsWith('.py')))
+        expected[name] = createHash('sha256')
+          .update(await readFile(new URL(name, source)))
+          .digest('hex');
+      expect(installed).toEqual(expected);
+    }
   }
+  /** Specialized owned fixtures may configure the same backend before its first launch. */
+  protected beforeBackendStart(): Promise<void> { return Promise.resolve(); }
   override async reset() {
     await super.reset();
     // A fresh native DB is required; never silently reuse a previous test's credentials or mappings.

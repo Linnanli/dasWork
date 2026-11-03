@@ -1,0 +1,408 @@
+{
+  "recorded_at": "2026-10-31T13:40:17.704873+08:00",
+  "scope": "MIG-02 Java session admission and new native policy components; coordinated MIG-01/02/03 release pending",
+  "head": "73b32fef87ffe5b9c0bf03e9db499f3f0d8fb8eb",
+  "status": {
+    "development": "Java API, default session Hook and local development image implemented",
+    "local_components": "PASS within the separate fixtures below; five distinct Java HTTP cases passed across two runs",
+    "local_new_chain": "NOT_RUN: no same-run real Java/LiteLLM/desktop chain",
+    "formal_acceptance": "NOT_RUN"
+  },
+  "environment": {
+    "os": "macOS local",
+    "java": "21.0.12.1",
+    "maven": "3.9.12",
+    "database": "isolated PostgreSQL17 Testcontainers V001-V050",
+    "redis": "isolated Redis7.4 auth and independent encrypted-delivery Redis7.4",
+    "database_image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+    "redis_image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+    "java_fixture": "Actual HTTP/Sa-Token/PG/Redis/mTLS. Native admin API and D01 planner are Mockito/local fixtures; future native expiry metadata is a fixture.",
+    "python_fixture": "Actual fixed installed LiteLLM Router and physical mTLS. Java response, native authenticated subject and provider are local fixtures. Network none, read-only mount.",
+    "native_versions": {
+      "litellm": "1.106.0",
+      "litellm-enterprise": "0.1.76"
+    },
+    "license": "not validated",
+    "currency": "not validated; existing Java fixture uses USD"
+  },
+  "image": {
+    "base": "sha256:582b432ef8efe12537e037d051817ecf0db359c641d9456557cdeba541133026",
+    "tag": "daswork/litellm-native-policy:mig02-session-20261031",
+    "id": "sha256:619a4ec6e0498cedd422b335c07495e60f0280edbcdf2d8124244c9ec097fbc5",
+    "runtime_manifest_verification": "PASS during network-disabled build",
+    "embedded_policy_sha256": {
+      "__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+      "admission.py": "c20d86e6baaffdfef0f133cdc34966af44689b1d0e2886a642a948ff207e1b0f",
+      "app.py": "73b32d2f9ab7d6912000f5acd14c7e27c2bbc169250f38139d88d07a4e0885f5",
+      "atomic_admission.py": "e47526bc8c0e0b8b364cb0f94b293fe4735a04b95787c1ec3920549361533620",
+      "context.py": "f962caac25186a21164239a7cf3e384b5a3172ab5ff5c07803ea6f60500557d9",
+      "control.py": "29628cab9d4ba977eef6cc2e7dbc20c8faf3f3523820eaffe0a15e545e65ae14",
+      "credential.py": "94cddc273b1f8f481747fcd20868c8e9e1936d216eb92bda74c36abd95f5ab03",
+      "hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+      "process.py": "ec0966a79944d1976d7e87e23039b72ef43efb85185029a7943146e3fbf15934",
+      "session.py": "05c69c078b46d0b8f6927c2e00b71d341d0896263c37e3929954f06366e1a5d8",
+      "team_permission.py": "7086ffacba17ab078be5ee5d01f69ef5e73ca47c25b7a48f950e8ca6ee6af4fa"
+    },
+    "embedded_policy_matches_workspace": true,
+    "deployed": false
+  },
+  "checks": {
+    "java_units": {
+      "status": "PASS",
+      "tests": 7,
+      "cases": {
+        "NativeSessionAdmissionControllerTest": [
+          {
+            "name": "strictEnvelopeRejectsSelfReportedSubjectsPermitsDuplicatesAndOversize",
+            "status": "PASS",
+            "seconds": "0.446"
+          },
+          {
+            "name": "responseIsOnlyAnObservationForTheSameRequest",
+            "status": "PASS",
+            "seconds": "0.068"
+          },
+          {
+            "name": "bearerAndForwardedHeadersCannotSupplyThePhysicalServicePrincipal",
+            "status": "PASS",
+            "seconds": "0.005"
+          },
+          {
+            "name": "queriesCannotChangeTheAdmissionSubject",
+            "status": "PASS",
+            "seconds": "0.003"
+          }
+        ],
+        "NativeSessionAdmissionServiceTest": [
+          {
+            "name": "revocationAfterTheLiveReadCannotBeOverriddenByTheEarlierObservation",
+            "status": "PASS",
+            "seconds": "0.047"
+          },
+          {
+            "name": "checksLiveSessionOutsidePgThenRechecksMutableAuthorityWithoutWritingRequests",
+            "status": "PASS",
+            "seconds": "0.014"
+          },
+          {
+            "name": "unknownKeyAndUnavailableAuthoritiesNeverReturnAnObservation",
+            "status": "PASS",
+            "seconds": "0.011"
+          }
+        ]
+      }
+    },
+    "java_http": {
+      "status": "5 DISTINCT CASES PASS ACROSS RUNS; no single all-green five-case run",
+      "final_full_run_cases": [
+        {
+          "name": "realInitialAndOwnPasswordChangesDeliverOnlyForTheNewNormalSession",
+          "status": "PASS",
+          "seconds": "10.971"
+        },
+        {
+          "name": "javaSessionCanExpireWhileItsOriginalNativeKeyIsStillValid",
+          "status": "ERROR",
+          "seconds": "4.466"
+        },
+        {
+          "name": "physicalSessionHookDerivesOwnershipAndRejectsLogoutAccountChangeAndMissingLiveSession",
+          "status": "PASS",
+          "seconds": "9.345"
+        },
+        {
+          "name": "realLoginImmediatelyCreatesAndRepeatDeliveryPreservesTheOriginalKeyAndDeadlines",
+          "status": "PASS",
+          "seconds": "2.148"
+        },
+        {
+          "name": "lostNativeResponseKeepsSuccessfulAccountLoginWithoutInventingDeliveredMaterial",
+          "status": "PASS",
+          "seconds": "1.664"
+        }
+      ],
+      "affected_expiry_retest": [
+        {
+          "name": "javaSessionCanExpireWhileItsOriginalNativeKeyIsStillValid",
+          "status": "PASS",
+          "seconds": "9.321"
+        }
+      ],
+      "distinct_passing_cases": [
+        {
+          "name": "realInitialAndOwnPasswordChangesDeliverOnlyForTheNewNormalSession",
+          "status": "PASS",
+          "seconds": "10.971"
+        },
+        {
+          "name": "physicalSessionHookDerivesOwnershipAndRejectsLogoutAccountChangeAndMissingLiveSession",
+          "status": "PASS",
+          "seconds": "9.345"
+        },
+        {
+          "name": "realLoginImmediatelyCreatesAndRepeatDeliveryPreservesTheOriginalKeyAndDeadlines",
+          "status": "PASS",
+          "seconds": "2.148"
+        },
+        {
+          "name": "lostNativeResponseKeepsSuccessfulAccountLoginWithoutInventingDeliveredMaterial",
+          "status": "PASS",
+          "seconds": "1.664"
+        },
+        {
+          "name": "javaSessionCanExpireWhileItsOriginalNativeKeyIsStillValid",
+          "status": "PASS",
+          "seconds": "9.321"
+        }
+      ]
+    },
+    "python_source_mount": {
+      "status": "PASS",
+      "tests": 179,
+      "new_session_methods": 7,
+      "preserved_component_methods": 172,
+      "log": "python_final_source_regression"
+    },
+    "python_embedded_image": {
+      "status": "PASS",
+      "tests": 179,
+      "policy_source_mount": false,
+      "test_mount_read_only": true,
+      "log": "image_regression"
+    },
+    "desktop": "not rerun: no Desktop source changes in this package; previous MIG-01 full baseline timeout failures remain unresolved",
+    "zero_upstream_scope": "New Router tests assert zero LOCAL fixture upstream sends for Java rejection, unavailability, wrong pin and malformed reply. These are not real Java/desktop chain evidence.",
+    "expiry_scope": "Actual short Java session naturally expires and mTLS API refuses while fixture native expiry remains future. Does not validate actual native Key expiry/authentication.",
+    "final_repository_audit": {
+      "diff_check": "PASS",
+      "local_markdown_file_links_checked": 128,
+      "broken_local_file_links": [],
+      "source_and_migration_snapshot_mismatches": [],
+      "protected_files_unchanged": 70,
+      "staged_diff_unchanged": true,
+      "app_server_diff": []
+    }
+  },
+  "commands": {
+    "java_full": "./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=NativeSessionAdmissionControllerTest,NativeSessionAdmissionServiceTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=DesktopSessionLoginIT -Dfailsafe.failIfNoSpecifiedTests=false verify",
+    "java_affected_retest": "./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dtest=NativeSessionAdmissionControllerTest,NativeSessionAdmissionServiceTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=DesktopSessionLoginIT#javaSessionCanExpireWhileItsOriginalNativeKeyIsStillValid -Dfailsafe.failIfNoSpecifiedTests=false verify",
+    "image_build": "docker build --pull=false --network=none --build-arg NATIVE_RUNTIME=daswork/litellm-native-policy:246c0e12-atomic-admission-r1-20261026 --label org.daswork.integration-scope=MIG-02 -t daswork/litellm-native-policy:mig02-session-20261031 management/litellm-runtime/native-policy-v1",
+    "image_test": "docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m --tmpfs /app/.cache:rw,nosuid,nodev,size=64m --label daswork.validation=mig02-session-image-20261031 --entrypoint /app/.venv/bin/python -e PYTHONDONTWRITEBYTECODE=1 -v /Users/nallylin/Documents/code/dasCowork/management/litellm-runtime/native-policy-v1/tests:/opt/daswork-tests:ro sha256:619a4ec6e0498cedd422b335c07495e60f0280edbcdf2d8124244c9ec097fbc5 -m unittest discover -s /opt/daswork-tests -v"
+  },
+  "failure_repairs": [
+    {
+      "kind": "implementation",
+      "failure": "Incorrect deployment failure callback name failed the new Provider401 terminal assertion",
+      "repair": "Use fixed-native async_post_call_failure_deployment_hook and signature; final source and embedded image regressions pass"
+    },
+    {
+      "kind": "test_environment",
+      "failure": "Sandbox prevented Mockito self-attachment",
+      "repair": "Run approved local JVM/Docker tests; no production change"
+    },
+    {
+      "kind": "test_fixture",
+      "failure": "Checked certificate exception during transaction lambda compilation; Mockito restubbing invoked transaction assertion; short Master Key fixture; duplicate gateway/token identity; missing User-Agent and Sa-Token thread context",
+      "repair": "Fix fixtures, use distinct service identity and actual short-session issuer with existing test context; no business constraint/deadline relaxed"
+    }
+  ],
+  "warnings": "Native pydantic/async timing and one closed-socket ResourceWarning appeared in source regression; tests passed. Java deprecation/configuration warnings remain. Raw outputs retained only in local temporary paths/target.",
+  "remaining": [
+    "MIG-03: Main inference, authenticated assistant and all auxiliary/Git entries must consume session Key and remove new-path registration/signature/rotation/task-limit dependencies",
+    "MIG-04: in-place Key updates and session revocation cleanup",
+    "Same-current-build real Java/LiteLLM native auth/model permission/zero authorization/budget and desktop validation",
+    "Valid enterprise license, actual deployment/cache/failure conditions, supplier CNY and applicable publication gates"
+  ],
+  "business_conflicts": [],
+  "external_supplier_requests": 0,
+  "paid_increment_cny": "0",
+  "cumulative_paid_limit_cny": "1.00 unchanged",
+  "preservation": {
+    "protected_files": 70,
+    "protected_files_unchanged": true,
+    "staged_binary_diff_sha256": "196ae21af9e5a905d50ea5043dd1963712db2a3a00bc519575bbb7329012d5f4",
+    "new_sql_in_mig02": false,
+    "app_server_changed_in_mig02": false,
+    "desktop_or_client_changed_in_mig02": false,
+    "prior_phase_reports_sha256": {
+      "management/testing/results/litellm-mig01-login-main-20261031.json": "88c9e945d51b8fe1b64f5537aba42cc2a5037a941c9cbc1d008437878a7150f0",
+      "management/testing/results/litellm-mig01-native-expiry-20261031.json": "353fb1919effe28e506cf5de887d9bd799a0c9f7f4edadae4570abc7f058ca2b",
+      "management/testing/results/litellm-mig01-session-delivery-20261031.json": "d722f41cec0f0f756105dd991d98c13876611976c0e5d4471b782b881128cd7d",
+      "management/testing/results/litellm-mig01-session-foundation-20261031.json": "abd9dd2149667c5ffddc457a30aaa1fec000f8b9714539f7539a3f58dd227273"
+    }
+  },
+  "logs": {
+    "java_initial_compile": {
+      "path": "/tmp/litellm-mig02-java-units-20261031.log",
+      "sha256": "21c50b7226ccfc2ff7b1c6779538860dc1b48abb5b598d775c4b9cd19d8541d6"
+    },
+    "java_sandbox_attach": {
+      "path": "/tmp/litellm-mig02-java-units-retry-20261031.log",
+      "sha256": "51064d355c2bb249da16c3b52dce52e378107116c45f3ce7e255e72a8aff1c24"
+    },
+    "java_initial_unit_fixture": {
+      "path": "/tmp/litellm-mig02-java-http-20261031.log",
+      "sha256": "2300013218e0741291881034f19beae2e2dd8e26af209832e6a10596fa887e6d"
+    },
+    "java_http_duplicate_fixture": {
+      "path": "/tmp/litellm-mig02-java-http-retry-20261031.log",
+      "sha256": "db24fb9fa13b3959041eea77a826c97e9b30a566125acc4efb6cabb6823791c1"
+    },
+    "java_http_four_pass_one_fixture_error": {
+      "path": "/tmp/litellm-mig02-java-final-20261031.log",
+      "sha256": "8e5431c7da8400ec1b32a09e824043eb42d0ccebd7ced6a3ee3abe63f72611fc"
+    },
+    "java_expiry_context_fixture": {
+      "path": "/tmp/litellm-mig02-java-expiry-retry-20261031.log",
+      "sha256": "f76df18a09eda32a78e83c01786bb7c2faf790ec02217d8975b4bd138bda298d"
+    },
+    "java_final_units_and_expiry": {
+      "path": "/tmp/litellm-mig02-java-expiry-final-20261031.log",
+      "sha256": "0b020321f035b861f0c3df84632ea26dda0335d2e7ac145a464d71283027bea4"
+    },
+    "python_initial_fixture": {
+      "path": "/tmp/litellm-mig02-python-session-20261031.log",
+      "sha256": "db7876c02b790fba84bf41bf876870b4b1e8eab724e54f3209869c60dcae5623"
+    },
+    "python_six_new_pass": {
+      "path": "/tmp/litellm-mig02-python-session-retry-20261031.log",
+      "sha256": "dc26b3696234d0d6743e04d43e1b2a8f7b4476e302cec0cfdf7c5c6c41064324"
+    },
+    "python_initial_regression": {
+      "path": "/tmp/litellm-mig02-python-all-20261031.log",
+      "sha256": "8838d7f31a2e8664aa72fdc2895bf36b5db0a29a1dbbbddf3ebfe21e4da1d82c"
+    },
+    "python_auth_callback_failure": {
+      "path": "/tmp/litellm-mig02-python-final-20261031.log",
+      "sha256": "228ca6d67ec62394347af996f74aa7f6004f18663ca59439e5ee4cc045a515b0"
+    },
+    "python_final_source_regression": {
+      "path": "/tmp/litellm-mig02-python-reviewed-20261031.log",
+      "sha256": "2088063f6b6467457dc4c000ac97d1c52d7dd6ab38f6483dd5b65d7bfdc419ff"
+    },
+    "image_build": {
+      "path": "/tmp/litellm-mig02-image-build-20261031.log",
+      "sha256": "ab4489cf231a8ed6d408b80b59f4792412de4d35099feb83650cc5984a4f4632"
+    },
+    "image_embedded_sources": {
+      "path": "/tmp/litellm-mig02-image-sources-20261031.json",
+      "sha256": "fe2fe4947f45523152d229e38644318f93f62f3b70d574d4ae9e12f8ee305016"
+    },
+    "image_regression": {
+      "path": "/tmp/litellm-mig02-image-tests-20261031.log",
+      "sha256": "730f996e3d8fab81aec3c4035e3049b14ba7472b4fc383c3a740de0a6da5f4d6"
+    }
+  },
+  "source_sha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionController.java": "00809e4a36977bfc2a08859f90ebd3f9c6cbe0fe6812c6c167d5863742abd897",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionService.java": "393d9bc2373c79a384274f1c0bc08a3e4fd8fd1d41dabe64818246da38d83a17",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java": "634474510dc80eeb9003fb4ddc9ba5293f2ff33626689e0cccba7012ee70f772",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestProtocol.java": "e385c29c0556248b84e7480f6711bbf68735daf0f8342e49e9d6015e13f3778d",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceIdentity.java": "abdf91d6ab69284c614599c22dc0492206e02d3bade81e6e58e576e038942310",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceFilter.java": "355a460ef782db5b309805f7b1d7c0fb2053c8a4b7d25a8ccc5aad2ce8b1026f",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayTlsTransport.java": "2122639f98d816e265662dabb2658066aa84b6830ea3cd81b9d4cc426408fe9b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyContract.java": "354d0fb0dea31240205f976d6e1838691b824d9cb950acf4a9937fe2947cbcce",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyRepository.java": "bbf85300b758540e6dd70f4eb036a066939e35f7a2c2a25c40df52525b029644",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyService.java": "9ebb99bf68d7395a5a59fc5c63d5b52362a9609c1f8ece928c3047cbc34a3c7b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "a6f09bb1b86dce864c5d9e830f25a6133664298739db7aa3036903e9363e874f",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialConfiguration.java": "19c61962806e1327800adaf1e934cb6ed91cef347c40a70d6a4cca1b418a301b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseSessions.java": "33ec13e320a84a209dbe92ac7ce40cc4ed9b00ff8f1e31eb631ce3d0cbcf3cab",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/DesktopAuthController.java": "796e251df7b976d26d1effb8bcd85b75e8d9931a1881ff48f58edc923e1de853",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": "bd3b300bade086c4b4a711dd3835e5c78417b8a75ae9dd9c3a8d770d058793bd",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/transport/ServiceTlsTransport.java": "3e05fe08f224589b82b4f75055de599efeaa2fc779e32ab0a320d36154d0fe76",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionControllerTest.java": "698a1a1f376a64ac9474bc868ca2b32543cd1e53d6bef4878fe978cb520f1495",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionServiceTest.java": "e817430282120ede49e68969a0656f3f27217f7368fc620e0b84fb5016c568bf",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopSessionLoginIT.java": "ad5fc0a1579dbf69ba2fb285879029838c3ae14b48086e035a8bf4a73b113c4f",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/__init__.py": "50799750d975e16e83deb93549a9a5a9948a24d2c8299452aacb806101779736",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/admission.py": "c20d86e6baaffdfef0f133cdc34966af44689b1d0e2886a642a948ff207e1b0f",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py": "73b32d2f9ab7d6912000f5acd14c7e27c2bbc169250f38139d88d07a4e0885f5",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/atomic_admission.py": "e47526bc8c0e0b8b364cb0f94b293fe4735a04b95787c1ec3920549361533620",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/context.py": "f962caac25186a21164239a7cf3e384b5a3172ab5ff5c07803ea6f60500557d9",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/control.py": "29628cab9d4ba977eef6cc2e7dbc20c8faf3f3523820eaffe0a15e545e65ae14",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/credential.py": "94cddc273b1f8f481747fcd20868c8e9e1936d216eb92bda74c36abd95f5ab03",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/hooks.py": "d002ce0a9502f8d6189d01a480ba87918e77af736e6b15d16fd89bdc01a7d540",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": "ec0966a79944d1976d7e87e23039b72ef43efb85185029a7943146e3fbf15934",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/session.py": "05c69c078b46d0b8f6927c2e00b71d341d0896263c37e3929954f06366e1a5d8",
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py": "7086ffacba17ab078be5ee5d01f69ef5e73ca47c25b7a48f950e8ca6ee6af4fa",
+    "management/litellm-runtime/native-policy-v1/tests/test_admission.py": "6867dd65091fc16cfb2e8a73bd44106e4903ba59fd6ee7acffa905aeaba96c6a",
+    "management/litellm-runtime/native-policy-v1/tests/test_admission_mtls.py": "ba03ef33568cb0a00add102722e791428ca175b94a29c165b6ac365d6a754a20",
+    "management/litellm-runtime/native-policy-v1/tests/test_app.py": "c3b70f10c7b15e1bc62a009281d8a0f2bae6a5b68612fece76c44bf70e915ef5",
+    "management/litellm-runtime/native-policy-v1/tests/test_atomic_admission.py": "649d5dd974d6ae3df17a12c025213d75bc4cbd69d95e3a9e7f79272a2ff1699b",
+    "management/litellm-runtime/native-policy-v1/tests/test_atomic_runtime.py": "323f665060bca44e3720032d81f6f837931f885827a32ca9585f82060f0e8ae0",
+    "management/litellm-runtime/native-policy-v1/tests/test_cost_adoption.py": "d878bafe0b43beaaede5d77e7bfb3518165854ef9e45ae31e5edca21ee6fafca",
+    "management/litellm-runtime/native-policy-v1/tests/test_credential.py": "7133acee0ee86283d3b6b23b0b923f33b3f1de0049c396ce38a6c46f86c90630",
+    "management/litellm-runtime/native-policy-v1/tests/test_native.py": "6a066637c18f597acd5e869928dfae63ff28116478d542bcab7b4912a50bd2b5",
+    "management/litellm-runtime/native-policy-v1/tests/test_policy.py": "680326cf7e8b7e82fdfb30979be65f3d38464edfbd3b496b5b648068511ac4f3",
+    "management/litellm-runtime/native-policy-v1/tests/test_process.py": "16df9a7d57ca03c550f4947d5f717d1863d60da7808c99996ce49f2036c2d433",
+    "management/litellm-runtime/native-policy-v1/tests/test_session.py": "f863231a72fcbd1895258baf714f09ddf1b6d36a8e3ae4db24d78825d2f71b59",
+    "management/litellm-runtime/native-policy-v1/tests/test_startup.py": "20cd4f8a86fd5b075823a17cea8d196e3df7315e4a202220201d83a02aa04e3c",
+    "management/litellm-runtime/native-policy-v1/tests/test_team_permission.py": "18d4075a616408f13fce9f808d4c0265ef2d944b1684ce5d9580045ad60e9089",
+    "management/litellm-runtime/native-policy-v1/Dockerfile": "90641ac4e1806370847f025b68ce41737516d5bc1ae2d54c4bbe1ef640ed0567",
+    "management/database/enterprise/bootstrap.sh": "ebbf14721a087e1e8cbfa602105cede794d2c053ff1b865a53d328c9f84337f1"
+  },
+  "migration_sha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+    "management/database/enterprise/migrations/V010__native_diagnostic_worker_cleanup.sql": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+    "management/database/enterprise/migrations/V012__native_model_activation.sql": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+    "management/database/enterprise/migrations/V013__native_check_business_binding.sql": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+    "management/database/enterprise/migrations/V014__native_diagnostic_readiness.sql": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+    "management/database/enterprise/migrations/V015__native_diagnostic_fee_observations.sql": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e",
+    "management/database/enterprise/migrations/V016__native_check_cost_sources.sql": "f5d98575826f849ed4569a0ebf5895d0b644758847cfb018a699d5fda41f51ff",
+    "management/database/enterprise/migrations/V017__native_direct_ingress_observations.sql": "26e4c51b8e7020c9b75d0a364a6f4b1843a329245e70d6650379b313816736fd",
+    "management/database/enterprise/migrations/V018__native_model_rollback.sql": "c5c4c327f0e4da46e18e37732959a257e273cda8c38797bd10ae600e01651886",
+    "management/database/enterprise/migrations/V019__native_usage_exports.sql": "3842d54aeaf8d1df769e8552f1520158fdb647a855aa0854439e1112f2ed8f7a",
+    "management/database/enterprise/migrations/V020__native_credential_replacement_intents.sql": "1a7e16ef1c55cf6411924b0a2f38f6a274c9b16aa77980d08779cb7a89835ac3",
+    "management/database/enterprise/migrations/V021__signed_credential_replacement.sql": "de37c132768d35de30474169b6e9ff31dece176c34ab66aaa51b5a0646276b6e",
+    "management/database/enterprise/migrations/V022__signed_replacement_key_delivery.sql": "8fe5bfaaeb31cd91c0045903e60d1f485d69fcb7382731bf90877c60c007a82b",
+    "management/database/enterprise/migrations/V023__native_authenticated_request_observation.sql": "8a1df96b59d6618f6763e2033416c1e0cd9fac9a78ade8684ad5fd74e929e133",
+    "management/database/enterprise/migrations/V024__native_credential_adoption.sql": "f1e9a9d1ff2b79ffa4417f56664243eb65d2c1ddc0deca081fea4f7d9ab8ac0c",
+    "management/database/enterprise/migrations/V025__native_replacement_key_cleanup.sql": "8fa340b1763b4f1dbf6e4d043e74bcc3db5ba329040af1ee680565dbe0306cd1",
+    "management/database/enterprise/migrations/V026__native_lease_pending_request_barrier.sql": "3febe0f51aed45872c5a9693b781686a44cc3674340bd08fd4da200dd2ae6f5e",
+    "management/database/enterprise/migrations/V027__claimed_candidate_independent_expiry.sql": "e58dac226875885c1ef5a47b678aa1441c45d5cfdfe7e18bd151920849f569b5",
+    "management/database/enterprise/migrations/V028__bounded_prepared_authorization_planning.sql": "2377a44bfc95b9d1a857d304f11bff48102f9ed5c8a0d4d0894a84f45d13f7e3",
+    "management/database/enterprise/migrations/V029__native_credential_cleanup_retry.sql": "e085a442b9281772c225b2887a0c1468ee61328e75b49045eae150dc8b7d2355",
+    "management/database/enterprise/migrations/V030__native_credential_successor_chain.sql": "f06d61c8214a5ce9a2979c0f8d447178f4a8306b0ef34287242b0dd4fbac1cad",
+    "management/database/enterprise/migrations/V031__native_model_permission_projection.sql": "be3fcce4a8d0decbf9a4f0d2f5d6819227bd707cb78b10c606a5a73c5a68b15a",
+    "management/database/enterprise/migrations/V032__native_permission_key_revocation.sql": "90fdf68085ed6d7dd41e1fe99f6808d2d6b640ddf93890d92201cc168c0eb61e",
+    "management/database/enterprise/migrations/V033__native_team_permission_sync.sql": "ee3dd020f0746755709869d5b5c8693f3b2d2a62b7e89d8fbfe038d233d17b6c",
+    "management/database/enterprise/migrations/V034__native_team_permission_sender_process.sql": "e59386b5cc50f5f4149c56959760352c804967f76c6080a0ebbf21a1bcf305d4",
+    "management/database/enterprise/migrations/V035__native_permission_eligibility_poll.sql": "d2be8433801ab5c778a5ee7305efc68f9339015ba6fa2ce116bc88dc3e08116e",
+    "management/database/enterprise/migrations/V036__native_permission_reader_process.sql": "be883e3fd1cc56eeb62913304ffa9326287bbf30c4068e93e5ef1e549150bc64",
+    "management/database/enterprise/migrations/V037__native_permission_authentication_observation.sql": "40aad7dd33450ef0ad237441b316ee6af1354217a04a1487d84f75a032f79b24",
+    "management/database/enterprise/migrations/V038__native_permission_authentication_failure.sql": "9d158ff11e4255881e0156ce44616fcaa0d8c519e20745f31ed117863be796b2",
+    "management/database/enterprise/migrations/V039__native_request_registration.sql": "6a0421da3dc5e62140d0ae228d2341f3adf4500e9275b31a18605851d44de7e9",
+    "management/database/enterprise/migrations/V040__native_request_atomic_admission.sql": "446fd4e235acd5448b6ad53614cd5f725ab88d7160bdb6e5c4ee2e47c90ab924",
+    "management/database/enterprise/migrations/V041__native_registration_task_deadline.sql": "50995009661a44672ba4856c556b1edae128d503ffe7ad594c2a6b07ddaa1482",
+    "management/database/enterprise/migrations/V042__bounded_native_registration_planning.sql": "0e66f3cd56772e0bbc6e9ccfa4762b98f1e8be6fad3b991bd5f4b2526a88ea4c",
+    "management/database/enterprise/migrations/V043__native_permission_directory_projection.sql": "5730675c091216ec09aca0e9b8c47bda01da993ec8a43d161f590d93d4b16c64",
+    "management/database/enterprise/migrations/V044__reuse_native_source_check_plans.sql": "0e65b6547c8cdde8dfd5039da4d7a0ae0c17a17826f6f990821ba73397acb400",
+    "management/database/enterprise/migrations/V045__native_permission_change_confirmation.sql": "57a3e7ae8c3bca7fe7be6acfefeb6b82294039a43a268cfcea420a68847a7bbc",
+    "management/database/enterprise/migrations/V046__native_managed_configuration_source.sql": "b5ecba5d3fea30c4850c2b1c3eef5d62c69c2ec5c66f509400583150b2716764",
+    "management/database/enterprise/migrations/V047__native_execution_terminal_closure.sql": "d080c5ee0d63edb9fa8747fd76a9dd503bd8fa998349fdba804c44a4f5b26c91",
+    "management/database/enterprise/migrations/V048__native_zero_budget_limits.sql": "a01994850a4ce91958079f482a317f4fc952f09ef00ef3cf9543979e7cd0fa5e",
+    "management/database/enterprise/migrations/V049__desktop_session_configured_duration.sql": "052da4af2229a2330030f1edb8c23bc2f3442f005dbda115a9a66850050bfccb",
+    "management/database/enterprise/migrations/V050__desktop_session_native_key.sql": "24b89eb7910a83f53eab17eeeb7c575f272b69b6116d628896e5a933956c64b2"
+  },
+  "cleanup": {
+    "checked_at": "2026-10-31T05:43:15.038196+00:00",
+    "owned_container_labels": [
+      "mig02-*",
+      "mig01-session-login-20261031"
+    ],
+    "matching_owned_containers": [],
+    "audit_log": "/tmp/litellm-mig02-container-audit-20261031.json",
+    "audit_sha256": "dd6f6b656c4d38c5846e79edad90d6f765580429cf8f8652507dff9666e91100",
+    "development_image_retained": true,
+    "deployed": false,
+    "other_containers": "left unchanged"
+  }
+}

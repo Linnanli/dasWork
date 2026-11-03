@@ -50,9 +50,12 @@ public final class NativeCostSchema {
             }return List.copyOf(result);
         }
         if("off_peak_pricing".equals(name)){
-            if(!(value instanceof Map<?,?> row) || row.isEmpty() || row.size()>8)throw unavailable();var result=new TreeMap<String,Object>();
+            if(!(value instanceof Map<?,?> row) || row.isEmpty() || row.size()>10)throw unavailable();var result=new TreeMap<String,Object>();
             for(var e:row.entrySet()){
-                if("windows".equals(e.getKey())){
+                if("hours_utc".equals(e.getKey())){
+                    if(e.getValue() instanceof String text)result.put("hours_utc",hours(text));
+                    else if(e.getValue() instanceof List<?> list && list.size()<=64){var times=new ArrayList<String>();for(Object h:list){if(!(h instanceof String text))throw unavailable();times.add(hours(text));}result.put("hours_utc",List.copyOf(times));}else throw unavailable();
+                }else if("windows".equals(e.getKey())){
                     if(!(e.getValue() instanceof List<?> windows) || windows.size()>64)throw unavailable();var normalized=new ArrayList<Object>();
                     for(Object window:windows){if(!(window instanceof Map<?,?> map) || !Set.of("hours_utc","weekdays").containsAll(map.keySet()))throw unavailable();var w=new TreeMap<String,Object>();
                         if(map.containsKey("hours_utc")){
@@ -76,7 +79,7 @@ public final class NativeCostSchema {
                 }else if("weekday_timezone".equals(e.getKey())){
                     if(!(e.getValue() instanceof String zone) || !Set.of("UTC","Asia/Shanghai").contains(zone))throw unavailable();
                     result.put("weekday_timezone",e.getValue());
-                }else if(Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost").contains(e.getKey()))result.put(e.getKey().toString(),number(e.getValue()));else throw unavailable();
+                }else if(Set.of("input_cost_per_token","output_cost_per_token","output_cost_per_reasoning_token","cache_read_input_token_cost","cache_creation_input_token_cost").contains(e.getKey()))result.put(e.getKey().toString(),number(e.getValue()));else throw unavailable();
             }return Collections.unmodifiableMap(result);
         }
         if(Set.of("search_context_cost_per_query","guardrail_cost_per_unit").contains(name)){

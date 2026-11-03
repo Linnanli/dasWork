@@ -63,13 +63,14 @@ public class ModelCatalogService {
     }
     public ModelView view(EnterpriseActor actor,long id,String subjectType,String subjectId){
         Map<String,Object> row=row(id);boolean enabled=(Boolean)row.get("enabled");Active active=row.get("active_revision")==null?null:
-            new Active(row.get("active_revision").toString(),row.get("active_price_revision").toString());
+            new Active(row.get("active_revision").toString(),Objects.toString(row.get("active_price_revision"),null));
         var latest=store.jdbc().queryForList("select revision,snapshot from enterprise_ai_model_revision where model_id=? and retired_at is null order by revision desc limit 1",id);
         Candidate candidate=latest.isEmpty()||(active!=null&&active.revision().equals(latest.getFirst().get("revision").toString()))?null:
             new Candidate(latest.getFirst().get("revision").toString(),null,null);
         List<String> blocked=new ArrayList<>(List.of("CHECK_EXECUTOR_NOT_CONNECTED","ONLINE_QUALIFICATION_NOT_CONNECTED"));
+        if(row.get("native_deleted_at")!=null)blocked.add("MODEL_NATIVE_DELETED");
         if(latest.isEmpty())blocked.add("MAPPING_MISSING");else blocked.addAll(json.read(latest.getFirst().get("snapshot").toString(),ModelRevisionSnapshot.class).missingFields());
-        if(store.jdbc().queryForObject("select count(*) from enterprise_ai_price_revision where model_id=?",Long.class,id)==0)blocked.add("PRICE_MISSING");
+        if(row.get("native_configuration_command_id")==null && store.jdbc().queryForObject("select count(*) from enterprise_ai_price_revision where model_id=?",Long.class,id)==0)blocked.add("PRICE_MISSING");
         Authorization auth;boolean isDefault=false;
         if(authorization.size()==1){auth=authorization.getFirst().authorization(actor,id,subjectType,subjectId);isDefault=authorization.getFirst().isDefault(id);}
         else{
@@ -78,7 +79,7 @@ public class ModelCatalogService {
             auth=new Authorization("ENTERPRISE","1","UNAVAILABLE",policyEpoch,List.of("AUTHORIZATION_NOT_CONNECTED"),Instant.now().toString());
         }
         return new ModelView(String.valueOf(id),row.get("alias").toString(),row.get("display_name").toString(),row.get("description").toString(),enabled,row.get("version").toString(),
-            isDefault,active,candidate,new Configuration(enabled?"ENABLED":active==null?"DRAFT":"DISABLED",candidate==null?null:"DRAFT","UNKNOWN",null,List.copyOf(blocked)),
+            isDefault,active,candidate,new Configuration(row.get("native_deleted_at")!=null?"DELETED":enabled?"ENABLED":active==null?"DRAFT":"DISABLED",candidate==null?null:"DRAFT","UNKNOWN",null,List.copyOf(blocked)),
             new Availability("UNKNOWN",null,true,List.of("ONLINE_QUALIFICATION_NOT_CONNECTED")),auth,EnterpriseStore.instant(row.get("updated_at")).toString());
     }
     private Map<String,Object> row(long id){var rows=store.jdbc().queryForList("select * from enterprise_ai_model where id=?",id);

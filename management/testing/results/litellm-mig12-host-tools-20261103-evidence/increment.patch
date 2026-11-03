@@ -1,0 +1,1012 @@
+--- opening/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ current/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -14,6 +14,7 @@
+ import { verifyNativeGitFaults } from '../fixtures/native-git-faults.js';
+ import { verifyNativeGoalSteer } from '../fixtures/native-goal-steer.js';
+ import { verifyNativeCommandTools } from '../fixtures/native-command-tools.js';
++import { verifyNativeHostTools } from '../fixtures/native-host-tools.js';
+ import { prepareNativeGitRepository, verifyNativeGitSession } from '../fixtures/native-git-session.js';
+ import { verifyNativeLogWriter } from '../fixtures/native-log-writer.js';
+ import { verifyNativeLongQueue } from '../fixtures/native-long-queue.js';
+@@ -30,7 +31,7 @@
+ const calendar = process.env.MANAGEMENT_NATIVE_CALENDAR === 'true';
+ const calendarScenario = process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO ?? 'BUDGET_CYCLE';
+ const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
+-if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
++if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
+ const securityRevocation = sessionScenario === 'SECURITY_REVOCATION';
+ const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
+ const gitFaults = sessionScenario === 'GIT_FAULTS';
+@@ -38,11 +39,14 @@
+ const longQueue = sessionScenario === 'LONG_QUEUE';
+ const goalSteer = sessionScenario === 'GOAL_STEER';
+ const commandTools = sessionScenario === 'COMMAND_TOOLS';
++const hostTools = sessionScenario === 'HOST_TOOLS';
+ const gitScenario = gitCommitMessage || gitFaults || gitRaces;
+ if (gitScenario && (faults || access || budget || logWriter || budgetCycle || calendar))
+   throw new Error('Run the default-duration Git session scenario independently');
+ if (longQueue && (faults || access || budget || logWriter || budgetCycle || calendar))
+   throw new Error('Run the default-duration long queue scenario independently');
++if (hostTools && (faults || access || budget || logWriter || budgetCycle || calendar))
++  throw new Error('Run the default-duration native host tool scenario independently');
+ if (commandTools && (faults || access || budget || logWriter || budgetCycle || calendar))
+   throw new Error('Run the default-duration native command scenario independently');
+ if (goalSteer && (faults || access || budget || logWriter || budgetCycle || calendar))
+@@ -63,9 +67,11 @@
+ if (budget && (!access || faults))
+   throw new Error('Budget attribution requires the owned default-duration access mode');
+ // Apply the existing scenario budget before per-test enterprise setup starts.
+-test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
++test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
+ test(
+-  commandTools
++  hostTools
++    ? 'actual native host tools read owned terminal output and retain original session Key across restart'
++    : commandTools
+     ? 'actual native command approval, refusal and history retain the original session Key without replay'
+     : goalSteer
+     ? 'actual Desktop Goal continuation and running-turn steer preserve the original native session Key'
+@@ -399,7 +405,7 @@
+           DASWORK_ENTERPRISE_API_BASE_URL: deployment.backendURL,
+           DASWORK_E2E_USER_DATA_DIR: join(root, 'profile'),
+           DASWORK_E2E_DOCUMENTS_DIR: join(root, 'documents'),
+-          ...(access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
++          ...(access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
+           SSL_CERT_FILE: join((deployment.env as NodeJS.ProcessEnv).TEST_NATIVE_TLS_ROOT!, 'ca.crt')
+         }).filter((entry): entry is [string, string] =>
+           typeof entry[1] === 'string' && !(gitScenario && entry[0].startsWith('GIT_')))
+@@ -421,13 +427,16 @@
+           }
+         });
+         clients.push(client);
+-        if (access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools) {
++        if (access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools) {
+           // Reuse Main's existing redacted packet logger. Keep public metadata only.
+           const diagnostics = {
+             client: clients.length,
+             terminalEvents: [] as Record<string, unknown>[],
+             protocolEvents: [] as Record<string, unknown>[],
+             commandEvents: [] as Record<string, unknown>[],
++            hostToolEvents: [] as Record<string, unknown>[],
++            hostThreadEvents: [] as Record<string, unknown>[],
++            hostApprovalRequests: 0,
+             agentDeltaCount: 0,
+             workflowFailures: [] as Record<string, string>[],
+             droppedLongLines: 0,
+@@ -453,7 +462,37 @@
+                   try {
+                     const packet = JSON.parse(line.slice(marker + '[codex packet]'.length).trim());
+                     const message = packet.message;
+-                    if ((goalSteer || commandTools) && ['inbound', 'outbound'].includes(packet.direction) && [
++                    if (hostTools && packet.direction === 'outbound' && ['thread/start', 'thread/resume'].includes(message?.method)) {
++                      const tools = message.params?.dynamicTools;
++                      diagnostics.hostThreadEvents.push({
++                        method: message.method,
++                        hasDynamicTools: Object.hasOwn(message.params ?? {}, 'dynamicTools'),
++                        nativeHostToolNames: Array.isArray(tools) ? tools.flatMap((tool: any) =>
++                          tool?.type === 'namespace' && tool.name === 'daswork_app' && Array.isArray(tool.tools)
++                            ? tool.tools.map((entry: any) => entry?.name).filter((name: unknown) =>
++                              ['read_thread_terminal', 'load_workspace_dependencies'].includes(name as string)) : []) : []
++                      });
++                      diagnostics.hostThreadEvents = diagnostics.hostThreadEvents.slice(-100);
++                    }
++                    if (hostTools && packet.direction === 'inbound') {
++                      if (typeof message?.method === 'string' && message.method.endsWith('/requestApproval'))
++                        diagnostics.hostApprovalRequests++;
++                      const item = message.params?.item;
++                      if (message?.method === 'item/tool/call' ||
++                        (['item/started', 'item/completed'].includes(message?.method) && item?.type === 'dynamicToolCall')) {
++                        const value = message.method === 'item/tool/call' ? message.params : item;
++                        diagnostics.hostToolEvents.push({
++                          method: message.method,
++                          threadId: typeof message.params?.threadId === 'string' && /^[a-f0-9-]{36}$/.test(message.params.threadId)
++                            ? message.params.threadId : null,
++                          namespace: value?.namespace === 'daswork_app' ? value.namespace : null,
++                          tool: value?.tool === 'read_thread_terminal' ? value.tool : null,
++                          success: typeof value?.success === 'boolean' ? value.success : null
++                        });
++                        diagnostics.hostToolEvents = diagnostics.hostToolEvents.slice(-100);
++                      }
++                    }
++                    if ((goalSteer || commandTools || hostTools) && ['inbound', 'outbound'].includes(packet.direction) && [
+                       'turn/start', 'turn/steer', 'turn/started', 'turn/completed',
+                       'thread/goal/set', 'thread/goal/clear', 'thread/goal/updated', 'thread/goal/cleared'
+                     ].includes(message?.method)) {
+@@ -492,7 +531,7 @@
+                             : info && typeof info === 'object'
+                               ? Object.keys(info).filter(key => /^[A-Za-z][A-Za-z0-9_]{0,80}$/.test(key)).slice(0, 8)
+                               : null,
+-                        ...(goalSteer || commandTools ? {
++                        ...(goalSteer || commandTools || hostTools ? {
+                           errorClassifications: [
+                             'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_AUTHENTICATION_TERMINATED',
+                             'NATIVE_BACKGROUND_NOT_SUPPORTED', 'NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE',
+@@ -601,6 +640,19 @@
+         expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
+       proof.positiveInferenceAccepted = true;
+       checkpoint('actual-renderer-native-response-and-zero-legacy-writes');
++      if (hostTools) {
++        proof.hostTools = { accepted: false };
++        await verifyNativeHostTools({
++          page, workspace: join(root, 'workspace'), deployment, checkpoint, proof: proof.hostTools,
++          diagnostics: () => proof.nativeDesktopDiagnostics,
++          restart: async () => {
++            await app!.close();
++            clients.splice(clients.indexOf(app!), 1);
++            app = await launchClient('');
++            return app.firstWindow();
++          }
++        });
++      }
+       if (commandTools) {
+         proof.commandTools = { accepted: false };
+         await verifyNativeCommandTools({
+@@ -2167,6 +2219,7 @@
+         (gitRaces && !proof.gitRaces?.accepted) ||
+         (longQueue && !proof.longQueue?.accepted) ||
+         (goalSteer && !proof.goalSteer?.accepted) ||
++        (hostTools && !proof.hostTools?.accepted) ||
+         (commandTools && !proof.commandTools?.accepted) ||
+         (securityRevocation && !proof.securityRevocation?.accepted) ||
+         (budgetCycle && !proof.budgetCycle?.accepted) ||
+@@ -2205,7 +2258,7 @@
+         proof.nativeFailureClasses = [
+           ...new Set([...nativeLog.matchAll(/[\w.]+(?:Exception|Error)(?=:)/g)].map(match => match[0]))
+         ];
+-        if (goalSteer || commandTools) {
++        if (goalSteer || commandTools || hostTools) {
+           // Fixed public codes and package-relative frames only. Never persist raw messages or bodies.
+           proof.nativeFailureCodes = [
+             'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_AUTHENTICATION_TERMINATED',
+--- opening/management/frontend/tests/fixtures/native-session.ts
++++ current/management/frontend/tests/fixtures/native-session.ts
+@@ -214,7 +214,7 @@
+       (process.env.MANAGEMENT_NATIVE_SESSION_FAULTS !== 'true' &&
+         process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true' &&
+         process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' &&
+-        !['SECURITY_REVOCATION', 'GIT_FAULTS', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
++        !['SECURITY_REVOCATION', 'GIT_FAULTS', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
+     )
+       throw new Error('Explicit owned session fault fixture required');
+     return join(this.tlsRoot, 'session-faults', name);
+@@ -271,6 +271,25 @@
+     if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid owned native command identity');
+     try {
+       const value = JSON.parse(await readFile(this.faultPath(id + '.native-command-' + stage + '.json'), 'utf8'));
++      if (stage === 'result') return value;
++      const { id: identity, mode, callId, toolName, phase } = value;
++      return { id: identity, mode, callId, toolName, phase };
++    } catch (error) {
++      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
++      throw error;
++    }
++  }
++  async armNativeHostTool(mode: 'attached' | 'detached', input: { workspace: string; sessionId: string; marker: string }) {
++    if (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'HOST_TOOLS')
++      throw new Error('Explicit owned native host scenario required');
++    const id = randomUUID();
++    await writeFile(this.faultPath('native-host-arm.json'), JSON.stringify({ id, mode, ...input }), { mode: 0o600 });
++    return id;
++  }
++  async nativeHostObservation(id: string, stage: 'selected' | 'result') {
++    if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid owned native host identity');
++    try {
++      const value = JSON.parse(await readFile(this.faultPath(id + '.native-host-' + stage + '.json'), 'utf8'));
+       if (stage === 'result') return value;
+       const { id: identity, mode, callId, toolName, phase } = value;
+       return { id: identity, mode, callId, toolName, phase };
+--- opening/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
++++ current/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py
+@@ -171,6 +171,96 @@
+     return None
+ 
+ 
++def native_host_response(body):
++    """Exercise the advertised read-only Main tool, without replacing its handler."""
++    if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "HOST_TOOLS":
++        return None
++    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
++            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
++        raise RuntimeError("Native host fixture requires explicit owned synthetic mode")
++    if not body.get("stream"):
++        return None
++    root = Path("/test-native-faults")
++    with gate_lock:
++        marker = root / "native-host-arm.json"
++        if marker.exists():
++            selected = json.loads(marker.read_text())
++            if set(selected) != {"id", "mode", "workspace", "sessionId", "marker"}:
++                raise ValueError("Invalid owned host fixture")
++            identity, workspace = selected["id"], selected["workspace"]
++            directory = Path(workspace)
++            if (str(uuid.UUID(identity)) != identity or selected["mode"] not in ("attached", "detached")
++                    or str(uuid.UUID(selected["sessionId"])) != selected["sessionId"]
++                    or not selected["marker"].startswith("HOST_TOOL_VISIBLE_")
++                    or len(selected["marker"]) != 50
++                    or any(character not in "0123456789abcdef" for character in selected["marker"][18:])
++                    or not directory.is_absolute() or directory.name != "workspace"
++                    or not directory.parent.name.startswith("daswork-native-session-desktop-")
++                    or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_.-" for character in workspace)):
++                raise ValueError("Invalid owned host target")
++            candidates = [tool.get("function", {}) for tool in body.get("tools", [])
++                          if isinstance(tool, dict) and tool.get("type") == "function"]
++            function = next((tool for tool in candidates
++                             if tool.get("name") == "daswork_app__read_thread_terminal"), None)
++            if function is None or function.get("parameters", {}).get("properties") != {}:
++                raise ValueError("Advertised read_thread_terminal tool unavailable")
++            selected.update(callId="call_native_host_" + uuid.UUID(identity).hex,
++                            toolName=function["name"], phase="ISSUED")
++            (root / (identity + ".native-host-selected.json")).write_text(json.dumps(selected))
++            marker.unlink()
++            print("DASWORK_SESSION_NATIVE_HOST_TOOL " + json.dumps({"id": identity, "mode": selected["mode"],
++                  "phase": "ISSUED", "toolName": selected["toolName"]}), flush=True)
++            return {"role": "assistant", "tool_calls": [{"index": 0, "id": selected["callId"], "type": "function",
++                    "function": {"name": selected["toolName"], "arguments": "{}"}}]}
++        for path in root.glob("*.native-host-selected.json"):
++            selected = json.loads(path.read_text())
++            result_path = root / (selected["id"] + ".native-host-result.json")
++            if result_path.exists():
++                continue
++            results = [message for message in body.get("messages", []) if message.get("role") == "tool"
++                       and message.get("tool_call_id") == selected["callId"]]
++            if not results:
++                continue
++            content = results[0].get("content")
++            parsed = None
++            candidates = [content]
++            if isinstance(content, str):
++                try:
++                    candidates = [json.loads(content)]
++                except json.JSONDecodeError:
++                    pass
++            if isinstance(candidates[0], list):
++                candidates = candidates[0]
++            for candidate in candidates:
++                if isinstance(candidate, dict) and isinstance(candidate.get("terminalAttached"), bool):
++                    parsed = candidate
++                    break
++                if isinstance(candidate, dict) and candidate.get("type") in ("text", "input_text", "inputText"):
++                    try:
++                        value = json.loads(candidate.get("text", ""))
++                    except (json.JSONDecodeError, TypeError):
++                        continue
++                    if isinstance(value, dict) and isinstance(value.get("terminalAttached"), bool):
++                        parsed = value
++                        break
++            output = parsed.get("output", "") if parsed else ""
++            result = {"id": selected["id"], "toolResultCount": len(results), "schemaValid": parsed is not None,
++                      "terminalAttached": parsed.get("terminalAttached") if parsed else None,
++                      "sessionMatches": bool(parsed and parsed.get("sessionId") == selected["sessionId"]),
++                      "cwdMatches": bool(parsed and parsed.get("cwd") == selected["workspace"]),
++                      "markerPresent": isinstance(output, str) and selected["marker"] in output,
++                      "ansiControlAbsent": isinstance(output, str) and "\x1b" not in output,
++                      "terminalStatus": parsed.get("status") if parsed and parsed.get("status") in ("running", "exited", "error", "connection-lost") else None,
++                      "exitCode": parsed.get("exitCode") if parsed and isinstance(parsed.get("exitCode"), int) else None,
++                      "detachedHasNoExtraFields": parsed == {"terminalAttached": False}}
++            result_path.write_text(json.dumps(result))
++            print("DASWORK_SESSION_NATIVE_HOST_TOOL " + json.dumps({"phase": "RESULT_OBSERVED", **result}), flush=True)
++            if parsed is None:
++                raise ValueError("Native host tool result format unavailable in synthetic fixture")
++            return {"role": "assistant", "content": "native-host-result-ok"}
++    return None
++
++
+ class SessionFixture(BaseHTTPRequestHandler):
+     def log_message(self, *_args):
+         pass
+@@ -187,7 +277,7 @@
+         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
+         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
+         wait_for_budget_response_release()
+-        native_command = native_command_response(body)
++        native_command = native_command_response(body) or native_host_response(body)
+         identity = {"id": "chatcmpl-session-" + str(uuid.uuid4()), "created": int(time.time()), "model": body["model"]}
+         usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+         self.send_response(200)
+--- opening/docs/specs/litellm-a04-implementation-plan.md
++++ current/docs/specs/litellm-a04-implementation-plan.md
+@@ -37,7 +37,7 @@
+ | L06 | 原生预算生效与异常验收，不新建预算系统 | 已复用 SUCCEEDED 完成回执已知、原发送结束且回读匹配的写入；未知核对和并发保护保留，迟到的已完成操作核对不再观察新额度；预算缓存展示已移除 | 前批同次实际预算下调原生 422 零上游、再上调后桌面新请求恢复通过，三次调额均 SUCCEEDED，Budget/周期/消费保持；原三轮失败保留。未知不重发、连续操作及旧核对的前批 PG/API 夹具见[原记录](litellm-mig09-budget-completion-development-20261101.md)；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)修复纯业务 ID 与对象类型的回执绑定，第三轮实际原生提交后回读/ACK 故障、Java 重建、页面明确核对和并发通过；丢 ACK 仍 UNKNOWN；[后续三级矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验独立层级、正消费下 LIMIT 0/REMOVE 和恢复通过；跨月、原生崩溃/在途租约及多实例待验；前批[任务时钟月界](litellm-mig09-budget-cycle-development-20261102.md)后，最新[整体服务日历](litellm-mig09-calendar-development-20261102.md)补验 Java 新周期查询/页面调额及实际迟到 writer；自然月、自动调度及多实例仍待验 | 待验 |
+ | L07 | 原地更新现有 Key、失败人工重试；证实更新不足时停止相关开发并提交替换设计待用户确认 | 已接原地更新、D01 最新来源、逐 Key 写入归属、首次同步、管理员核对重试及部分/未知状态页面；普通编辑/导入调岗保持认证版本，准备并确认新 Team 成员；固定版用旧模型校验换 Team 时，在同一原操作内先阻断并清空原 Key 模型，明确成功后再提交完整目标，不改身份/期限；安全清理保留，无旧成员删除或替换链，见[运行时前批](litellm-mig04-transfer-membership-development-20261101.md)及[最新双客户端批次](litellm-mig04-disjoint-team-development-20261101.md) | 2026-11-01 第六轮两真实客户端目标 Team/旧 Key 模型不相交的调岗、新模型调用和旧模型原生 403 零上游通过，同次回归普通/导入调岗、原会话/Key/期限及完整 Tags 保持、部分失败最新授权人工重试、成功回执503后同原操作查回再明确应用最新授权、零授权和恢复；本轮预算整组同次通过新/旧路径记账、调岗期间延后费用保持原归属、新预算拒绝零上游及明确上调后的新请求恢复，见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)；原失败记录保留；历史查询权限、跨月迟到、完整超时/重启/多实例、安全整链待验；2026-11-02 收窄后最终失败及最新来源人工恢复选定同次通过，见[本批](litellm-mig04-restricted-transfer-development-20261102.md)；一轮首回复超时原因未明，模拟许可不代表正式条件 | 待验 |
+ | L08 | Hook 用户/会话/Key 归属＋原生权限预算；取消登记/签名/任务限额 | 已接 Java 检查、新 Hook factory 及开发镜像；Main 普通入口已实际接通，其他入口和正式部署待验；旧内部依赖按 MIG-11 退出；[MIG-02 记录](litellm-mig02-development-20261031.md) | Java HTTP/PG/Redis/mTLS 与固定版 Router 组件检查保留原范围；[本批](litellm-mig12-native-session-chain-development-20261101.md)实际原生认证/授权/预算主体和会话 Hook 的桌面正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际两种到期顺序、Hook 不可用及注销失败清理同次通过，完整拒绝/故障矩阵待验 | 待验 |
+-| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；[超过 300 秒及排队](litellm-mig12-long-queue-development-20261103.md)选定实际同次通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)第三轮仅原 turn 引导子场景通过，Goal 读取缺口待确认；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；全部入口及完整故障矩阵未验 | 待验 |
++| L09 | 登录后即时交付、默认 24 小时及同一时长分别计时、会话多模型跨对话 Key | 已实现登录/私有交付及实际 Main TaskService、助手、V2 日志和旧闭合线程迁入；部署尚未协调切换；[MIG-01](litellm-mig01-development-20261031.md)、[MIG-03](litellm-mig03-development-20261031.md) | 真实 Electron/Java 默认 24 小时、重启/配置不续期及原生服务未配置下关闭行为已验，见[会话入口记录](litellm-mig12-desktop-session-entry-development-20261101.md)；当前 TaskService 与真实 app-server 通过本地夹具模型发送/续聊；[本批原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)实际 Java/LiteLLM/Hook/Renderer/固定 app-server 正向同次场景通过，一个原生 Key 配置时长 86400 秒；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)补同 Key 跨对话及两种到期先后拒绝；[最新批次](litellm-mig04-disjoint-team-development-20261101.md)双客户端原 Key 双模型、普通/导入及不相交模型调岗、部分失败/未知成功回执的人工核对与最新授权处理及恢复的选定整组通过；[超过 300 秒及排队](litellm-mig12-long-queue-development-20261103.md)选定实际同次通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)第三轮仅原 turn 引导子场景通过，Goal 读取缺口待确认；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)三轮整组失败、归属/遮挡修复待确认；全部入口及完整故障矩阵未验 | 待验 |
+ | L10 | 退出/禁用撤销、单对话 Stop、app-server 中断和恢复 | 新 Main 已接本地 Stop、单连接缓存清理、冷观察零补发；MIG-04 已接共享 Key 原目标安全清理及原授权更新排序 | 本地真实 app-server Stop 不影响其它对话已验；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮实际页面注销、原生删除 503 后 PENDING、原 Key 重试 CONFIRMED 及零新推理同次通过；前批[安全撤销及重置改密](litellm-mig04-security-revocation-development-20261102.md)三轮失败保持；后续[Desktop 目录刷新](litellm-mig04-model-catalog-refresh-development-20261102.md)已实现，并在独立实际第 1 轮同次通过退出、禁用/启用、重置及改密后明确刷新/选择和推理；正式、本机账户恢复及完整故障矩阵仍待验 | 待验 |
+ | L11 | Git 生成复用同一新链 | Main Git 生成/读取/归档已接当前会话入口；已补[当前会话实际 Git 验证](litellm-mig12-git-session-development-20261103.md) | 第三轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 同次通过隔离仓库生成并提交、原编号查询/刷新/Main 重启零补发及原 Key/原期限保持、随后聊天；正向批次前两轮失败保留；[流式取消/实际进程中断](litellm-mig12-git-faults-development-20261103.md)第 2 轮同次补齐两笔原查询/刷新/重启零重发及原 Key 保持；[本批发送前取消](litellm-mig12-git-races-development-20261103.md)第 2 轮在原查询报 thread not loaded，生产修复待确认，完整 Git 故障仍待验 | 许可/CNY/完整预算待验 |
+ | L12/L13 | 诊断命令/专用 Key/套件 | 延期，保留组件和清理 | 不列本期专项 | 不列本期前置 |
+@@ -64,7 +64,7 @@
+ | --- | --- | --- | --- |
+ | MIG-01 会话合同，L08–L10 | 现有登录/Key 原语 | 复用 EnterpriseSessions、DesktopAuthController、NativeV1Contracts、交付存储；正常 Desktop 默认 24 小时，同一配置时长传原生 duration，各自保存期限；接登录立即创建/交付与 Main 私有接收；必要关联/增量 schema、显式 DTO 版本，不增加绝对到期补丁 | 并发/丢响应不重复有效 Key，同一时长分别计时、原生实际期限回读、配置不改既有期限、无续期、受限会话无资格、秘密不进 Renderer |
+ | MIG-02 新 Hook，L08 | MIG-01 关联可查 | Java 新账户/会话/归属检查与可信服务入口；替换 native-policy 的登记等待、证明及最终计次路径，保留原生鉴权/权限/预算 | 无旧登记/证明/任务计数，失效/不可用拒绝零上游，越权模型由原生拒绝 |
+-| MIG-03 Main 与所有入口，L09–L11 | MIG-01/02 | TaskService/NativeExecution/认证助手/共享 schema 接会话 Key；普通聊天、续聊、Goal、steer、压缩、工具和 Git 统一；移除自动轮换/任务限额计时，保留 owner/恢复/中断 | 跨对话跨模型复用，长于旧 300 秒不换 Key，单对话 Stop 不影响其他对话，未知恢复零补发；[长执行及排队选定实际联验](litellm-mig12-long-queue-development-20261103.md)通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)三轮整组失败，Goal 读取最小修复待确认，[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；完整入口及故障仍待验 |
++| MIG-03 Main 与所有入口，L09–L11 | MIG-01/02 | TaskService/NativeExecution/认证助手/共享 schema 接会话 Key；普通聊天、续聊、Goal、steer、压缩、工具和 Git 统一；移除自动轮换/任务限额计时，保留 owner/恢复/中断 | 跨对话跨模型复用，长于旧 300 秒不换 Key，单对话 Stop 不影响其他对话，未知恢复零补发；[长执行及排队选定实际联验](litellm-mig12-long-queue-development-20261103.md)通过；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)三轮整组失败，Goal 读取最小修复待确认，[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)三轮整组失败、归属/遮挡修复待确认；完整入口及故障仍待验 |
+ | MIG-04 授权同步及撤销，L07/L10 | MIG-01/02 | 普通编辑/导入调岗不递增 auth_version，保留数据/组织版本及独立安全规则；复用 D01/现有会话 Key 服务更新全部相关有效会话；核对新 Team 成员关系，Key 迁移或安全清理确认后才按需清理旧成员；失败人工核对重试，安全撤销清理独立保留；证实原地更新不足时停止并提交替换设计待确认 | 调岗后会话、Key 身份/秘密/各自原期限不变，新 Team/完整 Tags 及预算生效；移除旧成员不误删原 Key；保留模型可用/撤销模型拒绝/零授权拒绝且登录保持；失败/未知/部分成功不强退、不提前删成员，旧重试不覆盖新授权；退出/禁用/重置安全清理回归；不以替换链作为默认交付物 |
+ | MIG-05 凭据直接保存，S03/L04 | 原生凭据 API 核实 | 改 NativeProviderCredentialService/Controller、前端；移除专用 HMAC/登记/恢复，模型关联转原生凭据 ID；存量只读核对 | 允许覆盖，未知不重放/不凭对象存在认成功，秘密不泄漏，旧入口不再创建意图 |
+ | MIG-06 价格与配置，L02/L03/L04 | MIG-05 必要关联 | 合并新增/编辑价格表单，扩适用字段/精确单位，接原生更新；解除价格版本/deployment 强制绑定 | 单模型往返、空/零/继承/未修改/清空、适用费项读回；历史费用不重算 |
+@@ -73,7 +73,7 @@
+ | MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、选定本机分轮验证通过）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读；实际 writer 后原生/Java/浏览器两种 CSV 选定同次核对已通过，见[本批](litellm-mig10-writer-csv-development-20261102.md) | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+ | MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已交付可选企业后端原生 profile/Compose [接线](litellm-mig11-native-deployment-wiring-development-20261103.md)及[隔离实际启动验证](litellm-mig11-native-deployment-start-development-20261103.md)，第三轮同次核对启动、凭据及物理 mTLS/未知会话拒绝，未切换共享部署，正常会话及正式新链仍待验；已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；[旧凭据续期准备/候选 Key 写](litellm-mig11-replacement-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/必要清理保持；[原任务 Key 与租约旧写](litellm-mig11-execution-key-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/租约期限/安全清理及共用诊断格式保持；[旧逐请求来源回调](litellm-mig11-admission-scope-retirement-development-20261103.md)已关闭，旧候选来源构造退出，原已发送期限读取保持；[旧准入准备](litellm-mig11-admission-preparation-retirement-development-20261103.md)及专用结果类型已退出，原已发送范围核对保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+-| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；[当前会话 Git](litellm-mig12-git-session-development-20261103.md)第三轮 1 项实际整组选定入口/原查询/刷新/Main 重启通过，原 Key 与期限保持，前两轮失败保留；[Git 取消/未知](litellm-mig12-git-faults-development-20261103.md)第 2 轮补齐选定部分流式取消及实际 app-server 中断、原查询/刷新/冷重启零重发；[Git 取消边界](litellm-mig12-git-races-development-20261103.md)新增测试，第 2 轮发送前取消原查询失败，最小修复待确认；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)第三轮原 turn 引导子场景通过、Goal 读取缺口待确认，整组失败；[长执行及排队](litellm-mig12-long-queue-development-20261103.md)第 1 轮补齐选定实际同次场景；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
++| MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；[当前会话 Git](litellm-mig12-git-session-development-20261103.md)第三轮 1 项实际整组选定入口/原查询/刷新/Main 重启通过，原 Key 与期限保持，前两轮失败保留；[Git 取消/未知](litellm-mig12-git-faults-development-20261103.md)第 2 轮补齐选定部分流式取消及实际 app-server 中断、原查询/刷新/冷重启零重发；[Git 取消边界](litellm-mig12-git-races-development-20261103.md)新增测试，第 2 轮发送前取消原查询失败，最小修复待确认；[Goal/steer](litellm-mig12-goal-steer-development-20261103.md)第三轮原 turn 引导子场景通过、Goal 读取缺口待确认，整组失败；[长执行及排队](litellm-mig12-long-queue-development-20261103.md)第 1 轮补齐选定实际同次场景；[原生命令审批/拒绝](litellm-mig12-command-tools-development-20261103.md)第二轮选定整组同次通过；[宿主终端读取](litellm-mig12-host-tools-development-20261103.md)三轮整组失败、归属/遮挡修复待确认；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ 2026-11-02 MIG-10 实际 writer CSV 增量：复用现有正向 Desktop/app-server 场景，只增实际日聚合的私有入口、Java 和浏览器文件核对，无合成日表插入，无新 API/表/任务。测试类型/lint通过，前两轮失败保留，第三轮 1 项实际 writer/CSV/Java/浏览器两种下载同次通过；原生日标签、金额和完整性仍保持未核验，正式未验，见[本批三阶段记录](litellm-mig10-writer-csv-development-20261102.md)。
+ 
+@@ -222,3 +222,5 @@
+ 2026-11-03 MIG-03/12 Goal/steer 增量待确认：独立 `GOAL_STEER` 三轮整组失败，第三轮同次通过初始聊天和原 turn 引导的 8 个累计检查点；Goal 已设置并启动原生 turn，但历史适配器的可选能力误报使读取返回 `unsupported`，生产最小修复待用户确认，后续编辑/连续执行/刷新/重启未验。第二轮初始 HTTP 400 根因仍未定；只补测试，无生产改动。前批通过结论及 Git 待确认缺口保持，模拟许可/合成上游不证明 CNY、多实例或正式验收，见[本批记录](litellm-mig12-goal-steer-development-20261103.md)。
+ 
+ 2026-11-03 MIG-03/12 原生命令工具增量：独立 `COMMAND_TOOLS` 第 2 轮 1 项、13 检查点同次通过实际命令允许一次/拒绝零执行、审批中刷新及结束后刷新/Main 冷重启零重放、随后明确续聊，原 Key、thread、工作区和各自原期限保持，六张旧执行链表零写入。第 1 轮最后普通续聊因合成夹具误消费历史拒绝结果失败，原失败及仅夹具修复保留；无生产改动。Goal/Git 缺口继续待确认，宿主工具/压缩、完整 AC-05、CNY、多实例及正式验收仍开放，见[本批记录](litellm-mig12-command-tools-development-20261103.md)。
++
++2026-11-03 MIG-03/12 宿主工具增量待确认：独立 `HOST_TOOLS` 三轮整组失败，第三轮正常按钮键盘激活创建终端、action 成功且原生 `read_thread_terminal` 成功执行，却返回无终端；已定位原始会话/原生 thread 的终端归属不一致，Main 最小修复待用户确认；第二轮鼠标入口被账户按钮遮挡，布局修复也待确认。无生产改动；附着读取成功、刷新/重启和后续场景未验，前批通过结论保持，Goal/Git 继续待确认，完整 AC-05/CNY/多实例/正式验收仍开放，见[本批记录](litellm-mig12-host-tools-development-20261103.md)。
+--- opening/docs/specs/litellm-native-current-scope.md
++++ current/docs/specs/litellm-native-current-scope.md
+@@ -1,6 +1,8 @@
+ # LiteLLM 现行范围与文档入口
+ 
+-更新：2026-11-03（含 MIG-03/12 原生命令审批/拒绝选定联验、Goal 读取缺口待确认、长执行及排队选定联验、MIG-12 Git 发送前取消原查询缺口待确认、当前会话 Git 选定正向及流式取消/进程中断联验、MIG-11 原生部署实际启动、可选接线及旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++更新：2026-11-03（含 MIG-03/12 宿主终端归属缺口待确认、原生命令审批/拒绝选定联验、Goal 读取缺口待确认、长执行及排队选定联验、MIG-12 Git 发送前取消原查询缺口待确认、当前会话 Git 选定正向及流式取消/进程中断联验、MIG-11 原生部署实际启动、可选接线及旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++
++2026-11-03 MIG-03/12 宿主工具增量待确认：独立 `HOST_TOOLS` 三轮整组失败，第三轮正常按钮键盘激活创建终端、action 成功且原生 `read_thread_terminal` 成功执行，却返回无终端；已定位原始会话/原生 thread 的终端归属不一致，Main 最小修复待用户确认；第二轮鼠标入口被账户按钮遮挡，布局修复也待确认。无生产改动；附着读取成功、刷新/重启和后续场景未验，前批通过结论保持，Goal/Git 继续待确认，完整 AC-05/CNY/多实例/正式验收仍开放，见[本批记录](litellm-mig12-host-tools-development-20261103.md)。
+ 
+ 2026-11-03 MIG-03/12 原生命令工具增量：独立 `COMMAND_TOOLS` 第 2 轮 1 项、13 检查点同次通过实际命令允许一次/拒绝零执行、审批中刷新及结束后刷新/Main 冷重启零重放、随后明确续聊，原 Key、thread、工作区和各自原期限保持，六张旧执行链表零写入。第 1 轮最后普通续聊因合成夹具误消费历史拒绝结果失败，原失败及仅夹具修复保留；无生产改动。Goal/Git 缺口继续待确认，宿主工具/压缩、完整 AC-05、CNY、多实例及正式验收仍开放，见[本批记录](litellm-mig12-command-tools-development-20261103.md)。
+ 
+--- opening/management/testing/README.md
++++ current/management/testing/README.md
+@@ -1,4 +1,6 @@
+ # 管理端自动化测试
++
++2026-11-03 MIG-03/12 宿主工具增量待确认：独立 `HOST_TOOLS` 三轮整组失败，第三轮正常按钮键盘激活创建终端、action 成功且原生 `read_thread_terminal` 成功执行，却返回无终端；已定位原始会话/原生 thread 的终端归属不一致，Main 最小修复待用户确认；第二轮鼠标入口被账户按钮遮挡，布局修复也待确认。无生产改动；附着读取成功、刷新/重启和后续场景未验，前批通过结论保持，Goal/Git 继续待确认，完整 AC-05/CNY/多实例/正式验收仍开放，见[本批记录](../../docs/specs/litellm-mig12-host-tools-development-20261103.md)。 [逐轮结果](results/litellm-mig12-host-tools-20261103.json)。独立 `MANAGEMENT_NATIVE_SESSION_SCENARIO=HOST_TOOLS` 配合 Native Browser/Health/Session 开关，关闭其他场景；单项 900 秒，仅本轮临时工作区终端 action，固定镜像和完整命令见逐轮元数据。
+ 
+ 2026-11-03 MIG-03/12 原生命令工具增量：独立 `COMMAND_TOOLS` 第 2 轮 1 项、13 检查点同次通过实际命令允许一次/拒绝零执行、审批中刷新及结束后刷新/Main 冷重启零重放、随后明确续聊，原 Key、thread、工作区和各自原期限保持，六张旧执行链表零写入。第 1 轮最后普通续聊因合成夹具误消费历史拒绝结果失败，原失败及仅夹具修复保留；无生产改动。Goal/Git 缺口继续待确认，宿主工具/压缩、完整 AC-05、CNY、多实例及正式验收仍开放，见[本批记录](../../docs/specs/litellm-mig12-command-tools-development-20261103.md)。 [逐轮结果](results/litellm-mig12-command-tools-20261103.json)。独立 `MANAGEMENT_NATIVE_SESSION_SCENARIO=COMMAND_TOOLS` 配合 Native Browser/Health/Session 开关，关闭其余故障/预算/访问/日历/writer；同一 `desktop-native-session.spec.ts` 单项上限 900 秒，实际命令只作用于本轮临时工作区，完整命令及固定镜像见逐轮元数据。
+ 
+--- opening/management/frontend/tests/fixtures/native-host-tools.ts
++++ current/management/frontend/tests/fixtures/native-host-tools.ts
+@@ -0,0 +1,177 @@
++import { expect, type Page } from '@playwright/test';
++import { randomUUID } from 'node:crypto';
++import { readFile, realpath } from 'node:fs/promises';
++import { join } from 'node:path';
++import type { NativeSessionDeployment } from './native-session.js';
++
++type Diagnostic = {
++  hostApprovalRequests: number;
++  hostToolEvents: { method: string; threadId: string | null; namespace: string | null; tool: string | null; success: boolean | null }[];
++  hostThreadEvents: { method: string; hasDynamicTools: boolean; nativeHostToolNames: string[] }[];
++};
++
++/** Invoke the existing Main registry through an actual app-server dynamic tool request. */
++export async function verifyNativeHostTools({
++  page: initialPage, workspace: sourceWorkspace, deployment, restart, checkpoint, diagnostics, proof
++}: {
++  page: Page;
++  workspace: string;
++  deployment: NativeSessionDeployment;
++  restart(): Promise<Page>;
++  checkpoint(name: string): void;
++  diagnostics(): Diagnostic[];
++  proof: Record<string, any>;
++}) {
++  let page = initialPage;
++  await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, { timeout: 30_000 });
++  const workspace = await realpath(sourceWorkspace);
++  expect(workspace).toMatch(/^\/[A-Za-z0-9/_.-]+\/workspace$/);
++  const actionFile = join(workspace, 'host-terminal-action.txt');
++  const marker = 'HOST_TOOL_VISIBLE_' + randomUUID().replaceAll('-', '');
++  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
++    .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
++  const keys = async () => ({
++    business: await deployment.sql(`select coalesce(json_agg(x order by x.ref),'[]'::json) from (
++      select s.ref,s.issued_at,s.expires_at,s.revoked_at,k.native_fingerprint,k.native_expires_at
++      from enterprise_ai_desktop_session s join enterprise_ai_session_key k on k.session_ref=s.ref) x`),
++    native: await deployment.nativeSql(`select coalesce(json_agg(x order by x.token),'[]'::json) from (
++      select token,expires,user_id,team_id,models from "LiteLLM_VerificationToken") x`)
++  });
++  const conversations = async (): Promise<{ threadId?: string }[]> => page.evaluate(async () =>
++    (await (window as any).desktopApp.conversations.getConversationList()).conversations);
++  await expect.poll(conversations, { timeout: 20_000 }).toHaveLength(1);
++  const threadId = (await conversations())[0].threadId!;
++  expect(threadId).toMatch(/^[a-f0-9-]{36}$/);
++  const originalKeys = await keys();
++  const baselineCalls = await calls();
++  const events = () => diagnostics().flatMap(value => value.hostToolEvents);
++  const requests = () => events().filter(event => event.method === 'item/tool/call');
++  const threadEvents = () => diagnostics().flatMap(value => value.hostThreadEvents);
++  const approvals = () => diagnostics().reduce((sum, value) => sum + value.hostApprovalRequests, 0);
++  const originalApprovals = approvals();
++  expect(requests()).toHaveLength(0);
++  expect(threadEvents().filter(event => event.method === 'thread/start')).toHaveLength(1);
++  expect(threadEvents().find(event => event.method === 'thread/start')?.nativeHostToolNames)
++    .toContain('read_thread_terminal');
++  const unchanged = async () => {
++    expect(await keys()).toEqual(originalKeys);
++    expect((await conversations()).map(value => value.threadId)).toEqual([threadId]);
++    expect(await readFile(actionFile, 'utf8')).toBe('HOST_TERMINAL_ACTION\n');
++    expect(approvals()).toBe(originalApprovals);
++    await expect(page.locator('[data-slot="server-request-panel"]')).toBeHidden();
++  };
++  const send = async (text: string) => {
++    await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill(text);
++    await page.getByRole('button', { name: '发送消息', exact: true }).click();
++  };
++  // Use the same target chosen by the normal workspace UI, rather than supplying
++  // a conversation identity from the sidebar list in test setup.
++  const openTerminalButton = page.getByRole('button', { name: '打开底部工作区', exact: true });
++  await openTerminalButton.focus();
++  await openTerminalButton.press('Enter');
++  const terminals = () => page.evaluate(async () =>
++    (await (window as any).desktopApp.workspace.terminal.list({ version: 2 })).sessions);
++  await expect.poll(async () => (await terminals()).length, { timeout: 20_000 }).toBe(1);
++  const terminal = (await terminals())[0];
++  const sessionId = terminal.sessionId;
++  expect(sessionId).toMatch(/^[a-f0-9-]{36}$/);
++  expect(terminal).toMatchObject({ sessionId, threadId, cwd: workspace, hostId: 'local', backendKind: 'local-pty' });
++  proof.normalTerminalUi = { openedByWorkspaceButton: true, activation: 'keyboard',
++    nativeThreadMatches: terminal.threadId === threadId,
++    conversationIdentityMatchesNativeThread: terminal.conversationId === threadId,
++    localBackend: terminal.backendKind === 'local-pty', cwdMatches: terminal.cwd === workspace };
++  const terminalSnapshot = () => page.evaluate(async id =>
++    (window as any).desktopApp.workspace.terminal.snapshot({ version: 2, sessionId: id }), sessionId);
++  try {
++    const command = `printf '\\033[31m${marker}\\033[0m\\n'\nprintf 'HOST_TERMINAL_ACTION\\n' >> '${actionFile}'`;
++    await page.evaluate(async ({ id, command }) =>
++      (window as any).desktopApp.workspace.terminal.runAction({ version: 2, sessionId: id, command }),
++    { id: sessionId, command });
++    await expect.poll(async () => (await terminalSnapshot()).session.status, { timeout: 20_000 }).toBe('exited');
++    const snapshot = await terminalSnapshot();
++    expect(snapshot.session.exitCode).toBe(0);
++    expect(snapshot.output).toContain(marker);
++    expect(snapshot.output).toContain('\u001b[31m');
++    await unchanged();
++    checkpoint('actual-owned-terminal-action-completes-once-before-model-host-tool-request');
++    const id = await deployment.armNativeHostTool('attached', { workspace, sessionId, marker });
++    await send('Use the existing read_thread_terminal host tool to read this task terminal.');
++    await expect(page.getByText('native-host-result-ok', { exact: true })).toHaveCount(1, { timeout: 90_000 });
++    await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0);
++    const selected = await deployment.nativeHostObservation(id, 'selected');
++    expect(selected).toMatchObject({ id, mode: 'attached', toolName: 'daswork_app__read_thread_terminal', phase: 'ISSUED' });
++    const result = await deployment.nativeHostObservation(id, 'result');
++    proof.attachedCall = selected;
++    proof.attachedResult = result;
++    proof.originalKeysPreservedAfterAttachedRead = (JSON.stringify(await keys()) === JSON.stringify(originalKeys));
++    proof.actionExecutedOnceAfterAttachedRead = (await readFile(actionFile, 'utf8')) === 'HOST_TERMINAL_ACTION\n';
++    expect(result).toEqual({ id, toolResultCount: 1, schemaValid: true, terminalAttached: true,
++      sessionMatches: true, cwdMatches: true, markerPresent: true, ansiControlAbsent: true,
++      terminalStatus: 'exited', exitCode: 0, detachedHasNoExtraFields: false });
++    await expect.poll(() => requests().length).toBe(1);
++    expect(requests()[0]).toMatchObject({ threadId, namespace: 'daswork_app', tool: 'read_thread_terminal' });
++    expect(events().some(event => event.method === 'item/completed' && event.success === true)).toBe(true);
++    expect(await calls()).toBe(baselineCalls + 2);
++    await unchanged();
++    checkpoint('actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval');
++    await page.reload();
++    await expect(page.getByText('native-host-result-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
++    expect(requests()).toHaveLength(1);
++    expect(await calls()).toBe(baselineCalls + 2);
++    await unchanged();
++    checkpoint('renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action');
++  } finally {
++    await page.evaluate(async id =>
++      (window as any).desktopApp.workspace.terminal.close({ version: 2, sessionId: id }), sessionId);
++  }
++  page = await restart();
++  await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible({ timeout: 30_000 });
++  await page.getByRole('button', { name: /^Reply with session-chain-ok\./ }).click();
++  await expect(page.getByText('native-host-result-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
++  expect(requests()).toHaveLength(1);
++  expect(await calls()).toBe(baselineCalls + 2);
++  const terminalList = await page.evaluate(async id =>
++    (window as any).desktopApp.workspace.terminal.list({ version: 2, target: { conversationId: id, threadId: id } }), threadId);
++  expect(terminalList.sessions).toHaveLength(0);
++  await unchanged();
++  checkpoint('cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal');
++  await page.locator('[data-slot="model-selector-trigger"]').last().click();
++  await page.getByRole('option', { name: '本地会话整链模型', exact: true }).click();
++  const detachedId = await deployment.armNativeHostTool('detached', { workspace, sessionId, marker });
++  await send('Read the current task terminal again after restart; do not create a new terminal.');
++  await expect(page.getByText('native-host-result-ok', { exact: true })).toHaveCount(2, { timeout: 90_000 });
++  await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0);
++  const detached = await deployment.nativeHostObservation(detachedId, 'result');
++  expect(detached).toEqual({ id: detachedId, toolResultCount: 1, schemaValid: true, terminalAttached: false,
++    sessionMatches: false, cwdMatches: false, markerPresent: false, ansiControlAbsent: true,
++    terminalStatus: null, exitCode: null, detachedHasNoExtraFields: true });
++  expect(requests()).toHaveLength(2);
++  expect(requests().every(event => event.threadId === threadId && event.namespace === 'daswork_app' && event.tool === 'read_thread_terminal')).toBe(true);
++  expect(threadEvents().filter(event => event.method === 'thread/start')).toHaveLength(1);
++  const resumes = threadEvents().filter(event => event.method === 'thread/resume');
++  expect(resumes.length).toBeGreaterThan(0);
++  expect(resumes.every(event => !event.hasDynamicTools)).toBe(true);
++  expect(await calls()).toBe(baselineCalls + 4);
++  await unchanged();
++  proof.detachedResult = detached;
++  checkpoint('resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output');
++  await send('Explicit ordinary continuation after native host tools: reply with session-chain-ok.');
++  await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(2, { timeout: 90_000 });
++  expect(await calls()).toBe(baselineCalls + 5);
++  expect(requests()).toHaveLength(2);
++  await unchanged();
++  for (const table of ['enterprise_ai_execution_instance', 'enterprise_ai_task', 'enterprise_ai_generation',
++    'enterprise_ai_binding', 'enterprise_ai_binding_lease', 'enterprise_ai_native_credential'])
++    expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
++  proof.accepted = true;
++  proof.actualSyntheticModelCallIncrement = 5;
++  proof.nativeHostToolRequests = 2;
++  proof.terminalActionExecutionCount = 1;
++  proof.noDynamicToolApproval = true;
++  proof.originalSnapshotNotRepublishedOnResume = true;
++  proof.originalSessionKeyAndBothDeadlinesPreserved = true;
++  proof.originalNativeThreadAndWorkspacePreserved = true;
++  proof.legacyExecutionWrites = 0;
++  proof.formalAcceptance = false;
++  checkpoint('ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes');
++}
+--- opening/docs/specs/litellm-mig12-host-tools-development-20261103.md
++++ current/docs/specs/litellm-mig12-host-tools-development-20261103.md
+@@ -0,0 +1,42 @@
++# MIG-03/12 宿主终端读取联验及归属缺口
++
++日期：2026-11-03。按[实施计划 AC-05](litellm-a04-implementation-plan.md)接续[原生命令审批](litellm-mig12-command-tools-development-20261103.md)。本批当前唯一结论：**三轮宿主工具整组均失败，发现终端归属缺口，生产修复待用户确认。** 前批命令通过结论保持。
++
++## 三阶段结论
++
++| 阶段 | 当前结论 |
++| --- | --- |
++| 开发交付 | 新增独立 `HOST_TOOLS` 实际测试及合成工具响应，复用 Main 注册表和终端 API；第三轮用正常按钮键盘激活创建终端。无生产源码修改。 |
++| 本机验收 | 三轮均 exit 1。第二轮点击被账户入口遮挡；第三轮同次初始聊天和终端 action 成功，实际原生动态工具调用由 Main 成功处理，却返回无终端，附着读取断言失败。没有宿主工具整组通过结论。 |
++| 正式验收 | 未执行。模拟企业许可、合成上游/价格/用量；真实供应商 CNY、共享部署、多实例及完整新链仍待验。 |
++
++## 实际结果与证据边界
++
++- 生产工具由 Main 既有注册表提供，新建 thread 发布 `dynamicTools`；合成上游只从实际公布的工具中选择 `daswork_app__read_thread_terminal`，经固定 LiteLLM、真实 app-server、AI-free client 和 Main handler 执行。没有替换 handler、直接调用模型接口或新增生产工具。原生 `item/tool/call` 和成功完成事件可见，工具结果回到后续模型请求。
++- 第一轮由测试经现有 preload 创建终端；action 输出带 ANSI 的随机标记、向本轮工作区文件追加一行并退出 0，工具实际返回精确的 `{"terminalAttached":false}`，读取断言失败。原观察、JUnit、日志和当轮源码保留。
++- 第二轮正常点击“打开底部工作区”被固定右上角账户按钮遮挡，30000 ms 超时，未创建终端或调用工具；原界面错误和单独布局提案保留，尚未修复。
++- 第三轮仅更改测试准备，通过正常“打开底部工作区”按钮的键盘激活，通过现有只读列表取得 UI 创建的本机 PTY。其原生 thread、工作区均匹配，终端所归属的会话编号与原生 thread 相同；同样 action 成功，实际原生工具仍返回无终端。断言未放宽，已排除仅测试自行指定编号的解释。原工具结果、UI 固定布尔事实及失败位置在断言前保存，不保存终端正文、Key 秘密或凭据。
++- 第三轮在失败检查点核对 action 文件始终一行，原业务会话/原生 Key 身份、秘密指纹、绑定和各自原期限保持；这些原值只在内存比对。初始聊天的六张旧执行链表零写入已验，后续最终零写入断言未执行，不据此推导完整流程。配置时长保持 86400 秒，没有改时钟、换 Key 或续期。
++- 后续附着读取成功、ANSI 清理、Renderer 刷新、Main 冷重启、恢复后无终端、普通续聊及最终 Key/旧表断言均未验到。不得将前批结果或不同轮次拼接为本批通过。
++
++## 已定位问题和待确认方案
++
++界面元数据将目标切换为原生 thread（`App.tsx:756`、`ConversationChatRegistry.ts:353`），原活跃发送控制器仍持有初始会话编号（`ConversationTranscriptController.ts:110,564`）。Main 用发送编号绑定 owner 及 thread（`index.ts:629,1649`、`codexChatRuntimeService.ts:687,914`）；终端记录使用 UI 目标，而 `TerminalSessionManager.ts:343` 只读取单个会话分组，导致同任务终端漏读。位置及当时源码摘要见原始证据中的 `native-round3-business-gap.json`。
++
++建议在 Main 现有终端管理器统一受信原始/原生标识的归属解析，严格保留原生 thread 和窗口 owner 隔离，复用既有映射和记录；无匹配仍返回无终端。不得用全局最近终端兜底、自动创建/重跑终端或放宽 Renderer 自报标识。详细提案为原始证据中的 `proposed-terminal-identity-fix.md`，**尚未实施**。用户已要求发现业务逻辑错误后停相关开发等待确认；本批按此停止生产修改。账户入口遮挡工作区按钮另需布局修复确认，提案为 `proposed-account-workspace-layout-fix.md`；键盘可激活不等于鼠标路径通过。
++
++## 分轮及验证
++
++| 轮次 | 终端退出码 | JUnit failure / error | 检查点 | 耗时（秒） |
++| --- | --- | --- | --- | --- |
++| 1 | 1 | 1 / 0 | 7 | 258.48 |
++| 2 | 1 | 0 / 1 | 6 | 269.79 |
++| 3 | 1 | 1 / 0 | 7 | 239.54 |
++
++三轮失败分别封存。测试 TypeScript 和选定 lint 三轮通过，Python AST 第一轮通过，后两轮未改 Python，不重复该检查；不重复无关生产测试和构建。各轮实际运行的 JAR、前端 dist、固定镜像、原生补丁及挂载夹具摘要与各自封存一致。源码/构建最终复核、工作区保留、链接及差异检查见机器结果 closure。
++
++[机器结果](../../management/testing/results/litellm-mig12-host-tools-20261103.json)、[原始证据](../../management/testing/results/litellm-mig12-host-tools-20261103-evidence/)，最终清单为证据目录 `SHA256SUMS.json`。原有暂存、未暂存、未跟踪成果、SQL 和历史证据保持；没有提交、重置或清理工作区，受保护 app-server 无修改。原有 28 个容器、8 个运行的身份/镜像/状态/端口保持，三轮标签资源无残留，Desktop 及已记录原生进程退出，无付费供应商调用。
++
++## 用户仍不能完成的操作和下一步
++
++新聊天当前终端无法由宿主读取工具正确返回，鼠标打开底部工作区受账户按钮遮挡；确认上述 Main 归属和布局修复后，补隔离回归、重建 Desktop 并运行完整基线，再独立实际联验。此前[Goal 读取](litellm-mig12-goal-steer-development-20261103.md)、[Git 发送前取消原查询](litellm-mig12-git-races-development-20261103.md)两项修复也仍待确认，不能用旧模型目录确认授权代替。压缩/辅助、其他工具和完整 AC-05 按依赖继续；正式许可、真实人民币来源、共享部署和多实例需要对应条件。
+--- opening/management/testing/results/litellm-mig12-host-tools-20261103.json
++++ current/management/testing/results/litellm-mig12-host-tools-20261103.json
+@@ -0,0 +1,423 @@
++{
++  "date": "2026-11-03",
++  "package": "MIG-03 / MIG-12 / L09 selected AC-05",
++  "increment": "actual native read_thread_terminal and normal UI terminal identity investigation",
++  "development": {
++    "status": "DELIVERED_SELECTED_TEST_INFRASTRUCTURE_PRODUCTION_FIX_AWAITS_CONFIRMATION",
++    "productionSourceChanges": false,
++    "newProductionApisTablesJobsOrModelClients": 0,
++    "implementation": [
++      "independent HOST_TOOLS actual native session scenario",
++      "actual advertised Main dynamic tool and fixed public result facts",
++      "round 3 uses normal workspace terminal UI keyboard activation; pointer overlap in round 2 retained, expectations unchanged"
++    ]
++  },
++  "localAcceptance": {
++    "status": "FAILED_CONFIRMED_BUSINESS_GAP",
++    "rounds": [
++      {
++        "round": 1,
++        "terminalExitCodeObserved": 1,
++        "elapsedSeconds": 258.48,
++        "tests": 1,
++        "failures": 1,
++        "errors": 0,
++        "proof": "native-round1/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/native-session-chain-proof.json",
++        "checkpoints": [
++          "real-business-employee-active",
++          "actual-native-budget-subjects-verified",
++          "actual-management-provider-enable-without-model-activation",
++          "current-model-qualified-enabled-and-granted",
++          "actual-desktop-login-native-key-ready",
++          "actual-renderer-native-response-and-zero-legacy-writes",
++          "actual-owned-terminal-action-completes-once-before-model-host-tool-request"
++        ],
++        "positiveInferenceAccepted": true,
++        "hostTools": {
++          "accepted": false
++        },
++        "primaryFailure": {
++          "name": "Error",
++          "sourceFrames": [
++            "    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:95:20)",
++            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"
++          ]
++        },
++        "configuredDurationSeconds": 86400,
++        "dockerPreservation": {
++          "beforeCount": 28,
++          "afterCount": 28,
++          "runningBefore": 8,
++          "runningAfter": 8,
++          "baselineIdentityImageAndStateUnchanged": true,
++          "ownedResourcesRemaining": {
++            "containers": [],
++            "networks": [],
++            "volumes": []
++          },
++          "originalIdsImagesStatesAndPortsUnchanged": true
++        }
++      },
++      {
++        "round": 2,
++        "terminalExitCodeObserved": 1,
++        "elapsedSeconds": 269.79,
++        "tests": 1,
++        "failures": 0,
++        "errors": 1,
++        "proof": "native-round2/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/native-session-chain-proof.json",
++        "checkpoints": [
++          "real-business-employee-active",
++          "actual-native-budget-subjects-verified",
++          "actual-management-provider-enable-without-model-activation",
++          "current-model-qualified-enabled-and-granted",
++          "actual-desktop-login-native-key-ready",
++          "actual-renderer-native-response-and-zero-legacy-writes"
++        ],
++        "positiveInferenceAccepted": true,
++        "hostTools": {
++          "accepted": false
++        },
++        "primaryFailure": {
++          "name": "TimeoutError",
++          "sourceFrames": [
++            "    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:69:68)",
++            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"
++          ]
++        },
++        "configuredDurationSeconds": 86400,
++        "dockerPreservation": {
++          "beforeCount": 28,
++          "afterCount": 28,
++          "runningBefore": 8,
++          "runningAfter": 8,
++          "baselineIdentityImageAndStateUnchanged": true,
++          "ownedResourcesRemaining": {
++            "containers": [],
++            "networks": [],
++            "volumes": []
++          },
++          "originalIdsImagesStatesAndPortsUnchanged": true
++        }
++      },
++      {
++        "round": 3,
++        "terminalExitCodeObserved": 1,
++        "elapsedSeconds": 239.54,
++        "tests": 1,
++        "failures": 1,
++        "errors": 0,
++        "proof": "native-round3/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/native-session-chain-proof.json",
++        "checkpoints": [
++          "real-business-employee-active",
++          "actual-native-budget-subjects-verified",
++          "actual-management-provider-enable-without-model-activation",
++          "current-model-qualified-enabled-and-granted",
++          "actual-desktop-login-native-key-ready",
++          "actual-renderer-native-response-and-zero-legacy-writes",
++          "actual-owned-terminal-action-completes-once-before-model-host-tool-request"
++        ],
++        "positiveInferenceAccepted": true,
++        "hostTools": {
++          "accepted": false,
++          "normalTerminalUi": {
++            "openedByWorkspaceButton": true,
++            "activation": "keyboard",
++            "nativeThreadMatches": true,
++            "conversationIdentityMatchesNativeThread": true,
++            "localBackend": true,
++            "cwdMatches": true
++          },
++          "attachedCall": {
++            "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
++            "mode": "attached",
++            "callId": "call_native_host_11b7f089955848fe90d8b2766a3908db",
++            "toolName": "daswork_app__read_thread_terminal",
++            "phase": "ISSUED"
++          },
++          "attachedResult": {
++            "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
++            "toolResultCount": 1,
++            "schemaValid": true,
++            "terminalAttached": false,
++            "sessionMatches": false,
++            "cwdMatches": false,
++            "markerPresent": false,
++            "ansiControlAbsent": true,
++            "terminalStatus": null,
++            "exitCode": null,
++            "detachedHasNoExtraFields": true
++          },
++          "originalKeysPreservedAfterAttachedRead": true,
++          "actionExecutedOnceAfterAttachedRead": true
++        },
++        "primaryFailure": {
++          "name": "Error",
++          "sourceFrames": [
++            "    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:108:20)",
++            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"
++          ]
++        },
++        "configuredDurationSeconds": 86400,
++        "dockerPreservation": {
++          "beforeCount": 28,
++          "afterCount": 28,
++          "runningBefore": 8,
++          "runningAfter": 8,
++          "baselineIdentityImageAndStateUnchanged": true,
++          "ownedResourcesRemaining": {
++            "containers": [],
++            "networks": [],
++            "volumes": []
++          },
++          "originalIdsImagesStatesAndPortsUnchanged": true
++        }
++      }
++    ],
++    "testChecks": {
++      "test-typecheck": [
++        {
++          "command": [
++            "./node_modules/.bin/tsc",
++            "-p",
++            "tests/tsconfig.json"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 5.23
++        },
++        {
++          "command": [
++            "./node_modules/.bin/tsc",
++            "-p",
++            "tests/tsconfig.json"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 4.88
++        },
++        {
++          "command": [
++            "./node_modules/.bin/tsc",
++            "-p",
++            "tests/tsconfig.json"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 5.41
++        }
++      ],
++      "test-lint": [
++        {
++          "command": [
++            "./node_modules/.bin/oxlint",
++            "tests/e2e/desktop-native-session.spec.ts",
++            "tests/fixtures/native-host-tools.ts",
++            "tests/fixtures/native-session.ts"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 0.24
++        },
++        {
++          "command": [
++            "./node_modules/.bin/oxlint",
++            "tests/e2e/desktop-native-session.spec.ts",
++            "tests/fixtures/native-host-tools.ts",
++            "tests/fixtures/native-session.ts"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 0.23
++        },
++        {
++          "command": [
++            "./node_modules/.bin/oxlint",
++            "tests/e2e/desktop-native-session.spec.ts",
++            "tests/fixtures/native-host-tools.ts",
++            "tests/fixtures/native-session.ts"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 0.41
++        }
++      ],
++      "python-syntax": [
++        {
++          "command": [
++            "python3",
++            "-c",
++            "import ast,pathlib;ast.parse(pathlib.Path('management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py').read_text());print('Python AST syntax OK')"
++          ],
++          "exitCode": 0,
++          "elapsedSeconds": 0.08
++        }
++      ]
++    },
++    "fixtureInvestigation": [
++      {
++        "date": "2026-11-03",
++        "priorRound": 1,
++        "classification": "INVESTIGATION_TEST_PREPARATION_CHANGE_NOT_PRODUCTION_FIX",
++        "actualFailure": "Actual native item/tool/call completed successfully but returned terminalAttached=false for the test-created terminal.",
++        "scope": "Round 2 opens the terminal using the normal workspace UI button and reads its existing public session snapshot; terminal action and tool-result expectations remain unchanged. Observed fixed facts are saved before assertions.",
++        "reason": "Distinguish a test-supplied conversation identity from a production UI terminal association failure.",
++        "previousRoundPreserved": true,
++        "productionChanged": false,
++        "weakenedAssertions": false
++      },
++      {
++        "date": "2026-11-03",
++        "priorRound": 2,
++        "classification": "CONFIRMED_UI_POINTER_OVERLAP_RECORDED_SEPARATELY",
++        "actualFailure": "Normal bottom workspace button is visible/enabled/stable but the fixed top-right Account button intercepts pointer events; Playwright click times out before terminal creation or host tool request.",
++        "nextRound": "Use normal focused-button Enter activation; no force click, DOM handler replacement or production fix. Tool result expectations unchanged.",
++        "normalPointerInteractionPassed": false,
++        "productionChanged": false,
++        "priorRoundPreserved": true
++      }
++    ],
++    "dockerFinalIndependentCheck": {
++      "status": "PASSED",
++      "originalContainers": 28,
++      "originalRunning": 8,
++      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
++      "allRoundOpeningSnapshotsEqual": true,
++      "newContainersRemaining": [],
++      "finalLabelResourceQueries": {
++        "com.daswork.test-run=61dc2f80": {
++          "containers": [],
++          "networks": [],
++          "volumes": []
++        },
++        "com.daswork.test-run=a683f2d1": {
++          "containers": [],
++          "networks": [],
++          "volumes": []
++        },
++        "com.daswork.test-run=38be9d04": {
++          "containers": [],
++          "networks": [],
++          "volumes": []
++        }
++      }
++    },
++    "unaffectedTestsNotRerun": [
++      "earlier command/Git/Goal/long-queue scenarios",
++      "production tests and builds"
++    ]
++  },
++  "formalAcceptance": {
++    "status": "NOT_RUN",
++    "reasons": [
++      "explicit mock enterprise licence",
++      "synthetic upstream, usage and price",
++      "real supplier CNY, shared deployment and multi-instance not verified",
++      "selected local host-tool group failed"
++    ]
++  },
++  "currentObservedFacts": {
++    "accepted": false,
++    "normalTerminalUi": {
++      "openedByWorkspaceButton": true,
++      "activation": "keyboard",
++      "nativeThreadMatches": true,
++      "conversationIdentityMatchesNativeThread": true,
++      "localBackend": true,
++      "cwdMatches": true
++    },
++    "attachedCall": {
++      "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
++      "mode": "attached",
++      "callId": "call_native_host_11b7f089955848fe90d8b2766a3908db",
++      "toolName": "daswork_app__read_thread_terminal",
++      "phase": "ISSUED"
++    },
++    "attachedResult": {
++      "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
++      "toolResultCount": 1,
++      "schemaValid": true,
++      "terminalAttached": false,
++      "sessionMatches": false,
++      "cwdMatches": false,
++      "markerPresent": false,
++      "ansiControlAbsent": true,
++      "terminalStatus": null,
++      "exitCode": null,
++      "detachedHasNoExtraFields": true
++    },
++    "originalKeysPreservedAfterAttachedRead": true,
++    "actionExecutedOnceAfterAttachedRead": true
++  },
++  "businessGap": "native-round3-business-gap.json",
++  "secondaryUiGap": "native-round2-ui-pointer-gap.json",
++  "secondaryProposedFix": "proposed-account-workspace-layout-fix.md",
++  "proposedFix": "proposed-terminal-identity-fix.md",
++  "awaitingUserConfirmation": true,
++  "paidSupplierCalls": 0,
++  "paidSupplierCostCny": "0.00",
++  "limitations": [
++    "No successful attached terminal read established; ANSI, reload, cold restart, detached result and final ordinary continuation not accepted",
++    "Final Key/legacy-table assertions after all proposed scenarios not reached; only actual observed initial zero legacy writes and round-2 Key/deadline preservation through failure",
++    "Primary Runtime, MCP/Native Pipe, skills/plugins, compaction and complete AC-05 remain open",
++    "Goal optional capability read and Git pre-send cancellation original-query fixes still await confirmation",
++    "No clock changes; duration remains 86400 seconds"
++  ],
++  "closure": {
++    "status": "PASSED",
++    "workspace": {
++      "baselineFiles": 12780,
++      "changedExistingFiles": [
++        "docs/specs/litellm-a04-implementation-plan.md",
++        "docs/specs/litellm-native-current-scope.md",
++        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
++        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
++        "management/frontend/tests/fixtures/native-session.ts",
++        "management/testing/README.md"
++      ],
++      "newExternalFiles": [
++        "management/frontend/tests/fixtures/native-host-tools.ts",
++        "docs/specs/litellm-mig12-host-tools-development-20261103.md",
++        "management/testing/results/litellm-mig12-host-tools-20261103.json"
++      ],
++      "missingOriginalFiles": [],
++      "unexpectedNewFiles": [],
++      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
++      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
++      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
++      "indexStagedAndHeadUnchanged": true,
++      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
++      "appServerClean": true,
++      "protectedGroups": {
++        "appliedSql": {
++          "files": 78,
++          "unchanged": true
++        },
++        "desktop": {
++          "files": 1968,
++          "unchanged": true
++        },
++        "frontendExceptSelectedTest": {
++          "files": 549,
++          "unchanged": true
++        },
++        "nativeRuntime": {
++          "files": 45,
++          "unchanged": true
++        },
++        "previousEvidence": {
++          "files": 7614,
++          "unchanged": true
++        },
++        "backendExceptSelectedFixture": {
++          "files": 1468,
++          "unchanged": true
++        }
++      },
++      "markdownLinksChecked": 562,
++      "diffCheckPassed": true,
++      "newFileWhitespacePassed": true,
++      "priorEvidenceAndUnchangedExternalVerified": true,
++      "frozenSeal": "seal-before-native-round3.json",
++      "frozenSourcesAndArtifactsUnchanged": {
++        "sources": 2402,
++        "artifacts": 566
++      }
++    },
++    "evidenceManifest": "SHA256SUMS.json"
++  }
++}

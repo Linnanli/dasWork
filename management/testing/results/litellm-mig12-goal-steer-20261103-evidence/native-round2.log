@@ -1,0 +1,47 @@
+
+Running 1 test using 1 worker
+
+(node:58874) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2798}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6706}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":59251}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":61082}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":86963}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:559:80"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:63:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key (3.1m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:63:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('session-chain-ok', { exact: true }).last()
+    Expected: visible
+    Timeout: 90000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('session-chain-ok', { exact: true }).last() with timeout 90000ms
+      - waiting for getByText('session-chain-ok', { exact: true }).last()
+
+
+      557 |       await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
+      558 |       await page.getByRole('button', { name: '发送消息', exact: true }).click();
+    > 559 |       await expect(page.getByText('session-chain-ok', { exact: true }).last()).toBeVisible({ timeout: 90_000 });
+          |                                                                                ^
+      560 |       expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe(beforeKeys);
+      561 |       const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+      562 |       proof.syntheticCalls = (logs.match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:559:80
+
+    Error Context: ../testing/results/litellm-mig12-goal-steer-20261103-evidence/native-round2/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:63:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 

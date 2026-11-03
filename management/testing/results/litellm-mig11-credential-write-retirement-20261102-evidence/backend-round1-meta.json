@@ -1,0 +1,42 @@
+{
+  "command": [
+    "./mvnw",
+    "-o",
+    "-B",
+    "-ntp",
+    "-Pdev,gen,integration-tests",
+    "-pl",
+    "ruoyi-admin",
+    "-am",
+    "-Dtest=NativeProviderCredentialSaveTest,NativeProviderCredentialControllerTest,NativeProviderCredentialCapabilitiesTest,NativeSecretContentHmacTest,LegacyNativeWorkerRetirementTest,NativeCredentialApiAdapterTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dit.test=NativeProviderCredentialSaveIT,NativeProviderCredentialDeletionIT,NativeProviderCredentialIT",
+    "-Dfailsafe.failIfNoSpecifiedTests=false",
+    "verify"
+  ],
+  "cwd": "management/backend",
+  "state": "FINISHED",
+  "exitCode": 0,
+  "seconds": 247.06,
+  "copiedReports": [
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.credential.NativeProviderCredentialCapabilitiesTest.xml",
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.credential.NativeProviderCredentialControllerTest.xml",
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest.xml",
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.credential.NativeSecretContentHmacTest.xml",
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest.xml",
+    "backend-round1/surefire-reports/TEST-org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest.xml",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.credential.NativeProviderCredentialCapabilitiesTest.txt",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.credential.NativeProviderCredentialControllerTest.txt",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest.txt",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.credential.NativeSecretContentHmacTest.txt",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest.txt",
+    "backend-round1/surefire-reports/org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest.txt",
+    "backend-round1/failsafe-reports/TEST-org.dromara.web.enterprise.credential.NativeProviderCredentialDeletionIT.xml",
+    "backend-round1/failsafe-reports/TEST-org.dromara.web.enterprise.credential.NativeProviderCredentialIT.xml",
+    "backend-round1/failsafe-reports/TEST-org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT.xml",
+    "backend-round1/failsafe-reports/failsafe-summary.xml",
+    "backend-round1/failsafe-reports/org.dromara.web.enterprise.credential.NativeProviderCredentialDeletionIT.txt",
+    "backend-round1/failsafe-reports/org.dromara.web.enterprise.credential.NativeProviderCredentialIT.txt",
+    "backend-round1/failsafe-reports/org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT.txt"
+  ]
+}

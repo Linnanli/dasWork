@@ -1,0 +1,17 @@
+{
+  "round": 1,
+  "classification": "TEST_LAUNCHER_ENVIRONMENT_GUARD",
+  "observation": "Initial actual chat failed before either Git boundary; no turn/completed or upstream inference reached native logs",
+  "cause": "Production NativeCreation intentionally passes only a narrow environment; MANAGEMENT_NATIVE_SESSION and scenario are not inherited by the test wrapper, so its owned-run guard rejects launch",
+  "productionEvidence": {
+    "file": "desktop-app/src/main/taskExecution/NativeCreation.ts",
+    "sha256": "cd12924c3aadd624dab3e1be9572b355fa43252d124c54579e03315ed6943c1e",
+    "lines": [
+      339,
+      343
+    ]
+  },
+  "repair": "Set the two explicit test guard flags in the private GIT_RACES launcher only; preserve the production launch environment whitelist",
+  "productionSourceChanges": false,
+  "originalRoundPreserved": true
+}

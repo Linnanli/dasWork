@@ -27,7 +27,7 @@ public final class NativeBudgetImpactSource implements AiImpactSource {
         var blocked=budgets.active(context.mapping().id());
         return new Snapshot(new Versions(null,null,Long.toString(context.version()),null,context.organizationVersion(),context.ancestors()),
             new Counts(null,null,null,null,null,null,null,Instant.now().toString()),List.of(),
-            List.of("NATIVE_CNY_SOURCE_UNVERIFIED","CACHE_ACK_UNAVAILABLE","NATIVE_BASELINE_CHECK_REQUIRED"),
+            List.of("NATIVE_CNY_SOURCE_UNVERIFIED","NATIVE_BASELINE_CHECK_REQUIRED"),
             blocked.isPresent()?List.of("BUDGET_OPERATION_IN_PROGRESS"):List.of());
     }
 }

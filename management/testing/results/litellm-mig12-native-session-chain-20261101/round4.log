@@ -1,0 +1,39 @@
+
+Running 1 test using 1 worker
+
+(node:42615) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook (1.4m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook 
+
+    Error: expect(locator).toBeHidden() failed
+
+    Locator:  getByRole('dialog', { name: '启用 Provider', exact: true })
+    Expected: hidden
+    Received: visible
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toBeHidden" getByRole('dialog', { name: '启用 Provider', exact: true }) with timeout 15000ms
+      - waiting for getByRole('dialog', { name: '启用 Provider', exact: true })
+        34 × locator resolved to <div role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="_r_2g_" class="ant-modal css-u6izyw">…</div>
+           - unexpected value "visible"
+
+
+      177 |     await enableDialog.getByLabel('启用原因', { exact: true }).fill('明确本地 Provider 启用，不隐式启用模型');
+      178 |     await enableDialog.getByRole('button', { name: '确认启用 Provider', exact: true }).click();
+    > 179 |     await expect(enableDialog).toBeHidden();
+          |                                ^
+      180 |     expect((await admin.get('/enterprise/ai/providers/' + provider.id)).state).toBe('ENABLED');
+      181 |     expect((await admin.get('/enterprise/ai/models/' + model.id)).enabled).toBe(false);
+      182 |     checkpoint('actual-management-provider-enable-without-model-activation');
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:179:32
+
+    Error Context: ../../../../../../../tmp/litellm-mig12-native-session-chain-20261101/round4/e2e-desktop-native-session-d2824-entication-and-session-Hook-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:15:1 › employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook 

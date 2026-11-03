@@ -1,0 +1,8 @@
+{
+  "management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx": "20e28f2c50b3e8e5db084124733ffb7afb5e5f6a6414b93389e17e62d72ba0f7",
+  "management/frontend/src/pages/system/user/PersonUsagePanel.tsx": "a1d631eba7b8481ec985938c4d726e24e14baedd331986e7cd4fbcf8af6cf776",
+  "management/frontend/src/pages/system/user/detail.tsx": "446b5f437221ffc1e5df12bab6d418a4e5d10853c24081ee7b32991f1e4ef876",
+  "management/frontend/tests/e2e/person-native-logs.spec.ts": "5519cabb90bc7818b3d9f3fd919fea4a4c96305f56c5a95e55257f66d5b9207a",
+  "management/frontend/tests/e2e/person-ai-read.spec.ts": "ee3cd1b4a7394ba2b79bbac32ab77805a361848bc86170607c33f801536fbe66",
+  "management/frontend/tests/e2e/ai-native-logs.spec.ts": "93cfa0df9355b1a0a01856c50be949965f7ab7dde5e723b14fdcbb80de0beda4"
+}

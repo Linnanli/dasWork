@@ -1,0 +1,11 @@
+{
+  "round8SourcesMatchFinal": true,
+  "sourceMismatches": [],
+  "currentClassHashes": {
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeProviderActivationService.class": "91a807b2348b4728fe25959138cdcc51a59d587fa45dbdee70574645dcc34792",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeProviderActivationController.class": "142cf12373258a571f6633a9b5b9a3a7ad8a7838378200726ab516269bb2d59b",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.class": "2d730df472da758dfa85d8c4eb4e8e009ebe51f4ee353639f55dd9f81409f3a0",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.class": "52b878d7bc0826bd86f063579d336e300c5d35efec19afefef0690beb6abf26f",
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/gateway/NativeModelApiAdapter$ManagedSpecification.class": "d378a0f1aeed2655bb8a23eb32f085f791912cc37a04d6275bc2d17eac8aa01c"
+  }
+}

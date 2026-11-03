@@ -56,12 +56,31 @@ export const enterpriseErrorCodeSchema = z.enum([
   'SERVER_CHANGED'
 ])
 export type EnterpriseErrorCode = z.infer<typeof enterpriseErrorCodeSchema>
+/** Renderer receives readiness only. Native material and the private contract never cross IPC. */
+export const enterpriseModelCredentialStateSchema = z
+  .object({
+    state: z.enum(['READY', 'PENDING', 'UNAVAILABLE', 'EXPIRED']),
+    expiresAt: z.string().datetime({ offset: true }).nullable(),
+    reasonCode: z
+      .enum([
+        'SESSION_KEY_NOT_DELIVERED',
+        'SESSION_KEY_CREATE_RESULT_UNKNOWN',
+        'SESSION_KEY_DELIVERY_UNAVAILABLE',
+        'SESSION_KEY_INVALID_RESPONSE',
+        'SESSION_KEY_EXPIRED',
+        'NATIVE_CREDENTIAL_RUNTIME_UNAVAILABLE'
+      ])
+      .nullable()
+  })
+  .strict()
+export type EnterpriseModelCredentialState = z.infer<typeof enterpriseModelCredentialStateSchema>
 export const enterpriseStateSchema = z
   .object({
     status: z.enum(['signed-out', 'authenticated', 'password-change', 'unavailable']),
     user: enterpriseUserSchema.nullable(),
     expiresAt: z.string().datetime({ offset: true }).nullable(),
-    errorCode: enterpriseErrorCodeSchema.nullable()
+    errorCode: enterpriseErrorCodeSchema.nullable(),
+    modelCredential: enterpriseModelCredentialStateSchema.optional()
   })
   .strict()
 export const enterpriseResultSchema = z.discriminatedUnion('ok', [

@@ -1,0 +1,11 @@
+DASWORK_SESSION_SYNTHETIC_READY
+prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+Prisma schema loaded from schema.prisma
+Datasource "client": PostgreSQL database "native_keys", schema "public" at "native-postgres:5432"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 1.78s
+
+DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE

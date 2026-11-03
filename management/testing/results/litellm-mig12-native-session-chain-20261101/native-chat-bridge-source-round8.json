@@ -1,0 +1,20 @@
+[
+  {
+    "path": "/app/.venv/lib/python3.13/site-packages/litellm/responses/main.py",
+    "sha256": "632e0e31cbf6360e8c4a11e53266ab747cfb03ffd66d425db69ffb460fe5e475",
+    "startLine": 434,
+    "source": "def _bridges_to_chat_completions(\n    responses_api_provider_config: BaseResponsesAPIConfig | None, use_chat_completions_api: bool\n) -> bool:\n    \"\"\"Whether the request reaches its provider as a chat completion, not a Responses call.\"\"\"\n    return responses_api_provider_config is None or use_chat_completions_api is True"
+  },
+  {
+    "path": "/app/.venv/lib/python3.13/site-packages/litellm/responses/main.py",
+    "sha256": "632e0e31cbf6360e8c4a11e53266ab747cfb03ffd66d425db69ffb460fe5e475",
+    "startLine": 1437,
+    "source": "        if _bridges_to_chat_completions(responses_api_provider_config, use_chat_completions_api):\n            bridge_kwargs: Final = _bridge_kwargs(kwargs, responses_api_provider_config, allowed_openai_params)\n            return litellm_completion_transformation_handler.response_api_handler(\n                model=model,"
+  },
+  {
+    "path": "/app/.venv/lib/python3.13/site-packages/litellm/types/router.py",
+    "sha256": "e39a4fcebc1ab04936a4d9721b4c3428db9e878afc34b46667df5ec9b8d2d7da",
+    "startLine": 512,
+    "source": "    # that comes with them) for a deployment that never configured them.\n    allow_client_keepalive_override: bool | None = False\n    use_in_pass_through: bool | None = False\n    use_litellm_proxy: bool | None = False\n    use_chat_completions_api: bool | None = None\n    use_xai_oauth: bool | None = Field("
+  }
+]

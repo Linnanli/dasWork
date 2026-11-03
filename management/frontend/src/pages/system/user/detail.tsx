@@ -11,6 +11,8 @@ import DeliveryModal from '@/pages/admin/DeliveryModal';
 import PersonModal, { type PersonAction } from '@/pages/admin/PersonModal';
 import { budgetIdentityKey } from '@/pages/admin/budgets/useBudgetRead';
 import PersonAiPanel from './PersonAiPanel';
+import PersonUsagePanel from './PersonUsagePanel';
+import { canReadNativeLogs } from '@/pages/admin/ai-overview/NativeLogs';
 import type { PeopleNavigationState } from './navigation';
 
 export default function UserDetailPage() {
@@ -67,7 +69,8 @@ function UserDetailContent() {
   listParams.delete('returnPath');
   const back = () => history.push(`/system/user${listParams.toString() ? `?${listParams}` : ''}`, location.state as PeopleNavigationState | null);
   if (loading) return <div className="enterprise-loading"><Spin /></div>;
-  if (!person) return <Result status={status === 403 ? '403' : status === 404 ? '404' : 'error'} title={status === 404 ? '此人员已经不存在' : status === 403 ? '没有权限查看此人员' : '读取人员失败'} subTitle={error} extra={<Space><Button id="enterprise-person-back" onClick={back}>返回人员列表</Button><Button onClick={refresh}>重新读取</Button></Space>} />;
+  if (!person) return <Result status={status === 403 ? '403' : status === 404 ? '404' : 'error'} title={status === 404 ? '人员不存在或不在当前管理范围' : status === 403 ? '没有权限查看此人员' : '读取人员失败'} subTitle={error} extra={<Space><Button id="enterprise-person-back" onClick={back}>返回人员列表</Button><Button onClick={refresh}>重新读取</Button>
+    {status === 404 && id && canReadNativeLogs(identity) && <Button onClick={() => history.push(`/admin/native-logs?employeeId=${encodeURIComponent(id)}`)}>查询此人员的受权历史日志</Button>}</Space>} />;
   const details = <>
     <ProDescriptions<Person> bordered column={{ xs: 1, sm: 2 }} dataSource={person} columns={[
       { title: '登录账号（不可变）', dataIndex: 'login' }, { title: '姓名', dataIndex: 'name' },
@@ -86,13 +89,14 @@ function UserDetailContent() {
     <Alert type="info" title="管理范围与主部门独立" description="调岗不自动修改管理范围；历史数据保留发生时的部门和祖先快照。" style={{ marginTop: 16 }} />
     {canWrite && <Button id="enterprise-person-action-ROLE" onClick={() => setAction('ROLE')} style={{ marginTop: 16 }}>编辑角色与管理范围</Button>}
   </>;
+  const personUnavailable = (code: 403 | 404) => {
+    setPerson(undefined); setDelivery(undefined); setAction(undefined); setStatus(code);
+    setError(code === 404 ? '人员不存在或已移出管理范围，请重新读取' : '人员查看权限已失效，请重新读取');
+  };
   const items = [
     { key: 'basic', label: '基础资料', children: details }, { key: 'scope', label: '角色与管理范围', children: scope },
-    { key: 'models', label: '有效模型与预算', children: <PersonAiPanel personId={person.id} onUnavailable={code => {
-      setPerson(undefined); setDelivery(undefined); setAction(undefined); setStatus(code);
-      setError(code === 404 ? '人员不存在或已移出管理范围，请重新读取' : '人员查看权限已失效，请重新读取');
-    }} /> },
-    { key: 'usage', label: '模型使用统计', children: <Alert type="info" title="模型使用统计尚未接入" description="当前状态：NOT_INTEGRATED。当前没有真实 usage/费用数据，不能据此判断无使用或零费用。" /> },
+    { key: 'models', label: '有效模型与预算', children: <PersonAiPanel personId={person.id} onUnavailable={personUnavailable} /> },
+    { key: 'usage', label: '模型使用统计', children: <PersonUsagePanel personId={person.id} onUnavailable={personUnavailable} /> },
     ...(canWrite ? [{ key: 'audit', label: '管理操作历史', children: <AuditPanel id={person.id} nonce={nonce} /> }] : [])
   ];
   const allowedTab = items.some(item => item.key === tab) ? tab : 'basic';

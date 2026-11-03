@@ -342,8 +342,8 @@ public class EnterpriseOrganizationService {
         if (input.containsKey("postIds")) bo.setPostIds(validatedPosts(departmentId, input.get("postIds")));
         else if (transferred && !posts(id).isEmpty()) throw invalid("调岗时请重新选择岗位");
         users.updateUser(bo);
-        jdbc.update("update sys_user set job_number=?,version=version+1,auth_version=auth_version+? where user_id=? and version=?",
-            jobNumber, transferred ? 1 : 0, id, expectedVersion);
+        jdbc.update("update sys_user set job_number=?,version=version+1 where user_id=? and version=?",
+            jobNumber, id, expectedVersion);
         bumpOrganizationVersion();
         Map<String, Object> after = personDto(actor, personRow(id));
         store.audit(actor, transferred ? "TRANSFER_PERSON" : "UPDATE_PERSON", "PERSON", Long.toString(id),

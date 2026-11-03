@@ -1,0 +1,37 @@
+
+Running 1 test using 1 worker
+
+(node:93398) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/ai-scoped-log-history-native.spec.ts:10:1 › 部门历史日志按原直属 Team 与当前授权过滤，分页分组不泄露子部门，调岗和撤权保持边界 (31.8s)
+
+
+  1) [chromium] › tests/e2e/ai-scoped-log-history-native.spec.ts:10:1 › 部门历史日志按原直属 Team 与当前授权过滤，分页分组不泄露子部门，调岗和撤权保持边界 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('region', { name: '人员历史日志', exact: true })
+    Expected substring: "匹配的已核验日志 22 条"
+    Received string:    "查询此员工的原生日志参考，可按历史部门、模型及状态筛选。日志条数不是完整调用次数，不与当前预算或企业日聚合相加。仅显示发生时直属部门在当前管理授权内的日志当前员工主部门不能授权读取其全部历史；缺少可靠部门标识的记录不展示，空结果不表示未使用。部门日聚合及人员完整统计仍未接入。人员日志起始日期人员日志结束日期按上方日期范围查询，日期采用上海时间。记录为空不能证明未执行或零费用；原生成功不代表业务完成，金额币种与记录完整性尚未核验。当前员工编号：2117170730837925888。历史部门按日志发生时归属筛选，不随当前主部门搬移。员工编号部门编号模型编号请求或调用号原生状态查询原生日志"
+    Timeout: 15000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('region', { name: '人员历史日志', exact: true }) with timeout 15000ms
+      - waiting for getByRole('region', { name: '人员历史日志', exact: true })
+        33 × locator resolved to <section aria-label="人员历史日志">…</section>
+           - unexpected value "查询此员工的原生日志参考，可按历史部门、模型及状态筛选。日志条数不是完整调用次数，不与当前预算或企业日聚合相加。仅显示发生时直属部门在当前管理授权内的日志当前员工主部门不能授权读取其全部历史；缺少可靠部门标识的记录不展示，空结果不表示未使用。部门日聚合及人员完整统计仍未接入。人员日志起始日期人员日志结束日期按上方日期范围查询，日期采用上海时间。记录为空不能证明未执行或零费用；原生成功不代表业务完成，金额币种与记录完整性尚未核验。当前员工编号：2117170730837925888。历史部门按日志发生时归属筛选，不随当前主部门搬移。员工编号部门编号模型编号请求或调用号原生状态查询原生日志"
+
+
+      77 |   }, null, 2));
+      78 |   expect(browserResponse.status()).toBe(200);expect(browserBody.data.total).toBe(22);
+    > 79 |   await expect(panel).toContainText('匹配的已核验日志 22 条');await expect(panel).not.toContainText('private-deployment');
+         |                       ^
+      80 |   await panel.getByRole('button', { name: '下一页日志', exact: true }).click();await expect(panel).toContainText('第 2 页 / 2 页');
+      81 |   await page.screenshot({ path: testInfo.outputPath('scoped-history.png'), fullPage: true });
+      82 |   // Explicit current-grant revocation without changing organization/auth versions exercises the post-read source.
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts:79:23
+
+    Error Context: ../testing/results/litellm-mig09-scoped-history-20261102-evidence/browser-round2/e2e-ai-scoped-log-history--19197-当前授权过滤，分页分组不泄露子部门，调岗和撤权保持边界-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/ai-scoped-log-history-native.spec.ts:10:1 › 部门历史日志按原直属 Team 与当前授权过滤，分页分组不泄露子部门，调岗和撤权保持边界 

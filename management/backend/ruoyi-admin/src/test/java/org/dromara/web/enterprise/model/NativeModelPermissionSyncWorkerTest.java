@@ -14,6 +14,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class NativeModelPermissionSyncWorkerTest {
+    @Test void sessionProfileOnlyMaintainsOriginalWritesAndDoesNotStartLegacyAuthorizationUpdates(){
+        var writes=mock(NativeModelPermissionSyncService.class);
+        try(var worker=new NativeModelPermissionSyncWorker(writes,null,1,"LITELLM_SESSION_ADMISSION_V1")){
+            worker.tick();verify(writes).observeOriginal();verify(writes,never()).tick();
+        }
+    }
     @Test void slowObservationsAreBoundedAndDoNotStopNativeWriteScheduling() throws Exception {
         var writes=mock(NativeModelPermissionSyncService.class);var reads=mock(NativeModelPermissionEffectivenessService.class);
         var entered=new CountDownLatch(4);var exited=new CountDownLatch(4);var secondWrite=new CountDownLatch(2);

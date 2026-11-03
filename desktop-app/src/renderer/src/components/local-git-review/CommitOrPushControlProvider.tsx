@@ -182,7 +182,8 @@ export function CommitOrPushControlProvider({
       message,
       includeUnstaged,
       newBranch,
-      generationRequestId
+      generationRequestId,
+      generationSignal
     }: CommitOrPushDialogActionInput): Promise<void> => {
       if (!target) throw new Error('当前项目不可提交。')
       const feedbackId = `publish-operation:${target.hostId}:${target.cwd}`
@@ -219,6 +220,7 @@ export function CommitOrPushControlProvider({
         }
 
         if (action === 'commit' || action === 'commit-and-push') {
+          if (generationSignal?.aborted) throw new Error('已取消提交信息生成，未执行提交。')
           updateGitWorkflow(target, { kind: 'commit-or-push', phase: 'committing' })
           notifyGitOperation({ id: feedbackId, tone: 'info', message: '正在提交更改…' })
           const result = await window.desktopApp.git.commitChanges({

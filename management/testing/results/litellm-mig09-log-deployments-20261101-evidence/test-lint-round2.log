@@ -1,0 +1,1 @@
+tests/unit/native-logs.spec.ts:86:72: error eslint(no-loss-of-precision): This number literal will lose precision at runtime. help: Use a number literal representable by a 64-bit floating-point number, or use a `BigInt` literal (for example, `9007199254740993n`) for exact large integers.

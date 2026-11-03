@@ -1,0 +1,12 @@
+{
+  "backend-round1": {
+    "savedExistingSources": 26,
+    "deletedEntries": 1,
+    "allHashesMatchOriginalRoundSeal": true
+  },
+  "backend-round2": {
+    "savedExistingSources": 26,
+    "deletedEntries": 1,
+    "allHashesMatchOriginalRoundSeal": true
+  }
+}

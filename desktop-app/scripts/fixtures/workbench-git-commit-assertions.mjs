@@ -84,47 +84,14 @@ export async function verifyWorkbenchGitCommit({
       .toBeGreaterThan(0)
     await dialog.getByRole('button', { name: '取消生成', exact: true }).click()
     await expect(dialog.getByLabel('提交信息', { exact: true })).toBeEnabled({ timeout: 30_000 })
-    const originals = await readOwners()
-    assert.equal(originals.length, 1)
-    const owner = originals[0]
-    assert(owner.chatStop, 'GIT_STOP_NOT_RETAINED')
-    assert.equal(owner.nativeTurns.length, 1)
-    assert.notEqual(owner.nativeTurns[0].state, 'COMPLETED')
-    assert.equal(owner.credentialCleanups.length, 1)
-    assert.equal(owner.credentialCleanups[0].observedCleanupState, 'CONFIRMED')
+    assert.equal((await readOwners()).length, 0, 'GIT_PERSISTED_A_WORKFLOW')
     const observation = await fixture.observe()
-    assert.equal(observation.stats.upstreamCalls, Number(streaming))
     assert.equal(observation.journalContainsKey, false)
     assert.equal(git('rev-parse', 'HEAD'), before)
     assert.equal(git('diff', '--cached', '--name-only'), '')
     const effects = generationEffects(observation.stats)
-    const queryOriginal = async () => {
-      const result = await page.evaluate(
-        ({ workspace, requestId }) =>
-          window.desktopApp.git.readCommitMessage({
-            target: {
-              conversationId: 'git-cancel-query',
-              hostId: 'local',
-              cwd: workspace,
-              gitRoot: workspace
-            },
-            requestId
-          }),
-        { workspace, requestId: owner.operationId }
-      )
-      assert.equal(result.requestId, owner.operationId)
-      assert.equal(result.status, 'cancel-requested')
-      assert.equal(result.message, undefined, 'CANCEL_RETURNED_PARTIAL_SUBJECT')
-      assert.equal(result.credentialCleanupState, 'CONFIRMED')
-      assert.equal(git('rev-parse', 'HEAD'), before)
-      assert.equal(git('diff', '--cached', '--name-only'), '')
-      assert.deepEqual(generationEffects((await fixture.observe()).stats), effects)
-      report.gitCancelledOriginal = result
-    }
-    await queryOriginal()
     await page.reload()
     await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
-    await queryOriginal()
     await application.close()
     const restarted = await relaunch()
     application = restarted.application
@@ -132,14 +99,15 @@ export async function verifyWorkbenchGitCommit({
     await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible({
       timeout: 30_000
     })
-    await queryOriginal()
-    assert.equal((await readOwners()).length, 1)
+    assert.equal((await readOwners()).length, 0)
+    assert.deepEqual(generationEffects((await fixture.observe()).stats), effects)
+    assert.equal(git('rev-parse', 'HEAD'), before)
     report.checks.push({
       gitCancelledBeforeSend: !streaming,
       gitCancelledDuringStream: streaming,
       gitCancellationNeverStagesOrCommits: true,
-      gitCancelledOriginalQueriesAndRestartSendNothing: true,
-      gitCancelledCredentialCleanupConfirmed: true
+      gitReloadAndRestartSendNothing: true,
+      gitCreatesNoDurableWorkflow: true
     })
     return
   }
@@ -147,102 +115,30 @@ export async function verifyWorkbenchGitCommit({
   const committed = git('rev-parse', 'HEAD')
   assert.equal(git('log', '-1', '--format=%s'), 'Update notes')
   await expect(dialog).toHaveCount(0)
-  let owners = await readOwners()
-  assert.equal(owners.length, 1)
-  let owner = owners[0]
-  assert(owner.chatWorkflow.gitCommitMessage)
-  assert.equal(owner.nativeTurns[0].state, 'COMPLETED')
-  assert.equal(owner.chatContinuations?.length ?? 0, 0)
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          ({ workspace, requestId }) =>
-            window.desktopApp.git
-              .readCommitMessage({
-                requestId,
-                target: {
-                  conversationId: 'git-cleanup-query',
-                  hostId: 'local',
-                  cwd: workspace,
-                  gitRoot: workspace
-                }
-              })
-              .then((result) => result.credentialCleanupState),
-          { workspace, requestId: owner.operationId }
-        ),
-      { timeout: 20_000 }
-    )
-    .toBe('CONFIRMED')
-  owners = await readOwners()
-  owner = owners[0]
-  assert.equal(owner.credentialCleanups?.length, 1)
-  assert.equal(owner.credentialCleanups[0].observedCleanupState, 'CONFIRMED')
+  assert.equal((await readOwners()).length, 0, 'GIT_PERSISTED_A_WORKFLOW')
   const effects = generationEffects((await fixture.observe()).stats)
-  report.gitOriginal = {
-    requestId: owner.operationId,
-    nativeThreadId: owner.nativeThreadId,
-    nativeTurnId: owner.nativeTurns[0].nativeTurnId,
-    phase: owner.nativeTurns[0].state,
-    credentialCleanupState: owner.credentialCleanups[0].observedCleanupState
-  }
   writeFileSync(join(workspace, 'notes.txt'), 'later changes must remain uncommitted\n')
-  const queryOriginal = async () => {
+  const verifyNoRecovery = async () => {
     dialog = await openDialog()
-    const records = await page.evaluate(
-      ({ workspace }) =>
-        window.desktopApp.git.listCommitMessages({
-          target: {
-            conversationId: 'git-acceptance-query',
-            hostId: 'local',
-            cwd: workspace,
-            gitRoot: workspace
-          }
-        }),
-      { workspace }
-    )
-    report.gitListed = records
-    assert.equal(records.length, 1, 'GIT_ORIGINAL_NOT_LISTED')
-    await expect(dialog.getByRole('button', { name: '查询原结果', exact: true })).toBeVisible()
-    await dialog.getByRole('button', { name: '查询原结果', exact: true }).click()
-    await expect(dialog).toContainText('Update notes')
-    const result = await page.evaluate(
-      ({ requestId, workspace }) =>
-        window.desktopApp.git.readCommitMessage({
-          requestId,
-          target: {
-            conversationId: 'git-acceptance-query',
-            hostId: 'local',
-            cwd: workspace,
-            gitRoot: workspace
-          }
-        }),
-      { requestId: owner.operationId, workspace }
-    )
-    assert.equal(result.message, 'Update notes')
-    assert.equal(result.archived, true, 'GIT_THREAD_NOT_ARCHIVED')
-    assert.equal(result.credentialCleanupState, 'CONFIRMED')
-    const chats = await page.evaluate(() =>
-      window.desktopApp.conversations.refreshConversationList()
-    )
-    assert(
-      !chats.conversations.some((entry) => entry.id === owner.nativeThreadId),
-      'GIT_THREAD_VISIBLE_IN_CHAT_LIST'
-    )
+    await expect(dialog.getByRole('button', { name: '查询原结果', exact: true })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: '填入提交信息', exact: true })).toHaveCount(0)
     await expect(dialog.getByLabel('提交信息', { exact: true })).toHaveValue('')
-    await dialog.getByRole('button', { name: '填入提交信息', exact: true }).click()
-    await expect(dialog.getByLabel('提交信息', { exact: true })).toHaveValue('Update notes')
-    assert.equal(git('rev-parse', 'HEAD'), committed, 'QUERY_REPEATED_GIT_COMMIT')
-    assert.deepEqual(
-      generationEffects((await fixture.observe()).stats),
-      effects,
-      'QUERY_CREATED_MODEL_EFFECTS'
+    assert.equal(git('rev-parse', 'HEAD'), committed, 'REOPEN_REPEATED_GIT_COMMIT')
+    assert.deepEqual(generationEffects((await fixture.observe()).stats), effects)
+    assert.equal((await readOwners()).length, 0)
+    assert.equal(
+      await page.evaluate(
+        () =>
+          'readCommitMessage' in window.desktopApp.git ||
+          'listCommitMessages' in window.desktopApp.git
+      ),
+      false
     )
   }
-  await queryOriginal()
+  await verifyNoRecovery()
   await page.reload()
   await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
-  await queryOriginal()
+  await verifyNoRecovery()
   await application.close()
   const restarted = await relaunch()
   application = restarted.application
@@ -250,15 +146,12 @@ export async function verifyWorkbenchGitCommit({
   await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible({
     timeout: 30_000
   })
-  await queryOriginal()
-  assert.equal((await readOwners()).length, 1)
+  await verifyNoRecovery()
   report.completedTurns = 1
   report.checks.push({
-    gitOriginalUiGenerationAndCommit: true,
-    gitQueriesAndReloadSendNothing: true,
-    gitColdRestartReadsOriginalResult: true,
-    gitQueryDoesNotCommit: true,
-    gitThreadArchivedAndHiddenFromChat: true,
-    gitCredentialCleanupConfirmed: true
+    gitOneShotUiGenerationAndCommit: true,
+    gitReopenReloadAndRestartSendNothing: true,
+    gitCreatesNoDurableWorkflow: true,
+    gitHistoryAndRecoveryApisRemoved: true
   })
 }

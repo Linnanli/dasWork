@@ -17,6 +17,7 @@ import { useState } from 'react';
 import type {
   AiAccepted,
   AiCapabilities,
+  GrantView,
   ModelView,
   ProviderState,
   ProviderView,
@@ -32,8 +33,10 @@ import {
   listAiModels,
   listAiProviders
 } from '@/api/enterprise/ai';
+import { errorText } from '@/api/enterprise/request';
+import { getSessionKeySync } from '@/api/enterprise/sessionKeySync';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
-import { AiAccessContext } from './access';
+import { AiAccessContext, denied } from './access';
 import AiTable from './AiTable';
 import DefaultEditor from './DefaultEditor';
 import GrantEditor from './GrantEditor';
@@ -45,6 +48,7 @@ import NativePermissionSyncStatus from './NativePermissionSyncStatus';
 import OperationDetail from './OperationDetail';
 import ProviderDetail from './ProviderDetail';
 import ProviderEditor, { type ProviderEditMode } from './ProviderEditor';
+import SessionKeySyncStatus from './SessionKeySyncStatus';
 import { useAiRead } from './useAiRead';
 import './models.less';
 
@@ -74,23 +78,37 @@ function GrantPanel({
   subjectType,
   subjectId,
   departments,
+  refreshVersion,
   navigate
 }: {
   subjectType: SubjectType;
   subjectId?: string;
   departments: Department[];
+  refreshVersion: number;
   navigate: (values: Record<string, string | undefined>) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<GrantView>();
+  const [readVersion, setReadVersion] = useState(0);
+  const refresh = () => setReadVersion(value => value + 1);
   const [search, setSearch] = useState('');
   const [peoplePage, setPeoplePage] = useState(1);
-  const people = useAiRead(`grant-people:${subjectType}:${search}:${peoplePage}`, async () =>
-    subjectType === 'USER' ? listPeople({ search, page: peoplePage, pageSize: 20 }) : undefined
+  const people = useAiRead(
+    `grant-people:${subjectType}:${search}:${peoplePage}:${refreshVersion}:${readVersion}`,
+    async () => (subjectType === 'USER' ? listPeople({ search, page: peoplePage, pageSize: 20 }) : undefined)
   );
-  const grant = useAiRead(`grant:${subjectType}:${subjectId ?? ''}`, async () =>
-    subjectId ? getAiGrant(subjectType, subjectId) : undefined
-  );
-  const value = grant.data;
+  const grant = useAiRead(`grant:${subjectType}:${subjectId ?? ''}:${refreshVersion}:${readVersion}`, async () => {
+    if (!subjectId) return undefined;
+    const value = await getAiGrant(subjectType, subjectId);
+    const session = await getSessionKeySync(subjectType, subjectId).then(
+      data => ({ data, error: undefined }),
+      failure => {
+        if (denied(failure)) throw failure;
+        return { data: undefined, error: errorText(failure) };
+      }
+    );
+    return { value, sessionSync: session.data, sessionError: session.error };
+  });
+  const value = grant.error ? undefined : grant.data?.value;
   const subjectLabel =
     subjectType === 'ENTERPRISE'
       ? '企业'
@@ -111,7 +129,7 @@ function GrantPanel({
             { value: 'USER', label: '用户' }
           ]}
           onChange={type => {
-            setEditing(false);
+            setEditing(undefined);
             navigate({ subjectType: type, subjectId: type === 'ENTERPRISE' ? '1' : undefined });
           }}
         />
@@ -131,7 +149,7 @@ function GrantPanel({
               title: item.name
             }))}
             onChange={id => {
-              setEditing(false);
+              setEditing(undefined);
               navigate({ subjectId: id });
             }}
           />
@@ -155,7 +173,7 @@ function GrantPanel({
                 label: `${item.name} · ${item.login} · ${item.departmentName}`
               }))}
               onChange={id => {
-                setEditing(false);
+                setEditing(undefined);
                 navigate({ subjectId: id });
               }}
             />
@@ -169,7 +187,9 @@ function GrantPanel({
         )}
       </Space>
       {!subjectId && <Alert type="info" title="请先选择授权主体" />}
-      {grant.error && <Alert type="error" title={grant.error} />}
+      {grant.error && (
+        <Alert type="error" title={grant.error} description="当前授权及会话同步结果尚未确认，请重新读取后核对。" />
+      )}
       {value && (
         <>
           <Descriptions
@@ -195,9 +215,24 @@ function GrantPanel({
               }
             ]}
           />
-          <Button style={{ marginTop: 16 }} onClick={() => setEditing(true)}>
+          <Button style={{ marginTop: 16 }} onClick={() => setEditing(value)}>
             编辑授权
           </Button>
+        </>
+      )}
+      {subjectId && (
+        <SessionKeySyncStatus
+          key={`session:${subjectType}:${subjectId}`}
+          subjectType={subjectType}
+          subjectId={subjectId}
+          value={value ? grant.data?.sessionSync : undefined}
+          readError={value ? grant.data?.sessionError : undefined}
+          loading={grant.loading}
+          onRefresh={refresh}
+        />
+      )}
+      {value && (
+        <>
           <NativePermissionSyncStatus
             key={`${subjectType}:${subjectId}`}
             subjectType={subjectType}
@@ -213,15 +248,15 @@ function GrantPanel({
                 .join('；')}
             </Typography.Paragraph>
           ))}
-          {editing && (
-            <GrantEditor
-              grant={value}
-              subjectLabel={subjectLabel}
-              onClose={() => setEditing(false)}
-              onSaved={grant.refresh}
-            />
-          )}
         </>
+      )}
+      {editing && (
+        <GrantEditor
+          grant={editing}
+          subjectLabel={subjectLabel}
+          onClose={() => setEditing(undefined)}
+          onSaved={refresh}
+        />
       )}
     </Card>
   );
@@ -321,8 +356,7 @@ function AiModelsContent() {
   const accepted = (value: AiAccepted) => navigate({ operationId: value.operationId });
   const capabilities = header.data?.capabilities;
   const unavailable = !capabilities;
-  const modelAction = (mode: ModelEditMode, model: ModelView) =>
-    setModelEdit({ mode, model });
+  const modelAction = (mode: ModelEditMode, model: ModelView) => setModelEdit({ mode, model });
   const onPage = (value: number, pageSize: number) =>
     navigate({ page: String(pageSize === size ? value : 1), pageSize: String(pageSize) });
   return (
@@ -576,9 +610,14 @@ function AiModelsContent() {
                   { title: 'ID / 别名', key: 'alias', render: (_, row) => `${row.id} / ${row.alias}` },
                   { title: 'Provider ID', key: 'provider', render: (_, row) => <ModelProviderCell model={row} /> },
                   {
-                    title: '活动映射 / 价格',
+                    title: '活动绑定',
                     key: 'active',
-                    render: (_, row) => (row.active ? `${row.active.revision} / ${row.active.priceRevision}` : '无')
+                    render: (_, row) =>
+                      row.active
+                        ? row.active.priceRevision === null
+                          ? `当前配置 · 映射 ${row.active.revision}`
+                          : `历史映射 ${row.active.revision} / 价格 ${row.active.priceRevision}`
+                        : '无'
                   },
                   {
                     title: '候选版本 / 检查',
@@ -597,6 +636,7 @@ function AiModelsContent() {
               subjectType={subjectType}
               subjectId={subjectId}
               departments={header.data?.departments ?? []}
+              refreshVersion={detailGeneration}
               navigate={navigate}
             />
           )}

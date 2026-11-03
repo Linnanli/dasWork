@@ -26,7 +26,7 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** Actual PG command/outbox/authority tests; native HTTP is fault-controlled here and independently tested against pinned source. */
+/** Historical intent/SQL tests with native HTTP fixtures; currentWorker cases use the production retirement handler. */
 @Tag("integration") @Testcontainers
 class NativeProviderCredentialIT {
     private static final String PASSWORD=UUID.randomUUID().toString(),KEY=key(3),OLD=key(4),SECRET="  native-secret-中文😀  ";
@@ -42,7 +42,7 @@ class NativeProviderCredentialIT {
     private final EnterpriseActor recoveryAdmin=new EnterpriseActor(2,"fixture.recovery",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
     private final String origin=UUID.randomUUID().toString(),recoveryOrigin=UUID.randomUUID().toString();
     private JdbcTemplate jdbc;private EnterpriseStore store;private EnterpriseSessions sessions;private AiImpactService impacts;
-    private AiOperationService operations;private NativeCredentialIntentRepository intents;private NativeProviderCredentialService credentials;
+    private AiOperationService operations;private NativeCredentialIntentRepository intents;private HistoricalNativeProviderCredentialServiceFixture credentials;
     private NativeCredentialApiAdapter api;private DefaultListableBeanFactory beans;private AiOperationWorker worker;
     private final AtomicInteger sends=new AtomicInteger();private final AtomicBoolean exists=new AtomicBoolean(true),loseReply=new AtomicBoolean();
     private final AtomicReference<char[]> sentBuffer=new AtomicReference<>();
@@ -65,7 +65,7 @@ class NativeProviderCredentialIT {
             if(loseReply.get())throw new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"synthetic lost response");return new NativeCredentialApiAdapter.WriteAcknowledgement(call.getArgument(0),Instant.now());}).when(api).createApiKey(any(),any());
         when(api.lookup(any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return exists.get()?Optional.of(new NativeCredentialApiAdapter.Observation(call.getArgument(0),List.of("api_key"),Instant.now())):Optional.empty();});
         intents=new NativeCredentialIntentRepository(store,JSON);
-        operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
+        operations=new AiOperationService(store,sessions,JSON,List.of(new HistoricalProviderCredentialFixture(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         worker=new AiOperationWorker(operations);configure("old","old:"+OLD);sends.set(0);exists.set(true);loseReply.set(false);
     }
     @AfterEach void stop(){worker.close();}
@@ -84,8 +84,17 @@ class NativeProviderCredentialIT {
         beans.destroySingleton("nativeApi");assertEquals(receipt,credentials.replace(admin,origin,"20",request(command,preview,SECRET)));
         var different=request(command,preview,"changed-secret");assertCode("COMMAND_CONFLICT",()->credentials.replace(admin,origin,"20",different));assertTrue(cleared(different.fields().getFirst().value()));assertEquals(1,sends.get());
     }
+    @Test void currentWorkerTerminatesUnsentOriginalIntentWithoutSecretWaitOrNativeIo(){
+        var accepted=loseBeforeClaim();worker.close();
+        operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
+        worker=new AiOperationWorker(operations);drain();
+        var view=operations.get(admin,accepted.operationId());assertEquals(State.FAILED,view.state());assertEquals("LEGACY_CREDENTIAL_WRITE_RETIRED",view.error().code());
+        assertEquals("NOT_STARTED",intents.get(accepted.operationId()).sendState());assertEquals(0,sends.get());
+        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_integration_outbox where state<>'DONE'",Integer.class));
+        verify(api,never()).lookup(any());
+    }
     @Test void lossBeforeClaimWaitsWithoutSpinAndSameValueRecoveryUsesNewAdmin(){
-        var accepted=loseBeforeClaim();drain();var view=operations.get(admin,accepted.operationId());assertEquals(Phase.WAITING_FOR_SECRET,view.phase());assertEquals(State.RUNNING,view.state());assertTrue(view.allowedActions().contains("RESUBMIT_SECRET"));
+        var accepted=loseBeforeClaim();drain();var view=operations.get(admin,accepted.operationId());assertEquals(Phase.WAITING_FOR_SECRET,view.phase());assertEquals(State.RUNNING,view.state());assertFalse(view.allowedActions().contains("RESUBMIT_SECRET"));
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_integration_outbox where state<>'DONE'",Integer.class));
         jdbc.update("update enterprise_ai_origin_session set revoked_at=now() where ref=?::uuid",origin);
         var recovery=resubmit(accepted,view.version(),SECRET);String command=recovery.commandId();char[] value=recovery.fields().getFirst().value();
@@ -114,7 +123,7 @@ class NativeProviderCredentialIT {
         exists.set(false);drain();var view=operations.get(admin,id);assertEquals(State.UNKNOWN,view.state());assertEquals("SEND_CLAIMED",intents.get(id).sendState());assertNull(intents.get(id).writeAckAt());
         assertFalse(view.allowedActions().contains("RESUBMIT_SECRET"));assertFalse(view.allowedActions().contains("RETRY"));
         credentials.replace(admin,origin,"20",request(request.commandId(),request.previewId(),SECRET));drain();verify(api,times(1)).createApiKey(any(),any());assertEquals(0,sends.get());
-        assertCode("RECOVERY_ACTION_NOT_ALLOWED",()->credentials.resubmit(recoveryAdmin,recoveryOrigin,id,resubmit(new Accepted(request.commandId(),id,Kind.CREDENTIAL_REPLACE,"20",State.ACCEPTED,Instant.now().toString(),2),view.version(),SECRET)));
+        assertCode("RECOVERY_ACTION_NOT_ALLOWED",()->credentials.resubmit(recoveryAdmin,recoveryOrigin,id,resubmit(new Accepted(request.commandId(),id,Kind.CREDENTIAL_REPLACE,"20",State.ACCEPTED,Instant.now().toString(),2, TargetType.PROVIDER),view.version(),SECRET)));
     }
     @Test void lostOriginalAckCannotBeSynthesizedFromMaskedObject(){
         loseReply.set(true);var request=request();var receipt=credentials.replace(admin,origin,"20",request);drain();var view=operations.get(admin,receipt.operationId());
@@ -366,8 +375,8 @@ class NativeProviderCredentialIT {
         assertThrows(SimulatedCrash.class,()->credentials.replace(admin,origin,"20",input));assertTrue(cleared(input.fields().getFirst().value()));
         var result=store.commandResult(admin,input.commandId()).get("result");return JSON.read(JSON.write(result),Accepted.class);
     }
-    private void configure(String current,String keys){credentials=new NativeProviderCredentialService(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac(current,keys),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));}
-    private NativeProviderCredentialContracts.Replace request(){String preview=impacts.preview(admin,NativeProviderCredentialService.preview("20","1",null)).previewId();return request(UUID.randomUUID().toString(),preview,SECRET);}
+    private void configure(String current,String keys){credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac(current,keys),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));}
+    private NativeProviderCredentialContracts.Replace request(){String preview=impacts.preview(admin,HistoricalNativeProviderCredentialServiceFixture.preview("20","1",null)).previewId();return request(UUID.randomUUID().toString(),preview,SECRET);}
     private NativeProviderCredentialContracts.Replace request(String command,String preview,String value){return new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,ExecutionBackend.LITELLM_DB_API,command,"替换原生凭据","1",null,preview,fields(value));}
     private NativeProviderCredentialContracts.Resubmit resubmit(Accepted original,String version,String value){return new NativeProviderCredentialContracts.Resubmit(NativeV1Contracts.VERSION,ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),original.commandId(),version,"同值恢复原凭据意图",fields(value));}
     private static List<NativeProviderCredentialContracts.Field> fields(String value){return List.of(new NativeProviderCredentialContracts.Field("apiKey",FieldAction.REPLACE,value.toCharArray()));}

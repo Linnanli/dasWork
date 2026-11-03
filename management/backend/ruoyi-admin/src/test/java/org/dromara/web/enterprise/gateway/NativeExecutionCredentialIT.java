@@ -56,10 +56,10 @@ class NativeExecutionCredentialIT {
     @Container static final GenericContainer<?> redis=local(new GenericContainer<>("redis:7.4-alpine"),6379).withCommand("redis-server","--requirepass",PASSWORD);
     private static RedissonClient cache;
     private JdbcTemplate jdbc;private EnterpriseStore store;private String database;
-    private GatewayBindingLeaseService leases;private GatewayBindingLeaseService.Lease lease;
+    private HistoricalGatewayBindingLeaseFixture leases;private GatewayBindingLeaseService.Lease lease;
     private NativeSubjectService subjects;private NativeKeyBindingResolver resolver;
     private NativeV1AdminAdapter api;private GatewayCredentialDeliveryStore copies;
-    private GatewayCredentialOwnership ownership;private GatewayCredentialService service;private String binding;
+    private GatewayCredentialOwnership ownership;private HistoricalGatewayCredentialFixture service;private String binding;
     @org.junit.jupiter.api.io.TempDir Path permissionIngressRoot;
     private final Map<String,LiteLlmAdminAdapter.NativeKey> nativeKeys=new ConcurrentHashMap<>();
     private final AtomicInteger sends=new AtomicInteger();private final AtomicReference<KeySpecification> sent=new AtomicReference<>();
@@ -81,7 +81,7 @@ class NativeExecutionCredentialIT {
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status,dept_id) values(2,'fixture.admin','管理员','ACTIVE',100),(1,'fixture.employee','员工','ACTIVE',102)");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 2,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='EMPLOYEE'");
-        leases=new GatewayBindingLeaseService(store);binding=NativeGatewayFixture.setup(store,JSON);
+        leases=new HistoricalGatewayBindingLeaseFixture(store);binding=NativeGatewayFixture.setup(store,JSON);
         jdbc.update("update enterprise_ai_binding set state='PENDING' where id=?::uuid",binding);
         lease=leases.issue(binding,uuid());
         api=mock(NativeV1AdminAdapter.class);
@@ -147,7 +147,7 @@ class NativeExecutionCredentialIT {
         assertCode("NATIVE_CREDENTIAL_INTENT_CONFLICT",()->service.prepare(intent.id(),uuid(),binding,lease.id(),Protocol.RESPONSES));
     }
     @Test void nativeMappingCannotFallBackToLegacyWhenResolverOrSubjectsMissing(){
-        nativeSources();var old=new GatewayCredentialService(store,leases,api,copies,null,ownership);
+        nativeSources();var old=new HistoricalGatewayCredentialFixture(store,leases,api,copies,null,ownership);
         assertCode("NATIVE_KEY_BINDING_UNAVAILABLE",()->old.prepare(uuid(),uuid(),binding,lease.id(),Protocol.RESPONSES));
         assertCode("NATIVE_SUBJECT_NOT_READY",this::prepare);
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
@@ -199,7 +199,7 @@ class NativeExecutionCredentialIT {
         assertEquals("CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_delivery",String.class));
     }
     @Test void missingNativeAdapterCannotConsumeTheOriginalSendOpportunity(){
-        nativeSources();readySubjects();var intent=prepare();var unavailable=new GatewayCredentialService(store,leases,null,copies,resolver,ownership);
+        nativeSources();readySubjects();var intent=prepare();var unavailable=new HistoricalGatewayCredentialFixture(store,leases,null,copies,resolver,ownership);
         assertCode("NATIVE_CREDENTIAL_RUNTIME_UNAVAILABLE",()->unavailable.execute(intent.id()));
         assertEquals(intent,service.get(intent.id()));assertEquals(0,sends.get());
     }
@@ -262,7 +262,7 @@ class NativeExecutionCredentialIT {
     }
     @Test void revokedNativeCredentialUsesOriginalAdapterEvenWithNoCurrentResolver(){
         nativeSources();readySubjects();var intent=prepare();service.execute(intent.id());service.revoke(intent.id());jdbc.update("update sys_user set dept_id=101 where user_id=1");
-        var cleanup=new GatewayCredentialService(store,leases,api,copies,null,ownership);
+        var cleanup=new HistoricalGatewayCredentialFixture(store,leases,api,copies,null,ownership);
         assertEquals("CONFIRMED",cleanup.reconcile(intent.id()).cleanupState());assertEquals(1,sends.get());
     }
     @Test void replyLossAndAbsenceAcrossReconstructionNeverPermitAnotherGenerate() throws Exception {
@@ -294,7 +294,7 @@ class NativeExecutionCredentialIT {
     }
     @Test void changedGatewayRuntimeCannotClaimTheSingleNativeCreate() {
         nativeSources();readySubjects();var intent=prepare();
-        var changed=new GatewayCredentialService(store,leases,api,copies,resolver,new GatewayCredentialOwnership(store,"native-fixture","https://other.invalid","e".repeat(64)));
+        var changed=new HistoricalGatewayCredentialFixture(store,leases,api,copies,resolver,new GatewayCredentialOwnership(store,"native-fixture","https://other.invalid","e".repeat(64)));
         assertCode("NATIVE_CREDENTIAL_GATEWAY_UNAVAILABLE",()->changed.execute(intent.id()));
         assertEquals("ISSUING",service.get(intent.id()).state());assertEquals(0,sends.get());assertTrue(nativeKeys.isEmpty());
         service.execute(intent.id());assertEquals(1,sends.get());
@@ -326,13 +326,13 @@ class NativeExecutionCredentialIT {
         assertTrue(delivery.getMostSpecificCause().getMessage().contains("NATIVE_AUTHENTICATION_TERMINATED"));
         service.revoke(first.id());assertEquals("CONFIRMED",service.reconcile(first.id()).cleanupState());
     }
-    private GatewayCredentialService coordinator(){return new GatewayCredentialService(store,leases,api,copies,resolver,ownership);}
+    private HistoricalGatewayCredentialFixture coordinator(){return new HistoricalGatewayCredentialFixture(store,leases,api,copies,resolver,ownership);}
     @Test void webOriginalRequestLogUsesCommittedOwnerOutsidePgAndNeverInfersZeroOrBusinessSuccess() throws Exception {
         // This test dispatches an admission; unlike metadata-only tests it needs a task with limits frozen before its generation.
         binding=store.tx(()->{
             String task=uuid(),limitedBinding=uuid();
             jdbc.update("insert into enterprise_ai_task(id,instance_id,subject_type,subject_id,created_session_ref,created_instance_id) values(?::uuid,1,'USER','1',?::uuid,?::uuid)",task,uuid(),uuid());
-            new org.dromara.web.enterprise.execution.TaskExecutionLimitService(store,"100","120","100").freezeConfigured(task);
+            new org.dromara.web.enterprise.execution.HistoricalTaskExecutionLimitFixture(store,"100","120","100").freezeConfigured(task);
             jdbc.update("insert into enterprise_ai_generation(task_id,generation,session_ref,execution_instance_id,model_id,model_revision,policy_epoch,state,thread_id) values(?::uuid,1,?::uuid,?::uuid,200,1,1,'RUNNING','log-thread-fixture')",task,uuid(),uuid());
             jdbc.update("insert into enterprise_ai_binding(id,task_id,generation,model_id,model_revision,purpose,state) values(?::uuid,?::uuid,1,200,1,'BUSINESS','PENDING')",limitedBinding,task);
             return limitedBinding;
@@ -348,12 +348,12 @@ class NativeExecutionCredentialIT {
         var identities=mock(GatewayServiceIdentity.class);var principal=mock(GatewayServiceIdentity.Principal.class);
         when(principal.id()).thenReturn("native-fixture");when(principal.gatewayId()).thenReturn("native-gateway-fixture");
         var authority=mock(GatewayRequestHoldStore.Authority.class);when(authority.currentCommit(any(),any(),any())).thenReturn(owner);
-        var holds=new GatewayRequestHoldStore(store,JSON,identities,authority);
+        var holds=new HistoricalGatewayRequestHoldFixture(store,JSON,identities,authority);
         var hold=holds.observe(principal,intent.id(),logical,owner.nativeThreadId(),"log-turn-fixture","d".repeat(64));
         var sessions=mock(EnterpriseSessions.class);String origin=uuid();
         when(sessions.requireAiAdmin()).thenReturn(ADMIN);when(sessions.aiOriginReference()).thenReturn(origin);
         when(sessions.requireAiOrigin(ADMIN.userId(),ADMIN.authVersion(),origin)).thenReturn(ADMIN);
-        var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();beans.addBean("runtime",(NativeCredentialRuntime)()->service);
+        var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);
         var reads=new NativeTaskRequestLogReadService(store,sessions,beans.getBeanProvider(NativeCredentialRuntime.class));
         clearInvocations(api,copies);
         assertEquals("NOT_QUERIED",reads.read(ADMIN,hold.id()).nativeObservation().state());
@@ -394,8 +394,8 @@ class NativeExecutionCredentialIT {
         var oddStatus=new NativeV1AdminAdapter.SpendLog(log.requestId(),logical,log.keyFingerprint(),log.deploymentId(),log.route(),log.rawSpend(),"UNVERIFIED",log.startedAt(),log.endedAt(),"sk-sensitive-status-fixture",log.observedAt(),null);
         doReturn(Optional.of(oddStatus)).when(api).observeExecutionSpendByPolicyCallId(any(),any(),any(),any(),any());
         var status=reads.read(ADMIN,hold.id());assertEquals("UNKNOWN",status.nativeObservation().duration().state());assertEquals("NATIVE_DURATION_UNAVAILABLE_OR_INVALID",status.nativeObservation().duration().reasonCode());assertEquals(log.rawSpend().toPlainString(),status.nativeObservation().rawAmount());assertEquals("UNRECOGNIZED",status.nativeObservation().nativeStatus());assertFalse(MAPPER.writeValueAsString(status).contains("sk-sensitive"));
-        var other=new GatewayCredentialService(store,leases,api,copies,resolver,new GatewayCredentialOwnership(store,"native-fixture","https://other.fixture.invalid","e".repeat(64)));
-        var wrongBeans=new org.springframework.beans.factory.support.StaticListableBeanFactory();wrongBeans.addBean("runtime",(NativeCredentialRuntime)()->other);
+        var other=new HistoricalGatewayCredentialFixture(store,leases,api,copies,resolver,new GatewayCredentialOwnership(store,"native-fixture","https://other.fixture.invalid","e".repeat(64)));
+        var wrongBeans=new org.springframework.beans.factory.support.StaticListableBeanFactory();wrongBeans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->other);
         clearInvocations(api);assertEquals("UNKNOWN",new NativeTaskRequestLogReadService(store,sessions,wrongBeans.getBeanProvider(NativeCredentialRuntime.class)).read(ADMIN,hold.id()).nativeObservation().state());verifyNoInteractions(api);
         doAnswer(call->{holds.finish(principal,hold.id(),true);return Optional.of(log);}).when(api).observeExecutionSpendByPolicyCallId(any(),any(),any(),any(),any());
         assertCode("VERSION_CONFLICT",()->reads.read(ADMIN,hold.id()));
@@ -416,7 +416,7 @@ class NativeExecutionCredentialIT {
         when(sessions.requireAiAdmin()).thenReturn(ADMIN);when(sessions.aiOriginReference()).thenReturn(origin);
         when(sessions.requireAiOrigin(ADMIN.userId(),ADMIN.authVersion(),origin)).thenReturn(ADMIN);
         var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();
-        beans.addBean("runtime",(NativeCredentialRuntime)()->service);beans.addBean("bindings",resolver);
+        beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);beans.addBean("bindings",resolver);
         var policy=new ModelGrantPolicy(store,JSON,List.of());
         var reads=new NativeTaskKeyDiagnosticService(store,sessions,beans.getBeanProvider(NativeCredentialRuntime.class),beans.getBeanProvider(NativeKeyBindingResolver.class),policy);
         var page=reads.list(ADMIN,lease.taskId(),null,1,20);
@@ -460,8 +460,8 @@ class NativeExecutionCredentialIT {
         assertEquals("CONFIRMED",cleaned.credential().nativeCleanupState());assertEquals("MISSING",cleaned.nativeObservation().visibility());
         assertEquals(revoked.credential().businessRevokedAt(),cleaned.credential().businessRevokedAt());
         var wrongOwner=new GatewayCredentialOwnership(store,"native-fixture","https://different.fixture.invalid","e".repeat(64));
-        var other=new GatewayCredentialService(store,leases,api,copies,resolver,wrongOwner);
-        var wrongBeans=new org.springframework.beans.factory.support.StaticListableBeanFactory();wrongBeans.addBean("runtime",(NativeCredentialRuntime)()->other);
+        var other=new HistoricalGatewayCredentialFixture(store,leases,api,copies,resolver,wrongOwner);
+        var wrongBeans=new org.springframework.beans.factory.support.StaticListableBeanFactory();wrongBeans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->other);
         var wrongRuntimeReads=new NativeTaskKeyDiagnosticService(store,sessions,wrongBeans.getBeanProvider(NativeCredentialRuntime.class),beans.getBeanProvider(NativeKeyBindingResolver.class),policy);
         clearInvocations(api);
         assertEquals("UNKNOWN",wrongRuntimeReads.read(ADMIN,lease.taskId(),intent.id()).nativeObservation().visibility());
@@ -481,7 +481,7 @@ class NativeExecutionCredentialIT {
         when(sessions.requireAiAdmin()).thenReturn(ADMIN);when(sessions.aiOriginReference()).thenReturn(origin);
         when(sessions.requireAiOrigin(ADMIN.userId(),ADMIN.authVersion(),origin)).thenReturn(ADMIN);
         var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();
-        beans.addBean("runtime",(NativeCredentialRuntime)()->service);beans.addBean("bindings",resolver);
+        beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);beans.addBean("bindings",resolver);
         // Isolated current-policy input only; no fabricated production qualification is installed.
         var qualified=new AtomicReference<List<String>>(List.of());
         AiModelQualification fixture=target->{assertTrue(TransactionSynchronizationManager.isActualTransactionActive());return qualified.get();};
@@ -596,7 +596,7 @@ class NativeExecutionCredentialIT {
             assertEquals("INVALIDATED",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,pending.deliveryId()));
             assertThrows(EnterpriseException.class,()->service.claim(pending.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,material)->fail("Revoked delivery must not publish material")));
             assertCode("NATIVE_PERMISSION_NOT_EFFECTIVE",this::prepare);
-            var beans=new DefaultListableBeanFactory();beans.registerSingleton("runtime",(NativeCredentialRuntime)()->service);
+            var beans=new DefaultListableBeanFactory();beans.registerSingleton("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);
             try(var cleanup=new NativeCredentialCleanupWorker(new NativeCredentialCleanupStore(store),beans.getBeanProvider(NativeCredentialRuntime.class))){cleanup.tick();cleanup.tick();}
             assertEquals(2,new NativeModelPermissionRevocations(store).status(denied.id()).originalCleanupConfirmed());
             for(var key:List.of(claimed,pending)){
@@ -1460,7 +1460,7 @@ class NativeExecutionCredentialIT {
         var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new NativeProviderCredentialQueryService(store);
         var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),metadata)));
-        var credentials=new NativeProviderCredentialService(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
+        var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=impacts.preview(ADMIN,JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","30","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class));
         var accepted=credentials.replace(ADMIN,origin,"30",new NativeProviderCredentialContracts.Replace(VERSION,ExecutionBackend.LITELLM_DB_API,uuid(),"建立明确的原生凭据测试来源","1",null,preview.previewId(),
             List.of(new NativeProviderCredentialContracts.Field("apiKey",AiContracts.FieldAction.REPLACE,"synthetic-native-key".toCharArray()))));

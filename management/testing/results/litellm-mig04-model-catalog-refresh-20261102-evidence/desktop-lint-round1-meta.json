@@ -1,0 +1,11 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "lint"
+  ],
+  "cwd": "desktop-app",
+  "state": "FINISHED",
+  "exitCode": 1,
+  "seconds": 25.62
+}

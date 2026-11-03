@@ -1,0 +1,9 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  14:37:53
+   Duration  4.34s (transform 188ms, setup 0ms, import 445ms, tests 449ms, environment 2.64s)
+

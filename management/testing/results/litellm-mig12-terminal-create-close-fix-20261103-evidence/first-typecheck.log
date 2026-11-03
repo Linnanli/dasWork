@@ -1,0 +1,22 @@
+
+> daswork@1.0.0 pretypecheck
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 typecheck
+> npm run typecheck:node && npm run typecheck:web
+
+
+> daswork@1.0.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json --composite false
+
+src/main/terminal/TerminalSessionManager.test.ts(682,27): error TS2345: Argument of type '{}' is not assignable to parameter of type '{ version: 2; workspaceId?: string | undefined; target?: { conversationId: string; threadId?: string | undefined; } | undefined; }'.
+  Property 'version' is missing in type '{}' but required in type '{ version: 2; workspaceId?: string | undefined; target?: { conversationId: string; threadId?: string | undefined; } | undefined; }'.

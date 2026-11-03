@@ -1,0 +1,38 @@
+info  - [你知道吗？] PORT=9000 max dev 可以指定 Umi 开发服务器的端口。
+info  - Umi v4.7.16
+info  - Preparing...
+fatal - Error: Can't resolve '../../../utils/nativeAmount.js' in '/Users/nallylin/Documents/code/dasCowork/management/frontend/src/pages/admin/ai-overview'
+    at finishWithoutResolve (/Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/enhanced-resolve@5.9.3/node_modules/enhanced-resolve/lib/Resolver.js:309:18)
+    at /Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/enhanced-resolve@5.9.3/node_modules/enhanced-resolve/lib/Resolver.js:386:15
+    at /Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/enhanced-resolve@5.9.3/node_modules/enhanced-resolve/lib/Resolver.js:435:5
+    at eval (eval at create (/Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/tapable@2.3.3/node_modules/tapable/lib/HookCodeFactory.js:31:10), <anonymous>:15:1)
+    at /Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/enhanced-resolve@5.9.3/node_modules/enhanced-resolve/lib/Resolver.js:435:5
+    at eval (eval at create (/Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/tapable@2.3.3/node_modules/tapable/lib/HookCodeFactory.js:31:10), <anonymous>:27:1)
+    at /Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/enhanced-resolve@5.9.3/node_modules/enhanced-resolve/lib/DescriptionFilePlugin.js:87:43
+    at /Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/enhanced-resolve@5.9.3/node_modules/enhanced-resolve/lib/Resolver.js:435:5
+    at eval (eval at create (/Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/tapable@2.3.3/node_modules/tapable/lib/HookCodeFactory.js:31:10), <anonymous>:15:1)
+    at /Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.pnpm/enhanced-resolve@5.9.3/node_modules/enhanced-resolve/lib/Resolver.js:435:5 {
+  details: "resolve '../../../utils/nativeAmount.js' in '/Users/nallylin/Documents/code/dasCowork/management/frontend/src/pages/admin/ai-overview'\n" +
+    '  using description file: /Users/nallylin/Documents/code/dasCowork/management/frontend/package.json (relative path: ./src/pages/admin/ai-overview)\n' +
+    '    using description file: /Users/nallylin/Documents/code/dasCowork/management/frontend/package.json (relative path: ./src/utils/nativeAmount.js)\n' +
+    '      no extension\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js doesn't exist\n" +
+    '      .js\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js.js doesn't exist\n" +
+    '      .jsx\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js.jsx doesn't exist\n" +
+    '      .json\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js.json doesn't exist\n" +
+    '      .mjs\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js.mjs doesn't exist\n" +
+    '      .ts\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js.ts doesn't exist\n" +
+    '      .tsx\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js.tsx doesn't exist\n" +
+    '      as directory\n' +
+    "        /Users/nallylin/Documents/code/dasCowork/management/frontend/src/utils/nativeAmount.js doesn't exist"
+}
+fatal - A complete log of this run can be found in:
+fatal - /Users/nallylin/Documents/code/dasCowork/management/frontend/node_modules/.cache/logger/umi.log
+fatal - Consider reporting a GitHub issue on https://github.com/umijs/umi/issues
+fatal - 如果你需要进交流群，请访问 https://fb.umijs.org 。

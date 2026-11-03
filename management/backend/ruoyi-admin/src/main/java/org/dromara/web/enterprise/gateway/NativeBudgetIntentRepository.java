@@ -107,7 +107,7 @@ public final class NativeBudgetIntentRepository {
             || !Objects.equals(mapping.budgetId(),observed.budgetId()) || !"1mo".equals(observed.duration()) || observed.asOf()==null
             || observed.asOf().isAfter(Instant.now().plusSeconds(5)) || observed.asOf().isBefore(Instant.now().minusSeconds(30))
             || !nextReset(observed.asOf()).equals(observed.resetAt()) || !observed.resetAt().isAfter(Instant.now())
-            || observed.limit()!=null && (observed.limit().signum()<=0 || observed.limit().scale()>18 || observed.limit().precision()-observed.limit().scale()>20)
+            || observed.limit()!=null && (observed.limit().signum()<0 || observed.limit().scale()>18 || observed.limit().precision()-observed.limit().scale()>20)
             || mapping.subject()==Subject.ORGANIZATION && observed.limit()==null || observed.spend()!=null && observed.spend().signum()<0)throw sendNotAllowed();
         return new Baseline(observed.budgetId(),observed.resetAt().toString(),observed.duration(),observed.spend()==null?null:observed.spend().toPlainString(),observed.asOf().toString());
     }

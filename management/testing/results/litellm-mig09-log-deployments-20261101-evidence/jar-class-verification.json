@@ -1,0 +1,22 @@
+{
+  "jarSha256": "d7b7e9e5e7cc8db5061ba24c29a4493a73f7f494f5f222a9552db89db65cbab9",
+  "classCount": 15,
+  "allEqualCurrentTargetClasses": true,
+  "classes": {
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts$View.class": "61a8366128d51a23f6de90a5a88a7bd85fc205870a722c78d5e71410f1712e9f",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts$DeploymentReference.class": "ba0a244be3317f03e39a72dc43d33dd964323cf1dc606fe97c4fb0060487dcd2",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts$DeploymentGroup.class": "dc06bc6ed8e4f0685dea332ae464a6dfb527cc7a98545e6f9144e122334b1f9f",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts$Query.class": "a4dc779cd316cf445cd0760f64e1562c6bdde62d7f72f652735cf167a45489e2",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogReadService$Context.class": "e1e1f7f8a19eba7d1bdb3c22cbd0805298bfd27545e3711cae43be9d52090d89",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts$DeploymentDay.class": "50cbd622f66f3954ce31d2c9d2c2a7a6ff9b2c6d132c523f94c1f1b88b85cace",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogDeploymentSummary.class": "ed36629baf6d59eb6a46c2b10e0ea9a7a0827e8c88697ad6df1b2ee6d28f88f2",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts$LogMetrics.class": "2d2a7885cbf8deb3710c77522804a62fb09867c2d8363afc99eb57c06c186370",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts$Row.class": "0a2b360c6cd7acee3a92c0e0524359ed786f29a3a730ff33ccb7d3638675e3bf",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogReadService.class": "3e8ced2fa16fa3be5bcb2d1e239c4ccb368b049a1b32ca54c7d2f089d16ba519",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogDeploymentSummary$Sum.class": "188eac8d5f749cceb39945cccf3d314ac8e7d9f18661655a007e840940ed6b94",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.class": "0f6eb06c30cdae0b5fa4c6c6667f575379afa6a9b5518147ea72c65fbf208d89",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogContracts.class": "8d65b5a1fd9a889e8e80b14a1d49a8e8ed27fc0678334d84bd4883cf521ed09c",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogApiAdapter$Scope.class": "178e82e8ad35f90dd95210e941bcbbd811277a9271b412724c287f8526c92f46",
+    "BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeLogReadController.class": "5f6e4a3950b63c88d075d862e5324f658a202cfecc8ea42e8c7645bc6fc6d1a5"
+  }
+}

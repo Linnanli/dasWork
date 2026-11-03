@@ -19,10 +19,9 @@ public final class NativeUsageReadService {
     private final EnterpriseSessions sessions;
     private final ObjectProvider<NativeUsageApiAdapter> adapters;
     private final ObjectProvider<NativeDiagnosticSubjectPin> diagnosticPins;
-    private final NativeUsageExportService exports;
     public NativeUsageReadService(EnterpriseStore store,EnterpriseSessions sessions,ObjectProvider<NativeUsageApiAdapter> adapters,
-                                  ObjectProvider<NativeDiagnosticSubjectPin> diagnosticPins,NativeUsageExportService exports){
-        this.store=store;this.sessions=sessions;this.adapters=adapters;this.diagnosticPins=diagnosticPins;this.exports=exports;
+                                  ObjectProvider<NativeDiagnosticSubjectPin> diagnosticPins){
+        this.store=store;this.sessions=sessions;this.adapters=adapters;this.diagnosticPins=diagnosticPins;
     }
     public View read(EnterpriseActor actor,Range range){
         actor.requireAiAdmin();Context before=context(actor);String origin=sessions.aiOriginReference();
@@ -41,12 +40,16 @@ public final class NativeUsageReadService {
                 throw new EnterpriseException("FORBIDDEN",403,"读取期间管理员会话已变化");
             if(!before.equals(contextInTransaction(actor)))throw new EnterpriseException("USAGE_SCOPE_CHANGED",409,"统计范围已变化，请重新查询");
             Reference value=observed==null?new Reference("UNKNOWN","UNVERIFIED","UNVERIFIED","UNVERIFIED",
-                "ALL_NATIVE_RECORDED_KINDS",null,List.of(),Timing.unknown("NATIVE_SOURCE_UNAVAILABLE"),null):observed;
+                "ALL_NATIVE_RECORDED_KINDS",null,List.of(),Timing.unknown("NATIVE_SOURCE_UNAVAILABLE"),null,CacheTokens.unknown(),
+                List.of(Grouping.unknown("MODEL"),Grouping.unknown("MODEL_GROUP"),Grouping.unknown("PROVIDER"))):observed;
             var gaps=new ArrayList<>(List.of(new Gap("logicalUsage","NOT_INTEGRATED"),new Gap("nativeCnyCost","CURRENCY_UNVERIFIED"),
                 new Gap("shanghaiTrends","NATIVE_DAILY_BOUNDARY_UNVERIFIED"),new Gap("usagePresence","SOURCE_UNAVAILABLE"),
                 new Gap("watermark","SOURCE_UNAVAILABLE"),new Gap("historicalDepartmentScope","NOT_SUPPORTED"),
                 new Gap("ttft","NOT_SUPPORTED_BY_DAILY_AGGREGATE"),new Gap("durationPercentiles","NOT_SUPPORTED_BY_DAILY_AGGREGATE")));
             if(!"OBSERVED".equals(value.timing().state()))gaps.add(new Gap("nativeTiming",value.timing().reasonCode()));
+            if(!"OBSERVED".equals(value.cacheTokens().state()))gaps.add(new Gap("nativeCacheTokens",value.cacheTokens().reasonCode()));
+            for(var grouping:value.groupings())if(!"OBSERVED".equals(grouping.state()))gaps.add(new Gap("nativeGrouping."+grouping.dimension(),grouping.reasonCode()));
+            gaps.add(new Gap("nativeDeploymentGrouping","NOT_SUPPORTED_BY_DAILY_AGGREGATE"));
             var reasons=new ArrayList<>(List.of("BUSINESS_USAGE_NOT_INTEGRATED","NATIVE_DAILY_BOUNDARY_UNVERIFIED",
                 "CURRENCY_UNVERIFIED","DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF","COMPLETENESS_UNCONFIRMED","NON_MODEL_KIND_NOT_EXCLUDED"));
             if(sourceReason!=null)reasons.add(sourceReason);
@@ -54,7 +57,7 @@ public final class NativeUsageReadService {
                 NativeV1Contracts.ZONE.getId(),"NOT_INTEGRATED",null,"UNAVAILABLE",value,"LITELLM_ORGANIZATION_DAILY_AGGREGATED",
                 observed==null?"UNKNOWN":"PARTIAL",Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString(),null,false,
                 new Coverage("UNCONFIRMED","NOT_SUPPORTED",observed==null?"UNVERIFIED":"SEPARATE_ORGANIZATION_FILTERED",value.days().size()),List.copyOf(gaps),List.copyOf(reasons),null);
-            return exports.seal(actor,view);
+            return view.withExport(new ExportSnapshot("UNAVAILABLE",null,null,"NATIVE_EXPORT_V2_REQUIRED"));
         });
     }
     private Context context(EnterpriseActor actor){return store.tx(()->contextInTransaction(actor));}

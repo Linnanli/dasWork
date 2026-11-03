@@ -1,0 +1,1036 @@
+--- original/docs/specs/litellm-a04-implementation-plan.md
++++ docs/specs/litellm-a04-implementation-plan.md
+@@ -72,7 +72,7 @@
+ | MIG-08 手动删除，L17/L18/L19 | MIG-05 关联及 MIG-07 停用 | 开发已交付，见[本机页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；复用模型/凭据原生删除；当前停用/绑定保护和并发复核；退出自动退役及复杂排空门禁 | 启用模型拒绝删除、停用绑定仍保护凭据、解绑后手动删、未知查询及并发竞态；本机分层证据已记录，正式验收未执行 |
+ | MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合仍待完成，移出员工独立页面已接、选定本机分轮验证通过）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读；实际 writer 后原生/Java/浏览器两种 CSV 选定同次核对已通过，见[本批](litellm-mig10-writer-csv-development-20261102.md) | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+-| MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
++| MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；[凭据旧写编排](litellm-mig11-credential-write-retirement-development-20261102.md)及专用 HMAC 注入已裁除，历史查询/UNKNOWN/清理保留；[模型旧写生产者](litellm-mig11-model-write-retirement-development-20261102.md)已裁除，当前配置/控制及历史读取保留；[V2 旧请求写生产者](litellm-mig11-request-write-retirement-development-20261103.md)已裁除，原查询/UNKNOWN/取消/完成保留；[V1 旧 hold/confirm/claim 生产者](litellm-mig11-hold-write-retirement-development-20261103.md)已裁除，原查询/期限/UNKNOWN/安全收尾保持；[旧任务/代际写与额外限额初始化](litellm-mig11-task-write-retirement-development-20261103.md)已裁除，原归属/回执/期限及历史 guard 保留；[旧 turn 激活/候选接纳写](litellm-mig11-activation-write-retirement-development-20261103.md)已裁除，原授权/期限/安全收尾保持；[旧凭据续期准备/候选 Key 写](litellm-mig11-replacement-write-retirement-development-20261103.md)已裁除，原回执/UNKNOWN/必要清理保持；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+ | MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ 2026-11-02 MIG-10 实际 writer CSV 增量：复用现有正向 Desktop/app-server 场景，只增实际日聚合的私有入口、Java 和浏览器文件核对，无合成日表插入，无新 API/表/任务。测试类型/lint通过，前两轮失败保留，第三轮 1 项实际 writer/CSV/Java/浏览器两种下载同次通过；原生日标签、金额和完整性仍保持未核验，正式未验，见[本批三阶段记录](litellm-mig10-writer-csv-development-20261102.md)。
+@@ -198,3 +198,5 @@
+ 2026-11-03 MIG-11 旧任务写增量：四个 task/generation challenge/create 停写、删除旧 preparation，移除额外任务限额配置解析和初始化；原归属、操作、期限及历史 guard 保持。各轮失败保留；第四轮 17 单元、81 PG、1 公共 HTTP 通过、另 1 PG 夹具失败；第五轮仅重跑该用例通过，无跳过或模型发送。其他旧组件、部署配置/SQL 依赖及正式验收仍开放，见[本批记录](litellm-mig11-task-write-retirement-development-20261103.md)。
+ 
+ 2026-11-03 MIG-11 旧激活写增量：删除旧 turn/goal-turn 激活服务、候选接纳写及其依赖，历史来源/期限方法保持。首轮测试参数编译失败保留；第二轮同次 1 单元、33 PG、1 公共 HTTP 通过，无跳过及模型发送。其他旧组件、部署/SQL 与正式验收仍开放，见[本批记录](litellm-mig11-activation-write-retirement-development-20261103.md)。
++
++2026-11-03 MIG-11 旧候选写增量：两项续期/准备及三项候选挑战/签发/领取生产者退出，专用续期准备类删除，两个原操作查询逐字保持。第一轮同次 5 单元、43 PG、1 公共 HTTP 通过，无跳过或模型调用；八个历史 HTTP 夹具扫描覆盖本批补齐，编辑脚本失败单独保留。其他组件、实际部署/SQL 退出与正式验收继续开放，见[本批记录](litellm-mig11-replacement-write-retirement-development-20261103.md)。
+--- original/docs/specs/litellm-legacy-exit-plan-20261030.md
++++ docs/specs/litellm-legacy-exit-plan-20261030.md
+@@ -15,6 +15,7 @@
+ | [NativeExecution](../../desktop-app/src/main/taskExecution/NativeExecution.ts)、[NativeRequestRegistration](../../desktop-app/src/main/taskExecution/NativeRequestRegistration.ts)、[NativeRequestHoldProof](../../desktop-app/src/main/taskExecution/NativeRequestHoldProof.ts)、[TaskService](../../desktop-app/src/main/taskExecution/TaskService.ts) | Main 查找/签名、任务 Key、候选交接、累计期限；各受管入口共用编排 | MIG-03 删除专用发现/证明/轮换/任务计时调用及新记录；同步 preload/shared/前端状态消费 | 真实 thread/turn、owner、journal/原结果、Stop、工作区/工具/审批及有界恢复 |
+ | [DesktopTaskService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopTaskService.java)、[DesktopGenerationService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopGenerationService.java) | 旧 task/generation challenge/create 与 preparation | 2026-11-03 [写生产者退出](litellm-mig11-task-write-retirement-development-20261103.md)：四入口认证后 410，旧 preparation 生产类已删除并归档；本机第四轮其余检查通过、第五轮失败用例定向通过，部署实际存量及正式验收待核对 | 原 task/thread 归属、operation 回执、期限与受权历史读取；历史写只在显式测试夹具中保留 |
+ | [NativeBusinessRequestAuthority](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.java) | 旧 turn/goal-turn 激活、候选 adoption 与 dispatch 回调 | 2026-11-03 [旧激活写退出](litellm-mig11-activation-write-retirement-development-20261103.md)：删除激活生产类、确认/接纳写，保留协议回调明确 410；第二轮本机选定验证通过，实际部署/存量及正式验收待核对 | 原当前来源、归属/授权、已发送期限和历史解释；L07 原地会话 Key 更新及安全清理保持 |
++| [DesktopCredentialReplacementService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopCredentialReplacementService.java)、[DesktopReplacementKeyService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopReplacementKeyService.java) | 旧凭据续期/准备与候选 Key 挑战/签发/领取 | 2026-11-03 [旧候选写退出](litellm-mig11-replacement-write-retirement-development-20261103.md)：五入口认证后 410，专用续期准备类和工厂删除，第一轮本机选定检查同次通过；部署实际存量及正式验收仍待核对 | 原操作回执/UNKNOWN 查询、原归属/期限及必要安全清理；历史写只在显式测试夹具保留，L07 原地更新不变 |
+ | [TaskExecutionLimitService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/TaskExecutionLimitService.java) | TASK_LIMITS_V1 配置/初始化、旧累计/期限与 SQL guard | 2026-11-03 [配置与初始化退出](litellm-mig11-task-write-retirement-development-20261103.md)：生产不再解析配置或 freezeConfigured；历史读取、原期限及 guard 保留，待实际调用方/存量/SQL 依赖逐一核对后退出 | task/thread 永久归属、真实执行/未知事实与必要安全清理；不删除 app-server 原有执行管理 |
+ | [NativeModelPermissionSyncWorker](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionSyncWorker.java)、[NativeModelPermissionRevocations](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelPermissionRevocations.java) | Team 同步/观察定时、旧/候选 Key 撤销 | MIG-04 改会话 Key 原地更新；若证实更新不足，停止相关开发并提交替换设计待用户确认，不沿用旧候选替换链作为默认回退；同步失败停在可见未完成，管理员核对重试；核查已有自动失败推进，不能沿用为隐式重试 | D01 计算/版本、最新授权覆盖、必要状态；L10 安全失效清理单独保留 |
+ | [NativeCredentialCleanupWorker](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialCleanupWorker.java) | 不依赖旧会话仍登录的原 Key 清理重试 | 适配会话撤销与存量旧 Key 精确目标；任务终态不再清理共享 Key | 退出/禁用后原生撤销未确认的继续清理、脱敏错误及结果 |
+--- original/docs/specs/litellm-mig11-replacement-write-retirement-development-20261103.md
++++ docs/specs/litellm-mig11-replacement-write-retirement-development-20261103.md
+@@ -0,0 +1,34 @@
++# MIG-11 旧凭据续期准备与候选 Key 写生产者退出（2026-11-03）
++
++当前结论：**本批旧凭据续期/准备、候选 Key 挑战/签发/领取生产者已从生产源码移除；第一轮选定本机检查同次通过；正式验收未执行，MIG-11 整包仍未完成。** 接续[旧激活写退出](litellm-mig11-activation-write-retirement-development-20261103.md)。[机器报告](../../management/testing/results/litellm-mig11-replacement-write-retirement-20261103.json)和[原始证据](../../management/testing/results/litellm-mig11-replacement-write-retirement-20261103-evidence/)保留本批结果，整包状态统一见[实施计划](litellm-a04-implementation-plan.md)。
++
++## 开发交付
++
++核对发现五个旧公开写入口已由既有认证过滤器关闭，但两个 Desktop 服务的挑战/准备/签发/领取编排，以及仅为其服务的 NativeCredentialReplacementIntentService 仍在生产中。本批将两个 Desktop 服务收缩为原操作读取，各仅保留 EnterpriseStore/EnterpriseSessions 两项依赖；删除专用续期准备类及工厂注册。五个 Controller POST 保留协议，在 query 与 Desktop 身份校验后明确返回 `410 / LEGACY_EXECUTION_WRITE_RETIRED`，不解析正文、不签发、不领取、不交付秘密。两个原 GET 保留，不能凭查询重新获得发送机会。
++
++两个服务的 operation/receipt/live/commit/missing 共 10 个方法和两个 Controller GET 与原源码逐字一致，原归属、会话提交检查、回执及 UNKNOWN 语义保持。保留 NativeBusinessRequestAuthority 的来源检查以及既有候选清理服务；本批没有删除原记录、UNKNOWN 查询、撤销或必要清理。原已发送事实、原期限和原 Key 不改写。
++
++五个新显式历史夹具只用于旧合同测试：一个保留原完整续期准备实现（仅改类身份），两个服务保留原历史写入及 33 个方法体、3 个 record 和 2 个随机源字段（仅相应类型名调整），公开 operation 委托实际生产读取；两个 Controller 保留原实现并加 TestComponent，仅由历史测试显式加载。它们不进入生产 JAR。诊断工作台测试源码已改为显式历史引用并完成编译，本批未运行其完整交互。
++
++历史 HTTP 隔离检查本批改为扫描共同父包 `org.dromara.web.enterprise`，覆盖 gateway/execution 共八个历史 HTTP 夹具。此前扫描仅 gateway，虽声明 execution 夹具却未实际扫描该包；先前不可变记录仍按当时范围保留，本批补齐该覆盖缺口，没有将旧结论改写为通过。
++
++本批退出的是旧执行候选流程。L07 原地更新现有会话 Key、会话期限、原生认证授权预算、Hook 检查、退出/禁用/改密等独立撤销保持。没有新增 API、表、SQL 迁移、持久化状态、后台任务或模型客户端；已应用 SQL 不改写。删除源码及三个失效构建类均先逐字归档，再精确移除，没有清理其他工作区成果。
++
++## 本机验收
++
++| 轮次/检查 | 实际结果及边界 |
++| --- | --- |
++| 编辑阶段 | 初始编辑脚本在处理工厂内联 Bean 注解时断言失败，部分编辑保留，后续单独完成剩余修改；当时未运行应用检查。失败脚本与阶段说明保留，不记为应用测试轮次。 |
++| 第一轮单元 | 5 项通过：4 项验证五个旧 POST 不解析伪造/无效/过长正文，不调用服务、不输出 Key，保持身份及 query 拒绝、原 GET 委托；1 项验证八个历史 HTTP 夹具被实际共同包扫描排除。 |
++| 第一轮 PG | 43 项通过、无跳过，来自 33 个选定方法。历史夹具验证原签名、续期准备、并发、权限/审计/晚期失败回滚、丢失原生回执不重发及安全清理。当前生产读取用于原操作核对；当前 V1/V2 实际 mTLS 原结果恢复/安全收尾保持。新增用例经实际当前过滤器/Controller/服务和 PG 验证五个 POST 均 410/no-store、两个 GET 各重复两次且内容一致、十二张表及原生发送计数不变；该用例使用测试 Desktop 身份和假原生签发适配器建立历史，属于 MockMvc，未进行真实 LiteLLM 候选签发。 |
++| 第一轮公共 HTTP | 1 项通过：完整 Spring 测试应用、PG/Redis 与固定 LiteLLM HTTPS，实际运行镜像 ID 与固定值一致。证明移除 Bean 后公开认证、旧写关闭及原结果恢复仍工作；只验证未授权许可拒绝，没有有效正式许可或模型发送结论。 |
++| 源码与产物 | 12 个保留读取方法、33 个历史服务方法、3 个 record 和 2 个字段和完整历史续期准备/Controller 实现核对一致；9 个相关生产 class 与 JAR 字节一致。已删除生产类及内层类不在源码/target/JAR，历史夹具不进 JAR；只读服务无旧生产依赖，Controller 不解析正文或交付秘密。第一轮冻结的 15 个源码条目与最终一致（含一个删除项）。完整 Spring 从编译类启动，未另行启动封装 JAR。 |
++| 工作区与资源 | 独立基线检查暂存区、HEAD、其他既有修改及历史证据，删除原源码逐字保留；SQL、Desktop、管理前端、Hook、app-server 保持。原 28 个容器、8 个运行实例的身份/镜像/状态/配置端口保持，本批无资源残留；链接、差异、源码/构建摘要在证据中封存。 |
++
++第一轮同一 Maven 命令耗时 467.5 秒，5 单元、43 PG、1 公共 HTTP 通过，无失败或跳过。历史候选签发断言不代表恢复已退出能力或批准替换会话 Key；本批没有模型/付费调用，未将历史模拟、MockMvc 与公共 HTTP 拼成 Desktop 新链整体验收。Desktop、前端、Hook 和现行会话 Key 实现未变，未重复其无关基线。
++
++## 正式验收、用户操作与下一步
++
++正式未执行。当前用户不能再通过这五个旧入口准备、签发或领取执行候选 Key；仍可按当前权限查询原操作并执行既有必要安全清理。没有新增用户表单，新客户端继续使用当前会话 Key。
++
++实际部署的旧 Key、UNKNOWN 及待清理存量尚未核实，不删除旧表或 SQL guard。下一步核对剩余内部生产者及部署配置的实际调用/退出条件，保留历史与清理。有效企业许可、完整 Desktop 同次推理、真实人民币 writer/上海日界、多实例和其余正式表单闭环仍待验；本批未发现需要改变已确认规则的冲突。
+--- original/docs/specs/litellm-native-current-scope.md
++++ docs/specs/litellm-native-current-scope.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行范围与文档入口
+ 
+-更新：2026-11-03（含 MIG-11 V2 旧请求写退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++更新：2026-11-03（含 MIG-11 旧凭据续期准备/候选 Key 写退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
+ 
+ 最新[历史日志入口增量](litellm-mig09-history-entry-development-20261102.md)：正常 Web 企业/部门管理员已接独立“历史日志”菜单，复用原有 GET、日期及筛选，不依赖员工当前人员详情。移出员工可按业务编号查询仍受权的原部门历史；详情 404 提供固定员工跳转，不开放当前人员资料。开发已交付，选定本机验收分轮通过：合成日志受权/调岗入口、实际 writer 后普通调岗原历史及页面响应分别验证；原失败保留。完整人员聚合、全部历史及正式验收继续开放。
+ 
+@@ -86,3 +86,5 @@
+ 2026-11-03 MIG-11 旧任务写增量：task/generation challenge/create、旧 preparation 和额外任务限额配置初始化已裁除，原归属/回执/期限/UNKNOWN 与必要历史 guard 保留。各轮失败分别保留；第四轮 17 单元、81 PG、1 公共 HTTP 通过、另 1 PG 夹具失败；第五轮该用例定向通过，无跳过及模型调用。部署存量、其他旧组件/SQL 退出和正式验收继续开放，见[本批记录](litellm-mig11-task-write-retirement-development-20261103.md)。
+ 
+ 2026-11-03 MIG-11 旧激活写增量：旧 turn 激活/候选接纳生产者已移除，原来源授权/期限与必要安全收尾保持，L07 原地会话 Key 更新不变。首轮测试编译失败保留；第二轮同次 1 单元、33 PG、1 公共 HTTP 通过，无跳过或模型调用。其他旧组件、实际部署/SQL 退出与正式验收继续开放，见[本批记录](litellm-mig11-activation-write-retirement-development-20261103.md)。
++
++2026-11-03 MIG-11 旧候选写增量：旧凭据续期/准备及候选 Key 挑战/签发/领取编排已裁除，原回执查询、UNKNOWN 与必要清理保持，L07 原地会话 Key 更新不变。第一轮同次 5 单元、43 PG、1 公共 HTTP 通过，无跳过及模型调用；历史 HTTP 扫描隔离补齐共同父包覆盖。其他旧组件、实际部署/SQL 退出和正式验收仍开放，见[本批记录](litellm-mig11-replacement-write-retirement-development-20261103.md)。
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialReplacementController.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopCredentialReplacementController.java
+@@ -1,27 +1,28 @@
+ package org.dromara.web.enterprise.execution;
+ 
+ import cn.dev33.satoken.annotation.SaIgnore;
++import jakarta.servlet.http.HttpServletResponse;
+ import org.dromara.common.core.domain.R;
++import org.dromara.web.enterprise.EnterpriseSessions;
++import org.dromara.web.enterprise.EnterpriseException;
+ import org.dromara.web.enterprise.gateway.DesktopCredentialReplacementService;
+ import org.dromara.web.enterprise.integration.AiJson;
+ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+ import org.springframework.web.bind.annotation.*;
+-import java.nio.charset.StandardCharsets;
+ import java.util.Set;
+ import static org.dromara.web.enterprise.execution.DesktopCredentialReplacementProof.*;
+ 
+-/** Main-only signed metadata workflow. No material delivery or model endpoint. */
++/** Original replacement operation reads; legacy writes remain closed after Desktop authentication. */
+ @SaIgnore
+ @RestController
+ @RequestMapping("/desktop/ai")
+ @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+ public final class DesktopCredentialReplacementController {
+-    private final DesktopCredentialReplacementService replacement;private final AiJson json;
+-    public DesktopCredentialReplacementController(DesktopCredentialReplacementService replacement,AiJson json){this.replacement=replacement;this.json=json;}
+-    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Intent.class);same(taskId,generation,input);return R.ok(replacement.challenge(input));}
+-    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement") public R<?> prepare(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Signed.class);same(taskId,generation,input.intent());return R.ok(replacement.prepare(input.intent(),input.challengeId(),input.signature()));}
++    private final DesktopCredentialReplacementService replacement;private final EnterpriseSessions sessions;
++    public DesktopCredentialReplacementController(DesktopCredentialReplacementService replacement,EnterpriseSessions sessions){this.replacement=replacement;this.sessions=sessions;}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){AiJson.query(Set.of());sessions.requireDesktop();throw retired();}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement") public R<?> prepare(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){AiJson.query(Set.of());sessions.requireDesktop();throw retired();}
+     @GetMapping("/credential-replacements/{operationId}") public R<?> operation(@PathVariable String operationId){AiJson.query(Set.of());return R.ok(replacement.operation(operationId));}
+-    private <T>T read(String body,Class<T> type){AiJson.query(Set.of());if(body.getBytes(StandardCharsets.UTF_8).length>16384)throw AiJson.invalid();return json.read(body,type);}
+-    private static void same(String task,String generation,Intent raw){var input=normalize(raw);if(!AiJson.uuid(task).toString().equals(input.taskId())||!generation.equals(input.generation()))throw AiJson.invalid();}
+     public record Signed(Intent intent,String challengeId,String signature){ }
++    private static EnterpriseException retired(){return new EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧执行写入口已退出，请使用当前会话 Key");}
+ }
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopReplacementKeyController.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/DesktopReplacementKeyController.java
+@@ -3,34 +3,27 @@
+ import cn.dev33.satoken.annotation.SaIgnore;
+ import jakarta.servlet.http.HttpServletResponse;
+ import org.dromara.common.core.domain.R;
++import org.dromara.web.enterprise.EnterpriseSessions;
++import org.dromara.web.enterprise.EnterpriseException;
+ import org.dromara.web.enterprise.gateway.DesktopReplacementKeyService;
+ import org.dromara.web.enterprise.integration.AiJson;
+ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+ import org.springframework.web.bind.annotation.*;
+-import java.nio.charset.StandardCharsets;
+-import java.io.IOException;
+ import java.util.Set;
+ import static org.dromara.web.enterprise.execution.DesktopReplacementKeyProof.*;
+ 
+-/** Main-only candidate control; material is written only inside the irreversible one-use callback. */
++/** Original replacement operation reads; legacy writes remain closed after Desktop authentication. */
+ @SaIgnore
+ @RestController
+ @RequestMapping("/desktop/ai")
+ @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+ public final class DesktopReplacementKeyController {
+-    private final DesktopReplacementKeyService keys;private final AiJson json;
+-    public DesktopReplacementKeyController(DesktopReplacementKeyService keys,AiJson json){this.keys=keys;this.json=json;}
+-    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Intent.class);same(taskId,generation,input);return R.ok(keys.challenge(input));}
+-    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key:issue") public R<?> issue(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Signed.class);same(taskId,generation,input.intent());return R.ok(keys.issue(input.intent(),input.challengeId(),input.signature()));}
+-    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key:claim") public void claim(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body,HttpServletResponse response){
+-        var input=read(body,Signed.class);same(taskId,generation,input.intent());response.setHeader("Cache-Control","no-store");response.setHeader("Pragma","no-cache");response.setHeader("X-Content-Type-Options","nosniff");
+-        keys.claim(input.intent(),input.challengeId(),input.signature(),(metadata,key)->{
+-            try{response.setContentType("application/json");DesktopCredentialController.writeClaim(json,response.getOutputStream(),input.intent().operationId(),metadata,key);}
+-            catch(IOException failure){throw new IllegalStateException("One-use replacement output unavailable");}
+-        });
+-    }
++    private final DesktopReplacementKeyService keys;private final EnterpriseSessions sessions;
++    public DesktopReplacementKeyController(DesktopReplacementKeyService keys,EnterpriseSessions sessions){this.keys=keys;this.sessions=sessions;}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){AiJson.query(Set.of());sessions.requireDesktop();throw retired();}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key:issue") public R<?> issue(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){AiJson.query(Set.of());sessions.requireDesktop();throw retired();}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key:claim") public void claim(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body,HttpServletResponse response){AiJson.query(Set.of());sessions.requireDesktop();throw retired();}
+     @GetMapping("/replacement-key-operations/{operationId}") public R<?> operation(@PathVariable String operationId){AiJson.query(Set.of());return R.ok(keys.operation(operationId));}
+-    private <T>T read(String body,Class<T> type){AiJson.query(Set.of());if(body.getBytes(StandardCharsets.UTF_8).length>16384)throw AiJson.invalid();return json.read(body,type);}
+-    private static void same(String task,String generation,Intent raw){var input=normalize(raw);if(!AiJson.uuid(task).toString().equals(input.taskId())||!generation.equals(input.generation()))throw AiJson.invalid();}
+     public record Signed(Intent intent,String challengeId,String signature){ }
++    private static EnterpriseException retired(){return new EnterpriseException("LEGACY_EXECUTION_WRITE_RETIRED",410,"旧执行写入口已退出，请使用当前会话 Key");}
+ }
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopCredentialReplacementService.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopCredentialReplacementService.java
+@@ -1,88 +1,19 @@
+ package org.dromara.web.enterprise.gateway;
+ 
+ import org.dromara.web.enterprise.*;
+-import org.dromara.web.enterprise.execution.*;
+ import org.dromara.web.enterprise.integration.AiJson;
+-import org.springframework.beans.factory.ObjectProvider;
+ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+ import org.springframework.stereotype.Service;
+-import java.nio.charset.StandardCharsets;
+-import java.security.SecureRandom;
+-import java.sql.Timestamp;
+ import java.util.*;
+ import static org.dromara.web.enterprise.execution.DesktopCredentialReplacementProof.*;
+ 
+-/** Signed renewal/preparation only. Receipts carry metadata, never Key material, adoption or model-send authority. */
++/** Original operation metadata only; replacement preparation, issue and claim producers have exited. */
+ @Service
+ @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+ public final class DesktopCredentialReplacementService {
+     private record Live(EnterpriseActor actor,EnterpriseSessions.DesktopOrigin origin){ }
+-    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
+-    private final ObjectProvider<NativeBusinessRequestAuthority> authorities;private final ObjectProvider<NativeCredentialReplacementIntentService> replacements;
+-    private final SecureRandom random=new SecureRandom();
+-    public DesktopCredentialReplacementService(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
+-        ObjectProvider<NativeBusinessRequestAuthority> authorities,ObjectProvider<NativeCredentialReplacementIntentService> replacements){
+-        this.store=store;this.sessions=sessions;this.instances=instances;this.authorities=authorities;this.replacements=replacements;
+-    }
+-    public Map<String,Object> challenge(Intent raw){var input=normalize(raw);var live=live();return store.tx(()->{
+-        var origin=commit(live);var proof=proof(origin,input.executionInstanceId());owned(input.taskId(),origin.userId());
+-        var old=store.jdbc().queryForList("select * from enterprise_ai_credential_replacement_challenge where operation_id=?::uuid for update",input.operationId());
+-        if(!old.isEmpty()){matches(old.getFirst(),input,origin);return challengeView(old.getFirst(),origin,proof);}
+-        if(!store.jdbc().queryForList("select id from enterprise_ai_operation where id=?::uuid union all select operation_id from enterprise_ai_task_create_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_generation_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_credential_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_credential_cleanup_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_generation_lifecycle_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_generation_closure_challenge where operation_id=?::uuid",input.operationId(),input.operationId(),input.operationId(),input.operationId(),input.operationId(),input.operationId(),input.operationId()).isEmpty())throw denied("REPLACEMENT_OPERATION_CONFLICT");
+-        int count=Objects.requireNonNull(store.jdbc().queryForObject("select count(*) from enterprise_ai_credential_replacement_challenge where session_ref=?::uuid and consumed_at is null and expires_at>clock_timestamp()",Integer.class,origin.reference()));
+-        if(count>=8)throw new EnterpriseException("REPLACEMENT_CHALLENGE_LIMIT",429,"待确认换 Key 请求过多");
+-        byte[] nonce=new byte[32];random.nextBytes(nonce);String id=UUID.randomUUID().toString();
+-        store.jdbc().update("""
+-            with moment as materialized(select clock_timestamp() now)
+-            insert into enterprise_ai_credential_replacement_challenge(id,operation_id,task_id,generation,preparation_operation_id,session_ref,execution_instance_id,actor_id,intent,body_hash,nonce,issued_at,expires_at)
+-            select ?::uuid,?::uuid,?::uuid,?,?::uuid,?::uuid,?::uuid,?,?::jsonb,?,?,now,least(now+interval '60 seconds',?::timestamptz,?::timestamptz) from moment
+-            """,id,input.operationId(),input.taskId(),AiJson.version(input.generation(),false),input.preparationOperationId(),origin.reference(),input.executionInstanceId(),origin.userId(),
+-            canonical(input),bodyHash(input),HexFormat.of().formatHex(nonce),Timestamp.from(origin.expiresAt()),proof.get("expires_at"));
+-        return challengeView(row(id),origin,proof);
+-    });}
+-    /** Signature consumption, lease CAS, candidate, original receipt and audit share one short PG transaction. */
+-    public Map<String,Object> prepare(Intent raw,String challengeId,String signature){var input=normalize(raw);String id=AiJson.uuid(challengeId).toString();var live=live();
+-        var result=store.tx(()->{
+-            var origin=commit(live);var proof=proof(origin,input.executionInstanceId());var task=owned(input.taskId(),origin.userId());
+-            var c=row(id);matches(c,input,origin);
+-            if(c.get("consumed_at")!=null)throw new EnterpriseException("REPLACEMENT_SIGNATURE_REPLAYED",409,"换 Key 签名已消费，请查询原操作");
+-            ExecutionProof.verify(proof.get("public_key").toString(),payload(challengeView(c,origin,proof)),signature);
+-            if(store.jdbc().update("update enterprise_ai_credential_replacement_challenge set consumed_at=clock_timestamp() where id=?::uuid and consumed_at is null and expires_at>clock_timestamp()",id)!=1)
+-                throw new EnterpriseException("REPLACEMENT_CHALLENGE_EXPIRED",409,"换 Key 挑战已到期");
+-            String original=null;EnterpriseException denial=null;NativeCredentialReplacementIntentService replacement=null;
+-            NativeBusinessRequestAuthority.ReplacementScope source=null;
+-            try{
+-                if(!input.expectedVersion().equals(task.get("version").toString()))throw denied("TASK_VERSION_CONFLICT");
+-                var sources=store.jdbc().queryForList("select * from enterprise_ai_generation_preparation where operation_id=?::uuid and task_id=?::uuid and generation=?",input.preparationOperationId(),input.taskId(),AiJson.version(input.generation(),false));
+-                if(sources.size()!=1)throw denied("REPLACEMENT_SOURCE_UNAVAILABLE");var p=sources.getFirst();
+-                if(!origin.reference().equals(p.get("runtime_session_ref").toString())||!input.executionInstanceId().equals(p.get("runtime_execution_instance_id").toString()))throw denied("REPLACEMENT_OWNER_CONFLICT");
+-                var leaves=store.jdbc().queryForList("""
+-                    select id from enterprise_ai_native_credential
+-                    where binding_id=?::uuid and lease_id=?::uuid and enterprise_ai_native_credential_is_execution_leaf(id)
+-                    """,p.get("binding_id").toString(),p.get("lease_id").toString());
+-                if(leaves.size()!=1)throw denied("REPLACEMENT_SOURCE_UNAVAILABLE");
+-                original=leaves.getFirst().get("id").toString();var authority=authorities.getIfUnique();replacement=replacements.getIfUnique();
+-                if(authority==null||replacement==null)throw new EnterpriseException("REPLACEMENT_RUNTIME_UNAVAILABLE",503,"换 Key 运行配置尚不可用");
+-                source=authority.requireReplacementSourceCommit(original,AiJson.version(input.expectedLeaseSequence(),false));
+-                if(!store.jdbc().queryForList("select credential_id from enterprise_ai_native_credential_replacement where replaces_credential_id=?::uuid",original).isEmpty())throw denied("NATIVE_CREDENTIAL_REPLACEMENT_CONFLICT");
+-                new GatewayBindingLeaseService(store).requireRenewalWindowCommit(p.get("lease_id").toString());
+-            }catch(EnterpriseException failure){if(failure.status()==401)throw failure;denial=failure;}
+-            NativeCredentialReplacementIntentService.Renewed prepared=null;
+-            if(denial==null)prepared=replacement.renewAndPrepareCurrentCommit(candidate(input.operationId(),"credential"),candidate(input.operationId(),"delivery"),original,source);
+-            store.jdbc().update("""
+-                insert into enterprise_ai_credential_replacement_receipt(operation_id,state,error_code,http_status,replaces_credential_id,credential_id,delivery_id,lease_id,lease_sequence_before,lease_sequence_after,lease_expires_at)
+-                values(?::uuid,?,?,?,?::uuid,?::uuid,?::uuid,?::uuid,?,?,?::timestamptz)
+-                """,input.operationId(),denial==null?"ACCEPTED":"REJECTED",denial==null?null:denial.code(),denial==null?200:denial.status(),
+-                denial==null?original:null,prepared==null?null:prepared.credential().id(),prepared==null?null:prepared.credential().deliveryId(),
+-                prepared==null?null:prepared.lease().id(),prepared==null?null:AiJson.version(input.expectedLeaseSequence(),false),prepared==null?null:prepared.lease().sequence(),prepared==null?null:Timestamp.from(prepared.lease().expiresAt()));
+-            var receipt=receipt(input.operationId(),origin);
+-            store.audit(live.actor(),denial==null?"PREPARE_DESKTOP_KEY_REPLACEMENT":"REJECT_DESKTOP_KEY_REPLACEMENT","AI_TASK",input.taskId(),null,DesktopCredentialAuditMetadata.from(receipt),"签名续租与候选准备；不证明新 Key 签发、采用或旧 Key 撤销");
+-            return receipt;
+-        });
+-        if("REJECTED".equals(result.get("state")))throw new EnterpriseException(result.get("errorCode").toString(),((Number)result.get("httpStatus")).intValue(),"换 Key 准备已拒绝，请查询原操作",Map.of("operationId",input.operationId()));
+-        return result;
+-    }
+-    /** Read-only original snapshot. A new owner session may recover it, never renew or receive material through GET. */
++    private final EnterpriseStore store;private final EnterpriseSessions sessions;
++    public DesktopCredentialReplacementService(EnterpriseStore store,EnterpriseSessions sessions){this.store=store;this.sessions=sessions;}
+     public Map<String,Object> operation(String operation){String id=AiJson.uuid(operation).toString();var live=live();return store.tx(()->receipt(id,commit(live)));}
+     private Map<String,Object> receipt(String id,EnterpriseSessions.DesktopOrigin origin){
+         var rows=store.jdbc().queryForList("""
+@@ -100,15 +31,5 @@
+     }
+     private Live live(){var actor=sessions.requireDesktop();return new Live(actor,sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference()));}
+     private EnterpriseSessions.DesktopOrigin commit(Live live){store.lockInstance();var origin=sessions.requireDesktopOriginCommit(live.actor().userId(),live.actor().authVersion(),live.origin().reference());store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");return origin;}
+-    private Map<String,Object> proof(EnterpriseSessions.DesktopOrigin origin,String id){instances.requireCurrentProofCommit(origin.userId(),origin.authVersion(),origin.reference(),id);return store.jdbc().queryForMap("select * from enterprise_ai_execution_instance where id=?::uuid and session_ref=?::uuid",id,origin.reference());}
+-    private Map<String,Object> owned(String id,long actor){var rows=store.jdbc().queryForList("select t.* from enterprise_ai_task t join enterprise_ai_desktop_task_owner o on o.task_id=t.id where t.id=?::uuid and o.actor_id=? for update of t",id,actor);if(rows.size()!=1)throw missing();return rows.getFirst();}
+-    private Map<String,Object> row(String id){var rows=store.jdbc().queryForList("select * from enterprise_ai_credential_replacement_challenge where id=?::uuid for update",id);if(rows.size()!=1)throw missing();return rows.getFirst();}
+-    private static void matches(Map<String,Object> row,Intent i,EnterpriseSessions.DesktopOrigin origin){if(EnterpriseStore.number(row.get("actor_id"))!=origin.userId())throw missing();if(!i.operationId().equals(row.get("operation_id").toString())||!origin.reference().equals(row.get("session_ref").toString())||!i.executionInstanceId().equals(row.get("execution_instance_id").toString())||!bodyHash(i).equals(row.get("body_hash")))throw denied("REPLACEMENT_INTENT_CONFLICT");}
+-    private Map<String,Object> challengeView(Map<String,Object> row,EnterpriseSessions.DesktopOrigin origin,Map<String,Object> proof){Map<String,Object> out=new LinkedHashMap<>();out.put("schemaVersion",1);out.put("profile",PROFILE);out.put("method","POST");out.put("path",path(row.get("task_id").toString(),row.get("generation").toString()));out.put("enterpriseId",origin.enterpriseId());out.put("keyFingerprint",proof.get("key_fingerprint"));
+-        for(String key:List.of("id","operation_id","task_id","generation","session_ref","execution_instance_id","body_hash","nonce"))out.put(switch(key){case "id"->"challengeId";case "operation_id"->"operationId";case "task_id"->"taskId";case "session_ref"->"sessionRef";case "execution_instance_id"->"executionInstanceId";case "body_hash"->"bodyHash";default->key;},row.get(key).toString());
+-        out.put("issuedAt",EnterpriseStore.instant(row.get("issued_at")).toString());out.put("expiresAt",EnterpriseStore.instant(row.get("expires_at")).toString());return out;}
+-    private static byte[] payload(Map<String,Object> c){return DesktopCredentialReplacementProof.payload(c.get("taskId").toString(),c.get("generation").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString());}
+-    private static String candidate(String operation,String kind){return UUID.nameUUIDFromBytes((PROFILE+":"+operation+":"+kind).getBytes(StandardCharsets.US_ASCII)).toString();}
+-    private static EnterpriseException denied(String code){return new EnterpriseException(code,409,"换 Key 的当前归属、版本或原准备来源无法核对");}
+     private static EnterpriseException missing(){return new EnterpriseException("TASK_NOT_FOUND",404,"本人任务或原换 Key 操作无法核对");}
+ }
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopReplacementKeyService.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopReplacementKeyService.java
+@@ -1,101 +1,20 @@
+ package org.dromara.web.enterprise.gateway;
+ 
+ import org.dromara.web.enterprise.*;
+-import org.dromara.web.enterprise.execution.*;
+ import org.dromara.web.enterprise.integration.AiJson;
+-import org.springframework.beans.factory.ObjectProvider;
+ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+ import org.springframework.stereotype.Service;
+-import org.springframework.transaction.support.*;
+-import java.security.SecureRandom;
+-import java.sql.Timestamp;
+ import java.util.*;
+ import static org.dromara.web.enterprise.execution.DesktopReplacementKeyProof.*;
+ 
+-/** Signed candidate issue/claim owner. The original receipt grants one action, never adoption or another generation. */
++/** Original operation metadata only; replacement preparation, issue and claim producers have exited. */
+ @Service
+ @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+ public final class DesktopReplacementKeyService {
+     private record Live(EnterpriseActor actor,EnterpriseSessions.DesktopOrigin origin){ }
+-    private record Accepted(Intent intent,Live live,Map<String,Object> source,NativeCredentialRuntime runtime){ }
+-    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
+-    private final ObjectProvider<NativeBusinessRequestAuthority> authorities;private final ObjectProvider<NativeCredentialRuntime> runtimes;
+-    private final SecureRandom random=new SecureRandom();
+-    public DesktopReplacementKeyService(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
+-        ObjectProvider<NativeBusinessRequestAuthority> authorities,ObjectProvider<NativeCredentialRuntime> runtimes){
+-        this.store=store;this.sessions=sessions;this.instances=instances;this.authorities=authorities;this.runtimes=runtimes;
+-    }
+-    public Map<String,Object> challenge(Intent raw){var input=normalize(raw);var live=live();return store.tx(()->{
+-        var origin=commit(live);var proof=proof(origin,input.executionInstanceId());owned(input.taskId(),origin.userId());
+-        var old=store.jdbc().queryForList("select * from enterprise_ai_replacement_key_challenge where operation_id=?::uuid for update",input.operationId());
+-        if(!old.isEmpty()){matches(old.getFirst(),input,origin);return challengeView(old.getFirst(),origin,proof);}
+-        for(String table:List.of("enterprise_ai_task_create_challenge","enterprise_ai_generation_challenge","enterprise_ai_credential_challenge",
+-            "enterprise_ai_credential_cleanup_challenge","enterprise_ai_generation_lifecycle_challenge","enterprise_ai_generation_closure_challenge","enterprise_ai_credential_replacement_challenge"))
+-            if(Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from "+table+" where operation_id=?::uuid)",Boolean.class,input.operationId())))throw conflict();
+-        if(Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_operation where id=?::uuid)",Boolean.class,input.operationId())))throw conflict();
+-        if(Objects.requireNonNull(store.jdbc().queryForObject("select count(*) from enterprise_ai_replacement_key_challenge where session_ref=?::uuid and consumed_at is null and expires_at>clock_timestamp()",Integer.class,origin.reference()))>=8)
+-            throw new EnterpriseException("REPLACEMENT_KEY_CHALLENGE_LIMIT",429,"待确认候选 Key 请求过多");
+-        String id=UUID.randomUUID().toString();byte[] nonce=new byte[32];random.nextBytes(nonce);
+-        store.jdbc().update("""
+-            with moment as materialized(select clock_timestamp() now)
+-            insert into enterprise_ai_replacement_key_challenge(id,operation_id,task_id,generation,replacement_operation_id,session_ref,execution_instance_id,actor_id,action,intent,body_hash,nonce,issued_at,expires_at)
+-            select ?::uuid,?::uuid,?::uuid,?,?::uuid,?::uuid,?::uuid,?,?,?::jsonb,?,?,now,least(now+interval '60 seconds',?::timestamptz,?::timestamptz) from moment
+-            """,id,input.operationId(),input.taskId(),AiJson.version(input.generation(),false),input.replacementOperationId(),origin.reference(),input.executionInstanceId(),origin.userId(),input.action(),canonical(input),bodyHash(input),HexFormat.of().formatHex(nonce),Timestamp.from(origin.expiresAt()),proof.get("expires_at"));
+-        return challengeView(challengeRow(id),origin,proof);
+-    });}
+-    /** Authorization commits before the single native create opportunity. Uncertain sends can only be queried. */
+-    public Map<String,Object> issue(Intent raw,String challengeId,String signature){var input=normalize(raw);if(!"ISSUE".equals(input.action()))throw AiJson.invalid();
+-        var accepted=authorize(input,challengeId,signature);scoped(accepted).execute(accepted.source().get("credential_id").toString());return operation(input.operationId());}
+-    /** Only this signature consumer can receive the temporary original material; reads never redeliver it. */
+-    public void claim(Intent raw,String challengeId,String signature,LiteLlmAdminAdapter.KeyConsumer recipient){var input=normalize(raw);if(!"CLAIM".equals(input.action())||recipient==null)throw AiJson.invalid();
+-        var accepted=authorize(input,challengeId,signature);scoped(accepted).claim(accepted.source().get("delivery_id").toString(),accepted.live().origin().reference(),input.executionInstanceId(),recipient);}
++    private final EnterpriseStore store;private final EnterpriseSessions sessions;
++    public DesktopReplacementKeyService(EnterpriseStore store,EnterpriseSessions sessions){this.store=store;this.sessions=sessions;}
+     public Map<String,Object> operation(String operation){String id=AiJson.uuid(operation).toString();var live=live();return store.tx(()->receipt(id,commit(live)));}
+-    private Accepted authorize(Intent input,String challengeId,String signature){String id=AiJson.uuid(challengeId).toString();var live=live();
+-        var accepted=store.tx(()->{
+-            var origin=commit(live);var proof=proof(origin,input.executionInstanceId());var task=owned(input.taskId(),origin.userId());var c=challengeRow(id);matches(c,input,origin);
+-            if(c.get("consumed_at")!=null)throw new EnterpriseException("REPLACEMENT_KEY_SIGNATURE_REPLAYED",409,"候选 Key 签名已消费，请查询原操作");
+-            ExecutionProof.verify(proof.get("public_key").toString(),payload(challengeView(c,origin,proof)),signature);
+-            if(store.jdbc().update("update enterprise_ai_replacement_key_challenge set consumed_at=clock_timestamp() where id=?::uuid and consumed_at is null and expires_at>clock_timestamp()",id)!=1)
+-                throw new EnterpriseException("REPLACEMENT_KEY_CHALLENGE_EXPIRED",409,"候选 Key 挑战已到期");
+-            Map<String,Object> source=null;NativeCredentialRuntime runtime=null;EnterpriseException denial=null;
+-            try{
+-                source=requireSource(input,live,true);runtime=runtimes.getIfUnique();if(runtime==null)throw new EnterpriseException("REPLACEMENT_KEY_RUNTIME_UNAVAILABLE",503,"候选 Key 原生运行配置尚未就绪");runtime.coordinator();
+-                if(Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_replacement_key_receipt where replacement_operation_id=?::uuid and action=? and state='ACCEPTED')",Boolean.class,input.replacementOperationId(),input.action())))throw denied("REPLACEMENT_KEY_OPERATION_EXISTS");
+-                recheck(input,live);
+-            }catch(EnterpriseException failure){if(failure.status()==401)throw failure;denial=failure;}
+-            store.jdbc().update("""
+-                insert into enterprise_ai_replacement_key_receipt(operation_id,action,state,error_code,http_status,task_version,replacement_operation_id,credential_id,delivery_id)
+-                values(?::uuid,?,?,?,?,?,?::uuid,?::uuid,?::uuid)
+-                """,input.operationId(),input.action(),denial==null?"ACCEPTED":"REJECTED",denial==null?null:denial.code(),denial==null?200:denial.status(),task.get("version"),
+-                denial==null?input.replacementOperationId():null,denial==null?source.get("credential_id").toString():null,denial==null?source.get("delivery_id").toString():null);
+-            var result=receipt(input.operationId(),origin);store.audit(live.actor(),denial==null?"AUTHORIZE_DESKTOP_REPLACEMENT_KEY":"REJECT_DESKTOP_REPLACEMENT_KEY","AI_TASK",input.taskId(),null,DesktopCredentialAuditMetadata.from(result),"候选 Key 单次签发或领取授权；不证明 Main 采用或撤旧");
+-            return denial==null?new Accepted(input,live,source,runtime):null;
+-        });
+-        if(accepted==null){var result=operation(input.operationId());throw new EnterpriseException(result.get("errorCode").toString(),((Number)result.get("httpStatus")).intValue(),"候选 Key 请求已拒绝，请查询原操作",Map.of("operationId",input.operationId()));}
+-        return accepted;
+-    }
+-    private GatewayCredentialService scoped(Accepted a){return a.runtime().coordinator().withReplacementAuthority(a.intent().operationId(),()->{requireSource(a.intent(),a.live(),false);recheck(a.intent(),a.live());});}
+-    private void recheck(Intent input,Live live){TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void beforeCommit(boolean readOnly){requireSource(input,live,false);}});}
+-    private Map<String,Object> requireSource(Intent input,Live live,boolean initial){
+-        var origin=commit(live);proof(origin,input.executionInstanceId());var task=owned(input.taskId(),origin.userId());
+-        if(!input.expectedVersion().equals(task.get("version").toString()))throw denied("TASK_VERSION_CONFLICT");
+-        var rows=store.jdbc().queryForList("""
+-            select r.*,c.session_ref,c.execution_instance_id from enterprise_ai_credential_replacement_receipt r
+-            join enterprise_ai_credential_replacement_challenge c using(operation_id)
+-            where r.operation_id=?::uuid and r.state='ACCEPTED' and c.task_id=?::uuid and c.generation=?
+-            """,input.replacementOperationId(),input.taskId(),AiJson.version(input.generation(),false));
+-        if(rows.size()!=1)throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");var source=rows.getFirst();
+-        if(!origin.reference().equals(source.get("session_ref").toString())||!input.executionInstanceId().equals(source.get("execution_instance_id").toString()))throw denied("REPLACEMENT_KEY_OWNER_CONFLICT");
+-        long sequence=AiJson.version(input.expectedLeaseSequence(),false);if(EnterpriseStore.number(source.get("lease_sequence_after"))!=sequence)throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");
+-        var authority=authorities.getIfUnique();if(authority==null)throw new EnterpriseException("REPLACEMENT_KEY_RUNTIME_UNAVAILABLE",503,"候选 Key 业务来源尚未就绪");
+-        authority.requireReplacementSourceCommit(source.get("replaces_credential_id").toString(),sequence);
+-        if(!Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_native_replacement_source_is_current(?::uuid)",Boolean.class,source.get("credential_id").toString())))throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");
+-        if(initial){String id=source.get("credential_id").toString();
+-            if("ISSUE".equals(input.action())){if(!"ISSUING".equals(store.jdbc().queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,id)))throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");}
+-            else if(!Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_credential c join enterprise_ai_native_delivery d on d.id=c.delivery_id and d.credential_id=c.id where c.id=?::uuid and c.state='ACTIVE' and c.cleanup_state='NOT_REQUESTED' and c.native_expires_at>clock_timestamp() and d.state='AVAILABLE' and d.expires_at>clock_timestamp())",Boolean.class,id)))throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");
+-        }
+-        return source;
+-    }
+     private Map<String,Object> receipt(String id,EnterpriseSessions.DesktopOrigin origin){var rows=store.jdbc().queryForList("""
+         select r.*,c.task_id,c.generation,c.session_ref,c.execution_instance_id,c.body_hash,c.replacement_operation_id requested_replacement,c.intent->>'expectedVersion' expected_version,c.intent->>'expectedLeaseSequence' expected_sequence
+         from enterprise_ai_replacement_key_receipt r join enterprise_ai_replacement_key_challenge c using(operation_id)
+@@ -110,14 +29,5 @@
+     }
+     private Live live(){var actor=sessions.requireDesktop();return new Live(actor,sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference()));}
+     private EnterpriseSessions.DesktopOrigin commit(Live live){return sessions.requireDesktopOriginCommit(live.actor().userId(),live.actor().authVersion(),live.origin().reference());}
+-    private Map<String,Object> proof(EnterpriseSessions.DesktopOrigin origin,String id){instances.requireCurrentProofCommit(origin.userId(),origin.authVersion(),origin.reference(),id);return store.jdbc().queryForMap("select * from enterprise_ai_execution_instance where id=?::uuid and session_ref=?::uuid",id,origin.reference());}
+-    private Map<String,Object> owned(String id,long actor){var rows=store.jdbc().queryForList("select t.* from enterprise_ai_task t join enterprise_ai_desktop_task_owner o on o.task_id=t.id where t.id=?::uuid and o.actor_id=? for update of t",id,actor);if(rows.size()!=1)throw missing();return rows.getFirst();}
+-    private Map<String,Object> challengeRow(String id){var rows=store.jdbc().queryForList("select * from enterprise_ai_replacement_key_challenge where id=?::uuid for update",id);if(rows.size()!=1)throw missing();return rows.getFirst();}
+-    private void matches(Map<String,Object> c,Intent input,EnterpriseSessions.DesktopOrigin origin){if(EnterpriseStore.number(c.get("actor_id"))!=origin.userId())throw missing();if(!origin.reference().equals(c.get("session_ref").toString())||!input.executionInstanceId().equals(c.get("execution_instance_id").toString())||!input.operationId().equals(c.get("operation_id").toString())||!bodyHash(input).equals(c.get("body_hash")))throw conflict();}
+-    private Map<String,Object> challengeView(Map<String,Object> c,EnterpriseSessions.DesktopOrigin origin,Map<String,Object> proof){var out=new LinkedHashMap<String,Object>();String action=c.get("action").toString();out.put("schemaVersion",1);out.put("profile",profile(action));out.put("method","POST");out.put("path",path(c.get("task_id").toString(),c.get("generation").toString(),action));out.put("action",action);
+-        out.put("challengeId",c.get("id").toString());out.put("operationId",c.get("operation_id").toString());out.put("taskId",c.get("task_id").toString());out.put("generation",c.get("generation").toString());out.put("enterpriseId",origin.enterpriseId());out.put("sessionRef",origin.reference());out.put("executionInstanceId",c.get("execution_instance_id").toString());out.put("keyFingerprint",proof.get("key_fingerprint"));out.put("bodyHash",c.get("body_hash"));out.put("nonce",c.get("nonce"));out.put("issuedAt",EnterpriseStore.instant(c.get("issued_at")).toString());out.put("expiresAt",EnterpriseStore.instant(c.get("expires_at")).toString());return out;}
+-    private static byte[] payload(Map<String,Object> c){return DesktopReplacementKeyProof.payload(c.get("action").toString(),c.get("taskId").toString(),c.get("generation").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString());}
+-    private static EnterpriseException denied(String code){return new EnterpriseException(code,409,"候选 Key 的原执行来源或单次操作无法核对");}
+     private static EnterpriseException missing(){return new EnterpriseException("TASK_NOT_FOUND",404,"本人任务或候选 Key 操作无法核对");}
+-    private static EnterpriseException conflict(){return new EnterpriseException("REPLACEMENT_KEY_CONTROL_CONFLICT",409,"候选 Key 原操作意图不可更换");}
+ }
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java
+@@ -42,10 +42,6 @@
+         EnterpriseSessions sessions,ExecutionInstanceService instances){return new NativeRequestRegistrationStore(store,json,identities,sessions,instances);}
+     @Bean NativeRequestAdmissionStore nativeRequestAdmissionStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
+         NativeBusinessRequestAuthority authority){return new NativeRequestAdmissionStore(store,json,identities,authority);}
+-    @Bean NativeCredentialReplacementIntentService nativeCredentialReplacementIntents(EnterpriseStore store,
+-        NativeBusinessRequestAuthority authority,ObjectProvider<NativeKeyBindingResolver> resolver,GatewayCredentialOwnership ownership){
+-        return new NativeCredentialReplacementIntentService(store,authority,new GatewayBindingLeaseService(store),resolver.getIfUnique(),ownership);
+-    }
+     @Bean FilterRegistrationBean<GatewayServiceFilter> gatewayServiceFilter(GatewayTlsTransport transport,GatewayServiceIdentity identities){
+         var result=new FilterRegistrationBean<>(new GatewayServiceFilter(transport,identities));result.setName("gatewayServiceGate");result.addUrlPatterns("/*");
+         result.setOrder(Ordered.HIGHEST_PRECEDENCE);result.setAsyncSupported(true);result.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));return result;
+--- original/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialReplacementIntentService.java
++++ management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCredentialReplacementIntentService.java
+@@ -1,76 +0,0 @@
+-package org.dromara.web.enterprise.gateway;
+-
+-import org.dromara.web.enterprise.*;
+-import org.dromara.web.enterprise.integration.AiJson;
+-import org.springframework.transaction.support.*;
+-import java.util.*;
+-import java.util.function.Supplier;
+-
+-/** Internal adopted-leaf replacement preparation. No HTTP endpoint, native I/O, plaintext or adoption authority. */
+-public final class NativeCredentialReplacementIntentService {
+-    private final EnterpriseStore store;
+-    private final NativeBusinessRequestAuthority authority;
+-    private final GatewayCredentialIntentService intents;
+-    private final GatewayCredentialOwnership ownership;
+-    private final GatewayBindingLeaseService leases;
+-
+-    public NativeCredentialReplacementIntentService(EnterpriseStore store,NativeBusinessRequestAuthority authority,
+-        GatewayBindingLeaseService leases,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership){
+-        this.store=Objects.requireNonNull(store);this.authority=Objects.requireNonNull(authority);this.ownership=Objects.requireNonNull(ownership);this.leases=Objects.requireNonNull(leases);
+-        this.intents=new GatewayCredentialIntentService(store,leases,resolver,ownership);
+-    }
+-
+-    public record Renewed(GatewayCredentialService.Metadata credential,GatewayBindingLeaseService.Lease lease) { }
+-    /** The signed owner consumes its challenge and retains the result in this same transaction. No external I/O occurs. */
+-    public Renewed renewAndPrepare(String credentialId,String deliveryId,String replacesCredentialId,long expectedLeaseSequence){
+-        return store.tx(()->renewAndPrepareCurrentCommit(credentialId,deliveryId,replacesCredentialId,
+-            authority.requireReplacementSourceCommit(replacesCredentialId,expectedLeaseSequence)));
+-    }
+-
+-    /** Reuses the signed owner's current source under its existing root/control locks; final authorization still runs before commit. */
+-    Renewed renewAndPrepareCurrentCommit(String credentialId,String deliveryId,String replacesCredentialId,NativeBusinessRequestAuthority.ReplacementScope source){
+-        if(!TransactionSynchronizationManager.isActualTransactionActive()||!TransactionSynchronizationManager.isSynchronizationActive())
+-            throw new IllegalStateException("Replacement renewal requires the current source owner's transaction");
+-        Objects.requireNonNull(source);ownership.requireRuntimeCommit(replacesCredentialId);
+-        var renewed=leases.renew(source.leaseId(),source.leaseSequence());
+-        var next=new NativeBusinessRequestAuthority.ReplacementScope(source.bindingId(),source.leaseId(),renewed.sequence());
+-        return new Renewed(prepareCommit(credentialId,deliveryId,replacesCredentialId,renewed.sequence(),()->next),renewed);
+-    }
+-
+-    /** One immutable candidate per adopted leaf. Replays retain metadata, including after expiry or revocation. */
+-    public GatewayCredentialService.Metadata prepare(String credentialId,String deliveryId,String replacesCredentialId,long expectedLeaseSequence){
+-        return store.tx(()->prepareCommit(credentialId,deliveryId,replacesCredentialId,expectedLeaseSequence,
+-            ()->authority.requireReplacementSourceCommit(replacesCredentialId,expectedLeaseSequence)));
+-    }
+-    private GatewayCredentialService.Metadata prepareCommit(String credentialId,String deliveryId,String replacesCredentialId,long expectedLeaseSequence,
+-        Supplier<NativeBusinessRequestAuthority.ReplacementScope> currentSource){
+-        AiJson.uuid(credentialId);AiJson.uuid(deliveryId);AiJson.uuid(replacesCredentialId);
+-        if(credentialId.equals(replacesCredentialId)||expectedLeaseSequence<1)throw AiJson.invalid();
+-        store.lockInstance();store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");
+-        var prior=store.jdbc().queryForList("select * from enterprise_ai_native_credential_replacement where credential_id=?::uuid for update",credentialId);
+-        if(!prior.isEmpty()){
+-            var old=prior.getFirst();
+-            if(!replacesCredentialId.equals(old.get("replaces_credential_id").toString())
+-                ||expectedLeaseSequence!=EnterpriseStore.number(old.get("lease_sequence")))throw conflict();
+-            return intents.prepare(credentialId,deliveryId,old.get("binding_id").toString(),old.get("lease_id").toString(),LiteLlmAdminAdapter.Protocol.RESPONSES);
+-        }
+-        if(!store.jdbc().queryForList("select credential_id from enterprise_ai_native_credential_replacement where replaces_credential_id=?::uuid",replacesCredentialId).isEmpty()
+-            ||!store.jdbc().queryForList("select id from enterprise_ai_native_credential where id=?::uuid",credentialId).isEmpty())throw conflict();
+-        var source=currentSource.get();
+-        ownership.requireRuntimeCommit(replacesCredentialId);
+-        var result=intents.prepare(credentialId,deliveryId,source.bindingId(),source.leaseId(),LiteLlmAdminAdapter.Protocol.RESPONSES);
+-        store.jdbc().update("""
+-            insert into enterprise_ai_native_credential_replacement(credential_id,replaces_credential_id,binding_id,lease_id,lease_sequence)
+-            values(?::uuid,?::uuid,?::uuid,?::uuid,?)
+-            """,credentialId,replacesCredentialId,source.bindingId(),source.leaseId(),source.leaseSequence());
+-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
+-            @Override public void beforeCommit(boolean readOnly){
+-                authority.requireReplacementSourceCommit(replacesCredentialId,expectedLeaseSequence);
+-                ownership.requireRuntimeCommit(replacesCredentialId);
+-            }
+-        });
+-        return result;
+-    }
+-
+-    private static EnterpriseException conflict(){return new EnterpriseException("NATIVE_CREDENTIAL_REPLACEMENT_CONFLICT",409,"原 Key 的替换准备已固定，请查询原意图");}
+-}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopCredentialReplacementControllerFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopCredentialReplacementControllerFixture.java
+@@ -0,0 +1,28 @@
++package org.dromara.web.enterprise.execution;
++
++import cn.dev33.satoken.annotation.SaIgnore;
++import org.dromara.common.core.domain.R;
++import org.dromara.web.enterprise.gateway.HistoricalDesktopCredentialReplacementServiceFixture;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
++import org.springframework.web.bind.annotation.*;
++import java.nio.charset.StandardCharsets;
++import java.util.Set;
++import static org.dromara.web.enterprise.execution.DesktopCredentialReplacementProof.*;
++
++/** Main-only signed metadata workflow. No material delivery or model endpoint. */
++@SaIgnore
++@org.springframework.boot.test.context.TestComponent
++@RestController
++@RequestMapping("/desktop/ai")
++@ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
++public final class HistoricalDesktopCredentialReplacementControllerFixture {
++    private final HistoricalDesktopCredentialReplacementServiceFixture replacement;private final AiJson json;
++    public HistoricalDesktopCredentialReplacementControllerFixture(HistoricalDesktopCredentialReplacementServiceFixture replacement,AiJson json){this.replacement=replacement;this.json=json;}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Intent.class);same(taskId,generation,input);return R.ok(replacement.challenge(input));}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/credential-replacement") public R<?> prepare(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Signed.class);same(taskId,generation,input.intent());return R.ok(replacement.prepare(input.intent(),input.challengeId(),input.signature()));}
++    @GetMapping("/credential-replacements/{operationId}") public R<?> operation(@PathVariable String operationId){AiJson.query(Set.of());return R.ok(replacement.operation(operationId));}
++    private <T>T read(String body,Class<T> type){AiJson.query(Set.of());if(body.getBytes(StandardCharsets.UTF_8).length>16384)throw AiJson.invalid();return json.read(body,type);}
++    private static void same(String task,String generation,Intent raw){var input=normalize(raw);if(!AiJson.uuid(task).toString().equals(input.taskId())||!generation.equals(input.generation()))throw AiJson.invalid();}
++    public record Signed(Intent intent,String challengeId,String signature){ }
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopReplacementKeyControllerFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopReplacementKeyControllerFixture.java
+@@ -0,0 +1,37 @@
++package org.dromara.web.enterprise.execution;
++
++import cn.dev33.satoken.annotation.SaIgnore;
++import jakarta.servlet.http.HttpServletResponse;
++import org.dromara.common.core.domain.R;
++import org.dromara.web.enterprise.gateway.HistoricalDesktopReplacementKeyServiceFixture;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
++import org.springframework.web.bind.annotation.*;
++import java.nio.charset.StandardCharsets;
++import java.io.IOException;
++import java.util.Set;
++import static org.dromara.web.enterprise.execution.DesktopReplacementKeyProof.*;
++
++/** Main-only candidate control; material is written only inside the irreversible one-use callback. */
++@SaIgnore
++@org.springframework.boot.test.context.TestComponent
++@RestController
++@RequestMapping("/desktop/ai")
++@ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
++public final class HistoricalDesktopReplacementKeyControllerFixture {
++    private final HistoricalDesktopReplacementKeyServiceFixture keys;private final AiJson json;
++    public HistoricalDesktopReplacementKeyControllerFixture(HistoricalDesktopReplacementKeyServiceFixture keys,AiJson json){this.keys=keys;this.json=json;}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key/challenges") public R<?> challenge(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Intent.class);same(taskId,generation,input);return R.ok(keys.challenge(input));}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key:issue") public R<?> issue(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body){var input=read(body,Signed.class);same(taskId,generation,input.intent());return R.ok(keys.issue(input.intent(),input.challengeId(),input.signature()));}
++    @PostMapping("/tasks/{taskId}/generations/{generation}/replacement-key:claim") public void claim(@PathVariable String taskId,@PathVariable String generation,@RequestBody String body,HttpServletResponse response){
++        var input=read(body,Signed.class);same(taskId,generation,input.intent());response.setHeader("Cache-Control","no-store");response.setHeader("Pragma","no-cache");response.setHeader("X-Content-Type-Options","nosniff");
++        keys.claim(input.intent(),input.challengeId(),input.signature(),(metadata,key)->{
++            try{response.setContentType("application/json");DesktopCredentialController.writeClaim(json,response.getOutputStream(),input.intent().operationId(),metadata,key);}
++            catch(IOException failure){throw new IllegalStateException("One-use replacement output unavailable");}
++        });
++    }
++    @GetMapping("/replacement-key-operations/{operationId}") public R<?> operation(@PathVariable String operationId){AiJson.query(Set.of());return R.ok(keys.operation(operationId));}
++    private <T>T read(String body,Class<T> type){AiJson.query(Set.of());if(body.getBytes(StandardCharsets.UTF_8).length>16384)throw AiJson.invalid();return json.read(body,type);}
++    private static void same(String task,String generation,Intent raw){var input=normalize(raw);if(!AiJson.uuid(task).toString().equals(input.taskId())||!generation.equals(input.generation()))throw AiJson.invalid();}
++    public record Signed(Intent intent,String challengeId,String signature){ }
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopCredentialReplacementServiceFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopCredentialReplacementServiceFixture.java
+@@ -0,0 +1,112 @@
++package org.dromara.web.enterprise.gateway;
++
++import org.dromara.web.enterprise.*;
++import org.dromara.web.enterprise.execution.*;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.springframework.beans.factory.ObjectProvider;
++import java.nio.charset.StandardCharsets;
++import java.security.SecureRandom;
++import java.sql.Timestamp;
++import java.util.*;
++import static org.dromara.web.enterprise.execution.DesktopCredentialReplacementProof.*;
++
++/** Signed renewal/preparation only. Receipts carry metadata, never Key material, adoption or model-send authority. */
++public final class HistoricalDesktopCredentialReplacementServiceFixture {
++    private record Live(EnterpriseActor actor,EnterpriseSessions.DesktopOrigin origin){ }
++    private final DesktopCredentialReplacementService current;
++    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
++    private final ObjectProvider<NativeBusinessRequestAuthority> authorities;private final ObjectProvider<HistoricalNativeCredentialReplacementIntentFixture> replacements;
++    private final SecureRandom random=new SecureRandom();
++    public HistoricalDesktopCredentialReplacementServiceFixture(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
++        ObjectProvider<NativeBusinessRequestAuthority> authorities,ObjectProvider<HistoricalNativeCredentialReplacementIntentFixture> replacements){
++        this.current=new DesktopCredentialReplacementService(store,sessions);
++        this.store=store;this.sessions=sessions;this.instances=instances;this.authorities=authorities;this.replacements=replacements;
++    }
++    public Map<String,Object> challenge(Intent raw){var input=normalize(raw);var live=live();return store.tx(()->{
++        var origin=commit(live);var proof=proof(origin,input.executionInstanceId());owned(input.taskId(),origin.userId());
++        var old=store.jdbc().queryForList("select * from enterprise_ai_credential_replacement_challenge where operation_id=?::uuid for update",input.operationId());
++        if(!old.isEmpty()){matches(old.getFirst(),input,origin);return challengeView(old.getFirst(),origin,proof);}
++        if(!store.jdbc().queryForList("select id from enterprise_ai_operation where id=?::uuid union all select operation_id from enterprise_ai_task_create_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_generation_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_credential_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_credential_cleanup_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_generation_lifecycle_challenge where operation_id=?::uuid union all select operation_id from enterprise_ai_generation_closure_challenge where operation_id=?::uuid",input.operationId(),input.operationId(),input.operationId(),input.operationId(),input.operationId(),input.operationId(),input.operationId()).isEmpty())throw denied("REPLACEMENT_OPERATION_CONFLICT");
++        int count=Objects.requireNonNull(store.jdbc().queryForObject("select count(*) from enterprise_ai_credential_replacement_challenge where session_ref=?::uuid and consumed_at is null and expires_at>clock_timestamp()",Integer.class,origin.reference()));
++        if(count>=8)throw new EnterpriseException("REPLACEMENT_CHALLENGE_LIMIT",429,"待确认换 Key 请求过多");
++        byte[] nonce=new byte[32];random.nextBytes(nonce);String id=UUID.randomUUID().toString();
++        store.jdbc().update("""
++            with moment as materialized(select clock_timestamp() now)
++            insert into enterprise_ai_credential_replacement_challenge(id,operation_id,task_id,generation,preparation_operation_id,session_ref,execution_instance_id,actor_id,intent,body_hash,nonce,issued_at,expires_at)
++            select ?::uuid,?::uuid,?::uuid,?,?::uuid,?::uuid,?::uuid,?,?::jsonb,?,?,now,least(now+interval '60 seconds',?::timestamptz,?::timestamptz) from moment
++            """,id,input.operationId(),input.taskId(),AiJson.version(input.generation(),false),input.preparationOperationId(),origin.reference(),input.executionInstanceId(),origin.userId(),
++            canonical(input),bodyHash(input),HexFormat.of().formatHex(nonce),Timestamp.from(origin.expiresAt()),proof.get("expires_at"));
++        return challengeView(row(id),origin,proof);
++    });}
++    /** Signature consumption, lease CAS, candidate, original receipt and audit share one short PG transaction. */
++    public Map<String,Object> prepare(Intent raw,String challengeId,String signature){var input=normalize(raw);String id=AiJson.uuid(challengeId).toString();var live=live();
++        var result=store.tx(()->{
++            var origin=commit(live);var proof=proof(origin,input.executionInstanceId());var task=owned(input.taskId(),origin.userId());
++            var c=row(id);matches(c,input,origin);
++            if(c.get("consumed_at")!=null)throw new EnterpriseException("REPLACEMENT_SIGNATURE_REPLAYED",409,"换 Key 签名已消费，请查询原操作");
++            ExecutionProof.verify(proof.get("public_key").toString(),payload(challengeView(c,origin,proof)),signature);
++            if(store.jdbc().update("update enterprise_ai_credential_replacement_challenge set consumed_at=clock_timestamp() where id=?::uuid and consumed_at is null and expires_at>clock_timestamp()",id)!=1)
++                throw new EnterpriseException("REPLACEMENT_CHALLENGE_EXPIRED",409,"换 Key 挑战已到期");
++            String original=null;EnterpriseException denial=null;HistoricalNativeCredentialReplacementIntentFixture replacement=null;
++            NativeBusinessRequestAuthority.ReplacementScope source=null;
++            try{
++                if(!input.expectedVersion().equals(task.get("version").toString()))throw denied("TASK_VERSION_CONFLICT");
++                var sources=store.jdbc().queryForList("select * from enterprise_ai_generation_preparation where operation_id=?::uuid and task_id=?::uuid and generation=?",input.preparationOperationId(),input.taskId(),AiJson.version(input.generation(),false));
++                if(sources.size()!=1)throw denied("REPLACEMENT_SOURCE_UNAVAILABLE");var p=sources.getFirst();
++                if(!origin.reference().equals(p.get("runtime_session_ref").toString())||!input.executionInstanceId().equals(p.get("runtime_execution_instance_id").toString()))throw denied("REPLACEMENT_OWNER_CONFLICT");
++                var leaves=store.jdbc().queryForList("""
++                    select id from enterprise_ai_native_credential
++                    where binding_id=?::uuid and lease_id=?::uuid and enterprise_ai_native_credential_is_execution_leaf(id)
++                    """,p.get("binding_id").toString(),p.get("lease_id").toString());
++                if(leaves.size()!=1)throw denied("REPLACEMENT_SOURCE_UNAVAILABLE");
++                original=leaves.getFirst().get("id").toString();var authority=authorities.getIfUnique();replacement=replacements.getIfUnique();
++                if(authority==null||replacement==null)throw new EnterpriseException("REPLACEMENT_RUNTIME_UNAVAILABLE",503,"换 Key 运行配置尚不可用");
++                source=authority.requireReplacementSourceCommit(original,AiJson.version(input.expectedLeaseSequence(),false));
++                if(!store.jdbc().queryForList("select credential_id from enterprise_ai_native_credential_replacement where replaces_credential_id=?::uuid",original).isEmpty())throw denied("NATIVE_CREDENTIAL_REPLACEMENT_CONFLICT");
++                new GatewayBindingLeaseService(store).requireRenewalWindowCommit(p.get("lease_id").toString());
++            }catch(EnterpriseException failure){if(failure.status()==401)throw failure;denial=failure;}
++            HistoricalNativeCredentialReplacementIntentFixture.Renewed prepared=null;
++            if(denial==null)prepared=replacement.renewAndPrepareCurrentCommit(candidate(input.operationId(),"credential"),candidate(input.operationId(),"delivery"),original,source);
++            store.jdbc().update("""
++                insert into enterprise_ai_credential_replacement_receipt(operation_id,state,error_code,http_status,replaces_credential_id,credential_id,delivery_id,lease_id,lease_sequence_before,lease_sequence_after,lease_expires_at)
++                values(?::uuid,?,?,?,?::uuid,?::uuid,?::uuid,?::uuid,?,?,?::timestamptz)
++                """,input.operationId(),denial==null?"ACCEPTED":"REJECTED",denial==null?null:denial.code(),denial==null?200:denial.status(),
++                denial==null?original:null,prepared==null?null:prepared.credential().id(),prepared==null?null:prepared.credential().deliveryId(),
++                prepared==null?null:prepared.lease().id(),prepared==null?null:AiJson.version(input.expectedLeaseSequence(),false),prepared==null?null:prepared.lease().sequence(),prepared==null?null:Timestamp.from(prepared.lease().expiresAt()));
++            var receipt=receipt(input.operationId(),origin);
++            store.audit(live.actor(),denial==null?"PREPARE_DESKTOP_KEY_REPLACEMENT":"REJECT_DESKTOP_KEY_REPLACEMENT","AI_TASK",input.taskId(),null,DesktopCredentialAuditMetadata.from(receipt),"签名续租与候选准备；不证明新 Key 签发、采用或旧 Key 撤销");
++            return receipt;
++        });
++        if("REJECTED".equals(result.get("state")))throw new EnterpriseException(result.get("errorCode").toString(),((Number)result.get("httpStatus")).intValue(),"换 Key 准备已拒绝，请查询原操作",Map.of("operationId",input.operationId()));
++        return result;
++    }
++    /** Read-only original snapshot. A new owner session may recover it, never renew or receive material through GET. */
++    public Map<String,Object> operation(String operation){return current.operation(operation);}
++    private Map<String,Object> receipt(String id,EnterpriseSessions.DesktopOrigin origin){
++        var rows=store.jdbc().queryForList("""
++            select r.*,c.task_id,c.generation,c.preparation_operation_id,c.session_ref,c.execution_instance_id,c.body_hash,c.intent->>'expectedVersion' expected_version,c.intent->>'expectedLeaseSequence' expected_sequence
++            from enterprise_ai_credential_replacement_receipt r join enterprise_ai_credential_replacement_challenge c using(operation_id)
++            join enterprise_ai_desktop_task_owner o on o.task_id=c.task_id where r.operation_id=?::uuid and o.actor_id=?
++            """,id,origin.userId());if(rows.size()!=1)throw missing();var row=rows.getFirst();
++        Map<String,Object> out=new LinkedHashMap<>();out.put("schemaVersion",1);out.put("profile",PROFILE);out.put("operationId",id);out.put("enterpriseId",origin.enterpriseId());
++        for(String key:List.of("task_id","generation","preparation_operation_id","session_ref","execution_instance_id","body_hash","expected_version","expected_sequence"))out.put(switch(key){case "task_id"->"taskId";case "preparation_operation_id"->"preparationOperationId";case "session_ref"->"sessionRef";case "execution_instance_id"->"executionInstanceId";case "body_hash"->"bodyHash";case "expected_version"->"expectedVersion";case "expected_sequence"->"expectedLeaseSequence";default->key;},row.get(key).toString());
++        out.put("state",row.get("state"));out.put("errorCode",row.get("error_code"));out.put("httpStatus",row.get("http_status"));out.put("createdAt",EnterpriseStore.instant(row.get("created_at")).toString());
++        out.put("executionAuthorized",false);out.put("adoptionState","UNCONFIRMED");out.put("oldKeyRevocationState","NOT_REQUESTED");
++        if("ACCEPTED".equals(row.get("state"))){out.put("credential",Map.of("id",row.get("credential_id").toString(),"deliveryId",row.get("delivery_id").toString(),"replacesCredentialId",row.get("replaces_credential_id").toString(),"preparedState","ISSUING"));
++            out.put("lease",Map.of("id",row.get("lease_id").toString(),"sequenceBefore",row.get("lease_sequence_before").toString(),"sequenceAfter",row.get("lease_sequence_after").toString(),"expiresAt",EnterpriseStore.instant(row.get("lease_expires_at")).toString()));}
++        return out;
++    }
++    private Live live(){var actor=sessions.requireDesktop();return new Live(actor,sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference()));}
++    private EnterpriseSessions.DesktopOrigin commit(Live live){store.lockInstance();var origin=sessions.requireDesktopOriginCommit(live.actor().userId(),live.actor().authVersion(),live.origin().reference());store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");return origin;}
++    private Map<String,Object> proof(EnterpriseSessions.DesktopOrigin origin,String id){instances.requireCurrentProofCommit(origin.userId(),origin.authVersion(),origin.reference(),id);return store.jdbc().queryForMap("select * from enterprise_ai_execution_instance where id=?::uuid and session_ref=?::uuid",id,origin.reference());}
++    private Map<String,Object> owned(String id,long actor){var rows=store.jdbc().queryForList("select t.* from enterprise_ai_task t join enterprise_ai_desktop_task_owner o on o.task_id=t.id where t.id=?::uuid and o.actor_id=? for update of t",id,actor);if(rows.size()!=1)throw missing();return rows.getFirst();}
++    private Map<String,Object> row(String id){var rows=store.jdbc().queryForList("select * from enterprise_ai_credential_replacement_challenge where id=?::uuid for update",id);if(rows.size()!=1)throw missing();return rows.getFirst();}
++    private static void matches(Map<String,Object> row,Intent i,EnterpriseSessions.DesktopOrigin origin){if(EnterpriseStore.number(row.get("actor_id"))!=origin.userId())throw missing();if(!i.operationId().equals(row.get("operation_id").toString())||!origin.reference().equals(row.get("session_ref").toString())||!i.executionInstanceId().equals(row.get("execution_instance_id").toString())||!bodyHash(i).equals(row.get("body_hash")))throw denied("REPLACEMENT_INTENT_CONFLICT");}
++    private Map<String,Object> challengeView(Map<String,Object> row,EnterpriseSessions.DesktopOrigin origin,Map<String,Object> proof){Map<String,Object> out=new LinkedHashMap<>();out.put("schemaVersion",1);out.put("profile",PROFILE);out.put("method","POST");out.put("path",path(row.get("task_id").toString(),row.get("generation").toString()));out.put("enterpriseId",origin.enterpriseId());out.put("keyFingerprint",proof.get("key_fingerprint"));
++        for(String key:List.of("id","operation_id","task_id","generation","session_ref","execution_instance_id","body_hash","nonce"))out.put(switch(key){case "id"->"challengeId";case "operation_id"->"operationId";case "task_id"->"taskId";case "session_ref"->"sessionRef";case "execution_instance_id"->"executionInstanceId";case "body_hash"->"bodyHash";default->key;},row.get(key).toString());
++        out.put("issuedAt",EnterpriseStore.instant(row.get("issued_at")).toString());out.put("expiresAt",EnterpriseStore.instant(row.get("expires_at")).toString());return out;}
++    private static byte[] payload(Map<String,Object> c){return DesktopCredentialReplacementProof.payload(c.get("taskId").toString(),c.get("generation").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString());}
++    private static String candidate(String operation,String kind){return UUID.nameUUIDFromBytes((PROFILE+":"+operation+":"+kind).getBytes(StandardCharsets.US_ASCII)).toString();}
++    private static EnterpriseException denied(String code){return new EnterpriseException(code,409,"换 Key 的当前归属、版本或原准备来源无法核对");}
++    private static EnterpriseException missing(){return new EnterpriseException("TASK_NOT_FOUND",404,"本人任务或原换 Key 操作无法核对");}
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopReplacementKeyServiceFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopReplacementKeyServiceFixture.java
+@@ -0,0 +1,121 @@
++package org.dromara.web.enterprise.gateway;
++
++import org.dromara.web.enterprise.*;
++import org.dromara.web.enterprise.execution.*;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.springframework.beans.factory.ObjectProvider;
++import org.springframework.transaction.support.*;
++import java.security.SecureRandom;
++import java.sql.Timestamp;
++import java.util.*;
++import static org.dromara.web.enterprise.execution.DesktopReplacementKeyProof.*;
++
++/** Signed candidate issue/claim owner. The original receipt grants one action, never adoption or another generation. */
++public final class HistoricalDesktopReplacementKeyServiceFixture {
++    private record Live(EnterpriseActor actor,EnterpriseSessions.DesktopOrigin origin){ }
++    private record Accepted(Intent intent,Live live,Map<String,Object> source,NativeCredentialRuntime runtime){ }
++    private final DesktopReplacementKeyService current;
++    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ExecutionInstanceService instances;
++    private final ObjectProvider<NativeBusinessRequestAuthority> authorities;private final ObjectProvider<NativeCredentialRuntime> runtimes;
++    private final SecureRandom random=new SecureRandom();
++    public HistoricalDesktopReplacementKeyServiceFixture(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
++        ObjectProvider<NativeBusinessRequestAuthority> authorities,ObjectProvider<NativeCredentialRuntime> runtimes){
++        this.current=new DesktopReplacementKeyService(store,sessions);
++        this.store=store;this.sessions=sessions;this.instances=instances;this.authorities=authorities;this.runtimes=runtimes;
++    }
++    public Map<String,Object> challenge(Intent raw){var input=normalize(raw);var live=live();return store.tx(()->{
++        var origin=commit(live);var proof=proof(origin,input.executionInstanceId());owned(input.taskId(),origin.userId());
++        var old=store.jdbc().queryForList("select * from enterprise_ai_replacement_key_challenge where operation_id=?::uuid for update",input.operationId());
++        if(!old.isEmpty()){matches(old.getFirst(),input,origin);return challengeView(old.getFirst(),origin,proof);}
++        for(String table:List.of("enterprise_ai_task_create_challenge","enterprise_ai_generation_challenge","enterprise_ai_credential_challenge",
++            "enterprise_ai_credential_cleanup_challenge","enterprise_ai_generation_lifecycle_challenge","enterprise_ai_generation_closure_challenge","enterprise_ai_credential_replacement_challenge"))
++            if(Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from "+table+" where operation_id=?::uuid)",Boolean.class,input.operationId())))throw conflict();
++        if(Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_operation where id=?::uuid)",Boolean.class,input.operationId())))throw conflict();
++        if(Objects.requireNonNull(store.jdbc().queryForObject("select count(*) from enterprise_ai_replacement_key_challenge where session_ref=?::uuid and consumed_at is null and expires_at>clock_timestamp()",Integer.class,origin.reference()))>=8)
++            throw new EnterpriseException("REPLACEMENT_KEY_CHALLENGE_LIMIT",429,"待确认候选 Key 请求过多");
++        String id=UUID.randomUUID().toString();byte[] nonce=new byte[32];random.nextBytes(nonce);
++        store.jdbc().update("""
++            with moment as materialized(select clock_timestamp() now)
++            insert into enterprise_ai_replacement_key_challenge(id,operation_id,task_id,generation,replacement_operation_id,session_ref,execution_instance_id,actor_id,action,intent,body_hash,nonce,issued_at,expires_at)
++            select ?::uuid,?::uuid,?::uuid,?,?::uuid,?::uuid,?::uuid,?,?,?::jsonb,?,?,now,least(now+interval '60 seconds',?::timestamptz,?::timestamptz) from moment
++            """,id,input.operationId(),input.taskId(),AiJson.version(input.generation(),false),input.replacementOperationId(),origin.reference(),input.executionInstanceId(),origin.userId(),input.action(),canonical(input),bodyHash(input),HexFormat.of().formatHex(nonce),Timestamp.from(origin.expiresAt()),proof.get("expires_at"));
++        return challengeView(challengeRow(id),origin,proof);
++    });}
++    /** Authorization commits before the single native create opportunity. Uncertain sends can only be queried. */
++    public Map<String,Object> issue(Intent raw,String challengeId,String signature){var input=normalize(raw);if(!"ISSUE".equals(input.action()))throw AiJson.invalid();
++        var accepted=authorize(input,challengeId,signature);scoped(accepted).execute(accepted.source().get("credential_id").toString());return operation(input.operationId());}
++    /** Only this signature consumer can receive the temporary original material; reads never redeliver it. */
++    public void claim(Intent raw,String challengeId,String signature,LiteLlmAdminAdapter.KeyConsumer recipient){var input=normalize(raw);if(!"CLAIM".equals(input.action())||recipient==null)throw AiJson.invalid();
++        var accepted=authorize(input,challengeId,signature);scoped(accepted).claim(accepted.source().get("delivery_id").toString(),accepted.live().origin().reference(),input.executionInstanceId(),recipient);}
++    public Map<String,Object> operation(String operation){return current.operation(operation);}
++    private Accepted authorize(Intent input,String challengeId,String signature){String id=AiJson.uuid(challengeId).toString();var live=live();
++        var accepted=store.tx(()->{
++            var origin=commit(live);var proof=proof(origin,input.executionInstanceId());var task=owned(input.taskId(),origin.userId());var c=challengeRow(id);matches(c,input,origin);
++            if(c.get("consumed_at")!=null)throw new EnterpriseException("REPLACEMENT_KEY_SIGNATURE_REPLAYED",409,"候选 Key 签名已消费，请查询原操作");
++            ExecutionProof.verify(proof.get("public_key").toString(),payload(challengeView(c,origin,proof)),signature);
++            if(store.jdbc().update("update enterprise_ai_replacement_key_challenge set consumed_at=clock_timestamp() where id=?::uuid and consumed_at is null and expires_at>clock_timestamp()",id)!=1)
++                throw new EnterpriseException("REPLACEMENT_KEY_CHALLENGE_EXPIRED",409,"候选 Key 挑战已到期");
++            Map<String,Object> source=null;NativeCredentialRuntime runtime=null;EnterpriseException denial=null;
++            try{
++                source=requireSource(input,live,true);runtime=runtimes.getIfUnique();if(runtime==null)throw new EnterpriseException("REPLACEMENT_KEY_RUNTIME_UNAVAILABLE",503,"候选 Key 原生运行配置尚未就绪");runtime.coordinator();
++                if(Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_replacement_key_receipt where replacement_operation_id=?::uuid and action=? and state='ACCEPTED')",Boolean.class,input.replacementOperationId(),input.action())))throw denied("REPLACEMENT_KEY_OPERATION_EXISTS");
++                recheck(input,live);
++            }catch(EnterpriseException failure){if(failure.status()==401)throw failure;denial=failure;}
++            store.jdbc().update("""
++                insert into enterprise_ai_replacement_key_receipt(operation_id,action,state,error_code,http_status,task_version,replacement_operation_id,credential_id,delivery_id)
++                values(?::uuid,?,?,?,?,?,?::uuid,?::uuid,?::uuid)
++                """,input.operationId(),input.action(),denial==null?"ACCEPTED":"REJECTED",denial==null?null:denial.code(),denial==null?200:denial.status(),task.get("version"),
++                denial==null?input.replacementOperationId():null,denial==null?source.get("credential_id").toString():null,denial==null?source.get("delivery_id").toString():null);
++            var result=receipt(input.operationId(),origin);store.audit(live.actor(),denial==null?"AUTHORIZE_DESKTOP_REPLACEMENT_KEY":"REJECT_DESKTOP_REPLACEMENT_KEY","AI_TASK",input.taskId(),null,DesktopCredentialAuditMetadata.from(result),"候选 Key 单次签发或领取授权；不证明 Main 采用或撤旧");
++            return denial==null?new Accepted(input,live,source,runtime):null;
++        });
++        if(accepted==null){var result=operation(input.operationId());throw new EnterpriseException(result.get("errorCode").toString(),((Number)result.get("httpStatus")).intValue(),"候选 Key 请求已拒绝，请查询原操作",Map.of("operationId",input.operationId()));}
++        return accepted;
++    }
++    private GatewayCredentialService scoped(Accepted a){return a.runtime().coordinator().withReplacementAuthority(a.intent().operationId(),()->{requireSource(a.intent(),a.live(),false);recheck(a.intent(),a.live());});}
++    private void recheck(Intent input,Live live){TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void beforeCommit(boolean readOnly){requireSource(input,live,false);}});}
++    private Map<String,Object> requireSource(Intent input,Live live,boolean initial){
++        var origin=commit(live);proof(origin,input.executionInstanceId());var task=owned(input.taskId(),origin.userId());
++        if(!input.expectedVersion().equals(task.get("version").toString()))throw denied("TASK_VERSION_CONFLICT");
++        var rows=store.jdbc().queryForList("""
++            select r.*,c.session_ref,c.execution_instance_id from enterprise_ai_credential_replacement_receipt r
++            join enterprise_ai_credential_replacement_challenge c using(operation_id)
++            where r.operation_id=?::uuid and r.state='ACCEPTED' and c.task_id=?::uuid and c.generation=?
++            """,input.replacementOperationId(),input.taskId(),AiJson.version(input.generation(),false));
++        if(rows.size()!=1)throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");var source=rows.getFirst();
++        if(!origin.reference().equals(source.get("session_ref").toString())||!input.executionInstanceId().equals(source.get("execution_instance_id").toString()))throw denied("REPLACEMENT_KEY_OWNER_CONFLICT");
++        long sequence=AiJson.version(input.expectedLeaseSequence(),false);if(EnterpriseStore.number(source.get("lease_sequence_after"))!=sequence)throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");
++        var authority=authorities.getIfUnique();if(authority==null)throw new EnterpriseException("REPLACEMENT_KEY_RUNTIME_UNAVAILABLE",503,"候选 Key 业务来源尚未就绪");
++        authority.requireReplacementSourceCommit(source.get("replaces_credential_id").toString(),sequence);
++        if(!Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_native_replacement_source_is_current(?::uuid)",Boolean.class,source.get("credential_id").toString())))throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");
++        if(initial){String id=source.get("credential_id").toString();
++            if("ISSUE".equals(input.action())){if(!"ISSUING".equals(store.jdbc().queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,id)))throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");}
++            else if(!Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_credential c join enterprise_ai_native_delivery d on d.id=c.delivery_id and d.credential_id=c.id where c.id=?::uuid and c.state='ACTIVE' and c.cleanup_state='NOT_REQUESTED' and c.native_expires_at>clock_timestamp() and d.state='AVAILABLE' and d.expires_at>clock_timestamp())",Boolean.class,id)))throw denied("REPLACEMENT_KEY_SOURCE_UNAVAILABLE");
++        }
++        return source;
++    }
++    private Map<String,Object> receipt(String id,EnterpriseSessions.DesktopOrigin origin){var rows=store.jdbc().queryForList("""
++        select r.*,c.task_id,c.generation,c.session_ref,c.execution_instance_id,c.body_hash,c.replacement_operation_id requested_replacement,c.intent->>'expectedVersion' expected_version,c.intent->>'expectedLeaseSequence' expected_sequence
++        from enterprise_ai_replacement_key_receipt r join enterprise_ai_replacement_key_challenge c using(operation_id)
++        join enterprise_ai_desktop_task_owner o on o.task_id=c.task_id where r.operation_id=?::uuid and o.actor_id=?
++        """,id,origin.userId());if(rows.size()!=1)throw missing();var row=rows.getFirst();var out=new LinkedHashMap<String,Object>();
++        out.put("schemaVersion",1);out.put("profile",profile(row.get("action").toString()));out.put("operationId",id);out.put("enterpriseId",origin.enterpriseId());out.put("action",row.get("action"));
++        for(String key:List.of("task_id","generation","session_ref","execution_instance_id","body_hash","requested_replacement","expected_version","expected_sequence","task_version"))out.put(switch(key){case "task_id"->"taskId";case "session_ref"->"sessionRef";case "execution_instance_id"->"executionInstanceId";case "body_hash"->"bodyHash";case "requested_replacement"->"replacementOperationId";case "expected_version"->"expectedVersion";case "expected_sequence"->"expectedLeaseSequence";case "task_version"->"version";default->key;},row.get(key).toString());
++        out.put("state",row.get("state"));out.put("errorCode",row.get("error_code"));out.put("httpStatus",row.get("http_status"));out.put("createdAt",EnterpriseStore.instant(row.get("created_at")).toString());
++        out.put("executionAuthorized",false);out.put("adoptionState","UNCONFIRMED");out.put("oldKeyRevocationState","NOT_REQUESTED");
++        if("ACCEPTED".equals(row.get("state"))){var c=store.jdbc().queryForMap("select state,version,cleanup_state from enterprise_ai_native_credential where id=?::uuid",row.get("credential_id").toString());out.put("credential",Map.of("id",row.get("credential_id").toString(),"deliveryId",row.get("delivery_id").toString(),"state",c.get("state"),"version",c.get("version").toString(),"cleanupState",c.get("cleanup_state")));}
++        return out;
++    }
++    private Live live(){var actor=sessions.requireDesktop();return new Live(actor,sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference()));}
++    private EnterpriseSessions.DesktopOrigin commit(Live live){return sessions.requireDesktopOriginCommit(live.actor().userId(),live.actor().authVersion(),live.origin().reference());}
++    private Map<String,Object> proof(EnterpriseSessions.DesktopOrigin origin,String id){instances.requireCurrentProofCommit(origin.userId(),origin.authVersion(),origin.reference(),id);return store.jdbc().queryForMap("select * from enterprise_ai_execution_instance where id=?::uuid and session_ref=?::uuid",id,origin.reference());}
++    private Map<String,Object> owned(String id,long actor){var rows=store.jdbc().queryForList("select t.* from enterprise_ai_task t join enterprise_ai_desktop_task_owner o on o.task_id=t.id where t.id=?::uuid and o.actor_id=? for update of t",id,actor);if(rows.size()!=1)throw missing();return rows.getFirst();}
++    private Map<String,Object> challengeRow(String id){var rows=store.jdbc().queryForList("select * from enterprise_ai_replacement_key_challenge where id=?::uuid for update",id);if(rows.size()!=1)throw missing();return rows.getFirst();}
++    private void matches(Map<String,Object> c,Intent input,EnterpriseSessions.DesktopOrigin origin){if(EnterpriseStore.number(c.get("actor_id"))!=origin.userId())throw missing();if(!origin.reference().equals(c.get("session_ref").toString())||!input.executionInstanceId().equals(c.get("execution_instance_id").toString())||!input.operationId().equals(c.get("operation_id").toString())||!bodyHash(input).equals(c.get("body_hash")))throw conflict();}
++    private Map<String,Object> challengeView(Map<String,Object> c,EnterpriseSessions.DesktopOrigin origin,Map<String,Object> proof){var out=new LinkedHashMap<String,Object>();String action=c.get("action").toString();out.put("schemaVersion",1);out.put("profile",profile(action));out.put("method","POST");out.put("path",path(c.get("task_id").toString(),c.get("generation").toString(),action));out.put("action",action);
++        out.put("challengeId",c.get("id").toString());out.put("operationId",c.get("operation_id").toString());out.put("taskId",c.get("task_id").toString());out.put("generation",c.get("generation").toString());out.put("enterpriseId",origin.enterpriseId());out.put("sessionRef",origin.reference());out.put("executionInstanceId",c.get("execution_instance_id").toString());out.put("keyFingerprint",proof.get("key_fingerprint"));out.put("bodyHash",c.get("body_hash"));out.put("nonce",c.get("nonce"));out.put("issuedAt",EnterpriseStore.instant(c.get("issued_at")).toString());out.put("expiresAt",EnterpriseStore.instant(c.get("expires_at")).toString());return out;}
++    private static byte[] payload(Map<String,Object> c){return DesktopReplacementKeyProof.payload(c.get("action").toString(),c.get("taskId").toString(),c.get("generation").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString());}
++    private static EnterpriseException denied(String code){return new EnterpriseException(code,409,"候选 Key 的原执行来源或单次操作无法核对");}
++    private static EnterpriseException missing(){return new EnterpriseException("TASK_NOT_FOUND",404,"本人任务或候选 Key 操作无法核对");}
++    private static EnterpriseException conflict(){return new EnterpriseException("REPLACEMENT_KEY_CONTROL_CONFLICT",409,"候选 Key 原操作意图不可更换");}
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeCredentialReplacementIntentFixture.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeCredentialReplacementIntentFixture.java
+@@ -0,0 +1,76 @@
++package org.dromara.web.enterprise.gateway;
++
++import org.dromara.web.enterprise.*;
++import org.dromara.web.enterprise.integration.AiJson;
++import org.springframework.transaction.support.*;
++import java.util.*;
++import java.util.function.Supplier;
++
++/** Internal adopted-leaf replacement preparation. No HTTP endpoint, native I/O, plaintext or adoption authority. */
++public final class HistoricalNativeCredentialReplacementIntentFixture {
++    private final EnterpriseStore store;
++    private final NativeBusinessRequestAuthority authority;
++    private final GatewayCredentialIntentService intents;
++    private final GatewayCredentialOwnership ownership;
++    private final GatewayBindingLeaseService leases;
++
++    public HistoricalNativeCredentialReplacementIntentFixture(EnterpriseStore store,NativeBusinessRequestAuthority authority,
++        GatewayBindingLeaseService leases,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership){
++        this.store=Objects.requireNonNull(store);this.authority=Objects.requireNonNull(authority);this.ownership=Objects.requireNonNull(ownership);this.leases=Objects.requireNonNull(leases);
++        this.intents=new GatewayCredentialIntentService(store,leases,resolver,ownership);
++    }
++
++    public record Renewed(GatewayCredentialService.Metadata credential,GatewayBindingLeaseService.Lease lease) { }
++    /** The signed owner consumes its challenge and retains the result in this same transaction. No external I/O occurs. */
++    public Renewed renewAndPrepare(String credentialId,String deliveryId,String replacesCredentialId,long expectedLeaseSequence){
++        return store.tx(()->renewAndPrepareCurrentCommit(credentialId,deliveryId,replacesCredentialId,
++            authority.requireReplacementSourceCommit(replacesCredentialId,expectedLeaseSequence)));
++    }
++
++    /** Reuses the signed owner's current source under its existing root/control locks; final authorization still runs before commit. */
++    Renewed renewAndPrepareCurrentCommit(String credentialId,String deliveryId,String replacesCredentialId,NativeBusinessRequestAuthority.ReplacementScope source){
++        if(!TransactionSynchronizationManager.isActualTransactionActive()||!TransactionSynchronizationManager.isSynchronizationActive())
++            throw new IllegalStateException("Replacement renewal requires the current source owner's transaction");
++        Objects.requireNonNull(source);ownership.requireRuntimeCommit(replacesCredentialId);
++        var renewed=leases.renew(source.leaseId(),source.leaseSequence());
++        var next=new NativeBusinessRequestAuthority.ReplacementScope(source.bindingId(),source.leaseId(),renewed.sequence());
++        return new Renewed(prepareCommit(credentialId,deliveryId,replacesCredentialId,renewed.sequence(),()->next),renewed);
++    }
++
++    /** One immutable candidate per adopted leaf. Replays retain metadata, including after expiry or revocation. */
++    public GatewayCredentialService.Metadata prepare(String credentialId,String deliveryId,String replacesCredentialId,long expectedLeaseSequence){
++        return store.tx(()->prepareCommit(credentialId,deliveryId,replacesCredentialId,expectedLeaseSequence,
++            ()->authority.requireReplacementSourceCommit(replacesCredentialId,expectedLeaseSequence)));
++    }
++    private GatewayCredentialService.Metadata prepareCommit(String credentialId,String deliveryId,String replacesCredentialId,long expectedLeaseSequence,
++        Supplier<NativeBusinessRequestAuthority.ReplacementScope> currentSource){
++        AiJson.uuid(credentialId);AiJson.uuid(deliveryId);AiJson.uuid(replacesCredentialId);
++        if(credentialId.equals(replacesCredentialId)||expectedLeaseSequence<1)throw AiJson.invalid();
++        store.lockInstance();store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");
++        var prior=store.jdbc().queryForList("select * from enterprise_ai_native_credential_replacement where credential_id=?::uuid for update",credentialId);
++        if(!prior.isEmpty()){
++            var old=prior.getFirst();
++            if(!replacesCredentialId.equals(old.get("replaces_credential_id").toString())
++                ||expectedLeaseSequence!=EnterpriseStore.number(old.get("lease_sequence")))throw conflict();
++            return intents.prepare(credentialId,deliveryId,old.get("binding_id").toString(),old.get("lease_id").toString(),LiteLlmAdminAdapter.Protocol.RESPONSES);
++        }
++        if(!store.jdbc().queryForList("select credential_id from enterprise_ai_native_credential_replacement where replaces_credential_id=?::uuid",replacesCredentialId).isEmpty()
++            ||!store.jdbc().queryForList("select id from enterprise_ai_native_credential where id=?::uuid",credentialId).isEmpty())throw conflict();
++        var source=currentSource.get();
++        ownership.requireRuntimeCommit(replacesCredentialId);
++        var result=intents.prepare(credentialId,deliveryId,source.bindingId(),source.leaseId(),LiteLlmAdminAdapter.Protocol.RESPONSES);
++        store.jdbc().update("""
++            insert into enterprise_ai_native_credential_replacement(credential_id,replaces_credential_id,binding_id,lease_id,lease_sequence)
++            values(?::uuid,?::uuid,?::uuid,?::uuid,?)
++            """,credentialId,replacesCredentialId,source.bindingId(),source.leaseId(),source.leaseSequence());
++        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
++            @Override public void beforeCommit(boolean readOnly){
++                authority.requireReplacementSourceCommit(replacesCredentialId,expectedLeaseSequence);
++                ownership.requireRuntimeCommit(replacesCredentialId);
++            }
++        });
++        return result;
++    }
++
++    private static EnterpriseException conflict(){return new EnterpriseException("NATIVE_CREDENTIAL_REPLACEMENT_CONFLICT",409,"原 Key 的替换准备已固定，请查询原意图");}
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/LegacyReplacementWriteRetirementTest.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/LegacyReplacementWriteRetirementTest.java
+@@ -0,0 +1,31 @@
++package org.dromara.web.enterprise.gateway;
++
++import org.dromara.web.enterprise.*;
++import org.dromara.web.enterprise.execution.*;
++import org.junit.jupiter.api.*;
++import org.junit.jupiter.api.function.Executable;
++import org.springframework.mock.web.*;
++import org.springframework.web.context.request.*;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.Mockito.*;
++
++@Tag("unit")
++class LegacyReplacementWriteRetirementTest {
++    private final DesktopCredentialReplacementService replacements=mock(DesktopCredentialReplacementService.class);
++    private final DesktopReplacementKeyService keys=mock(DesktopReplacementKeyService.class);
++    private final EnterpriseSessions sessions=mock(EnterpriseSessions.class);
++    private final DesktopCredentialReplacementController replacementController=new DesktopCredentialReplacementController(replacements,sessions);
++    private final DesktopReplacementKeyController keyController=new DesktopReplacementKeyController(keys,sessions);
++    private final MockHttpServletResponse output=new MockHttpServletResponse();
++    @AfterEach void reset(){RequestContextHolder.resetRequestAttributes();}
++    private void request(){RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));}
++    private List<Executable> writes(String body){String task=UUID.randomUUID().toString();return List.of(()->replacementController.challenge(task,"1",body),()->replacementController.prepare(task,"1",body),()->keyController.challenge(task,"1",body),()->keyController.issue(task,"1",body),()->keyController.claim(task,"1",body,output));}
++    @Test void fiveRetiredWritesCheckDesktopThenRejectWithoutParsingOrInvokingAnyProducer(){
++        request();for(String body:List.of("not-json","{\"schemaVersion\":1,\"signature\":\"forged\"}","x".repeat(20000)))for(var write:writes(body)){var denied=assertThrows(EnterpriseException.class,write);assertEquals(410,denied.status());assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",denied.code());}
++        verify(sessions,times(15)).requireDesktop();verifyNoInteractions(replacements,keys);assertEquals(0,output.getContentAsByteArray().length);
++    }
++    @Test void retiredWritesCannotBorrowAnUnauthenticatedOrRestrictedSession(){request();when(sessions.requireDesktop()).thenThrow(new EnterpriseException("AUTH_REQUIRED",401,"请登录"));for(var write:writes("not-json"))assertEquals("AUTH_REQUIRED",assertThrows(EnterpriseException.class,write).code());verify(sessions,times(5)).requireDesktop();verifyNoInteractions(replacements,keys);assertEquals(0,output.getContentAsByteArray().length);}
++    @Test void queryExpansionCannotReachWritesOrHistory(){var request=new MockHttpServletRequest();request.addParameter("retry","true");RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));for(var write:writes("not-json"))assertThrows(EnterpriseException.class,write);String id=UUID.randomUUID().toString();assertThrows(EnterpriseException.class,()->replacementController.operation(id));assertThrows(EnterpriseException.class,()->keyController.operation(id));verifyNoInteractions(sessions,replacements,keys);}
++    @Test void originalReadsDelegateWithoutRecoveringSendOrMaterial(){request();String id=UUID.randomUUID().toString();var original=Map.<String,Object>of("state","UNKNOWN","executionAuthorized",false);when(replacements.operation(id)).thenReturn(original);when(keys.operation(id)).thenReturn(original);assertEquals(original,replacementController.operation(id).getData());assertEquals(original,keyController.operation(id).getData());verify(replacements).operation(id);verify(keys).operation(id);verifyNoInteractions(sessions);}
++}
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java
+@@ -164,7 +164,7 @@
+         var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",resolver);providers.registerSingleton("ownership",ownership);
+         providers.registerSingleton("runtime",(NativeCredentialRuntime)()->coordinator);
+         providers.registerSingleton("authority",((HistoricalNativeBusinessRequestAuthorityFixture)authority.get()).currentAuthority());
+-        providers.registerSingleton("replacementIntents",new NativeCredentialReplacementIntentService(store,((HistoricalNativeBusinessRequestAuthorityFixture)authority.get()).currentAuthority(),new GatewayBindingLeaseService(store),resolver,ownership));
++        providers.registerSingleton("replacementIntents",new HistoricalNativeCredentialReplacementIntentFixture(store,((HistoricalNativeBusinessRequestAuthorityFixture)authority.get()).currentAuthority(),new GatewayBindingLeaseService(store),resolver,ownership));
+         var preparation=new HistoricalDesktopGenerationPreparationFixture(store,limits,json,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
+         var beans=new LinkedHashMap<String,Object>();beans.put("json",json);beans.put("instances",instances);beans.put("models",models);beans.put("redisson",redis);
+         var httpFailures=new CopyOnWriteArrayList<Map<String,Object>>();evidence.put("httpFailures",httpFailures);
+@@ -186,8 +186,8 @@
+         beans.put("lifecycle",new DesktopGenerationLifecycleService(store,sessions,instances));
+         beans.put("closure",new DesktopGenerationClosureService(store,sessions,instances));
+         beans.put("cleanup",new DesktopCredentialCleanupService(store,sessions,instances,providers.getBeanProvider(NativeCredentialRuntime.class)));
+-        beans.put("replacement",new DesktopCredentialReplacementService(store,sessions,instances,providers.getBeanProvider(NativeBusinessRequestAuthority.class),providers.getBeanProvider(NativeCredentialReplacementIntentService.class)));
+-        beans.put("replacementKeys",new DesktopReplacementKeyService(store,sessions,instances,providers.getBeanProvider(NativeBusinessRequestAuthority.class),providers.getBeanProvider(NativeCredentialRuntime.class)));
++        beans.put("replacement",new HistoricalDesktopCredentialReplacementServiceFixture(store,sessions,instances,providers.getBeanProvider(NativeBusinessRequestAuthority.class),providers.getBeanProvider(HistoricalNativeCredentialReplacementIntentFixture.class)));
++        beans.put("replacementKeys",new HistoricalDesktopReplacementKeyServiceFixture(store,sessions,instances,providers.getBeanProvider(NativeBusinessRequestAuthority.class),providers.getBeanProvider(NativeCredentialRuntime.class)));
+         beans.put("credentialCleanupStore",new NativeCredentialCleanupStore(store));
+         beans.put("nativeCredentialRuntime",(NativeCredentialRuntime)()->coordinator);
+         beans.put("permissionCalculation",permissions);beans.put("permissionSync",permissionSync);beans.put("permissionEffectiveness",effectiveness);
+@@ -426,6 +426,6 @@
+ 
+     @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods=false)
+     @org.springframework.web.servlet.config.annotation.EnableWebMvc
+-    @org.springframework.context.annotation.Import({ExecutionInstanceController.class,DesktopModelCatalogController.class,HistoricalDesktopTaskControllerFixture.class,HistoricalDesktopGenerationControllerFixture.class,DesktopCredentialController.class,NativeThreadBootstrapController.class,HistoricalDesktopRequestHoldControllerFixture.class,HistoricalDesktopRequestRegistrationControllerFixture.class,DesktopGenerationLifecycleController.class,DesktopGenerationClosureController.class,DesktopCredentialCleanupController.class,DesktopCredentialReplacementController.class,DesktopReplacementKeyController.class,NativeCredentialCleanupWorker.class,NativeModelPermissionWorker.class,NativeModelPermissionSyncWorker.class,EnterpriseGateConfig.Errors.class})
++    @org.springframework.context.annotation.Import({ExecutionInstanceController.class,DesktopModelCatalogController.class,HistoricalDesktopTaskControllerFixture.class,HistoricalDesktopGenerationControllerFixture.class,DesktopCredentialController.class,NativeThreadBootstrapController.class,HistoricalDesktopRequestHoldControllerFixture.class,HistoricalDesktopRequestRegistrationControllerFixture.class,DesktopGenerationLifecycleController.class,DesktopGenerationClosureController.class,DesktopCredentialCleanupController.class,HistoricalDesktopCredentialReplacementControllerFixture.class,HistoricalDesktopReplacementKeyControllerFixture.class,NativeCredentialCleanupWorker.class,NativeModelPermissionWorker.class,NativeModelPermissionSyncWorker.class,EnterpriseGateConfig.Errors.class})
+     static class HttpConfiguration { }
+ }
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestFixtureIsolationTest.java
+@@ -25,11 +25,13 @@
+         assertTrue(application.getBeansOfType(HistoricalDesktopRequestHoldControllerFixture.class).isEmpty());
+         assertTrue(application.getBeansOfType(org.dromara.web.enterprise.execution.HistoricalDesktopTaskControllerFixture.class).isEmpty());
+         assertTrue(application.getBeansOfType(org.dromara.web.enterprise.execution.HistoricalDesktopGenerationControllerFixture.class).isEmpty());
++        assertTrue(application.getBeansOfType(org.dromara.web.enterprise.execution.HistoricalDesktopCredentialReplacementControllerFixture.class).isEmpty());
++        assertTrue(application.getBeansOfType(org.dromara.web.enterprise.execution.HistoricalDesktopReplacementKeyControllerFixture.class).isEmpty());
+     }
+     @TestComponent
+     @Configuration(proxyBeanMethods=false)
+-    @ComponentScan(basePackageClasses=HistoricalGatewayRequestRegistrationControllerFixture.class,useDefaultFilters=false,
+-        includeFilters=@ComponentScan.Filter(type=FilterType.ASSIGNABLE_TYPE,classes={HistoricalGatewayRequestRegistrationControllerFixture.class,HistoricalDesktopRequestRegistrationControllerFixture.class,HistoricalGatewayRequestHoldControllerFixture.class,HistoricalDesktopRequestHoldControllerFixture.class,org.dromara.web.enterprise.execution.HistoricalDesktopTaskControllerFixture.class,org.dromara.web.enterprise.execution.HistoricalDesktopGenerationControllerFixture.class}),
++    @ComponentScan(basePackages="org.dromara.web.enterprise",useDefaultFilters=false,
++        includeFilters=@ComponentScan.Filter(type=FilterType.ASSIGNABLE_TYPE,classes={HistoricalGatewayRequestRegistrationControllerFixture.class,HistoricalDesktopRequestRegistrationControllerFixture.class,HistoricalGatewayRequestHoldControllerFixture.class,HistoricalDesktopRequestHoldControllerFixture.class,org.dromara.web.enterprise.execution.HistoricalDesktopTaskControllerFixture.class,org.dromara.web.enterprise.execution.HistoricalDesktopGenerationControllerFixture.class,org.dromara.web.enterprise.execution.HistoricalDesktopCredentialReplacementControllerFixture.class,org.dromara.web.enterprise.execution.HistoricalDesktopReplacementKeyControllerFixture.class}),
+         excludeFilters=@ComponentScan.Filter(type=FilterType.CUSTOM,classes=TypeExcludeFilter.class))
+     static class Scan { }
+ }
+--- original/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java
++++ management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java
+@@ -538,14 +538,14 @@
+             new HistoricalTaskExecutionLimitFixture(store,"3","120","2").currentService(),activation,JSON,permissionGate);
+         holds=new HistoricalGatewayRequestHoldFixture(store,JSON,identities,authority);return authority;
+     }
+-    private NativeCredentialReplacementIntentService replacements(){
+-        return new NativeCredentialReplacementIntentService(store,businessAuthority().currentAuthority(),new GatewayBindingLeaseService(store),keyBindings,gatewayOwner);
++    private HistoricalNativeCredentialReplacementIntentFixture replacements(){
++        return new HistoricalNativeCredentialReplacementIntentFixture(store,businessAuthority().currentAuthority(),new GatewayBindingLeaseService(store),keyBindings,gatewayOwner);
+     }
+     private Hold replacementRunning(boolean finish){
+         businessAuthority();var first=businessObserve(uuid());confirm(first);assertTrue(holds.claim(principal,first.id()).maySend());
+         if(finish)holds.finish(principal,first.id(),true);return first;
+     }
+-    private record ReplacementKeys(DesktopReplacementKeyService service,GatewayCredentialService coordinator,NativeV1AdminAdapter api,
++    private record ReplacementKeys(HistoricalDesktopReplacementKeyServiceFixture service,GatewayCredentialService coordinator,NativeV1AdminAdapter api,
+         AtomicInteger sends,Map<String,LiteLlmAdminAdapter.NativeKey> nativeKeys,AtomicReference<Runnable> duringGenerate){ }
+     private ReplacementKeys replacementKeys(){
+         var main=spy(new EnterpriseSessions(store));var actor=new EnterpriseActor(42,"prepared.credential.fixture",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP);
+@@ -562,7 +562,7 @@
+         when(api.delete(any(),any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());KeySpecification spec=call.getArgument(0);var key=nativeKeys.get(spec.credentialId());if(key!=null)assertEquals(key.fingerprint(),call.getArgument(1));nativeKeys.remove(spec.credentialId());return true;});
+         var coordinator=new GatewayCredentialService(store,new GatewayBindingLeaseService(store),api,new GatewayCredentialDeliveryStore(replacementCache,new byte[32]),keyBindings,gatewayOwner);
+         var beans=new DefaultListableBeanFactory();beans.registerSingleton("authority",businessAuthority().currentAuthority());beans.registerSingleton("runtime",(NativeCredentialRuntime)()->coordinator);
+-        var service=new DesktopReplacementKeyService(store,main,new ExecutionInstanceService(store,main),beans.getBeanProvider(NativeBusinessRequestAuthority.class),beans.getBeanProvider(NativeCredentialRuntime.class));
++        var service=new HistoricalDesktopReplacementKeyServiceFixture(store,main,new ExecutionInstanceService(store,main),beans.getBeanProvider(NativeBusinessRequestAuthority.class),beans.getBeanProvider(NativeCredentialRuntime.class));
+         return new ReplacementKeys(service,coordinator,api,sends,nativeKeys,during);
+     }
+     private DesktopReplacementKeyProof.Intent replacementKeyIntent(String replacement,String action){return new DesktopReplacementKeyProof.Intent(1,uuid(),prepared.task(),"1",replacement,prepared.instance(),
+@@ -1312,19 +1312,19 @@
+         keys.service().issue(intent,c.get("challengeId").toString(),replacementKeySignature(c,signingKey));
+         assertThrows(DataAccessException.class,()->jdbc.update("delete from enterprise_ai_replacement_key_receipt where operation_id=?::uuid",intent.operationId()));assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_replacement_key_receipt set task_version=3 where operation_id=?::uuid",intent.operationId()));assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_replacement_key_challenge set consumed_at=null where id=?::uuid",c.get("challengeId")));
+     }
+-    private DesktopCredentialReplacementService signedReplacement(){
++    private HistoricalDesktopCredentialReplacementServiceFixture signedReplacement(){
+         var main=spy(new EnterpriseSessions(store));var actor=new EnterpriseActor(42,"prepared.credential.fixture",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP);
+         doReturn(actor).when(main).requireDesktop();doReturn(prepared.session()).when(main).desktopOriginReference();
+         doAnswer(call->store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()))).when(main).requireDesktopOrigin(42,1,prepared.session());
+         var authority=businessAuthority();var beans=new DefaultListableBeanFactory();beans.registerSingleton("authority",authority.currentAuthority());
+-        beans.registerSingleton("replacements",new NativeCredentialReplacementIntentService(store,authority.currentAuthority(),new GatewayBindingLeaseService(store),keyBindings,gatewayOwner));
+-        return new DesktopCredentialReplacementService(store,main,new ExecutionInstanceService(store,main),beans.getBeanProvider(NativeBusinessRequestAuthority.class),beans.getBeanProvider(NativeCredentialReplacementIntentService.class));
++        beans.registerSingleton("replacements",new HistoricalNativeCredentialReplacementIntentFixture(store,authority.currentAuthority(),new GatewayBindingLeaseService(store),keyBindings,gatewayOwner));
++        return new HistoricalDesktopCredentialReplacementServiceFixture(store,main,new ExecutionInstanceService(store,main),beans.getBeanProvider(NativeBusinessRequestAuthority.class),beans.getBeanProvider(HistoricalNativeCredentialReplacementIntentFixture.class));
+     }
+     private DesktopCredentialReplacementProof.Intent replacementIntent(){return new DesktopCredentialReplacementProof.Intent(1,uuid(),prepared.task(),"1",
+         jdbc.queryForObject("select operation_id::text from enterprise_ai_generation_preparation where task_id=?::uuid",String.class,prepared.task()),prepared.instance(),
+         jdbc.queryForObject("select version::text from enterprise_ai_task where id=?::uuid",String.class,prepared.task()),"1");}
+     private static String replacementSignature(Map<String,Object> c,KeyPair key){try{var signer=Signature.getInstance("Ed25519");signer.initSign(key.getPrivate());signer.update(DesktopCredentialReplacementProof.payload(c.get("taskId").toString(),c.get("generation").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));return Base64.getEncoder().encodeToString(signer.sign());}catch(GeneralSecurityException failure){throw new AssertionError(failure);}}
+-    private Map<String,Object> prepareReplacement(DesktopCredentialReplacementService service,DesktopCredentialReplacementProof.Intent input){var c=service.challenge(input);return service.prepare(input,c.get("challengeId").toString(),replacementSignature(c,signingKey));}
++    private Map<String,Object> prepareReplacement(HistoricalDesktopCredentialReplacementServiceFixture service,DesktopCredentialReplacementProof.Intent input){var c=service.challenge(input);return service.prepare(input,c.get("challengeId").toString(),replacementSignature(c,signingKey));}
+     @ParameterizedTest @ValueSource(strings={"GRANT","SESSION","AUTH_VERSION","GATEWAY","POLICY","MODEL"})
+     void businessSuccessorChainSendClaimRechecksFinalAuthority(String change){
+         var candidate=claimedCandidate();var held=candidateObserve(candidate.credential(),uuid());confirm(held);
+@@ -4161,6 +4161,22 @@
+         }
+         var after=store.tx(()->current.executionDeadlineCommit(original));assertEquals(deadline.expiresAt(),after.expiresAt());assertFalse(after.maySend());for(String table:tables)assertEquals(before.get(table),all(table),table);
+     }
++    @Test void businessCurrentReplacementRetirementKeepsBothOriginalQueriesWithoutWritesOrNativeSends() throws Exception {
++        String replacement=readyReplacement();var historical=replacementKeys();var input=replacementKeyIntent(replacement,"ISSUE");assertNotNull(issueReplacement(historical,input));int nativeSends=historical.sends().get();
++        var main=continuationMain();doReturn(main.requireDesktop()).when(main).resolve(any());
++        var replacements=new DesktopCredentialReplacementService(store,main);var keys=new DesktopReplacementKeyService(store,main);
++        var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(new DesktopCredentialReplacementController(replacements,main),new DesktopReplacementKeyController(keys,main)).setControllerAdvice(new EnterpriseGateConfig.Errors()).addFilters(new EnterpriseGateFilter(mock(EnterpriseAuthService.class),main)).build();
++        var tables=List.of("enterprise_ai_credential_replacement_challenge","enterprise_ai_credential_replacement_receipt","enterprise_ai_replacement_key_challenge","enterprise_ai_replacement_key_receipt","enterprise_ai_native_credential_replacement","enterprise_ai_native_credential","enterprise_ai_native_delivery","enterprise_ai_binding_lease","enterprise_ai_native_request_hold","enterprise_ai_task","enterprise_ai_generation","enterprise_ai_native_turn_activation");var before=new LinkedHashMap<String,String>();for(String table:tables)before.put(table,all(table));
++        String prefix="/desktop/ai/tasks/"+prepared.task()+"/generations/1/";
++        for(String suffix:List.of("credential-replacement/challenges","credential-replacement","replacement-key/challenges","replacement-key:issue","replacement-key:claim")){
++            String path=prefix+suffix;var response=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).servletPath(path).contentType("application/json").content("not-json")).andReturn().getResponse();assertEquals(410,response.getStatus(),response.getContentAsString());assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",JSON.read(response.getContentAsString(),Map.class).get("errorCode"));assertEquals("no-store",response.getHeader("Cache-Control"));
++        }
++        for(var operation:Map.of("/desktop/ai/credential-replacements/",replacement,"/desktop/ai/replacement-key-operations/",input.operationId()).entrySet()){
++            String path=operation.getKey()+operation.getValue();String previous=null;
++            for(int attempt=0;attempt<2;attempt++){var response=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).servletPath(path)).andReturn().getResponse();assertEquals(200,response.getStatus(),response.getContentAsString());var data=JSON.map(JSON.read(response.getContentAsString(),Map.class).get("data"));assertEquals(operation.getValue(),data.get("operationId"));assertFalse(data.containsKey("maySend"));assertFalse(data.containsKey("apiKey"));if(previous!=null)assertEquals(previous,response.getContentAsString());previous=response.getContentAsString();}
++        }
++        for(String table:tables)assertEquals(before.get(table),all(table),table);assertEquals(nativeSends,historical.sends().get());
++    }
+     private record AtomicAdmissionFixture(HistoricalNativeRequestAdmissionFixture store,ModelGrantPolicy policy,DesktopModelCatalogService catalog,HistoricalNativeTurnActivationFixture activation) { }
+     private AtomicAdmissionFixture atomicAdmission(){return atomicAdmission(binding->List.of());}
+     private AtomicAdmissionFixture atomicAdmission(org.dromara.web.enterprise.model.AiModelQualification qualification){

@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-31T07:27:52.718357+00:00",
+  "date": "2026-10-31",
+  "scope": "MIG-03 versioned session owner/workflow in the existing journal; actual TaskService and legacy-thread adoption are not cut over",
+  "stages": {
+    "developmentDelivery": "PARTIAL_MIG03_SESSION_JOURNAL_COMPONENT_DELIVERED",
+    "localComponents": "PASS_WITH_DESKTOP_BASELINE_FAILURES_RETAINED",
+    "sameRunJavaLiteLlmMainRendererAcceptance": "NOT_RUN",
+    "formalAcceptance": "NOT_RUN",
+    "migrationPackageComplete": false
+  },
+  "delivered": [
+    "Explicit V2 session owner/workflow. Reuse existing encrypted pages, one manifest, serial queue and global operation reservation paths; preserve V1 reads and writes, including monolithic-document migration.",
+    "Immutable input/session/model/bootstrap metadata and durable creation/turn attempts before effects. Unknown cannot regain execution rights; late actual IDs/results remain observable without replay or fabricated closure.",
+    "First/latest actual Goal IDs, closed-position predecessor verification, atomic closed-workflow archive plus active head, direct original/Stop lookup and bounded 32-entry history pages.",
+    "Local Stop cache state is explicit and has no shared-Key revocation meaning. Cross-version permanent association and original-ID conflicts fail closed.",
+    "Actual fixed app-server startup probe now uses the production reader, owner journal, NativeCreation and NativeThreadHost. Two actual threads and cold journal heads, local Stop and surviving connection metadata, zero model turns."
+  ],
+  "notDelivered": [
+    "Actual TaskService/NativeExecution and all entry cutover",
+    "Existing V1 thread adoption preserving permanent identity, legacy unknown reads and cleanup",
+    "New shared/Main/preload/Renderer snapshot and Stop projection",
+    "Old new-write signing/registration/claim/rotation/task-limit exit",
+    "Coordinated deployment profile switch",
+    "Same-run actual Java/LiteLLM/Main/Renderer inference and formal acceptance"
+  ],
+  "configuration": {
+    "defaultSessionHours": 24,
+    "independentOriginalSessionAndNativeKeyExpiries": true,
+    "noRenewalOrReplacement": true,
+    "absoluteExpiryPatchAdded": false,
+    "mainApplicationUsesSessionWorkflow": false,
+    "defaultDeploymentProfileChanged": false,
+    "newSqlOrBackgroundTask": false,
+    "newModelClient": false,
+    "protectedAppServerModified": false
+  },
+  "checks": {
+    "sessionAndExistingPageComponents": {
+      "command": "./node_modules/.bin/vitest run src/main/taskExecution/NativeSessionWorkflow.test.ts src/main/taskExecution/OwnerJournalFiles.test.ts",
+      "status": "PASS",
+      "passed": 43,
+      "sessionCases": 37,
+      "existingPageCases": 6,
+      "scope": "Current source; actual filesystem, production store and page writer, unit SecretStorage codec. No TaskService, model calls, Java or LiteLLM."
+    },
+    "desktopBaseline": {
+      "command": "npm test",
+      "status": "FAILED",
+      "summaryLines": [
+        "Test Files  4 failed | 321 passed | 3 skipped (328)",
+        "Tests  6 failed | 3938 passed | 3 skipped (3947)",
+        "Duration  1102.71s (transform 36.73s, setup 0ms, import 148.53s, tests 1510.92s, environment 146.78s)"
+      ],
+      "failuresPrinted": [
+        "serializes competing Key markers and never replaces the first nonce 272ms",
+        "reads complete UTF-8 source files for inline unchanged-context expansion 6258ms",
+        "cannot reuse an archived request ID as a fresh explicit successor 5114ms",
+        "pages closed workflows without loading or growing the active head, and rejects foreign cursors 5071ms",
+        "executes three workflows on one permanent task and native thread with each original bootstrap/preparation/claim/turn 5525ms",
+        "acknowledges a durable successor reservation while its native turn is still pending 5429ms"
+      ],
+      "scopeNote": "Full run started before two new multi-workflow filesystem fixtures received explicit 15-second waits and before the empty history-cursor rejection. No global timeout, TaskService fixture, production expiry or model path was relaxed. Final affected 43-case regression passes. Script suites separately ran after the final probe changes."
+    },
+    "lint": {
+      "command": "npm run lint",
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 579
+    },
+    "finalChangedLint": {
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 0
+    },
+    "nodeAndWebTypecheck": {
+      "command": "npm run typecheck",
+      "status": "PASS",
+      "scopeNote": "Node/web both pass; final node typecheck separately passes. The final empty-cursor guard and per-test timeout changes do not change API types."
+    },
+    "releaseContract": {
+      "command": "npm run test:release-contract",
+      "status": "PASS",
+      "passed": 44,
+      "initialSandboxFailure": "One localhost HTTPS listener EPERM; original command passed after loopback permission, no assertion/configuration changes."
+    },
+    "referenceContract": {
+      "command": "npm run test:reference-analysis",
+      "status": "PASS",
+      "passed": 10
+    },
+    "verifierContract": {
+      "command": "npm run test:codex-verifiers",
+      "status": "PASS",
+      "passed": 35
+    },
+    "runtimeBoundaries": {
+      "status": "PASS",
+      "productionFiles": 1413,
+      "violations": 0
+    },
+    "protocol": {
+      "status": "PASS",
+      "runtimeVersion": "0.158.0-alpha.2.1",
+      "treeSha256": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451"
+    },
+    "unrelatedBaselineRetest": {
+      "path": "/tmp/litellm-mig03-session-workflow-unrelated-failures-retest-20261031.log",
+      "status": "FAILED",
+      "passed": 3,
+      "failed": 1,
+      "skipped": 272,
+      "scope": "Current untouched TaskService, diagnostic journal and Git fixtures, default timeouts. Result retained separately from the full run.",
+      "summaryLines": [
+        "Test Files  1 failed | 2 passed (3)",
+        "Tests  1 failed | 3 passed | 272 skipped (276)",
+        "Duration  14.16s (transform 2.06s, setup 0ms, import 3.39s, tests 12.93s, environment 1ms)"
+      ],
+      "remainingFailure": "TaskService: three consecutive workflows still exceed the original 5000 ms test timeout. The other TaskService Stop case, Git read and diagnostic marker case pass this directed run.",
+      "diagnosticFullRunEvidence": "The exactly-one-fulfilled assertion passed; the succeeding nonce differed from the assumed first invocation. Existing queue awaits realpath before shared enqueue, so invocation order alone does not prove enqueue order. No diagnostic source or assertion changed."
+    }
+  },
+  "realNativeHostProbe": {
+    "command": "node scripts/verify-enterprise-native-session-host.mjs",
+    "evidence": {
+      "path": "/tmp/litellm-mig03-session-workflow-real-host-final-20261031.json",
+      "sha256": "ad615552d5dd1127a6371a2db13df16558aa2f0496e306fad85b67c8902e9abd",
+      "bytes": 2495
+    },
+    "stderr": {
+      "path": "/tmp/litellm-mig03-session-workflow-real-host-final-20261031.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "result": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-31T07:11:48.154Z",
+      "scope": "production-session-bootstrap-reader-owner-journal-native-host-fixed-app-server-no-model-turn",
+      "checks": [
+        "two_real_native_threads_same_private_login_installed_without_proof_or_claim",
+        "durable_intent_before_get_and_attempt_before_actual_native_start_cold_reopen_matches",
+        "stopped_creation_cannot_accept_shared_key_again",
+        "other_connection_original_metadata_still_readable_after_local_stop",
+        "private_configuration_and_history_exclude_login_and_model_keys",
+        "zero_turn_start_no_task_control_registration_rotation_or_model_call"
+      ],
+      "failures": [],
+      "observedNativeMethods": [
+        "thread/start",
+        "thread/start",
+        "thread/read"
+      ],
+      "actualThreadIds": [
+        "01a190cc-eec5-76d2-9352-4e554003a03a",
+        "01a190cc-f855-7d70-a867-a27b3f32b39a"
+      ],
+      "productionSessionReaderUsed": true,
+      "productionNativeCreationUsed": true,
+      "productionNativeHostUsed": true,
+      "productionOwnerJournalUsed": true,
+      "secretStorageFixture": "EPHEMERAL_AES_256_GCM_NOT_OS_KEYCHAIN",
+      "productionTaskServiceUsed": false,
+      "javaServiceUsed": false,
+      "liteLlmUsed": false,
+      "credentialProfile": "LITELLM_SESSION_V1",
+      "nativeTurnStarts": 0,
+      "paidProviderCalls": 0,
+      "paidProviderCost": "0.00",
+      "currency": "CNY",
+      "runtimeQualified": false,
+      "executionAuthorized": false,
+      "scratchRemoved": true,
+      "limitations": [
+        "Java control HTTP/login authority and Key are local fixtures. Production owner journal uses an ephemeral AES fixture codec, not OS keychain or actual user storage.",
+        "Real production NativeCreation and NativeThreadHost use the fixed app-server through the AI-free client; no model turn, actual LiteLLM authorization/budget, Goal, Renderer or full TaskService acceptance.",
+        "Helper probe and private login installation run through production code. Secret exclusion is checked on private configuration/history files; independent process attestation and installed package provenance are not qualified."
+      ],
+      "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+      "verifierSha256": "849bf6934996e464e99627575686c6f0127d8724e0b5299c1cb516af3b96e255",
+      "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+      "coldJournalHeads": 2,
+      "durableStopCacheState": "CLEARED",
+      "scannedPrivateFiles": 164,
+      "shutdownAwaited": true,
+      "ok": true
+    },
+    "initialFailure": {
+      "path": "/tmp/litellm-mig03-session-workflow-real-host-20261031.json",
+      "sha256": "5d15d72401561c0f57275a82ac6b9788ed0de18298f3d93b15f6c0a08dd2d83a",
+      "bytes": 2281
+    },
+    "initialFailureDisposition": "Probe compared active-head array order, which is not guaranteed. Corrected to compare by original owner operation ID; runtime ordering and production rules unchanged.",
+    "sourceScopeNote": "Final one-line empty history-cursor guard was added after this startup probe; probe does not call history pagination. Final filesystem regression covers that guard."
+  },
+  "logs": {
+    "tests-initial": {
+      "path": "/tmp/litellm-mig03-session-workflow-tests-initial-20261031.log",
+      "sha256": "3fcc24afec3be6c78b780067296fc22c0039a6fd6ff6eb1dbe1305f288b910b1",
+      "bytes": 2425
+    },
+    "tests": {
+      "path": "/tmp/litellm-mig03-session-workflow-tests-20261031.log",
+      "sha256": "1a602d8fae51443cbb05f39fa51fa391adb5085f3c00d518964d6077035cf614",
+      "bytes": 240
+    },
+    "components": {
+      "path": "/tmp/litellm-mig03-session-workflow-components-20261031.log",
+      "sha256": "8c88ffb45ac0c0d2ed43c434fef77806a3d73c388e694e2834e6e8432b38cbe8",
+      "bytes": 240
+    },
+    "components-final": {
+      "path": "/tmp/litellm-mig03-session-workflow-components-final-20261031.log",
+      "sha256": "fbf17424ec6e39e1a2d4fcd2329cd6b188c6ff3e128afaf106a23c179de504ab",
+      "bytes": 240
+    },
+    "components-current": {
+      "path": "/tmp/litellm-mig03-session-workflow-components-current-20261031.log",
+      "sha256": "ca6b3be48ac8611fe0142e135622f7c9e738c398ce6c0bca5757d3e9b495c718",
+      "bytes": 240
+    },
+    "components-final-source": {
+      "path": "/tmp/litellm-mig03-session-workflow-components-final-source-20261031.log",
+      "sha256": "b99ec3a6f904aeb8023e292c75c3746452705d716d489aaaf572608db7209ff6",
+      "bytes": 240
+    },
+    "type-initial": {
+      "path": "/tmp/litellm-mig03-session-workflow-type-initial-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "test-type": {
+      "path": "/tmp/litellm-mig03-session-workflow-test-type-20261031.log",
+      "sha256": "a920fa1d555c00712f367dc9f4f7a8b14cae60c53991b04c6a29a20aff993750",
+      "bytes": 76
+    },
+    "type": {
+      "path": "/tmp/litellm-mig03-session-workflow-type-20261031.log",
+      "sha256": "2b1bc488cc9a4001cfe9ced6d01112a03e960a51f39ae2050c3a62ff72058b55",
+      "bytes": 241
+    },
+    "typecheck": {
+      "path": "/tmp/litellm-mig03-session-workflow-typecheck-20261031.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    "typecheck-final": {
+      "path": "/tmp/litellm-mig03-session-workflow-typecheck-final-20261031.log",
+      "sha256": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+      "bytes": 532
+    },
+    "typecheck-node-current": {
+      "path": "/tmp/litellm-mig03-session-workflow-typecheck-node-current-20261031.log",
+      "sha256": "947a4b3dbf94e5a74452087fe75db5f24cbc0e7d045edc14f1255aa34bfc0299",
+      "bytes": 88
+    },
+    "lint-final": {
+      "path": "/tmp/litellm-mig03-session-workflow-lint-final-20261031.log",
+      "sha256": "3e4b9c374b6b7f02d6f38d926fcf9d401a2b05a0213e0a28f8736ab3c29e9d8b",
+      "bytes": 170082
+    },
+    "lint-current": {
+      "path": "/tmp/litellm-mig03-session-workflow-lint-current-20261031.log",
+      "sha256": "1ea243a32f54addeba6dc0a4431ee32e1c2e07fe91f98b0c394191f8d9e861b6",
+      "bytes": 169879
+    },
+    "changed-lint-current": {
+      "path": "/tmp/litellm-mig03-session-workflow-changed-lint-current-20261031.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "changed-lint-final-source": {
+      "path": "/tmp/litellm-mig03-session-workflow-changed-lint-final-source-20261031.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "full-test": {
+      "path": "/tmp/litellm-mig03-session-workflow-full-test-20261031.log",
+      "sha256": "e653f69faea09847fe22a530c641e689afee18e4e9e53afb4969e9895c8fff29",
+      "bytes": 11769
+    },
+    "release-contract": {
+      "path": "/tmp/litellm-mig03-session-workflow-release-contract-20261031.log",
+      "sha256": "352fd9a2bfbaa82e48fe2c45453692501a377a8f48b0f10ce66962dd89d54eeb",
+      "bytes": 10972
+    },
+    "release-contract-current": {
+      "path": "/tmp/litellm-mig03-session-workflow-release-contract-current-20261031.log",
+      "sha256": "9c4b9d2b6eefcf26e113b49bac8f6bc02c276eb0e5462879ee19cd27f9f706d4",
+      "bytes": 10520
+    },
+    "reference-contract": {
+      "path": "/tmp/litellm-mig03-session-workflow-reference-contract-20261031.log",
+      "sha256": "7e09ca2b5dfe8af0b8b4530ded7e15dcde8fbb20fd5c915ac5653e4af09760c5",
+      "bytes": 2264
+    },
+    "verifiers-contract": {
+      "path": "/tmp/litellm-mig03-session-workflow-verifiers-contract-20261031.log",
+      "sha256": "fb6836f8083e8bb1f7376a80722e2469d95b2d946bb17d02c4f1b5f93ba8ec87",
+      "bytes": 7601
+    },
+    "boundaries": {
+      "path": "/tmp/litellm-mig03-session-workflow-boundaries-20261031.log",
+      "sha256": "c99b1b660187792f272ed0cb0a008e776e3d7d4561e8d45dbb395b62de034376",
+      "bytes": 1623
+    },
+    "protocol": {
+      "path": "/tmp/litellm-mig03-session-workflow-protocol-20261031.log",
+      "sha256": "c3292e8f0a79b4f5b87319eb63d99d9c7c1fe15c55ff43439ad4b4ba3b0ad52a",
+      "bytes": 380
+    },
+    "unrelated-failures-retest": {
+      "path": "/tmp/litellm-mig03-session-workflow-unrelated-failures-retest-20261031.log",
+      "sha256": "524ef3a96ec1115f10caab0fc4350ddbf1b7303d8f357516f3c5663dbb56008c",
+      "bytes": 1282
+    }
+  },
+  "sourceSha256": {
+    "desktop-app/src/main/taskExecution/NativeSessionWorkflow.ts": "b30b4254919fa7033bb7a7fbf3ea231c6677e24432cc78e922f01f7d668df5b0",
+    "desktop-app/src/main/taskExecution/NativeSessionWorkflow.test.ts": "252b02b6395d5d8d7e94bf84f17222c0bc1c2c6bd58c66a780beac3b99172f9f",
+    "desktop-app/src/main/taskExecution/ThreadOwnerStore.ts": "212d37b3428ba0a97cdb6d3a87563ca9f6bf9d238f6c32c96678e22e26fcfffa",
+    "desktop-app/scripts/verify-enterprise-native-session-host.mjs": "849bf6934996e464e99627575686c6f0127d8724e0b5299c1cb516af3b96e255",
+    "docs/specs/litellm-mig03-development-20261031.md": "d9543febbe4aaf9aa310543f10e615e91af0694c2e2f494e5cdc37219128e8b2",
+    "docs/specs/litellm-a04-implementation-plan.md": "06568bafe5013f6e2325afbb007443023fb37793f0f3e3e4996eeeb3c8db89d8"
+  },
+  "preservation": {
+    "head": "73b32fef87ffe5b9c0bf03e9db499f3f0d8fb8eb",
+    "stagedBinaryDiffSha256": "196ae21af9e5a905d50ea5043dd1963712db2a3a00bc519575bbb7329012d5f4",
+    "stagedBytesUnchanged": true,
+    "originalProtectedManifest": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-session-design-20261031-xt67lgxe/before.json",
+    "originalProtectedFiles": 70,
+    "originalProtectedChanged": [],
+    "beforeManifest": "/tmp/litellm-mig03-session-workflow-before-20261031.json",
+    "existingFilesCompared": 143,
+    "existingFilesChanged": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "desktop-app/scripts/verify-enterprise-native-session-host.mjs",
+      "docs/specs/litellm-mig03-development-20261031.md"
+    ],
+    "trackedAppliedSqlUnchanged": true,
+    "appServerAndAiFreeClientSourceUnchanged": true,
+    "taskServiceRuntimeAndTestsUnchanged": true,
+    "priorReportSha256": {
+      "management/testing/results/litellm-mig01-login-main-20261031.json": "88c9e945d51b8fe1b64f5537aba42cc2a5037a941c9cbc1d008437878a7150f0",
+      "management/testing/results/litellm-mig01-native-expiry-20261031.json": "353fb1919effe28e506cf5de887d9bd799a0c9f7f4edadae4570abc7f058ca2b",
+      "management/testing/results/litellm-mig01-session-delivery-20261031.json": "d722f41cec0f0f756105dd991d98c13876611976c0e5d4471b782b881128cd7d",
+      "management/testing/results/litellm-mig01-session-foundation-20261031.json": "abd9dd2149667c5ffddc457a30aaa1fec000f8b9714539f7539a3f58dd227273",
+      "management/testing/results/litellm-mig02-session-hook-20261031.json": "8a2ac96f679ccd8702091852706f45fae7d544c7e9f89b7a2964c0761c4d09b1",
+      "management/testing/results/litellm-mig03-main-host-20261031.json": "ab6a2de852d05770f10b9b1aa41a3e12153ea759dff09b88c913efc300babc43",
+      "management/testing/results/litellm-mig03-session-channel-20261031.json": "21cfc503aac1428b9ff1de805bef051a242c4cde14fbfe1e0031a326afc10f68"
+    }
+  },
+  "cleanup": {
+    "actualHostShutdownAwaited": true,
+    "probeScratchRemoved": true,
+    "nativeProcessExitIndependentlyAudited": false,
+    "testContainersStartedThisBatch": false,
+    "unrelatedContainersChanged": false
+  },
+  "cost": {
+    "paidProviderCalls": 0,
+    "incrementCny": "0.00",
+    "existingCumulativeCnyLimit": "1.00",
+    "limitReset": false
+  },
+  "noNewBusinessDecisionRequired": true
+}

@@ -1,0 +1,8 @@
+{
+  "changedSources": [
+    "management/frontend/tests/e2e/native-log-history-entry.spec.ts"
+  ],
+  "changedArtifacts": [],
+  "productionSourcesByteIdentical": true,
+  "change": "query button exact accessible name changed to regex; loading class assertion retained"
+}

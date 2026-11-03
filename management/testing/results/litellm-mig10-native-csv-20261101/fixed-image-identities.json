@@ -1,0 +1,7 @@
+{
+  "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+  "files": {
+    "proxy/management_endpoints/daily_activity_routes.py": "a646684baecce7016124ef0f291bedf1929ed2e20c263e7d7414d189cdac1dde",
+    "types/repositories/daily_activity.py": "88056f790f73bcb8280e86b3fd5616fc02bbb979fa635fe2a991aee88b7a54b8"
+  }
+}

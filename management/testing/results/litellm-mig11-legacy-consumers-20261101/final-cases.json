@@ -1,0 +1,1682 @@
+[
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "explicitNewSaveAfterUnknownUsesSameIdentifierAndMayOverwrite",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "separateAdministratorsCanOverwriteWithoutVersionOrCommandFreeze",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "lostReplyReturnsExactQueryTargetAndNeverRegistersOrReplays",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "savesWithoutOperationRegistrationHmacOrEditConflictAndClearsInput",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "staleActorAndArchivedProviderRejectBeforeNativeIoAndClearInput",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "associationCommitFailureCannotReplayOrClaimCompletedBusinessSave",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "queryDoesNotConfirmLatestInputEvenWhenTheObjectExists",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveTest",
+    "name": "nativeRejectionKeepsSafeClassificationAndDoesNotBecomeUnknown",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+    "name": "originalDiagnosticReadsAndSignedTerminalResultIntakeRemainReachable",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+    "name": "everyNewDesktopDiagnosticEntryStopsBeforeTheController",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+    "name": "currentHealthQualificationEnableSessionAndModelReadsRemainReachable",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+    "name": "desktopIdentityPurposeAndReadinessChecksStillRunBeforeRetirement",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+    "name": "gatewayNewHoldsAndSendClaimsRetireAfterPhysicalAuthentication",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.DiagnosticRetirementGateTest",
+    "name": "onlyAnAuthorizedWebAdminReachesTheRetiredCommandResponse",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+    "name": "gatewayOriginalReadsFinishCancelAndCurrentSessionCheckRemainReachable",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+    "name": "unsupportedMethodsAndLookalikeDesktopPathsStayClosed",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+    "name": "currentSessionIdentityKeyBootstrapAndCatalogRemainReachable",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+    "name": "authenticationReadinessAudienceAndPurposeStillPrecedeRetirement",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+    "name": "desktopUnknownResultReadsAndExactCredentialCleanupRemainReachable",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+    "name": "oldGatewayWritesRetireOnlyAfterThePhysicalIdentityBoundary",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest",
+    "name": "everyOldDesktopWriteStopsBeforeTheControllerAndNeverEchoesItsInput",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+    "name": "oldActivationAndRollbackCloseBeforeBodyOrContractParsing",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+    "name": "mvcSegmentParametersCannotReopenEitherCommand",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+    "name": "existingAuthenticationAudienceAndAdminChecksRemainFirst",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.gateway.LegacyModelCommandGateTest",
+    "name": "currentConfigurationAndEnableAndOriginalHistoryRemainReachable",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "unsentCredentialWorkClosesBothWaitingAndApplyingWithoutWaitingForSecrets",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "unsentModelWorkTerminatesBeforeObtainingAnAdapterOrClaim",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "originalModelLookupWithoutOriginalAckRemainsUnknownAndNeverCreates",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "explicitUnsentCancellationStillClosesAsCancelled",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "originalCredentialPresenceDoesNotInventAnAckOrSuccessfulAdoption",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "cancellationOfAlreadySentWorkRetainsUnknownCleanupResponsibility",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "pendingActivationCannotApplyAnyReportEvenOnReconcileOrRetry",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "originalSuccessfulHistoryIsPreservedWithoutReapplyingOrReadingDependencies",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.integration.LegacyNativeWorkerRetirementTest",
+    "name": "lossOfLeaseStopsBeforeAnyOriginalReadOrSideEffect",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest",
+    "name": "rejectsCallerSelectedSourcesAndRevokedAdmin",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest",
+    "name": "acceptsOnlyExplicitBusinessEnableAndOriginalReceiptRead",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest",
+    "name": "rejectsInjectedProofNativeIdentitySecretAndLegacyPrerequisites",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest",
+    "name": "readsOnlyCurrentBusinessTarget",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest",
+    "name": "revokedSessionCannotRead",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest",
+    "name": "cannotSelectNativeIdentityProofCheckOrUntrustedQualification",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+    "name": "currentEndpointsAndSchemaRequireCurrentAdmin",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+    "name": "oldPriceWriteClosesBeforeDecoderAndCurrentReadNeverInvokesSave",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+    "name": "effectiveCostAcceptsOnlyBusinessPathAndNoCallerNativeIdentityOrCommand",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+    "name": "rejectsSecretsNativeIdentityDuplicateAndUnknownFields",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelHealthControllerTest",
+    "name": "rejectsNativeIdentitySecretsDuplicatesAndUnknownQueryParameters",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelHealthControllerTest",
+    "name": "revokedAdministratorCannotReadOrSend",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelHealthControllerTest",
+    "name": "currentOnlyReadsOriginalReceipt",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelHealthControllerTest",
+    "name": "eachNonWebNormalAdminRoleIsRejectedAtTheSessionBoundary",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.EnterpriseContractIT",
+    "name": "aiCatalogHttpPersistsRealDraftsAndRejectsWritableReadFields",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeBindingRejectsWrongOriginProviderConfigurationAndImplicitLegacyVersion",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeVersionQueryDistinguishesUnsentCancellationFromCleanupAndUnknownWrites",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "maskedPresenceWithoutOriginalAckAndUnsentMemoryLossCannotAcquireModelOwnership",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "auditFailureRollsBackNativeIntentAndCommandBeforeSending",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "revocationAfterAcceptanceClearsMemoryAndReturnsTheCommittedReceiptWithoutSending",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "directAckIsSeparateFromPresenceAndCannotActivateWithoutAdoption",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "lossBeforeClaimWaitsWithoutSpinAndSameValueRecoveryUsesNewAdmin",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "immutableBackendIntentAndClaimAreProtectedByDatabase",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "concurrentRecoveryClaimsOneSendAndKeepsOriginalIdentity",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeVersionQueryIsOfflineReadOnlyAndProjectsNoSecretProofs",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "cancellationClosesFutureReferencesButRetainsExistingBindingsAndDoesNotDelete",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "failedPgAckPersistenceCannotBeRecreatedByLookup",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeVersionQueryRechecksCurrentAuthorityAndRejectsInvalidPaging",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeVersionQueryPaginatesRetainedIntentsAndDoesNotMixProviders",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeVersionQueryKeepsOriginalConfigurationAfterProviderChanges",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeVersionQueryKeepsMissingObjectSeparateFromSuccessfulWriteAck",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "lateOriginalWriteAckAfterCancellationRemainsFactButCannotAuthorizeNewReferences",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeDeploymentWithoutExplicitCredentialAssociationRollsBackAtCommit",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "neverSentCredentialCannotAcquireModelOwnershipOrBeMistakenForLegacySecret",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "currentWorkerTerminatesUnsentOriginalIntentWithoutSecretWaitOrNativeIo",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "retainedCancelledCredentialHistoryBlocksProviderDeletionWithoutCurrentPointer",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "cancellationBeforeClaimPreventsPostAndAfterClaimCannotPretendUnsent",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "providerSummaryPreservesUncertaintyAndDoesNotPromotePendingIntentToCurrentVersion",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeModelBindingUsesItsOriginalNativeAssociationAndReportsOnlyRegisteredReferences",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "revokedRecoverySessionOrChangedProviderCannotTakeSendClaim",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "concurrentCancellationAndNewModelReferenceHaveOneSerializedAdmissionBoundary",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "lostOriginalAckCannotBeSynthesizedFromMaskedObject",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "mismatchedContentAndMissingHistoricalKeyCannotConsumeRecovery",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "originalReplayReturnsSameReceiptOfflineButChangedSecretConflicts",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "afterClaimCrashAnd404NeverOfferResubmissionOrPostAgain",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "sameRecoveryCommandInParallelReturnsOneReceiptAndOnePost",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialIT",
+    "name": "nativeModelOwnershipIsAnUnknownRetirementDependencyUntilItsRealAbsenceIsProven",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT",
+    "name": "auditFailureRollsBackAssociationAndNeverReplaysNativeWrite",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT",
+    "name": "writesOutsidePgWithoutPreregistrationThenCommitsOnlyNativeAssociationAndExistingAudit",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT",
+    "name": "unknownWriteQueriesOnlySameNameAndExplicitNewSaveMayOverwrite",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT",
+    "name": "separateAdministratorsCanReachNativeWriteConcurrentlyWithoutHoldingTheGlobalPgLock",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT",
+    "name": "importedLegacyNameIsPreservedAndInvalidCrossProviderAssociationIsRejected",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.credential.NativeProviderCredentialSaveIT",
+    "name": "revokedAuthorityAfterNativeAckCannotCommitBusinessAssociation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "reportDetailsProjectTheSameSelectedQualificationWithoutChangingTheSignedReport",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "concurrentAcceptancesCannotCreateTwoPendingSwitches",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "rollbackRechecksCurrentQualificationAndCanReconcileOnlyTheOriginalTarget",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "commandWorkerAndOriginalReceiptActivateOnceAndReplayAfterQualificationChanges",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "bindingCaptureUsesDatabaseOwnersAndRejectsCallerSuppliedSnapshots",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "missingQualificationAndFunctionalSuccessAloneCannotActivate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "backgroundPermissionsFollowProductionQualificationWhenItsFleetAuthorityExpiresWithoutAnEpochChange",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "resolvedCostPlaceholdersReachActivationAndEmployeeAvailabilityWithoutRewritingTheSnapshot",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "currentWorkerRetiresQueuedLegacyActivationAfterOriginExpiryWithoutChangingModelOrPolicy",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "currentWorkerReconcilePreservesAnAlreadyCommittedOriginalReceiptWithoutReapplying",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "originalNativeFeeObservationsGrantOnlyTheFeeSourceAndRetainZeroAsKnown",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "changedPayloadCannotReuseTheOriginalActivationCommand",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "feeSourceRequiresTheSameReportChannelAndPostCleanupRead",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "expiredOriginCannotCommitAnAcceptedActivation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "cancelBeforeCommitLeavesTheModelAndPolicyUnchanged",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "aFailedFinalAuditRollsBackTheReceiptModelAndPolicyTogether",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "switchingAnExistingBindingPreservesTheOldMappingAndPrice",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "qualificationRejectsTamperedOriginalReportAndIncompleteBindings",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "irreversibleDispatchGuardRejectsProviderEpochChangeWithoutWaitingForTheWorker",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "currentWorkerPreservesCancellationOfTheOriginalQueuedActivation",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "providerDisableAndReenableCannotReuseTheEarlierFunctionalReport",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "qualificationRejectsAbsenceObservedBeforeTheReportCompleted",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "newerMissingUnknownOrFailedNativeFeesOverridePreviousSuccess",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "productionQualificationKeepsIndependentSourcesBlockedDespiteFunctionalSuccess",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "rollbackHistoryIsImmutableAndCannotBeAddedToAnOrdinaryActivation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "rollbackSourceChangeAtCommitRollsBackTheReceiptAndActivePointerTogether",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "aReceiptWithoutItsWorkerLeaseAndAtomicSwitchIsRejected",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "databaseRejectsARollbackCommandWithoutItsHistoricalIdentity",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "rawReceiptCannotBypassTheOriginalReportBindingAfterProviderReenable",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "workerObservationRejectsOldProviderEpochAndUnboundHistoricalIntent",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "concurrentRollbacksCannotAcceptTwoDifferentCommandsForTheSameModel",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "qualificationRechecksProviderEpochAndOriginalCredentialAuthority",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "activationMustPassTheSelectedCheckToQualification",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "reportForAnotherNativeDeploymentCannotActivateThisCandidate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "qualificationRejectsMismatchedDuplicateAndUnavailableIndependentAuthorities",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "sourceChangeBetweenWorkerObservationAndCommitRollsBackEveryBusinessEffect",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "feeAppendRechecksTheOriginalAdminSessionBeforeCommit",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "rollbackPreviewRejectsANeverActivatedOrAlreadyCurrentVersion",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "explicitRollbackRestoresOnlyTheHistoricalBindingAndReplaysItsOriginalCommand",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "productionQualificationFollowsTheRealActivationReceiptAndRechecksCurrentSources",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "qualificationUsesTheExplicitCheckAndRequiresTheLatestPostReportCleanup",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "rollbackRequiresItsOwnPreviewAndSharesThePendingSwitchExclusion",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "currentQualificationLossStopsTheOriginalOperationAndExplicitReconcileCanResumeIt",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "historicalReportWithoutFrozenBindingRemainsReadableButCannotActivate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "providerDisableAfterAcceptanceCannotCommitAnActivation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+    "name": "nativeFeeJournalRejectsRetargetingReusedCallsMutationAndStaleReads",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "changedConfigurationDuringCostIoCannotReturnOldPrices",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "nativeReadFailureDoesNotRewriteSuccessfulHistoricalSaveAsCurrentHealth",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "healthUnconfirmedConfigurationStaleVersionAndInvalidInputsAreKnownUnsent",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "healthResultCannotQualifyConfigurationEditedDuringProbe",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "laterFailedCheckAndRevokedAdministratorDuringReadCannotUseOldSuccess",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "cnyLabelAndZeroOrFallbackRatesDoNotReplaceIndependentCurrencyEvidence",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "currentActivationReceiptHistoryCannotBeForgedOrRewritten",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "nativeCostReadFailureDoesNotEraseHealthOrGrantReadiness",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "emptyOrUnknownSaveNeverTriggersCostNativeReadAndCannotBeProvedByIt",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "manualDeletionRequiresExplicitConfirmationCurrentVersionAndDisabledTarget",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "postCasNativeFailureRemainsUnverifiedAndReplayDoesNotRetry",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "directCreateAndEditKeepNativeIdentityWithoutOldPriceOrOperation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "revokedAdminDuringDeleteCannotReceiveResultButOriginalAcknowledgementIsRetained",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "pendingDeletionFencesMappingConfigurationAndDatabaseEnableWhileNativeIoIsOutsideTransaction",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "lostDeleteReplyAndLocalAbsenceStayUnknownAndNeverReplayDeletion",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "concurrentIdenticalHealthCommandsOwnOnlyOneNativeSend",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "effectiveCostIsReadOnlyExactAndNeverClaimsFallbackCnyOrQualification",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "healthTerminalEvidenceAndOriginalIntentAreImmutableAndPublicProjectionIsNonsecret",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "noIndependentCnyOrLatestFailedHealthCannotEnable",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "unavailableDateImplementationIsKnownUnsentAndDoesNotBecomeUncertainCreate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "currentD01GrantDefaultDisableAndExplicitRestoreReuseExistingAuthorities",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "revokedAdministratorDuringCostIoReceivesNoPrices",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "notSavedOrUnknownConfigurationReadsNoNativeCostOrHealth",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "currentEnableProducesCurrentRouteWithoutLegacyPriceDiagnosticOrFee",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "currentQualificationDoesNotRequireDiagnosticPriceFreezeFeeOrActivation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "originalIntentAndIdentityRemainImmutableAndNoSecretsReachPublicProjection",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "knownUnsentDeletionIsFailedAndOnlyANewExplicitCommandMayRetry",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "uncertainAbsentCreateBlocksNewCreateAndGetNeverWrites",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "confirmedEnableLosesEligibilityAfterChangesWithoutLegacyFallback",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "healthRevocationDuringIoSuppressesOutputButPreservesOriginalObservation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "nativeCostFailureClearsSampleButLeavesSavedConfigurationUnchanged",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "laterFailedHealthRevokesCurrentEligibilityAndNewPassReusesSameConfiguration",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "healthFailedAndLostResponseAreDistinctAndNeitherReadNorReplayResends",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "combinedMappingAndPricesCommitInOneBusinessCommandBeforeNativeSave",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "staleCasAndConcurrentEnableHaveOneWinner",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "configurationOrCredentialChangeDuringPriceReadCannotReturnOldReadiness",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "providerOrConfigurationChangeDuringPostCasReadCannotAuthorize",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "administratorRevokedAfterCasCannotFinishQualificationOrReadReceipt",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "healthCommandAndGetNeverReplayProbeAndNoFeeOrDiagnosticStateIsRequired",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "lostCreateAcknowledgementStaysUnknownAndNeverCreatesAgain",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "acknowledgedDeleteWithUnavailableReadCanFinishByGetWithoutAnotherDelete",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "deletionUnknownConfigurationBlocksOnlyCurrentWriteNotUnrelatedHistoricalUnknown",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "mappingChangedDuringNativeIoCannotCommitCurrentSuccess",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "enableReplayReadsOriginalWithoutNativeIoAndRejectsChangedPayload",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "manualDeletionRetainsHistoryAndSharedCredentialWithoutHealthPriceOrDrainRequirements",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "revokedAfterIntentIsKnownUnsentAndCanBeCorrectedWithoutAnUncertainCreate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "nativeErrorAfterWriteIsUncertainAndCorrectionUsesObservedIdentityWithoutAnotherCreate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "revokedOriginAndInvalidPricingFailBeforeNativeSend",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "healthProbeAndCredentialWritesHaveProviderScopedFenceWithoutBlockingUnrelatedBusiness",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "credentialOverwriteWithLostAckInvalidatesOldHealthBeforeNativeIo",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "concurrentVersionedSavesHaveOneSender",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "currentHealthAndProviderStateRemainIndependentConditions",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+    "name": "commandReplayOnlyReadsAndChangedPayloadOrStaleVersionCannotSend",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "sameCommandReplaysOriginalReceiptAndAnotherCommandCannotReuseTheDeployment",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationCannotCommitWithAnOmittedDeployment",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionRecoveryRetainsFactsAfterOriginExpiryButCannotInventAnAck",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationBlocksLegacyGenerationAndReactivationAfterCancellation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionLateOriginalAckSurvivesCancellationRevocationAndLeaseLoss",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationRejectsClaimedUnknownEvenAfterExpiryAndCancellation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "lostReplyAndMatchingLookupCannotInventAckOrAuthorizeRetry",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "crashAfterDurableClaimBeforePostNeverMakesTheSendAvailableAgain",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimRequiresLiveUncancelledOriginalOperationEvenWithSpoofedLeaseControl",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "repeatedBootstrapPreservesOriginalOperationAndMigrationChecksums",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "processCostAuthorityUsesTheExactImmutableVersionAndFixedNativeCatalog",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "anotherTokenIdentityOrCostCannotSupplyOriginalAckOrObservation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimSurvivesCrashBeforePostAndLeaseReclaimCannotReturnItAgain",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "changedModelVersionBeforeClaimDoesNotSend",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationRefusesOneMissingCreatorAmongAcknowledgedDeployments",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationFreezesEveryOriginalDeploymentWithoutChangingCreateIdentity",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionRecoveryWithoutConfiguredChannelKeepsOriginalAckAndRecordsUnknown",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionCompetingWorkersHaveExactlyOnePersistentClaim",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationDirectSqlRejectsUnsupportedSnapshots(int)[1]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationDirectSqlRejectsUnsupportedSnapshots(int)[2]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionCancelledUnsentCreatorNeverObtainsADeleteClaimOrAbsenceFact",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "sourceMetadataOperationAndSendClaimsCannotBeReboundOrReset",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionLocalAbsenceUnknownAndPresenceRemainSeparateFromOriginalAck",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionUnclaimedTargetCanUseExplicitCurrentRecoveryAuthorityWithoutRebindingOriginals",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationSerializesDirectAdmissionAndRemainsClosedAfterTerminalState",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationInvalidatesOlderRootSnapshotsBeforeOwnershipClassification(int)[1]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationInvalidatesOlderRootSnapshotsBeforeOwnershipClassification(int)[2]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "unsentCancellationIsDurableEvenIfAnOperationFlagIsAccidentallyReopened",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicMetadataNeverFallsBackToLegacyPricesOrCredentialVolumes",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicPriceCommitsEvidenceCandidateAndOriginalOperationTogether",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicZeroCostsNeedExplicitEvidenceAndNeverBecomeVerifiedFreePricing",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionRecoveryCallsOnlyOriginalTargetedReadsOutsideTransactions",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationRejectsPendingUnsentCreator",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicPriceChangeUsesAnotherDeploymentAndKeepsOriginalSourceEvidence",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "currentWorkerKeepsSentCancellationAsUnknownCleanupAndDoesNotDeleteOrReplace",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "actualRateDriftCreatesHistoryAndCannotAuthorizeASecondCreate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionAckCannotUseAReplacementTokenTargetOrCostIdentity",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicLostReplyAndOperationRecoveryNeverRepeatThePriceCreate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationRollsBackEveryTargetAndFenceWithItsCommand",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementKeepsClaimedUnknownCreateAfterLeaseLossAndCancellation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionRecoveryCanRetainOriginalReadAfterConcurrentRevocationAndCancellation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "pinnedCnyReviewMatchesRealStoredCatalogVersionsWithoutPromotingTheManagementSample(Path)",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationRejectsUnsupportedSnapshots(int)[1]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationRejectsUnsupportedSnapshots(int)[2]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementListsOriginalUnsentCreateWithoutInventingNativeSend",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimRechecksCurrentOriginAndModelVersion",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicOffPeakPriceFreezesFullScheduleAndOriginalCommand",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimRequiresIndependentCommitAndRollsBackOnDeferredFailure",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationRejectsStaleModelAndRevokedOrigin",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "currentNativeNameBindingCountsImportedCredentialReferencesWithoutPromotingHistoricalAck",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimsAreSeparateForEveryOriginalPriceDeployment",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "currentWorkerKeepsOriginalLostReplyUnknownAndNeverRecreatesTheModel",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicCredentialCancellationClosesAnUnpricedDraftButRetainsItsReference",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimRejectsExpiredWorkerAndForgedRecoveryAuthority",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "revokedOriginalSessionRequiresFreshRecoveryAuthorityBeforeFirstSend",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionUnreservedOrWrongTargetCannotObtainAnyClaim",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicMappingPinsCredentialWithoutASecretVolumeOrPrematureHttp",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "concurrentProcessingOfTheSameWorkHasOneSendAndAStaleOriginalAckIsRetained",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimRejectsUnsupportedSnapshots(int)[1]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimRejectsUnsupportedSnapshots(int)[2]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicRevokedCommitOriginCannotSaveAMappingOrPrice",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionRecoveryKeepsIdentityDriftAndReadFailureUnknownWithoutInventingAck",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementKeepsLateOriginalAckSeparateFromDeletionAndAdoption",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "cancellationDuringOriginalCreateRetainsLateAckAndRequiresUnknownCleanup",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicStaleVersionAndChangedOriginalCommandCannotCreateAdditionalPrices",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "missingLocalResultKeepsOriginalAckAndLaterLookupStillDoesNotActivate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "failedCostSampleStillHonorsConcurrentCancellation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationAcceptsOnlyTheLateOriginalCreateAck",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationOfCancelledUnsentCreatorRemainsClosedAfterOperationCancellation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "incompleteOffPeakSourceOrRatesRollBackWithoutCreatingCandidate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicSourceAndPriceSnapshotsAreImmutableAndPriceNeedsItsOperationAtCommit",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "lateCostSampleSurvivesCancellationAndRequiresUnknownCleanup",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "credentialAdoptionAuthorityCannotSurviveCancellationOfTheOriginalWrite",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "currentWorkerClosesUnsentRegistrationWithoutClaimCreateOrCostRead",
+    "status": "PASSED",
+    "lastRound": 4
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "staleWorkerCannotClaimButANewLeaseCanSendAnActuallyUnsentIntent",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "sampleCannotInventWriteAckOrSwitchTheOriginalCandidate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "publicNativePriceShowsSafeExactValuesWithoutQualification",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "cancelledCredentialOriginClosesTheModelSendAdmission",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicPriceAuditFailureRollsBackSourcesVersionsOperationAndSendIntent",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "credentialAdoptionAuthorityUsesTheBoundOriginalIntentAndClosesWithItsProvider",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "changedCurrentActorAuthorizationCannotSendWithAnOldSession",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "nativePublicUnknownCostFieldsCurrencyAndMissingCacheRejectWithoutPartialMetadata",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "credentialCancellationDuringOriginalCreateRetainsAckAndRequiresUnknownCleanup",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "aNativeOperationWithoutItsDurableIntentCannotCommit",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionRecoveryRejectsUnclaimedTargetAndOuterTransactionBeforeAnyHttp",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "acceptedCandidateSendsOnceAndKeepsAckObservationAndAdoptionSeparate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimUsesOriginalCreateIdentityAndRetainsThePhysicalDeletionGate",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "failedFreshObservationCannotReuseEarlierSample",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "costSamplesAreImmutableDeduplicatedAndDoNotRenewTheirFirstObservation",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "auditFailureRollsBackAcceptanceIntentReceiptAndOutbox",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "deletionClaimCannotBeResetReplacedReboundOrRemoved",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationSourcesAndOwningOperationCannotBeReboundOrRemoved",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationLegacyAdmissionCannotUseUnsupportedNativeSnapshots(int)[1]",
+    "status": "PASSED",
+    "lastRound": 3
+  },
+  {
+    "class": "org.dromara.web.enterprise.model.NativeModelRegistrationIT",
+    "name": "retirementReservationLegacyAdmissionCannotUseUnsupportedNativeSnapshots(int)[2]",
+    "status": "PASSED",
+    "lastRound": 3
+  }
+]

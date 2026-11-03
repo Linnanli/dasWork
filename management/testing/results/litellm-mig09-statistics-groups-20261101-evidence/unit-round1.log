@@ -1,0 +1,19 @@
+
+Running 12 tests using 1 worker
+
+(node:50561) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/unit/native-usage-breakdowns.spec.ts:21:1 › 同范围大整数和缓存子项保持精确，原生空分组不推算为零桶 (15ms)
+  ✓   2 tests/unit/native-usage-breakdowns.spec.ts:26:1 › 跨日、重复维度和分组、超出日总计及伪造秘密标签均拒绝 (10ms)
+  ✓   3 tests/unit/native-usage-breakdowns.spec.ts:36:1 › 缓存缺失和已知零分开，不能用已知总计覆盖未知日记录 (5ms)
+  ✓   4 tests/unit/native-usage-metrics.spec.ts:16:1 › 同范围成功率和平均原始金额分别按原生次数计算，不按天均值再平均 (4ms)
+  ✓   5 tests/unit/native-usage-metrics.spec.ts:24:1 › 已知零、零分母、计数不一致及来源缺失保持不同状态 (7ms)
+  ✓   6 tests/unit/native-usage-metrics.spec.ts:36:1 › 超出浮点安全整数的次数和金额保持十进制精度，微小正数不显示成零 (5ms)
+  ✓   7 tests/unit/native-usage-metrics.spec.ts:53:3 › calls 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (6ms)
+  ✓   8 tests/unit/native-usage-metrics.spec.ts:53:3 › tokens 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (2ms)
+  ✓   9 tests/unit/native-usage-metrics.spec.ts:53:3 › spend 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (3ms)
+  ✓  10 tests/unit/native-usage-metrics.spec.ts:53:3 › timing 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (3ms)
+  ✓  11 tests/unit/native-usage-metrics.spec.ts:65:1 › 无计时样本和缺失日都是耗时空点，有效零毫秒保留为零 (2ms)
+  ✓  12 tests/unit/native-usage-metrics.spec.ts:71:1 › 分组按精确大整数或微小金额排行，保留原顺序并稳定处理同值 (2ms)
+
+  12 passed (2.3s)

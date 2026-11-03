@@ -1,0 +1,48 @@
+{
+  "package": "MIG-04",
+  "scope": "actual two-client in-place edit/import transfers plus controlled lost-success receipt and exact original-result lookup before explicit latest authorization write",
+  "validation": [
+    {
+      "command": "node_modules/.bin/tsc -p tests/tsconfig.json",
+      "exitCode": 0,
+      "log": "test-types.log"
+    },
+    {
+      "command": "node_modules/.bin/oxlint tests/e2e/desktop-native-session.spec.ts tests/fixtures/native-session.ts",
+      "exitCode": 0,
+      "log": "test-lint.log"
+    },
+    {
+      "command": "node_modules/.bin/oxfmt --check tests/e2e/desktop-native-session.spec.ts tests/fixtures/native-session.ts",
+      "exitCode": 0,
+      "log": "test-format.log"
+    },
+    {
+      "command": "ast.parse test-only session server",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff --check -- three changed test files",
+      "exitCode": 0,
+      "log": "scoped-diff-check.log"
+    }
+  ],
+  "actualCommand": "node_modules/.bin/playwright test tests/e2e/desktop-native-session.spec.ts --project=chromium --output=<archive>/round-1",
+  "cwd": "management/frontend",
+  "switches": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "true",
+    "MANAGEMENT_NATIVE_SESSION": "true",
+    "MANAGEMENT_NATIVE_SESSION_ACCESS": "true",
+    "MANAGEMENT_NATIVE_SESSION_FAULTS": "false"
+  },
+  "imageTag": "daswork/litellm-native-policy:mig04-team-membership-20261101-ohp-glk7-r2",
+  "expectedImageId": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df",
+  "licence": "explicit test fixture",
+  "providerAndPrices": "synthetic local fixture",
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "previousCumulativeCnyLimit": "1.00",
+  "faultBoundary": "test-only outer ASGI boundary delegates production tracked write or observe first; only replaces successful result with HTTP503 for chosen session; native result remains SUCCEEDED",
+  "sourceSnapshots": "round-1-source"
+}

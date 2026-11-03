@@ -49,6 +49,9 @@ class EnterpriseContractIT {
     static final GenericContainer<?> postgres = new GenericContainer<>("postgres:17-alpine")
         .withEnv("POSTGRES_DB", "enterprise_test").withEnv("POSTGRES_USER", "enterprise_test")
         .withEnv("POSTGRES_PASSWORD", SERVICE_PASSWORD).withExposedPorts(5432)
+        .withLabel("com.daswork.test-run", System.getProperty("daswork.test.run-id", "enterprise-contract-it"))
+        .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(
+            com.github.dockerjava.api.model.Ports.Binding.bindIp("127.0.0.1"), new com.github.dockerjava.api.model.ExposedPort(5432))))
         .withCopyToContainer(MountableFile.forHostPath(DATABASE), "/opt/enterprise-database")
         .withCopyToContainer(MountableFile.forHostPath(DATABASE.resolve("bootstrap.sh")), "/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
@@ -60,6 +63,9 @@ class EnterpriseContractIT {
 
     private static GenericContainer<?> redisContainer() {
         return new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379)
+            .withLabel("com.daswork.test-run", System.getProperty("daswork.test.run-id", "enterprise-contract-it"))
+            .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(
+                com.github.dockerjava.api.model.Ports.Binding.bindIp("127.0.0.1"), new com.github.dockerjava.api.model.ExposedPort(6379))))
             .withCommand("redis-server", "--requirepass", SERVICE_PASSWORD, "--appendonly", "no", "--save", "")
             .waitingFor(Wait.forLogMessage(".*Ready to accept connections.*\\n", 1));
     }
@@ -342,6 +348,56 @@ class EnterpriseContractIT {
         assertEquals(0, jdbc.queryForObject("select count(*) from sys_user where user_name='denied.employee'", Integer.class));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"EDIT", "IMPORT"})
+    void ordinaryPersonTransferPreservesEveryLiveSessionAndTriggersCurrentAuthorization(String method) throws Exception {
+        String admin = initialize();
+        var source = department(admin, "TRANSFER-SOURCE");
+        var destination = department(admin, "TRANSFER-DEST");
+        var person = person(admin, "transfer.employee", source);
+        String web = activate(admin, person);
+        String id = person.get("id").toString(), path = "/enterprise/people/" + id;
+        person = data("GET", path, admin, null);
+        var sessions = List.of(
+            data("POST", "/desktop/auth/login", null, Map.of("login", "transfer.employee", "password", PASSWORD)),
+            data("POST", "/desktop/auth/login", null, Map.of("login", "transfer.employee", "password", PASSWORD)));
+        long authVersion = jdbc.queryForObject("select auth_version from sys_user where user_id=?", Long.class, Long.valueOf(id));
+        long organizationVersion = jdbc.queryForObject("select organization_version from enterprise_instance where id=1", Long.class);
+        long events = jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox where event_type='ORGANIZATION_CHANGED'", Long.class);
+        var originalSessions = jdbc.queryForList("select ref,auth_version,issued_at,expires_at,revoked_at from enterprise_ai_desktop_session where actor_id=? order by ref", Long.valueOf(id));
+        if ("IMPORT".equals(method)) {
+            var batch = preview(admin, List.of(List.of("transfer.employee", "导入调岗员工", "TRANSFER-DEST")), "PEOPLE", "UPDATE");
+            var result = data("POST", "/enterprise/imports/" + batch.get("batchId") + "/commit", admin,
+                mutation(Map.of("expectedVersion", batch.get("version"))));
+            assertEquals(Map.of("added", 0, "updated", 1, "moved", 1, "errors", 0), result.get("counts"));
+        } else {
+            data("PUT", path, admin, mutation(Map.of("expectedVersion", person.get("version"),
+                "name", person.get("name"), "departmentId", destination.get("id"))));
+        }
+        var moved = data("GET", path, admin, null);
+        assertEquals(destination.get("id"), moved.get("departmentId"));
+        assertEquals(Long.parseLong(person.get("version").toString()) + 1, Long.parseLong(moved.get("version").toString()));
+        assertEquals(authVersion, jdbc.queryForObject("select auth_version from sys_user where user_id=?", Long.class, Long.valueOf(id)));
+        assertEquals(organizationVersion + 1, jdbc.queryForObject("select organization_version from enterprise_instance where id=1", Long.class));
+        assertEquals(organizationVersion + 1, jdbc.queryForObject("select organization_version from enterprise_ai_control_state where instance_id=1", Long.class));
+        assertEquals(events + 1, jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox where event_type='ORGANIZATION_CHANGED'", Long.class));
+        assertEquals(originalSessions, jdbc.queryForList("select ref,auth_version,issued_at,expires_at,revoked_at from enterprise_ai_desktop_session where actor_id=? order by ref", Long.valueOf(id)));
+        assertEquals(200, request("GET", "/enterprise/auth/me", web, null).status());
+        for (var session : sessions) {
+            var me = data("GET", "/desktop/auth/me", session.get("token").toString(), null);
+            assertEquals(session.get("sessionRef"), me.get("sessionRef"));
+            assertEquals(session.get("expiresAt"), me.get("expiresAt"));
+            assertEquals(session.get("sessionRef"), enterpriseStore.tx(() -> enterpriseSessions.requireDesktopOriginCommit(
+                Long.parseLong(id), authVersion, session.get("sessionRef").toString())).reference());
+        }
+        var grant = data("GET", "/enterprise/ai/grants/USER/" + id, admin, null);
+        assertTrue(list(grant.get("ancestors")).stream().anyMatch(row -> destination.get("id").equals(row.get("subjectId"))));
+        data("POST", path + "/status", admin, mutation(Map.of("expectedVersion", moved.get("version"),
+            "state", "DISABLED", "confirmationLogin", moved.get("login"))));
+        assertEquals(401, request("GET", "/enterprise/auth/me", web, null).status());
+        for (var session : sessions) assertEquals(401, request("GET", "/desktop/auth/me", session.get("token").toString(), null).status());
+    }
+
     @Test
     void credentialDeliveryIsOnceOnlyAndDisableRevokesExistingSession() throws Exception {
         String admin = initialize();
@@ -552,8 +608,9 @@ class EnterpriseContractIT {
         }
         var malformed=aiMutation(Map.of("expectedVersion",3,"displayName","错误版本"));
         assertEquals(400,request("PUT","/enterprise/ai/models/"+model.get("id"),admin,malformed).status());
-        assertEquals(503,request("POST","/enterprise/ai/models/"+model.get("id")+"/checks",admin,Map.of()).status());
-        assertEquals(503,request("POST","/enterprise/ai/models/"+model.get("id")+"/activate",admin,Map.of()).status());
+        assertEquals(410,request("POST","/enterprise/ai/models/"+model.get("id")+"/checks",admin,Map.of()).status());
+        assertEquals(410,request("POST","/enterprise/ai/models/"+model.get("id")+"/activate",admin,Map.of()).status());
+        assertEquals(410,request("POST","/enterprise/ai/models/"+model.get("id")+"/rollback",admin,Map.of()).status());
         var status=data("GET","/enterprise/ai/integration-status",admin,null);
         assertEquals(Set.of("state","unresolvedOperations","asOf"),status.keySet());
         assertEquals(404,request("GET","/enterprise/ai/providers/42/operations",admin,null).status());
@@ -666,15 +723,17 @@ class EnterpriseContractIT {
     void aiNativeCredentialHttpRequiresExplicitVersionAndSeparateManagementReadiness() throws Exception {
         String admin=initialize(),secret="native-input-never-echo-"+UUID.randomUUID();
         var provider=data("POST","/enterprise/ai/providers",admin,aiMutation(Map.of("name","Native contract Provider","protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
-        String path="/enterprise/ai/providers/"+provider.get("id")+"/credentials:replace";
-        var input=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1",
-            "previewId",UUID.randomUUID().toString(),"fields",List.of(Map.of("name","apiKey","action","REPLACE","value",secret))));
-        assertEquals(404,request("POST",path,admin,input).body().get("code"));
+        String path="/enterprise/ai/providers/"+provider.get("id")+"/credentials";
+        var input=Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","reason","直接保存合同检查","apiKey",secret);
+        assertEquals(404,request("PUT",path,admin,input).body().get("code"));
         var nativeRequest=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(30))
             .header("Authorization","Bearer "+admin).header("Content-Type","application/json").header("X-Daswork-AI-Contract","LITELLM_NATIVE_V1")
-            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(input))).build();
+            .PUT(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(input))).build();
         var response=HttpClient.newHttpClient().send(nativeRequest,HttpResponse.BodyHandlers.ofString());assertEquals(503,response.statusCode());
         assertTrue(response.body().contains("NATIVE_MANAGEMENT_UNAVAILABLE"));assertFalse(response.body().contains(secret));
+        var closed=nativePost(path+":replace",admin,Map.of("unrecognizedOldInput",secret));
+        assertEquals(410,closed.status());assertEquals("LEGACY_CREDENTIAL_WRITE_CLOSED",closed.body().get("errorCode"));
+        assertFalse(json.writeValueAsString(closed.body()).contains(secret));
         var nativeDelete=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/enterprise/ai/providers/"+provider.get("id")+"/credentials:delete"))
             .header("Authorization","Bearer "+admin).header("Content-Type","application/json").header("X-Daswork-AI-Contract","LITELLM_NATIVE_V1")
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(aiMutation(Map.of("expectedVersion","1","credentialVersion","1","scope","ALL","previewId",UUID.randomUUID().toString()))))).build();
@@ -708,6 +767,9 @@ class EnterpriseContractIT {
         var first=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD));
         var second=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD));
         String token=first.get("token").toString(),reference=first.get("sessionRef").toString();
+        assertEquals("UNAVAILABLE",map(first.get("modelCredential")).get("state"));
+        assertEquals("NATIVE_CREDENTIAL_RUNTIME_UNAVAILABLE",map(first.get("modelCredential")).get("reasonCode"));
+        assertFalse(map(first.get("modelCredential")).containsKey("key"));
         assertNotEquals(token,second.get("token")); assertNotEquals(reference,second.get("sessionRef"));
         assertEquals(first.get("enterpriseId"),second.get("enterpriseId"));
         UUID.fromString(first.get("enterpriseId").toString());
@@ -723,9 +785,40 @@ class EnterpriseContractIT {
         assertEquals(reference,enterpriseSessions.readDesktopOrigin(userId,1,reference).reference());
         assertEquals(reference,enterpriseStore.tx(()->enterpriseSessions.requireDesktopOriginCommit(userId,1,reference)).reference());
         assertEquals(2,jdbc.queryForObject("select count(*) from enterprise_ai_desktop_session",Integer.class));
-        assertEquals(true,jdbc.queryForObject("select expires_at=issued_at+interval '8 hours' from enterprise_ai_desktop_session where ref=?::uuid",Boolean.class,reference));
+        assertEquals(true,jdbc.queryForObject("select expires_at=issued_at+interval '24 hours' from enterprise_ai_desktop_session where ref=?::uuid",Boolean.class,reference));
         assertFalse(jdbc.queryForObject("select row_to_json(s)::text from enterprise_ai_desktop_session s where ref=?::uuid",String.class,reference).contains(token));
         assertEquals(200,request("GET","/enterprise/ai/capabilities",admin,null).status());
+    }
+
+    @Test
+    void desktopDurationConfigurationOnlyAffectsNewNormalDesktopSessions() throws Exception {
+        String admin=initialize();
+        var web=cn.dev33.satoken.stp.StpUtil.getTokenSessionByToken(admin);
+        assertEquals(8*3600,EnterpriseStore.number(web.get("enterpriseExpiresAt"))-EnterpriseStore.number(web.get("enterpriseIssuedAt")));
+        var original=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD));
+        var user=enterpriseStore.user(Long.parseLong(map(original.get("user")).get("id").toString()));
+        var mockRequest=new org.springframework.mock.web.MockHttpServletRequest();
+        mockRequest.addHeader("User-Agent","Java-http-client/21");
+        var previous=org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        Map<String,Object> shorter;
+        try {
+            org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(mockRequest));
+            cn.dev33.satoken.context.SaTokenContextForThreadLocalStaff.setModelBox(
+                new cn.dev33.satoken.servlet.model.SaRequestForServlet(mockRequest),
+                new cn.dev33.satoken.servlet.model.SaResponseForServlet(new org.springframework.mock.web.MockHttpServletResponse()),
+                new cn.dev33.satoken.servlet.model.SaStorageForServlet(mockRequest));
+            shorter=new EnterpriseSessions(enterpriseStore,7200).issueDesktop(user,EnterpriseActor.NORMAL);
+        } finally {
+            cn.dev33.satoken.context.SaTokenContextForThreadLocalStaff.clearModelBox();
+            org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(previous);
+        }
+        assertEquals(true,jdbc.queryForObject("select expires_at=issued_at+interval '2 hours' from enterprise_ai_desktop_session where ref=?::uuid",Boolean.class,shorter.get("sessionRef")));
+        assertEquals(original.get("expiresAt"),data("GET","/desktop/auth/me",original.get("token").toString(),null).get("expiresAt"));
+        assertEquals(true,jdbc.queryForObject("select expires_at=issued_at+interval '24 hours' from enterprise_ai_desktop_session where ref=?::uuid",Boolean.class,original.get("sessionRef")));
+        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update(
+            "update enterprise_ai_desktop_session set expires_at=expires_at+interval '1 hour' where ref=?::uuid",original.get("sessionRef")));
+        assertThrows(IllegalArgumentException.class,()->new EnterpriseSessions(enterpriseStore,0));
+        assertThrows(ArithmeticException.class,()->new EnterpriseSessions(enterpriseStore,Long.MAX_VALUE));
     }
 
     @Test
@@ -742,7 +835,7 @@ class EnterpriseContractIT {
         modelPermissions.recalculate();
         var catalog=data("GET","/desktop/ai/models",desktop,null);
         assertEquals(normal.get("enterpriseId"),catalog.get("enterpriseId"));
-        assertEquals(1,catalog.get("schemaVersion"));assertEquals(false,catalog.get("runtimeQualified"));
+        assertEquals(2,catalog.get("schemaVersion"));assertEquals(false,catalog.get("runtimeQualified"));
         assertTrue(((List<?>)catalog.get("models")).isEmpty());assertNull(catalog.get("defaultModelId"));
         assertTrue(((List<?>)catalog.get("reasonCodes")).contains("ACTIVE_BINDING_MISSING"));
         assertFalse(((List<?>)catalog.get("reasonCodes")).contains("QUALIFICATION_NOT_CONNECTED"));
@@ -1620,6 +1713,9 @@ class EnterpriseContractIT {
             assertEquals(400,nativeRead(path+suffix+"?pageSize=1",admin).status());assertEquals(400,nativeRead(path+suffix+"?nativeId=internal",admin).status());
             assertEquals(404,nativeRead(path+suffix+"/1",admin).status());assertEquals(404,nativeRead("/enterprise/ai/models/99999999"+suffix,admin).status());
         }
+        assertEquals(403,nativeRead(path+"/mapping",employee).status());
+        assertEquals(400,nativeRead(path+"/mapping?nativeId=untrusted",admin).status());
+        assertEquals(404,nativeRead("/enterprise/ai/models/99999999/mapping",admin).status());
         assertEquals(400,nativeRead(path+"/prices?modelRevision=invalid",admin).status());
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_intent",Long.class));
     }
@@ -1627,15 +1723,19 @@ class EnterpriseContractIT {
         String admin=initialize();var model=data("POST","/enterprise/ai/models",admin,aiMutation(Map.of("alias","native-http-write","displayName","原生目录写入")));
         var provider=data("POST","/enterprise/ai/providers",admin,aiMutation(Map.of("name","原生目录来源","protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")));
         String path="/enterprise/ai/models/"+model.get("id");
-        var mapping=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1","providerId",provider.get("id"),"providerConfigVersion","1","credentialVersion","1","inputTypes",List.of("TEXT"),"requiredCapabilities",List.of()));
+        var mapping=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1","providerId",provider.get("id"),"providerConfigVersion","1","inputTypes",List.of("TEXT"),"requiredCapabilities",List.of()));
         assertEquals(404,request("POST",path+"/revisions",admin,mapping).body().get("code"));
-        var invalid=new LinkedHashMap<>(mapping);invalid.put("credentialName","internal");assertEquals(400,nativePost(path+"/revisions",admin,invalid).status());
-        invalid=new LinkedHashMap<>(mapping);invalid.put("executionBackend","LEGACY_JAVA");assertEquals(400,nativePost(path+"/revisions",admin,invalid).status());
-        var source=nativePost(path+"/revisions",admin,mapping);assertEquals(409,source.status());assertEquals("NATIVE_CREDENTIAL_SOURCE_UNAVAILABLE",source.body().get("errorCode"));
+        assertEquals(410,nativePost(path+"/revisions",admin,Map.of("unrecognizedLegacySecret","synthetic-only")).status());
+        var current=nativeRead(path+"/mapping",admin);assertEquals(200,current.status());assertNull(map(current.body().get("data")).get("mapping"));
+        for(String field:List.of("credentialName","nativeCredentialName","credentialVersion","apiKey","operationId")){
+            var invalid=new LinkedHashMap<>(mapping);invalid.put(field,"internal");assertEquals(400,nativePut(path+"/mapping",admin,invalid).status());
+        }
+        var invalid=new LinkedHashMap<>(mapping);invalid.put("executionBackend","LEGACY_JAVA");assertEquals(400,nativePut(path+"/mapping",admin,invalid).status());
+        var source=nativePut(path+"/mapping",admin,mapping);assertEquals(409,source.status());assertEquals("NATIVE_CREDENTIAL_SOURCE_UNAVAILABLE",source.body().get("errorCode"));
         var price=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1","modelRevision","1","currency","CNY","fields",List.of(),"sourceRefs",List.of()));
         assertEquals(404,request("POST",path+"/prices",admin,price).body().get("code"));
-        var old=new LinkedHashMap<>(price);old.put("pricingMode","PRICE_V1");assertEquals(400,nativePost(path+"/prices",admin,old).status());
-        assertEquals(404,nativePost(path+"/prices",admin,price).status());
+        var old=new LinkedHashMap<>(price);old.put("pricingMode","PRICE_V1");assertEquals(410,nativePost(path+"/prices",admin,old).status());
+        assertEquals(410,nativePost(path+"/prices",admin,price).status());
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_mapping",Long.class));assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_intent",Long.class));
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_command where command_type like 'AI_NATIVE_MODEL_%'",Long.class));
     }
@@ -1717,6 +1817,11 @@ class EnterpriseContractIT {
         var input=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(30))
             .header("Authorization","Bearer "+token).header("Content-Type","application/json").header("X-Daswork-AI-Contract","LITELLM_NATIVE_V1")
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();return decode(http.send(input,HttpResponse.BodyHandlers.ofString()));
+    }
+    private Response nativePut(String path,String token,Object body) throws Exception {
+        var input=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(30))
+            .header("Authorization","Bearer "+token).header("Content-Type","application/json").header("X-Daswork-AI-Contract","LITELLM_NATIVE_V1")
+            .PUT(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();return decode(http.send(input,HttpResponse.BodyHandlers.ofString()));
     }
     private Response nativeRead(String path,String token) throws Exception {
         var request=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(30))

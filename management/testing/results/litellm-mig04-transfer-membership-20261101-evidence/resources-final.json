@@ -1,0 +1,30 @@
+{
+  "originalContainerCount": 28,
+  "currentContainerCount": 28,
+  "originalRunningCount": 8,
+  "currentRunningCount": 8,
+  "baselineFieldsUnchanged": true,
+  "missingBaselineContainers": [],
+  "unexpectedContainers": [],
+  "changedBaselineContainers": [],
+  "ownedProjects": {
+    "daswork-test-b16b4e59": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "daswork-test-3536f421": {
+      "container": [],
+      "network": [],
+      "volume": []
+    },
+    "daswork-test-7cf4ac2e": {
+      "container": [],
+      "network": [],
+      "volume": []
+    }
+  },
+  "preservedBaseImage": "sha256:67af6d8d03019bf7ee4d289535ce2c0950c0f08c05bd3c50ef2f2afa608cf37e",
+  "finalImage": "sha256:e300ab14e34ed2132c4f902069d20387ef499d641d680041af72dde2b0fdc7df",
+  "comparison": "same docker ps -a JSON format; ignores uptime and health text"
+}

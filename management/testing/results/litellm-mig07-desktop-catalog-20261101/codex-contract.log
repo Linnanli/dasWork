@@ -1,0 +1,224 @@
+
+> daswork@1.0.0 test:codex-verifiers
+> node --test scripts/tests/verify-codex-native-runtime-boundaries.node-test.mjs scripts/tests/verify-codex-app-server-protocol-contract.node-test.mjs scripts/tests/verify-bundled-plugins.node-test.mjs scripts/tests/verify-app-tools-release-gates.node-test.mjs scripts/tests/native-request-hold.node-test.mjs
+
+TAP version 13
+# Subtest: object order does not change identity; arrays and every scalar do
+ok 1 - object order does not change identity; arrays and every scalar do
+  ---
+  duration_ms: 2.164266
+  type: 'test'
+  ...
+# Subtest: unauthenticated and cross-task traffic never creates an attempt
+ok 2 - unauthenticated and cross-task traffic never creates an attempt
+  ---
+  duration_ms: 3.820213
+  type: 'test'
+  ...
+# Subtest: unsigned and wrong-key confirmations cannot claim
+ok 3 - unsigned and wrong-key confirmations cannot claim
+  ---
+  duration_ms: 6.147759
+  type: 'test'
+  ...
+# Subtest: signed confirmation binds every immutable challenge field
+ok 4 - signed confirmation binds every immutable challenge field
+  ---
+  duration_ms: 6.704875
+  type: 'test'
+  ...
+# Subtest: duplicate canonical body preserves the original attempt before and after sending
+ok 5 - duplicate canonical body preserves the original attempt before and after sending
+  ---
+  duration_ms: 3.944228
+  type: 'test'
+  ...
+# Subtest: expiry cannot restart the waiting period or accept late confirmation
+ok 6 - expiry cannot restart the waiting period or accept late confirmation
+  ---
+  duration_ms: 17.896858
+  type: 'test'
+  ...
+# Subtest: logout between confirmation and dispatch closes the original slot
+ok 7 - logout between confirmation and dispatch closes the original slot
+  ---
+  duration_ms: 1.549035
+  type: 'test'
+  ...
+# Subtest: UNKNOWN keeps the consumed dispatch slot closed
+ok 8 - UNKNOWN keeps the consumed dispatch slot closed
+  ---
+  duration_ms: 1.928718
+  type: 'test'
+  ...
+# Subtest: a distinct tool continuation is held as a separate attempt
+ok 9 - a distinct tool continuation is held as a separate attempt
+  ---
+  duration_ms: 2.290078
+  type: 'test'
+  ...
+# Subtest: every current scope field is rechecked after a valid confirmation
+ok 10 - every current scope field is rechecked after a valid confirmation
+  ---
+  duration_ms: 10.399339
+  type: 'test'
+  ...
+# Subtest: authentication failure closes pending calls and new bodies even after Key rotation
+ok 11 - authentication failure closes pending calls and new bodies even after Key rotation
+  ---
+  duration_ms: 2.039562
+  type: 'test'
+  ...
+# Subtest: authentication failure after sending keeps UNKNOWN and closes the generation
+ok 12 - authentication failure after sending keeps UNKNOWN and closes the generation
+  ---
+  duration_ms: 1.70326
+  type: 'test'
+  ...
+# Subtest: release-gate specification has immutable coverage definitions
+ok 13 - release-gate specification has immutable coverage definitions
+  ---
+  duration_ms: 9.867784
+  type: 'test'
+  ...
+# Subtest: verifies an evidence report only when it binds to the requested commit and source report
+ok 14 - verifies an evidence report only when it binds to the requested commit and source report
+  ---
+  duration_ms: 27.592134
+  type: 'test'
+  ...
+# Subtest: requires an ordered, SHA-bound live trace for each live OfficeCLI gate
+ok 15 - requires an ordered, SHA-bound live trace for each live OfficeCLI gate
+  ---
+  duration_ms: 137.279132
+  type: 'test'
+  ...
+# Subtest: produces verifier-consumable AT-E2E evidence from a canonical R07 trace fixture
+ok 16 - produces verifier-consumable AT-E2E evidence from a canonical R07 trace fixture
+  ---
+  duration_ms: 5276.922235
+  type: 'test'
+  ...
+# Subtest: rejects missing evidence, mutable coverage claims, commit mismatch, asset mismatch, duplicate evidence, and expired evidence
+ok 17 - rejects missing evidence, mutable coverage claims, commit mismatch, asset mismatch, duplicate evidence, and expired evidence
+  ---
+  duration_ms: 32.428466
+  type: 'test'
+  ...
+# Subtest: verify-bundled-plugins accepts the pinned repository resources
+ok 18 - verify-bundled-plugins accepts the pinned repository resources
+  ---
+  duration_ms: 169.984492
+  type: 'test'
+  ...
+# Subtest: sync-daswork-app-tools-bundle regenerates only the repository-owned lock
+ok 19 - sync-daswork-app-tools-bundle regenerates only the repository-owned lock
+  ---
+  duration_ms: 345.492414
+  type: 'test'
+  ...
+# Subtest: verify-bundled-plugins fails closed for public release before independent review
+ok 20 - verify-bundled-plugins fails closed for public release before independent review
+  ---
+  duration_ms: 164.392267
+  type: 'test'
+  ...
+# Subtest: verify-bundled-plugins rejects any allowlist drift
+ok 21 - verify-bundled-plugins rejects any allowlist drift
+  ---
+  duration_ms: 212.139287
+  type: 'test'
+  ...
+# Subtest: verify-bundled-plugins rejects pinned SHA drift
+ok 22 - verify-bundled-plugins rejects pinned SHA drift
+  ---
+  duration_ms: 196.407271
+  type: 'test'
+  ...
+# Subtest: verify-bundled-plugins rejects reference-project provenance
+ok 23 - verify-bundled-plugins rejects reference-project provenance
+  ---
+  duration_ms: 315.176202
+  type: 'test'
+  ...
+# Subtest: verify-bundled-plugins rejects the known proprietary server digest
+ok 24 - verify-bundled-plugins rejects the known proprietary server digest
+  ---
+  duration_ms: 270.112931
+  type: 'test'
+  ...
+# Subtest: accepts the pinned generated protocol and runtime evidence
+ok 25 - accepts the pinned generated protocol and runtime evidence
+  ---
+  duration_ms: 942.859866
+  type: 'test'
+  ...
+# Subtest: rejects a manifest whose generator version diverges from the lockfile
+ok 26 - rejects a manifest whose generator version diverges from the lockfile
+  ---
+  duration_ms: 51.413975
+  type: 'test'
+  ...
+# Subtest: native runtime production roots satisfy the boundary rules
+ok 27 - native runtime production roots satisfy the boundary rules
+  ---
+  duration_ms: 785.923095
+  type: 'test'
+  ...
+# Subtest: rejects a second generated protocol tree
+ok 28 - rejects a second generated protocol tree
+  ---
+  duration_ms: 182.938918
+  type: 'test'
+  ...
+# Subtest: rejects an accidental AI SDK stream call in the main runtime
+ok 29 - rejects an accidental AI SDK stream call in the main runtime
+  ---
+  duration_ms: 69.612806
+  type: 'test'
+  ...
+# Subtest: rejects a generic app-server request surface in renderer-facing source
+ok 30 - rejects a generic app-server request surface in renderer-facing source
+  ---
+  duration_ms: 23.577082
+  type: 'test'
+  ...
+# Subtest: rejects a legacy provider import in renderer-facing JavaScript
+ok 31 - rejects a legacy provider import in renderer-facing JavaScript
+  ---
+  duration_ms: 116.984755
+  type: 'test'
+  ...
+# Subtest: classifies production, tests, and compatibility fixtures across source extensions
+ok 32 - classifies production, tests, and compatibility fixtures across source extensions
+  ---
+  duration_ms: 108.664792
+  type: 'test'
+  ...
+# Subtest: does not let test files satisfy production rule scanning
+ok 33 - does not let test files satisfy production rule scanning
+  ---
+  duration_ms: 114.687922
+  type: 'test'
+  ...
+# Subtest: rejects scanner config that omits a production root
+ok 34 - rejects scanner config that omits a production root
+  ---
+  duration_ms: 26.056854
+  type: 'test'
+  ...
+# Subtest: rejects scanner config that omits a source extension
+ok 35 - rejects scanner config that omits a source extension
+  ---
+  duration_ms: 40.150787
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6446.296613

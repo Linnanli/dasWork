@@ -1,14 +1,13 @@
 package org.dromara.web.enterprise.gateway;
 
 import org.dromara.web.enterprise.*;
-import org.dromara.web.enterprise.execution.TaskExecutionLimitService;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.time.Instant;
 import java.util.*;
 import static org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.*;
 
-/** V2 final business transaction; only its versioned gateway route can return the original send opportunity. */
+/** Retained V2 original-state recovery and cleanup; the old final send producer has exited. */
 public final class NativeRequestAdmissionStore {
     public static final String PROFILE="NATIVE_REQUEST_ATOMIC_ADMISSION_V2";
     /** Only the original committing call may return true; persisted/query results never recover that opportunity. */
@@ -17,58 +16,12 @@ public final class NativeRequestAdmissionStore {
     public record ExecutionDeadline(int schemaVersion,String profile,String registrationId,String ownerHash,String confirmationHash,
         String leaseSequence,Instant observedAt,Instant expiresAt,Instant authorityExpiresAt,boolean maySend) { }
     private final EnterpriseStore store;private final AiJson json;private final GatewayServiceIdentity identities;
-    private final TaskExecutionLimitService limits;private final NativeBusinessRequestAuthority authority;
+    private final NativeBusinessRequestAuthority authority;
     private final GatewayRequestHoldStore lifecycle;
     public NativeRequestAdmissionStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
-        TaskExecutionLimitService limits,NativeBusinessRequestAuthority authority){
-        this.store=store;this.json=json;this.identities=identities;this.limits=limits;this.authority=authority;
+        NativeBusinessRequestAuthority authority){
+        this.store=store;this.json=json;this.identities=identities;this.authority=authority;
         this.lifecycle=new GatewayRequestHoldStore(store,json,identities);
-    }
-    /** Main proof, current business checks, count, activation, candidate adoption/revocation and send occupancy commit once. */
-    public Result admit(GatewayServiceIdentity.Principal principal,String id){
-        outside();AiJson.uuid(id);return store.tx(()->{
-            lock();identities.require(principal);var registration=registration(id);owned(registration,principal);
-            if(admitted(id))return result(id,false);
-            if(!"PROVED".equals(registration.get("state"))||!Boolean.TRUE.equals(store.jdbc().queryForObject(
-                "select expires_at>clock_timestamp() from enterprise_ai_native_request_registration where id=?::uuid",Boolean.class,id)))throw unavailable();
-            String task=registration.get("task_id").toString();long generation=EnterpriseStore.number(registration.get("generation"));
-            GatewayAuthenticationTermination.requireOpenCommit(store,task,generation);
-            if(Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_ai_native_generation_is_fenced(?::uuid,?)",Boolean.class,task,generation)))throw unavailable();
-            limits.requireNativeHoldCommit(task,generation);
-            store.jdbc().update("""
-                insert into enterprise_ai_native_request_admission(registration_id,hold_id,confirmation_hash)
-                select id,id,confirmation_hash from enterprise_ai_native_request_registration where id=?::uuid
-                """,id);
-            store.jdbc().update("""
-                insert into enterprise_ai_native_request_hold(id,service_id,gateway_id,credential_id,logical_request_id,binding_id,lease_id,task_id,generation,
-                    native_thread_id,native_turn_id,request_digest,owner,owner_hash,nonce,issued_at,expires_at)
-                select id,service_id,gateway_id,credential_id,logical_request_id,binding_id,lease_id,task_id,generation,
-                    native_thread_id,native_turn_id,request_digest,owner,owner_hash,nonce,issued_at,expires_at
-                from enterprise_ai_native_request_registration where id=?::uuid
-                """,id);
-            store.jdbc().update("""
-                insert into enterprise_ai_native_authenticated_request(hold_id,service_id,gateway_id,credential_id,logical_request_id,
-                    native_key_fingerprint,native_thread_id,native_turn_id,request_digest,owner_hash)
-                select id,service_id,gateway_id,credential_id,logical_request_id,owner->>'nativeKeyFingerprint',native_thread_id,native_turn_id,request_digest,owner_hash
-                from enterprise_ai_native_request_registration where id=?::uuid
-                """,id);
-            if(store.jdbc().update("""
-                update enterprise_ai_native_request_hold h set state='CONFIRMED',confirmation_hash=r.confirmation_hash,
-                    confirmed_at=clock_timestamp(),version=h.version+1
-                from enterprise_ai_native_request_registration r where h.id=?::uuid and r.id=h.id
-                    and h.state='HELD' and h.expires_at>clock_timestamp()
-                """,id)!=1)throw unavailable();
-            authority.confirmRegisteredTurnCommit(hold(id));
-            if(store.jdbc().update("""
-                update enterprise_ai_native_request_hold set state='SEND_CLAIMED',send_claimed_at=clock_timestamp(),version=version+1
-                where id=?::uuid and state='CONFIRMED' and expires_at>clock_timestamp()
-                """,id)!=1)throw unavailable();
-            var actor=store.jdbc().queryForMap("select u.user_id,u.user_name,u.auth_version from enterprise_ai_desktop_task_owner o join sys_user u on u.user_id=o.actor_id where o.task_id=?::uuid",task);
-            store.audit(new EnterpriseActor(EnterpriseStore.number(actor.get("user_id")),actor.get("user_name").toString(),EnterpriseActor.EMPLOYEE,
-                    EnterpriseActor.NORMAL,EnterpriseStore.number(actor.get("auth_version")),EnterpriseActor.DESKTOP),
-                "ADMIT_NATIVE_REQUEST","AI_TASK",task,null,Map.of("registrationId",id,"holdId",id,"state","SEND_CLAIMED"),"Main 原证明与业务计次、激活、候选采用及发送占用原子提交");
-            return result(id,true);
-        });
     }
     /** Recover the original state, including an unresolved committed send. Never returns another opportunity. */
     public Result get(GatewayServiceIdentity.Principal principal,String id){

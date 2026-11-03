@@ -1,0 +1,26 @@
+[
+  {
+    "round": 1,
+    "variant": "sql-only",
+    "result": "FAILED",
+    "proof": "round-1-proof.json",
+    "log": "round-1.log",
+    "originalProofSha256": "b17b8c7e78e0b8e99e5f1002d41b51ada6996cb0195977a7dd427626c006b501"
+  },
+  {
+    "round": 2,
+    "variant": "membership-r1",
+    "result": "FAILED",
+    "proof": "round-2-proof.json",
+    "log": "round-2.log",
+    "originalProofSha256": "e556f90ea658100e7d97917ecced979efa6bf3d85c97b18e30135cb120e041bd"
+  },
+  {
+    "round": 3,
+    "variant": "membership-r2",
+    "result": "PASSED",
+    "proof": "round-3-proof.json",
+    "log": "round-3.log",
+    "originalProofSha256": "91d0e45fb5f70ea10940ff25a0474820cf73326d45d6344e187da1531e0cfdeb"
+  }
+]

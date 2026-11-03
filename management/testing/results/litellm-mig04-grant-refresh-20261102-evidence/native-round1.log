@@ -1,0 +1,60 @@
+
+Running 1 test using 1 worker
+
+(node:57498) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry (18ms)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 
+
+    Error: Isolated Docker compose failed (1):  Image daswork-test-5b6ce79f-backend Building 
+     Image daswork-test-5b6ce79f-frontend Building 
+     Image daswork-test-5b6ce79f-frontend Built 
+     Image daswork-test-5b6ce79f-backend Built 
+     Volume daswork-test-5b6ce79f_test-database Creating 
+     Volume daswork-test-5b6ce79f_test-database Created 
+     Container daswork-test-5b6ce79f-delivery-redis-1 Creating 
+     Container daswork-test-5b6ce79f-redis-1 Creating 
+     Container daswork-test-5b6ce79f-native-postgres-1 Running 
+     Container daswork-test-5b6ce79f-native-management-1 Running 
+     Container daswork-test-5b6ce79f-postgres-1 Creating 
+     Container daswork-test-5b6ce79f-redis-1 Created 
+     Container daswork-test-5b6ce79f-delivery-redis-1 Created 
+     Container daswork-test-5b6ce79f-postgres-1 Created 
+     Container daswork-test-5b6ce79f-backend-1 Creating 
+     Container daswork-test-5b6ce79f-backend-1 Created 
+     Container daswork-test-5b6ce79f-frontend-1 Creating 
+     Container daswork-test-5b6ce79f-frontend-1 Created 
+     Container daswork-test-5b6ce79f-redis-1 Starting 
+     Container daswork-test-5b6ce79f-postgres-1 Starting 
+     Container daswork-test-5b6ce79f-native-postgres-1 Waiting 
+     Container daswork-test-5b6ce79f-delivery-redis-1 Starting 
+     Container daswork-test-5b6ce79f-native-postgres-1 Healthy 
+     Container daswork-test-5b6ce79f-redis-1 Started 
+     Container daswork-test-5b6ce79f-delivery-redis-1 Started 
+     Container daswork-test-5b6ce79f-postgres-1 Started 
+     Container daswork-test-5b6ce79f-postgres-1 Waiting 
+     Container daswork-test-5b6ce79f-redis-1 Waiting 
+     Container daswork-test-5b6ce79f-delivery-redis-1 Waiting 
+     Container daswork-test-5b6ce79f-native-management-1 Waiting 
+     Container daswork-test-5b6ce79f-redis-1 Healthy 
+     Container daswork-test-5b6ce79f-delivery-redis-1 Healthy 
+     Container daswork-test-5b6ce79f-postgres-1 Healthy 
+     Container daswork-test-5b6ce79f-native-management-1 Error dependency native-management failed to start
+    dependency failed to start: container daswork-test-5b6ce79f-native-management-1 is unhealthy
+
+
+       at fixtures/enterprise.ts:58
+
+      56 |       code === 0
+      57 |         ? resolve(output.trim())
+    > 58 |         : reject(new Error(`Isolated Docker ${args[0]} failed (${code}): ${safeError()}`));
+         |                  ^
+      59 |     });
+      60 |     child.stdin.end(input);
+      61 |   });
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:40:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 

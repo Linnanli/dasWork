@@ -1,0 +1,28 @@
+{
+  "documents": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "docs/specs/litellm-execution-proof-v1.md",
+    "docs/specs/litellm-integration-business-logic-review-20261028.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "docs/specs/litellm-management-frontend-design.md",
+    "docs/specs/litellm-mig04-restricted-transfer-development-20261102.md",
+    "docs/specs/litellm-native-current-scope.md"
+  ],
+  "localLinksChecked": 436,
+  "linkFailures": [],
+  "baselineFiles": 10108,
+  "missingBaselineFiles": [],
+  "baselineChangedFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/fixtures/native-session.ts"
+  ],
+  "allowedExistingChangesMatch": true,
+  "newCodeFiles": [],
+  "unexpectedNewFiles": [],
+  "scopedDiffCheckExitCode": 0,
+  "incrementPatchSha256": "b8b3e4a6778f34aef2bf32c4a01ff1b37f6b3422612fff031ffbfb8573af5883"
+}

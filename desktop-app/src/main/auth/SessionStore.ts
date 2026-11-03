@@ -15,6 +15,29 @@ export class AuthError extends Error {
     this.name = 'AuthError'
   }
 }
+const credentialStatus = {
+  contract: z.literal('LITELLM_SESSION_V1'),
+  expiresAt: z.string().datetime({ offset: true }).nullable(),
+  reasonCode: z
+    .string()
+    .regex(/^[A-Z][A-Z0-9_]{0,79}$/)
+    .nullable()
+    .optional()
+}
+export const privateModelCredentialSchema = z.discriminatedUnion('state', [
+  z
+    .object({
+      ...credentialStatus,
+      state: z.literal('READY'),
+      expiresAt: z.string().datetime({ offset: true }),
+      key: z.string().regex(/^sk-[A-Za-z0-9_-]{16,256}$/)
+    })
+    .strict(),
+  z.object({ ...credentialStatus, state: z.literal('PENDING') }).strict(),
+  z.object({ ...credentialStatus, state: z.literal('UNAVAILABLE') }).strict(),
+  z.object({ ...credentialStatus, state: z.literal('EXPIRED') }).strict()
+])
+export type PrivateModelCredential = z.infer<typeof privateModelCredentialSchema>
 export const privateSessionSchema = z
   .object({
     baseUrl: z.string().url().max(2048),
@@ -27,7 +50,8 @@ export const privateSessionSchema = z
     enterpriseId: z.string().uuid(),
     user: enterpriseUserSchema,
     purpose: z.enum(['NORMAL', 'PASSWORD_CHANGE']),
-    expiresAt: z.string().datetime({ offset: true })
+    expiresAt: z.string().datetime({ offset: true }),
+    modelCredential: privateModelCredentialSchema.optional()
   })
   .strict()
 export type PrivateSession = z.infer<typeof privateSessionSchema>
@@ -45,6 +69,9 @@ const documentSchema = z
     runState: z.enum(['OPEN', 'CLEAN']).optional()
   })
   .strict()
+  .refine(
+    (document) => document.active?.purpose !== 'PASSWORD_CHANGE' || !document.active.modelCredential
+  )
 const encryptedSchema = z
   .object({
     version: z.literal(1),

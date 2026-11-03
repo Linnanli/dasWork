@@ -1,0 +1,9 @@
+{
+  "reason": "Round 2 omitted required immutable expected image argument; public HTTP failed before business assertions at line 126",
+  "round2UnitPassed": 26,
+  "round2PostgresPassed": 207,
+  "round2PublicHttpFailed": 1,
+  "sourceChangesAfterRound2": false,
+  "retryScope": "NativeManagementPublicHttpIT only",
+  "testAssertionsChanged": false
+}

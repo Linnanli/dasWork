@@ -1,0 +1,7 @@
+{
+  "management/frontend/tests/e2e/desktop-native-session.spec.ts": "3e482afcdcdfbe9001ee72d683be87091825c79b57b491ff9bb8236a9fabf2d0",
+  "management/frontend/tests/fixtures/native-session.ts": "7abe34201992dd9b5cb98d3261a7db53ee3b1f4f119f1c54641927f39791589d",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": "d4d8f2cb6c772220f79b70ba3b02f2c6808a625f3e2fd70d7da4bb56ce02e27c",
+  "management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py": "4f0ec84eaff2ada1b532d1947406f50f2c796ae77b2dddb09982173425266f9f",
+  "management/litellm-runtime/native-policy-v1/tests/test_key_permission.py": "8a653b3096d435900b9fb60c036dffec31223ce7f3286fbe8288144aa0061e69"
+}

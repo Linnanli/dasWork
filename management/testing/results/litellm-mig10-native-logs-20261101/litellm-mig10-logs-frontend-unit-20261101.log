@@ -1,0 +1,52 @@
+
+Running 3 tests using 1 worker
+
+(node:71915) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/unit/native-logs.spec.ts:23:1 › 日志只发业务筛选，无 A09/Key 前置，保留大整数与未核验币种并剥离额外字段 (209ms)
+  ✘  2 tests/unit/native-logs.spec.ts:30:1 › 不合法业务编号、Key/hash 搜索及日期分页在发送前拒绝 (71ms)
+(node:71942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 tests/unit/native-logs.spec.ts:35:1 › 错误筛选/日期/状态、重复行或分页及数值不符全部拒绝，未知不填零 (320ms)
+
+
+  1) tests/unit/native-logs.spec.ts:30:1 › 不合法业务编号、Key/hash 搜索及日期分页在发送前拒绝 ──────────────────────────
+
+    Error: Unexpected return from a matcher function.
+    Matcher functions should return an object in the following format:
+      {message?: string | function, pass: boolean}
+    'Promise {}' was returned
+
+      30 | test('不合法业务编号、Key/hash 搜索及日期分页在发送前拒绝', async () => {
+      31 |   for (const bad of [{ employeeId: '0' }, { departmentId: '9223372036854775808' }, { modelId: '1.5' }, { requestId: 'a'.repeat(64) }, { requestId: 'sk-private-key' }, { pageSize: 51 }, { startDate: '2026-09-01' }]) {
+    > 32 |     const api = load(fixture());await expect(api.getNativeLogs({ ...query, ...bad })).rejects.toMatchObject({ status: 400 });expect(api.requests).toEqual([]);
+         |                                                                                               ^
+      33 |   }
+      34 | });
+      35 | test('错误筛选/日期/状态、重复行或分页及数值不符全部拒绝，未知不填零', async () => {
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/unit/native-logs.spec.ts:32:95
+
+    Error Context: test-results/native-logs-不合法业务编号、Key-hash-搜索及日期分页在发送前拒绝/error-context.md
+
+  2) tests/unit/native-logs.spec.ts:35:1 › 错误筛选/日期/状态、重复行或分页及数值不符全部拒绝，未知不填零 ────────────────────────
+
+    Error: Unexpected return from a matcher function.
+    Matcher functions should return an object in the following format:
+      {message?: string | function, pass: boolean}
+    'Promise {}' was returned
+
+      42 |     () => ({ ...fixture(), rows: [{ ...fixture().rows[0], inputTokens: 9007199254740993 }] })
+      43 |   ];
+    > 44 |   for (const bad of cases) await expect(load(bad()).getNativeLogs(query)).rejects.toMatchObject({ status: 409 });
+         |                                                                                   ^
+      45 |   const reply = fixture();reply.rows[0].durationMs = null as unknown as string;reply.rows[0].rawAmount = null as unknown as string;
+      46 |   const v = await load(reply).getNativeLogs(query);expect(v.rows[0].durationMs).toBeNull();expect(v.rows[0].rawAmount).toBeNull();
+      47 | });
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/unit/native-logs.spec.ts:44:83
+
+    Error Context: test-results/native-logs-错误筛选-日期-状态、重复行或分页及数值不符全部拒绝，未知不填零/error-context.md
+
+  2 failed
+    tests/unit/native-logs.spec.ts:30:1 › 不合法业务编号、Key/hash 搜索及日期分页在发送前拒绝 ───────────────────────────
+    tests/unit/native-logs.spec.ts:35:1 › 错误筛选/日期/状态、重复行或分页及数值不符全部拒绝，未知不填零 ─────────────────────────
+  1 passed (4.8s)

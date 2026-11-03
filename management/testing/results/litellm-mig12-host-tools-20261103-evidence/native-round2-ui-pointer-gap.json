@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-03",
+  "classification": "CONFIRMED_UI_POINTER_OVERLAP",
+  "round": 2,
+  "context": "native-round2/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/error-context.md",
+  "observed": "Visible enabled stable bottom-workspace button cannot receive a normal pointer click because the fixed Account button intercepts it for the full 30000 ms click timeout.",
+  "normalPointerInteractionPassed": false,
+  "keyboardWorkaroundNotYetVerified": true,
+  "productionChanged": false,
+  "proposedFixAwaitingConfirmation": true,
+  "sources": [
+    {
+      "file": "desktop-app/src/renderer/src/auth/LoginGate.tsx",
+      "sha256": "f7e89e461b63ee28ef1f4fd5d8dee7c1eee733b4da7308f95a5b08752c9e13b6",
+      "line": 181,
+      "excerpt": "            </AccountSessionContext.Provider>\n          </div>\n          <button\n            className={`${buttonClass} fixed right-3 top-3 z-50 bg-background [-webkit-app-region:no-drag]`}\n            onClick={() => setAccountOpen((open) => !open)}\n            aria-expanded={accountOpen}\n          >\n            账户\n          </button>\n        </>"
+    },
+    {
+      "file": "desktop-app/src/renderer/src/App.tsx",
+      "sha256": "ef11b69e3f990d342fc902f47653cba3d6f90d50ee9dff2e5c7273f2ec6c6357",
+      "line": 1711,
+      "excerpt": "      data-slot=\"workspace-header-actions\"\n      ref={actionRailRef}\n      className=\"absolute top-2 right-2 z-50 flex items-center\"\n    >\n      <div\n        aria-hidden={!state.isOpen}\n        inert={!state.isOpen}\n        className=\"flex justify-end overflow-hidden transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none\"\n        style={{ width: state.isOpen ? 40 : 0, opacity: state.isOpen ? 1 : 0 }}\n      >"
+    }
+  ]
+}

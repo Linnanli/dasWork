@@ -1,0 +1,73 @@
+{
+  "baselineFiles": 10589,
+  "missingBaselineFiles": [],
+  "changedExistingFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeProviderCredentialService.java",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/credential/NativeSecretContentHmac.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialDeletionIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialFixture.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialSaveIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/credential/NativeProviderCredentialSaveTest.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeExecutionCredentialIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeSessionAccessIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1SourceContractIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/ModelGrantIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelRegistrationIT.java"
+  ],
+  "onlyAllowedExistingFilesChanged": true,
+  "stagedEntriesByteIdentical": true,
+  "stagedEntriesSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+  "stagedDiffSha256": "f204c5169d07e1d20d7ccb8dba7db8d98ab1ab8ce80bbf1aa7077aea9e18cfa7",
+  "headUnchanged": true,
+  "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "codexHeadUnchanged": true,
+  "appServerUnchanged": true,
+  "protected": {
+    "sql": {
+      "files": 78,
+      "unchanged": true
+    },
+    "desktop": {
+      "files": 1968,
+      "unchanged": true
+    },
+    "managementApplication": {
+      "files": 434,
+      "unchanged": true
+    },
+    "nativePolicy": {
+      "files": 0,
+      "unchanged": true
+    },
+    "priorEvidence": {
+      "files": 5490,
+      "unchanged": true
+    },
+    "otherBackend": {
+      "files": 1417,
+      "unchanged": true
+    },
+    "priorDevelopmentRecords": {
+      "files": 59,
+      "unchanged": true
+    }
+  },
+  "unexpectedNewFiles": [],
+  "documents": [
+    "docs/specs/litellm-mig11-credential-write-retirement-development-20261102.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md"
+  ],
+  "linksChecked": 235,
+  "badLinks": [],
+  "diffCheckExitCode": 0,
+  "sourceAndBuildSealed": true,
+  "formalAcceptance": false
+}

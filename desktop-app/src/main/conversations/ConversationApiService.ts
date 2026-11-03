@@ -14,7 +14,6 @@ import type {
   WorkbenchExecutionRecovery
 } from '../../shared/codexIpcApi'
 import type { ProjectState, ThreadProjectAssignment } from '../../shared/projects/projectTypes'
-import type { CodexExperimentalFeature } from '@daswork/codex-app-server-client'
 import type { AppServerThreadGoal, AppServerThreadRow } from './AppServerThreadClient'
 import { normalizeLocalMediaUrls } from './localMediaUrls'
 
@@ -28,7 +27,6 @@ export type ConversationThreadClientLike = {
   archiveThread(threadId: string): Promise<void>
   unarchiveThread(threadId: string): Promise<void>
   renameThread(threadId: string, name: string): Promise<void>
-  listExperimentalFeatures?(): Promise<CodexExperimentalFeature[]>
   getThreadGoal?(threadId: string): Promise<AppServerThreadGoal | null>
   setThreadGoal?(threadId: string, objective: string): Promise<AppServerThreadGoal>
   clearThreadGoal?(threadId: string): Promise<boolean>
@@ -308,17 +306,12 @@ export class ConversationApiService {
       return { status: 'unsupported', message: '当前 Codex 服务不支持任务目标' }
     }
     try {
-      if (this.options.threadClient.listExperimentalFeatures) {
-        const features = await this.options.threadClient.listExperimentalFeatures()
-        if (!features.some((feature) => feature.name === 'goals' && feature.enabled)) {
-          return { status: 'unsupported', message: '当前 Codex 服务未启用任务目标' }
-        }
-      }
       const goal = await this.options.threadClient.getThreadGoal(conversationId)
       return { status: 'loaded', goal: goal ? toThreadGoalSummary(goal) : null }
     } catch (error) {
-      if (isUnsupportedGoalFeatureError(error)) {
-        return { status: 'unsupported', message: '当前 Codex 服务不支持任务目标' }
+      const unsupportedMessage = unsupportedGoalMessage(error)
+      if (unsupportedMessage) {
+        return { status: 'unsupported', message: unsupportedMessage }
       }
       return { status: 'error', message: '无法读取已保存的任务目标' }
     }
@@ -654,9 +647,13 @@ function toThreadGoalSummary(goal: AppServerThreadGoal): ThreadGoalSummary {
   }
 }
 
-function isUnsupportedGoalFeatureError(error: unknown): boolean {
+function unsupportedGoalMessage(error: unknown): string | undefined {
   const message = error instanceof Error ? error.message.toLowerCase() : ''
-  return message.includes('not supported') || message.includes('method not found')
+  if (message === 'goals feature is disabled') return '当前 Codex 服务未启用任务目标'
+  if (message.includes('not supported') || message.includes('method not found')) {
+    return '当前 Codex 服务不支持任务目标'
+  }
+  return undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

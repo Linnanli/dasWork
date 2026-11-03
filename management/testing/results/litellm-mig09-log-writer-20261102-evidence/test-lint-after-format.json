@@ -1,0 +1,9 @@
+{
+  "command": [
+    "./node_modules/.bin/oxlint",
+    "tests/e2e/desktop-native-session.spec.ts",
+    "tests/fixtures/native-log-writer.ts"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.41
+}

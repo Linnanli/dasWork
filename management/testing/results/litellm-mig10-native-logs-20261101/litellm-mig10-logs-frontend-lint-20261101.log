@@ -1,0 +1,11 @@
+
+> daswork-management-web@6.0.0 lint /Users/nallylin/Documents/code/dasCowork/management/frontend
+> oxlint src config vite.config.ts && pnpm run setup:umi && tsc --noEmit
+
+
+> daswork-management-web@6.0.0 setup:umi /Users/nallylin/Documents/code/dasCowork/management/frontend
+> cross-env UMI_ENV=development BABEL_POLYFILL=none max setup
+
+info  - [你知道吗？] 如果你需要增加 Git 提交消息校验和自动代码格式化, max g precommit 就可以一键完成配置，详见 https://umijs.org/docs/guides/generator#precommit-配置生成器
+info  - generate files
+info  - Preparing...

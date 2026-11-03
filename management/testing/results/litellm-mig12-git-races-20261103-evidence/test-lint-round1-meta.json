@@ -1,0 +1,10 @@
+{
+  "command": [
+    "./node_modules/.bin/oxlint",
+    "tests/e2e/desktop-native-session.spec.ts",
+    "tests/fixtures/native-git-races.ts",
+    "tests/fixtures/native-git-rpc-gate.mjs"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.3
+}

@@ -1,0 +1,25 @@
+{
+  "beforeCount": 28,
+  "afterCount": 28,
+  "runningBefore": 8,
+  "runningAfter": 8,
+  "baselineIdentityImageAndStateUnchanged": true,
+  "ownedResourcesRemaining": {
+    "e7e31102": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "e8e31102": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "e9e31102": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  },
+  "finalLiveDockerSnapshotMatches": true
+}

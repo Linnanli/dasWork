@@ -1,0 +1,948 @@
+{
+  "recorded_at": "2026-10-31T17:43:12.277518+00:00",
+  "profile": "MIG07_CURRENT_CONFIGURATION_ENABLE_AND_LOCAL_ELIGIBILITY",
+  "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "status": "SELECTED_LOCAL_CHECKS_PASSED_MIG07_PARTIAL_FORMAL_NOT_RUN",
+  "scope": {
+    "development": "Explicit current-configuration enable backend, private V060 receipt, local eligibility producer, existing D01/default/disable/selected restore integration; nullable current binding display compatibility.",
+    "local_acceptance": "Selected backend and existing fixed-artifact API/browser checks only. Native management, health and CNY price evidence in new backend cases are explicit fixtures.",
+    "formal_acceptance": "NOT_RUN",
+    "runtime_ready_for_desktop_use": false
+  },
+  "contract": {
+    "normal_session_duration_seconds": 86400,
+    "key_duration_shared_with_session": true,
+    "independent_native_and_java_clocks": true,
+    "renewal_added": false,
+    "replacement_key_added": false,
+    "absolute_expiry_patch_added": false,
+    "app_server_bypass_added": false,
+    "a09_reintroduced": false,
+    "new_background_tasks": 0,
+    "price_version_or_diagnostic_required_for_current_enable": false,
+    "post_commit_native_configuration_read": true,
+    "unconfirmed_or_crashed_receipt_authorizes": false,
+    "replay_resends_native_work": false
+  },
+  "checks": {
+    "backend_final_distinct": {
+      "unit_passed": 34,
+      "postgres_passed": 117,
+      "postgres_skipped": 1,
+      "tests": [
+        {
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.NativeBaselineIT",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.NativeBaselineIT.xml",
+          "sha256": "dfaa538892a301111cbd33a4cca6444bbfb70b7a7c078e0057466ec34f4cbb09",
+          "skip_details": []
+        },
+        {
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.ModelGrantEvaluatorTest",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.ModelGrantEvaluatorTest.xml",
+          "sha256": "f794708a7d45921c52fbbc1d89f361e52306f5913f5847dcb2acd75f9bbfc380",
+          "skip_details": []
+        },
+        {
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 1,
+          "class": "org.dromara.web.enterprise.model.ModelGrantIT",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.ModelGrantIT.xml",
+          "sha256": "2efc0906e6375a5e85317e1c9f18b65175cd4895b67a48e9075993deb88862df",
+          "skip_details": [
+            {
+              "name": "productionPermissionSyncUpdatesNativeWarmKeyRestrictionsWithoutWaitingForTtl",
+              "message": "System property [daswork.native.permission-sync-cache] does not exist"
+            }
+          ]
+        },
+        {
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.NativeCnyPriceSourceTest",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.NativeCnyPriceSourceTest.xml",
+          "sha256": "8397e4412baa0a042e0ca5c6cd83fe0e82a0a4bd13e994a09a71b3d7f9368762",
+          "skip_details": []
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.NativeCurrentModelActivationControllerTest.xml",
+          "sha256": "b3b0213845ef617a83f69339c8253d9ba0b0a274351ff50ad95ddeafd03713eb",
+          "skip_details": []
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.NativeCurrentModelQualificationControllerTest.xml",
+          "sha256": "1989e2f86f0be056a8868f056dfacdae36656c0797ad108aaf448861f0c7c1df",
+          "skip_details": []
+        },
+        {
+          "tests": 43,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.NativeModelActivationIT",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.NativeModelActivationIT.xml",
+          "sha256": "8524f44dbc5e0941479ac51c0c965cd92c6d1adf472bf545ac42df0936cc837e",
+          "skip_details": []
+        },
+        {
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.NativeModelConfigurationControllerTest.xml",
+          "sha256": "bc848b5987a5bb76b5058698cba72e4afefccfd727c33a3bda69f8d708e9082c",
+          "skip_details": []
+        },
+        {
+          "tests": 45,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.NativeModelConfigurationIT",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.NativeModelConfigurationIT.xml",
+          "sha256": "26ec56f19e39aa5a5b88834adfc8e3af0c0573d19a6ff0a6a39c3604a29da994",
+          "skip_details": []
+        },
+        {
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "class": "org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest",
+          "report": "/tmp/litellm-current-enable-reports-20261101/backend-final/TEST-org.dromara.web.enterprise.model.NativeModelPermissionProjectionTest.xml",
+          "sha256": "0fae372995990150780042190f15f5e5e546cbdb148cc8c562410f844e538d85",
+          "skip_details": []
+        }
+      ]
+    },
+    "frontend": {
+      "lint": "PASSED after UI repair",
+      "test_typecheck": "PASSED after test/UI repair",
+      "unit_passed": 94,
+      "unit_scope": "94 isolated unit cases passed after UI repair; no native I/O; stdout captured in final unit log, no JUnit configured for this suite.",
+      "changed_files_format": "PASSED",
+      "production_build": "PASSED",
+      "fixed_artifact_api_browser": {
+        "initial_full_run_totals": {
+          "tests": 111,
+          "failures": 3,
+          "errors": 3,
+          "skipped": 4
+        },
+        "initial_full_run_suites": [
+          {
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/authentication.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/command-backup.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/command-rotation.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/departments.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/host-startup.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/import-fixtures.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/organization.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/proxy.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 3,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/recovery.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/template-modules.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 8,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "api/template-parity.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-command-recovery.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-default-model.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 9,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-models.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-activation.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 7,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-budget-adjustment.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 6,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-budget-read.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-check-key-diagnostic.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-credential-input.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 1,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-credential-read.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-diagnostic-launch.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-effective-cost-input.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1,
+            "name": "e2e/ai-native-effective-cost.spec.ts",
+            "skip_details": [
+              "真实浏览器读取当前原生费用，区分回退、零价与清空，无推理或费用资格变更"
+            ]
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-health-input.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1,
+            "name": "e2e/ai-native-health.spec.ts",
+            "skip_details": [
+              "当前基础检查贯通页面和原生健康接口，查询重放零补发，配置与凭据覆盖使原结果失效"
+            ]
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1,
+            "name": "e2e/ai-native-management-positive.spec.ts",
+            "skip_details": [
+              "真实浏览器保存凭据、当前映射及同一原生模型的配置价格，不提前启用模型"
+            ]
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 2,
+            "skipped": 0,
+            "name": "e2e/ai-native-model-input.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-model-read.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-permission-sync.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 1,
+            "skipped": 0,
+            "name": "e2e/ai-native-price-input.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-qualification-input.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1,
+            "name": "e2e/ai-native-subject-positive.spec.ts",
+            "skip_details": [
+              "真实固定原生运行时：浏览器保存计划、初始化、只读核对，保留企业授权拒绝且不重发"
+            ]
+          },
+          {
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-native-subjects.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-task-key-diagnostic.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-task-trace.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/ai-usage-overview.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/enterprise-setup.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/import-recovery.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/person-ai-read.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/session-key-sync.spec.ts",
+            "skip_details": []
+          },
+          {
+            "tests": 7,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "name": "e2e/user-management.spec.ts",
+            "skip_details": []
+          }
+        ],
+        "initial_full_report": "/tmp/litellm-current-enable-reports-20261101/frontend-full-before-ui-repair.xml",
+        "initial_full_report_sha256": "8658aa20b6984f1d3fca7dc92a0f06e60562ff3c68bb36c26ec55041cc2c9bfc",
+        "final_scoped_original_report": "/tmp/litellm-current-enable-reports-20261101/frontend-repair-final.xml",
+        "final_scoped_original_sha256": "9640655eb955b16df30daa6073834dd45448a9715f8c0bd1ce59214ce15cf79f",
+        "final_scoped_browser_totals": {
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "final_scoped_browser_report": "/tmp/litellm-current-enable-reports-20261101/frontend-browser-repair-final.xml",
+        "final_scoped_browser_sha256": "8a8cbeb18d9736f45b7a06b68e7d45db57f519d6c6a5e78c50c3d88ab3059cfd",
+        "final_recovery_api_totals": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "final_recovery_api_report": "/tmp/litellm-current-enable-reports-20261101/frontend-recovery-repair-final.xml",
+        "final_recovery_api_sha256": "24e1dbb154f857fd0d277b0b20459f1bcdc0b6a8f36063b195441df86ef42441",
+        "all_failed_cases_covered_by_repairs": true,
+        "initial_failed_cases": [
+          [
+            "api/recovery.spec.ts",
+            "重复终端恢复只轮换凭据和会话，恢复密码仅能进入改密流程"
+          ],
+          [
+            "e2e/ai-models.spec.ts",
+            "新增模型保留独立状态，旧映射与价格编辑入口已移除"
+          ],
+          [
+            "e2e/ai-native-credential-read.spec.ts",
+            "LiteLLM 凭据页使用真实独立查询，刷新不创建写操作且不展示旧凭据入口"
+          ],
+          [
+            "e2e/ai-native-model-input.spec.ts",
+            "原生映射真实提交在缺少 Provider 原生关联时拒绝且不产生旧意图"
+          ],
+          [
+            "e2e/ai-native-model-input.spec.ts",
+            "响应夹具：原生关联、版本冲突重读及未知结果原编号恢复均使用原生映射合同"
+          ],
+          [
+            "e2e/ai-native-price-input.spec.ts",
+            "显式响应夹具：原生结果未知保留十进制输入，查询原命令只读且不自动重发"
+          ]
+        ],
+        "acceptance_note": "Initial full 111-case suite ran on initial fixed dist. Corrected three stale assertions and production duplicate-form-input-ID bug. Rebuilt dist, then reran affected model/configuration/check/price/credential browser files and the recovery API case. Other original successful cases were not repeated; do not claim a full 111-case run on final dist."
+      },
+      "artifacts_fixed": {
+        "initial_before_manifest": "/tmp/litellm-current-enable-browser-artifacts-before-20261101.json",
+        "initial_after_manifest": "/tmp/litellm-current-enable-browser-artifacts-after-initial-20261101.json",
+        "initial_matched": true,
+        "final_before_manifest": "/tmp/litellm-current-enable-browser-artifacts-after-build-20261101.json",
+        "final_after_manifest": "/tmp/litellm-current-enable-browser-artifacts-after-20261101.json",
+        "final_matched": true,
+        "jar_unchanged_between_runs": true,
+        "jar_and_dist_file_count": 62,
+        "sha256": {
+          "/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar": "1f8bb4fe1b2965d99033b1b997cafc3f023e81f7727fe27ce9efec717191012d",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/401-TZFE50k5.js": "b0ab6bc84dab5eb2583c0ac61f36554f2fb1c5840c55c784c1760d8b59ad4328",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/404-BFr8urqs.js": "af4c7cd731ec493c7da0a3bfe8e38240f6529c49466a79e253e48c81ed0bf6c2",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/AiEditorModal-CfZL5d_R.js": "6daec684468c8143f8daf23b7b737a00863a32e540ded2f3fabb507d8eea91d9",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/AiTable-DrflAw-Z.js": "4402a710422890938f8d4de6a179e49e14c3cdc2bd6e41b6c922390570037678",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/AuthLayout-B-kR91Mp.js": "4013bac8fea2ff53c8f39799f3eaede7ccb5b7f37d6033548c7ad23ac753a528",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/DeliveryModal-DW0ut0Ak.js": "9d74efccb64206daef66611cce33bf51c36da2bfe83286f9c5568dc4848727d8",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/EmptyRoute-DXi3nAjO.js": "d52a60773c963d519ec32340df103cef5c11aefb78f42435e60ab342e17146ee",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/EnterpriseLayout-DgEA58wg.js": "812a190bc077cee17b8049418edfe16898e92aa0914bceabad978d5c5396077e",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/LocaleSelect-CrKMcW4p.js": "5bbec97e49267bb425229a4877bbff55a3054a3da769fe22c3c1e571689268f6",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/ManagementLayout-B9WGykdl.js": "9870046318d17739506fd0a2f495038f3d2df51b634e6facd9197b426caa1b86",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/ModeGate-DPZYmMKl.js": "f6dc11ebee8d17d3311a251d009b659b3eb184acc8e95949d199283626aa3e4f",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/ModeGate-g_P4dMDo.css": "825cff1b3f88ac950226f3ce2ccf4c9119084dddcd01f41e2caf6e54484b2a2a",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/ant-design-pro-components-DJggr2qO.js": "b34821bde8bb239c6839c9b55c93a12d5e3953153ab871b9fc83a511e1676d45",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/budgetManagement-EGoFmj4H.js": "7474e73855ea9facc49b5e204591352b7c66e1638dfe24af1d6836d0b643b6c3",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/budgets-CekPOsJR.css": "fe303d71dbd63b7b25a8bd23ea879554efa2d69e3727de0e34017cd8c982df6c",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/budgets-RXf1TXjk.js": "3514b8ab91b08359893ea17179f897f14df8155dda6f0ae56575a445762a9f67",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/change-password-BmrJAcqD.js": "2b1f559b5e55f60abf6dedd6e43b8b4581c8a46e38948b3c85102886902b81e5",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/common-DkWIhINl.js": "ff7825454b4f2a2fc1210e1328914b7dd9752e7c5f843eb05b702036303104ec",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/detail-Bl-U83U7.js": "abf6560ff216af61cc284565b0f7a3ed214d582a7ce1d2bb4cf5faf2caa9f12f",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/download-B6IX-3ak.js": "38cd3aa5593dc38da9667b3ab7c3206e7c31f46e62a247b9ff76cfa7dc2136d2",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/dynamicPage-JcujohvO.js": "2f62a764b47371d3d24c01b9bb874e54f374ecf4fcbc4801a8ff63606a7875fa",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/dynamicPage-yKrY9BB3.css": "4274dab7df74cab6b623660f5c482a8a2b8c8a2a84d3f0e67e9d36688eced5a2",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/enterpriseStore-prZF0_9o.js": "981eb5ea41dd4bd783df198b5e00c570b2cb47aec646b966d0a48dce3a442002",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-B-sVncVu.js": "f155fe02ee75b87eb6f140693a4afc1ca57a35f72fcb934fd3de2492dc3577a8",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-BDqdUrae.js": "bce39797cc744a1f85c0826312687c0bf75ac922d015cff9b9874e6c61e5d2bb",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-BPqHZcoQ.js": "aa8975b59cb49e86eb5d9bec6c7315fc6860161b66c8d59fdfc86be7e4a6865d",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-Bj_BYoW_.js": "678f5c58fd12e128505f29df81ae5826a90a0c6aa99b630ac3e5aad95332d584",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-BjvrhZRq.css": "7b7625940b5bc80cea7bc9a7605b84f251cdb79b19b6c15ece1348eadef156b6",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-DdB755QO.css": "033d9582e31ba1f74e030392a3194984dba40a8c3548369cedb0d68aeaa22b5e",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-Dg1aI2F5.js": "ee20fc5e3ed9d470c608f3e75394bc56b00f50509cb757ccb607e53e03e4cf93",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-DgySJqZe.js": "9c04a31286b16cd4dedf1116420dbbe92992fcf4c74215972bb32c23728079ad",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-DsDVQK5g.js": "f7ef6849e29d421b52b665d9eb77326c502c4d1d00608d84dfc23e43db058563",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-Dx6JE6ma.js": "d009969b7aea092c7b3e60c6e59f0cd5e27f7fd048204ca224221f3655570544",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-Xzt4RDvU.js": "8ee64411e843ebb2e36963fd89c1e9d3f5404d995deb8209118a4710784e78dd",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-lbO60q6E.js": "90c1173493a66cea65f1170df5b3928c9aa9195c35f423db7a23186bd151d32e",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/index-rzzUDu-L.js": "e9ce21469ccfb115c3a48c577196bf40de5f369072bda0c0465fc92ecab30790",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/login-B4cS-skn.js": "e4573b6765b007cfa0041a5f3474969070a9e6cf5e3c16aa32d5355fbe040a56",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/login-BkaGasiT.js": "602195537de2f4d543819b79e934d86efe79feae473014b29e8f81218140d2e7",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/login-DB6wfgBt.js": "2b5a063613df614d82818f50f601518f02c23e76c4a9afd25d8f64d9465b6d17",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/logo-BCbpRHkf.png": "04032b7524d319db3e2a1c8e493ada1fb84d65eedd72b3f73fa4ae07fcb9854c",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/maxkey-BQHOSwiS.svg": "266fbf04bf75a4be86d436c08f7a108ae6156dbe5d6f499e6d34a4f075aeda5d",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/modalFocus-BwNImXxg.js": "a61e3c4e6515a8075e97272699155b6447c32d5c74b6c234aadc45ddebb3c92e",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/nativeSubjectTypes-12Wut52J.js": "51d0986235e6973cff9ba6724365274a18e0405b2ad1791a60db368e9c9e9cd2",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/permissionStore-C2rwjdMh.js": "392db7925fce9770ddd7ba9c1bd1b99b84efd50c7e11e7b3e9b2eaf41773b46a",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/profile-ypoSwBLm.jpg": "841bcceca681328c2bb89ebadadbd5977941488ccfddb58ed88d03cb4a3d24cb",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/push-B85K_WSD.js": "2141d60bc718337b83df670149e79d176753d83e45e2e533a92885118678b5a9",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/register-DF7sRCBU.js": "2f6f3e1f772c20ceb333f84415d231a8215cbce37fdf05ebf030d09e514a77bf",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/request-BIJEypHq.js": "6a88ba47c1b6b9406f7abc5f42d61b1873e0e7f317851748af86d6584ec8584c",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/request-CoAUxRns.js": "0872703006b8bdf9e81cd4649032ca67dfe824efa2c3e81c6071c0d5a2166376",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/ruoyi-Ceh6HgCF.js": "7624e3335ae7de9b934f7c24f9f26f0dfe6145ff8d64f07b96e75d0f454d61a1",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/setup-cRR9s2wR.js": "66821b30d5af58e63fa6c0fa48aeb9692e6cf7151146c15d086133f3264ae35f",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/subjectCommand-EwTLHJam.js": "8ea79518a78f2a87041098e98ee2a8cd86519c302f640013ad9def2e78455786",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/templateAdapter-KujZUCfn.js": "7fd13b5b4d633275aab49280012743ba6e7d6a26f89ee7bec08b09e055f8fc63",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/umi-CDMhhH68.css": "508d6627e981b8ccbbfb325a0679f67a2b4ab4ade51bf0ace0b76569e79dce87",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/umi-DsSXcIMn.js": "4566f6257423c103db3e5e971889037f8a821b8d8b332914233cd3f1d76235bb",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/useAiRead-CjM4b2Bg.js": "28880c33f44effd202079fd0fd1c8554c23bf753191c676b5e5905555079de5b",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/useCommand-BIsa8c0X.js": "8140f28b2a569c11eba96422a72055e68c57f3bfd0bfefa76db98f6869df63af",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/useLoading-DSfhnAqU.js": "1db5d1fe9dd26c1c553566d4d29c1437f91a68189226e086e758a3d04d975899",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/assets/zh_CN-CBs6pBSu.js": "f265fc1e453cda03b0d92c28168546f04f3d000321186f0775865d7719d31ee2",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/favicon.ico": "04032b7524d319db3e2a1c8e493ada1fb84d65eedd72b3f73fa4ae07fcb9854c",
+          "/Users/nallylin/Documents/code/dasCowork/management/frontend/dist/index.html": "a6721304993b0d423078ad656cbd3a2d38b13a0e2f32a0ca38b85e10db75a336"
+        }
+      }
+    },
+    "desktop": "NOT_RUN_THIS_BATCH_NO_DESKTOP_SOURCE_EDITS",
+    "diff_check": "PASSED"
+  },
+  "earlier_failures": [
+    {
+      "failure": "Scoped repair suite first launched without required Docker socket permission",
+      "resolution": "Interrupted the infrastructure-only failed launch; reran identical artifacts under approved Docker-capable execution. Excluded from acceptance.",
+      "log": "/tmp/litellm-current-enable-targeted-repair-sandbox-denied-20261101.log"
+    },
+    {
+      "failure": "Health card and configuration modal generated duplicate reason input IDs; labels targeted background health input and blocked modal reason entry",
+      "resolution": "Give the health form a stable per-model name; rebuild dist and rerun affected submission/check/browser cases. No locator workaround or business-rule change.",
+      "evidence": "Initial model-input browser failure error-context shows textbox name 检查原因 原因 on background field and unlabelled dialog reason."
+    },
+    {
+      "failure": "Existing credential-read test looked for removed new-credential-version action and obsolete guidance",
+      "resolution": "Assert current direct-save action is disabled without native configuration, old action absent and current observation limitation visible; retain read-only refresh/no-command checks. Production code unchanged.",
+      "source_before": "/tmp/litellm-current-enable-credential-ui-before-20261101.json"
+    },
+    {
+      "failure": "Existing model-page test still looked for removed legacy 执行检查 button",
+      "resolution": "Assert current 检查当前端点 is disabled without saved configuration and legacy button is absent; rerun only affected case, production code unchanged.",
+      "source_before": "/tmp/litellm-current-enable-model-ui-before-20261101.json"
+    },
+    {
+      "failure": "Existing recovery API assertion omitted authVersion already required by current password-change replay contract",
+      "resolution": "Assert exact original committed authVersion and version increment, retain no-secrets and session-revocation checks; rerun only failing recovery case against unchanged artifacts. Production code unchanged.",
+      "source_before": "/tmp/litellm-current-enable-recovery-before-20261101.json"
+    },
+    {
+      "failure": "New outbox event violated existing SQL allowed event kinds",
+      "resolution": "Reuse CATALOG_CHANGED/MODEL_ACTIVATED; no constraint relaxation."
+    },
+    {
+      "failure": "Local variable shadowing compile error",
+      "resolution": "Renamed local variable; final compilation passed."
+    },
+    {
+      "failure": "Two final integration fixtures used removed default row/stale configuration-save version",
+      "resolution": "Initialize default fixture and use actual current model version; all 45 configuration integration cases passed. Production checks not weakened.",
+      "pre_fix_reports": "/tmp/litellm-current-enable-reports-20261101/selection-before-fixture-fix"
+    },
+    {
+      "failure": "Initial pnpm launch used wrong global version/options",
+      "resolution": "Reused cached pnpm 10.34.5 via temporary shim, no repository/global config change; failed attempts excluded."
+    },
+    {
+      "failure": "First API/browser suite interrupted while artifacts were being rebuilt",
+      "result": {
+        "passed": 6,
+        "interrupted": 1,
+        "not_run": 104
+      },
+      "acceptance": "EXCLUDED",
+      "report": "/tmp/litellm-current-enable-reports-20261101/interrupted-frontend.xml",
+      "sha256": "3b6861544425f19c12a2c0a76d0a1de440ac1aa11116689ec33f19bd37ffdfd6",
+      "resolution": "Final full API/browser run started only after final JAR/dist build and manifest capture."
+    }
+  ],
+  "logs": {
+    "/tmp/litellm-current-enable-check-20261101.log": "7f8f260cb15a20421411c985f0b4b58225da8d71872405e6bc68eefeaf600a58",
+    "/tmp/litellm-current-enable-check2-20261101.log": "4df2e2b8f9eb3a961714dadccd86d749e4028532a4bcfb6fbdbe57a8f7caeb65",
+    "/tmp/litellm-current-enable-check3-20261101.log": "354a7cc198fe923391f307236498cb7d7ff553421e43f9bf2a567291dd3d4fb1",
+    "/tmp/litellm-current-enable-final-20261101.log": "adfcf1aa4b09dfdfe716483e42c70ae349a3540080c4cdba569b6a8fc408467c",
+    "/tmp/litellm-current-enable-fixture-recheck-20261101.log": "53a2d8912b1d1b27bcbf13fba4616ee2f58b57ee64769bf2ba54763df9b45f78",
+    "/tmp/litellm-current-enable-browser-final-20261101.log": "1d3961b5db5cdce4926dd44e84b5981d10d7337f1b85e3f3c0f58a59837c3180",
+    "/tmp/litellm-current-enable-targeted-repair-final-20261101.log": "71dfca9fe3c20d29d055b8ad7ec0244a19ec2ffb5f2c144b6ca2de1a7c23bc90",
+    "/tmp/litellm-current-enable-ui-lint-final-20261101.log": "f591dc5a35b4a8826fca890da675ea7bd1a0aa0b4529f6e2892fbdc0d032afad",
+    "/tmp/litellm-current-enable-ui-typecheck-final-20261101.log": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab",
+    "/tmp/litellm-current-enable-ui-unit-final-20261101.log": "c36522c02bedb158199c758a612422eaa21e3f789b4daa1dd262d53b38a2aa99",
+    "/tmp/litellm-current-enable-ui-build-final-20261101.log": "5ad53b7dcbef630ca98a2231055deaffc4d2d6353287dc5a0f4119738d750f97",
+    "/tmp/litellm-current-enable-format-final-20261101.log": "8c7f815e596fdb0059acb3c08cc82445213d660086bfab44f3e94c560d16f8c5",
+    "/tmp/litellm-current-enable-frontend-build-final-20261101.log": "17045bbabb79743914ce42b040c88193f922f71fd65b464814348937299d1951",
+    "/tmp/litellm-current-enable-frontend-lint-local-20261101.log": "9189ac61638e2f5db7f4b4d625118026a3e49daa99f8db007bfd77421765753c"
+  },
+  "paid_usage": {
+    "provider_model_requests_this_batch": 0,
+    "native_health_probe_requests_this_batch": 0,
+    "cumulative_cny_cap": 1,
+    "cap_unchanged": true
+  },
+  "preservation": {
+    "baseline": "/tmp/litellm-mig07-current-producer-before-20261101.json",
+    "baseline_dirty_paths": 280,
+    "head_unchanged": true,
+    "staged_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "staging_unchanged": true,
+    "prior_result_count": 23,
+    "prior_results_unchanged": true,
+    "prior_result_sha256": {
+      "management/testing/results/litellm-mig01-login-main-20261031.json": "88c9e945d51b8fe1b64f5537aba42cc2a5037a941c9cbc1d008437878a7150f0",
+      "management/testing/results/litellm-mig01-native-expiry-20261031.json": "353fb1919effe28e506cf5de887d9bd799a0c9f7f4edadae4570abc7f058ca2b",
+      "management/testing/results/litellm-mig01-session-delivery-20261031.json": "d722f41cec0f0f756105dd991d98c13876611976c0e5d4471b782b881128cd7d",
+      "management/testing/results/litellm-mig01-session-foundation-20261031.json": "abd9dd2149667c5ffddc457a30aaa1fec000f8b9714539f7539a3f58dd227273",
+      "management/testing/results/litellm-mig02-session-hook-20261031.json": "8a2ac96f679ccd8702091852706f45fae7d544c7e9f89b7a2964c0761c4d09b1",
+      "management/testing/results/litellm-mig03-main-host-20261031.json": "ab6a2de852d05770f10b9b1aa41a3e12153ea759dff09b88c913efc300babc43",
+      "management/testing/results/litellm-mig03-session-channel-20261031.json": "21cfc503aac1428b9ff1de805bef051a242c4cde14fbfe1e0031a326afc10f68",
+      "management/testing/results/litellm-mig03-session-workflow-20261031.json": "44c1d528f4b66a26e4a186cf82a97d09c981aa71ad351d35574f2ad6a26a3a52",
+      "management/testing/results/litellm-mig03-task-session-20261031.json": "226cfbf04b8005de78bdb68bad7027f2905a352d3dcb2a4d6f45aaf5ac698013",
+      "management/testing/results/litellm-mig04-access-primitives-20261031.json": "de32473db27647fbde1e1557942494b0ed5b1ecf58bfc63e8ae146492e4c944c",
+      "management/testing/results/litellm-mig04-change-trigger-20261031.json": "d4f3e70062c9e64d3c25fd8933ffd53d1ce6771da1595e37164d2cc03a243957",
+      "management/testing/results/litellm-mig04-manual-access-sync-20261031.json": "9ff0791b20ea0ac1234c1fc47a9e02d6d579b3297015ec10da3c8f703684920f",
+      "management/testing/results/litellm-mig04-qualification-cleanup-20261031.json": "1b5f80b97237b681f55a6a13884fee23574a79c4e70dd8211d7e430098730281",
+      "management/testing/results/litellm-mig05-direct-credential-20261031.json": "23ef4efe272b37a34921dfab6385b3794595395fe1f25c42c73a07e9899c4d6c",
+      "management/testing/results/litellm-mig05-model-binding-20261031.json": "b547a40fbc20e668b26abc55b15b258054fa88a96db0117e74eb1ca716fe5e5a",
+      "management/testing/results/litellm-mig06-configuration-pricing-20261031.json": "4cf3f2f695590560d095185d0ff990dd65f1564fccc467225f2f2627f75db0ef",
+      "management/testing/results/litellm-mig06-effective-cost-20261031.json": "0742b7654191cf50a8bfb0db586e12d225eca2083b4872d61419e465d0372070",
+      "management/testing/results/litellm-mig06-fee-branches-20261031.json": "53d837c21e308ac389b16ea6085392fdf6dd4c6ddf15592e5a9f1b93c0338262",
+      "management/testing/results/litellm-mig06-native-cost-20261031.json": "419d926615093acce38221d9dfd030175efc3278509a82cbc4305d49a8923f34",
+      "management/testing/results/litellm-mig07-check-command-20261031.json": "56a76fd018c035b198575c0cafb703366a3d278812ca5b0b6c3ea08e8aa80ca0",
+      "management/testing/results/litellm-mig07-current-qualification-20261031.json": "2209ab99fafbf8a1516903deb4903c9ffddad834494e019b8cc2b7cd456cec8a",
+      "management/testing/results/litellm-mig07-current-routes-20261101.json": "4692528c977814c46e7628e734ca58fcbb82921e7646b23a21ff8f1380b63a9b",
+      "management/testing/results/litellm-mig07-health-foundation-20261031.json": "806c1e117bed36bf00cacccf8b653d2d798ffcf68f7f12f5661fa6b6686c1b4e"
+    },
+    "applied_migrations_001_to_059_unchanged": true,
+    "desktop_baseline_dirty_files_unchanged": true,
+    "unrelated_baseline_dirty_files_unchanged": true,
+    "changed_paths_this_batch": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "docs/specs/litellm-mig07-current-enable-development-20261101.md",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationController.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationService.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelEligibility.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelGrantPolicy.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelCatalogService.java",
+      "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopModelCatalogService.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationControllerTest.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java",
+      "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java",
+      "management/database/enterprise/migrations/V060__current_native_model_activation.sql",
+      "management/frontend/src/api/enterprise/aiTypes.ts",
+      "management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx",
+      "management/frontend/src/pages/admin/ai-catalog/index.tsx",
+      "management/testing/README.md",
+      "management/frontend/tests/api/recovery.spec.ts",
+      "management/frontend/tests/e2e/ai-models.spec.ts",
+      "management/frontend/tests/e2e/ai-native-credential-read.spec.ts",
+      "management/frontend/src/pages/admin/ai-catalog/NativeModelHealthCard.tsx",
+      "management/testing/results/litellm-mig07-current-enable-20261101.json"
+    ]
+  },
+  "migration_sha256": {
+    "management/database/enterprise/migrations/V001__upstream_schema.sql": "270c2c74d0d4baee2907a7a0c58a07fba1f49bc39f6be69b7819d188b8d83459",
+    "management/database/enterprise/migrations/V002__enterprise_contract.sql": "b9bfafb56f7785b2161a16ed630a465d5a1218ba6423f51580ca35fecb318396",
+    "management/database/enterprise/migrations/V003__recovery_credentials.sql": "c1d3ca70168d9ae9c9ac8626d27e775fd9c25801fa6901317e8713a9c69f822e",
+    "management/database/enterprise/migrations/V004__restore_template_menus.sql": "acff505ff0de824ad69e3aa7e10625c5e291e15b8d1edd9792225eb248ab4f51",
+    "management/database/enterprise/migrations/V005__template_parity_and_row_import.sql": "a2a69951bb52abc5b3f68cb2faf7d22ba01b4dc2647a846cd67ede142ce5c8ae",
+    "management/database/enterprise/migrations/V006__row_import_command_claim.sql": "3ae0adceef11eeb2001561fdb2be16d3729d70e2e422b0da11cab2c7e2334559",
+    "management/database/enterprise/migrations/V007__enterprise_root_department.sql": "2f152036b58a3aa06c10dfcb13ec65723d6f0efa8f60ea9ea5efdfb55f2d78ba",
+    "management/database/enterprise/migrations/V008__command_digest_metadata.sql": "5f049fcb61fcd92b366a1d9aff8a76365f1a269966fb8d23661984eb87cc6437",
+    "management/database/enterprise/migrations/V009__litellm_native_baseline.sql": "795d2c11b604c8944b7c5a47b1a6536f44848a1dddb97267b5c362e680dbeea1",
+    "management/database/enterprise/migrations/V010__native_diagnostic_worker_cleanup.sql": "f1b0a0ac816c57f60e04de784cbccaf1e05098c149d36bccff772a2891208ab6",
+    "management/database/enterprise/migrations/V011__native_diagnostic_results.sql": "5c175b86811dcb26a5c1a9a395f1e41fae3abc80b31e21e1d071797a8994d3be",
+    "management/database/enterprise/migrations/V012__native_model_activation.sql": "29c9777acb64ca083c644b77d96035bc8320f46817e7c28a4b69e80d965d53ae",
+    "management/database/enterprise/migrations/V013__native_check_business_binding.sql": "d94551c9de2b0b0ad0bd8c4f05805ae848026fde177150d631e147e503a670ce",
+    "management/database/enterprise/migrations/V014__native_diagnostic_readiness.sql": "90ae0ae85afa3117cd350a68cc1da1676b8deb27a3f202e6cc6d9b56dbaad269",
+    "management/database/enterprise/migrations/V015__native_diagnostic_fee_observations.sql": "6ee4f841e9328ef343cff0f44f32efe138248f1ff078154f92071daf1e04496e",
+    "management/database/enterprise/migrations/V016__native_check_cost_sources.sql": "f5d98575826f849ed4569a0ebf5895d0b644758847cfb018a699d5fda41f51ff",
+    "management/database/enterprise/migrations/V017__native_direct_ingress_observations.sql": "26e4c51b8e7020c9b75d0a364a6f4b1843a329245e70d6650379b313816736fd",
+    "management/database/enterprise/migrations/V018__native_model_rollback.sql": "c5c4c327f0e4da46e18e37732959a257e273cda8c38797bd10ae600e01651886",
+    "management/database/enterprise/migrations/V019__native_usage_exports.sql": "3842d54aeaf8d1df769e8552f1520158fdb647a855aa0854439e1112f2ed8f7a",
+    "management/database/enterprise/migrations/V020__native_credential_replacement_intents.sql": "1a7e16ef1c55cf6411924b0a2f38f6a274c9b16aa77980d08779cb7a89835ac3",
+    "management/database/enterprise/migrations/V021__signed_credential_replacement.sql": "de37c132768d35de30474169b6e9ff31dece176c34ab66aaa51b5a0646276b6e",
+    "management/database/enterprise/migrations/V022__signed_replacement_key_delivery.sql": "8fe5bfaaeb31cd91c0045903e60d1f485d69fcb7382731bf90877c60c007a82b",
+    "management/database/enterprise/migrations/V023__native_authenticated_request_observation.sql": "8a1df96b59d6618f6763e2033416c1e0cd9fac9a78ade8684ad5fd74e929e133",
+    "management/database/enterprise/migrations/V024__native_credential_adoption.sql": "f1e9a9d1ff2b79ffa4417f56664243eb65d2c1ddc0deca081fea4f7d9ab8ac0c",
+    "management/database/enterprise/migrations/V025__native_replacement_key_cleanup.sql": "8fa340b1763b4f1dbf6e4d043e74bcc3db5ba329040af1ee680565dbe0306cd1",
+    "management/database/enterprise/migrations/V026__native_lease_pending_request_barrier.sql": "3febe0f51aed45872c5a9693b781686a44cc3674340bd08fd4da200dd2ae6f5e",
+    "management/database/enterprise/migrations/V027__claimed_candidate_independent_expiry.sql": "e58dac226875885c1ef5a47b678aa1441c45d5cfdfe7e18bd151920849f569b5",
+    "management/database/enterprise/migrations/V028__bounded_prepared_authorization_planning.sql": "2377a44bfc95b9d1a857d304f11bff48102f9ed5c8a0d4d0894a84f45d13f7e3",
+    "management/database/enterprise/migrations/V029__native_credential_cleanup_retry.sql": "e085a442b9281772c225b2887a0c1468ee61328e75b49045eae150dc8b7d2355",
+    "management/database/enterprise/migrations/V030__native_credential_successor_chain.sql": "f06d61c8214a5ce9a2979c0f8d447178f4a8306b0ef34287242b0dd4fbac1cad",
+    "management/database/enterprise/migrations/V031__native_model_permission_projection.sql": "be3fcce4a8d0decbf9a4f0d2f5d6819227bd707cb78b10c606a5a73c5a68b15a",
+    "management/database/enterprise/migrations/V032__native_permission_key_revocation.sql": "90fdf68085ed6d7dd41e1fe99f6808d2d6b640ddf93890d92201cc168c0eb61e",
+    "management/database/enterprise/migrations/V033__native_team_permission_sync.sql": "ee3dd020f0746755709869d5b5c8693f3b2d2a62b7e89d8fbfe038d233d17b6c",
+    "management/database/enterprise/migrations/V034__native_team_permission_sender_process.sql": "e59386b5cc50f5f4149c56959760352c804967f76c6080a0ebbf21a1bcf305d4",
+    "management/database/enterprise/migrations/V035__native_permission_eligibility_poll.sql": "d2be8433801ab5c778a5ee7305efc68f9339015ba6fa2ce116bc88dc3e08116e",
+    "management/database/enterprise/migrations/V036__native_permission_reader_process.sql": "be883e3fd1cc56eeb62913304ffa9326287bbf30c4068e93e5ef1e549150bc64",
+    "management/database/enterprise/migrations/V037__native_permission_authentication_observation.sql": "40aad7dd33450ef0ad237441b316ee6af1354217a04a1487d84f75a032f79b24",
+    "management/database/enterprise/migrations/V038__native_permission_authentication_failure.sql": "9d158ff11e4255881e0156ce44616fcaa0d8c519e20745f31ed117863be796b2",
+    "management/database/enterprise/migrations/V039__native_request_registration.sql": "6a0421da3dc5e62140d0ae228d2341f3adf4500e9275b31a18605851d44de7e9",
+    "management/database/enterprise/migrations/V040__native_request_atomic_admission.sql": "446fd4e235acd5448b6ad53614cd5f725ab88d7160bdb6e5c4ee2e47c90ab924",
+    "management/database/enterprise/migrations/V041__native_registration_task_deadline.sql": "50995009661a44672ba4856c556b1edae128d503ffe7ad594c2a6b07ddaa1482",
+    "management/database/enterprise/migrations/V042__bounded_native_registration_planning.sql": "0e66f3cd56772e0bbc6e9ccfa4762b98f1e8be6fad3b991bd5f4b2526a88ea4c",
+    "management/database/enterprise/migrations/V043__native_permission_directory_projection.sql": "5730675c091216ec09aca0e9b8c47bda01da993ec8a43d161f590d93d4b16c64",
+    "management/database/enterprise/migrations/V044__reuse_native_source_check_plans.sql": "0e65b6547c8cdde8dfd5039da4d7a0ae0c17a17826f6f990821ba73397acb400",
+    "management/database/enterprise/migrations/V045__native_permission_change_confirmation.sql": "57a3e7ae8c3bca7fe7be6acfefeb6b82294039a43a268cfcea420a68847a7bbc",
+    "management/database/enterprise/migrations/V046__native_managed_configuration_source.sql": "b5ecba5d3fea30c4850c2b1c3eef5d62c69c2ec5c66f509400583150b2716764",
+    "management/database/enterprise/migrations/V047__native_execution_terminal_closure.sql": "d080c5ee0d63edb9fa8747fd76a9dd503bd8fa998349fdba804c44a4f5b26c91",
+    "management/database/enterprise/migrations/V048__native_zero_budget_limits.sql": "a01994850a4ce91958079f482a317f4fc952f09ef00ef3cf9543979e7cd0fa5e",
+    "management/database/enterprise/migrations/V049__desktop_session_configured_duration.sql": "052da4af2229a2330030f1edb8c23bc2f3442f005dbda115a9a66850050bfccb",
+    "management/database/enterprise/migrations/V050__desktop_session_native_key.sql": "24b89eb7910a83f53eab17eeeb7c575f272b69b6116d628896e5a933956c64b2",
+    "management/database/enterprise/migrations/V051__session_key_access_write.sql": "cca1d26eddef58c51fa61f8bfecc7bcfce78061952882c1d51254f7f23c5f738",
+    "management/database/enterprise/migrations/V052__session_access_first_attempt.sql": "408011ae010bb7486ab84edb267cc0a78b8aba1c6b00b3c4feaf7cf11d99cab8",
+    "management/database/enterprise/migrations/V053__session_access_calculated_change.sql": "bd58dc330d969b77bd9620dd2ea037483191430524085a65d2f6364ba5e1477c",
+    "management/database/enterprise/migrations/V054__session_key_security_cleanup.sql": "fa4932ed9cf7ed0f0cc044e2a358252e21eae468debab711230b4c7d7409f86c",
+    "management/database/enterprise/migrations/V055__provider_native_credential_association.sql": "79a71abfe2a67958d914cb139c0f5fe3c5212c202c2b349bd2e9011c693626c2",
+    "management/database/enterprise/migrations/V056__current_native_model_credential_binding.sql": "42f119eb2746bd785d0e4524cc0eb3ddc1a6b785f102fea478f009246a203294",
+    "management/database/enterprise/migrations/V057__current_native_model_configuration.sql": "9f4f7d0ac3b06a6e219d8a1c5392bd8e30103c882fe6f01d69cb5117433f77f7",
+    "management/database/enterprise/migrations/V058__current_native_model_health.sql": "e563a149893eae153f5bf750052823012a3a57eaa996f3be3aa84135b75efa8c",
+    "management/database/enterprise/migrations/V059__current_configuration_permission_routes.sql": "6f835d20a81a255301903aff6be42e24775c6bbaa2c4f20276d69dd0edbccd6c",
+    "management/database/enterprise/migrations/V060__current_native_model_activation.sql": "21b7e7e9973034e15f694a24fa68c925f80ff3c7b087151dd8dfb7079e6861ed"
+  },
+  "source_sha256": {
+    "docs/specs/litellm-a04-implementation-plan.md": "b0f6dbf3121e0099fcdfa5a7da28e24823c0fde20ddd5620a5c339c1bf702bef",
+    "docs/specs/litellm-a04-t01-contract-checklist.md": "866da9c2520da971def534ebc5d7398ed22d07d1f1a1586141c37b3cae66765d",
+    "docs/specs/litellm-mig07-current-enable-development-20261101.md": "8b21ac8c6efc17a6e6a64c03da1cabaeb33d437729e6586f23e1c6b5adf6e6e3",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationController.java": "5da41a3d9d256250b14c1869b4fcd01394b3709fe4d726854a5541cdd846a3de",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationService.java": "af2eab620b4ac25283ff4a76a625ed29935dbefc1bd70089195dd1d9dbc835f8",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelEligibility.java": "7eab36f622572f7b40bf91daa9784e83817e38757d183de4dbf4f34735e3217b",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java": "eca01c9979321949438781aff0606e0d292896fa0fbab9579add6a755e6456fc",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelGrantPolicy.java": "c4e67fd8bab520e1f58f960cb5c5ab237b3015c9f29796ad5bef0025eaafcb64",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/ModelCatalogService.java": "c4551c617a1aee12f7c35599f4f383770ee1b4cebb9ca0480feda5042fb5bba5",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/DesktopModelCatalogService.java": "c1fc09b17fb3e2b1d618e985994039aca5a5500f0a8d210b0e8cacb549f6f178",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeCurrentModelActivationControllerTest.java": "0c22d63e780e9364ea3f4790a2dc8beeb20d80588312b209d6911571db07a7d8",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelConfigurationIT.java": "bbe32c0ce306be37453829a7aeab22257ce739d5df964e80fab2b40865cf5872",
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/NativeBaselineIT.java": "7a1943acab54def41a77038ed4ba0f77b0bb9ac0bfa6942800b048c8a5657152",
+    "management/database/enterprise/migrations/V060__current_native_model_activation.sql": "21b7e7e9973034e15f694a24fa68c925f80ff3c7b087151dd8dfb7079e6861ed",
+    "management/frontend/src/api/enterprise/aiTypes.ts": "9c9c7a6ccb6010119ccb13f9e4fce894fa4108dab62d89c59eb41092fe46d137",
+    "management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx": "5cc5bf82a200da2defb7e18ccc29ff09e9953b8fd61bc78d60bac099b1fa41af",
+    "management/frontend/src/pages/admin/ai-catalog/index.tsx": "e6300ea37005ccead750d5297565ed3e88c54f32ab9583459006d768152c4b7b",
+    "management/testing/README.md": "d57828ff0f493bbb7eb2efc36763917ebe559fc175934b34cbdeb6628bb8a709",
+    "management/frontend/tests/api/recovery.spec.ts": "5904f4a4156ebaf5c1dc8a2f524f74fd5cfd459c8aa8875c6e892daaffd15e87",
+    "management/frontend/tests/e2e/ai-models.spec.ts": "471e33dd7880cb2b16e17a55ef91792fc11ce4dc5bf4da4ade3c28fbd6ccad99",
+    "management/frontend/tests/e2e/ai-native-credential-read.spec.ts": "1e94695a5cb7677dc5ef7022a821937f259ade696564bca541646f7e0c472d6d",
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelHealthCard.tsx": "1e06d1b17b15373911cd7aa637fcba4d57a7b57fc24f4d74fef300874b59f49e"
+  },
+  "cleanup": {
+    "path": "/tmp/litellm-current-enable-cleanup-20261101.json",
+    "sha256": "07f7defe7ebd5d8b34e559b4007770b7613e682c6019853de59835fc4ac25e6d",
+    "value": {
+      "recorded_at": "2026-10-31T17:42:31.192366+00:00",
+      "original_running_8_id_and_image_preserved": true,
+      "original_running": {
+        "dascowork-himarket-himarket-frontend-1": [
+          "6de634d2350db0788ba864ac267fbb76e3f91ef5bca67819d85660151975ad20",
+          "opensource-registry.cn-hangzhou.cr.aliyuncs.com/higress-group/himarket-frontend@sha256:d0c4fe4180cb5f98eee713e901ead55181b67965ec215f4e84a96b12872cfa89"
+        ],
+        "dascowork-himarket-himarket-admin-1": [
+          "b96871b3337f52158e5caa14eb5fcb3cdf04dfe451bfccd6d036bbff8c825556",
+          "opensource-registry.cn-hangzhou.cr.aliyuncs.com/higress-group/himarket-admin@sha256:1cef7bcd40e224d919c003efd4e7b9d7845156066ab4d592b6ade5b5818c367f"
+        ],
+        "dascowork-himarket-higress": [
+          "149aff1844035ff01c1b84316d5d04ae9e9783de5a93bf26c378195e632dfddc",
+          "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/all-in-one@sha256:55f5fa3ec77d5c00c5622c05019e6deb030b195bb0efa7212eff3555c071bed0"
+        ],
+        "dascowork-himarket-himarket-server-1": [
+          "58cd7f18ed9ddeb82f116f7b1573b7ebd4c7621346ada7defb2cacdc85ebb811",
+          "opensource-registry.cn-hangzhou.cr.aliyuncs.com/higress-group/himarket-server@sha256:a537fd89789af00084cac0db390798dbfeeb0d2e141c84d442ffb23851feb8e2"
+        ],
+        "dascowork-himarket-sandbox": [
+          "e7434cbc88c003fda64251a783c5441be5293f33bec35cba809fc8c353aa4ace",
+          "opensource-registry.cn-hangzhou.cr.aliyuncs.com/higress-group/sandbox@sha256:935ab90b53bae47da70b29ba486b07a7092b7aa767f6d3dfcc06cf886f9a685d"
+        ],
+        "dascowork-himarket-nacos": [
+          "012f5fc1d29a6dcc815b14176fda777c243d872b84d976f73574543d9b6d76bb",
+          "docker.1ms.run/nacos/nacos-server@sha256:b2e024a8e7a05a1e5ab7f787bdc25c0b2b3bcf30a10119cd5f685b8daebf4330"
+        ],
+        "dascowork-himarket-mysql": [
+          "13bb63e98d571582051513127eecc8f110f899ed413f7bbf36eb40257c7783a8",
+          "opensource-registry.cn-hangzhou.cr.aliyuncs.com/higress-group/mysql@sha256:a627110b770e4d0228361fc0159ef0b82333b1fc9f0c7e44ff848f5b7687ca1a"
+        ],
+        "dascowork-himarket-redis": [
+          "7be777615e74774d79279724c04df58d10239b40bb4936b4edaf93ee6c8cbce9",
+          "docker.1ms.run/redis/redis-stack-server@sha256:a8d64e9f5bc99dc83f2a807a93f44d59efab0d2c4f09cff03f01b8753842e0cc"
+        ]
+      },
+      "observed_owned_test_container_ids": [
+        "059f97dcc3656ad76582ecf606a6a5cfa0406c3c9b28d1108900aebb67c3cfc7",
+        "095c3fd7cb4b1ccc8ab27d09421158516ebefa1ba299095b841f85b6083d292b",
+        "0acd5c863be8e6424fbb9b704898ce490e64a63abe11857b7bb4514b7f95786a",
+        "0fa781f359657bebd4db910d40e888c50ae2f7a094c08a10476e80d087b09392",
+        "13c8a84cfd5cc4ec90598907bc532c7856dc300d5c14bbfe01664beabb759788",
+        "1464c2a708d05c4bbf29d1c23e6e332431868ddf64d9783c3166ab46ef2275cc",
+        "1dbbd5bb47b148345c297035e16d2bb73d7246f60a4604ed26d22f18e7abe7ac",
+        "1f1044af85c87a76673a54dbd6b0eced8da9bf480c908f66dd0ac5cb23ac7794",
+        "2774346153ae7183bba624311bdf65f36d05d671866539b676afdf9f71c117a1",
+        "32eb6480177ba145640e4a1acffef9df0092ac43d21e6e754cd1afa3def4a9f8",
+        "3f24670c6e462eca5a8947c5669468e89b3422973b940de401041c052d97f49a",
+        "49e73b7037e132e0672874b197fe0edbf1ed7c2231307454d268ff23ece5c48f",
+        "4caefb3aabc432f4253763e3861760ac57e0e982d545c96c0dff96dd82869f19",
+        "5b7595213115742b1a3ae23ada6c680a131b4e032c492ac7ce03670fc0df0ab5",
+        "5ce42dea8320191ff8e6cb5cdc4ccffae13f8cbeb899f988eb95bcbd18b7c6a1",
+        "7402c233e7a6b43b0dbe391e73ea42fe0cb343ef5d761e6bf67addd3634e1a32",
+        "75db35e728513d7ada07cb379e0ef0033f91438d5c1ccdd53adb4a55ee5eb52f",
+        "7b06e7250273bbd4e03354d4c8dfe71a2de03586f60fec97fd5fce6fbb538176",
+        "8322daa876c2c09c9f7dd6c6b7e320c223863133d2df2134ac11e2769c14adf9",
+        "8daa9fb258ba0aa5f5a465e6fb84ca3d4264f3fa07131a24c276abb6cbead5db",
+        "95030d0b751a7d3d15176fb4cc41c351a4f121db57b1ebad9b020cd2119b125b",
+        "a693cbaf6a6651114d3bfb51fc471785bb2bf8ce925d4324385efa206fe63610",
+        "c686c95efa6f61f196714244aa819e5916ea104aa83966cdc8f0d10b97dfe069",
+        "d9e322251ceac7b83628d3a1bfce603118da22ca1c5829b6d756ca98eda51f7f",
+        "e9c0a361ed03f05706e5c6f9f9865ce2d52893280a2c8c699dbfda4b6ba9afeb",
+        "f4737a5807207aa082500b94dc798ec672fc4e1a47bc23c23c31753b51985eb7"
+      ],
+      "observed_owned_test_containers_remaining": [],
+      "exact_test_run_labels": [
+        "091b8524",
+        "497b1015"
+      ],
+      "labelled_resources_remaining": {
+        "091b8524": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "497b1015": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      },
+      "global_cleanup": false,
+      "deployment_switched": false,
+      "native_image_built_this_batch": false,
+      "scope": "Read-only verification of exact observed container IDs and the two invocation labels. Playwright fixture/global teardown removes its own project resources. Other stopped/created containers left untouched; no global prune or inventory claim."
+    }
+  },
+  "limitations": [
+    "No real enterprise LiteLLM deployment, permission cache, budget, CNY or paid-provider acceptance this batch.",
+    "Existing API/browser cases are regressions under their original contracts and explicit native opt-ins stay skipped.",
+    "Existing Desktop catalog/selection contract still requires legacy price binding; current models cannot yet complete Desktop inference.",
+    "Frontend current enable action not yet delivered.",
+    "No deployment or shared profile switch. No commit/stage/reset."
+  ],
+  "remaining": [
+    "MIG-07 current enable page, employee Desktop catalog/selection/start contract and applicable real native/app-server end-to-end checks.",
+    "MIG-08 manual model/credential deletion and applicable legacy exit gates.",
+    "Formal acceptance against real enterprise deployment; remaining implementation packages per active plan."
+  ]
+}

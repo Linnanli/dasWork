@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 
 import type {
   AddLocalModelInput,
@@ -33,6 +40,8 @@ export type CodexIpcAssistantRuntimeState = {
   models: readonly ModelOption[]
   selectedModelId: string | undefined
   modelSelectionError: string | undefined
+  modelCatalogRefreshing: boolean
+  refreshModelCatalog: () => Promise<void>
   startNewConversation: (projectSelection?: ProjectSelection) => ConversationChatEntry
   startNewConversationWithDraft: (
     draft: string,
@@ -90,6 +99,10 @@ export function useCodexIpcAssistantRuntime(
   const [models, setModels] = useState<ModelOption[]>([])
   const [selectedModelId, setSelectedModelIdState] = useState<string | undefined>()
   const [modelCatalogError, setModelCatalogError] = useState<string | undefined>()
+  const [modelCatalogRefreshing, setModelCatalogRefreshing] = useState(false)
+  const [modelReselectionRequired, setModelReselectionRequired] = useState(false)
+  const catalogRequest = useRef(0)
+  const catalogMounted = useRef(false)
 
   const [registry] = useState(
     () =>
@@ -134,23 +147,53 @@ export function useCodexIpcAssistantRuntime(
     setActiveProjectSelection(options.projectSelection)
   }, [options.projectSelection, setActiveProjectSelection])
 
-  useEffect(() => {
-    let cancelled = false
-    void window.desktopApp.codex.listModels().then(
-      (list) => {
-        if (cancelled) return
+  const loadModelCatalog = useCallback(
+    async (restoreSelection = true): Promise<void> => {
+      const request = ++catalogRequest.current
+      setModelCatalogRefreshing(true)
+      setModels([])
+      setSelectedModelIdState(undefined)
+      setModelCatalogError(undefined)
+      registry.applyDefaultModel(undefined)
+      try {
+        const list = await window.desktopApp.codex.listModels()
+        if (!catalogMounted.current || request !== catalogRequest.current) return
         setModels(toModelOptions(list))
         setModelCatalogError(list.unavailableReason)
-        setSelectedModelIdState(list.selectedModelId)
-        registry.applyDefaultModel(list.selectedModelId)
-      },
-      () => {
-        if (cancelled) return
-        setModels([])
-        setSelectedModelIdState(undefined)
-        setModelCatalogError('模型目录暂时无法核验，请稍后重试。')
+        if (restoreSelection) {
+          setSelectedModelIdState(list.selectedModelId)
+          registry.applyDefaultModel(list.selectedModelId)
+        }
+      } catch {
+        if (!catalogMounted.current || request !== catalogRequest.current) return
+        setModelCatalogError('模型目录暂时无法核验，请刷新模型目录后重试。')
+      } finally {
+        if (catalogMounted.current && request === catalogRequest.current)
+          setModelCatalogRefreshing(false)
       }
-    )
+    },
+    [registry]
+  )
+
+  const refreshModelCatalog = useCallback(async (): Promise<void> => {
+    setModelReselectionRequired(true)
+    await loadModelCatalog(false)
+  }, [loadModelCatalog])
+
+  useEffect(() => {
+    catalogMounted.current = true
+    const request = catalogRequest.current
+    void Promise.resolve().then(() => {
+      if (catalogMounted.current && request === catalogRequest.current) void loadModelCatalog()
+    })
+    return () => {
+      catalogMounted.current = false
+      catalogRequest.current++
+    }
+  }, [loadModelCatalog])
+
+  useEffect(() => {
+    let cancelled = false
     const removeApproval = window.desktopApp.codex.onApprovalRequest((request) => {
       registry.markUnreadByThread(request.context?.threadId)
       setServerRequests((current) => {
@@ -249,18 +292,30 @@ export function useCodexIpcAssistantRuntime(
   const setSelectedModelId = useCallback(
     async (modelId: string) => {
       const targetEntry = activeEntry
+      const request = ++catalogRequest.current
+      setModelCatalogRefreshing(false)
       try {
         const response = await window.desktopApp.codex.setSelectedModel(modelId)
+        if (!catalogMounted.current || request !== catalogRequest.current) return
+        setModelReselectionRequired(false)
         setModelCatalogError(undefined)
         setSelectedModelIdState(response.selectedModelId)
         registry.applyDefaultModel(response.selectedModelId)
         registry.setSelectedModel(targetEntry, response.selectedModelId)
       } catch (error) {
+        if (!catalogMounted.current || request !== catalogRequest.current) throw error
+        // Main invalidates the displayed catalog when a concurrent policy/configuration
+        // change rejects selection. Refresh choices so the next explicit choice can
+        // use that catalog; never retry selection or inference on the user's behalf.
+        const recovery = loadModelCatalog()
+        const recoveryRequest = catalogRequest.current
+        await recovery
+        if (!catalogMounted.current || recoveryRequest !== catalogRequest.current) throw error
         registry.setModelSelectionError(targetEntry, errorMessage(error))
         throw error
       }
     },
-    [activeEntry, registry]
+    [activeEntry, loadModelCatalog, registry]
   )
 
   const addLocalModel = useCallback(
@@ -377,8 +432,17 @@ export function useCodexIpcAssistantRuntime(
     activeServerRequests,
     serverRequests,
     models,
-    selectedModelId: activeEntry.selectedModelId ?? selectedModelId,
+    selectedModelId:
+      !modelCatalogRefreshing &&
+      !modelReselectionRequired &&
+      models.some(
+        (model) => model.id === (activeEntry.selectedModelId ?? selectedModelId) && !model.disabled
+      )
+        ? (activeEntry.selectedModelId ?? selectedModelId)
+        : undefined,
     modelSelectionError: activeEntry.modelSelectionError ?? modelCatalogError,
+    modelCatalogRefreshing,
+    refreshModelCatalog,
     startNewConversation,
     startNewConversationWithDraft,
     prepareNewConversation,

@@ -124,6 +124,18 @@ class NativeSubjectIT {
         assertEquals("1",sql("select count(*) from enterprise_audit where action='NATIVE_SUBJECT_PLAN'"));assertEquals("2",sql("select count(*) from enterprise_ai_native_write where state='OBSERVED'"));
         assertEquals("NATIVE_SUBJECT_INTENT_CONFLICT",assertThrows(EnterpriseException.class,()->service.plan(ADMIN,UUID.randomUUID().toString(),Subject.ORGANIZATION,1,new BigDecimal("200"),"不能重建已有预算")).code());
     }
+    @Test void zeroInitialLimitsAreStoredAndProvisionedWithoutBecomingUnlimited(){
+        businessIdentity();var store=store();var api=mock(NativeV1AdminAdapter.class);
+        var service=new NativeSubjectService(store,JSON,api);nativeObservations(api);
+        var organization=ready(service,Subject.ORGANIZATION,1,BigDecimal.ZERO);
+        var department=ready(service,Subject.DEPARTMENT,100,BigDecimal.ZERO);
+        var user=ready(service,Subject.USER,2,null);
+        for(var mapping:List.of(organization,department))assertEquals(0,mapping.initialLimit().signum());
+        assertNull(user.initialLimit());
+        verify(api).createBudget(eq(organization.budgetId()),argThat(amount->amount!=null && amount.signum()==0),eq(Subject.ORGANIZATION),any());
+        verify(api).createBudget(eq(department.budgetId()),argThat(amount->amount!=null && amount.signum()==0),eq(Subject.DEPARTMENT),any());
+        rejects(()->jdbc.update("update enterprise_ai_native_subject set initial_limit=-1 where id=?::uuid",organization.id()));
+    }
     @Test void bindingUsesRootAndAllParentsAndRejectsMovementOrMissingAncestor(){
         migrate();businessIdentity();var store=store();var api=mock(NativeV1AdminAdapter.class);var service=new NativeSubjectService(store,JSON,api);nativeObservations(api);
         var org=ready(service,Subject.ORGANIZATION,1,new BigDecimal("100"));var root=ready(service,Subject.DEPARTMENT,100,null);

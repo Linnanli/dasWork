@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+(node:13226) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry (2.8m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText('session-chain-ok', { exact: true })
+    Expected: 1
+    Received: 0
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText('session-chain-ok', { exact: true }) with timeout 30000ms
+      - waiting for getByText('session-chain-ok', { exact: true })
+        52 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      522 |           const previous = await calls();
+      523 |           await send(clientPage);
+    > 524 |           await expect(clientPage.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
+          |                                                                                   ^
+      525 |           expect(await calls()).toBeGreaterThan(previous);
+      526 |           await unchanged();
+      527 |         };
+        at success (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:524:83)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:574:9
+
+    Error Context: ../../../../../../../var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-mig04-disjoint-team-20261101-cqv54187/round-2/e2e-desktop-native-session-7fe6a-ate-and-administrator-retry-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:18:1 › actual Desktop multi-client original Keys survive partial department update and administrator retry 

@@ -111,6 +111,50 @@ class NativeCnyPriceSourceTest {
         assertThrows(IllegalStateException.class,()->NativeCnyPriceSource.load(file.toString(),pin,JSON));
     }
 
+    static Map<String,Object> currentDocument(String enterprise,String model,String provider,String providerConfigVersion,String upstream,String priceSource,Map<String,Object> pricing,Instant now){
+        return new LinkedHashMap<>(Map.of("schemaVersion",2,"kind",NativeCnyPriceSource.CURRENT_KIND,"enterpriseId",enterprise,
+            "revision","synthetic-current-review","issuedAt",now.minusSeconds(60).toString(),"validUntil",now.plusSeconds(3600).toString(),
+            "currentPrices",List.of(new LinkedHashMap<>(Map.of("modelId",model,"providerId",provider,"providerConfigVersion",providerConfigVersion,"upstreamModel",upstream,
+                "priceSource",priceSource,"pricingDigest",NativeCostSchema.pricingDigest(pricing),"sourceDigests",List.of("c".repeat(64)),
+                "currency","CNY","coverage",NativeCnyPriceSource.COVERAGE)))));
+    }
+    @Test void currentRatesMatchIndependentReviewWithoutAnyPriceRevisionOrFreeze() throws Exception {
+        var rates=Map.<String,Object>of("input_cost_per_token",new BigDecimal("0.000002"),"output_cost_per_token",BigDecimal.ZERO);
+        var source=load(directory,currentDocument(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",rates,NOW));
+        var proof=source.observeCurrent(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",rates,NOW);
+        source.requireCurrent(proof,NOW);assertEquals("CNY",proof.entry().currency());
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",Map.of("input_cost_per_token",new BigDecimal("0.000002")),NOW));
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",Map.of(),NOW));
+        assertUnavailable(()->source.requireCurrent(proof,proof.validUntil()));
+        assertUnavailable(()->source.observeCurrent(UUID.randomUUID().toString(),"902","20","1","openai/fixture","supplier-ref",rates,NOW));
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"903","20","1","openai/fixture","supplier-ref",rates,NOW));
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"902","21","1","openai/fixture","supplier-ref",rates,NOW));
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"902","20","2","openai/fixture","supplier-ref",rates,NOW));
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"902","20","1","openai/changed","supplier-ref",rates,NOW));
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"902","20","1","openai/fixture","changed-ref",rates,NOW));
+        assertUnavailable(()->source.observeCurrent(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",rates,NOW.minusSeconds(61)));
+    }
+    @Test void newAndLegacyReviewEntriesCanCoexistButNeverSubstituteForEachOther() throws Exception {
+        var doc=currentDocument(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",cost().pricing(),NOW);
+        doc.put("prices",document(revision(),price(),cost(),NOW).get("prices"));
+        var source=load(directory,doc);
+        source.requireCurrent(source.observe(ENTERPRISE,revision(),price(),cost(),NOW),NOW);
+        source.requireCurrent(source.observeCurrent(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",cost().pricing(),NOW),NOW);
+        var old=load(directory,document(revision(),price(),cost(),NOW));
+        assertUnavailable(()->old.observeCurrent(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",cost().pricing(),NOW));
+    }
+    @Test void currentReviewRejectsIncompleteCurrencyCoverageIdentityAndUnpinnedInput(){
+        for(Consumer<Map<String,Object>> change:List.<Consumer<Map<String,Object>>>of(
+            d->d.put("kind",NativeCnyPriceSource.KIND),d->d.put("schemaVersion",1),d->d.put("currentPrices",List.of()),
+            d->currentEntry(d).put("currency","USD"),d->currentEntry(d).put("coverage","INPUT_ONLY"),
+            d->currentEntry(d).put("providerId","0"),d->currentEntry(d).put("sourceDigests",List.of("bad")),
+            d->currentEntry(d).put("priceSource",""),d->d.put("currentPrices",List.of(currentEntry(d),currentEntry(d))))){
+            var doc=currentDocument(ENTERPRISE,"902","20","1","openai/fixture","supplier-ref",cost().pricing(),NOW);change.accept(doc);
+            assertThrows(IllegalStateException.class,()->load(directory,doc));
+        }
+    }
+    @SuppressWarnings("unchecked") private static Map<String,Object> currentEntry(Map<String,Object> document){return ((List<Map<String,Object>>)document.get("currentPrices")).getFirst();}
+
     static RevisionView revision() {
         return new RevisionView(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,"902","1","20","1","1",
             "offline-contract-fixture","fixture-1",List.of("TEXT"),4096L,1024L,List.of(),"a".repeat(64),List.of(),null,"ACKNOWLEDGED_ADOPTION_UNVERIFIED");

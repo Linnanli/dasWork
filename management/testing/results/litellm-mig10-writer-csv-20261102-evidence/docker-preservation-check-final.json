@@ -1,0 +1,24 @@
+{
+  "beforeCount": 28,
+  "afterCount": 28,
+  "runningBefore": 8,
+  "runningAfter": 8,
+  "baselineIdentityImageAndStateUnchanged": true,
+  "ownedResourcesRemaining": {
+    "c5e31102": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "c6e31102": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "c7e31102": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "runtimeLogsChecked": 18,
+  "privatePemOrGeneratedSyntheticSecretPatternsFound": false,
+  "scope": "retained runtime/failure logs only; known secrets redacted by each run; not a general repository secret scan"
+}

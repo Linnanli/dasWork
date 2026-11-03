@@ -1,0 +1,65 @@
+
+Running 10 tests using 1 worker
+
+(node:53263) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:139:1 › 当前启用：专用 GET 确认终态，刷新后按原编号查回，查询失败隐藏旧结果 (12.0s)
+  ✘   2 [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:172:1 › 当前启用丢响应：404 与错误命令回执均不能重发，未确认后须明确新命令重核 (1.5m)
+(node:56967) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:210:1 › 当前启用冲突：须重查当前版本和配置再明确提交，不回退旧激活入口 (10.9s)
+  ✘   4 [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:233:1 › 当前启用：资格失败隐藏旧通过并禁止提交，原结果查询撤权后清除表单 (1.5m)
+(node:59514) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   5 [chromium] › tests/e2e/ai-native-health-input.spec.ts:4:1 › 显式检查响应夹具：查询失败隐藏旧通过，未知提交只查询原命令且不自动补发 (10.6s)
+  ✓   6 [chromium] › tests/e2e/ai-native-model-input.spec.ts:19:1 › 原生映射真实提交在缺少 Provider 原生关联时拒绝且不产生旧意图 (9.6s)
+  ✓   7 [chromium] › tests/e2e/ai-native-model-input.spec.ts:55:1 › 响应夹具：原生关联、版本冲突重读及未知结果原编号恢复均使用原生映射合同 (10.8s)
+  ✓   8 [chromium] › tests/e2e/ai-native-price-input.spec.ts:10:1 › 当前价格合并到模型配置，无可用供应商时不发送保存，旧价格登记入口退出 (8.4s)
+  ✓   9 [chromium] › tests/e2e/ai-native-price-input.spec.ts:46:1 › 显式响应夹具：原生结果未知保留十进制输入，查询原命令只读且不自动重发 (10.2s)
+  ✓  10 [chromium] › tests/e2e/ai-native-qualification-input.spec.ts:4:1 › 显式资格响应夹具：当前条件、独立价格未核验及变化分别展示，查询失败隐藏旧结果 (8.3s)
+
+
+  1) [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:172:1 › 当前启用丢响应：404 与错误命令回执均不能重发，未确认后须明确新命令重核 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByTestId('native-current-qualification').getByRole('button', { name: '查询原操作结果', exact: true })
+
+
+      179 |   const query = card.getByRole('button', { name: '查询原操作结果', exact: true });
+      180 |   for (let i = 0; i < 2; i++) {
+    > 181 |     await query.click();
+          |                 ^
+      182 |     await expect(card.getByText('未查到原操作结果，请保留编号继续查询；不会重发命令。', { exact: true })).toBeVisible();
+      183 |     await expect(submit).toBeDisabled();
+      184 |     await expect(card.getByRole('button', { name: '重试原操作（相同编号）', exact: true })).toHaveCount(0);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-current-enable-input.spec.ts:181:17
+
+    Error Context: test-results/playwright/e2e-ai-native-current-enab-bd620-4-与错误命令回执均不能重发，未确认后须明确新命令重核-chromium/error-context.md
+
+  2) [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:233:1 › 当前启用：资格失败隐藏旧通过并禁止提交，原结果查询撤权后清除表单 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByTestId('native-current-qualification').getByRole('button', { name: '查询当前配置资格', exact: true })
+
+
+      236 |   for (const state of ['BLOCKED', 'HTTP_FAILURE']) {
+      237 |     h.qualification = state;
+    > 238 |     await refresh.click();
+          |                   ^
+      239 |     await expect(submit).toBeDisabled();
+      240 |     await expect(card.getByText('当前配置条件已满足', { exact: true })).toHaveCount(0);
+      241 |   }
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-current-enable-input.spec.ts:238:19
+
+    Error Context: test-results/playwright/e2e-ai-native-current-enab-657fe-资格失败隐藏旧通过并禁止提交，原结果查询撤权后清除表单-chromium/error-context.md
+
+  2 failed
+    [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:172:1 › 当前启用丢响应：404 与错误命令回执均不能重发，未确认后须明确新命令重核 
+    [chromium] › tests/e2e/ai-native-current-enable-input.spec.ts:233:1 › 当前启用：资格失败隐藏旧通过并禁止提交，原结果查询撤权后清除表单 
+  8 passed (7.0m)

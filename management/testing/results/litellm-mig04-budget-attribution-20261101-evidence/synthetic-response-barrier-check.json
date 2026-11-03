@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "checks": [
+    "arrived_after_upstream_request; response_held_until_release; single_marker_claim_under_concurrency",
+    "invalid_identity_rejected",
+    "isolated_fixture_opt_in_required",
+    "disabled_mode_does_not_read_marker"
+  ]
+}

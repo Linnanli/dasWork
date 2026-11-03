@@ -1,0 +1,11 @@
+
+> daswork-management-web@6.0.0 lint /Users/nallylin/Documents/code/dasCowork/management/frontend
+> oxlint src config vite.config.ts && pnpm run setup:umi && tsc --noEmit
+
+
+> daswork-management-web@6.0.0 setup:umi /Users/nallylin/Documents/code/dasCowork/management/frontend
+> cross-env UMI_ENV=development BABEL_POLYFILL=none max setup
+
+info  - [你知道吗？] HMR=none max dev 可以关闭 Umi 开发服务器的模块热替换功能。
+info  - generate files
+info  - Preparing...

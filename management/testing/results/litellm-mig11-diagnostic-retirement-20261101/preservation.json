@@ -1,0 +1,100 @@
+{
+  "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "stagedUnchanged": true,
+  "baselineEntries": 6454,
+  "modifiedExistingCount": 21,
+  "allowedChanges": {
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/DesktopSessionLoginIT.java": {
+      "before": "b1065723551f49f4d490f03f2a8ddbef2a0a0c149f55f2997140b59be36dc86f",
+      "after": "a305e8e0693e5c3261ddd7233d332a9d775b290c4af067fe3708da51272e92f5"
+    },
+    "docs/specs/litellm-a04-implementation-plan.md": {
+      "before": "4f98537e65a548d2168fe5fc84082f7a5ec6256592810aa78ef801ef9ae30fa3",
+      "after": "6a2136f7dd4ba9f27e60f9768f6704fef146608c2886c6e0f0e551c99d274744"
+    },
+    "docs/specs/litellm-a04-t01-contract-checklist.md": {
+      "before": "bc922cf5a6f46d6a0103cb165dd3f3f6062bf4b9e50306b98ebc66bade68fee2",
+      "after": "045fb99a01ba599e9293e2c77117d6fdc2c2dc9e0b71cd094b7e112199b8b9af"
+    },
+    "docs/specs/litellm-legacy-exit-plan-20261030.md": {
+      "before": "9b71ca086f3426e8520883300895e9c3f463398ec945e7aaa57c7745fe5f7c10",
+      "after": "10569eb33e5a4cc1e0eacace4ac39e2a6358803c33ffe84393025b68668ea3b3"
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java": {
+      "before": "3d13970dd9d62e62eeac40466cc9fd6e3ba52d5ac8f2b9dd00b4023d8c448210",
+      "after": "b0cf2a526b113accb4615eaae3d8eecefbbbf5d1fa3dfd9f1c7e36233d055608"
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCheckHandler.java": {
+      "before": "e8d29fb2bfe1c1f77202f1fea77ad38decfb2dedae27580d8383791df0c3dd97",
+      "after": "15a6557202695a00902df15f87b521bbb1eddf0eca6fc0e647d775452c56e0e7"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java": {
+      "before": "d8c1f1fe6fb68063b655356fc8bc2acc4a65e4e088107a3dde6e807c1c55e98e",
+      "after": "638ab6804c63c93093ac2b8762f0097185de8bf4c7f89825613c92d3bc259ad7"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopNativeDiagnosticBootstrapTest.java": {
+      "before": "3acea3936b44d20b89657e83a74a4f6bc3120073a87a90c7390aaaa129e059cc",
+      "after": "67954ca5bf62af5c5065f20be91aa719d139fac4f3327393358957dc388e137c"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopNativeDiagnosticKeyControllerTest.java": {
+      "before": "fbdae16373abd38fd9cb58d5075cffcece2fde2f733970a40b83921d91040ba5",
+      "after": "8892863f3a40ce287bc68750cd720541fd083b633782f3322cc663b9d67d089c"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchIT.java": {
+      "before": "5da86422bc48d8e08f4875ae6edad2ee6ee9f83a81c0ca2c840eea5ae3c164bb",
+      "after": "1faf746b0b3013d2f3877a7b35820a1c5dba3f7e66c8bb7777bd8d18c621b0be"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticCaseConfirmationTest.java": {
+      "before": "4943559b65b0e23667641b451d30271689ff92b42a8f22f98cb5103c58e0b094",
+      "after": "4771beaca19cabff9bd922b3c683f17d568d5ff4e2dadc2fc5a41ccc7390f2c7"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/DesktopNativeDiagnosticReadinessControllerTest.java": {
+      "before": "752a2e4ce1958a1355127bd630444a757b9fa4ad69401073f7aaf8ebf5f15fd9",
+      "after": "1cdce76de37d5514ef061d7fa2734a9c2c9dd961c5b3c37ad64a48c373d6450c"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckHandlerTest.java": {
+      "before": "b326ab32cb8d31ab6f6b52dc0a52403652428a9e6c0871cd3491001f45f20292",
+      "after": "30b7d143fc76411ee19d478cd06f9f3d078994764a54c31f385b6f742921ec13"
+    },
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/model/NativeModelCheckWorkerCleanupIT.java": {
+      "before": "af6b0075fc8c83dc5279db3306646b497011020d421934e2dd374f512cb2c49b",
+      "after": "7585b4804c98ee55bfda308ea2b059f117574ce47b16019180bf97308a7fc0d8"
+    },
+    "management/frontend/src/pages/admin/ai-catalog/ModelDetail.tsx": {
+      "before": "ad9382069849e49def075903888316a29c238749ff64a19fea228e2568b050fa",
+      "after": "f075b760804d8bfb6368c0efa80fa00ee46e63b8557ee6f4dcec6ce4fc6ed393"
+    },
+    "management/frontend/src/pages/admin/ai-catalog/NativeModelCatalog.tsx": {
+      "before": "4c6a65f82528dbe073431fb92862d65b5a70e1f0de54c7bf446fa61456a03299",
+      "after": "68ab298e1eb357d11a25f2eeed81e81bd6534df851d9ae8821317a299fe47b68"
+    },
+    "management/frontend/src/pages/admin/ai-catalog/OperationDetail.tsx": {
+      "before": "b003fa91b27c480776c843c485b8c8a3503cfb20d9c2e2664386d0dac4d787da",
+      "after": "b9dbf3dde7208216b5ef18771f876c54d360a59de34e6f6ae6b61f7ee84d9bba"
+    },
+    "management/frontend/tests/e2e/ai-native-activation.spec.ts": {
+      "before": "ac230a440f98eb6cf08e223c61bef0c9d7d6fa2298bc49815aa5a765530b2cbc",
+      "after": "78941620119f10adfb2dcc69316317694006a4126268c81c7c8e750c119bc1b3"
+    },
+    "management/frontend/tests/e2e/ai-native-check-key-diagnostic.spec.ts": {
+      "before": "bbc0027b39c66731bf79f09329cd9d1d72b5b7d7e6386928f04c5a09246219f9",
+      "after": "da3e3969ff3edbea24ea72fa86cb23fd4fec1658a74b789fe5a9cb95ca6c5e9a"
+    },
+    "management/frontend/tests/e2e/ai-native-diagnostic-launch.spec.ts": {
+      "before": "d941733480ea59bf4f65e7d1c529889c5ab32f5c30d4be2d213519657af5a6b4",
+      "after": "a5b17def43bff625cd104467526c0a3ce9f491a12e3cee9f3f151ec381414462"
+    },
+    "management/testing/README.md": {
+      "before": "8167d38873ae1e2001788932f80257a94c92bd96441f908ea8e72e2dbca0b2a1",
+      "after": "f96a846cbc2e80a2d378c57e07f4e25371ad3692f191c5482d48bf3ed2ad9e29"
+    }
+  },
+  "unchangedEntries": 6433,
+  "migrationsUnchanged": 62,
+  "priorEvidenceFilesUnchanged": 1430,
+  "originalContainerCount": 28,
+  "originalRunningCount": 8,
+  "containerIdentityNameImageStateUnchanged": true,
+  "jarAndDistUnchangedDuringBrowser": true,
+  "note": "Null baseline entries preserve already missing tracked files and gitlinks/directories; they are not file deletions by this increment."
+}

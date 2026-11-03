@@ -1,0 +1,2 @@
+date,entity_id,entity_alias,api_key,key_alias,user_id,user_email,model,spend,flat_cost,prompt_tokens,completion_tokens,api_requests,successful_requests,failed_requests,cache_read_input_tokens,cache_creation_input_tokens
+2026-11-02,dw-organization-50c3c6d5-94bc-4314-851c-d16486f496dc,dw-organization-50c3c6d5-94bc-4314-851c-d16486f496dc,,,,,,2.02e-05,0.0,10,5,1,1,0,0,0

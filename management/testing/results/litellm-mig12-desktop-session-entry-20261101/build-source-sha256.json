@@ -1,0 +1,12 @@
+{
+  "desktop-app/src/main/index.ts": "0a08f14d033b012939d7b26313d5e18bb35e8f55dbd0c0c425b676f946a4f4fa",
+  "desktop-app/tests/e2e/enterprise-session.e2e.ts": "430edd972829c098cad657071ddcdafd5eb957cccf0bf1afed5dc8c7d59c04ad",
+  "desktop-app/tests/e2e/support/enterpriseBackend.ts": "98cf127aa2fd9ee9a66234dbb85f7ddc6ecc6595147040d987a54f72d0230fb0",
+  "desktop-app/scripts/run-enterprise-auth-e2e.mjs": "e3def4e7bf453ac12e2ecef68b24d01e2d16402d84c3a641ecc54f0d3d548888",
+  "desktop-app/playwright.config.ts": "64261f5f40f76518fc0ca0d3b08aed06e13b94714e1346ebae5cbd2b60bcafab",
+  "desktop-app/package.json": "3e1b5a6188fa299cad37bd888160143ff3eb34e76b795c8bb3a15a7e66828045",
+  "management/testing/compose.desktop-session.yml": "35cd92cc51ead8b9077a6ea5be0f7c57b0be07d99652869825235011af11acb6",
+  "management/backend/ruoyi-admin/target/ruoyi-admin.jar": "9c9ac6e9d9615b7db033cd72f2ef46b14b9a51931786f54e033f1ad415b60aaf",
+  "desktop-app/out/main/index.js": "6b1d635b9a236debf06544c5ca4aa8745dbb5672c69f7f8fe5027c1d6868e279",
+  "desktop-app/out/preload/index.js": "cbf2dc6799141b87b43a15435a0c820b7303583fc06658e20b24b4490f7e8f0f"
+}

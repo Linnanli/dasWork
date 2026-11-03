@@ -1,0 +1,56 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="353.887338">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T13:45:49.291Z" hostname="chromium" tests="1" failures="1" skipped="0" time="160.306" errors="0">
+<testcase name="actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions" classname="e2e/desktop-native-session.spec.ts" time="160.306">
+<system-out>
+<![CDATA[NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2375}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6909}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":65122}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":66568}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":76108}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":92295}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-two-employee-clients-and-independent-control-app-server-ready","elapsedMs":130191}
+NATIVE_SESSION_CHECKPOINT security-two-employee-clients-and-independent-control-app-server-ready
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at arm (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:129:78)","    at verifyNativeSecurityRevocation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:226:24)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:526:9"]}
+
+[[ATTACHMENT|../../testing/results/litellm-mig04-security-revocation-20261102-evidence/native-round1/e2e-desktop-native-session-f29e5-ecting-independent-sessions-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:46:1 › actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 20000ms exceeded while waiting on the predicate
+
+       at fixtures/native-security-revocation.ts:129
+
+      127 |     onGate(id);
+      128 |     await send(page);
+    > 129 |     await expect.poll(() => deployment.gateArrived(id), { timeout: 20_000 }).toBe(true);
+          |                                                                              ^
+      130 |     return { id, calls: await calls() };
+      131 |   };
+      132 |   const rejectGate = async (gate: { id: string; calls: number }) => {
+        at arm (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:129:78)
+        at verifyNativeSecurityRevocation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:226:24)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:526:9
+
+    Error Context: ../../testing/results/litellm-mig04-security-revocation-20261102-evidence/native-round1/e2e-desktop-native-session-f29e5-ecting-independent-sessions-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

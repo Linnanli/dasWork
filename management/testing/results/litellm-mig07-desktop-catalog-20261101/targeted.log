@@ -1,0 +1,50 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+stderr | src/main/taskExecution/SessionTaskService.test.ts > current session TaskService > rejects a changed saved configuration after bootstrap and before thread creation
+[workbench-session] {
+  requestId: '4ada0dca-148f-42ee-9875-00395d75345d',
+  checkpoint: 'BOOTSTRAP_READ',
+  category: 'NATIVE_UNAVAILABLE'
+}
+
+ ❯ |unit| src/main/taskExecution/SessionTaskService.test.ts (32 tests | 1 failed) 41927ms
+     × rejects a changed saved configuration after bootstrap and before thread creation 936ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/taskExecution/SessionTaskService.test.ts > current session TaskService > rejects a changed saved configuration after bootstrap and before thread creation
+AssertionError: promise resolved "{ …(8) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "clientTaskId": "221d79a4-f092-4f19-bf7d-66b77be3570c",
++   "closure": null,
++   "nativeTurnId": null,
++   "phase": "FAILED",
++   "rejection": null,
++   "requestId": "4ada0dca-148f-42ee-9875-00395d75345d",
++   "runtimeQualified": false,
++   "stop": null,
+  }
+
+ ❯ src/main/taskExecution/SessionTaskService.test.ts:295:50
+    293|       return result
+    294|     })
+    295|     await expect(service.startNativeChat(input())).rejects.toThrow('MO…
+       |                                                  ^
+    296|     expect(control).toHaveBeenCalledTimes(1)
+    297|     expect(native.start).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 88 passed (89)
+   Start at  02:33:09
+   Duration  46.63s (transform 1.90s, setup 0ms, import 3.29s, tests 87.10s, environment 1ms)
+

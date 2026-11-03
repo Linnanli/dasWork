@@ -1,0 +1,30 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified"
+  ],
+  "positiveInferenceAccepted": false,
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2116709902279151616",
+    "modelVersion": "3",
+    "configurationCommandId": "64fcc738-cf8a-48dd-ab34-1c93beb6b892",
+    "mappingRevision": "1",
+    "healthCommandId": "d68220fe-de3d-41c8-8c4e-60a81cdd67ee",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-01T01:53:04.275684Z",
+    "state": "BLOCKED",
+    "blockedReasons": [
+      "PROVIDER_NOT_ENABLED",
+      "MAPPING_INCOMPLETE"
+    ],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-01T01:53:04.626879611Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  }
+}

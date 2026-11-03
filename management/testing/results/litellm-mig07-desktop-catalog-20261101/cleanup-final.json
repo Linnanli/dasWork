@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-10-31T19:03:57.383129+00:00",
+  "beforeCount": 28,
+  "afterCount": 28,
+  "originalContainersPreserved": true,
+  "originalIdentityAndStateUnchanged": true,
+  "originalRunningCount": 8,
+  "knownTestContainerIds": [
+    "bd9d12965b7c7f48dd6bb755f0bf65d832650e7f405ce41dee8eb5acb185f9dc",
+    "13aab8218a02adf0a1b4f6a44c8ea6bc43b94e153ec87c989dde6da6637b8f07",
+    "99653b413f9f86f8accdb7a48a313c40614ea6a9511c9e2c44a8cbb3e2bf63a9",
+    "15eef46ebebcdb8f31e3ee792c42f73d3c555a1a6ff5fffc5db59b96a1654206",
+    "3dc4f5a1c704cec543617020e635000ee9ad7456beb68d2408aa269ae95572f0",
+    "7ac160ed6d3694557f7a1a4d168092fdea2eb567a6009b48531f49b2997bb719",
+    "8d4c0269cbe3be642914f98e35883e1f9d675b3e442b000642c7d27c14945678",
+    "498d3418c5698f547c30045f83dc176c849a6b98c19b9009ebfd65e5bdb611b8",
+    "f69682545178c660571e13ee11e338f75139424217bad4117615f9635356425f"
+  ],
+  "allKnownTestContainerIdsAbsent": true,
+  "newContainers": [],
+  "globalCleanup": false,
+  "scope": "Observed container IDs, names, configured image references and runtime states only; no blanket volume or unit temporary-directory cleanup claim."
+}

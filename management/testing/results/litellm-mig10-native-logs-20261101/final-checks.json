@@ -1,0 +1,14 @@
+{
+  "localDocumentLinksChecked": 425,
+  "brokenLinks": [],
+  "newEvidenceCredentialPatterns": {
+    "longKey": {
+      "matches": 0,
+      "files": []
+    },
+    "bearerToken": {
+      "matches": 0,
+      "files": []
+    }
+  }
+}

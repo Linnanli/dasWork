@@ -1,0 +1,7 @@
+{
+  "onlyDeletedProducerClassesRemoved": {
+    "management/backend/ruoyi-admin/target/classes/org/dromara/web/enterprise/execution/DesktopGenerationPreparationService.class": "ca8ff3edc5e74a3824b7d470097e64dbb90b52ae25a31ded60491358569c1dba"
+  },
+  "priorBytesPreserved": true,
+  "reason": "Do not let an incremental build retain the deleted Spring producer"
+}

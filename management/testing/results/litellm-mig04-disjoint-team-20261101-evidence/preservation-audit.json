@@ -1,0 +1,50 @@
+{
+  "baselineFiles": 7219,
+  "existingChangedOnlyExpected": {
+    "docs/specs/litellm-a04-implementation-plan.md": {
+      "before": "77c85a0c8e8fd4947c8ef0ffca778755135b7bcc45b33e9a20a0ad639dd677ac",
+      "after": "cde0a45148588d62474e476d5c046538e0bdf8cdebca8bffe42cae839858c0ae"
+    },
+    "docs/specs/litellm-integration-architecture.md": {
+      "before": "13c9af5469ad807ef0b0588fe697cf6357a52bd9db834bc8db7abd8dc8538f98",
+      "after": "08c71d7833e40c62170b2b8c09eb804056164a5f1f12b6e62b931a860a7ccb6c"
+    },
+    "docs/specs/litellm-mig04-unknown-result-development-20261101.md": {
+      "before": "16915bbe46d99c766b7f1262263242a6bbcd6341381b7d5a903abcd7aab2cfb1",
+      "after": "48c93ee2ce9ffd029774cee318e049dbbe20737bb720fc895a15e1a224647fda"
+    },
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": {
+      "before": "ae700c464abfc3cff48e0deb277d7fdb10f3335a32792b5bc75bb8d5640d2b03",
+      "after": "d4d8f2cb6c772220f79b70ba3b02f2c6808a625f3e2fd70d7da4bb56ce02e27c"
+    },
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts": {
+      "before": "f9c3dba8c6ada63dddb6d79d74a3cd88093f3ac2ec5bb046e136733d0498a241",
+      "after": "fdb2694813d075b67a4648fd7ebca8b1a5b3bbdda828bd1b33650ed1651ec0d3"
+    },
+    "management/frontend/tests/fixtures/native-session.ts": {
+      "before": "69eee9eff239ff44fcc5e3b5bdb132d28e02381013e5b336f8ff2d9a5d6a92af",
+      "after": "7abe34201992dd9b5cb98d3261a7db53ee3b1f4f119f1c54641927f39791589d"
+    },
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/key_permission.py": {
+      "before": "ea5c15f9d2a277d11f886884cc5dfbeae22ff6885f5ed9995fb33e05c7653998",
+      "after": "4f0ec84eaff2ada1b532d1947406f50f2c796ae77b2dddb09982173425266f9f"
+    },
+    "management/litellm-runtime/native-policy-v1/tests/test_key_permission.py": {
+      "before": "d1c24618cdb723214dd2f5c58441f123fd8d8d60d93ec479c3f7a972e4c6b5cc",
+      "after": "8a653b3096d435900b9fb60c036dffec31223ce7f3286fbe8288144aa0061e69"
+    }
+  },
+  "missingFiles": [],
+  "unexpectedNewFiles": [],
+  "newPathsRestrictedToThisReportAndEvidence": true,
+  "oldResultFilesUnchanged": 2171,
+  "allSqlUnchanged": 78,
+  "appliedMigrationFilesUnchanged": 62,
+  "headUnchanged": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+  "indexUnchanged": "1b3625921212d7851e29cd2f4998e3f92a5833459bbc11f60721b4319c123963",
+  "codexCleanIncludingUntracked": true,
+  "codexHeadMatchesIndexPin": "451c0a437f2434a95c5e3893613f8afb192f4781",
+  "protectedTrackedAppServerFiles": 183,
+  "round6CodeStillMatchesFrozenSource": true,
+  "notCommittedOrDeployed": true
+}

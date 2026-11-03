@@ -243,6 +243,123 @@ class NativeModelApiAdapterTest {
             transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+server.getAddress().getPort()),tls.client(null).sslContext(),GatewayServiceIdentity.fingerprint(cert),("sk-"+"m".repeat(32)).toCharArray(),JSON);}
         adapter=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC));
     }
+    private static NativeModelApiAdapter.ManagedSpecification managed(){
+        var patch=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(
+            "input_cost_per_token",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"2",null),
+            "cache_creation_input_token_cost",new NativeModelPricing.Change(NativeModelPricing.Action.CLEAR,null,null,null))),Map.of());
+        return new NativeModelApiAdapter.ManagedSpecification(new NativeModelApiAdapter.ManagedIdentity(43,uuid(),"dw-model-43"),2,uuid(),
+            "https://offline-contract.invalid/v1","openai/offline-contract-fixture",NativeCredentialApiAdapter.ManagedReference.forProvider(42),patch);
+    }
+    @Test void currentPatchKeepsDeploymentAndPreservesExplicitNullOnTheWire() throws Exception {
+        var spec=managed();var writes=new AtomicInteger();
+        start(exchange->{writes.incrementAndGet();assertEquals("PATCH",exchange.getRequestMethod());assertEquals("/model/"+spec.identity().deploymentId()+"/update",exchange.getRequestURI().toString());
+            var actual=body(exchange);var params=(Map<?,?>)actual.get("litellm_params");assertTrue(params.containsKey("cache_creation_input_token_cost"));assertNull(params.get("cache_creation_input_token_cost"));assertFalse(params.containsKey("api_key"));
+            assertEquals(spec.credential().name(),params.get("litellm_credential_name"));assertEquals(spec.identity().route(),actual.get("model_name"));
+            reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",JSON.write(spec.metadata()),"litellm_params","encrypted-do-not-decode"));});
+        var ack=adapter.updateManaged(spec);assertEquals(spec.identity(),ack.identity());assertEquals(spec.commandId(),ack.commandId());assertEquals(1,writes.get());
+        assertFalse(ack.toString().contains("encrypted"));
+    }
+    @Test void currentDateWriteRequiresInstalledExtensionBeforeSendingAndSchemaDoesNotClaimCurrency() throws Exception {
+        var base=managed();var patch=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of("off_peak_pricing",
+            new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.NATIVE,null,
+                Map.of("input_cost_per_token","0.000001","weekday_timezone","UTC","off_peak_dates",List.of("2026-10-31"))))),Map.of());
+        var spec=new NativeModelApiAdapter.ManagedSpecification(base.identity(),base.mappingRevision(),base.commandId(),base.apiBase(),base.upstreamModel(),base.credential(),patch);
+        var supported=new AtomicBoolean();var unavailable=new AtomicBoolean();var writes=new AtomicInteger();var challenges=new HashSet<String>();
+        start(exchange->{
+            if(exchange.getRequestURI().toString().equals("/daswork/native-process:observe")){
+                var request=body(exchange);assertEquals(true,request.get("includePricingExtensions"));assertTrue(challenges.add(request.get("requestId").toString()));
+                if(unavailable.get()){reply(exchange,404,Map.of("error","private-source"));return;}
+                var row=new LinkedHashMap<String,Object>();row.put("schemaVersion",1);row.put("profile",NativeProcessApiAdapter.PROFILE);row.put("scope",NativeProcessApiAdapter.SCOPE);
+                row.put("requestId",request.get("requestId"));row.put("processId",uuid());row.put("namespacePid",17);row.put("pidNamespaceInode",4026534049L);row.put("hostStartTicks",26158961L);
+                row.put("state","ACCEPTING");row.put("quiesceId",null);row.put("activeNativeHandlers",0);row.put("uncertainNativeHandlers",0);row.put("handlerDrained",false);row.put("observedAt",NOW.toString());
+                row.put("pricingExtensions",supported.get()?Map.of("offPeakDatesV1",NativeCostSchema.OFF_PEAK_DATES_SOURCE_SHA256):Map.of());reply(exchange,200,row);return;
+            }
+            writes.incrementAndGet();reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",spec.metadata()));
+        });
+        assertEquals(false,adapter.pricingSchema().get("offPeakDatesSupported"));assertEquals("NOT_PRESENT",adapter.pricingSchema().get("offPeakDatesState"));
+        assertEquals("NATIVE_PRICE_RUNTIME_UNSUPPORTED",assertThrows(EnterpriseException.class,()->adapter.updateManaged(spec)).code());assertEquals(0,writes.get());
+        supported.set(true);assertEquals(true,adapter.pricingSchema().get("offPeakDatesSupported"));adapter.updateManaged(spec);assertEquals(1,writes.get());
+        unavailable.set(true);assertEquals("UNAVAILABLE",adapter.pricingSchema().get("offPeakDatesState"));
+        assertEquals("NATIVE_PRICE_RUNTIME_UNVERIFIED",assertThrows(EnterpriseException.class,()->adapter.createManaged(spec)).code());assertEquals(1,writes.get());
+    }
+    @Test void currentObservationReportsOnlyExplicitPricesAndNeverReconstructsAcknowledgement() throws Exception {
+        var spec=managed();var calls=new AtomicInteger();
+        start(exchange->{calls.incrementAndGet();assertEquals("GET",exchange.getRequestMethod());
+            var params=new LinkedHashMap<>(spec.parameters());params.remove("cache_creation_input_token_cost");
+            var info=new LinkedHashMap<>(spec.metadata());info.put("cache_creation_input_token_cost",new BigDecimal("0.999"));
+            reply(exchange,200,Map.of("data",List.of(Map.of("model_name",spec.identity().route(),"litellm_params",params,"model_info",info))));});
+        var observation=adapter.observeManaged(spec);assertEquals("PROCESS_LOCAL",observation.scope());assertEquals(1,calls.get());
+        assertEquals(new BigDecimal("0.000002"),observation.overrides().get("input_cost_per_token"));assertFalse(observation.overrides().containsKey("cache_creation_input_token_cost"));
+    }
+    @Test void currentChatProfileRequiresNativeResponsesBridgeOnWriteAndReadback() throws Exception {
+        var spec=managed();var bridge=new AtomicReference<Object>(true);var writes=new AtomicInteger();
+        start(exchange->{
+            if(exchange.getRequestMethod().equals("POST")){
+                var request=body(exchange);assertEquals(true,((Map<?,?>)request.get("litellm_params")).get("use_chat_completions_api"));writes.incrementAndGet();
+                reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",spec.metadata()));return;
+            }
+            var params=new LinkedHashMap<>(spec.parameters());
+            if(bridge.get()==null)params.remove("use_chat_completions_api");else params.put("use_chat_completions_api",bridge.get());
+            reply(exchange,200,Map.of("data",List.of(Map.of("model_name",spec.identity().route(),"litellm_params",params,"model_info",spec.metadata()))));
+        });
+        adapter.createManaged(spec);adapter.observeManaged(spec);assertEquals(1,writes.get());
+        bridge.set(false);assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));
+        bridge.set(null);assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));assertEquals(1,writes.get());
+    }
+    @Test void currentNativeRejectionKeepsSafeClassificationAndNeverRetries() throws Exception {
+        var spec=managed();var writes=new AtomicInteger();
+        start(exchange->{writes.incrementAndGet();body(exchange);reply(exchange,422,Map.of("detail","sensitive native response must not be returned"));});
+        var failure=assertThrows(EnterpriseException.class,()->adapter.updateManaged(spec));
+        assertEquals("NATIVE_MODEL_REJECTED",failure.code());assertEquals(1,writes.get());
+        assertFalse(failure.getMessage().contains("sensitive"));
+    }
+    @Test void currentUnknownWriteAndMissingObservationNeverRepeatPatchOrCreate() throws Exception {
+        var spec=managed();var writes=new AtomicInteger();var reads=new AtomicInteger();
+        start(exchange->{if("PATCH".equals(exchange.getRequestMethod())){writes.incrementAndGet();body(exchange);reply(exchange,503,Map.of("error","reply-lost"));}
+            else{reads.incrementAndGet();assertEquals("GET",exchange.getRequestMethod());reply(exchange,400,Map.of("detail",Map.of("error","not visible")));}});
+        assertEquals("NATIVE_MODEL_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.updateManaged(spec)).code());
+        assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));assertEquals(1,writes.get());assertEquals(1,reads.get());
+    }
+    @Test void currentObservationRejectsWrongCommandAndCompetingCredentialSources() throws Exception {
+        var spec=managed();var calls=new AtomicInteger();
+        start(exchange->{var params=new LinkedHashMap<>(spec.parameters());params.remove("cache_creation_input_token_cost");var info=new LinkedHashMap<>(spec.metadata());
+            if(calls.incrementAndGet()==1)info.put("dw_configuration_command_id",uuid());else params.put("api_key","must-never-project");
+            reply(exchange,200,Map.of("data",List.of(Map.of("model_name",spec.identity().route(),"litellm_params",params,"model_info",info))));});
+        assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));
+    }
+
+    @Test void managedManualDeleteChecksOnlyOwnedIdentityAndNeverRequiresHealthPriceOrCredentialRead() throws Exception {
+        var identity=new NativeModelApiAdapter.ManagedIdentity(43,uuid(),"dw-model-43");var deleted=new AtomicBoolean();var writes=new AtomicInteger();var reads=new AtomicInteger();
+        start(exchange->{
+            if("GET".equals(exchange.getRequestMethod())){reads.incrementAndGet();assertEquals("/model/info?litellm_model_id="+identity.deploymentId(),exchange.getRequestURI().toString());
+                reply(exchange,deleted.get()?400:200,deleted.get()?Map.of("detail",Map.of("error","Model id = "+identity.deploymentId()+" not found on litellm proxy")):
+                    Map.of("data",List.of(Map.of("model_name",identity.route(),"model_info",Map.of("id",identity.deploymentId(),"dw_contract","LITELLM_NATIVE_V1","dw_model_id","43")))));
+            }else{writes.incrementAndGet();assertEquals("POST",exchange.getRequestMethod());assertEquals("/model/delete",exchange.getRequestURI().toString());assertEquals(Map.of("id",identity.deploymentId()),body(exchange));
+                deleted.set(true);reply(exchange,200,Map.of("message","Model: "+identity.deploymentId()+" deleted successfully"));}
+        });
+        var ack=adapter.deleteManaged(identity);assertEquals(identity,ack.identity());assertEquals(NOW,ack.acknowledgedAt());
+        var read=adapter.observeManagedDeletion(identity);assertEquals("NOT_VISIBLE",read.visibility());assertEquals("PROCESS_LOCAL",read.scope());
+        assertEquals("NATIVE_MODEL_DELETE_NOT_SENT",assertThrows(EnterpriseException.class,()->adapter.deleteManaged(identity)).code());assertEquals(1,writes.get());assertEquals(3,reads.get());
+    }
+    @Test void managedDeletePreflightDriftAndMissingAreKnownUnsent() throws Exception {
+        var identity=new NativeModelApiAdapter.ManagedIdentity(43,uuid(),"dw-model-43");var status=new AtomicInteger(200);var value=new AtomicReference<Object>();var writes=new AtomicInteger();
+        start(exchange->{if(!"GET".equals(exchange.getRequestMethod()))writes.incrementAndGet();reply(exchange,status.get(),value.get());});
+        for(var info:List.of(Map.of("id",uuid(),"dw_contract","LITELLM_NATIVE_V1","dw_model_id","43"),Map.of("id",identity.deploymentId(),"dw_contract","OTHER","dw_model_id","43"),Map.of("id",identity.deploymentId(),"dw_contract","LITELLM_NATIVE_V1","dw_model_id","44"))){
+            value.set(Map.of("data",List.of(Map.of("model_name",identity.route(),"model_info",info))));
+            assertEquals("NATIVE_MODEL_DELETE_NOT_SENT",assertThrows(EnterpriseException.class,()->adapter.deleteManaged(identity)).code());
+        }
+        status.set(404);value.set(Map.of("error","synthetic-sensitive-ingress-response"));
+        var failure=assertThrows(EnterpriseException.class,()->adapter.deleteManaged(identity));assertEquals("NATIVE_MODEL_DELETE_NOT_SENT",failure.code());assertFalse(failure.getMessage().contains("sensitive"));
+        assertThrows(EnterpriseException.class,()->adapter.observeManagedDeletion(identity));assertEquals(0,writes.get());
+    }
+    @Test void managedDeletePostFailureIncluding4xxNeverAuthorizesRetryOrConvertsObservationToAck() throws Exception {
+        var identity=new NativeModelApiAdapter.ManagedIdentity(43,uuid(),"dw-model-43");var writes=new AtomicInteger();var deleted=new AtomicBoolean();
+        start(exchange->{if("POST".equals(exchange.getRequestMethod())){writes.incrementAndGet();body(exchange);deleted.set(true);reply(exchange,400,Map.of("error","synthetic-sensitive-after-delete"));}
+            else reply(exchange,deleted.get()?400:200,deleted.get()?Map.of("detail",Map.of("error","Model id = "+identity.deploymentId()+" not found on litellm proxy")):
+                Map.of("data",List.of(Map.of("model_name",identity.route(),"model_info",Map.of("id",identity.deploymentId(),"dw_contract","LITELLM_NATIVE_V1","dw_model_id","43")))));});
+        var failure=assertThrows(EnterpriseException.class,()->adapter.deleteManaged(identity));assertEquals("NATIVE_MODEL_RESULT_UNKNOWN",failure.code());assertFalse(failure.getMessage().contains("sensitive"));
+        assertEquals("NOT_VISIBLE",adapter.observeManagedDeletion(identity).visibility());assertEquals("NOT_VISIBLE",adapter.observeManagedDeletion(identity).visibility());assertEquals(1,writes.get());
+    }
     @SuppressWarnings("unchecked") private static Map<String,Object> body(HttpExchange exchange) throws java.io.IOException{return JSON.read(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8),Map.class);}
     private static void reply(HttpExchange exchange,int status,Object value) throws java.io.IOException{byte[] bytes=JSON.write(value).getBytes(StandardCharsets.UTF_8);exchange.getResponseHeaders().set("Content-Type","application/json");exchange.sendResponseHeaders(status,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();}
 }

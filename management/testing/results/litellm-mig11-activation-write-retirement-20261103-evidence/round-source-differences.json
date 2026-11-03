@@ -1,0 +1,6 @@
+{
+  "betweenRounds1And2": [
+    "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java"
+  ],
+  "productionUnchangedAfterRound1Compilation": true
+}

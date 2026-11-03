@@ -1,0 +1,14 @@
+-------------------------------------------------------------------------------
+Test set: org.dromara.web.enterprise.model.NativeModelConfigurationIT
+-------------------------------------------------------------------------------
+Tests run: 57, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 136.2 s <<< FAILURE! -- in org.dromara.web.enterprise.model.NativeModelConfigurationIT
+org.dromara.web.enterprise.model.NativeModelConfigurationIT.providerEnableRejectsMissingHealthCurrencyAndForeignModelWithoutChangingBusinessState -- Time elapsed: 2.284 s <<< FAILURE!
+org.mockito.exceptions.verification.NoInteractionsWanted: 
+
+No interactions wanted here:
+-> at org.dromara.web.enterprise.model.NativeModelConfigurationIT.providerEnableRejectsMissingHealthCurrencyAndForeignModelWithoutChangingBusinessState(NativeModelConfigurationIT.java:393)
+But found these interactions on mock 'nativeModelApiAdapter':
+-> at org.dromara.web.enterprise.model.NativeModelConfigurationService.current(NativeModelConfigurationService.java:148)
+Actually, above is the only interaction with this mock.
+	at org.dromara.web.enterprise.model.NativeModelConfigurationIT.providerEnableRejectsMissingHealthCurrencyAndForeignModelWithoutChangingBusinessState(NativeModelConfigurationIT.java:393)
+

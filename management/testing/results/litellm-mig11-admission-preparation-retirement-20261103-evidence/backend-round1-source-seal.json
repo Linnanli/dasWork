@@ -1,0 +1,10 @@
+{
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.java": "ef4c834e50f05c44e827a5d1811a6219de02bd9be8fac4873a2501430955dd4d",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicyTest.java": "91faf3a996f8f48ecc18f22f6cc2c6348a52039744add7d2b94d5305ab0c973c",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationServiceFixture.java": "b4170fc65864da6a36f9c9bb6884addafc0755f13cf6d254e47c086849f1fcc0",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationPreparationFixture.java": "5fb44dc9ca4f4c3ca3a457c6323674738bfc8b97be21b615b09eb727058bb350",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationIT.java": "058e00d59e2a25c7dd325b2f9173b54406be2ea79f7694ed9c33f91b3c5065f8",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "ce4fdef4604b0ba98295caa51ea36c78f3a2ee7247f4e8570b600cf2139c8292",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java": "f54e4f60015b3346413de9523872f71c5fc17b55f5e73f67c5936682881bdfd2",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalExecutionAdmissionPolicyFixture.java": "a907186fee3c4d21cb877823c0ab94abba87a68b170eb8805d96129932d551c3"
+}

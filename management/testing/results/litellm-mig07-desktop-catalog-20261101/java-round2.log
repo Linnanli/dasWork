@@ -1,0 +1,1058 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] RuoYi-Vue-Plus                                                     [pom]
+[INFO] ruoyi-common                                                       [pom]
+[INFO] ruoyi-common-core                                                  [jar]
+[INFO] ruoyi-common-doc                                                   [jar]
+[INFO] ruoyi-common-json                                                  [jar]
+[INFO] ruoyi-common-redis                                                 [jar]
+[INFO] ruoyi-common-social                                                [jar]
+[INFO] ruoyi-common-mail                                                  [jar]
+[INFO] ruoyi-api                                                          [jar]
+[INFO] ruoyi-common-satoken                                               [jar]
+[INFO] ruoyi-common-mybatis                                               [jar]
+[INFO] ruoyi-common-translation                                           [jar]
+[INFO] ruoyi-common-oss                                                   [jar]
+[INFO] ruoyi-common-log                                                   [jar]
+[INFO] ruoyi-common-excel                                                 [jar]
+[INFO] ruoyi-common-sms                                                   [jar]
+[INFO] ruoyi-common-security                                              [jar]
+[INFO] ruoyi-common-web                                                   [jar]
+[INFO] ruoyi-common-sensitive                                             [jar]
+[INFO] ruoyi-common-encrypt                                               [jar]
+[INFO] ruoyi-common-push                                                  [jar]
+[INFO] ruoyi-modules                                                      [pom]
+[INFO] ruoyi-system                                                       [jar]
+[INFO] ruoyi-gen                                                          [jar]
+[INFO] ruoyi-admin                                                        [jar]
+[INFO] 
+[INFO] ---------------------< org.dromara:ruoyi-vue-plus >---------------------
+[INFO] Building RuoYi-Vue-Plus 6.0.0                                     [1/25]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-vue-plus ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-vue-plus:pom:6.0.0...
+[INFO] 
+[INFO] ----------------------< org.dromara:ruoyi-common >----------------------
+[INFO] Building ruoyi-common 6.0.0                                       [2/25]
+[INFO]   from ruoyi-common/pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common:pom:6.0.0...
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-core >--------------------
+[INFO] Building ruoyi-common-core 6.0.0                                  [3/25]
+[INFO]   from ruoyi-common/ruoyi-common-core/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-core ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-core ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-core:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-core ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-core ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-core/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-core ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-core ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-core ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-doc >--------------------
+[INFO] Building ruoyi-common-doc 6.0.0                                   [4/25]
+[INFO]   from ruoyi-common/ruoyi-common-doc/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-doc ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-doc ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-doc:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-doc ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-doc ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-doc/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-doc ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-doc ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-doc ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-json >--------------------
+[INFO] Building ruoyi-common-json 6.0.0                                  [5/25]
+[INFO]   from ruoyi-common/ruoyi-common-json/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-json ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-json ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-json:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-json ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-json ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-json/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-json ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-json ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-json ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-redis >-------------------
+[INFO] Building ruoyi-common-redis 6.0.0                                 [6/25]
+[INFO]   from ruoyi-common/ruoyi-common-redis/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-redis ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-redis ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-redis:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-redis ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-redis ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-redis/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-redis ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-redis ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-redis ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-social >-------------------
+[INFO] Building ruoyi-common-social 6.0.0                                [7/25]
+[INFO]   from ruoyi-common/ruoyi-common-social/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-social ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-social ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-social:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-social ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-social ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-social/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-social ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-social ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-social ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-mail >--------------------
+[INFO] Building ruoyi-common-mail 6.0.0                                  [8/25]
+[INFO]   from ruoyi-common/ruoyi-common-mail/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-mail ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-mail ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-mail:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-mail ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-mail ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-mail/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-mail ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-mail ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-mail ---
+[INFO] 
+[INFO] -----------------------< org.dromara:ruoyi-api >------------------------
+[INFO] Building ruoyi-api 6.0.0                                          [9/25]
+[INFO]   from ruoyi-api/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-api ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-api/src/main/resources
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-api/src/main/resources
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-api ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-api:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-api ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-api/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-api ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-api ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-api ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-satoken >------------------
+[INFO] Building ruoyi-common-satoken 6.0.0                              [10/25]
+[INFO]   from ruoyi-common/ruoyi-common-satoken/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-satoken ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-satoken ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-satoken:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-satoken ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-satoken ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-satoken/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-satoken ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-satoken ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-satoken ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-mybatis >------------------
+[INFO] Building ruoyi-common-mybatis 6.0.0                              [11/25]
+[INFO]   from ruoyi-common/ruoyi-common-mybatis/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-mybatis ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-mybatis ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-mybatis:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-mybatis ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-mybatis ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-mybatis/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-mybatis ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-mybatis ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-mybatis ---
+[INFO] 
+[INFO] ----------------< org.dromara:ruoyi-common-translation >----------------
+[INFO] Building ruoyi-common-translation 6.0.0                          [12/25]
+[INFO]   from ruoyi-common/ruoyi-common-translation/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-translation ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-translation ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-translation:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-translation ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-translation ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-translation/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-translation ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-translation ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-translation ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-oss >--------------------
+[INFO] Building ruoyi-common-oss 6.0.0                                  [13/25]
+[INFO]   from ruoyi-common/ruoyi-common-oss/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-oss ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-oss/src/main/resources
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-oss/src/main/resources
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-oss ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-oss:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-oss ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-oss ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-oss/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-oss ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-oss ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-oss ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-log >--------------------
+[INFO] Building ruoyi-common-log 6.0.0                                  [14/25]
+[INFO]   from ruoyi-common/ruoyi-common-log/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-log ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-log ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-log:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-log ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-log ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-log/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-log ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-log ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-log ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-excel >-------------------
+[INFO] Building ruoyi-common-excel 6.0.0                                [15/25]
+[INFO]   from ruoyi-common/ruoyi-common-excel/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-excel ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-excel/src/main/resources
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-excel/src/main/resources
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-excel ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-excel:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-excel ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-excel ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-excel/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-excel ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-excel ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-excel ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-sms >--------------------
+[INFO] Building ruoyi-common-sms 6.0.0                                  [16/25]
+[INFO]   from ruoyi-common/ruoyi-common-sms/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-sms ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-sms ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-sms:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-sms ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-sms ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-sms/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-sms ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-sms ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-sms ---
+[INFO] 
+[INFO] -----------------< org.dromara:ruoyi-common-security >------------------
+[INFO] Building ruoyi-common-security 6.0.0                             [17/25]
+[INFO]   from ruoyi-common/ruoyi-common-security/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-security ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-security ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-security:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-security ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-security/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-security ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-security ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-security ---
+[INFO] 
+[INFO] --------------------< org.dromara:ruoyi-common-web >--------------------
+[INFO] Building ruoyi-common-web 6.0.0                                  [18/25]
+[INFO]   from ruoyi-common/ruoyi-common-web/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-web ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-web ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-web:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-web ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-web ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-web/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-web ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-web ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-web ---
+[INFO] 
+[INFO] -----------------< org.dromara:ruoyi-common-sensitive >-----------------
+[INFO] Building ruoyi-common-sensitive 6.0.0                            [19/25]
+[INFO]   from ruoyi-common/ruoyi-common-sensitive/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-sensitive ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-sensitive ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-sensitive:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-sensitive ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-sensitive ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-sensitive/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-sensitive ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-sensitive ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-sensitive ---
+[INFO] 
+[INFO] ------------------< org.dromara:ruoyi-common-encrypt >------------------
+[INFO] Building ruoyi-common-encrypt 6.0.0                              [20/25]
+[INFO]   from ruoyi-common/ruoyi-common-encrypt/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-encrypt ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-encrypt ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-encrypt:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-encrypt ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-encrypt ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-encrypt/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-encrypt ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-encrypt ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-encrypt ---
+[INFO] 
+[INFO] -------------------< org.dromara:ruoyi-common-push >--------------------
+[INFO] Building ruoyi-common-push 6.0.0                                 [21/25]
+[INFO]   from ruoyi-common/ruoyi-common-push/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-common-push ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common-push ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-common-push:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-common-push ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-common-push ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-common/ruoyi-common-push/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-common-push ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-common-push ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-common-push ---
+[INFO] 
+[INFO] ---------------------< org.dromara:ruoyi-modules >----------------------
+[INFO] Building ruoyi-modules 6.0.0                                     [22/25]
+[INFO]   from ruoyi-modules/pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-modules ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-modules:pom:6.0.0...
+[INFO] 
+[INFO] ----------------------< org.dromara:ruoyi-system >----------------------
+[INFO] Building ruoyi-system 6.0.0                                      [23/25]
+[INFO]   from ruoyi-modules/ruoyi-system/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-system ---
+[INFO] Copying 21 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-system ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-system:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-system ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-system ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-modules/ruoyi-system/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-system ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-system ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-system ---
+[INFO] 
+[INFO] -----------------------< org.dromara:ruoyi-gen >------------------------
+[INFO] Building ruoyi-gen 6.0.0                                         [24/25]
+[INFO]   from ruoyi-modules/ruoyi-gen/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-gen ---
+[INFO] Copying 24 resources from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-gen ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-gen:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-gen ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-gen ---
+[INFO] skip non existing resourceDirectory /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-modules/ruoyi-gen/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-gen ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-gen ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ ruoyi-gen ---
+[INFO] 
+[INFO] ----------------------< org.dromara:ruoyi-admin >-----------------------
+[INFO] Building ruoyi-admin 6.0.0                                       [25/25]
+[INFO]   from ruoyi-admin/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ruoyi-admin ---
+[INFO] Copying 12 resources from src/main/resources to target/classes
+[INFO] Copying 6 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-admin ---
+[INFO] Generating flattened POM of project org.dromara:ruoyi-admin:jar:6.0.0...
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ ruoyi-admin ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 311 source files with javac [debug release 21] to target/classes
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/CredentialDeliveryService.java: 某些输入文件使用或覆盖了已过时的 API。
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/CredentialDeliveryService.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java: 某些输入文件使用了未经检查或不安全的操作。
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ruoyi-admin ---
+[INFO] Copying 10 resources from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ruoyi-admin ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 191 source files with javac [debug release 21] to target/test-classes
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/DesktopAuthSessionKeyTest.java: 某些输入文件使用或覆盖了已过时的 API。
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/DesktopAuthSessionKeyTest.java: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java: 某些输入文件使用了未经检查或不安全的操作。
+[INFO] /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/EnterpriseContractIT.java: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ ruoyi-admin ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.dromara.web.enterprise.execution.NativeSessionThreadBootstrapServiceTest
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/Users/nallylin/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.10/byte-buddy-agent-1.18.10.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.270 s -- in org.dromara.web.enterprise.execution.NativeSessionThreadBootstrapServiceTest
+[INFO] Running org.dromara.web.enterprise.gateway.NativeSessionKeyContractTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.395 s -- in org.dromara.web.enterprise.gateway.NativeSessionKeyContractTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.5.0:jar (default-jar) @ ruoyi-admin ---
+[INFO] Building jar: /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar
+[INFO] 
+[INFO] --- spring-boot:4.1.0:repackage (default) @ ruoyi-admin ---
+[INFO] Replacing main artifact /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/target/ruoyi-admin.jar.original
+[INFO] 
+[INFO] --- failsafe:3.5.5:integration-test (default) @ ruoyi-admin ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.dromara.web.enterprise.model.NativeModelConfigurationIT
+02:40:01.063 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+02:40:01.078 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+02:40:01.136 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+02:40:02.367 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+02:40:04.139 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Unix socket (unix:///var/run/docker.sock)
+02:40:04.143 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+02:40:04.220 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.2.1
+  API Version: 1.53
+  Operating System: Docker Desktop
+  Total Memory: 7838 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/nallylin/Library/Containers/com.docker.docker/Data/docker-cli.sock
+02:40:06.787 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+02:40:07.413 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+02:40:08.333 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: bd9d12965b7c7f48dd6bb755f0bf65d832650e7f405ce41dee8eb5acb185f9dc
+02:40:10.544 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT3.757038S
+02:40:10.572 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+02:40:10.572 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+02:40:10.573 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+02:40:10.574 [main] INFO tc.postgres:17-alpine -- Creating container for image: postgres:17-alpine
+02:40:11.685 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine is starting: 13aab8218a02adf0a1b4f6a44c8ea6bc43b94e153ec87c989dde6da6637b8f07
+02:40:37.963 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine started in PT27.389099S
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/Users/nallylin/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.10/byte-buddy-agent-1.18.10.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 45, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 165.9 s -- in org.dromara.web.enterprise.model.NativeModelConfigurationIT
+[INFO] Running org.dromara.web.enterprise.EnterpriseContractIT
+02:42:48.980 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+02:42:48.992 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+02:42:49.023 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+02:42:49.618 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+02:42:50.555 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Unix socket (unix:///var/run/docker.sock)
+02:42:50.556 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+02:42:50.590 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.2.1
+  API Version: 1.53
+  Operating System: Docker Desktop
+  Total Memory: 7838 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/nallylin/Library/Containers/com.docker.docker/Data/docker-cli.sock
+02:42:52.065 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+02:42:52.515 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+02:42:53.244 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 99653b413f9f86f8accdb7a48a313c40614ea6a9511c9e2c44a8cbb3e2bf63a9
+02:42:54.350 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT2.284343S
+02:42:54.363 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+02:42:54.363 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+02:42:54.364 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+02:42:54.365 [main] INFO tc.redis:7.4-alpine -- Creating container for image: redis:7.4-alpine
+02:42:54.877 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine is starting: 15eef46ebebcdb8f31e3ee792c42f73d3c555a1a6ff5fffc5db59b96a1654206
+02:42:55.845 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine started in PT1.479937S
+02:42:55.846 [main] INFO tc.redis:7.4-alpine -- Creating container for image: redis:7.4-alpine
+02:42:56.789 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine is starting: 3dc4f5a1c704cec543617020e635000ee9ad7456beb68d2408aa269ae95572f0
+02:42:57.964 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine started in PT2.117976S
+02:42:57.964 [main] INFO tc.postgres:17-alpine -- Creating container for image: postgres:17-alpine
+02:42:58.957 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine is starting: 7ac160ed6d3694557f7a1a4d168092fdea2eb567a6009b48531f49b2997bb719
+02:43:17.076 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine started in PT19.111616S
+2026-11-01 02:43:18 [background-preinit] INFO  o.h.validator.internal.util.Version
+ - HV000001: Hibernate Validator 9.1.0.Final
+Application Version: 6.0.0
+Spring Boot Version: 4.1.0
+__________            _____.___.__         ____   ____                     __________.__
+\______   \__ __  ____\__  |   |__|        \   \ /   /_ __   ____          \______   \  |  __ __  ______
+ |       _/  |  \/  _ \/   |   |  |  ______ \   Y   /  |  \_/ __ \   ______ |     ___/  | |  |  \/  ___/
+ |    |   \  |  (  <_> )____   |  | /_____/  \     /|  |  /\  ___/  /_____/ |    |   |  |_|  |  /\___ \
+ |____|_  /____/ \____// ______|__|           \___/ |____/  \___  >         |____|   |____/____//____  >
+        \/             \/                                       \/                                   \/
+
+2026-11-01 02:43:18 [main] INFO  o.d.w.e.EnterpriseContractIT
+ - Starting EnterpriseContractIT using Java 21.0.12.1 with PID 61160 (started by nallylin in /Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin)
+2026-11-01 02:43:18 [main] INFO  o.d.w.e.EnterpriseContractIT
+ - The following 2 profiles are active: "management", "enterprise"
+2026-11-01 02:43:23 [main] INFO  c.g.y.a.MybatisPlusJoinAutoConfiguration
+ - MPJ SqlSessionFactory bean definition: sqlSessionFactory factoryBeanName: com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration factoryMethodName: sqlSessionFactory source: public org.apache.ibatis.session.SqlSessionFactory com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration.sqlSessionFactory(javax.sql.DataSource)
+2026-11-01 02:43:24 [main] INFO  org.eclipse.jetty.server.Server
+ - jetty-12.1.10; built: 2026-05-31T04:45:52.925Z; git: 986024525891c2c20ff08c58ba300dc3b9847586; jvm 21.0.12.1+1-LTS
+2026-11-01 02:43:25 [main] INFO  com.zaxxer.hikari.HikariDataSource
+ - master - Starting...
+2026-11-01 02:43:25 [main] INFO  com.zaxxer.hikari.pool.HikariPool
+ - master - Added connection org.postgresql.jdbc.PgConnection@481d6644
+2026-11-01 02:43:25 [main] INFO  com.zaxxer.hikari.HikariDataSource
+ - master - Start completed.
+2026-11-01 02:43:25 [main] INFO  c.b.d.d.DynamicRoutingDataSource
+ - dynamic-datasource - add a datasource named [master] success
+2026-11-01 02:43:25 [main] INFO  c.b.d.d.DynamicRoutingDataSource
+ - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+2026-11-01 02:43:25 [main] INFO  o.d.common.json.config.JacksonConfig
+ - 初始化 jackson 配置
+2026-11-01 02:43:25 [main] WARN  config
+ - password setting is deprecated. Use password setting in Config instead.
+2026-11-01 02:43:25 [main] INFO  c.g.y.a.MybatisPlusJoinAutoConfiguration
+ - mybatis plus join properties config complete
+2026-11-01 02:43:25 [main] INFO  c.g.y.a.MybatisPlusJoinAutoConfiguration
+ - mybatis plus join SqlInjector init
+ _ _   |_  _ _|_. ___ _ |    _ 
+| | |\/|_)(_| | |_\  |_)||_|_\ 
+     /               |         
+                        null 
+2026-11-01 02:43:29 [main] INFO  o.e.j.s.DefaultSessionIdManager
+ - Session workerName=node0
+2026-11-01 02:43:29 [main] INFO  o.e.j.server.handler.ContextHandler
+ - Started osbjs.JettyEmbeddedWebAppContext@194971bd{application,/,b=file:///private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/jetty-docbase.0.6463343884024147786/,a=AVAILABLE,h=oeje11s.SessionHandler@2a4a3668{STARTED}}
+2026-11-01 02:43:29 [main] INFO  o.e.j.e.s.ServletContextHandler
+ - Started osbjs.JettyEmbeddedWebAppContext@194971bd{application,/,b=file:///private/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/jetty-docbase.0.6463343884024147786/,a=AVAILABLE,h=oeje11s.SessionHandler@2a4a3668{STARTED}}
+2026-11-01 02:43:29 [main] INFO  org.eclipse.jetty.server.Server
+ - Started oejs.Server@54ad5fce{STARTING}[12.1.10,sto=0] @4653ms
+2026-11-01 02:43:30 [main] INFO  o.d.common.redis.config.RedisConfig
+ - 初始化 redis 配置
+2026-11-01 02:43:30 [main] INFO  org.redisson.Version
+ - Redisson 4.6.1
+2026-11-01 02:43:30 [main] WARN  i.n.r.d.DnsServerAddressStreamProviders
+ - Can not find io.netty.resolver.dns.macos.MacOSDnsServerAddressStreamProvider in the classpath, fallback to system defaults. This may result in incorrect DNS resolutions on MacOS. Check whether you have a dependency on 'io.netty:netty-resolver-dns-native-macos'
+2026-11-01 02:43:31 [redisson-netty-1-5] INFO  o.r.connection.ConnectionsHolder
+ - 1 connections initialized for localhost/127.0.0.1:53961
+2026-11-01 02:43:31 [redisson-netty-1-1] INFO  o.r.connection.ConnectionsHolder
+ - 2 connections initialized for localhost/127.0.0.1:53961
+____ ____    ___ ____ _  _ ____ _  _ 
+[__  |__| __  |  |  | |_/  |___ |\ | 
+___] |  |     |  |__| | \_ |___ | \| 
+https://sa-token.cc (v1.45.0)
+2026-11-01 02:43:32 [main] INFO  c.b.m.s.MybatisPlusApplicationContextAware
+ - Register ApplicationContext instances org.springframework.boot.web.server.servlet.context.AnnotationConfigServletWebServerApplicationContext@30c8c6ab
+ _ _   |_  _ _|_. ___ _ |    _  .  _  .  _  
+| | |\/|_)(_| | |_\  |_)||_|_\  | (_) | | | 
+     /               |          /
+                                    1.5.9
+2026-11-01 02:43:37 [main] INFO  o.e.j.s.h.ContextHandler.application
+ - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-01 02:43:37 [main] INFO  o.e.jetty.server.AbstractConnector
+ - Started oejs.ServerConnector@5c0b55bc{HTTP/1.1, (http/1.1)}{0.0.0.0:53996}
+ ________  _____ ______   ________  ___   ___        ___     
+|\   ____\|\   _ \  _   \|\   ____\|\  \ |\  \      |\  \    
+\ \  \___|\ \  \\\__\ \  \ \  \___|\ \  \\_\  \     \ \  \   
+ \ \_____  \ \  \\|__| \  \ \_____  \ \______  \  __ \ \  \  
+  \|____|\  \ \  \    \ \  \|____|\  \|_____|\  \|\  \\_\  \ 
+    ____\_\  \ \__\    \ \__\____\_\  \     \ \__\ \________\
+   |\_________\|__|     \|__|\_________\     \|__|\|________|
+   \|_________|             \|_________|                     
+V 3.3.5
+2026-11-01 02:43:37 [main] INFO  o.d.w.e.EnterpriseContractIT
+ - Started EnterpriseContractIT in 20.123 seconds (process running for 50.721)
+2026-11-01 02:43:38 [main] INFO  o.d.c.p.l.MessageTopicListener
+ - 初始化消息主题订阅监听器成功
+2026-11-01 02:43:38 [main] INFO  o.d.s.runner.SystemApplicationRunner
+ - 初始化OSS配置成功
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/Users/nallylin/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.10/byte-buddy-agent-1.18.10.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+2026-11-01 02:43:42 [qtp352639761-55] INFO  o.d.w.l.UserLoginSuccessListener
+ - user doLogin, userId:enterprise:2116602020033122304, token:***r0xa-gTU
+2026-11-01 02:43:42 [async-1] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[it.admin][Success][登录成功]
+2026-11-01 02:43:42 [async-2] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[it.admin][Success][企业登录成功]
+2026-11-01 02:43:42 [qtp352639761-61] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]开始请求 => URL[POST /desktop/auth/login],参数类型[json],参数:[{"login":"it.admin"}]
+2026-11-01 02:43:42 [async-3] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[it.admin][Success][登录成功]
+2026-11-01 02:43:42 [qtp352639761-61] INFO  o.d.w.l.UserLoginSuccessListener
+ - user doLogin, userId:enterprise:2116602020033122304, token:***uKbfTcYQ
+2026-11-01 02:43:42 [async-4] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[it.admin][Success][企业登录成功]
+2026-11-01 02:43:42 [qtp352639761-61] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]结束请求 => URL[POST /desktop/auth/login],耗时:[519]毫秒
+2026-11-01 02:43:42 [qtp352639761-60] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]开始请求 => URL[GET /desktop/ai/models],参数类型[json],参数:[]
+2026-11-01 02:43:43 [qtp352639761-60] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]结束请求 => URL[GET /desktop/ai/models],耗时:[73]毫秒
+2026-11-01 02:43:43 [qtp352639761-59] INFO  o.d.web.listener.UserActionListener
+ - user doLogout, userId:enterprise:2116602020033122304, token:***uKbfTcYQ
+2026-11-01 02:43:44 [qtp352639761-55] INFO  o.d.w.l.UserLoginSuccessListener
+ - user doLogin, userId:enterprise:2116602035350720512, token:***uY93JONE
+2026-11-01 02:43:44 [async-5] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[it.admin][Success][登录成功]
+2026-11-01 02:43:44 [async-6] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[it.admin][Success][企业登录成功]
+2026-11-01 02:43:45 [qtp352639761-59] INFO  org.redisson.Version
+ - Redisson 4.6.1
+2026-11-01 02:43:45 [qtp352639761-59] WARN  config
+ - password setting is deprecated. Use password setting in Config instead.
+2026-11-01 02:43:45 [qtp352639761-59] WARN  config
+ - password setting is deprecated. Use password setting in Config instead.
+2026-11-01 02:43:45 [redisson-netty-5-5] INFO  o.r.connection.ConnectionsHolder
+ - 1 connections initialized for localhost/127.0.0.1:53957
+2026-11-01 02:43:45 [redisson-netty-5-6] INFO  o.r.connection.ConnectionsHolder
+ - 1 connections initialized for localhost/127.0.0.1:53957
+2026-11-01 02:43:46 [qtp352639761-59] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]开始请求 => URL[POST /desktop/auth/login],参数类型[json],参数:[{"login":"catalog.member"}]
+2026-11-01 02:43:46 [async-7] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[catalog.member][Success][登录成功]
+2026-11-01 02:43:46 [qtp352639761-59] INFO  o.d.w.l.UserLoginSuccessListener
+ - user doLogin, userId:enterprise:2116602039528247296, token:***mUdi1RLU
+2026-11-01 02:43:46 [async-8] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[catalog.member][Success][企业临时改密会话登录成功]
+2026-11-01 02:43:46 [qtp352639761-59] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]结束请求 => URL[POST /desktop/auth/login],耗时:[698]毫秒
+2026-11-01 02:43:47 [qtp352639761-56] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]开始请求 => URL[POST /desktop/auth/change-password],参数类型[json],参数:[{"commandId":"54e36e31-f488-4b2d-bd11-184ce88131ed"}]
+2026-11-01 02:43:47 [qtp352639761-56] INFO  o.d.web.listener.UserActionListener
+ - user doLogout, userId:enterprise:2116602039528247296, token:***mUdi1RLU
+2026-11-01 02:43:47 [async-1] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[catalog.member][Success][登录成功]
+2026-11-01 02:43:47 [qtp352639761-56] INFO  o.d.w.l.UserLoginSuccessListener
+ - user doLogin, userId:enterprise:2116602039528247296, token:***GB_YqEWc
+2026-11-01 02:43:47 [qtp352639761-56] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]结束请求 => URL[POST /desktop/auth/change-password],耗时:[879]毫秒
+2026-11-01 02:43:48 [qtp352639761-59] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]开始请求 => URL[GET /desktop/ai/models],参数类型[json],参数:[]
+2026-11-01 02:43:48 [qtp352639761-59] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]结束请求 => URL[GET /desktop/ai/models],耗时:[62]毫秒
+2026-11-01 02:43:48 [qtp352639761-61] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]开始请求 => URL[GET /desktop/ai/models],参数类型[json],参数:[]
+2026-11-01 02:43:48 [qtp352639761-61] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]结束请求 => URL[GET /desktop/ai/models],耗时:[4]毫秒
+2026-11-01 02:43:48 [qtp352639761-61] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]开始请求 => URL[POST /desktop/auth/logout],参数类型[json],参数:[{}]
+2026-11-01 02:43:48 [async-2] INFO  o.d.s.s.impl.SysLoginInfoServiceImpl
+ - [127.0.0.1]内网IP[catalog.member][Logout][企业退出成功]
+2026-11-01 02:43:48 [qtp352639761-61] INFO  o.d.web.listener.UserActionListener
+ - user doLogout, userId:enterprise:2116602039528247296, token:***GB_YqEWc
+2026-11-01 02:43:48 [qtp352639761-61] INFO  o.d.c.w.i.PlusWebInvokeTimeInterceptor
+ - [PLUS]结束请求 => URL[POST /desktop/auth/logout],耗时:[58]毫秒
+2026-11-01 02:43:48 [enterprise-ai-operation] WARN  c.zaxxer.hikari.pool.ProxyConnection
+ - master - Connection org.postgresql.jdbc.PgConnection@481d6644 marked as broken because of SQLSTATE(08006), ErrorCode(0)
+org.postgresql.util.PSQLException: An I/O error occurred while sending to the backend.
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:458)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:534)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:437)
+	at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:359)
+	at org.postgresql.jdbc.PgStatement.executeCachedSql(PgStatement.java:344)
+	at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:320)
+	at org.postgresql.jdbc.PgStatement.executeQuery(PgStatement.java:270)
+	at com.zaxxer.hikari.pool.ProxyStatement.executeQuery(ProxyStatement.java:111)
+	at com.zaxxer.hikari.pool.HikariProxyStatement.executeQuery(HikariProxyStatement.java)
+	at org.springframework.jdbc.core.JdbcTemplate$1QueryStatementCallback.doInStatement(JdbcTemplate.java:478)
+	at org.springframework.jdbc.core.JdbcTemplate.execute(JdbcTemplate.java:412)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:491)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:501)
+	at org.springframework.jdbc.core.JdbcTemplate.queryForList(JdbcTemplate.java:549)
+	at org.dromara.web.enterprise.EnterpriseStore.lockInstance(EnterpriseStore.java:63)
+	at org.dromara.web.enterprise.integration.AiOperationService.lambda$claim$5(AiOperationService.java:177)
+	at org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0(EnterpriseStore.java:51)
+	at org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:137)
+	at org.dromara.web.enterprise.EnterpriseStore.tx(EnterpriseStore.java:51)
+	at org.dromara.web.enterprise.integration.AiOperationService.claim(AiOperationService.java:176)
+	at org.dromara.web.enterprise.integration.AiOperationWorker.tick(AiOperationWorker.java:40)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.runAndReset(FutureTask.java:358)
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:305)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.io.EOFException
+	at org.postgresql.core.PGStream.receiveChar(PGStream.java:489)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2343)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:431)
+	... 26 common frames omitted
+2026-11-01 02:43:48 [enterprise-ai-operation] ERROR o.s.t.support.TransactionTemplate
+ - Application exception overridden by rollback exception
+org.springframework.dao.DataAccessResourceFailureException: StatementCallback; SQL [select * from enterprise_instance where id=1 for update]; An I/O error occurred while sending to the backend.
+	at org.springframework.jdbc.support.SQLStateSQLExceptionTranslator.doTranslate(SQLStateSQLExceptionTranslator.java:152)
+	at org.springframework.jdbc.support.AbstractFallbackSQLExceptionTranslator.translate(AbstractFallbackSQLExceptionTranslator.java:102)
+	at org.springframework.jdbc.support.AbstractFallbackSQLExceptionTranslator.translate(AbstractFallbackSQLExceptionTranslator.java:111)
+	at org.springframework.jdbc.core.JdbcTemplate.translateException(JdbcTemplate.java:1549)
+	at org.springframework.jdbc.core.JdbcTemplate.execute(JdbcTemplate.java:427)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:491)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:501)
+	at org.springframework.jdbc.core.JdbcTemplate.queryForList(JdbcTemplate.java:549)
+	at org.dromara.web.enterprise.EnterpriseStore.lockInstance(EnterpriseStore.java:63)
+	at org.dromara.web.enterprise.integration.AiOperationService.lambda$claim$5(AiOperationService.java:177)
+	at org.dromara.web.enterprise.EnterpriseStore.lambda$tx$0(EnterpriseStore.java:51)
+	at org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:137)
+	at org.dromara.web.enterprise.EnterpriseStore.tx(EnterpriseStore.java:51)
+	at org.dromara.web.enterprise.integration.AiOperationService.claim(AiOperationService.java:176)
+	at org.dromara.web.enterprise.integration.AiOperationWorker.tick(AiOperationWorker.java:40)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.runAndReset(FutureTask.java:358)
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:305)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: org.postgresql.util.PSQLException: An I/O error occurred while sending to the backend.
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:458)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:534)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:437)
+	at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:359)
+	at org.postgresql.jdbc.PgStatement.executeCachedSql(PgStatement.java:344)
+	at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:320)
+	at org.postgresql.jdbc.PgStatement.executeQuery(PgStatement.java:270)
+	at com.zaxxer.hikari.pool.ProxyStatement.executeQuery(ProxyStatement.java:111)
+	at com.zaxxer.hikari.pool.HikariProxyStatement.executeQuery(HikariProxyStatement.java)
+	at org.springframework.jdbc.core.JdbcTemplate$1QueryStatementCallback.doInStatement(JdbcTemplate.java:478)
+	at org.springframework.jdbc.core.JdbcTemplate.execute(JdbcTemplate.java:412)
+	... 16 common frames omitted
+Caused by: java.io.EOFException
+	at org.postgresql.core.PGStream.receiveChar(PGStream.java:489)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2343)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:431)
+	... 26 common frames omitted
+2026-11-01 02:43:49 [enterprise-native-permission-calculation] WARN  com.zaxxer.hikari.pool.PoolBase
+ - master - Failed to validate connection org.postgresql.jdbc.PgConnection@15c4a4c (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 62.66 s -- in org.dromara.web.enterprise.EnterpriseContractIT
+[INFO] Running org.dromara.web.enterprise.gateway.NativeTurnActivationIT
+02:43:57.235 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+02:43:57.247 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+02:43:57.277 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+02:43:57.684 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.UnixSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+02:43:58.411 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Unix socket (unix:///var/run/docker.sock)
+02:43:58.413 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+02:43:58.438 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.2.1
+  API Version: 1.53
+  Operating System: Docker Desktop
+  Total Memory: 7838 MB
+  Labels: 
+    com.docker.desktop.address=unix:///Users/nallylin/Library/Containers/com.docker.docker/Data/docker-cli.sock
+02:43:59.710 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+02:44:00.056 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+02:44:00.838 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 8d4c0269cbe3be642914f98e35883e1f9d675b3e442b000642c7d27c14945678
+02:44:02.167 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT2.456877S
+02:44:02.177 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+02:44:02.178 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+02:44:02.178 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+02:44:02.179 [main] INFO tc.redis:7.4-alpine -- Creating container for image: redis:7.4-alpine
+02:44:02.758 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine is starting: 498d3418c5698f547c30045f83dc176c849a6b98c19b9009ebfd65e5bdb611b8
+02:44:03.757 [main] INFO tc.redis:7.4-alpine -- Container redis:7.4-alpine started in PT1.577982S
+02:44:03.758 [main] INFO tc.postgres:17-alpine -- Creating container for image: postgres:17-alpine
+02:44:04.729 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine is starting: f69682545178c660571e13ee11e338f75139424217bad4117615f9635356425f
+02:44:09.108 [main] INFO tc.postgres:17-alpine -- Container postgres:17-alpine started in PT5.349854S
+02:44:11.861 [main] WARN config -- password setting is deprecated. Use password setting in Config instead.
+02:44:11.922 [main] INFO org.redisson.Version -- Redisson 4.6.1
+02:44:11.923 [main] WARN config -- password setting is deprecated. Use password setting in Config instead.
+02:44:11.936 [main] WARN config -- password setting is deprecated. Use password setting in Config instead.
+02:44:12.065 [main] WARN io.netty.resolver.dns.DnsServerAddressStreamProviders -- Can not find io.netty.resolver.dns.macos.MacOSDnsServerAddressStreamProvider in the classpath, fallback to system defaults. This may result in incorrect DNS resolutions on MacOS. Check whether you have a dependency on 'io.netty:netty-resolver-dns-native-macos'
+02:44:12.338 [redisson-netty-1-5] INFO org.redisson.connection.ConnectionsHolder -- 1 connections initialized for localhost/127.0.0.1:54050
+02:44:12.339 [redisson-netty-1-6] INFO org.redisson.connection.ConnectionsHolder -- 1 connections initialized for localhost/127.0.0.1:54050
+02:44:17.833 [main] INFO com.zaxxer.hikari.HikariDataSource -- HikariPool-1 - Starting...
+02:44:18.016 [main] INFO com.zaxxer.hikari.pool.HikariPool -- HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@660296d5
+02:44:18.019 [main] INFO com.zaxxer.hikari.HikariDataSource -- HikariPool-1 - Start completed.
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/Users/nallylin/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.10/byte-buddy-agent-1.18.10.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+02:44:24.068 [main] INFO com.zaxxer.hikari.HikariDataSource -- HikariPool-1 - Shutdown initiated...
+02:44:24.070 [main] INFO com.zaxxer.hikari.HikariDataSource -- HikariPool-1 - Shutdown completed.
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 29.52 s -- in org.dromara.web.enterprise.gateway.NativeTurnActivationIT
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 48, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- failsafe:3.5.5:verify (default) @ ruoyi-admin ---
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for RuoYi-Vue-Plus 6.0.0:
+[INFO] 
+[INFO] RuoYi-Vue-Plus ..................................... SUCCESS [  2.243 s]
+[INFO] ruoyi-common ....................................... SUCCESS [  0.811 s]
+[INFO] ruoyi-common-core .................................. SUCCESS [  6.804 s]
+[INFO] ruoyi-common-doc ................................... SUCCESS [  1.160 s]
+[INFO] ruoyi-common-json .................................. SUCCESS [  0.208 s]
+[INFO] ruoyi-common-redis ................................. SUCCESS [  0.585 s]
+[INFO] ruoyi-common-social ................................ SUCCESS [  0.268 s]
+[INFO] ruoyi-common-mail .................................. SUCCESS [  0.180 s]
+[INFO] ruoyi-api .......................................... SUCCESS [  0.155 s]
+[INFO] ruoyi-common-satoken ............................... SUCCESS [  0.211 s]
+[INFO] ruoyi-common-mybatis ............................... SUCCESS [  0.608 s]
+[INFO] ruoyi-common-translation ........................... SUCCESS [  0.182 s]
+[INFO] ruoyi-common-oss ................................... SUCCESS [  0.405 s]
+[INFO] ruoyi-common-log ................................... SUCCESS [  0.165 s]
+[INFO] ruoyi-common-excel ................................. SUCCESS [  0.295 s]
+[INFO] ruoyi-common-sms ................................... SUCCESS [  0.166 s]
+[INFO] ruoyi-common-security .............................. SUCCESS [  0.141 s]
+[INFO] ruoyi-common-web ................................... SUCCESS [  0.375 s]
+[INFO] ruoyi-common-sensitive ............................. SUCCESS [  0.122 s]
+[INFO] ruoyi-common-encrypt ............................... SUCCESS [  0.197 s]
+[INFO] ruoyi-common-push .................................. SUCCESS [  0.169 s]
+[INFO] ruoyi-modules ...................................... SUCCESS [  0.095 s]
+[INFO] ruoyi-system ....................................... SUCCESS [  0.298 s]
+[INFO] ruoyi-gen .......................................... SUCCESS [  0.223 s]
+[INFO] ruoyi-admin ........................................ SUCCESS [06:56 min]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  07:13 min
+[INFO] Finished at: 2026-11-01T02:44:27+08:00
+[INFO] ------------------------------------------------------------------------

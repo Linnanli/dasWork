@@ -28,11 +28,11 @@ class GatewayBindingLeaseIT {
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise/bootstrap.sh").toAbsolutePath().normalize()),"/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-    private JdbcTemplate jdbc;private EnterpriseStore store;private GatewayBindingLeaseService leases;private String binding;
+    private JdbcTemplate jdbc;private EnterpriseStore store;private HistoricalGatewayBindingLeaseFixture leases;private String binding;
     @BeforeAll static void context(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",JSON);new SpringUtil().postProcessBeanFactory(beans);}
     @BeforeEach void setup(){var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/lease_test","lease_test",PASSWORD);jdbc=new JdbcTemplate(data);
         jdbc.execute("truncate enterprise_ai_task,enterprise_ai_provider restart identity cascade");
-        store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(data),new CommandDigest(JSON,"outer","outer:"+Base64.getEncoder().encodeToString(new byte[32])));leases=new GatewayBindingLeaseService(store);
+        store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(data),new CommandDigest(JSON,"outer","outer:"+Base64.getEncoder().encodeToString(new byte[32])));leases=new HistoricalGatewayBindingLeaseFixture(store);
         binding=NativeGatewayFixture.setup(store,new AiJson(JSON));}
     @Test void issueFreezesExistingGenerationOwnerAndReplayCannotResetOriginalFiveMinuteClock(){
         String id=uuid();var first=leases.issue(binding,id);assertEquals(300,Duration.between(first.issuedAt(),first.expiresAt()).toSeconds());assertEquals(first,leases.issue(binding,id));
@@ -49,7 +49,7 @@ class GatewayBindingLeaseIT {
     }
     @Test void revocationIsPermanentAcrossNewJavaObjectsAndCannotProduceAnotherLeaseForTheSameBinding(){
         var first=leases.issue(binding,uuid());var revoked=leases.revoke(first.id());assertEquals("REVOKED",revoked.state());assertEquals(first.expiresAt(),revoked.expiresAt());assertEquals(revoked,leases.revoke(first.id()));
-        var restart=new GatewayBindingLeaseService(store);code("BINDING_LEASE_UNAVAILABLE",()->restart.renew(first.id(),revoked.sequence()));code("BINDING_LEASE_UNAVAILABLE",()->restart.issue(binding,first.id()));code("BINDING_LEASE_CONFLICT",()->restart.issue(binding,uuid()));
+        var restart=new HistoricalGatewayBindingLeaseFixture(store);code("BINDING_LEASE_UNAVAILABLE",()->restart.renew(first.id(),revoked.sequence()));code("BINDING_LEASE_UNAVAILABLE",()->restart.issue(binding,first.id()));code("BINDING_LEASE_CONFLICT",()->restart.issue(binding,uuid()));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_binding_lease set state='LIVE',revoked_at=null,sequence=sequence+1 where id=?::uuid",first.id()));
         assertEquals(2L,jdbc.queryForObject("select count(*) from enterprise_ai_binding_lease_event",Long.class));
     }

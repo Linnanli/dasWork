@@ -1,0 +1,23 @@
+{
+  "command": [
+    "./node_modules/.bin/playwright",
+    "test",
+    "tests/e2e/desktop-native-session.spec.ts",
+    "--project=chromium",
+    "--output=/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-matrix-20261101-0otasvf1/round-2"
+  ],
+  "cwd": "/Users/nallylin/Documents/code/dasCowork/management/frontend",
+  "environment": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "true",
+    "MANAGEMENT_NATIVE_SESSION": "true",
+    "MANAGEMENT_NATIVE_SESSION_ACCESS": "true",
+    "MANAGEMENT_NATIVE_SESSION_BUDGET": "true",
+    "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+    "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187",
+    "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b",
+    "MANAGEMENT_TEST_RUN_ID": "cdf64408",
+    "PLAYWRIGHT_JUNIT_OUTPUT_FILE": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-matrix-20261101-0otasvf1/round-2-junit.xml"
+  },
+  "startedAt": "2026-11-01T12:35:28.949156+00:00"
+}

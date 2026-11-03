@@ -63,7 +63,7 @@ class NativeModelCheckCommandServiceTest {
         when(revision.providerConfigVersion()).thenReturn("4"); when(revision.credentialVersion()).thenReturn("5");
         when(operations.acceptNativeCheck(eq(actor), eq(origin), eq(command), eq("100"), any(), eq("诊断测试"), anyString()))
             .thenAnswer(call -> new AiContracts.Accepted(command, call.getArgument(6), AiContracts.Kind.MODEL_CHECK, "100",
-                AiContracts.State.ACCEPTED, Instant.now().toString(), 2));
+                AiContracts.State.ACCEPTED, Instant.now().toString(), 2, AiContracts.TargetType.MODEL));
     }
 
     @Test void acceptedIntentUsesOnlyServerOwnedSuiteSubjectAndRoute() {
@@ -83,7 +83,7 @@ class NativeModelCheckCommandServiceTest {
 
     @Test void historicalReceiptIsReturnedEvenAfterDeadlineAndCandidateChanged() {
         var original = new AiContracts.Accepted(command, UUID.randomUUID().toString(), AiContracts.Kind.MODEL_CHECK,
-            "100", AiContracts.State.ACCEPTED, Instant.now().minusSeconds(600).toString(), 2);
+            "100", AiContracts.State.ACCEPTED, Instant.now().minusSeconds(600).toString(), 2, AiContracts.TargetType.MODEL);
         when(store.preflightCommand(eq(actor), eq(command), eq("AI_NATIVE_MODEL_CHECK"), eq("100"), anyMap()))
             .thenReturn(Optional.of(json.map(original)));
         assertEquals(original, service.start(actor, origin, "100", request(Instant.now().minusSeconds(300), "0.08")));

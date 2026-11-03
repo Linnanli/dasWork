@@ -1,0 +1,9 @@
+{
+  "checkpoint": "HISTORICAL_STAGED_DIFF_RENDERING_HASH",
+  "historicalSha256": "f204c5169d07e1d20d7ccb8dba7db8d98ab1ab8ce80bbf1aa7077aea9e18cfa7",
+  "currentSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+  "currentIndexEntriesByteIdentical": true,
+  "exception": "MISSING_CURRENT_INCREMENT_INDEPENDENT_INDEX_RECONSTRUCTION",
+  "baselineIndexEntriesChanged": false,
+  "rootCauseOfRenderingDifference": "NOT_DETERMINED"
+}

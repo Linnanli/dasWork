@@ -1,0 +1,14 @@
+
+Running 7 tests using 1 worker
+
+(node:30919) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/unit/native-logs.spec.ts:30:1 › 日志只发业务筛选，无 A09/Key 前置，保留大整数与未核验币种并剥离额外字段 (320ms)
+  ✓  2 tests/unit/native-logs.spec.ts:46:1 › 部署摘要保留精确小数与大整数，只传白名单，缺失增量字段不破坏旧 V1 日志 (270ms)
+  ✓  3 tests/unit/native-logs.spec.ts:52:1 › 部署日期、总计、数量、可见行及未知值不一致只隐藏分组，仍可查看日志 (359ms)
+  ✓  4 tests/unit/native-logs.spec.ts:65:1 › 部署跨日合计使用精确十进制且缺失只影响对应字段，容量失败不截断 (217ms)
+  ✓  5 tests/unit/native-logs.spec.ts:75:1 › 不合法业务编号、Key/hash 搜索及日期分页在发送前拒绝 (333ms)
+  ✓  6 tests/unit/native-logs.spec.ts:80:1 › 错误筛选/日期/状态、重复行或分页及数值不符全部拒绝，未知不填零 (298ms)
+  ✓  7 tests/unit/native-logs.spec.ts:94:1 › 日志与部署摘要保留超过18位金额，不用显示舍入值覆盖原值 (61ms)
+
+  7 passed (4.7s)

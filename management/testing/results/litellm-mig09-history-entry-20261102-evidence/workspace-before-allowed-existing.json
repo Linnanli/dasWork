@@ -1,0 +1,17 @@
+[
+  "management/frontend/config/config.ts",
+  "management/frontend/src/utils/enterpriseMenus.ts",
+  "management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx",
+  "management/frontend/src/pages/system/user/detail.tsx",
+  "management/frontend/src/api/enterprise/nativeLogs.ts",
+  "management/frontend/tests/e2e/person-ai-read.spec.ts",
+  "management/frontend/tests/e2e/user-management.spec.ts",
+  "management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts",
+  "docs/specs/litellm-native-current-scope.md",
+  "docs/specs/litellm-a04-implementation-plan.md",
+  "docs/specs/litellm-a04-t01-contract-checklist.md",
+  "docs/specs/litellm-integration-business-logic-review-20261028.md",
+  "docs/specs/litellm-integration-architecture.md",
+  "docs/specs/litellm-management-frontend-design.md",
+  "management/frontend/tests/fixtures/native-log-writer.ts"
+]

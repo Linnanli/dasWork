@@ -1,0 +1,151 @@
+{
+  "recordedAt": "2026-11-01T01:30:33.436976+00:00",
+  "scope": "MIG-12 real enterprise desktop session prerequisite and MIG-11 automatic legacy diagnostic startup retirement; native runtime deliberately unconfigured and model catalog empty",
+  "phases": {
+    "development": "DELIVERED_FOR_LISTED_SESSION_ENTRY_AND_AUTOMATIC_DIAGNOSTIC_EXIT",
+    "localAcceptance": "REAL_SESSION_SCENARIO_PASSED; FULL_UNIT_ROUND_ONE_FAILURE_THEN_UNMODIFIED_FILE_TARGETED_PASS",
+    "formalAcceptance": "NOT_RUN",
+    "overallMig01Mig03Mig11Mig12": "INCOMPLETE"
+  },
+  "implementation": {
+    "defaultSessionDurationSeconds": 86400,
+    "independentExpirySameConfiguredDuration": true,
+    "absoluteExpiryPatchAdded": false,
+    "replacementKeyAdded": false,
+    "perRequestSigningAdded": false,
+    "normalWorkbenchAutomaticLegacyDiagnosticStartupRemoved": true,
+    "diagnosticComponentsAndNecessaryHistoricalCleanupRetained": true,
+    "nativeThreadHelperHashVerificationRetained": true,
+    "testOnlyBackendReconfigurationOverlayAdded": true,
+    "newProductionEndpoints": 0,
+    "newTables": 0,
+    "newMigrations": 0,
+    "newWorkers": 0,
+    "protectedAppServerEdited": false,
+    "independentModelClientAdded": false
+  },
+  "checks": {
+    "realEnterpriseSessionE2e": {
+      "command": "npm --prefix desktop-app run test:e2e:enterprise-session",
+      "electronMainPreloadRendererJavaPostgreSqlRedisActual": true,
+      "realOsEncryptionAvailable": true,
+      "traceDisabled": true,
+      "round1": {
+        "exitCode": 1,
+        "failed": 1,
+        "reason": "unexpected old-state writes after lifetime assertions"
+      },
+      "round2": {
+        "exitCode": 1,
+        "failed": 1,
+        "legacyExecutionRows": 3,
+        "reason": "normal login, cold startup and next login invoked retired diagnostic publisher registration"
+      },
+      "round3AfterMainFix": {
+        "exitCode": 0,
+        "passed": 1,
+        "failed": 0,
+        "allSevenStateTableCountsZero": true
+      },
+      "defaultLifetimeSeconds": 86400,
+      "coldRestartPreservesOriginalSessionAndExpiry": true,
+      "configurationChangeDoesNotExtendOriginalSession": true,
+      "newLoginUsesChangedLifetimeSeconds": 172800,
+      "oldSessionRevokedOnLogout": true,
+      "nativeKeyUnavailableAndCatalogEmptyClosesComposer": true,
+      "authenticatedLocalModelConfigurationRejectedByActualEnterprisePolicy": true,
+      "sessionKeyCompensationRouteActuallyReached": true,
+      "fallbackCanaryRequests": 0,
+      "actualNativeKeyOrModelInferenceAccepted": false,
+      "qualifiedModelWithUnavailableKeyIndependentScenarioAccepted": false,
+      "actual24HourWallClockExpiryObserved": false
+    },
+    "fullUnitRound": {
+      "command": "npm --prefix desktop-app test",
+      "exitCode": 1,
+      "filesPassed": 325,
+      "filesFailed": 1,
+      "filesSkipped": 3,
+      "testsPassed": 3751,
+      "testsFailed": 1,
+      "testsSkipped": 3,
+      "failure": "TaskService.test.ts stops a cold workflow once, retains its original outcome and signs only safety cleanup; expected credential cleanup receipt ACCEPTED, received undefined at original vi.waitFor",
+      "failureFileModifiedThisIncrement": false,
+      "rootCauseConfirmed": false,
+      "targetedRecheck": {
+        "sameFileAssertionsAndWaitConditions": true,
+        "exitCode": 0,
+        "passed": 28,
+        "failed": 0
+      },
+      "wholeRoundAllGreen": false
+    },
+    "separatelyRunAfterUnitFailure": {
+      "releaseContractPassed": 44,
+      "referenceAnalysisPassed": 10,
+      "codexVerifierPassed": 35
+    },
+    "lint": {
+      "exitCode": 0,
+      "errors": 0,
+      "existingWorkspaceWarnings": 579,
+      "changedSourceWarnings": 0
+    },
+    "applicationTypecheckAndProductionBuild": "PASS current final runtime in round3",
+    "newE2eExplicitTypecheck": "PASS final source; earlier authoring failure retained",
+    "changedFilesFormat": "PASS final source; earlier authoring failures retained",
+    "runtimeBoundaries": "PASS",
+    "pinnedGeneratedProtocol": "PASS",
+    "mavenPackage": {
+      "exitCode": 0,
+      "testsSkipped": true,
+      "currentJarBuilt": true
+    },
+    "failuresAndRetriesRetained": true
+  },
+  "preservation": {
+    "baselineFiles": 6620,
+    "modifiedBaselineFiles": [
+      "desktop-app/package.json",
+      "desktop-app/playwright.config.ts",
+      "desktop-app/scripts/run-enterprise-auth-e2e.mjs",
+      "desktop-app/src/main/index.ts",
+      "desktop-app/tests/e2e/support/enterpriseBackend.ts",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-legacy-exit-plan-20261030.md",
+      "management/testing/README.md"
+    ],
+    "unexpectedModifiedBaselineFiles": [],
+    "priorEvidenceFiles": 1591,
+    "priorEvidenceChanged": [],
+    "appliedMigrations": 62,
+    "appliedMigrationsChanged": [],
+    "headUnchanged": true,
+    "stagedDiffUnchanged": true,
+    "protectedAppServerWorkingTreeStatusEmpty": true,
+    "builtSourceHashesStillMatch": true,
+    "builtSourceHashMismatches": []
+  },
+  "resources": {
+    "beforeCount": 28,
+    "beforeRunning": 8,
+    "afterCount": 28,
+    "afterRunning": 8,
+    "originalChanged": [],
+    "added": [],
+    "allThreeOwnedComposeProjectsCleanupConfirmed": true
+  },
+  "cost": {
+    "paidSupplierCallsThisIncrement": 0,
+    "incrementCny": "0.00",
+    "existingCumulativeCapCny": "1.00"
+  },
+  "remaining": [
+    "Actual Java/LiteLLM/Main/Renderer same-run positive inference and native Key expiry, delivery, Hook",
+    "Current model qualification, budget subject mapping and actual gateway/Hook deployment configuration",
+    "Formal enterprise licence, actual CNY costs/budgets, fault matrix and applicable release gates",
+    "Other legacy components, deployment stock and SQL dependency retirement",
+    "Full Desktop unit round is not green; single cleanup wait failure root cause unconfirmed"
+  ],
+  "rawDirectory": "management/testing/results/litellm-mig12-desktop-session-entry-20261101"
+}

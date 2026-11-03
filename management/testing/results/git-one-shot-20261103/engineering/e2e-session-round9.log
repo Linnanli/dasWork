@@ -1,0 +1,57 @@
+
+Running 1 test using 1 worker
+
+(node:17590) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_GIT_SETUP stop-backend-before-owned-reset
+NATIVE_GIT_SETUP owned-reset-complete
+NATIVE_GIT_SETUP backend-ready-after-owned-reset
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2687}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7211}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":63538}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":64987}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":86556}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":111068}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-git-ui-generated-subject-and-committed-only-owned-repository","elapsedMs":119540}
+NATIVE_SESSION_CHECKPOINT actual-git-ui-generated-subject-and-committed-only-owned-repository
+NATIVE_SESSION_TIMING {"checkpoint":"git-native-model-permission-denies-zero-upstream-and-no-commit","elapsedMs":127038}
+NATIVE_SESSION_CHECKPOINT git-native-model-permission-denies-zero-upstream-and-no-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-native-native-budget-denies-zero-upstream-and-no-commit","elapsedMs":133464}
+NATIVE_SESSION_CHECKPOINT git-native-native-budget-denies-zero-upstream-and-no-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-reopen-zero-model-and-git-effects-live","elapsedMs":136092}
+NATIVE_SESSION_CHECKPOINT git-reopen-zero-model-and-git-effects-live
+NATIVE_SESSION_TIMING {"checkpoint":"git-reopen-zero-model-and-git-effects-renderer-reload","elapsedMs":140813}
+NATIVE_SESSION_CHECKPOINT git-reopen-zero-model-and-git-effects-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"git-reopen-zero-model-and-git-effects-cold-main-restart","elapsedMs":153505}
+NATIVE_SESSION_CHECKPOINT git-reopen-zero-model-and-git-effects-cold-main-restart
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at ChildProcess.<anonymous> (file:///Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop one-shot Git generation shares the native session Key and never recovers after restart (3.5m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop one-shot Git generation shares the native session Key and never recovers after restart 
+
+    Error: Isolated Docker compose failed (3): ERROR:  Desktop session origin and original expiry are immutable
+    CONTEXT:  PL/pgSQL function enterprise_ai_desktop_session_guard() line 6 at RAISE
+
+
+       at fixtures/enterprise.ts:58
+
+      56 |       code === 0
+      57 |         ? resolve(output.trim())
+    > 58 |         : reject(new Error(`Isolated Docker ${args[0]} failed (${code}): ${safeError()}`));
+         |                  ^
+      59 |     });
+      60 |     child.stdin.end(input);
+      61 |   });
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)
+
+    Error Context: ../testing/results/git-one-shot-20261103/session-round9/e2e-desktop-native-session-87fad-ever-recovers-after-restart-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop one-shot Git generation shares the native session Key and never recovers after restart 

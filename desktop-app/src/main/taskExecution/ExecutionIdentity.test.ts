@@ -59,6 +59,7 @@ function response(data: unknown): Response {
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 function fixture(
   options: {
+    legacyMaintenanceOnly?: true
     deadline?: Record<string, unknown>
     challenge?: Record<string, unknown>
     proof?: Record<string, unknown>
@@ -543,12 +544,31 @@ function fixture(
   const identity = new ExecutionIdentity({
     allowLoopback: false,
     fetch: fetcher,
-    now: () => now
+    now: () => now,
+    ...(options.legacyMaintenanceOnly ? { legacyMaintenanceOnly: true as const } : {})
   })
   return { current, calls, fetcher, identity, release: () => release!() }
 }
 
 describe('Main execution identity possession proof', () => {
+  it('keeps ordinary login network-free and establishes proof only for explicit legacy cleanup', async () => {
+    const f = fixture({ legacyMaintenanceOnly: true })
+    f.identity.updateSession(f.current)
+    await settle()
+    expect(f.calls).toEqual([])
+    expect(f.identity.currentProof).toBeUndefined()
+    const persisted = vi.fn(async () => undefined)
+    const result = await f.identity.cleanupCredential(cleanupInput(), persisted)
+    expect(result.state).toBe('REJECTED')
+    expect(persisted).toHaveBeenCalledTimes(1)
+    expect(f.calls.map((call) => call.path).slice(0, 2)).toEqual([
+      '/desktop/ai/instances/challenges',
+      '/desktop/ai/instances/registrations'
+    ])
+    expect(f.calls.filter((call) => call.path.endsWith('/credentials:revoke'))).toHaveLength(1)
+    expect(f.calls.some((call) => /credentials:(issue|claim)/.test(call.path))).toBe(false)
+    await f.identity.shutdown()
+  })
   const lifecycleIntent = (instance: string): GenerationLifecycleIntent => ({
     schemaVersion: 1,
     operationId: randomUUID(),

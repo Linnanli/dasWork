@@ -8,6 +8,7 @@ import org.dromara.web.enterprise.gateway.NativeDiagnosticKeyContract;
 import org.dromara.web.enterprise.gateway.NativeV1AdminAdapter;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
 import org.dromara.web.enterprise.integration.AiOperationHandler;
+import org.dromara.web.enterprise.integration.AiJson;
 import org.dromara.web.enterprise.integration.AiOperationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -45,6 +46,10 @@ class NativeModelCheckWorkerCleanupIT {
     @Container static final GenericContainer<?> POSTGRES = new GenericContainer<>("postgres:17-alpine")
         .withEnv("POSTGRES_DB", DB).withEnv("POSTGRES_USER", DB).withEnv("POSTGRES_PASSWORD", PASSWORD)
         .withExposedPorts(5432)
+        .withLabel("com.daswork.test-run", System.getProperty("daswork.test.run-id", "diagnostic-retirement-it"))
+        .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withPortBindings(
+            new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIp("127.0.0.1"),
+                new com.github.dockerjava.api.model.ExposedPort(5432))))
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()), "/opt/enterprise-database")
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise/bootstrap.sh").toAbsolutePath().normalize()), "/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
@@ -58,6 +63,12 @@ class NativeModelCheckWorkerCleanupIT {
     private String operation, origin;
     private final String fingerprint = "a".repeat(64);
     private Instant expiry;
+
+    @org.junit.jupiter.api.BeforeAll static void json() {
+        var beans = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+        beans.registerSingleton("jsonMapper", JsonMapper.builder().build());
+        new cn.hutool.extra.spring.SpringUtil().postProcessBeanFactory(beans);
+    }
 
     @BeforeEach void setup() {
         var source = new DriverManagerDataSource("jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + DB, DB, PASSWORD);
@@ -172,6 +183,66 @@ class NativeModelCheckWorkerCleanupIT {
                 actor_id,actor_auth_version,actor_session_ref,sender_event_id,sender_worker_id)
             values(?::uuid,?::uuid,?,1,1,?::uuid,?::uuid,?::uuid)
             """, operation, UUID.randomUUID().toString(), fingerprint, origin, work.eventId(), work.workerId()));
+    }
+
+    @Test void queuedUnclaimedDiagnosticClosesAndCommitsWithoutGeneratingAKeyEvenAfterOriginExpiry() {
+        retireThroughRealOutbox(false, true);
+    }
+    @Test void alreadyAcknowledgedDiagnosticClosesBeforeDeletingOnlyItsOriginalKey() {
+        retireThroughRealOutbox(true, true);
+    }
+    @Test void aLostOriginalGenerateAckStaysUnknownAndCannotAuthorizeDeletionOrGeneration() {
+        retireThroughRealOutbox(true, false);
+    }
+    private void retireThroughRealOutbox(boolean claimed, boolean acknowledged) {
+        store.tx(() -> {
+            // Seed the pre-retirement state only. Claim/close/cleanup/final commits below use all real PG guards.
+            jdbc.execute("set local session_replication_role=replica");
+            if (!claimed) {
+                jdbc.update("delete from enterprise_ai_native_model_check_key_observation");
+                jdbc.update("delete from enterprise_ai_native_model_check_key_ack");
+                jdbc.update("delete from enterprise_ai_native_model_check_key_claim");
+            } else if (!acknowledged) jdbc.update("delete from enterprise_ai_native_model_check_key_ack");
+            jdbc.update("update enterprise_ai_operation set phase=?,cleanup_state='PENDING',error_code=null", claimed ? "CHECKING" : "CHECK_DEPLOYING");
+            jdbc.update("update enterprise_ai_integration_outbox set state='PENDING',event_type='EXECUTE',aggregate_version=2,worker_id=null,lease_until=null");
+            return null;
+        });
+        var admin = mock(NativeV1AdminAdapter.class);
+        var dependencies = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+        dependencies.registerSingleton("nativeAdmin", admin);
+        if (claimed) {
+            var present = Optional.of(new NativeV1AdminAdapter.DiagnosticKeyObservation(
+                new LiteLlmAdminAdapter.NativeKey(fingerprint, specification.alias(), expiry), new BigDecimal("0.10"), BigDecimal.ZERO));
+            when(admin.observeDiagnostic(specification)).thenReturn(acknowledged ? present : Optional.empty());
+            if (acknowledged) when(admin.deleteDiagnostic(specification, fingerprint)).thenReturn(true);
+        }
+        var results = mock(DesktopNativeDiagnosticResultService.class);
+        var handler = new NativeModelCheckHandler(new NativeModelCheckKeyCleanupWorker(keys, claims,
+            dependencies.getBeanProvider(NativeV1AdminAdapter.class)), results);
+        var operations = new AiOperationService(store, mock(EnterpriseSessions.class), new AiJson(JsonMapper.builder().build()), List.of(handler));
+        var queued = operations.claim(UUID.randomUUID()).orElseThrow();
+        assertFalse(handler.requiresOrigin(queued));
+        var close = handler.perform(queued, realLease(operations, queued));
+        operations.finish(queued, close, () -> { });
+        assertEquals("CLEANUP", jdbc.queryForObject("select phase from enterprise_ai_operation", String.class));
+        assertEquals("NATIVE_DIAGNOSTIC_EXECUTION_RETIRED", jdbc.queryForObject("select error_code from enterprise_ai_operation", String.class));
+        verifyNoInteractions(admin);
+        var closing = operations.claim(UUID.randomUUID()).orElseThrow();
+        var finalState = handler.perform(closing, realLease(operations, closing));
+        operations.finish(closing, finalState, () -> { });
+        assertEquals(claimed && !acknowledged ? "UNKNOWN" : "FAILED", jdbc.queryForObject("select state from enterprise_ai_operation", String.class));
+        assertEquals(!claimed ? "NOT_REQUIRED" : acknowledged ? "CONFIRMED" : "UNKNOWN", jdbc.queryForObject("select cleanup_state from enterprise_ai_operation", String.class));
+        assertFalse(finalState.appliesBusiness());
+        assertEquals(claimed && acknowledged ? 1 : 0, jdbc.queryForObject("select count(*) from enterprise_ai_native_model_check_key_cleanup_claim", Integer.class));
+        verify(admin, never()).generateDiagnostic(any(), any());
+        if (claimed && acknowledged) verify(admin).deleteDiagnostic(specification, fingerprint);
+        else verify(admin, never()).deleteDiagnostic(any(), anyString());
+    }
+    private AiOperationHandler.LeaseControl realLease(AiOperationService operations, AiOperationService.Work current) {
+        return new AiOperationHandler.LeaseControl() {
+            public void requireCurrent() { operations.requireLease(current); }
+            public boolean renew() { return operations.renew(current); }
+        };
     }
 
     @Test void lostDeleteReplyAndRestartOnlyObserveOriginalKey() {

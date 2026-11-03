@@ -1,0 +1,411 @@
+{
+  "evidenceDate": "20261101",
+  "closureCheckedOn": "2026-11-02",
+  "scope": "MIG-09 当前日志筛选下的部署分组",
+  "stages": {
+    "development": "本批已接通，适用检查通过；整包未完成",
+    "localAcceptance": "首轮夹具和第二轮固定原生/Java/浏览器实际场景分轮通过；合成日志读取展示范围",
+    "formalAcceptance": "未执行"
+  },
+  "backend": {
+    "backend-unit-round1": [
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest",
+        "tests": "11",
+        "failures": "0",
+        "errors": "11",
+        "skipped": "0"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeLogReadControllerTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "1",
+        "skipped": "0"
+      }
+    ],
+    "backend-round2": [
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest",
+        "tests": "11",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeLogReadControllerTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "org.dromara.web.enterprise.gateway.NativeUsageReadIT",
+        "tests": "15",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ]
+  },
+  "frontend": {
+    "unitFinal": {
+      "passed": 9,
+      "log": "front-unit-final.log"
+    },
+    "initialToolFailure": "front-unit-round1.log",
+    "initialTestLintFailure": "test-lint-round2.log",
+    "staticAndBuild": {
+      "commands": "front-final-commands.json",
+      "logs": [
+        "app-types-final.log",
+        "test-types-final.log",
+        "source-lint-final.log",
+        "test-lint-final.log",
+        "production-build-final.log"
+      ]
+    },
+    "afterBrowserAssertionFix": [
+      "test-types-round3.log",
+      "test-lint-round3.log"
+    ]
+  },
+  "browser": {
+    "round1": {
+      "meta": "browser-round1-meta.json",
+      "log": "browser-round1.log",
+      "passed": 1,
+      "failed": 1,
+      "failure": "数值等值小数被测试按字符串比较；独立故障及迟到响应夹具通过"
+    },
+    "round2": {
+      "meta": "browser-round2-meta.json",
+      "log": "browser-round2.log",
+      "passed": 1,
+      "failed": 0,
+      "scope": "仅重跑失败的实际原生场景",
+      "proof": "browser-round2/e2e-ai-native-logs-独立原生日志实际分页、历史归属、筛选及安全输出，无任务和-Key-前置-chromium/native-logs-proof.json"
+    }
+  },
+  "preservation": [
+    "final-seal-verification.json",
+    "protected-files-check.json",
+    "jar-class-verification.json",
+    "docker-preservation-check.json",
+    "final-document-check.json"
+  ],
+  "limits": [
+    "合成业务映射和日志；无模型或付费调用",
+    "未启用模拟许可；不证明正式企业能力许可",
+    "不证明真实推理 writer、日志完整性、CNY、组织日聚合上海日界、多实例或完整历史权限",
+    "各轮独立保留，不拼接为整组或完整新链通过"
+  ],
+  "evidenceRoot": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence",
+  "artifacts": [
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/app-types-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/app-types-round2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-report-counts.json",
+      "sha256": "67a371c23723434350146af16e62dbc5e97ed470571f9b8c0c36e8c7f925a216",
+      "bytes": 936
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-round2/TEST-org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest.xml",
+      "sha256": "04f3433ed0c4b744d373e0bb039c0894d6629ce77e91f856afa44c1633d88311",
+      "bytes": 86750
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-round2/TEST-org.dromara.web.enterprise.gateway.NativeLogReadControllerTest.xml",
+      "sha256": "2f1cfdba540ea2cacccccde1bc17a1b5ca89e0f12a9259bef06b2d5d6bea56fe",
+      "bytes": 85143
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-round2/TEST-org.dromara.web.enterprise.gateway.NativeUsageReadIT.xml",
+      "sha256": "359c0b0d6de07d0e39f19e108d3285ea282e536b7029cd847f8ab58531cb9724",
+      "bytes": 89764
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-round2-command.json",
+      "sha256": "1e8543e8d8c4e7def83a0255fa6cfc5f067138531afc12bf9c087db0071f2736",
+      "bytes": 264
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-round2.log",
+      "sha256": "293c34f66b1489d1424a80c2f59aa1460bb1c67e1941f76f75d7f1bdf4c74151",
+      "bytes": 43538
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-unit-command.json",
+      "sha256": "d9eab024ddd3d61651e5ea83d966f127f27be3e161ecaddf593708f2f461a510",
+      "bytes": 179
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-unit-round1/TEST-org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest.xml",
+      "sha256": "20c12272b2e3291b448ae852f3bc618f847e5a162137a9e4b4b4533809e205a7",
+      "bytes": 130329
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-unit-round1/TEST-org.dromara.web.enterprise.gateway.NativeLogReadControllerTest.xml",
+      "sha256": "58d989f1f632b6c131a0ec90124e02a64eaec6360532a17df2b1d6253794d57f",
+      "bytes": 86225
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/backend-unit-round1.log",
+      "sha256": "ce34a1217c8c66d44eca6b7227e577aace0ecb8e7f3403b2e66c9be0f3fc9d56",
+      "bytes": 90771
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round1/.last-run.json",
+      "sha256": "b2faf93b9c10d6b1da06a6043119919c730dc42662d2831b363af7715dd96c13",
+      "bytes": 96
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round1/e2e-ai-native-logs-独立原生日志实际分页、历史归属、筛选及安全输出，无任务和-Key-前置-chromium/error-context.md",
+      "sha256": "25e7d88cca5c72667db563ec98f95b39089f25783d0af3ae21d965045539216a",
+      "bytes": 17101
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round1-live-resource-state.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round1-meta.json",
+      "sha256": "aa7c687723ebb5294a8e5384a55848b81281ad99e1dd703f4f63b1fee3a1660e",
+      "bytes": 756
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round1.log",
+      "sha256": "6c75ce859f5b6997efc987441bbccd7e9c4395154908b196b0c81daf056a2c39",
+      "bytes": 2376
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round2/.last-run.json",
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "bytes": 45
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round2/e2e-ai-native-logs-独立原生日志实际分页、历史归属、筛选及安全输出，无任务和-Key-前置-chromium/attachments/native-logs-proof-fae784b634bc66b214d77a0f838f33b06e056bd8.json",
+      "sha256": "7739cf6212027da07aef1df8a111f71a54a5eb9eb0e13194a036cd37fb3e6ff4",
+      "bytes": 2736
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round2/e2e-ai-native-logs-独立原生日志实际分页、历史归属、筛选及安全输出，无任务和-Key-前置-chromium/native-logs-proof.json",
+      "sha256": "7739cf6212027da07aef1df8a111f71a54a5eb9eb0e13194a036cd37fb3e6ff4",
+      "bytes": 2736
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round2/e2e-ai-native-logs-独立原生日志实际分页、历史归属、筛选及安全输出，无任务和-Key-前置-chromium/native-logs.png",
+      "sha256": "15d6663f5801154896e3714b8265e264ebc12c1ae3338e747f576cf82b2fee86",
+      "bytes": 310660
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round2-meta.json",
+      "sha256": "9d1cc953a31d380e856b7eea9f2baa2501f3d111964c42655f85b7c295e581e7",
+      "bytes": 981
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round2.log",
+      "sha256": "e2ddce380e21c34669e3c15f6bbe9d67da74bffb0279b928aea09299cb112c81",
+      "bytes": 384
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/docker-after-browser.json",
+      "sha256": "529cb508113b0784032a67a1d0563fd9e67a324328a736b719e93560ff17b2d5",
+      "bytes": 3988
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/docker-before-browser.json",
+      "sha256": "ae961a2cf28b282f79d88bd619c4dd88f90158e55dc2531a39c4940462506d19",
+      "bytes": 3987
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/docker-preservation-check.json",
+      "sha256": "92f0f0bfe56c4c77148a15653bbf0ca97625c8b4871f77d801f3cec228cee4ad",
+      "bytes": 424
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/final-document-check.json",
+      "sha256": "c5875c275410dc4b2ca5f3e0592d518387a5e9e3a0eac9577b868630a5c7c1b9",
+      "bytes": 701
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/final-seal-verification.json",
+      "sha256": "7944ecfba47d9392750ccd020108e0e568a75ff34484bc545efff4aa43fb1b7f",
+      "bytes": 1755
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/front-direct-commands.json",
+      "sha256": "a221d85071adce5663585e41d53d8c08f0c3dcab1d0b8bc1a49825c5c263f1c3",
+      "bytes": 415
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/front-final-commands.json",
+      "sha256": "aca0164567195a3a25eecdd86d927a81ab1a7ac3829cb3e9fd6c45aad131e964",
+      "bytes": 589
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/front-unit-final.log",
+      "sha256": "de7fe2fb210888d2504e80ec80ebc4640f3eb9906a3e3685a06939262e432108",
+      "bytes": 1562
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/front-unit-round1.log",
+      "sha256": "c2dee72801e2372cfbd5780409492626976005a8998d2be85a9aeb49054759aa",
+      "bytes": 51
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/front-unit-round2.log",
+      "sha256": "818e47d98b7188093edb40c204d48f8bf4fa280eaa61b7715573f658f2b7b60a",
+      "bytes": 1124
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/jar-class-verification.json",
+      "sha256": "c56b9047881e94b8b8d66d75ef9a429317fddea10c90af07b53253c4b2a1f625",
+      "bytes": 2566
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/production-build-final.log",
+      "sha256": "5e4d3ce0373f9fdb42e7dfbf90d23e537a4475d45948eea2678015a17a99e60e",
+      "bytes": 6364
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/protected-files-check.json",
+      "sha256": "c9f9a463d2c43cc2be1c2ad2de353c8ef268ff6af3ca1518b6545a3a3d61055e",
+      "bytes": 201
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/seal-before-browser-round2.json",
+      "sha256": "3fb55cd9aad286412586c3cf7aa2a961c60fe8dbad5c86d1065515740df5d467",
+      "bytes": 10448
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/seal-before-browser.json",
+      "sha256": "562f6f676e5b470cfc3cb6ed384719cbf9ada407d17bee7490c331d17a9915bf",
+      "bytes": 10447
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/setup-round2.log",
+      "sha256": "ac08e4d4a870855dccae5420f9b650ac068e204095cdebf63deed24c966cd254",
+      "bytes": 222
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java",
+      "sha256": "f714c233a4137750b617ff835e239f94e4a52b37e44455b9b3063bd243c4f0bd",
+      "bytes": 9795
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogContracts.java",
+      "sha256": "872e28c1d173718f20fa9504a876b1d31b69ef7058362207f25547d03a9011b9",
+      "bytes": 3109
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogDeploymentSummary.java",
+      "sha256": "6ba6a76f77b73a6ee6b3ef9118f4610e2c084c3e6aa15b729ac16dbfd174fcfa",
+      "bytes": 3022
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapterTest.java",
+      "sha256": "5f0b8afe081a614e334a3364239f39076fb37423df9b1d719122670d9169b78a",
+      "bytes": 13009
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java",
+      "sha256": "5d28c5c1e28b921dc36d705b0c898024384954bbe3ca9e34b0a3c9f7e432f661",
+      "bytes": 21702
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/src/api/enterprise/logDeployments.ts",
+      "sha256": "5241b656bcf48902fe0a31c8b5a6e73ad68982c4c27e7500e0c192dba9febf2b",
+      "bytes": 5374
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/src/api/enterprise/nativeLogTypes.ts",
+      "sha256": "65b40fa30f12f9d3800569d5326e8c18e1777c377ba12aeb8682a6f521569953",
+      "bytes": 1927
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/src/api/enterprise/nativeLogs.ts",
+      "sha256": "8df5393c52aee8959048f1cb3ab3472cb1dec3c429f823f18e814f259ad2e709",
+      "bytes": 5246
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/src/pages/admin/ai-overview/NativeLogDeployments.tsx",
+      "sha256": "a1ec800ae3b7f82f8791fcf9a639bfdc39bf587f4c6696dd0bd626a3c693d4ad",
+      "bytes": 3242
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx",
+      "sha256": "34075bb0931f8ee97dbab4efef45be08d07c76d8c9e210fa06f01c934c4915c0",
+      "bytes": 5707
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/src/pages/admin/ai-overview/NativeUsageGroups.tsx",
+      "sha256": "62af5d8b4e6b6e5e1559714d62ead78ed85a37c8327787f52d65ec4c67b99ada",
+      "bytes": 5384
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/tests/e2e/ai-native-logs.spec.ts",
+      "sha256": "f397535c27991940477c9322ab83f24bb49d3e8f8d412760dd64e91480b9979d",
+      "bytes": 15249
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source/management/frontend/tests/unit/native-logs.spec.ts",
+      "sha256": "d8457ee8773b4b057e17e0f77ec7b823698175cd48f2fa50f0b54bbc05f781b9",
+      "bytes": 8637
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source-lint-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source-lint-round2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/source-round2/ai-native-logs.spec.ts",
+      "sha256": "4fde24edb279b70791ac09ee57167c6ebe7318b142f86dc3e99702aecae31f7f",
+      "bytes": 15450
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/test-lint-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/test-lint-round2.log",
+      "sha256": "3ed52c956d981fdfcbf00c9fae513e69b5cb00df7909e5b1a82e0fd839d826bc",
+      "bytes": 289
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/test-lint-round3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/test-types-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/test-types-round2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "management/testing/results/litellm-mig09-log-deployments-20261101-evidence/test-types-round3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}

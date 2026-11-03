@@ -140,7 +140,7 @@ class DesktopNativeDiagnosticCaseConfirmationTest {
         verify(jdbc, never()).update(contains("case_confirmation"), any(Object[].class));
     }
 
-    @Test void desktopGateAllowsOnlyConfirmationPostAndOriginalRead() throws Exception {
+    @Test void desktopGateRetiresNewConfirmationButKeepsOriginalRead() throws Exception {
         var auth = mock(EnterpriseAuthService.class);
         var filter = new EnterpriseGateFilter(auth, sessions);
         var chain = mock(FilterChain.class);
@@ -149,7 +149,8 @@ class DesktopNativeDiagnosticCaseConfirmationTest {
         post.setServletPath(NativeDiagnosticCaseConfirmationProof.path(holdId));
         var postResponse = new MockHttpServletResponse();
         filter.doFilter(post, postResponse, chain);
-        verify(chain).doFilter(post, postResponse);
+        assertEquals(410, postResponse.getStatus());
+        verifyNoInteractions(chain);
         var get = new MockHttpServletRequest("GET", "/desktop/ai/native-diagnostic-holds/" + holdId + "/confirmation");
         get.setServletPath("/desktop/ai/native-diagnostic-holds/" + holdId + "/confirmation");
         var getResponse = new MockHttpServletResponse();

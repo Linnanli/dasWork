@@ -1,0 +1,20 @@
+{
+  "round": 1,
+  "status": "FAILED_TEST_TAG_EXPECTATION",
+  "notWholeScenarioPassed": true,
+  "originalRequestSentBeforeTransfer": true,
+  "twoOriginalKeysMovedWithSessionsAndExpiriesPreserved": {
+    "keysMoved": 2,
+    "sameSessionsAndKeys": true,
+    "oldSpendUnchanged": true
+  },
+  "originalLateLogUsesOldTeam": true,
+  "originalLateDepartmentTagsMatch": true,
+  "nativeAdditionalTagKinds": [
+    "Credential",
+    "User-Agent"
+  ],
+  "testCorrection": "Compare exact full department path, preserving all original native request_tags for history checks; native adds its own credential and user-agent tags.",
+  "productionRulesChanged": false,
+  "nativeBudgetAdjustmentsReached": false
+}

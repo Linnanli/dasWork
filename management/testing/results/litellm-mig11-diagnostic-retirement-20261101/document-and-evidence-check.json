@@ -1,0 +1,11 @@
+{
+  "localDocumentLinks": "PASSED",
+  "checkedDocuments": [
+    "docs/specs/litellm-mig11-diagnostic-retirement-development-20261101.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "management/testing/README.md"
+  ],
+  "recognizableSecretScan": "PASSED; patterns only, not a comprehensive secret audit"
+}

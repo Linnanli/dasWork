@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-03",
+  "package": "MIG-12",
+  "relatedRequirements": [
+    "L11",
+    "MIG-03"
+  ],
+  "increment": "Actual Desktop Git generation and original-query recovery through the current native session chain",
+  "currentConclusion": "TEST_ENTRY_DELIVERED_SELECTED_LOCAL_ROUND3_PASSED_FULL_PACKAGE_AND_FORMAL_INCOMPLETE",
+  "development": {
+    "status": "DELIVERED_TEST_ENTRY",
+    "fixture": "management/frontend/tests/fixtures/native-git-session.ts",
+    "scenario": "GIT_COMMIT_MESSAGE",
+    "existingSpec": "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "productionCodeOrConfigurationChanged": false,
+    "productionArtifactsRebuilt": false,
+    "newProductionApiTableStateWorkerServiceOrModelClient": false,
+    "gitWritesOnlyInOwnedTemporaryRepository": true,
+    "protectedAppServerChanged": false,
+    "sharedSessionKeyDeletionOnGitArchive": false
+  },
+  "localAcceptance": {
+    "status": "PASSED_SELECTED_ROUND3_WITH_RETAINED_PRIOR_FAILURES",
+    "rounds": [
+      {
+        "round": 1,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 329.7,
+        "tests": 1,
+        "failures": 1,
+        "proof": "native-round1/e2e-desktop-native-session-de9d1-ion-Key-across-cold-restart-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "actual-git-ui-generated-subject-and-committed-only-owned-repository",
+          "git-original-query-zero-model-and-git-effects-live"
+        ],
+        "gitSession": {
+          "accepted": false,
+          "original": {
+            "requestId": "cc088ce1-0de4-402a-b42a-6fd90dcb6693",
+            "status": "generated",
+            "archived": true,
+            "credentialCleanupState": null
+          },
+          "originalQueryStages": [
+            "live"
+          ]
+        },
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at queryOriginal (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-session.ts:120:78)",
+            "    at verifyNativeGitSession (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-session.ts:139:3)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:534:9"
+          ]
+        },
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      },
+      {
+        "round": 2,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 353.5,
+        "tests": 1,
+        "failures": 1,
+        "proof": "native-round2/e2e-desktop-native-session-de9d1-ion-Key-across-cold-restart-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "actual-git-ui-generated-subject-and-committed-only-owned-repository",
+          "git-original-query-zero-model-and-git-effects-live",
+          "git-original-query-zero-model-and-git-effects-renderer-reload"
+        ],
+        "gitSession": {
+          "accepted": false,
+          "original": {
+            "requestId": "5420b664-440c-461f-8a5d-d31e74bd6e16",
+            "status": "generated",
+            "archived": true,
+            "credentialCleanupState": null
+          },
+          "originalQueryStages": [
+            "live",
+            "renderer-reload"
+          ]
+        },
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at verifyNativeGitSession (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-session.ts:144:58)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:534:9"
+          ]
+        },
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      },
+      {
+        "round": 3,
+        "terminalExitCodeObserved": 0,
+        "elapsedSeconds": 285.21,
+        "tests": 1,
+        "failures": 0,
+        "proof": "native-round3/e2e-desktop-native-session-de9d1-ion-Key-across-cold-restart-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "actual-git-ui-generated-subject-and-committed-only-owned-repository",
+          "git-original-query-zero-model-and-git-effects-live",
+          "git-original-query-zero-model-and-git-effects-renderer-reload",
+          "git-original-query-zero-model-and-git-effects-cold-main-restart",
+          "git-archive-and-queries-preserve-shared-key-for-actual-chat-after-restart"
+        ],
+        "gitSession": {
+          "accepted": true,
+          "original": {
+            "requestId": "fc4931df-29a0-4ab2-9908-063a6e065a0a",
+            "status": "generated",
+            "archived": true,
+            "credentialCleanupState": null
+          },
+          "originalQueryStages": [
+            "live",
+            "renderer-reload",
+            "cold-main-restart"
+          ],
+          "syntheticGitCalls": 1,
+          "syntheticChatAfterRestartCalls": 1,
+          "originalSessionKeyAndBothDeadlinesPreserved": true,
+          "legacyExecutionWrites": 0,
+          "currency": "UNVERIFIED",
+          "formalAcceptance": false
+        },
+        "primaryFailure": null,
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      }
+    ],
+    "finalScenario": "one E2E test and 11 checkpoints in native-round3; not a sum across rounds or 11 independent tests",
+    "checks": [
+      {
+        "recordedAt": "2026-11-02T19:41:36.979960+00:00",
+        "checks": [
+          {
+            "name": "pnpm test:typecheck",
+            "session": 21144,
+            "exitCode": 143,
+            "result": "LAUNCHER_STALLED_TERMINATED_BEFORE_COMPILER",
+            "record": "typecheck-launcher-round1.json",
+            "log": "test-typecheck-round1.log"
+          },
+          {
+            "name": "direct tsc -p tests/tsconfig.json",
+            "session": 88826,
+            "exitCode": 0,
+            "result": "PASSED",
+            "log": "test-typecheck-round2.log"
+          },
+          {
+            "name": "oxlint selected E2E and Git fixture",
+            "session": 46711,
+            "exitCode": 0,
+            "result": "PASSED",
+            "log": "test-lint-round1.log"
+          }
+        ]
+      },
+      {
+        "checks": [
+          {
+            "name": "direct tsc -p tests/tsconfig.json",
+            "session": 54064,
+            "exitCode": 0,
+            "result": "PASSED",
+            "log": "test-typecheck-round3.log"
+          },
+          {
+            "name": "oxlint selected E2E and Git fixture",
+            "session": 94023,
+            "exitCode": 0,
+            "result": "PASSED",
+            "log": "test-lint-round2.log"
+          }
+        ]
+      },
+      {
+        "checks": [
+          {
+            "name": "direct tsc -p tests/tsconfig.json",
+            "session": 8406,
+            "exitCode": 0,
+            "result": "PASSED",
+            "log": "test-typecheck-round4.log"
+          },
+          {
+            "name": "oxlint selected E2E and Git fixture",
+            "session": 49707,
+            "exitCode": 0,
+            "result": "PASSED",
+            "log": "test-lint-round3.log"
+          }
+        ]
+      }
+    ],
+    "round1Failure": "original query button absent after renderer reload; original direct read succeeded and dialog disappeared; test only waited for account shell",
+    "round2Failure": "test expected active conversation auto-selection after cold Main restart, but selection uses sessionStorage and the persisted conversation remained in sidebar",
+    "round2Change": "wait for original chat content restoration after Renderer reload; production and assertions unchanged",
+    "round3Change": "explicitly click the persisted original chat in sidebar after cold Main restart; production and assertions unchanged",
+    "licenceMock": true,
+    "upstream": "existing loopback synthetic server; actual native authentication/Hook/app-server",
+    "paidSupplierCalls": 0,
+    "costCny": "0.00",
+    "currencyAcceptance": "UNVERIFIED",
+    "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+    "nativeImageId": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "runtimeBuildVerification": [
+      "runtime-build-verification-native-round1.json",
+      "runtime-build-verification-native-round2.json",
+      "runtime-build-verification-native-round3.json"
+    ],
+    "dockerFinalIndependentCheck": {
+      "status": "PASSED",
+      "originalContainers": 28,
+      "originalRunning": 8,
+      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+      "allRoundOpeningSnapshotsEqual": true,
+      "newContainersRemaining": [],
+      "finalLabelResourceQueries": {
+        "com.daswork.test-run=a6d9f482": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.test-run=e4b7d103": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.test-run=7f29c6a1": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      }
+    },
+    "unaffectedTestsNotRerun": [
+      "production backend unit/integration/compile",
+      "management application tests/build",
+      "full Desktop baseline/build"
+    ]
+  },
+  "formalAcceptance": {
+    "status": "NOT_RUN",
+    "packageCompleted": false,
+    "sharedDeploymentSwitched": false,
+    "remaining": [
+      "valid enterprise licence and qualified deployment",
+      "actual CNY pricing and relevant Git budget-denial cases",
+      "current-chain Git cancellation/partial-stream/unknown/failure matrix",
+      "multi-instance and full native-chain acceptance"
+    ]
+  },
+  "remainingUserOperations": "Shared deployment remains unchanged; formal enterprise Git/inference availability, CNY, complete Git failures and complete migration remain unqualified.",
+  "next": "Extend current-chain Git cancellation/unknown/model-unavailable tests; continue independent implementation gaps and qualified formal deployment acceptance.",
+  "evidenceDirectory": "management/testing/results/litellm-mig12-git-session-20261103-evidence",
+  "record": "docs/specs/litellm-mig12-git-session-development-20261103.md",
+  "closure": {
+    "status": "PASSED",
+    "workspace": {
+      "baselineFiles": 12208,
+      "changedExistingFiles": [
+        "docs/specs/litellm-a04-implementation-plan.md",
+        "docs/specs/litellm-native-current-scope.md",
+        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+        "management/testing/README.md"
+      ],
+      "newExternalFiles": [
+        "management/frontend/tests/fixtures/native-git-session.ts",
+        "docs/specs/litellm-mig12-git-session-development-20261103.md",
+        "management/testing/results/litellm-mig12-git-session-20261103.json"
+      ],
+      "missingOriginalFiles": [],
+      "unexpectedNewFiles": [],
+      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "indexStagedAndHeadUnchanged": true,
+      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "appServerClean": true,
+      "protectedGroups": {
+        "appliedSql": {
+          "files": 78,
+          "unchanged": true
+        },
+        "desktop": {
+          "files": 1968,
+          "unchanged": true
+        },
+        "frontendExceptSelectedTest": {
+          "files": 543,
+          "unchanged": true
+        },
+        "nativeRuntime": {
+          "files": 45,
+          "unchanged": true
+        },
+        "previousEvidence": {
+          "files": 7055,
+          "unchanged": true
+        },
+        "backend": {
+          "files": 1469,
+          "unchanged": true
+        }
+      },
+      "markdownLinksChecked": 524,
+      "diffCheckPassed": true,
+      "newFileWhitespacePassed": true,
+      "priorEvidenceAndUnchangedExternalVerified": true,
+      "frozenSeal": "seal-before-native-round3.json",
+      "frozenSourcesAndArtifactsUnchanged": {
+        "sources": 2394,
+        "artifacts": 566
+      }
+    },
+    "evidenceManifest": "SHA256SUMS.json"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "baselineFiles": 12247,
+  "modifiedBaselineFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "management/testing/compose.native-session.yml",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/fixtures/native-session.ts",
+    "management/testing/README.md"
+  ],
+  "missingBaselineFiles": [],
+  "unexpectedModifiedBaselineFiles": [],
+  "priorEvidenceFiles": 1916,
+  "priorEvidenceChanged": [],
+  "appliedMigrations": 62,
+  "appliedMigrationsChanged": [],
+  "headUnchanged": true,
+  "stagedDiffUnchanged": true,
+  "protectedAppServerWorkingTreeStatusEmpty": true,
+  "finalTestSourcesMatchRound5": true,
+  "sourceMismatches": []
+}

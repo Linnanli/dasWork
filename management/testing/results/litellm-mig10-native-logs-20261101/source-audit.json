@@ -1,0 +1,10 @@
+{
+  "coreVersion": "1.106.0",
+  "file": "/app/.venv/lib/python3.13/site-packages/litellm/proxy/spend_tracking/spend_management_endpoints.py",
+  "sha256": "8bc11677910676eddf2f3383bc94d8dc7c55b1365c324cf55170ef73edf2bb8c",
+  "network": "none",
+  "inferenceCalls": 0,
+  "localReferenceFile": "reference-projects/litellm/litellm/proxy/spend_tracking/spend_management_endpoints.py",
+  "localSha256": "8bc11677910676eddf2f3383bc94d8dc7c55b1365c324cf55170ef73edf2bb8c",
+  "matches": true
+}

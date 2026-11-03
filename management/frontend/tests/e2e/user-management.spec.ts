@@ -80,7 +80,7 @@ test('授权人员详情只读，越权直达不暴露人员内容', async ({ pa
   await expect(page.locator('[id^="enterprise-person-action-"]')).toHaveCount(0);
   await expect(page.getByRole('tab', { name: '管理操作历史', exact: true })).toHaveCount(0);
   await page.goto('/system/user/' + people.hidden);
-  await expect(page.getByText('此人员已经不存在', { exact: true })).toBeVisible();
+  await expect(page.getByText('人员不存在或不在当前管理范围', { exact: true })).toBeVisible();
   await expect(page.getByText('范围外员工', { exact: true })).toHaveCount(0);
   await page.goto('/admin/people');
   await expect(page.getByText('页面不存在', { exact: true })).toBeVisible();

@@ -1,0 +1,62 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="445.87536000000006">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-02T05:38:17.625Z" hostname="chromium" tests="1" failures="1" skipped="0" time="216.822" errors="0">
+<testcase name="actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates" classname="e2e/desktop-native-session.spec.ts" time="216.822">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_BUDGET_CYCLE actual-native-before-boundary-tick-preserves-positive-shared-counters
+NATIVE_BUDGET_CYCLE actual-native-reset-zeroes-linked-counters-and-advances-calendar-month-without-changing-key
+NATIVE_BUDGET_CYCLE actual-original-app-server-response-after-reset-retains-identity-and-increments-current-counters
+NATIVE_BUDGET_CYCLE second-same-boundary-tick-does-not-erase-late-positive-spend
+NATIVE_BUDGET_CYCLE actual-java-new-calendar-cycle-read-and-browser-adjustment-confirm-original-ACK-and-matching-read
+NATIVE_SESSION_CHECKPOINT actual-java-calendar-budget-form-and-late-app-server-writer
+NATIVE_DAILY_WRITER actual-pre-boundary-and-late-response-daily-writes-reach-original-start-date
+NATIVE_DAILY_WRITER actual-post-Shanghai-midnight-request-still-belongs-to-original-native-date-label
+
+[[ATTACHMENT|../../testing/results/litellm-mig09-day-boundary-20261102-evidence/browser-round8/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toMatchObject(expected)" type="expect.toMatchObject">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:40:1 › actual Desktop daily writer and Java distinguish native date labels from Shanghai log dates 
+
+    Error: expect(received).toMatchObject(expected)
+
+    - Expected  - 7
+    + Received  + 2
+
+      Object {
+        "currencyEvidence": "UNVERIFIED",
+        "dayBoundary": "UNVERIFIED",
+    -   "state": "OBSERVED",
+    -   "totals": Object {
+    -     "inputTokens": "30",
+    -     "nativeCalls": "3",
+    -     "outputTokens": "15",
+    -     "totalTokens": "45",
+    -   },
+    +   "state": "UNKNOWN",
+    +   "totals": null,
+      }
+
+       at fixtures/native-daily-writer.ts:217
+
+      215 |     proof.overview = await read('/overview', 'LITELLM_NATIVE_V1', range);
+      216 |     proof.department = await read('/usage/departments/' + departmentId, 'LITELLM_NATIVE_DEPARTMENT_USAGE_V1', range);
+    > 217 |     expect(proof.overview.nativeReference).toMatchObject({
+          |                                            ^
+      218 |       state: 'OBSERVED',
+      219 |       dayBoundary: 'UNVERIFIED',
+      220 |       currencyEvidence: 'UNVERIFIED',
+        at verifyNativeDailyWriter (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-daily-writer.ts:217:44)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:480:31
+
+    Error Context: ../../testing/results/litellm-mig09-day-boundary-20261102-evidence/browser-round8/e2e-desktop-native-session-511da-els-from-Shanghai-log-dates-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

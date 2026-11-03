@@ -1,0 +1,24 @@
+{
+  "command": [
+    "./node_modules/.bin/playwright",
+    "test",
+    "tests/e2e/ai-native-logs.spec.ts",
+    "tests/e2e/person-ai-read.spec.ts",
+    "tests/e2e/person-native-logs.spec.ts",
+    "--project=chromium",
+    "--output=../testing/results/litellm-mig09-person-logs-20261102-evidence/browser-round2"
+  ],
+  "environment": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "false",
+    "MANAGEMENT_NATIVE_SESSION": "false",
+    "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+    "MANAGEMENT_TEST_RUN_ID": "2ca41102",
+    "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187",
+    "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b"
+  },
+  "state": "FINISHED",
+  "sourceChangesSinceRound1": [],
+  "exitCode": 1,
+  "elapsedSeconds": 617.92
+}

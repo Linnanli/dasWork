@@ -1,0 +1,21 @@
+Compiled from "DesktopTaskService.java"
+public final class org.dromara.web.enterprise.execution.DesktopTaskService {
+  private final org.dromara.web.enterprise.EnterpriseStore store;
+  private final org.dromara.web.enterprise.EnterpriseSessions sessions;
+  private final org.dromara.web.enterprise.execution.ExecutionInstanceService instances;
+  private final org.dromara.web.enterprise.execution.TaskExecutionLimitService limits;
+  public org.dromara.web.enterprise.execution.DesktopTaskService(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.EnterpriseSessions, org.dromara.web.enterprise.execution.ExecutionInstanceService, org.dromara.web.enterprise.execution.TaskExecutionLimitService);
+  public java.util.Map<java.lang.String, java.lang.Object> task(java.lang.String);
+  public java.util.Map<java.lang.String, java.lang.Object> executionDeadline(java.lang.String);
+  private static org.dromara.web.enterprise.EnterpriseException deadlineUnavailable();
+  public java.util.Map<java.lang.String, java.lang.Object> operation(java.lang.String);
+  private org.dromara.web.enterprise.execution.DesktopTaskService$Live live();
+  private org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin commit(org.dromara.web.enterprise.execution.DesktopTaskService$Live);
+  private java.util.Map<java.lang.String, java.lang.Object> proof(org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin, java.lang.String);
+  private java.util.Map<java.lang.String, java.lang.Object> taskRow(java.lang.String, long);
+  private java.util.Map<java.lang.String, java.lang.Object> view(java.util.Map<java.lang.String, java.lang.Object>, org.dromara.web.enterprise.EnterpriseSessions$DesktopOrigin, boolean);
+  private static org.dromara.web.enterprise.EnterpriseException missing();
+  private java.util.Map lambda$operation$2(org.dromara.web.enterprise.execution.DesktopTaskService$Live, java.lang.String);
+  private java.util.Map lambda$executionDeadline$1(org.dromara.web.enterprise.execution.DesktopTaskService$Live, java.lang.String);
+  private java.util.Map lambda$task$0(org.dromara.web.enterprise.execution.DesktopTaskService$Live, java.lang.String);
+}

@@ -20,7 +20,7 @@ public final class AiContracts {
     public enum FieldAction { KEEP, REPLACE }
     public record Page<T>(List<T> items, Long total, int page, int pageSize, String asOf) { }
     public record Accepted(String commandId, String operationId, Kind kind, String targetId, State state,
-                           String acceptedAt, int pollAfterSeconds) { }
+                           String acceptedAt, int pollAfterSeconds, TargetType targetType) { }
     public record RecoveryRequest(String commandId, String reason, String expectedVersion, RecoveryAction mode) { }
     public record CancelRequest(String commandId, String reason, String expectedVersion) { }
     public record OperationResult(String appliedVersion, String policyEpoch, String appliedAt) { }
@@ -28,7 +28,7 @@ public final class AiContracts {
     public record OperationView(String id, Kind kind, String targetId, String version, State state, Phase phase,
         String desiredRevision, String previousRevision, OperationResult result, SafeError error,
         CleanupState cleanupState, String updatedAt, int retryAfterSeconds, List<String> allowedActions,
-        ExecutionBackend executionBackend, String originCommandId) { }
+        ExecutionBackend executionBackend, String originCommandId, TargetType targetType) { }
     public record FieldChange(String name, FieldAction action) { }
     /** A fixed union of non-secret action fields; each domain further validates its action's subset. */
     public record Proposed(String protocolProfileId, String endpoint, String credentialVersion, List<FieldChange> fields,

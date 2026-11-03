@@ -1,0 +1,10 @@
+{
+  "kind": "native",
+  "round": 1,
+  "stage": "BEFORE_BACKEND_CONTAINER_AVAILABLE",
+  "status": "OBSERVATION_NOT_READY",
+  "failure": "KeyError: backend in scoped docker ps snapshot",
+  "browserRoundRestarted": false,
+  "verificationCompleted": false,
+  "nextAction": "Inspect the same live round; verify runtime only after owned backend and frontend containers exist."
+}

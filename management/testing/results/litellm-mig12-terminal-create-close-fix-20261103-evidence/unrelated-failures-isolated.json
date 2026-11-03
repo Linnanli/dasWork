@@ -1,0 +1,12 @@
+{
+  "command": [
+    "./node_modules/.bin/vitest",
+    "run",
+    "src/main/taskExecution/TaskService.test.ts",
+    "src/main/localGit/reviewFileContent.test.ts",
+    "tests/e2e/support/r07RenderMetrics.test.ts",
+    "--maxWorkers=1"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 15.23
+}

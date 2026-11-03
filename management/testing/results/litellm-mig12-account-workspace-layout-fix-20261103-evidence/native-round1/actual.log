@@ -1,0 +1,46 @@
+
+Running 1 test using 1 worker
+
+(node:77834) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2672}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7282}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":88951}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":96562}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":140009}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":[]}
+  ✘  1 [chromium] › ../../../../../../../private/tmp/dascowork-account-layout-fix-20261103/existing-conversation-pointer.spec.ts:75:1 › actual existing conversation account button clears all workspace controls (4.1m)
+
+
+  1) [chromium] › ../../../../../../../private/tmp/dascowork-account-layout-fix-20261103/existing-conversation-pointer.spec.ts:75:1 › actual existing conversation account button clears all workspace controls 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('session-chain-ok', { exact: true }).last()
+    Expected: visible
+    Timeout: 90000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('session-chain-ok', { exact: true }).last() with timeout 90000ms
+      - waiting for getByText('session-chain-ok', { exact: true }).last()
+
+
+      644 |       await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
+      645 |       await page.getByRole('button', { name: '发送消息', exact: true }).click();
+    > 646 |       await expect(page.getByText('session-chain-ok', { exact: true }).last()).toBeVisible({ timeout: 90_000 });
+          |                                                                                ^
+      647 |       expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe(beforeKeys);
+      648 |       const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+      649 |       proof.syntheticCalls = (logs.match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
+        at /private/tmp/dascowork-account-layout-fix-20261103/existing-conversation-pointer.spec.ts:646:80
+
+    Error Context: ../testing/results/litellm-mig12-account-workspace-layout-fix-20261103-evidence/native-round1/actual/existing-conversation-poin-a317b-ears-all-workspace-controls-chromium/error-context.md
+
+  1 failed
+    [chromium] › ../../../../../../../private/tmp/dascowork-account-layout-fix-20261103/existing-conversation-pointer.spec.ts:75:1 › actual existing conversation account button clears all workspace controls 

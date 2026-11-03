@@ -1,0 +1,176 @@
+{
+  "round3-TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest.xml": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.NativeExecutionCredentialIT.xml": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldControllerTest.xml": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 4,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.DesktopSessionKeyControllerTest.xml": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldControllerTest.xml": {
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.NativeSessionKeyCleanupServiceTest.xml": {
+    "tests": 11,
+    "failures": 0,
+    "errors": 11,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.GatewayRequestHoldControllerTest.xml": {
+    "tests": 9,
+    "failures": 0,
+    "errors": 9,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.DesktopAuthSessionKeyTest.xml": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.DesktopSessionLoginIT.xml": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 1,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.NativeSessionAdmissionServiceTest.xml": {
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest.xml": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 7,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest.xml": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.execution.DesktopCredentialCleanupProofTest.xml": {
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round4-TEST-org.dromara.web.enterprise.gateway.DesktopSessionLoginIT.xml": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.DesktopRequestHoldDiscoveryControllerTest.xml": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 4,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml": {
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.NativeSessionAdmissionServiceTest.xml": {
+    "tests": 3,
+    "failures": 0,
+    "errors": 3,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.NativeCredentialCleanupWorkerTest.xml": {
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.execution.DesktopCredentialCleanupProofTest.xml": {
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest.xml": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 7,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.DesktopAuthSessionKeyTest.xml": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 5,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.execution.NativeThreadBootstrapControllerTest.xml": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.NativeCredentialCleanupWorkerTest.xml": {
+    "tests": 9,
+    "failures": 0,
+    "errors": 9,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.NativeSessionAdmissionControllerTest.xml": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.NativeRequestRegistrationControllerTest.xml": {
+    "tests": 10,
+    "failures": 0,
+    "errors": 10,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.NativeSessionKeyCleanupServiceTest.xml": {
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round3-TEST-org.dromara.web.enterprise.gateway.LegacyExecutionEntryGateTest.xml": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.NativeSessionAdmissionControllerTest.xml": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 4,
+    "skipped": 0
+  },
+  "round2-TEST-org.dromara.web.enterprise.gateway.DesktopSessionKeyControllerTest.xml": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 5,
+    "skipped": 0
+  }
+}

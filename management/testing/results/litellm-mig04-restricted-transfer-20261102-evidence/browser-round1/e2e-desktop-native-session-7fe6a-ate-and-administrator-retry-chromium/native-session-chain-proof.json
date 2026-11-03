@@ -1,0 +1,935 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "original-key-two-models-through-actual-app-server",
+    "same-key-model-revocation-zero-upstream-and-retained-model-success",
+    "two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key",
+    "original-key-team-tags-updated-actual-session-hook-and-chat-pass",
+    "actual-import-transfer-updates-both-original-keys-and-app-server-chats",
+    "unknown-original-result-observed-before-explicit-latest-source-write-without-replay",
+    "disjoint-team-model-transfer-keeps-original-keys-and-both-app-server-chats",
+    "restricted-original-key-final-failure-retained-login-and-manual-latest-source-recovery",
+    "zero-authorization-native-rejection-and-restoration-original-key"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": true,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117200640633913344",
+    "modelVersion": "3",
+    "configurationCommandId": "02e49252-a05a-4d8d-935f-8e6ce638da39",
+    "mappingRevision": "1",
+    "healthCommandId": "16fd975c-d090-40b4-8e1b-f6c30fc7936d",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-02T10:22:59.535940Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-02T10:23:08.695580752Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86397.969452,
+  "syntheticCalls": 3,
+  "realDesktopClients": 2,
+  "sameKeyTwoModels": true,
+  "accessGateResults": [
+    {
+      "status": 403,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": true
+    },
+    {
+      "status": 400,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": true,
+      "nativeModelAuthorizationRejected": false
+    }
+  ],
+  "revokedModel": {
+    "status": 403,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": false,
+    "nativeModelAuthorizationRejected": true
+  },
+  "retainedModelAfterRevocation": true,
+  "syncReadiness": [
+    {
+      "status": 409,
+      "code": "SESSION_ACCESS_SOURCE_UNAVAILABLE"
+    },
+    {
+      "status": 200,
+      "code": 200
+    }
+  ],
+  "partialDepartmentUpdate": {
+    "sessions": 2,
+    "matched": 1,
+    "retryRequired": 1,
+    "failureCodes": [
+      "NATIVE_KEY_UPDATE_REJECTED"
+    ],
+    "injectedTransportStatus": 403,
+    "bothSessionsAndKeysPreserved": true,
+    "refreshAndWaitingDidNotResend": true,
+    "administratorRetriedThroughActualPage": true,
+    "completedKeysNotRewritten": true,
+    "originalFailedBatchSuperseded": true,
+    "latestAuthorizationModelCount": 2,
+    "afterRetry": {
+      "sessions": 2,
+      "matched": 2,
+      "retryRequired": 0
+    }
+  },
+  "departmentUpdate": {
+    "sameKey": true,
+    "originalExpiry": true,
+    "teamChanged": true,
+    "completeAncestorTags": true,
+    "newTeamMembershipConfirmed": true,
+    "javaSessionAndExpiryPreserved": true,
+    "clients": 2,
+    "oldTeamMembershipRetained": true,
+    "actualChatAccepted": true
+  },
+  "importDepartmentUpdate": {
+    "counts": {
+      "errors": 0,
+      "moved": 1,
+      "updated": 1,
+      "added": 0
+    },
+    "clients": 2,
+    "originalSessionsKeysAndExpiriesPreserved": true,
+    "originalTeamAndCompleteTagsRestored": true,
+    "bothActualAppServersAccepted": true
+  },
+  "unknownResultReconciliation": {
+    "nativeWriteCommittedBeforeReceiptLoss": true,
+    "originalIntentId": "fc5d6cfb-74f7-49cd-a41a-8068c977f42e",
+    "originalProcessId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+    "originalBatchId": "fc683634-ea94-40e6-bed3-af3249a45d02",
+    "latestBatchId": "50630cd3-7172-402b-bb05-81fd39635f08",
+    "originalReceiptQuerySequence": [
+      {
+        "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+        "intentId": "fc5d6cfb-74f7-49cd-a41a-8068c977f42e",
+        "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+        "action": ":write",
+        "originalState": "SUCCEEDED",
+        "nativeStatus": 200,
+        "deliveredStatus": 503
+      },
+      {
+        "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+        "intentId": "fc5d6cfb-74f7-49cd-a41a-8068c977f42e",
+        "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+        "action": ":observe",
+        "originalState": "SUCCEEDED",
+        "nativeStatus": 200,
+        "deliveredStatus": 503
+      },
+      {
+        "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+        "intentId": "fc5d6cfb-74f7-49cd-a41a-8068c977f42e",
+        "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+        "action": ":observe",
+        "originalState": "SUCCEEDED",
+        "nativeStatus": 200,
+        "deliveredStatus": 200
+      }
+    ],
+    "noAutomaticWriteWhileUnknown": true,
+    "manualUnavailableQueryDidNotWrite": true,
+    "oldSuccessNotReportedAsLatestMatch": true,
+    "furtherExplicitActionAppliedLatestOnly": true,
+    "alreadyMatchedKeyNotRewritten": true,
+    "originalSessionsKeysAndExpiriesPreserved": true,
+    "clients": 2,
+    "bothActualAppServersAccepted": true
+  },
+  "zeroAuthorization": {
+    "status": 400,
+    "sessionCheckRejected": false,
+    "nativeAuthenticationRejected": true,
+    "nativeModelAuthorizationRejected": false
+  },
+  "authorizationRestoredSameKey": true,
+  "disjointDepartmentUpdate": {
+    "originalKeyModels": [
+      [
+        "dw-model-2117200640633913344"
+      ],
+      [
+        "dw-model-2117200640633913344"
+      ]
+    ],
+    "targetTeamModels": [
+      "dw-model-2117200636619964416"
+    ],
+    "nativeTeamRestrictionReceipt": {
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "intentId": "c565a538-ec98-4e58-9b5c-9c65a6921a55",
+      "state": "SUCCEEDED",
+      "nativeStatus": 200
+    },
+    "passed": true,
+    "sync": {
+      "contractVersion": "LITELLM_SESSION_V1",
+      "schemaVersion": "NATIVE_SESSION_KEY_SYNC_V1",
+      "subject": {
+        "type": "USER",
+        "id": "2117200605577920512"
+      },
+      "batchId": "87415909-2071-4e17-a798-39f46ef3ec0f",
+      "sessions": 2,
+      "keyIdentityUnknown": 0,
+      "nativeReadbackMatched": 1,
+      "writeUnknown": 1,
+      "retryRequired": 0,
+      "pending": 0,
+      "effectivenessState": "UNVERIFIED",
+      "failureCodes": [],
+      "asOf": "2026-11-02T10:27:50.698221010Z"
+    },
+    "revokedModel": {
+      "status": 403,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": true
+    },
+    "originalSessionsKeysAndExpiriesPreserved": true,
+    "bothActualAppServersAccepted": true
+  },
+  "restrictedFinalFailure": {
+    "restrictionSucceededBeforeFinalRejection": true,
+    "failedSession": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+    "originalRejectedWrite": {
+      "id": "7f79dab0-768d-4499-ab27-b9ba1f518092",
+      "session_ref": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "batch_id": "b6c4270f-ee70-49f6-93b7-e26b8a2ebc2e",
+      "state": "REJECTED",
+      "read_state": "UNOBSERVED",
+      "sender_process_id": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "native_status": 403,
+      "created_at": "2026-11-02T10:28:30.09289+00:00"
+    },
+    "latestSuccessfulWrite": {
+      "id": "543f6a4c-ec44-45d8-90f6-0535d19e3107",
+      "session_ref": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "batch_id": "d0c4d758-151c-4526-9d19-c1776b5aaeed",
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "sender_process_id": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "native_status": 200,
+      "created_at": "2026-11-02T10:28:51.866338+00:00"
+    },
+    "failedBatch": {
+      "contractVersion": "LITELLM_SESSION_V1",
+      "schemaVersion": "NATIVE_SESSION_KEY_SYNC_V1",
+      "subject": {
+        "type": "USER",
+        "id": "2117200605577920512"
+      },
+      "batchId": "b6c4270f-ee70-49f6-93b7-e26b8a2ebc2e",
+      "sessions": 2,
+      "keyIdentityUnknown": 0,
+      "nativeReadbackMatched": 1,
+      "writeUnknown": 0,
+      "retryRequired": 1,
+      "pending": 0,
+      "effectivenessState": "UNVERIFIED",
+      "failureCodes": [
+        "NATIVE_KEY_UPDATE_REJECTED"
+      ],
+      "asOf": "2026-11-02T10:28:31.387498094Z"
+    },
+    "latestSource": {
+      "contractVersion": "LITELLM_SESSION_V1",
+      "schemaVersion": "NATIVE_SESSION_KEY_SYNC_V1",
+      "subject": {
+        "type": "USER",
+        "id": "2117200605577920512"
+      },
+      "batchId": "d0c4d758-151c-4526-9d19-c1776b5aaeed",
+      "sessions": 2,
+      "keyIdentityUnknown": 0,
+      "nativeReadbackMatched": 1,
+      "writeUnknown": 0,
+      "retryRequired": 1,
+      "pending": 0,
+      "effectivenessState": "UNVERIFIED",
+      "failureCodes": [
+        "NATIVE_KEY_UPDATE_REJECTED"
+      ],
+      "asOf": "2026-11-02T10:28:48.964739911Z"
+    },
+    "afterManualRetry": {
+      "contractVersion": "LITELLM_SESSION_V1",
+      "schemaVersion": "NATIVE_SESSION_KEY_SYNC_V1",
+      "subject": {
+        "type": "USER",
+        "id": "2117200605577920512"
+      },
+      "batchId": "d0c4d758-151c-4526-9d19-c1776b5aaeed",
+      "sessions": 2,
+      "keyIdentityUnknown": 0,
+      "nativeReadbackMatched": 2,
+      "writeUnknown": 0,
+      "retryRequired": 0,
+      "pending": 0,
+      "effectivenessState": "UNVERIFIED",
+      "failureCodes": [],
+      "asOf": "2026-11-02T10:28:52.441344170Z"
+    },
+    "blockedRequest": {
+      "status": 400,
+      "sessionCheckRejected": false,
+      "nativeAuthenticationRejected": true,
+      "nativeModelAuthorizationRejected": false
+    },
+    "blockedRequestUpstreamCalls": 0,
+    "bothOriginalSessionsKeysSecretsAndExpiriesPreserved": true,
+    "oldTeamMembersRetained": true,
+    "refreshAndWaitingDidNotResend": true,
+    "administratorAppliedLatestThroughActualPage": true,
+    "alreadyMatchedKeyNotRewritten": true,
+    "bothActualAppServersAccepted": true,
+    "accepted": true
+  },
+  "originalIdentityAndExpiryPreserved": true,
+  "zeroLegacyWritesAfterAccessUpdates": true,
+  "accessWrites": [
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "REJECTED",
+      "read_state": "UNOBSERVED",
+      "native_status": 403,
+      "failure_code": "NATIVE_KEY_UPDATE_REJECTED"
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "REJECTED",
+      "read_state": "UNOBSERVED",
+      "native_status": 403,
+      "failure_code": "NATIVE_KEY_UPDATE_REJECTED"
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "REJECTED",
+      "read_state": "UNOBSERVED",
+      "native_status": 403,
+      "failure_code": "NATIVE_KEY_UPDATE_REJECTED"
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "REJECTED",
+      "read_state": "UNOBSERVED",
+      "native_status": 403,
+      "failure_code": "NATIVE_KEY_UPDATE_REJECTED"
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    },
+    {
+      "state": "SUCCEEDED",
+      "read_state": "MATCHED",
+      "native_status": 200,
+      "failure_code": null
+    }
+  ],
+  "keyUpdateObservations": [
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 403,
+      "injected": true,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 403,
+      "injected": true,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 403,
+      "injected": true
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 403,
+      "injected": true
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false,
+      "step": "RESTRICT"
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "status": 200,
+      "injected": false
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "status": 200,
+      "injected": false
+    }
+  ],
+  "keyResultObservations": [
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "4e2d0f7a-7e12-45cc-b407-47e44c5a48dc",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "6f3634df-0c37-4258-9256-335f07aea66f",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "f05c78a0-1bc9-4bdb-a7b2-0d74b6b49fb0",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "REJECTED",
+      "nativeStatus": 403,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "9d5a313c-1f9e-4a9f-8381-32a82843cde7",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "6bf6b710-d375-4018-9408-307662099d2c",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "REJECTED",
+      "nativeStatus": 403,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "e7f42910-9ccf-435f-a622-206d5a3a7c74",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "4413b5c0-3d83-411d-8331-2492d2fa3f8e",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "84391a7c-52d6-49c0-abda-eef1c1dc6a64",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "a973d278-34db-489f-8786-e7b8e97a424a",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "fc5d6cfb-74f7-49cd-a41a-8068c977f42e",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 503
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "6f8a2990-ac42-489c-83cb-c687c3b231c7",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "33c435eb-ec1f-4d60-a5f0-7f211e9903a7",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "fc5d6cfb-74f7-49cd-a41a-8068c977f42e",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":observe",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 503
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "fc5d6cfb-74f7-49cd-a41a-8068c977f42e",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":observe",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "9d3fbbf2-bd43-4399-8ac8-f6792943eeb5",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "44536af7-cbc0-4a19-b647-c080df6fefad",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "bae3960b-73be-454e-a56d-863288c83705",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "a583ccc2-345b-4fbe-ba9e-3e45b6810c6b",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "51acce5d-524d-46df-8a2f-49f862074382",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "e110f29c-4fd1-41cc-9417-3c0e3309bd80",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "fe2874ab-c7ea-440a-b90a-0da11179da6a",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "305952b7-0c87-4932-8c9b-5feacdec673e",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "f26afc34-756f-4a0c-8855-e7c3e4d8a157",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "7f79dab0-768d-4499-ab27-b9ba1f518092",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "REJECTED",
+      "nativeStatus": 403,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "6c0ef85e-5896-4f6b-899b-c67d4bc71e7a",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "6a952415-0696-446c-95ad-a29ce716e896",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "REJECTED",
+      "nativeStatus": 403,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "44970d4f-676e-4b61-80ec-2691708bc739",
+      "intentId": "976204f9-256b-42bb-99d0-bae7c6ecb7b1",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "sessionRef": "2290cc44-b6f6-4c21-a9aa-86596e14be03",
+      "intentId": "543f6a4c-ec44-45d8-90f6-0535d19e3107",
+      "processId": "ee12c292-c321-4cb3-813d-68c6632c2a5d",
+      "action": ":write",
+      "originalState": "SUCCEEDED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true
+}

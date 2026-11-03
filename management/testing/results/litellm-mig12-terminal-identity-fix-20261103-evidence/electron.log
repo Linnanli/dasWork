@@ -1,0 +1,458 @@
+
+Running 12 tests using 1 worker
+
+(node:47389) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   1 tests/e2e/app-tools-host.e2e.ts:26:5 › APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop registry (10.5s)
+(node:48217) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   2 tests/e2e/app-tools-host.e2e.ts:117:5 › APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snapshot (11.2s)
+(node:48903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   3 tests/e2e/app-tools-host.e2e.ts:212:5 › APP-TOOLS-PROTOCOL reads the UI terminal through the canonical client identity without replay (5.6s)
+(node:49754) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   4 tests/e2e/right-workspace.e2e.ts:22:5 › RW-E2E-01 opens the four workspace surfaces from a real local conversation (4.4s)
+(node:49784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   5 tests/e2e/right-workspace.e2e.ts:93:5 › RW-E2E-02 keeps the shared workspace toggle stable during width transitions (4.4s)
+(node:49810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   6 tests/e2e/right-workspace.e2e.ts:121:5 › RW-E2E-03 keeps a terminal session alive when its tab moves between panels (6.3s)
+(node:50069) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   7 tests/e2e/right-workspace.e2e.ts:180:5 › RW-E2E-06 restores the same terminal session and tail after renderer reload (6.8s)
+(node:50283) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   8 tests/e2e/right-workspace.e2e.ts:236:5 › RW-E2E-07 keeps task A terminal output continuous after switching A to B and back (4.7s)
+(node:50319) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   9 tests/e2e/right-workspace.e2e.ts:308:5 › RW-E2E-08 isolates output between multiple terminal sessions (5.3s)
+(node:50743) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  10 tests/e2e/right-workspace.e2e.ts:364:5 › RW-E2E-04 replaces the empty Files tab, then reuses preview file tabs (5.7s)
+(node:50800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  11 tests/e2e/right-workspace.e2e.ts:424:5 › ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an opaque context attachment (5.3s)
+(node:50841) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  12 tests/e2e/right-workspace.e2e.ts:587:5 › RW-E2E-05 asks before closing a running terminal from its tab close control (4.7s)
+
+
+  1) tests/e2e/app-tools-host.e2e.ts:26:5 › APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop registry 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/app-tools-host.e2e.ts:53:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--da0b3-hrough-the-desktop-registry/attachments/desktop-chat-diagnostics-json-97b19216179dcd438c50beabb66bc0b6e0c1117d.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--da0b3-hrough-the-desktop-registry/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--da0b3-hrough-the-desktop-registry/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--da0b3-hrough-the-desktop-registry/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--da0b3-hrough-the-desktop-registry/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests/e2e/app-tools-host.e2e.ts:117:5 › APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snapshot 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/app-tools-host.e2e.ts:145:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--ace00-riginal-capability-snapshot/attachments/desktop-chat-diagnostics-json-e2ac1d06bfca5eae2d4bf4cf93eacd1f71fac73e.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--ace00-riginal-capability-snapshot/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--ace00-riginal-capability-snapshot/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--ace00-riginal-capability-snapshot/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--ace00-riginal-capability-snapshot/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) tests/e2e/app-tools-host.e2e.ts:212:5 › APP-TOOLS-PROTOCOL reads the UI terminal through the canonical client identity without replay 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/app-tools-host.e2e.ts:239:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--97d83-ent-identity-without-replay/attachments/desktop-chat-diagnostics-json-048709b86604cf946573f42bc64946332334e25d.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--97d83-ent-identity-without-replay/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--97d83-ent-identity-without-replay/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--97d83-ent-identity-without-replay/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/app-tools-host.e2e.ts-APP--97d83-ent-identity-without-replay/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) tests/e2e/right-workspace.e2e.ts:22:5 › RW-E2E-01 opens the four workspace surfaces from a real local conversation 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:38:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/desktop-chat-diagnostics-json-192ebeec7b7a4d1b7541a6ef67397ddb6e55b48b.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) tests/e2e/right-workspace.e2e.ts:93:5 › RW-E2E-02 keeps the shared workspace toggle stable during width transitions 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:103:11
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--c4160-le-during-width-transitions/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--c4160-le-during-width-transitions/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--c4160-le-during-width-transitions/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--c4160-le-during-width-transitions/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) tests/e2e/right-workspace.e2e.ts:121:5 › RW-E2E-03 keeps a terminal session alive when its tab moves between panels 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:137:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--dba49-ts-tab-moves-between-panels/attachments/desktop-chat-diagnostics-json-9cd60aba3eeb2e374f9b57da7b25cf793ae92130.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--dba49-ts-tab-moves-between-panels/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--dba49-ts-tab-moves-between-panels/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--dba49-ts-tab-moves-between-panels/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--dba49-ts-tab-moves-between-panels/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) tests/e2e/right-workspace.e2e.ts:180:5 › RW-E2E-06 restores the same terminal session and tail after renderer reload 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:196:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--78666--tail-after-renderer-reload/attachments/desktop-chat-diagnostics-json-b2ba5d2b51f68d63c5ab3d96990e062891e405dc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--78666--tail-after-renderer-reload/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--78666--tail-after-renderer-reload/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--78666--tail-after-renderer-reload/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--78666--tail-after-renderer-reload/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) tests/e2e/right-workspace.e2e.ts:236:5 › RW-E2E-07 keeps task A terminal output continuous after switching A to B and back 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:253:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--6ea80-r-switching-A-to-B-and-back/attachments/desktop-chat-diagnostics-json-1144e3d3a18a9623a84f6799a04549a1ccfa1bd0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--6ea80-r-switching-A-to-B-and-back/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--6ea80-r-switching-A-to-B-and-back/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--6ea80-r-switching-A-to-B-and-back/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--6ea80-r-switching-A-to-B-and-back/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) tests/e2e/right-workspace.e2e.ts:308:5 › RW-E2E-08 isolates output between multiple terminal sessions 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:324:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--5e425--multiple-terminal-sessions/attachments/desktop-chat-diagnostics-json-b16f6d5781beabc5f6b87c8c95a7ff74c97bd689.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--5e425--multiple-terminal-sessions/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--5e425--multiple-terminal-sessions/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--5e425--multiple-terminal-sessions/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--5e425--multiple-terminal-sessions/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) tests/e2e/right-workspace.e2e.ts:364:5 › RW-E2E-04 replaces the empty Files tab, then reuses preview file tabs 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:380:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--29d76-en-reuses-preview-file-tabs/attachments/desktop-chat-diagnostics-json-c461669499d02f3da740efeb72943dc47e9fe4ca.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--29d76-en-reuses-preview-file-tabs/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--29d76-en-reuses-preview-file-tabs/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--29d76-en-reuses-preview-file-tabs/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--29d76-en-reuses-preview-file-tabs/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  11) tests/e2e/right-workspace.e2e.ts:424:5 › ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an opaque context attachment 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:445:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-ART-2a779-n-opaque-context-attachment/attachments/desktop-chat-diagnostics-json-7bfa9dd2be2f6c6bcc0b7155517928c9590c0587.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-ART-2a779-n-opaque-context-attachment/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-ART-2a779-n-opaque-context-attachment/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-ART-2a779-n-opaque-context-attachment/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-ART-2a779-n-opaque-context-attachment/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12) tests/e2e/right-workspace.e2e.ts:587:5 › RW-E2E-05 asks before closing a running terminal from its tab close control 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:add-local-model': Error: No handler registered for 'codex:add-local-model'
+
+       at support/app.ts:111
+
+      109 |     }
+      110 |     if (!options.reuseExistingModel) {
+    > 111 |       await page.evaluate(
+          |                  ^
+      112 |         async (input) => window.desktopApp.codex.addLocalModel(input),
+      113 |         initialModel
+      114 |       )
+        at launchApp (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/support/app.ts:111:18)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:607:11
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--1f642--from-its-tab-close-control/attachments/desktop-chat-diagnostics-json-92f3f0ecc6b609cd2d478223b22eac3503296595.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--1f642--from-its-tab-close-control/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--1f642--from-its-tab-close-control/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--1f642--from-its-tab-close-control/trace.zip
+    Usage:
+
+        npx playwright show-trace ../management/testing/results/litellm-mig12-terminal-identity-fix-20261103-evidence/electron/right-workspace.e2e.ts-RW--1f642--from-its-tab-close-control/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12 failed
+    tests/e2e/app-tools-host.e2e.ts:26:5 › APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop registry 
+    tests/e2e/app-tools-host.e2e.ts:117:5 › APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snapshot 
+    tests/e2e/app-tools-host.e2e.ts:212:5 › APP-TOOLS-PROTOCOL reads the UI terminal through the canonical client identity without replay 
+    tests/e2e/right-workspace.e2e.ts:22:5 › RW-E2E-01 opens the four workspace surfaces from a real local conversation 
+    tests/e2e/right-workspace.e2e.ts:93:5 › RW-E2E-02 keeps the shared workspace toggle stable during width transitions 
+    tests/e2e/right-workspace.e2e.ts:121:5 › RW-E2E-03 keeps a terminal session alive when its tab moves between panels 
+    tests/e2e/right-workspace.e2e.ts:180:5 › RW-E2E-06 restores the same terminal session and tail after renderer reload 
+    tests/e2e/right-workspace.e2e.ts:236:5 › RW-E2E-07 keeps task A terminal output continuous after switching A to B and back 
+    tests/e2e/right-workspace.e2e.ts:308:5 › RW-E2E-08 isolates output between multiple terminal sessions 
+    tests/e2e/right-workspace.e2e.ts:364:5 › RW-E2E-04 replaces the empty Files tab, then reuses preview file tabs 
+    tests/e2e/right-workspace.e2e.ts:424:5 › ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an opaque context attachment 
+    tests/e2e/right-workspace.e2e.ts:587:5 › RW-E2E-05 asks before closing a running terminal from its tab close control 

@@ -1,0 +1,16 @@
+{
+  "command": [
+    "./node_modules/.bin/playwright",
+    "test",
+    "tests/e2e/ai-native-budget-adjustment.spec.ts",
+    "tests/e2e/ai-native-budget-read.spec.ts",
+    "--project=chromium",
+    "--output=/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-completion-20261101-ug5x3_c6/browser-round-1"
+  ],
+  "cwd": "/Users/nallylin/Documents/code/dasCowork/management/frontend",
+  "environment": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_TEST_RUN_ID": "340d4363",
+    "PLAYWRIGHT_JUNIT_OUTPUT_FILE": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-budget-completion-20261101-ug5x3_c6/browser-round-1-junit.xml"
+  }
+}

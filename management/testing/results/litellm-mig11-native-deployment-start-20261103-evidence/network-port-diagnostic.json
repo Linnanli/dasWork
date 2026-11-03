@@ -1,0 +1,41 @@
+[
+  {
+    "internal": true,
+    "containerId": "b58e44b87c2d898263858dbf4c15c6559827b4d969d393ea53c762ae137b9f54",
+    "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+    "running": true,
+    "configuredPorts": {
+      "6379/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": ""
+        }
+      ]
+    },
+    "actualPorts": {
+      "6379/tcp": []
+    }
+  },
+  {
+    "internal": false,
+    "containerId": "36f25b79b9723bd08c68ec7b39f24c41b9e36b01eb8b55f51baeb5aafd9b9fe8",
+    "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+    "running": true,
+    "configuredPorts": {
+      "6379/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": ""
+        }
+      ]
+    },
+    "actualPorts": {
+      "6379/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "61143"
+        }
+      ]
+    }
+  }
+]

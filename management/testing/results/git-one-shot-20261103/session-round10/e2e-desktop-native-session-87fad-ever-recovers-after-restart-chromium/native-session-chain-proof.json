@@ -1,0 +1,211 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-git-ui-generated-subject-and-committed-only-owned-repository",
+    "git-native-model-permission-denies-zero-upstream-and-no-commit",
+    "git-native-native-budget-denies-zero-upstream-and-no-commit",
+    "git-reopen-zero-model-and-git-effects-live",
+    "git-reopen-zero-model-and-git-effects-renderer-reload",
+    "git-reopen-zero-model-and-git-effects-cold-main-restart",
+    "git-original-key-chat-after-cold-main-restart",
+    "git-revoked-business-session-denies-without-model-or-git-writes",
+    "git-one-shot-preserves-shared-key-for-actual-chat-after-restart"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 4687
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 12144
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 65710
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 68040
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 75966
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 88910
+    },
+    {
+      "checkpoint": "actual-git-ui-generated-subject-and-committed-only-owned-repository",
+      "elapsedMs": 95780
+    },
+    {
+      "checkpoint": "git-native-model-permission-denies-zero-upstream-and-no-commit",
+      "elapsedMs": 101242
+    },
+    {
+      "checkpoint": "git-native-native-budget-denies-zero-upstream-and-no-commit",
+      "elapsedMs": 108246
+    },
+    {
+      "checkpoint": "git-reopen-zero-model-and-git-effects-live",
+      "elapsedMs": 110273
+    },
+    {
+      "checkpoint": "git-reopen-zero-model-and-git-effects-renderer-reload",
+      "elapsedMs": 113865
+    },
+    {
+      "checkpoint": "git-reopen-zero-model-and-git-effects-cold-main-restart",
+      "elapsedMs": 121496
+    },
+    {
+      "checkpoint": "git-original-key-chat-after-cold-main-restart",
+      "elapsedMs": 133909
+    },
+    {
+      "checkpoint": "git-revoked-business-session-denies-without-model-or-git-writes",
+      "elapsedMs": 135329
+    },
+    {
+      "checkpoint": "git-one-shot-preserves-shared-key-for-actual-chat-after-restart",
+      "elapsedMs": 135329
+    }
+  ],
+  "subjectProvisionObservations": [
+    {
+      "subject": "ORGANIZATION",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "DEPARTMENT",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_TEAM",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "DEPARTMENT",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_BUDGET",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        },
+        {
+          "action": "CREATE_TEAM",
+          "state": "OBSERVED"
+        }
+      ]
+    },
+    {
+      "subject": "USER",
+      "state": "VERIFIED",
+      "steps": [
+        {
+          "action": "CREATE_ENTITY",
+          "state": "OBSERVED"
+        }
+      ]
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117603566302502912",
+    "modelVersion": "3",
+    "configurationCommandId": "1f473f9c-1cd0-4949-a14c-342de411f71d",
+    "mappingRevision": "1",
+    "healthCommandId": "204b9964-43ec-475b-bf62-cf2d74fdc641",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-03T13:04:11.763885Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-03T13:04:21.308001653Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86397.800579,
+  "syntheticCalls": 2,
+  "gitSession": {
+    "accepted": true,
+    "oneShot": true,
+    "reopenStages": [
+      "live",
+      "renderer-reload",
+      "cold-main-restart"
+    ],
+    "businessSessionInvalidity": {
+      "ownedRevocationStateInjected": true,
+      "originalExpiryUnchanged": true,
+      "newModelCalls": 0,
+      "gitWrites": 0
+    },
+    "syntheticGitCalls": 1,
+    "syntheticChatAfterRestartCalls": 1,
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "legacyExecutionWrites": 0,
+    "currency": "UNVERIFIED",
+    "formalAcceptance": false
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": []
+}

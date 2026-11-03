@@ -1,0 +1,7 @@
+{
+  "NativeRequestRegistrationStore:/** Current gateway identity": true,
+  "NativeRequestAdmissionStore:/** Recover the original state": true,
+  "GatewayRequestRegistrationController:@GetMapping(\"/{id}\")": true,
+  "GatewayRequestRegistrationController:@PostMapping(value=\"/{id}:cancel\"": true,
+  "DesktopRequestRegistrationController:@GetMapping public": true
+}

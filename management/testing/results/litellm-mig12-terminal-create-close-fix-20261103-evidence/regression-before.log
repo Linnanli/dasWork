@@ -1,0 +1,291 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+ ❯ |unit| src/main/terminal/TerminalSessionManager.test.ts (60 tests | 9 failed) 371ms
+     × cancels an old thread create through client while its client owner survives for a new thread 11ms
+     × cancels an old thread create through old-native while its client owner survives for a new thread 2ms
+     × pins a pending draft to its first trusted thread with owner-first binding 2ms
+     × pins a pending draft to its first trusted thread with thread-first binding 2ms
+     × reserves pending session IDs against duplicate creates and attach rekeys 4ms
+     × cancels pending creation on conversation close without waiting for target resolution 2ms
+     × cancels pending creation on dispose close without waiting for target resolution 4ms
+     × keeps a closed session closed after a late backend thread/reject 2ms
+     × keeps a closed session closed after a late backend thread/dispose-reject 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > cancels an old thread create through client while its client owner survives for a new thread
+AssertionError: promise resolved "{ sessionId: 'pending', …(16) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "backendKind": "local-pty",
++   "cols": 100,
++   "conversationId": "client",
++   "createdAt": "2026-11-03T04:19:54.676Z",
++   "cwd": "/repo",
++   "hostId": "local",
++   "purpose": "interactive",
++   "rows": 30,
++   "sessionId": "pending",
++   "shell": "/bin/zsh",
++   "shellKind": "posix",
++   "status": "running",
++   "threadId": "old-native",
++   "title": "repo",
++   "truncated": false,
++   "updatedAt": "2026-11-03T04:19:54.676Z",
++   "workspaceId": "conversation-one",
+  }
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:677:39
+    675|       // Republishing the binding must not revive the canceled operati…
+    676|       manager.bindThread('client', 'old-native')
+    677|       const canceled = expect(creating).rejects.toThrow(/closed/)
+       |                                       ^
+    678|       target.resolve({ hostId: 'local', cwd: '/repo' })
+    679|       await canceled
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > cancels an old thread create through old-native while its client owner survives for a new thread
+AssertionError: promise resolved "{ sessionId: 'pending', …(16) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "backendKind": "local-pty",
++   "cols": 100,
++   "conversationId": "client",
++   "createdAt": "2026-11-03T04:19:54.687Z",
++   "cwd": "/repo",
++   "hostId": "local",
++   "purpose": "interactive",
++   "rows": 30,
++   "sessionId": "pending",
++   "shell": "/bin/zsh",
++   "shellKind": "posix",
++   "status": "running",
++   "threadId": "old-native",
++   "title": "repo",
++   "truncated": false,
++   "updatedAt": "2026-11-03T04:19:54.687Z",
++   "workspaceId": "conversation-one",
+  }
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:677:39
+    675|       // Republishing the binding must not revive the canceled operati…
+    676|       manager.bindThread('client', 'old-native')
+    677|       const canceled = expect(creating).rejects.toThrow(/closed/)
+       |                                       ^
+    678|       target.resolve({ hostId: 'local', cwd: '/repo' })
+    679|       await canceled
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > pins a pending draft to its first trusted thread with owner-first binding
+AssertionError: promise resolved "{ sessionId: 'draft', …(16) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "backendKind": "local-pty",
++   "cols": 100,
++   "conversationId": "client",
++   "createdAt": "2026-11-03T04:19:54.689Z",
++   "cwd": "/repo",
++   "hostId": "local",
++   "purpose": "interactive",
++   "rows": 30,
++   "sessionId": "draft",
++   "shell": "/bin/zsh",
++   "shellKind": "posix",
++   "status": "running",
++   "threadId": "new-native",
++   "title": "repo",
++   "truncated": false,
++   "updatedAt": "2026-11-03T04:19:54.689Z",
++   "workspaceId": "client",
+  }
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:709:39
+    707|       manager.bindThread('client', 'new-native')
+    708|       await manager.closeForConversation('old-native')
+    709|       const canceled = expect(creating).rejects.toThrow(/closed/)
+       |                                       ^
+    710|       target.resolve({ hostId: 'local', cwd: '/repo' })
+    711|       await canceled
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > pins a pending draft to its first trusted thread with thread-first binding
+AssertionError: promise resolved "{ sessionId: 'draft', …(16) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "backendKind": "local-pty",
++   "cols": 100,
++   "conversationId": "client",
++   "createdAt": "2026-11-03T04:19:54.691Z",
++   "cwd": "/repo",
++   "hostId": "local",
++   "purpose": "interactive",
++   "rows": 30,
++   "sessionId": "draft",
++   "shell": "/bin/zsh",
++   "shellKind": "posix",
++   "status": "running",
++   "threadId": "new-native",
++   "title": "repo",
++   "truncated": false,
++   "updatedAt": "2026-11-03T04:19:54.691Z",
++   "workspaceId": "client",
+  }
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:709:39
+    707|       manager.bindThread('client', 'new-native')
+    708|       await manager.closeForConversation('old-native')
+    709|       const canceled = expect(creating).rejects.toThrow(/closed/)
+       |                                       ^
+    710|       target.resolve({ hostId: 'local', cwd: '/repo' })
+    711|       await canceled
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > reserves pending session IDs against duplicate creates and attach rekeys
+AssertionError: promise resolved "{ sessionId: 'pending', …(15) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "backendKind": "local-pty",
++   "cols": 100,
++   "conversationId": "conversation-one",
++   "createdAt": "2026-11-03T04:19:54.695Z",
++   "cwd": "/repo",
++   "hostId": "local",
++   "purpose": "interactive",
++   "rows": 30,
++   "sessionId": "pending",
++   "shell": "/bin/zsh",
++   "shellKind": "posix",
++   "status": "running",
++   "title": "repo",
++   "truncated": false,
++   "updatedAt": "2026-11-03T04:19:54.695Z",
++   "workspaceId": "conversation-one",
+  }
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:746:69
+    744|     resolveTarget.mockImplementationOnce(() => target.promise)
+    745|     const creating = manager.create(createRequest('pending'), owner)
+    746|     await expect(manager.create(createRequest('pending'), owner + 1)).…
+       |                                                                     ^
+    747|     await expect(manager.attach({
+    748|       ...attachRequest('existing'), nextSessionId: 'pending'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > cancels pending creation on conversation close without waiting for target resolution
+AssertionError: expected [Function] to throw error matching /closed|disposed/ but got 'Terminal task ownership changed while…'
+
+- Expected:
+/closed|disposed/
+
++ Received:
+"Terminal task ownership changed while creating"
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:787:39
+    785|       else await manager.dispose()
+    786|       expect(manager.readThreadTerminal('native')).toEqual({ terminalA…
+    787|       const canceled = expect(creating).rejects.toThrow(/closed|dispos…
+       |                                       ^
+    788|       target.resolve({ hostId: 'local', cwd: '/repo' })
+    789|       await canceled
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > cancels pending creation on dispose close without waiting for target resolution
+AssertionError: promise resolved "{ sessionId: 'pending', …(16) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "backendKind": "local-pty",
++   "cols": 100,
++   "conversationId": "client",
++   "createdAt": "2026-11-03T04:19:54.703Z",
++   "cwd": "/repo",
++   "hostId": "local",
++   "purpose": "interactive",
++   "rows": 30,
++   "sessionId": "pending",
++   "shell": "/bin/zsh",
++   "shellKind": "posix",
++   "status": "running",
++   "threadId": "native",
++   "title": "repo",
++   "truncated": false,
++   "updatedAt": "2026-11-03T04:19:54.703Z",
++   "workspaceId": "client",
+  }
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:787:39
+    785|       else await manager.dispose()
+    786|       expect(manager.readThreadTerminal('native')).toEqual({ terminalA…
+    787|       const canceled = expect(creating).rejects.toThrow(/closed|dispos…
+       |                                       ^
+    788|       target.resolve({ hostId: 'local', cwd: '/repo' })
+    789|       await canceled
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > keeps a closed session closed after a late backend thread/reject
+ FAIL  |unit| src/main/terminal/TerminalSessionManager.test.ts > TerminalSessionManager > keeps a closed session closed after a late backend thread/dispose-reject
+AssertionError: expected { sessionId: 'late', …(19) } to match object { status: 'exited' }
+(19 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "status": "exited",
++   "status": "error",
+  }
+
+ ❯ src/main/terminal/TerminalSessionManager.test.ts:839:26
+    837|     if (outcome === 'reject') pendingBackend.reject(new Error('creatio…
+    838|     else pendingBackend.resolve(backend)
+    839|     await expect(creating).resolves.toMatchObject({ status: 'exited' })
+       |                          ^
+    840|     backend.emitData('late output')
+    841|     expect(events).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 51 passed (60)
+   Start at  12:19:53
+   Duration  1.24s (transform 282ms, setup 0ms, import 471ms, tests 371ms, environment 0ms)
+

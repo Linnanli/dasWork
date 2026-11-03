@@ -8,7 +8,17 @@ import type {
   AiVersionCommand,
   ActivateNativeModel,
   CreateNativePrice,
-  CreateNativeRevision,
+  SaveNativeMapping,
+  CurrentNativeMapping,
+  NativeConfigurationView,
+  NativeEffectiveCostView,
+  NativeModelHealthView,
+  NativeCurrentModelQualificationView,
+  NativeCurrentModelActivationView,
+  EnableNativeCurrentModel,
+  CheckNativeModelHealth,
+  NativePricingSchema,
+  SaveNativeConfiguration,
   CreateNativeModelCheck,
   DefaultModelView,
   GrantFields,
@@ -34,13 +44,16 @@ import type {
   ProviderFields,
   ProviderState,
   ProviderView,
+  EnableNativeProvider,
+  NativeProviderActivationView,
   RecoveryMode,
-  ReplaceNativeCredentials,
-  ResubmitNativeCredentials,
+  SaveNativeCredential,
+  SavedNativeCredential,
+  CurrentNativeCredential,
   SubjectType
 } from './aiTypes';
 import type { NativePermissionAuthenticationFailuresView, NativePermissionSyncView } from './nativePermissionTypes';
-import { enterpriseRequest } from './request';
+import { EnterpriseError, enterpriseRequest } from './request';
 
 const id = encodeURIComponent;
 const get = <T>(path: string, params?: object) =>
@@ -134,20 +147,73 @@ export const getAiDefaultModel = () => get<DefaultModelView>('/default-model');
 export const saveAiDefaultModel = (data: AiConfirmedCommand & { modelId: string | null }) =>
   write<DefaultModelView>('/default-model', data, 'put');
 
-/** Serialize once at the input boundary. No retained payload, retry callback, or historical fallback. */
-const nativeCredentialWrite = (path: string, data: ReplaceNativeCredentials | ResubmitNativeCredentials) =>
-  enterpriseRequest<AiAccepted>({
-    url: `/enterprise/ai${path}`,
-    method: 'post',
+function requireCredentialIdentity(providerId: string, value: SavedNativeCredential | CurrentNativeCredential) {
+  if (
+    !value ||
+    value.contractVersion !== 'LITELLM_NATIVE_V1' ||
+    value.executionBackend !== 'LITELLM_DB_API' ||
+    value.providerId !== providerId ||
+    !/^[1-9][0-9]{0,18}$/.test(providerId) ||
+    typeof value.nativeCredentialName !== 'string' ||
+    !new RegExp('^dw-provider-' + providerId + '-(managed|c[1-9][0-9]*)$').test(value.nativeCredentialName)
+  )
+    throw new EnterpriseError('凭据结果无法核验，请查询现状', 'NATIVE_CREDENTIAL_CONTRACT_MISMATCH', 503);
+}
+/** Serialize once. There is no payload cache, retry callback or legacy write fallback. */
+export const saveAiNativeCredential = async (providerId: string, data: SaveNativeCredential) => {
+  const value = await enterpriseRequest<SavedNativeCredential>({
+    url: `/enterprise/ai/providers/${id(providerId)}/credentials`,
+    method: 'put',
     data: JSON.stringify(data),
     headers: { 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1', 'Content-Type': 'application/json' }
   });
-export const replaceAiNativeCredentials = (providerId: string, data: ReplaceNativeCredentials) =>
-  nativeCredentialWrite(`/providers/${id(providerId)}/credentials:replace`, data);
-export const resubmitAiNativeCredentials = (operationId: string, data: ResubmitNativeCredentials) =>
-  nativeCredentialWrite(`/operations/${id(operationId)}/credentials:resubmit`, data);
+  requireCredentialIdentity(providerId, value);
+  if (
+    value.state !== 'SAVED' ||
+    typeof value.acknowledgedAt !== 'string' ||
+    !Number.isFinite(Date.parse(value.acknowledgedAt))
+  )
+    throw new EnterpriseError('凭据保存回执无法核验', 'NATIVE_CREDENTIAL_CONTRACT_MISMATCH', 503);
+  return {
+    contractVersion: value.contractVersion,
+    executionBackend: value.executionBackend,
+    providerId,
+    nativeCredentialName: value.nativeCredentialName,
+    state: value.state,
+    acknowledgedAt: value.acknowledgedAt
+  };
+};
+export const getAiNativeCredential = async (providerId: string) => {
+  const value = await enterpriseRequest<CurrentNativeCredential>({
+    url: `/enterprise/ai/providers/${id(providerId)}/credentials`,
+    method: 'get',
+    headers: { 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' }
+  });
+  requireCredentialIdentity(providerId, value);
+  if (
+    value.scope !== 'WORKER_LOCAL' ||
+    value.submittedValueConfirmed !== false ||
+    !['PRESENT', 'ABSENT'].includes(value.presence) ||
+    !Array.isArray(value.fieldNames) ||
+    JSON.stringify(value.fieldNames) !== JSON.stringify(value.presence === 'PRESENT' ? ['api_key'] : []) ||
+    typeof value.observedAt !== 'string' ||
+    !Number.isFinite(Date.parse(value.observedAt))
+  )
+    throw new EnterpriseError('凭据现状无法核验', 'NATIVE_CREDENTIAL_CONTRACT_MISMATCH', 503);
+  return {
+    contractVersion: value.contractVersion,
+    executionBackend: value.executionBackend,
+    providerId,
+    nativeCredentialName: value.nativeCredentialName,
+    presence: value.presence,
+    fieldNames: value.fieldNames,
+    scope: value.scope,
+    observedAt: value.observedAt,
+    submittedValueConfirmed: false as const
+  };
+};
 
-const nativeCatalog = <T>(path: string, method: 'get' | 'post', params?: object, data?: object) =>
+const nativeCatalog = <T>(path: string, method: 'get' | 'post' | 'put', params?: object, data?: object) =>
   enterpriseRequest<T>({
     url: `/enterprise/ai${path}`,
     method,
@@ -159,8 +225,86 @@ export const listAiNativeRevisions = (modelId: string, params: AiPagination) =>
   nativeCatalog<AiPage<NativeRevisionView>>(`/models/${id(modelId)}/revisions`, 'get', params);
 export const getAiNativeRevision = (modelId: string, revision: string) =>
   nativeCatalog<NativeRevisionView>(`/models/${id(modelId)}/revisions/${id(revision)}`, 'get');
-export const createAiNativeRevision = (modelId: string, data: CreateNativeRevision) =>
-  nativeCatalog<NativeRevisionResult>(`/models/${id(modelId)}/revisions`, 'post', undefined, data);
+export const saveAiNativeMapping = (modelId: string, data: SaveNativeMapping) =>
+  nativeCatalog<NativeRevisionResult>(`/models/${id(modelId)}/mapping`, 'put', undefined, data);
+export const getAiCurrentNativeMapping = (modelId: string) =>
+  nativeCatalog<CurrentNativeMapping>(`/models/${id(modelId)}/mapping`, 'get');
+export const saveAiNativeConfiguration = (modelId: string, data: SaveNativeConfiguration) =>
+  nativeCatalog<NativeConfigurationView>(`/models/${id(modelId)}/configuration`, 'put', undefined, data);
+export const getAiNativeConfiguration = (modelId: string, commandId?: string) =>
+  nativeCatalog<NativeConfigurationView>(`/models/${id(modelId)}/configuration`, 'get', { commandId });
+export const getAiNativePricingSchema = (modelId: string) =>
+  nativeCatalog<NativePricingSchema>(`/models/${id(modelId)}/configuration/pricing-schema`, 'get');
+export const getAiNativeEffectiveCost = (modelId: string) =>
+  nativeCatalog<NativeEffectiveCostView>(`/models/${id(modelId)}/configuration/effective-cost`, 'get');
+export const checkAiNativeModelHealth = (modelId: string, data: CheckNativeModelHealth) =>
+  nativeCatalog<NativeModelHealthView>(`/models/${id(modelId)}/configuration/health`, 'post', undefined, data);
+export const getAiNativeModelHealth = (modelId: string, commandId?: string) =>
+  nativeCatalog<NativeModelHealthView>(`/models/${id(modelId)}/configuration/health`, 'get', { commandId });
+export const getAiNativeCurrentModelQualification = (modelId: string) =>
+  nativeCatalog<NativeCurrentModelQualificationView>(`/models/${id(modelId)}/configuration/qualification`, 'get');
+export const enableAiNativeProvider = async (providerId: string, data: EnableNativeProvider) => {
+  const value = await nativeCatalog<NativeProviderActivationView>(
+    `/providers/${id(providerId)}/enable`,
+    'post',
+    undefined,
+    data
+  );
+  if (
+    !value ||
+    value.providerId !== providerId ||
+    value.commandId !== data.commandId ||
+    value.checkedModelId !== data.modelId ||
+    value.configurationCommandId !== data.configurationCommandId ||
+    value.state !== 'ENABLED' ||
+    !/^[1-9][0-9]*$/.test(value.providerVersion)
+  )
+    throw new EnterpriseError(
+      'Provider 启用回执与原命令不符，请查询原结果',
+      'NATIVE_PROVIDER_ENABLE_CONTRACT_MISMATCH',
+      503
+    );
+  return value;
+};
+const requireCurrentEnableReceipt = (modelId: string, commandId: string, value: NativeCurrentModelActivationView) => {
+  if (
+    !value ||
+    value.contractVersion !== 'LITELLM_NATIVE_V1' ||
+    value.executionBackend !== 'LITELLM_DB_API' ||
+    value.modelId !== modelId ||
+    value.commandId !== commandId ||
+    !/^[0-9a-f-]{36}$/i.test(value.configurationCommandId) ||
+    !/^[1-9][0-9]*$/.test(value.modelVersion) ||
+    !['VERIFYING', 'CONFIRMED', 'UNVERIFIED'].includes(value.state) ||
+    typeof value.current !== 'boolean' ||
+    !(value.errorCode === null || typeof value.errorCode === 'string')
+  )
+    throw new EnterpriseError('启用回执与原命令不符，请查询原结果', 'NATIVE_CURRENT_ENABLE_CONTRACT_MISMATCH', 503);
+  return value;
+};
+export const enableAiNativeCurrentModel = async (modelId: string, data: EnableNativeCurrentModel) => {
+  const value = requireCurrentEnableReceipt(
+    modelId,
+    data.commandId,
+    await nativeCatalog<NativeCurrentModelActivationView>(
+      `/models/${id(modelId)}/configuration/enable`,
+      'post',
+      undefined,
+      data
+    )
+  );
+  if (value.configurationCommandId !== data.configurationCommandId)
+    throw new EnterpriseError('启用回执与所选配置不符，请查询原结果', 'NATIVE_CURRENT_ENABLE_CONTRACT_MISMATCH', 503);
+  return value;
+};
+export const getAiNativeCurrentModelActivation = async (modelId: string, commandId: string) =>
+  requireCurrentEnableReceipt(
+    modelId,
+    commandId,
+    await nativeCatalog<NativeCurrentModelActivationView>(`/models/${id(modelId)}/configuration/enable`, 'get', {
+      commandId
+    })
+  );
 export const listAiNativePrices = (modelId: string, params: AiPagination & { modelRevision?: string }) =>
   nativeCatalog<AiPage<NativePriceView>>(`/models/${id(modelId)}/prices`, 'get', params);
 export const getAiNativePrice = (modelId: string, revision: string) =>

@@ -32,7 +32,7 @@ final class NativeDiagnosticWorkbenchActivation {
         evidence.put("activeBindingPreseeded",false);evidence.put("qualificationAuthorityMocked",false);
     }
 
-    AiOperationHandler handler(){return new NativeModelActivationHandler(intents);}
+    AiOperationHandler handler(){return new NativeModelActivationHandler();}
     NativeModelQualificationService qualification(){return qualification;}
 
     void run(EnterpriseActor actor,String session,AiOperationService operations,NativeModelQualificationEvidence.Check check) throws Exception {
@@ -51,7 +51,7 @@ final class NativeDiagnosticWorkbenchActivation {
         String version=store.jdbc().queryForObject("select version::text from enterprise_ai_model where id=100",String.class);
         var preview=impacts.preview(actor,NativeModelActivationImpactSource.request("100",version,"1","1",check.checkId()));
         evidence.put("activationPreview",preview);assertEquals(List.of(),preview.blockedReasons());
-        var service=new NativeModelActivationService(store,sessions,json,impacts,operations,intents);
+        var service=new HistoricalNativeModelActivationServiceFixture(store,sessions,json,impacts,operations,intents);
         var request=new NativeModelActivationService.Request(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
             UUID.randomUUID().toString(),"Explicit local Compose activation",version,"1","1",check.checkId(),preview.previewId());
         var accepted=service.activate(actor,session,"100",request);evidence.put("activationAccepted",accepted);

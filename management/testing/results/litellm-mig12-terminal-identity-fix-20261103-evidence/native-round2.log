@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+(node:65348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":13933}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":34370}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":135768}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":138095}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":157995}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":187631}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-owned-terminal-action-completes-once-before-model-host-tool-request","elapsedMs":194454}
+NATIVE_SESSION_CHECKPOINT actual-owned-terminal-action-completes-once-before-model-host-tool-request
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval","elapsedMs":218140}
+NATIVE_SESSION_CHECKPOINT actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval
+NATIVE_SESSION_TIMING {"checkpoint":"renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action","elapsedMs":222312}
+NATIVE_SESSION_CHECKPOINT renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action
+NATIVE_SESSION_TIMING {"checkpoint":"cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal","elapsedMs":236659}
+NATIVE_SESSION_CHECKPOINT cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output","elapsedMs":263724}
+NATIVE_SESSION_CHECKPOINT resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes","elapsedMs":285077}
+NATIVE_SESSION_CHECKPOINT ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual native host tools read owned terminal output and retain original session Key across restart (5.1m)
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (5.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 passed (8.0m)

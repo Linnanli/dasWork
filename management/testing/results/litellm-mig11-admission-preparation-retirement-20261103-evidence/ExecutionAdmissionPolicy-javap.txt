@@ -1,0 +1,7 @@
+Compiled from "ExecutionAdmissionPolicy.java"
+public final class org.dromara.web.enterprise.execution.ExecutionAdmissionPolicy {
+  public org.dromara.web.enterprise.execution.ExecutionAdmissionPolicy(java.lang.String);
+  public void requireCurrent(org.dromara.web.enterprise.execution.ExecutionAdmissionPolicy$Scope, java.util.Map<java.lang.String, java.lang.Object>);
+  private static void transaction();
+  private static org.dromara.web.enterprise.EnterpriseException unavailable();
+}

@@ -1,0 +1,7 @@
+{
+  "exitCode": 1,
+  "observedFailure": "Importing litellm initialized a token store without a writable temporary directory under --read-only",
+  "containerAutoRemoved": true,
+  "runtimeOrBudgetTestExecuted": false,
+  "nextAction": "Read package files using importlib.util.find_spec without importing litellm"
+}

@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { useAui } from "@assistant-ui/react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -592,6 +592,8 @@ export type ModelSelectorProps = Omit<ModelSelectorRootProps, "children"> &
     className?: string;
     contentClassName?: string;
     onAddModel?: () => void;
+    onRefresh?: () => Promise<void>;
+    refreshing?: boolean;
   };
 
 function ModelSelectorAddModel({ onAddModel }: { onAddModel: () => void }) {
@@ -647,6 +649,8 @@ const ModelSelectorImpl = ({
   className,
   contentClassName,
   onAddModel,
+  onRefresh,
+  refreshing,
   ...rootProps
 }: ModelSelectorProps) => {
   return (
@@ -660,6 +664,25 @@ const ModelSelectorImpl = ({
       <ModelSelectorContent className={contentClassName}>
         {searchable && <ModelSelectorSearch />}
         <ModelSelectorList />
+        {onRefresh && (
+          <div className="border-t p-1.5">
+            <Button
+              data-slot="model-selector-refresh"
+              type="button"
+              variant="ghost"
+              className="w-full justify-start gap-2 text-xs"
+              disabled={refreshing}
+              aria-busy={refreshing}
+              onClick={() => { void onRefresh(); }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.stopPropagation();
+              }}
+            >
+              <RefreshCwIcon className={cn("size-4", refreshing && "animate-spin")} />
+              刷新模型目录
+            </Button>
+          </div>
+        )}
         {onAddModel && <ModelSelectorAddModel onAddModel={onAddModel} />}
         <ModelSelectorEffort />
       </ModelSelectorContent>

@@ -1,0 +1,46 @@
+{
+  "retainedProductionReadCleanupBlocksByteIdentical": {
+    "NativeRequestRegistrationStore:/** Current gateway identity": true,
+    "NativeRequestAdmissionStore:/** Recover the original state": true,
+    "GatewayRequestRegistrationController:@GetMapping(\"/{id}\")": true,
+    "GatewayRequestRegistrationController:@PostMapping(value=\"/{id}:cancel\"": true,
+    "DesktopRequestRegistrationController:@GetMapping public": true
+  },
+  "historicalWriteBodiesMatchOriginal": {
+    "HistoricalNativeRequestRegistrationFixture": true,
+    "HistoricalNativeRequestAdmissionFixture": true
+  },
+  "allFinalRound3JavaSourcesMatch": true,
+  "round2ProductionJavaSourcesUnchanged": true,
+  "registrationProductionMethodsRemoved": [
+    "register",
+    "prove"
+  ],
+  "admissionProductionMethodsRemoved": [
+    "admit"
+  ],
+  "admissionDependenciesBefore": 5,
+  "admissionDependenciesAfter": 4,
+  "historicalFixtureEntriesInJar": [],
+  "retainedCurrentAndHistoricalClasses": [
+    "NativeSessionKeyService",
+    "NativeSessionAdmissionService",
+    "NativeSessionAccessService",
+    "NativeSessionKeyCleanupService",
+    "NativeCredentialCleanupWorker",
+    "NativeRequestProtocol",
+    "NativeBusinessRequestAuthority",
+    "GatewayServiceIdentity",
+    "GatewayRequestHoldStore"
+  ],
+  "compiledClassHashesMatchJar": {
+    "org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.class": "a08c121483a8083cc53a76326362c9b72fa33a3a9c75383380fe1acf5b4e01bf",
+    "org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.class": "5ff7f8f96642f562af7f862061a92ee374c809219c6364eb8e4cfbb7713943a8",
+    "org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController.class": "cbceb6c4e11427bc92228fc72fdadc39eea2652f116e8e0808a09b0dfa52b229",
+    "org/dromara/web/enterprise/gateway/DesktopRequestRegistrationController.class": "88af9cd1d45b1576b1a5d73bba885dc68fba39c37bacfb106f278ed7d185e0a6",
+    "org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.class": "127caf4855d46fe0b5dee2077f613e3744efabfc5b4f50d54515db872fac82ce"
+  },
+  "jarSha256": "4a4b1e7aaf3b4cb790d3a7957c49327c2f6323616f0abfd9b02c8f25f69fa36b",
+  "jarBootedSeparately": false,
+  "formalAcceptance": false
+}

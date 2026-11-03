@@ -1,0 +1,132 @@
+
+> daswork@1.0.0 pretest
+> npm run build:codex-app-server-client
+
+
+> daswork@1.0.0 build:codex-app-server-client
+> npm --prefix vendors/codex-app-server-client run build
+
+
+> @daswork/codex-app-server-client@0.1.0 build
+> node scripts/build.mjs && tsc -p tsconfig.build.json
+
+
+> daswork@1.0.0 test
+> vitest run && npm run test:release-contract && npm run test:reference-analysis && npm run test:codex-verifiers
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+ ❯ |unit| src/main/taskExecution/TaskService.test.ts (28 tests | 1 failed) 22651ms
+     × stops a cold workflow once, retains its original outcome and signs only safety cleanup 2343ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/review'
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'feature/snapshot'
+Switched to a new branch 'other'
+Switched to branch 'master'
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-qsEHyb/remote.git
+ * [new branch]      HEAD -> review/base
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-KzA7Mi/remote.git
+ * [new branch]      HEAD -> master
+Cloning into '/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-other-30SAm8/repo'...
+done.
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-KzA7Mi/remote.git
+   eefe103..0573b4f  HEAD -> master
+To /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-local-git-remote-f8yi0a/remote.git
+ * [new branch]      HEAD -> master
+HEAD is now at eefe103 initial
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Switched to a new branch 'other'
+Switched to branch 'master'
+Switched to a new branch 'other'
+Switched to branch 'master'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/taskExecution/TaskService.test.ts > retired entry and original observations > stops a cold workflow once, retains its original outcome and signs only safety cleanup
+AssertionError: expected undefined to be 'ACCEPTED' // Object.is equality
+
+- Expected:
+"ACCEPTED"
+
++ Received:
+undefined
+
+ ❯ src/main/taskExecution/TaskService.test.ts:820:78
+    818|     ])
+    819|     await vi.waitFor(async () =>
+    820|       expect((await store.read())[0].credentialCleanups?.[0].receipt?.…
+       |                                                                              ^
+    821|     )
+    822|     await vi.waitFor(async () =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 325 passed | 3 skipped (329)
+      Tests  1 failed | 3751 passed | 3 skipped (3755)
+   Start at  09:21:29
+   Duration  380.72s (transform 36.14s, setup 0ms, import 165.52s, tests 742.39s, environment 164.70s)
+

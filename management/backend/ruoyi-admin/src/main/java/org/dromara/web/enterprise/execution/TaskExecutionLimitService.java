@@ -2,18 +2,15 @@ package org.dromara.web.enterprise.execution;
 
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.integration.AiJson;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.Duration;
 import java.util.*;
 
-/** Task-wide frozen limits. Counters come from native holds and generation clocks, never Main self-report or a new login. */
+/** Original task limit history, deadlines and legacy guards only; no new policy configuration or initialization. */
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class TaskExecutionLimitService {
@@ -22,23 +19,8 @@ public final class TaskExecutionLimitService {
         long consumedCalls,long heldCalls,long releasedCalls,long knownFailuresAfterLastSuccess,long unresolvedConsumedCalls,
         long activeTimeUpperBoundMillis,boolean priorExecutionUnresolved,Instant asOf) { }
     public record Preparation(Snapshot snapshot,long generation,String predecessorClosureOperationId) { }
-    private final EnterpriseStore store;private final Optional<Limits> configured;
-    public TaskExecutionLimitService(EnterpriseStore store,
-        @Value("${enterprise.ai.tasks.max-calls:}") String calls,
-        @Value("${enterprise.ai.tasks.max-active-seconds:}") String seconds,
-        @Value("${enterprise.ai.tasks.max-consecutive-failures:}") String failures) {
-        this.store=store;this.configured=parse(calls,seconds,failures);
-    }
-    /** Task creation may freeze metadata limits. Missing policy keeps metadata usable but creates no execution authority. */
-    public void freezeConfigured(String taskId) {
-        transaction();AiJson.uuid(taskId);if(configured.isEmpty())return;control();task(taskId);
-        if(!store.jdbc().queryForList("select task_id from enterprise_ai_task_execution_limit where task_id=?::uuid",taskId).isEmpty())return;
-        if(!store.jdbc().queryForList("select generation from enterprise_ai_generation where task_id=?::uuid",taskId).isEmpty())throw unavailable("TASK_EXECUTION_HISTORY_UNAVAILABLE");
-        var limits=configured.orElseThrow();
-        store.jdbc().update("insert into enterprise_ai_task_execution_limit(task_id,policy_ref,max_calls,max_active_millis,max_consecutive_failures) values(?::uuid,?,?,?,?)",
-            taskId,limits.policyRef(),limits.maxCalls(),limits.maxActiveMillis(),limits.maxConsecutiveFailures());
-        store.jdbc().update("insert into enterprise_ai_task_execution_pointer(task_id) values(?::uuid)",taskId);
-    }
+    private final EnterpriseStore store;
+    public TaskExecutionLimitService(EnterpriseStore store){this.store=store;}
     public Snapshot snapshot(String taskId) {AiJson.uuid(taskId);return store.tx(()->snapshotCommit(taskId));}
     /** First preparation uses the original frozen empty pointer. It cannot reset or adopt prior history. */
     public Snapshot requirePreparationCommit(String taskId) {
@@ -176,17 +158,6 @@ public final class TaskExecutionLimitService {
         if(current.knownFailuresAfterLastSuccess()+current.unresolvedConsumedCalls()>current.limits().maxConsecutiveFailures()-current.heldCalls()-extra)throw denied("TASK_FAILURE_LIMIT_EXCEEDED");
         if(current.activeTimeUpperBoundMillis()>=current.limits().maxActiveMillis())throw denied("TASK_ACTIVE_TIME_LIMIT_EXCEEDED");
     }
-    static Optional<Limits> parse(String calls,String seconds,String failures) {
-        if(calls==null||seconds==null||failures==null)throw unavailable("TASK_LIMIT_POLICY_UNAVAILABLE");
-        if(calls.isEmpty()&&seconds.isEmpty()&&failures.isEmpty())return Optional.empty();
-        try {
-            long c=positive(calls),s=positive(seconds),f=positive(failures),millis=Math.multiplyExact(s,1000);
-            String canonical="{\"maxCalls\":\""+c+"\",\"maxActiveMillis\":\""+millis+"\",\"maxConsecutiveFailures\":\""+f+"\"}";
-            String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.US_ASCII)));
-            return Optional.of(new Limits("TASK_LIMITS_V1:"+hash,c,millis,f));
-        }catch(Exception invalid){throw unavailable("TASK_LIMIT_POLICY_UNAVAILABLE");}
-    }
-    private static long positive(String value){if(!value.matches("[1-9][0-9]{0,18}"))throw new IllegalArgumentException();return Long.parseLong(value);}
     private void task(String id){if(store.jdbc().queryForList("select id from enterprise_ai_task where id=?::uuid for update",id).size()!=1)throw unavailable("TASK_COUNTERS_UNAVAILABLE");}
     private void runnable(String id){if(!Set.of("READY","RUNNING").contains(store.jdbc().queryForObject("select state from enterprise_ai_task where id=?::uuid",String.class,id)))throw denied("TASK_NOT_READY");}
     private void control(){store.lockInstance();if(store.jdbc().queryForList("select instance_id from enterprise_ai_control_state where instance_id=1 for update").size()!=1)throw unavailable("TASK_COUNTERS_UNAVAILABLE");}

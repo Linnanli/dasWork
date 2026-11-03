@@ -1,0 +1,109 @@
+delivery-redis-1     | 1:C 03 Nov 2026 12:06:20.086 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1              | 1:C 03 Nov 2026 12:06:20.324 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1              | 1:C 03 Nov 2026 12:06:20.324 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+redis-1              | 1:C 03 Nov 2026 12:06:20.324 * Configuration loaded
+redis-1              | 1:M 03 Nov 2026 12:06:20.326 * monotonic clock: POSIX clock_gettime
+redis-1              | 1:M 03 Nov 2026 12:06:20.333 * Running mode=standalone, port=6379.
+redis-1              | 1:M 03 Nov 2026 12:06:20.334 * Server initialized
+redis-1              | 1:M 03 Nov 2026 12:06:20.334 * Ready to accept connections tcp
+native-management-1  | DASWORK_SESSION_SYNTHETIC_READY
+native-management-1  | prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+native-management-1  | Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+native-management-1  | prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+native-management-1  | Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+native-management-1  | Prisma schema loaded from schema.prisma
+native-management-1  | Datasource "client": PostgreSQL database "native_keys", schema "public" at "native-postgres:5432"
+native-management-1  | 
+native-management-1  | 🚀  Your database is now in sync with your Prisma schema. Done in 2.49s
+native-management-1  | 
+native-management-1  | DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE
+native-management-1  | INFO:     Started server process [1]
+native-management-1  | INFO:     Waiting for application startup.
+native-management-1  | 12:07:45 - LiteLLM Proxy:WARNING: login_throttle.py:126 - trusted_proxy_ranges is not set or not a valid list of ranges, so failed Admin UI sign-in attempts are limited per source address and username only. Set it to the address ranges of the proxies in front of LiteLLM, or to an empty list when clients connect directly, to also limit each source address across usernames.
+native-management-1  | query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+native-management-1  | INFO:     Application startup complete.
+native-management-1  | INFO:     Uvicorn running on https://0.0.0.0:4000 (Press CTRL+C to quit)
+native-management-1  | 12:08:03 - LiteLLM Proxy:WARNING: billing_metrics.py:218 - Enterprise billing metrics disabled: licensed deployment missing config (LITELLM_BILLING_METRICS_ENDPOINT, LITELLM_BILLING_METRICS_CLIENT_CERT, LITELLM_BILLING_METRICS_CLIENT_KEY)
+native-management-1  | INFO:     127.0.0.1:40582 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:40584 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:48052 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:48068 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:48078 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:46952 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:46962 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:58562 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:58576 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:58588 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:42882 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:42896 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:57086 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:57102 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:58596 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:58604 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:37388 - "GET /health/liveliness HTTP/1.1" 200 OK
+delivery-redis-1     | 1:C 03 Nov 2026 12:06:20.086 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+delivery-redis-1     | 1:C 03 Nov 2026 12:06:20.086 * Configuration loaded
+delivery-redis-1     | 1:M 03 Nov 2026 12:06:20.090 * monotonic clock: POSIX clock_gettime
+delivery-redis-1     | 1:M 03 Nov 2026 12:06:20.110 * Running mode=standalone, port=6379.
+delivery-redis-1     | 1:M 03 Nov 2026 12:06:20.118 * Server initialized
+delivery-redis-1     | 1:M 03 Nov 2026 12:06:20.120 * Ready to accept connections tcp
+backend-1            | [36m2026-11-03 12:08:23[0;39m [32m[background-preinit][0;39m [34mINFO [0;39m [1;35mo.h.validator.internal.util.Version
+backend-1            | [0;39m - HV000001: Hibernate Validator 9.1.0.Final
+backend-1            | Application Version: 6.0.0
+backend-1            | Spring Boot Version: 4.1.0
+backend-1            | __________            _____.___.__         ____   ____                     __________.__
+backend-1            | \______   \__ __  ____\__  |   |__|        \   \ /   /_ __   ____          \______   \  |  __ __  ______
+backend-1            |  |       _/  |  \/  _ \/   |   |  |  ______ \   Y   /  |  \_/ __ \   ______ |     ___/  | |  |  \/  ___/
+backend-1            |  |    |   \  |  (  <_> )____   |  | /_____/  \     /|  |  /\  ___/  /_____/ |    |   |  |_|  |  /\___ \
+backend-1            |  |____|_  /____/ \____// ______|__|           \___/ |____/  \___  >         |____|   |____/____//____  >
+backend-1            |         \/             \/                                       \/                                   \/
+backend-1            | 
+backend-1            | [36m2026-11-03 12:08:25[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+backend-1            | [0;39m - Starting DromaraApplication using Java 21.0.12.1 with PID 1 (/app/app.jar started by root in /app)
+backend-1            | [36m2026-11-03 12:08:25[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+backend-1            | [0;39m - The following 2 profiles are active: "management", "enterprise"
+backend-1            | [36m2026-11-03 12:08:40[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+backend-1            | [0;39m - MPJ SqlSessionFactory bean definition: sqlSessionFactory factoryBeanName: com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration factoryMethodName: sqlSessionFactory source: public org.apache.ibatis.session.SqlSessionFactory com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration.sqlSessionFactory(javax.sql.DataSource)
+backend-1            | [36m2026-11-03 12:08:45[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.eclipse.jetty.server.Server
+backend-1            | [0;39m - jetty-12.1.10; built: 2026-05-31T04:45:52.925Z; git: 986024525891c2c20ff08c58ba300dc3b9847586; jvm 21.0.12.1+1-LTS
+backend-1            | [36m2026-11-03 12:08:46[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.HikariDataSource
+backend-1            | [0;39m - master - Starting...
+backend-1            | [36m2026-11-03 12:08:46[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.pool.HikariPool
+backend-1            | [0;39m - master - Added connection org.postgresql.jdbc.PgConnection@13a35d3b
+backend-1            | [36m2026-11-03 12:08:46[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.HikariDataSource
+backend-1            | [0;39m - master - Start completed.
+backend-1            | [36m2026-11-03 12:08:46[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+backend-1            | [0;39m - dynamic-datasource - add a datasource named [master] success
+backend-1            | [36m2026-11-03 12:08:46[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+backend-1            | [0;39m - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+backend-1            | [36m2026-11-03 12:08:47[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.common.json.config.JacksonConfig
+backend-1            | [0;39m - 初始化 jackson 配置
+backend-1            | [36m2026-11-03 12:08:47[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+backend-1            | [0;39m - password setting is deprecated. Use password setting in Config instead.
+backend-1            | [36m2026-11-03 12:08:47[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+backend-1            | [0;39m - mybatis plus join properties config complete
+backend-1            | [36m2026-11-03 12:08:47[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+backend-1            | [0;39m - mybatis plus join SqlInjector init
+backend-1            |  _ _   |_  _ _|_. ___ _ |    _ 
+backend-1            | | | |\/|_)(_| | |_\  |_)||_|_\ 
+backend-1            |      /               |         
+backend-1            |                         null 
+backend-1            | [36m2026-11-03 12:09:06[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.s.DefaultSessionIdManager
+backend-1            | [0;39m - Session workerName=node0
+backend-1            | [36m2026-11-03 12:09:06[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.server.handler.ContextHandler
+backend-1            | [0;39m - Started osbjs.JettyEmbeddedWebAppContext@4c5d934b{application,/,b=file:///tmp/jetty-docbase.8080.6148722070709118462/,a=AVAILABLE,h=oeje11s.SessionHandler@150eab74{STARTED}}
+backend-1            | [36m2026-11-03 12:09:06[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.e.s.ServletContextHandler
+backend-1            | [0;39m - Started osbjs.JettyEmbeddedWebAppContext@4c5d934b{application,/,b=file:///tmp/jetty-docbase.8080.6148722070709118462/,a=AVAILABLE,h=oeje11s.SessionHandler@150eab74{STARTED}}
+backend-1            | [36m2026-11-03 12:09:06[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.eclipse.jetty.server.Server
+backend-1            | [0;39m - Started oejs.Server@43f670f3{STARTING}[12.1.10,sto=0] @20480ms
+backend-1            | [36m2026-11-03 12:10:30[0;39m [32m[master:housekeeper][0;39m [31mWARN [0;39m [1;35mcom.zaxxer.hikari.pool.HikariPool
+backend-1            | [0;39m - master - Thread starvation or clock leap detected (housekeeper delta=1m43s491ms461µs966ns).
+backend-1            | [36m2026-11-03 12:10:29[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+backend-1            | [0;39m - password setting is deprecated. Use password setting in Config instead.
+backend-1            | [36m2026-11-03 12:10:31[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.redisson.Version
+backend-1            | [0;39m - Redisson 4.6.1
+backend-1            | [36m2026-11-03 12:10:31[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+backend-1            | [0;39m - password setting is deprecated. Use password setting in Config instead.
+backend-1            | [36m2026-11-03 12:10:31[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+backend-1            | [0;39m - password setting is deprecated. Use password setting in Config instead.
+Owned native health: {"Status":"healthy","FailingStreak":1,"Log":[{"Start":"2026-11-03T12:09:03.494004747Z","End":"2026-11-03T12:09:03.838684313Z","ExitCode":0,"Output":""},{"Start":"2026-11-03T12:09:06.840888312Z","End":"2026-11-03T12:09:07.16069041Z","ExitCode":0,"Output":""},{"Start":"2026-11-03T12:10:30.069676712Z","End":"2026-11-03T12:10:31.496297624Z","ExitCode":0,"Output":""},{"Start":"2026-11-03T12:10:34.500372247Z","End":"2026-11-03T12:10:36.752031526Z","ExitCode":0,"Output":""},{"Start":"2026-11-03T12:10:41.084784003Z","End":"2026-11-03T12:12:05.143256429Z","ExitCode":-1,"Output":"timed out starting health check for container a746aeba0368f18880361bf58bb4a15865a953ded9d4d7fcf51716a4853445de"}]}

@@ -1,6 +1,6 @@
 # ADR：任务 Key 与持续进程采集解耦
 
-> 2026-10-30 当前适用范围：去除持续进程门禁的决定保留；默认任务 Key 和周期轮换由登录后立即交付的八小时会话 Key 替代。K01–K04 证据只证明原范围。 详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
+> 2026-10-31 当前适用范围：去除持续进程门禁的决定保留；默认任务 Key 和周期轮换由登录后立即交付、默认 24 小时且与会话同一时长分别计时的 Key 替代。K01–K04 证据只证明原范围。详见[统一 ADR](2026-10-30-litellm-confirmed-business-alignment.md)及[现行计划](../specs/litellm-a04-implementation-plan.md)。以下原状态/结果保留其日期和环境，不代表新目标完成。
 
 状态：Accepted。2026-10-28：K01–K04 约定的隔离本机开发与验收完成，13 个适用 V2 入口、必要基线及迁移通过；正式许可/CNY/预算及生产部署条件仍开放。当前结果以[验收记录](../specs/litellm-l09-l10-acceptance-20261027.md)为准。
 

@@ -26,11 +26,13 @@ public class GatewayServiceConfiguration {
         @Value("${enterprise.ai.gateway.tls.trust-store-password:}") String trustPassword){return new GatewayTlsTransport(host,port,keyStore,keyPassword,trustStore,trustPassword);}
     @Bean WebServerFactoryCustomizer<JettyServletWebServerFactory> gatewayConnector(GatewayTlsTransport transport){return factory->factory.addServerCustomizers(transport::install);}
     @Bean GatewayServiceIdentity gatewayServiceIdentity(EnterpriseStore store){return new GatewayServiceIdentity(store);}
+    @Bean NativeSessionAdmissionService nativeSessionAdmission(EnterpriseStore store,EnterpriseSessions sessions,GatewayServiceIdentity identities){
+        return new NativeSessionAdmissionService(store,sessions,identities);
+    }
     @Bean
     NativeBusinessRequestAuthority nativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
-        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,NativeTurnActivationService activation,AiJson json,
-        org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
-        return new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,activation,json,permissions);
+        ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
+        return new NativeBusinessRequestAuthority(store,sessions,instances,admission,catalog,limits,json);
     }
     @Bean GatewayRequestHoldStore gatewayRequestHoldStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,ObjectProvider<GatewayRequestHoldStore.Authority> authority){
         // Absence denies admission; multiple authorities are a configuration error, never arbitrarily selected.
@@ -39,11 +41,7 @@ public class GatewayServiceConfiguration {
     @Bean NativeRequestRegistrationStore nativeRequestRegistrationStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
         EnterpriseSessions sessions,ExecutionInstanceService instances){return new NativeRequestRegistrationStore(store,json,identities,sessions,instances);}
     @Bean NativeRequestAdmissionStore nativeRequestAdmissionStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
-        TaskExecutionLimitService limits,NativeBusinessRequestAuthority authority){return new NativeRequestAdmissionStore(store,json,identities,limits,authority);}
-    @Bean NativeCredentialReplacementIntentService nativeCredentialReplacementIntents(EnterpriseStore store,
-        NativeBusinessRequestAuthority authority,ObjectProvider<NativeKeyBindingResolver> resolver,GatewayCredentialOwnership ownership){
-        return new NativeCredentialReplacementIntentService(store,authority,new GatewayBindingLeaseService(store),resolver.getIfUnique(),ownership);
-    }
+        NativeBusinessRequestAuthority authority){return new NativeRequestAdmissionStore(store,json,identities,authority);}
     @Bean FilterRegistrationBean<GatewayServiceFilter> gatewayServiceFilter(GatewayTlsTransport transport,GatewayServiceIdentity identities){
         var result=new FilterRegistrationBean<>(new GatewayServiceFilter(transport,identities));result.setName("gatewayServiceGate");result.addUrlPatterns("/*");
         result.setOrder(Ordered.HIGHEST_PRECEDENCE);result.setAsyncSupported(true);result.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));return result;

@@ -1,0 +1,44 @@
+Compiled from "NativeModelCatalogService.java"
+public final class org.dromara.web.enterprise.model.NativeModelCatalogService {
+  private static final java.lang.String VERSION;
+  private final org.dromara.web.enterprise.EnterpriseStore store;
+  private final org.dromara.web.enterprise.EnterpriseSessions sessions;
+  private final org.dromara.web.enterprise.integration.AiJson json;
+  private final org.dromara.web.enterprise.model.AiCatalogPolicy policy;
+  private final org.dromara.web.enterprise.command.CommandDigest digest;
+  private final org.dromara.web.enterprise.model.AiControlService control;
+  private final org.dromara.web.enterprise.credential.NativeCredentialIntentRepository credentialIntents;
+  public org.dromara.web.enterprise.model.NativeModelCatalogService(org.dromara.web.enterprise.EnterpriseStore, org.dromara.web.enterprise.EnterpriseSessions, org.dromara.web.enterprise.integration.AiJson, org.dromara.web.enterprise.model.AiCatalogPolicy, org.dromara.web.enterprise.command.CommandDigest, org.dromara.web.enterprise.model.AiControlService, org.dromara.web.enterprise.credential.NativeCredentialIntentRepository);
+  public java.lang.String enterpriseId(org.dromara.web.enterprise.EnterpriseActor);
+  public org.dromara.web.enterprise.model.NativeModelCatalogContracts$RevisionResult saveMapping(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, java.lang.String, org.dromara.web.enterprise.model.NativeModelCatalogContracts$SaveMapping);
+  public org.dromara.web.enterprise.model.NativeModelCatalogContracts$CurrentMapping currentMapping(org.dromara.web.enterprise.EnterpriseActor, java.lang.String);
+  private org.dromara.web.enterprise.model.NativeModelCatalogService$MappingDraft prepareMapping(org.dromara.web.enterprise.model.NativeModelCatalogContracts$SaveMapping, long, long);
+  public org.dromara.web.enterprise.model.NativeModelCatalogContracts$RevisionView getRevision(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, java.lang.String);
+  public org.dromara.web.enterprise.model.NativeModelCatalogService$DeploymentReference findDeployment(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, java.lang.String, java.lang.String);
+  public org.dromara.web.enterprise.gateway.NativeWorkerChannelService$CostExpectation costAdoptionExpectation(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, java.lang.String, java.lang.String);
+  public org.dromara.web.enterprise.credential.NativeCredentialIntentRepository$Plan credentialAdoptionPlan(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, java.lang.String, java.lang.String);
+  public org.dromara.web.enterprise.integration.AiContracts$Page<org.dromara.web.enterprise.model.NativeModelCatalogContracts$RevisionView> revisions(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, int, int);
+  public org.dromara.web.enterprise.model.NativeModelCatalogContracts$PriceView getPrice(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, java.lang.String);
+  public org.dromara.web.enterprise.integration.AiContracts$Page<org.dromara.web.enterprise.model.NativeModelCatalogContracts$PriceView> prices(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, java.lang.String, int, int);
+  private org.dromara.web.enterprise.model.NativeModelCatalogContracts$RevisionView revision(long, long);
+  private org.dromara.web.enterprise.model.NativeModelCatalogContracts$PriceView price(long, long);
+  private java.util.Map<java.lang.String, java.lang.Object> model(long);
+  private <T> T read(org.dromara.web.enterprise.EnterpriseActor, java.util.function.Supplier<T>);
+  private java.lang.String hash(java.lang.String, java.lang.String, java.util.Map<java.lang.String, java.lang.Object>);
+  private static long number(java.util.Map<java.lang.String, java.lang.Object>, java.lang.String);
+  private static org.dromara.web.enterprise.EnterpriseException notFound();
+  private static org.dromara.web.enterprise.EnterpriseException sourceUnavailable();
+  private java.lang.Object lambda$read$12(org.dromara.web.enterprise.EnterpriseActor, java.util.function.Supplier);
+  private org.dromara.web.enterprise.integration.AiContracts$Page lambda$prices$11(long, java.lang.Long, int, int);
+  private org.dromara.web.enterprise.model.NativeModelCatalogContracts$PriceView lambda$prices$10(long, java.util.Map);
+  private org.dromara.web.enterprise.model.NativeModelCatalogContracts$PriceView lambda$getPrice$9(java.lang.String, java.lang.String);
+  private org.dromara.web.enterprise.integration.AiContracts$Page lambda$revisions$8(long, int, int);
+  private org.dromara.web.enterprise.model.NativeModelCatalogContracts$RevisionView lambda$revisions$7(long, java.util.Map);
+  private org.dromara.web.enterprise.credential.NativeCredentialIntentRepository$Plan lambda$credentialAdoptionPlan$6(long, long, long);
+  private org.dromara.web.enterprise.gateway.NativeWorkerChannelService$CostExpectation lambda$costAdoptionExpectation$5(long, long, long);
+  private org.dromara.web.enterprise.model.NativeModelCatalogService$DeploymentReference lambda$findDeployment$4(long, long, long);
+  private org.dromara.web.enterprise.model.NativeModelCatalogContracts$RevisionView lambda$getRevision$3(java.lang.String, java.lang.String);
+  private org.dromara.web.enterprise.model.NativeModelCatalogContracts$CurrentMapping lambda$currentMapping$2(long, java.lang.String);
+  private java.util.Map lambda$saveMapping$1(org.dromara.web.enterprise.EnterpriseActor, java.lang.String, long, org.dromara.web.enterprise.model.NativeModelCatalogContracts$SaveMapping, java.lang.String);
+  private java.lang.String lambda$enterpriseId$0();
+}

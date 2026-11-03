@@ -1,0 +1,41 @@
+{
+  "backend-unit-round1": [
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "11",
+      "skipped": "0"
+    },
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeLogReadControllerTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "1",
+      "skipped": "0"
+    }
+  ],
+  "backend-round2": [
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeLogReadControllerTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "org.dromara.web.enterprise.gateway.NativeUsageReadIT",
+      "tests": "15",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ]
+}

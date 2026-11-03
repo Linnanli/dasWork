@@ -1,0 +1,82 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="244.048224">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T12:45:47.062Z" hostname="chromium" tests="1" failures="0" skipped="0" time="2.568" errors="1">
+<testcase name="actual Desktop one-shot Git generation shares the native session Key and never recovers after restart" classname="e2e/desktop-native-session.spec.ts" time="2.568">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|session-round8/e2e-desktop-native-session-87fad-ever-recovers-after-restart-chromium/error-context.md]]
+]]>
+</system-out>
+<error message="Isolated Docker compose failed (3): _native_request_registration&quot;" type="Error">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:75:1 › actual Desktop one-shot Git generation shares the native session Key and never recovers after restart 
+
+    Error: Isolated Docker compose failed (3): _native_request_registration"
+    NOTICE:  truncate cascades to table "enterprise_ai_session_key_access_write"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_configuration"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_health"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_current_activation"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_deletion"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_credential_deletion"
+    NOTICE:  truncate cascades to table "enterprise_ai_binding"
+    NOTICE:  truncate cascades to table "enterprise_ai_binding_lease"
+    NOTICE:  truncate cascades to table "enterprise_ai_credential_cleanup_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_credential_control_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_execution_challenge"
+    NOTICE:  truncate cascades to table "enterprise_ai_execution_instance"
+    NOTICE:  truncate cascades to table "enterprise_ai_generation_closure_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_generation_control_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_generation_lifecycle_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_generation_preparation"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_authentication_failure"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_credential_authentication_failure"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_credential_event"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_credential_gateway"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_credential_reference_fence"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_delivery"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_call_claim"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_case_confirmation"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_key_ack"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_key_delivery"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_key_observation"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_request_hold"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_cost_sample"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_credential"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_delete_ack"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_delete_observation"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_request_hold"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_turn_activation"
+    NOTICE:  truncate cascades to table "enterprise_ai_task_generation_clock"
+    NOTICE:  truncate cascades to table "enterprise_ai_task_create_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_task_execution_pointer"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_result"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_fee_observation"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_cost_source"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_check_fleet_source"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_model_rollback_intent"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_credential_replacement"
+    NOTICE:  truncate cascades to table "enterprise_ai_credential_replacement_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_replacement_key_receipt"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_authenticated_request"
+    NOTICE:  truncate cascades to table "enterprise_ai_native_credential_cleanup_retry"
+    ERROR:  deadlock detected
+    DETAIL:  Process 1337 waits for AccessExclusiveLock on relation 20214 of database 16384; blocked by process 1172.
+    Process 1172 waits for AccessShareLock on relation 20142 of database 16384; blocked by process 1337.
+    HINT:  See server log for query details.
+
+
+       at fixtures/enterprise.ts:58
+
+      56 |       code === 0
+      57 |         ? resolve(output.trim())
+    > 58 |         : reject(new Error(`Isolated Docker ${args[0]} failed (${code}): ${safeError()}`));
+         |                  ^
+      59 |     });
+      60 |     child.stdin.end(input);
+      61 |   });
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)
+
+    Error Context: ../../testing/results/git-one-shot-20261103/session-round8/e2e-desktop-native-session-87fad-ever-recovers-after-restart-chromium/error-context.md
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

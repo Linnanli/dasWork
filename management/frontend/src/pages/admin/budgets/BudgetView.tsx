@@ -32,7 +32,6 @@ function LayerCard({ layer }: { layer: BudgetLayer }) {
       { key: 'zone', label: '周期时区', children: layer.cycle.timezone },
       { key: 'cycle', label: '周期核验', children: layer.cycle.readiness === 'BOUNDARY_MATCHED' ? '仅重置边界匹配，完整周期未核验' : label(layer.cycle.readiness) },
       { key: 'write', label: '写入同步', children: budgetSyncLabel(layer.sync.writeState) },
-      { key: 'cache', label: '执行缓存同步', children: label(layer.sync.cacheState) },
       { key: 'reservation', label: '在途占用', children: '未知' },
       { key: 'available', label: '精确可用余额', children: '未知' }
     ]} />

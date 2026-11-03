@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:74388) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/person-native-logs.spec.ts:4:1 › 人员日志固定员工，翻页保留范围，改日期及串人丢弃旧响应，失败和失权清除 (27.4s)
+
+  1 passed (1.8m)

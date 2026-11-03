@@ -1,0 +1,36 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="202.48283">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-01T03:41:00.423Z" hostname="chromium" tests="1" failures="1" skipped="0" time="88.117" errors="0">
+<testcase name="actual Desktop original Key model and department updates keep identity and expiry" classname="e2e/desktop-native-session.spec.ts" time="88.117">
+<system-out>
+<![CDATA[NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+
+[[ATTACHMENT|../../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round1/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toBeTruthy()" type="expect.toBeTruthy">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:18:1 › actual Desktop original Key model and department updates keep identity and expiry 
+
+    Error: expect(received).toBeTruthy()
+
+    Received: undefined
+
+      386 |           value.startsWith('dw-model-' + secondary!.model.id + '-')
+      387 |         );
+    > 388 |         expect(primaryRoute).toBeTruthy();
+          |                              ^
+      389 |         expect(secondaryRoute).toBeTruthy();
+      390 |         const snapshot = async () =>
+      391 |           JSON.parse(
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:388:30
+
+    Error Context: ../../../../../../../../tmp/litellm-mig04-native-session-update-20261101/round1/e2e-desktop-native-session-4490a-es-keep-identity-and-expiry-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

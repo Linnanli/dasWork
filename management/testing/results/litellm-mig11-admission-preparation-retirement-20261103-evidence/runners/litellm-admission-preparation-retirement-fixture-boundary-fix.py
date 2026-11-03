@@ -1,0 +1,9 @@
+from pathlib import Path
+import json,shutil
+root=Path('/Users/nallylin/Documents/code/dasCowork');out=root/'management/testing/results/litellm-mig11-admission-preparation-retirement-20261103-evidence'
+runner=Path('/tmp/litellm-admission-preparation-retirement-preflight.py');shutil.copy2(runner,out/'runners/failed-preflight-fixture-boundary-check.py')
+p=root/'management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalExecutionAdmissionPolicyFixture.java';dest=out/'sources/failed-preflight'/p.name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,dest)
+trace='Traceback (most recent call last):\n  File "/tmp/litellm-admission-preparation-retirement-preflight.py", line 10, in <module>\n    for n in [\'prepare\',\'transaction\',\'unavailable\']:assert m.method(a,n)==m.method(h,n),n\nAssertionError: prepare\n';(out/'preflight-fixture-boundary-failure.txt').write_text(trace)
+(out/'preflight-fixture-boundary-failure.json').write_text(json.dumps({'exitCode':1,'applicationTestsStarted':False,'failedCheckpoint':'Original-to-historical prepare source equality','cause':'Fixture generator added one blank line after the copied method; declaration helper includes that inter-method blank line. Method body was unchanged.','repair':'Remove that single additional blank line in the test-only fixture and rerun unchanged preflight','failureTrace':'preflight-fixture-boundary-failure.txt','failedFixture':'sources/failed-preflight/'+p.name},indent=2)+'\n')
+s=p.read_text();a='    }\n\n    private static void transaction';assert s.count(a)==1;p.write_text(s.replace(a,'    }\n    private static void transaction'))
+shutil.copy2(__file__,out/'runners'/Path(__file__).name);print('Preserved failed fixture/source check; removed only the additional boundary blank line')

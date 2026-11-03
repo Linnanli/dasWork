@@ -1,0 +1,37 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="425.774978">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T04:47:40.932Z" hostname="chromium" tests="1" failures="0" skipped="0" time="167.723" errors="0">
+<testcase name="actual native host tools read owned terminal output and retain original session Key across restart" classname="e2e/desktop-native-session.spec.ts" time="167.723">
+<system-out>
+<![CDATA[NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2851}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7485}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":68491}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":70064}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":81353}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":105577}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-owned-terminal-action-completes-once-before-model-host-tool-request","elapsedMs":110492}
+NATIVE_SESSION_CHECKPOINT actual-owned-terminal-action-completes-once-before-model-host-tool-request
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval","elapsedMs":121693}
+NATIVE_SESSION_CHECKPOINT actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval
+NATIVE_SESSION_TIMING {"checkpoint":"renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action","elapsedMs":125351}
+NATIVE_SESSION_CHECKPOINT renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action
+NATIVE_SESSION_TIMING {"checkpoint":"cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal","elapsedMs":133157}
+NATIVE_SESSION_CHECKPOINT cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output","elapsedMs":147595}
+NATIVE_SESSION_CHECKPOINT resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes","elapsedMs":159618}
+NATIVE_SESSION_CHECKPOINT ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

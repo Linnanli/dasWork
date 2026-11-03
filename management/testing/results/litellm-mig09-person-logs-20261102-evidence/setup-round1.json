@@ -1,0 +1,12 @@
+{
+  "command": [
+    "./node_modules/.bin/max",
+    "setup"
+  ],
+  "environment": {
+    "UMI_ENV": "development",
+    "BABEL_POLYFILL": "none"
+  },
+  "exitCode": 0,
+  "elapsedSeconds": 7.46
+}

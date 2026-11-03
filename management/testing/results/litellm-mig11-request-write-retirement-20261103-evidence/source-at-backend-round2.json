@@ -1,0 +1,19 @@
+{
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationStore.java": "e30d9ec24740522bb6b977bac6db437ef0c1fb4be408d0953b57c370917a01df",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeRequestAdmissionStore.java": "7b682d99740fbd36a351ea46a9ca1fb499611ce5ec78ed51d1c21e8a4e6bb01d",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayRequestRegistrationController.java": "fe2b797396d69599309808995587f50eb285e7879768b053f40e0bbc5829ce66",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/DesktopRequestRegistrationController.java": "72e09a69c82cdd1a2e709ae52310c5f5fdf5819921915979c77227015ab8ac88",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/GatewayServiceConfiguration.java": "1b1c940cb143ea94c5f5d8dae700105b2e826a5d7a2caac241925b7f21bef6e4",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeRequestRegistrationControllerTest.java": "cfc3ea77586dc2b60efc838b6792bf5cd704143d4f9e6e203fb7d91b57a5bfde",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java": "c3cc6d3f92e26393129d04140351d57addec953002479315a38ee3af86d704e4",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java": "d19920ea37a26640efda52f970093992d2025653b43ddbe5f9f80be94def15f5",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchRuntime.java": "ea234dec3218883af90a823722a4ef56dd08c56bbc956abdaba1ec235dbd98fe",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticJdbcObservation.java": "c221733affc403dd341b0c8c0ded0e7e5a675c8ecf2b56a19d28a5f2a5a49ae0",
+  "docs/specs/litellm-a04-implementation-plan.md": "fd30967f2fcbceb08e970282db40116f92f248a95d055847a28b49cd80318180",
+  "docs/specs/litellm-native-current-scope.md": "b5b757a0a5c94907e16071fa067569694b64149db630d3e56a9a3dd5fecc5512",
+  "docs/specs/litellm-legacy-exit-plan-20261030.md": "6a295678c916fc12a5aacf8ed276181e632439bc6f0361e86454523f72d2e574",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestRegistrationFixture.java": "826530d2c27b1617dd2f958f5c2b763a34afe3df5e55964451557b0c586c3d36",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalNativeRequestAdmissionFixture.java": "f01143b8b683f65f666457f14edc9f8e5be66ba8133c1f5c91512d93bc6c40cb",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalGatewayRequestRegistrationControllerFixture.java": "217358350c82a9c700faedd0f92cef9bed44ed2a38f9d429e3f5ad2e61215e9a",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/HistoricalDesktopRequestRegistrationControllerFixture.java": "1afefbf79332f2b8f2f065e8a497e85f1b705025e9037cd99c59a8e97dff2b28"
+}

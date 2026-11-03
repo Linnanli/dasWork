@@ -27,7 +27,7 @@ public class NativeModelPermissionSyncRepository {
             """;
     private static final String CLAIMABLE_WRITES="""
             select w.id from enterprise_ai_native_permission_team_write w
-            where w.channel_digest=? and w.retry_at<=clock_timestamp() and (w.worker_until is null or w.worker_until<=clock_timestamp())
+            where (? or w.send_state='SEND_CLAIMED') and w.channel_digest=? and w.retry_at<=clock_timestamp() and (w.worker_until is null or w.worker_until<=clock_timestamp())
                 and (w.send_state='SEND_CLAIMED' and (w.write_ack_at is null
                         or (w.read_state<>'MATCHED' and enterprise_ai_native_permission_batch_current(w.batch_id)))
                     or w.send_state='NOT_STARTED' and enterprise_ai_native_permission_batch_current(w.batch_id)
@@ -61,10 +61,15 @@ public class NativeModelPermissionSyncRepository {
         return count;
     });}
     /** Observer takeover permits queries only after a committed send; it never creates a new POST opportunity. */
-    public Optional<Work> claim(String channel){digest(channel);
-        if(store.jdbc().queryForList(CLAIMABLE_WRITES,channel).isEmpty())return Optional.empty();
+    public Optional<Work> claim(String channel){return claimFrom(channel,true);}
+    /** Session profile retains original-result queries, but cannot acquire an unsent legacy Team write. */
+    public Optional<Work> claimOriginal(String channel){
+        return claimFrom(channel,false);
+    }
+    private Optional<Work> claimFrom(String channel,boolean includeUnsent){digest(channel);
+        if(store.jdbc().queryForList(CLAIMABLE_WRITES,includeUnsent,channel).isEmpty())return Optional.empty();
         return store.tx(()->{store.lockInstance();
-        var rows=store.jdbc().queryForList(CLAIMABLE_WRITES+" for update of w skip locked",channel);
+        var rows=store.jdbc().queryForList(CLAIMABLE_WRITES+" for update of w skip locked",includeUnsent,channel);
         if(rows.isEmpty())return Optional.empty();String id=rows.getFirst().get("id").toString(),token=UUID.randomUUID().toString();
         store.jdbc().update("update enterprise_ai_native_permission_team_write set worker_token=?::uuid,worker_until=clock_timestamp()+interval '60 seconds' where id=?::uuid",token,id);
         return Optional.of(new Work(id,token));

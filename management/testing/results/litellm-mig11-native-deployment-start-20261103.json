@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-03",
+  "package": "MIG-11",
+  "increment": "Isolated actual enterprise-native Compose startup and selected control-path smoke",
+  "currentConclusion": "DELIVERED_SELECTED_LOCAL_ROUND3_PASSED_PACKAGE_AND_FORMAL_INCOMPLETE",
+  "development": {
+    "status": "DELIVERED",
+    "runner": "management/testing/native-deployment-smoke.py",
+    "productionCodeOrConfigurationChanged": false,
+    "productionArtifactsRebuilt": false,
+    "newApiTableStateWorkerServiceOrModelClient": false,
+    "actualProductionComposeEntryPointAndProfile": true,
+    "additionalTestOverlay": true,
+    "backendStartup": "pinned existing JRE image + existing read-only JAR",
+    "nativeSchemaInitialization": "fresh test-owned database only",
+    "fleetDocuments": "isolated declared test configuration; no host/PID/direct-ingress observations imported"
+  },
+  "localAcceptance": {
+    "status": "PASSED_SELECTED_ROUND3_WITH_RETAINED_PRIOR_FAILURES",
+    "rounds": [
+      {
+        "round": 1,
+        "terminalExitCodeObserved": 1,
+        "evidence": "native-round1/result.json",
+        "result": {
+          "state": "FAILED",
+          "project": "daswork-native-smoke-6dc5463c885a",
+          "modelCalls": 0,
+          "licenceMock": false,
+          "fullSessionInferenceVerified": false,
+          "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+          "images": {
+            "native": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+            "java": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+            "postgres": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "redis": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
+          },
+          "failureType": "IndexError",
+          "failure": "list index out of range",
+          "cleanupExitCode": 0,
+          "preservation": {
+            "originalContainers": 28,
+            "originalRunning": 8,
+            "missingOriginal": [],
+            "changedOriginal": [],
+            "ownedContainersRemaining": [],
+            "newContainersRemaining": []
+          },
+          "checkpoints": [
+            {
+              "name": "isolated-real-overlay-resolved"
+            }
+          ],
+          "deployedProfile": "management,enterprise,enterprise-native",
+          "formalAcceptance": "NOT_RUN"
+        }
+      },
+      {
+        "round": 2,
+        "terminalExitCodeObserved": 1,
+        "evidence": "native-round2/result.json",
+        "result": {
+          "state": "FAILED",
+          "project": "daswork-native-smoke-a5aeef6b7ff1",
+          "modelCalls": 0,
+          "licenceMock": false,
+          "fullSessionInferenceVerified": false,
+          "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+          "images": {
+            "native": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+            "java": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+            "postgres": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "redis": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
+          },
+          "failureType": "RuntimeError",
+          "failure": "native-db-actual-secret-match",
+          "cleanupExitCode": 0,
+          "preservation": {
+            "originalContainers": 28,
+            "originalRunning": 8,
+            "missingOriginal": [],
+            "changedOriginal": [],
+            "ownedContainersRemaining": [],
+            "ownedNetworksRemaining": [],
+            "ownedVolumesRemaining": [],
+            "newContainersRemaining": []
+          },
+          "checkpoints": [
+            {
+              "name": "isolated-real-overlay-resolved"
+            },
+            {
+              "name": "pinned-unlicensed-native-ready"
+            },
+            {
+              "name": "packaged-native-profile-backend-ready"
+            }
+          ],
+          "deployedProfile": "management,enterprise,enterprise-native",
+          "formalAcceptance": "NOT_RUN"
+        }
+      },
+      {
+        "round": 3,
+        "terminalExitCodeObserved": 0,
+        "evidence": "native-round3/result.json",
+        "result": {
+          "state": "PASSED",
+          "project": "daswork-native-smoke-a90eee5022f8",
+          "modelCalls": 0,
+          "licenceMock": false,
+          "fullSessionInferenceVerified": false,
+          "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+          "images": {
+            "native": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+            "java": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+            "postgres": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+            "redis": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
+          },
+          "cleanupExitCode": 0,
+          "preservation": {
+            "originalContainers": 28,
+            "originalRunning": 8,
+            "missingOriginal": [],
+            "changedOriginal": [],
+            "ownedContainersRemaining": [],
+            "ownedNetworksRemaining": [],
+            "ownedVolumesRemaining": [],
+            "newContainersRemaining": []
+          },
+          "checkpoints": [
+            {
+              "name": "isolated-real-overlay-resolved"
+            },
+            {
+              "name": "pinned-unlicensed-native-ready"
+            },
+            {
+              "name": "packaged-native-profile-backend-ready"
+            },
+            {
+              "name": "java-native-real-credential-save-read",
+              "nativePresence": "PRESENT",
+              "submittedValueConfirmed": false,
+              "encryptedAtRest": true,
+              "decryptedValueMatches": true
+            },
+            {
+              "name": "physical-mtls-worker",
+              "status": 403,
+              "errorCode": "SESSION_KEY_NOT_ACTIVE"
+            },
+            {
+              "name": "physical-mtls-outsider",
+              "status": 401,
+              "errorCode": "SERVICE_IDENTITY_UNTRUSTED"
+            },
+            {
+              "name": "ordinary-http-service-route-denied",
+              "status": 403,
+              "errorCode": "SERVICE_CHANNEL_REQUIRED"
+            },
+            {
+              "name": "no-client-certificate-denied",
+              "transport": "TLS_REJECTED"
+            },
+            {
+              "name": "actual-native-hook-mtls-denial",
+              "status": 403,
+              "errorCode": "SESSION_KEY_NOT_ACTIVE",
+              "currentSessionAdmissionDenied": true
+            },
+            {
+              "name": "unlicensed-no-inference-boundary",
+              "enterpriseStatus": 403,
+              "nativeKeys": 0,
+              "sessionKeys": 0
+            }
+          ],
+          "deployedProfile": "management,enterprise,enterprise-native",
+          "formalAcceptance": "NOT_RUN"
+        }
+      }
+    ],
+    "round1Failure": "internal network actual host-port binding absent; independent diagnostic retained",
+    "round2Failure": "test incorrectly compared encrypted DB material with submitted plaintext; production unchanged",
+    "finalScenario": "all 10 checkpoints in native-round3; not a sum across rounds or 10 independent tests",
+    "knownSecretComparison": "native built-in decrypt in container; stdin only; only boolean proof retained",
+    "publicCredentialConfirmationSemanticsUnchanged": true,
+    "licenceMock": false,
+    "modelOrPaidCalls": 0,
+    "nativeAndSessionKeysCreated": 0,
+    "unaffectedTestsNotRerun": [
+      "prior Spring/Compose config tests",
+      "backend compile/package",
+      "frontend",
+      "Desktop"
+    ],
+    "networkPortDiagnostic": "network-port-diagnostic.json",
+    "sourceAndJarProof": "pre-closure-source-and-jar-proof.json",
+    "dockerFinalIndependentCheck": {
+      "status": "PASSED",
+      "originalContainers": 28,
+      "originalRunning": 8,
+      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+      "allRoundOpeningSnapshotsEqual": true,
+      "newContainersRemaining": [],
+      "finalLabelResourceQueries": {
+        "com.daswork.native-deployment-smoke": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.native-network-probe": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      }
+    },
+    "retainedDocsHelperFailure": "docs-helper-round1-failure.json"
+  },
+  "formalAcceptance": {
+    "status": "NOT_RUN",
+    "packageCompleted": false,
+    "sharedDeploymentSwitched": false,
+    "fullSessionInferenceVerified": false,
+    "actualFleetAttestationImported": false,
+    "remaining": [
+      "valid enterprise licence",
+      "verified real CNY pricing and native budgets",
+      "current operator-owned fleet/host/PID/direct-ingress observations and worker channels",
+      "normal key issue/delivery and model inference in coordinated Java/Main/Hook/helper deployment",
+      "full normal and failure matrix, old objects/UNKNOWN cleanup and SQL compatibility",
+      "applicable multi-instance and Desktop release gates"
+    ]
+  },
+  "remainingUserOperations": "Shared deployment is unchanged; this result does not qualify normal enterprise key issue/inference or a full migration.",
+  "next": "Continue independent current-chain implementation gaps; perform qualified normal-chain and coordinated switch acceptance when real deployment inputs exist.",
+  "evidenceDirectory": "management/testing/results/litellm-mig11-native-deployment-start-20261103-evidence",
+  "record": "docs/specs/litellm-mig11-native-deployment-start-development-20261103.md",
+  "closure": {
+    "status": "PASSED",
+    "workspace": {
+      "baselineFiles": 12108,
+      "changedExistingFiles": [
+        "management/docs/enterprise-native-deployment.md",
+        "docs/specs/litellm-a04-implementation-plan.md",
+        "docs/specs/litellm-legacy-exit-plan-20261030.md",
+        "docs/specs/litellm-native-current-scope.md",
+        "management/testing/README.md"
+      ],
+      "newExternalFiles": [
+        "management/testing/native-deployment-smoke.py",
+        "docs/specs/litellm-mig11-native-deployment-start-development-20261103.md",
+        "management/testing/results/litellm-mig11-native-deployment-start-20261103.json"
+      ],
+      "missingOriginalFiles": [],
+      "unexpectedNewFiles": [],
+      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "indexStagedAndHeadUnchanged": true,
+      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "appServerClean": true,
+      "protectedGroups": {
+        "appliedSql": {
+          "files": 78,
+          "unchanged": true
+        },
+        "desktop": {
+          "files": 1968,
+          "unchanged": true
+        },
+        "frontend": {
+          "files": 544,
+          "unchanged": true
+        },
+        "nativeRuntime": {
+          "files": 45,
+          "unchanged": true
+        },
+        "previousEvidence": {
+          "files": 6957,
+          "unchanged": true
+        },
+        "backend": {
+          "files": 1469,
+          "unchanged": true
+        }
+      },
+      "markdownLinksChecked": 599,
+      "diffCheckPassed": true,
+      "newFileWhitespacePassed": true,
+      "priorEvidenceAndUnchangedExternalVerified": true
+    },
+    "evidenceManifest": "SHA256SUMS.json"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "documentsChecked": 10,
+  "localLinksChecked": 618,
+  "markdownAnchorsChecked": 84,
+  "newOrChangedLocalTargetsChecked": 27,
+  "newOrChangedFailures": [],
+  "preExistingBrokenAnchors": [
+    {
+      "file": "docs/specs/litellm-management-frontend-design.md",
+      "target": "litellm-management-frontend-design-history-20261030.md#7-a09a11-关联与正文映射",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "docs/specs/litellm-a04-t01-contract-checklist.md",
+      "target": "litellm-a04-t01-contract-checklist-history-20261030.md#210-企业概览原查询-csv",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#26-当前原生预算只读查询",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#211-企业概览原生成功调用耗时参考",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#212-原请求原生日志耗时参考",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#221-main-候选私有通道交付",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#457-当前批次认证观察与普通-key-签发采用门禁",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#4514-main-v2-证明最终结果观察与轮换",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#4515-网关-v2-最终准入与原生命周期",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#4525-v2-原生-https-与-java-mtlspg-双传输故障合同",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#4526-v2-当轮执行证明的会话来源复用",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-a04-t01-contract-checklist.md#4527-已采用前代-key-退出新请求发现",
+      "reason": "ANCHOR_NOT_FOUND",
+      "introducedThisTurn": false
+    }
+  ],
+  "fileLineSuffixAndAnglePathsHandled": true,
+  "scope": "New and changed links must pass; pre-existing unresolved historical anchors are recorded separately"
+}

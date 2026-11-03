@@ -1,0 +1,9 @@
+{
+  "round": 2,
+  "actualObserved": "Initial ordinary turn failed with native HTTP400, errorInfo other, NATIVE_UNAVAILABLE, zero agent deltas; only first five setup checkpoints completed.",
+  "rootCause": "UNDETERMINED",
+  "goalAndSteerExecuted": false,
+  "originalRequestResent": false,
+  "nextDiagnosticChange": "Test-only fixed public error-code allowlist and package-relative Python frames. No raw error messages or bodies archived.",
+  "productionChanges": false
+}

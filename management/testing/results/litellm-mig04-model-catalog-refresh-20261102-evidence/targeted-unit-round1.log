@@ -1,0 +1,26 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+ ❯ |unit| src/renderer/src/App.test.tsx (126 tests | 1 failed) 19545ms
+     × refreshes the catalog from the selector without selecting a model or sending 182ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/renderer/src/App.test.tsx > App composer > refreshes the catalog from the selector without selecting a model or sending
+TypeError: Cannot read properties of undefined (reading 'sendMessage')
+ ❯ src/renderer/src/App.test.tsx:2128:42
+    2126|     expect(runtimeState.refreshModelCatalog).toHaveBeenCalledTimes(1)
+    2127|     expect(runtimeState.setSelectedModelId).not.toHaveBeenCalled()
+    2128|     expect(runtimeState.activeEntry.chat.sendMessage).not.toHaveBeenCa…
+       |                                          ^
+    2129|   })
+    2130|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 159 passed (160)
+   Start at  22:45:49
+   Duration  27.06s (transform 3.41s, setup 0ms, import 6.14s, tests 19.93s, environment 4.71s)
+

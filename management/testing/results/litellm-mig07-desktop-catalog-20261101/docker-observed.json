@@ -1,0 +1,35 @@
+[
+  {
+    "at": "2026-10-31T18:39:49.668875+00:00",
+    "containers": []
+  },
+  {
+    "at": "2026-10-31T18:41:07.387646+00:00",
+    "containers": [
+      {
+        "id": "13aab8218a02adf0a1b4f6a44c8ea6bc43b94e153ec87c989dde6da6637b8f07",
+        "name": "/pedantic_lamport",
+        "image": "postgres:17-alpine",
+        "state": "running",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.sessionId": "f1105f7c-7627-4eb3-8727-e296a096e092",
+          "org.testcontainers.version": "2.0.5"
+        }
+      },
+      {
+        "id": "bd9d12965b7c7f48dd6bb755f0bf65d832650e7f405ce41dee8eb5acb185f9dc",
+        "name": "/testcontainers-ryuk-f1105f7c-7627-4eb3-8727-e296a096e092",
+        "image": "testcontainers/ryuk:0.14.0",
+        "state": "running",
+        "labels": {
+          "org.testcontainers": "true",
+          "org.testcontainers.lang": "java",
+          "org.testcontainers.ryuk": "true",
+          "org.testcontainers.version": "2.0.5"
+        }
+      }
+    ]
+  }
+]

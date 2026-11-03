@@ -1,0 +1,27 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+ ❯ |unit| src/main/taskExecution/TaskService.test.ts (259 tests | 1 failed | 258 skipped) 5385ms
+     × executes three workflows on one permanent task and native thread with each original bootstrap/preparation/claim/turn 5382ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/taskExecution/TaskService.test.ts > private Main original employee chat workflow > executes three workflows on one permanent task and native thread with each original bootstrap/preparation/claim/turn
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/taskExecution/TaskService.test.ts:5232:3
+    5230|   })
+    5231|
+    5232|   it('executes three workflows on one permanent task and native thread…
+       |   ^
+    5233|     await multiWorkflowFixture()
+    5234|     const first = input()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 258 skipped (259)
+   Start at  03:01:23
+   Duration  7.13s (transform 1.11s, setup 0ms, import 1.49s, tests 5.39s, environment 0ms)
+

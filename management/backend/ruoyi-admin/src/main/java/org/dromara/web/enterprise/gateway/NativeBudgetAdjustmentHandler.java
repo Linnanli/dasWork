@@ -18,6 +18,8 @@ public final class NativeBudgetAdjustmentHandler implements AiOperationHandler {
     @Override public Set<String> allowedActions(AiOperationService.Snapshot operation){return "NOT_STARTED".equals(budgets.get(operation.id()).sendState())?Set.of("RECONCILE","CANCEL"):Set.of("RECONCILE");}
     @Override public boolean requiresOrigin(AiOperationService.Work work){return false;}
     @Override public Transition perform(AiOperationService.Work work,LeaseControl lease){
+        // A late queued reconcile retains the completed result without observing a newer adjustment.
+        if(work.operation().state()==State.SUCCEEDED)return result(State.SUCCEEDED,work.operation().phase(),null);
         lease.requireCurrent();var plan=budgets.get(work.operation().id());
         if("NOT_STARTED".equals(plan.sendState()) && work.operation().cancelRequested())return result(State.CANCELLED,work.operation().phase(),null);
         var api=nativeApi.getIfAvailable();if(api==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"Native management channel is unavailable");
@@ -36,7 +38,7 @@ public final class NativeBudgetAdjustmentHandler implements AiOperationHandler {
         catch(EnterpriseException unknown){/* 404 and failed reads do not prove the write was never sent. */}
         budgets.checked(work,lease,matched);lease.requireCurrent();plan=budgets.get(plan.operationId());
         if(plan.writeAckAt()==null || !matched)return result(State.UNKNOWN,Phase.VERIFYING_NATIVE,"NATIVE_BUDGET_WRITE_UNCONFIRMED");
-        return result(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,"NATIVE_BUDGET_CACHE_ACK_UNAVAILABLE");
+        return result(State.SUCCEEDED,Phase.VERIFYING_NATIVE,null);
     }
     private static Transition result(State state,Phase phase,String code){return new Transition(state,phase,CleanupState.NOT_REQUIRED,null,code,false);}
 }

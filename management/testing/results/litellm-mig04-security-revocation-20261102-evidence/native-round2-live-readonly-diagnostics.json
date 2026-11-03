@@ -1,0 +1,84 @@
+{
+  "activity": [
+    {
+      "pid": 1201,
+      "state": "idle",
+      "waitType": "Client",
+      "waitEvent": "ClientRead",
+      "queryAgeSeconds": 1,
+      "blockedBy": [],
+      "statementKind": "COMMIT"
+    },
+    {
+      "pid": 1202,
+      "state": "idle",
+      "waitType": "Client",
+      "waitEvent": "ClientRead",
+      "queryAgeSeconds": 0,
+      "blockedBy": [],
+      "statementKind": "COMMIT"
+    },
+    {
+      "pid": 1246,
+      "state": "idle",
+      "waitType": "Client",
+      "waitEvent": "ClientRead",
+      "queryAgeSeconds": 0,
+      "blockedBy": [],
+      "statementKind": "COMMIT"
+    },
+    {
+      "pid": 1297,
+      "state": "idle",
+      "waitType": "Client",
+      "waitEvent": "ClientRead",
+      "queryAgeSeconds": 12,
+      "blockedBy": [],
+      "statementKind": ""
+    },
+    {
+      "pid": 1305,
+      "state": "idle",
+      "waitType": "Client",
+      "waitEvent": "ClientRead",
+      "queryAgeSeconds": 34,
+      "blockedBy": [],
+      "statementKind": "select"
+    },
+    {
+      "pid": 1306,
+      "state": "idle",
+      "waitType": "Client",
+      "waitEvent": "ClientRead",
+      "queryAgeSeconds": 2,
+      "blockedBy": [],
+      "statementKind": ""
+    }
+  ],
+  "sessionCounts": [
+    {
+      "purpose": "NORMAL",
+      "cleanup_state": "CONFIRMED",
+      "count": 3
+    },
+    {
+      "purpose": "NORMAL",
+      "cleanup_state": "NOT_REQUESTED",
+      "count": 3
+    }
+  ],
+  "gates": [
+    {
+      "status": 400,
+      "sessionCheckRejected": true,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": false
+    },
+    {
+      "status": 400,
+      "sessionCheckRejected": true,
+      "nativeAuthenticationRejected": false,
+      "nativeModelAuthorizationRejected": false
+    }
+  ]
+}

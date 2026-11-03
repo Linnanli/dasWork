@@ -120,6 +120,145 @@ public final class NativeModelApiAdapter {
     public record DeletionObservation(Identity identity,String effectiveCostDigest,String visibility,Instant observedAt) {
         public String scope(){return "PROCESS_LOCAL";}
     }
+    /** Stable server-owned model identity. Editing prices keeps this same deployment and route. */
+    public record ManagedIdentity(long modelId,String deploymentId,String route) {
+        public ManagedIdentity {
+            if(modelId<1)throw AiJson.invalid();deploymentId=AiJson.uuid(deploymentId).toString();
+            if(route==null || !route.matches("dw-model-"+modelId+"(?:-r[1-9][0-9]*-p[1-9][0-9]*)?"))throw AiJson.invalid();
+        }
+    }
+    public record ManagedSpecification(ManagedIdentity identity,long mappingRevision,String commandId,String apiBase,String upstreamModel,
+        NativeCredentialApiAdapter.ManagedReference credential,NativeModelPricing.Patch pricing) {
+        public ManagedSpecification {
+            if(identity==null || mappingRevision<1 || credential==null || pricing==null)throw AiJson.invalid();commandId=AiJson.uuid(commandId).toString();
+            if(apiBase==null || upstreamModel==null || !upstreamModel.matches("openai/[A-Za-z0-9][A-Za-z0-9._/-]{0,255}"))throw AiJson.invalid();
+        }
+        Map<String,Object> metadata(){
+            var info=new LinkedHashMap<String,Object>();info.put("id",identity.deploymentId());info.put("dw_contract",NativeV1Contracts.VERSION);
+            info.put("dw_model_id",String.valueOf(identity.modelId()));info.put("dw_mapping_revision",String.valueOf(mappingRevision));
+            info.put("dw_configuration_command_id",commandId);info.put("dw_currency","CNY");info.putAll(pricing.modelInfo());return Collections.unmodifiableMap(info);
+        }
+        Map<String,Object> parameters(){
+            var params=new LinkedHashMap<String,Object>();params.put("model",upstreamModel);params.put("api_base",apiBase);
+            // This catalog declares OpenAI Chat. Let native LiteLLM bridge the app-server's Responses wire API.
+            params.put("use_chat_completions_api",true);
+            params.put("litellm_credential_name",credential.name());params.putAll(pricing.parameters());return Collections.unmodifiableMap(params);
+        }
+        Map<String,Object> body(){return Map.of("model_name",identity.route(),"litellm_params",parameters(),"model_info",metadata());}
+    }
+    public record ManagedWriteAcknowledgement(ManagedIdentity identity,String commandId,Instant acknowledgedAt) { }
+    /** Explicit overrides only. Native fallback prices and their currency remain unverified. */
+    public record ManagedObservation(ManagedIdentity identity,String commandId,Map<String,Object> overrides,Instant observedAt) {
+        public String scope(){return "PROCESS_LOCAL";}
+    }
+    public record ManagedDeleteAcknowledgement(ManagedIdentity identity,Instant acknowledgedAt) { }
+    public record ManagedDeletionObservation(ManagedIdentity identity,String visibility,Instant observedAt) {
+        public String scope(){return "PROCESS_LOCAL";}
+    }
+    /** Manual deletion only needs the server-owned identity; prices, health and historical references are unrelated. */
+    public ManagedDeleteAcknowledgement deleteManaged(ManagedIdentity identity){
+        if(identity==null)throw AiJson.invalid();
+        ManagedDeletionObservation observation;
+        try{observation=observeManagedDeletion(identity);}
+        catch(EnterpriseException failure){throw new EnterpriseException("NATIVE_MODEL_DELETE_NOT_SENT",409,
+            "无法核对原生目标，尚未发送删除",Map.of("checkpoint","BEFORE_NATIVE_DELETE","causeCode",failure.code()));}
+        if(!"PRESENT".equals(observation.visibility()))throw new EnterpriseException("NATIVE_MODEL_DELETE_NOT_SENT",409,
+            "目标在当前原生进程中不可见，尚未发送删除，请核对原对象");
+        var response=exchange("POST","/model/delete",json.write(Map.of("id",identity.deploymentId())));
+        try{
+            // The native implementation can fail after deleting its DB row. Even a 4xx is not a safe retry signal.
+            if(response.status()!=200 || !Map.of("message","Model: "+identity.deploymentId()+" deleted successfully").equals(decode(response.body())))throw unknown();
+            return new ManagedDeleteAcknowledgement(identity,clock.instant());
+        }finally{Arrays.fill(response.body(),(byte)0);}
+    }
+    /** Targeted read only. Missing rows never fabricate an original deletion acknowledgement. */
+    public ManagedDeletionObservation observeManagedDeletion(ManagedIdentity identity){
+        if(identity==null)throw AiJson.invalid();
+        var response=exchange("GET","/model/info?litellm_model_id="+identity.deploymentId(),null);
+        try{
+            var result=decode(response.body());
+            if(response.status()==400 && Map.of("detail",Map.of("error","Model id = "+identity.deploymentId()+" not found on litellm proxy")).equals(result))
+                return new ManagedDeletionObservation(identity,"NOT_VISIBLE",clock.instant());
+            if(response.status()!=200 || !(result.get("data") instanceof List<?> rows) || rows.size()!=1 || !(rows.getFirst() instanceof Map<?,?> row)
+                || !identity.route().equals(row.get("model_name")) || !(row.get("model_info") instanceof Map<?,?> info)
+                || !identity.deploymentId().equals(info.get("id")) || !NativeV1Contracts.VERSION.equals(info.get("dw_contract"))
+                || !String.valueOf(identity.modelId()).equals(info.get("dw_model_id")))throw unknown();
+            return new ManagedDeletionObservation(identity,"PRESENT",clock.instant());
+        }catch(RuntimeException invalid){throw unknown();}finally{Arrays.fill(response.body(),(byte)0);}
+    }
+    public ManagedWriteAcknowledgement createManaged(ManagedSpecification spec){return writeCurrent(spec,"POST","/model/new");}
+    public ManagedWriteAcknowledgement updateManaged(ManagedSpecification spec){
+        if(spec==null)throw AiJson.invalid();return writeCurrent(spec,"PATCH","/model/"+spec.identity().deploymentId()+"/update");
+    }
+    private ManagedWriteAcknowledgement writeCurrent(ManagedSpecification spec,String method,String path){
+        if(spec==null || !spec.apiBase().equals(policy.endpoint(spec.apiBase())))throw AiJson.invalid();
+        requirePricingExtensions(spec.pricing().modelInfo());
+        var response=exchange(method,path,NativeCostSchema.writeValues(spec.body()));
+        try{
+            if(response.status()>=400 && response.status()<500)throw new EnterpriseException("NATIVE_MODEL_REJECTED",502,
+                "原生模型接口拒绝配置，请核对权限和参数",Map.of("nativeStatus",response.status(),"checkpoint","NATIVE_WRITE"));
+            if(response.status()!=200)throw unknown();var row=numericObject(response.body());
+            if(!spec.identity().deploymentId().equals(row.get("model_id")) || !spec.identity().route().equals(row.get("model_name")))throw unknown();
+            Object raw=row.get("model_info");Map<?,?> info=raw instanceof String text?NativeCostSchema.readEvidence(text):raw instanceof Map<?,?> map?map:null;
+            verifyCurrentMetadata(spec,info);
+            return new ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),clock.instant());
+        }catch(EnterpriseException failure){if("NATIVE_MODEL_REJECTED".equals(failure.code()))throw failure;throw unknown();}
+        catch(RuntimeException invalid){throw unknown();}finally{Arrays.fill(response.body(),(byte)0);}
+    }
+    /** Optional extension checks never prevent ordinary native price edits or assert serving-set adoption. */
+    public Map<String,Object> pricingSchema(){
+        var result=new LinkedHashMap<>(NativeModelPricing.schema());
+        result.put("offPeakDatesSupported",false);result.put("offPeakDatesState","UNAVAILABLE");
+        try{
+            boolean supported=new NativeProcessApiAdapter(transport).inspectPricingExtensions().offPeakDatesSupported();
+            result.put("offPeakDatesSupported",supported);result.put("offPeakDatesState",supported?"SUPPORTED":"NOT_PRESENT");
+        }catch(EnterpriseException unavailable){ /* Optional capability remains explicitly unavailable. */ }
+        return Collections.unmodifiableMap(result);
+    }
+    void requirePricingExtensions(Map<String,Object> values){
+        if(!(values.get("off_peak_pricing") instanceof Map<?,?> offPeak) || !offPeak.containsKey("off_peak_dates"))return;
+        NativeProcessApiAdapter.PricingExtensions extensions;
+        try{extensions=new NativeProcessApiAdapter(transport).inspectPricingExtensions();}
+        catch(EnterpriseException unavailable){throw new EnterpriseException("NATIVE_PRICE_RUNTIME_UNVERIFIED",503,"无法确认目标运行时支持显式分时日期，尚未发送模型配置",Map.of("checkpoint","BEFORE_NATIVE_WRITE"));}
+        if(!extensions.offPeakDatesSupported())throw new EnterpriseException("NATIVE_PRICE_RUNTIME_UNSUPPORTED",422,"目标运行时未安装已核验的显式分时日期实现，尚未发送模型配置",Map.of("checkpoint","BEFORE_NATIVE_WRITE"));
+    }
+    /** Read-only reconciliation never repeats a write, including after missing/failed reads. */
+    public ManagedObservation observeManaged(ManagedSpecification spec){
+        if(spec==null || !spec.apiBase().equals(policy.endpoint(spec.apiBase())))throw AiJson.invalid();
+        var response=exchange("GET","/model/info?litellm_model_id="+spec.identity().deploymentId(),null);
+        try{
+            var result=numericObject(response.body());
+            if(response.status()!=200 || !(result.get("data") instanceof List<?> rows) || rows.size()!=1 || !(rows.getFirst() instanceof Map<?,?> row)
+                || !spec.identity().route().equals(row.get("model_name")) || !(row.get("model_info") instanceof Map<?,?> info)
+                || !(row.get("litellm_params") instanceof Map<?,?> params))throw unknown();
+            verifyCurrentMetadata(spec,info);
+            for(String forbidden:List.of("api_key","api_version","custom_llm_provider","extra_headers"))if(params.get(forbidden)!=null)throw unknown();
+            for(var e:spec.parameters().entrySet()){
+                Object actual=params.get(e.getKey());
+                if(e.getValue()==null){if(actual!=null)throw unknown();}
+                else if(NativeCostSchema.fields().contains(e.getKey())){
+                    if(!Map.of(e.getKey(),e.getValue()).equals(NativeCostSchema.normalize(Map.of(e.getKey(),actual==null?"missing":actual))))throw unknown();
+                }else if(!e.getValue().equals(actual))throw unknown();
+            }
+            var pricing=new TreeMap<String,Object>();
+            for(var e:params.entrySet())if(NativeCostSchema.fields().contains(e.getKey()) && e.getValue()!=null)pricing.put(e.getKey().toString(),e.getValue());
+            if(info.get("off_peak_pricing")!=null)pricing.put("off_peak_pricing",info.get("off_peak_pricing"));
+            var normalized=pricing.isEmpty()?Map.<String,Object>of():NativeCostSchema.normalize(pricing);
+            return new ManagedObservation(spec.identity(),spec.commandId(),normalized,clock.instant());
+        }catch(RuntimeException invalid){throw unknown();}finally{Arrays.fill(response.body(),(byte)0);}
+    }
+    static void verifyCurrentMetadata(ManagedSpecification spec,Map<?,?> info){
+        if(info==null)throw unknown();
+        for(var e:spec.metadata().entrySet()){
+            if("off_peak_pricing".equals(e.getKey())){
+                Object actual=info.get(e.getKey());if(!(actual instanceof Map<?,?> map) || !Map.of(e.getKey(),e.getValue()).equals(NativeCostSchema.normalize(Map.of(e.getKey(),map))))throw unknown();
+            }else if(!e.getValue().equals(info.get(e.getKey())))throw unknown();
+        }
+    }
+    @SuppressWarnings("unchecked") private static Map<String,Object> numericObject(byte[] body){
+        Object raw=NativeProtocolJson.read(body);if(!(raw instanceof Map<?,?>))throw unknown();return (Map<String,Object>)raw;
+    }
+
     private final LiteLlmAdminAdapter transport;private final AiJson json;private final AiCatalogPolicy policy;private final Clock clock;
     public NativeModelApiAdapter(LiteLlmAdminAdapter transport,AiJson json,AiCatalogPolicy policy,Clock clock){
         this.transport=Objects.requireNonNull(transport);this.json=Objects.requireNonNull(json);this.policy=Objects.requireNonNull(policy);this.clock=Objects.requireNonNull(clock);
@@ -200,6 +339,7 @@ public final class NativeModelApiAdapter {
         for(var key:actual.keySet())if(key.toString().startsWith("dw_") && !specification.metadata().containsKey(key))throw unknown();
     }
     public NativeModelCostApiAdapter.Sample observeEffectiveCost(Specification specification){return new NativeModelCostApiAdapter(transport,clock).observe(specification);}
+    public NativeModelCostApiAdapter.ManagedSample observeEffectiveCost(ManagedSpecification specification,ManagedObservation configuration){return new NativeModelCostApiAdapter(transport,clock).observeManaged(specification,configuration);}
     private static boolean sameNumber(BigDecimal expected,Object actual){
         if(!(actual instanceof Number value))return false;
         try{return expected.compareTo(new BigDecimal(value.toString()))==0;}catch(NumberFormatException failure){return false;}

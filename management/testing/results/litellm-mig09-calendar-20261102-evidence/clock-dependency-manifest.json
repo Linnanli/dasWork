@@ -1,0 +1,20 @@
+{
+  "architecture": "amd64",
+  "packages": {
+    "glibc": {
+      "version": "0.9.12-0.2",
+      "url": "https://deb.debian.org/debian/pool/main/f/faketime/libfaketime_0.9.12-0.2_amd64.deb",
+      "sha256": "2f843eb6f0816def254cd3df36b48a9d18ca7f7d15ffda5d94e8334190714c9a"
+    },
+    "musl": {
+      "version": "0.9.13-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.23/community/x86_64/libfaketime-0.9.13-r0.apk",
+      "sha256": "3c08d229593a4f651a0708a4ae8ba264afc0319c74566f61ef7cea5c8e8ef75b"
+    }
+  },
+  "kind": "DASWORK_OWNED_CALENDAR_CLOCK_V1",
+  "libraries": {
+    "glibc": "bcce7936f9951a541e5f7b54df2f43bff315a4610811772b9626fdeb3006b367",
+    "musl": "521417cc75b1ec1f18de30734b40674cc18131d473db80c9587fa36d6e6c026e"
+  }
+}

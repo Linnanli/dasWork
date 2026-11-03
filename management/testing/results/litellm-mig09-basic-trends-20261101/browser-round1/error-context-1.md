@@ -1,0 +1,285 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: e2e/ai-usage-overview.spec.ts >> 响应夹具：参考总计与日记录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计
+- Location: tests/e2e/ai-usage-overview.spec.ts:74:1
+
+# Error details
+
+```
+Test timeout of 90000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=f1e1]:
+  - generic [ref=f1e4]:
+    - complementary [ref=f1e6]:
+      - generic [ref=f1e7]:
+        - menu [ref=f1e9]:
+          - menuitem [ref=f1e10] [cursor=pointer]:
+            - button "首页" [ref=f1e12]
+          - menuitem [ref=f1e17] [cursor=pointer]:
+            - button "appstore 当前预算" [ref=f1e19]:
+              - generic [ref=f1e20]:
+                - img "appstore" [ref=f1e22]
+                - generic [ref=f1e25]: 当前预算
+          - menuitem [ref=f1e26] [cursor=pointer]:
+            - button "appstore 模型与 Provider" [ref=f1e28]:
+              - generic [ref=f1e29]:
+                - img "appstore" [ref=f1e31]
+                - generic [ref=f1e34]: 模型与 Provider
+          - menuitem [ref=f1e35] [cursor=pointer]:
+            - button "原生主体初始化" [ref=f1e37]
+          - menuitem [ref=f1e42] [cursor=pointer]:
+            - button "任务追踪与凭据" [ref=f1e44]
+          - menuitem "系统管理" [ref=f1e49] [cursor=pointer]
+          - menuitem "系统监控" [ref=f1e55] [cursor=pointer]
+          - menuitem "系统工具" [ref=f1e61] [cursor=pointer]
+          - menuitem "测试菜单" [ref=f1e67] [cursor=pointer]
+          - menuitem [ref=f1e73] [cursor=pointer]:
+            - button "AI会话" [ref=f1e75]
+          - menuitem [ref=f1e80] [cursor=pointer]:
+            - button "PLUS官网" [ref=f1e82]
+        - generic [ref=f1e87] [cursor=pointer]
+    - generic [ref=f1e90]:
+      - banner [ref=f1e91]
+      - banner [ref=f1e92]:
+        - generic [ref=f1e93]:
+          - generic [ref=f1e95]:
+            - img "logo" [ref=f1e96]
+            - generic [ref=f1e97]: DasWork
+          - generic [ref=f1e101]:
+            - button "搜索菜单" [ref=f1e103] [cursor=pointer]:
+              - img "search" [ref=f1e105]
+            - button [ref=f1e110] [cursor=pointer]:
+              - img "bell" [ref=f1e112]
+            - button "查询操作" [ref=f1e116] [cursor=pointer]
+            - button "Gitee" [ref=f1e119] [cursor=pointer]:
+              - img "github" [ref=f1e121]
+            - button "文档" [ref=f1e125] [cursor=pointer]:
+              - img "question-circle" [ref=f1e127]
+            - button "全屏" [ref=f1e132] [cursor=pointer]:
+              - img "fullscreen" [ref=f1e134]
+            - button "语言" [ref=f1e138] [cursor=pointer]:
+              - img "global" [ref=f1e140]
+            - button "布局大小" [ref=f1e144] [cursor=pointer]:
+              - img "column-height" [ref=f1e146]
+            - button "布局设置" [ref=f1e150] [cursor=pointer]:
+              - img "setting" [ref=f1e152]
+            - generic [ref=f1e155] [cursor=pointer]: 测试管理员 · 企业管理员
+      - main [ref=f1e160]:
+        - generic [ref=f1e161]:
+          - button "首页" [ref=f1e163] [cursor=pointer]
+          - button [ref=f1e167] [cursor=pointer]:
+            - img "down" [ref=f1e169]
+          - button "reload 刷新" [ref=f1e172] [cursor=pointer]:
+            - img "reload" [ref=f1e174]
+            - generic [ref=f1e177]: 刷新
+        - main "AI 用量概览" [ref=f1e179]:
+          - heading "AI 用量概览" [level=2] [ref=f1e180]
+          - alert [ref=f1e181]:
+            - generic [ref=f1e182]:
+              - generic [ref=f1e183]: 统计口径尚未全部核验
+              - generic [ref=f1e184]: 业务完成情况、人民币费用和上海日界趋势暂不可用。下方原生记录仅供参考，原生成功次数不代表任务完成；记录为空或为零，也不能证明没有调用或费用。
+          - generic [ref=f1e185]:
+            - generic [ref=f1e186]: 查询范围
+            - generic [ref=f1e189]:
+              - generic [ref=f1e190]:
+                - generic [ref=f1e192]:
+                  - generic "原生记录起始日期" [ref=f1e194]: "原生记录起始日期 :"
+                  - textbox "原生记录起始日期" [ref=f1e198]: 2026-10-26
+                - generic [ref=f1e200]:
+                  - generic "原生记录结束日期" [ref=f1e202]: "原生记录结束日期 :"
+                  - textbox "原生记录结束日期" [ref=f1e206]: 2026-11-01
+                - button "查询日期" [ref=f1e207] [cursor=pointer]
+              - generic [ref=f1e209]:
+                - button "刷新统计来源" [ref=f1e211] [cursor=pointer]
+                - generic [ref=f1e213]: 企业范围；每 60 秒刷新，页面隐藏时暂停。预算仍按当前周期查询。
+          - generic [ref=f1e214]:
+            - generic [ref=f1e215]: 关键指标状态
+            - table [ref=f1e221]:
+              - rowgroup [ref=f1e222]:
+                - row [ref=f1e223]:
+                  - 'cell "业务请求与完成率 : 未接入" [ref=f1e224]':
+                    - generic [ref=f1e225]:
+                      - generic [ref=f1e226]: "业务请求与完成率 :"
+                      - generic [ref=f1e227]: 未接入
+                  - 'cell "人民币费用（CNY） : 未知" [ref=f1e228]':
+                    - generic [ref=f1e229]:
+                      - generic [ref=f1e230]: "人民币费用（CNY） :"
+                      - generic [ref=f1e231]: 未知
+                  - 'cell "上海日界趋势 : 暂不可用" [ref=f1e232]':
+                    - generic [ref=f1e233]:
+                      - generic [ref=f1e234]: "上海日界趋势 :"
+                      - generic [ref=f1e235]: 暂不可用
+                - row [ref=f1e236]:
+                  - 'cell "采集完整性 : 无法确认" [ref=f1e237]':
+                    - generic [ref=f1e238]:
+                      - generic [ref=f1e239]: "采集完整性 :"
+                      - generic [ref=f1e240]: 无法确认
+          - generic [ref=f1e241]:
+            - generic [ref=f1e242]: 原生记录参考
+            - generic [ref=f1e245]:
+              - generic [ref=f1e246]: 日期采用原生记录的日期标签，日界未核验。此处包含该企业原生统计记录的各类调用；未核验 token 是否完整上报，金额未确认币种，不计入人民币费用。
+              - table [ref=f1e249]:
+                - rowgroup [ref=f1e250]:
+                  - row [ref=f1e251]:
+                    - 'cell "原生累计次数 : 3" [ref=f1e252]':
+                      - generic [ref=f1e253]:
+                        - generic [ref=f1e254]: "原生累计次数 :"
+                        - generic [ref=f1e255]: "3"
+                    - 'cell "原生成功次数 : 2" [ref=f1e256]':
+                      - generic [ref=f1e257]:
+                        - generic [ref=f1e258]: "原生成功次数 :"
+                        - generic [ref=f1e259]: "2"
+                    - 'cell "原生失败次数 : 1" [ref=f1e260]':
+                      - generic [ref=f1e261]:
+                        - generic [ref=f1e262]: "原生失败次数 :"
+                        - generic [ref=f1e263]: "1"
+                  - row [ref=f1e264]:
+                    - 'cell "原生调用成功率 : 66.67%" [ref=f1e265]':
+                      - generic [ref=f1e266]:
+                        - generic [ref=f1e267]: "原生调用成功率 :"
+                        - generic [ref=f1e268]: 66.67%
+                    - 'cell "原生金额（币种未核验） : 0.125" [ref=f1e269]':
+                      - generic [ref=f1e270]:
+                        - generic [ref=f1e271]: "原生金额（币种未核验） :"
+                        - generic [ref=f1e272]: "0.125"
+                    - 'cell "每次原生记录平均金额（币种未核验） : 0.041667" [ref=f1e273]':
+                      - generic [ref=f1e274]:
+                        - generic [ref=f1e275]: "每次原生记录平均金额（币种未核验） :"
+                        - generic [ref=f1e276]: "0.041667"
+                  - row [ref=f1e277]:
+                    - 'cell "输入 token : 9007199254740992" [ref=f1e278]':
+                      - generic [ref=f1e279]:
+                        - generic [ref=f1e280]: "输入 token :"
+                        - generic [ref=f1e281]: "9007199254740992"
+                    - 'cell "输出 token : 1" [ref=f1e282]':
+                      - generic [ref=f1e283]:
+                        - generic [ref=f1e284]: "输出 token :"
+                        - generic [ref=f1e285]: "1"
+                    - 'cell "原生总 token（上报完整性未知） : 9007199254740993" [ref=f1e286]':
+                      - generic [ref=f1e287]:
+                        - generic [ref=f1e288]: "原生总 token（上报完整性未知） :"
+                        - generic [ref=f1e289]: "9007199254740993"
+              - generic [ref=f1e290]: 成功率以同范围原生成功次数除以记录次数，保留两位小数；平均原始金额以同范围原始金额除以记录次数，保留六位小数。记录次数为零时不适用。这些指标不代表业务完成率、人民币均价或实际余额。
+              - region "原生成功调用耗时参考" [ref=f1e291]:
+                - generic [ref=f1e292]: 仅含成功、非内部调用且有有效耗时的已计时样本；不能代表全部调用、业务端到端耗时或首 token 时间。平均值按样本数加权，毫秒值最多保留三位小数。
+                - table [ref=f1e295]:
+                  - rowgroup [ref=f1e296]:
+                    - row [ref=f1e297]:
+                      - 'cell "原生成功调用平均耗时（毫秒） : 617.5" [ref=f1e298]':
+                        - generic [ref=f1e299]:
+                          - generic [ref=f1e300]: "原生成功调用平均耗时（毫秒） :"
+                          - generic [ref=f1e301]: "617.5"
+                      - 'cell "已计时样本数 : 2" [ref=f1e302]':
+                        - generic [ref=f1e303]:
+                          - generic [ref=f1e304]: "已计时样本数 :"
+                          - generic [ref=f1e305]: "2"
+                      - 'cell "计时总耗时（毫秒） : 1235" [ref=f1e306]':
+                        - generic [ref=f1e307]:
+                          - generic [ref=f1e308]: "计时总耗时（毫秒） :"
+                          - generic [ref=f1e309]: "1235"
+              - region "原生每日趋势" [ref=f1e310]:
+                - generic [ref=f1e311]:
+                  - heading "原生每日趋势" [level=4] [ref=f1e313]
+                  - generic [ref=f1e315] [cursor=pointer]:
+                    - generic "原生请求次数" [ref=f1e316]:
+                      - text: 原生请求次数
+                      - combobox "趋势指标" [expanded] [active] [ref=f1e317]:
+                        - listbox:
+                          - option "原生请求次数" [selected]: calls
+                          - option "上报 token": tokens
+                    - img "down" [ref=f1e319]
+                - generic [ref=f1e322]: 与下表使用同一次查询和日期范围。缺失日期留空，不补零；日界未核验。图形刻度为近似值，精确数值见提示和表格；耗时只反映有效计时样本。
+                - img "原生请求次数趋势图，2026-10-26 至 2026-11-01" [ref=f1e323]:
+                  - img [ref=f1e324]:
+                    - img [ref=f1e326]:
+                      - generic [ref=f1e328]:
+                        - generic [ref=f1e329]: 原生记录次数
+                        - generic [ref=f1e330]: 原生日期标签
+                        - generic [ref=f1e331]: "0"
+                        - generic [ref=f1e332]: "0.5"
+                        - generic [ref=f1e333]: "1"
+                        - generic [ref=f1e334]: "1.5"
+                        - generic [ref=f1e335]: "2"
+                        - generic [ref=f1e336]: "2.5"
+                        - generic [ref=f1e337]: "3"
+                        - generic [ref=f1e338]: 2026-10-26
+                        - generic [ref=f1e339]: 2026-10-27
+                        - generic [ref=f1e340]: 2026-10-28
+                        - generic [ref=f1e341]: 2026-10-29
+                        - generic [ref=f1e342]: 2026-10-30
+                        - generic [ref=f1e343]: 2026-10-31
+                        - generic [ref=f1e344]: 2026-11-01
+                        - generic [ref=f1e350]: 原生次数
+                        - generic [ref=f1e353]: 原生成功
+                        - generic [ref=f1e356]: 原生失败
+              - table [ref=f1e364]:
+                - rowgroup [ref=f1e365]:
+                  - row [ref=f1e366]:
+                    - columnheader "原生日期标签" [ref=f1e367]
+                    - columnheader "原生次数" [ref=f1e368]
+                    - columnheader "原生成功" [ref=f1e369]
+                    - columnheader "原生失败" [ref=f1e370]
+                    - columnheader "原生调用成功率" [ref=f1e371]
+                    - columnheader "输入 token" [ref=f1e372]
+                    - columnheader "输出 token" [ref=f1e373]
+                    - columnheader "总 token" [ref=f1e374]
+                    - columnheader "原生金额（币种未核验）" [ref=f1e375]
+                    - columnheader "平均原始金额（币种未核验）" [ref=f1e376]
+                    - columnheader "已计时样本" [ref=f1e377]
+                    - columnheader "样本平均耗时（毫秒）" [ref=f1e378]
+                - rowgroup [ref=f1e379]:
+                  - row [ref=f1e380]:
+                    - cell "2026-11-01" [ref=f1e381]
+                    - cell "3" [ref=f1e382]
+                    - cell "2" [ref=f1e383]
+                    - cell "1" [ref=f1e384]
+                    - cell "66.67%" [ref=f1e385]
+                    - cell "9007199254740992" [ref=f1e386]
+                    - cell "1" [ref=f1e387]
+                    - cell "9007199254740993" [ref=f1e388]
+                    - cell "0.125" [ref=f1e389]
+                    - cell "0.041667" [ref=f1e390]
+                    - cell "2" [ref=f1e391]
+                    - cell "617.5" [ref=f1e392]
+              - table [ref=f1e395]:
+                - rowgroup [ref=f1e396]:
+                  - row [ref=f1e397]:
+                    - 'cell "当前日期筛选 : 2026-10-26 ~ 2026-11-01" [ref=f1e398]':
+                      - generic [ref=f1e399]:
+                        - generic [ref=f1e400]: "当前日期筛选 :"
+                        - generic [ref=f1e401]: 2026-10-26 ~ 2026-11-01
+                    - 'cell "本次读取时间 : 2026-10-22T00:00:00Z" [ref=f1e402]':
+                      - generic [ref=f1e403]:
+                        - generic [ref=f1e404]: "本次读取时间 :"
+                        - generic [ref=f1e405]: 2026-10-22T00:00:00Z
+                    - 'cell "原生来源读取时间 : 2026-10-22T00:00:00Z" [ref=f1e406]':
+                      - generic [ref=f1e407]:
+                        - generic [ref=f1e408]: "原生来源读取时间 :"
+                        - generic [ref=f1e409]: 2026-10-22T00:00:00Z
+                  - row [ref=f1e410]:
+                    - 'cell "本次查询编号 : c88ff8ec-0495-409e-8e1c-455d6dbfa011" [ref=f1e411]':
+                      - generic [ref=f1e412]:
+                        - generic [ref=f1e413]: "本次查询编号 :"
+                        - generic [ref=f1e414]: c88ff8ec-0495-409e-8e1c-455d6dbfa011
+              - region "统计 CSV 导出" [ref=f1e415]:
+                - generic [ref=f1e416]:
+                  - button "生成当前查询 CSV" [disabled] [ref=f1e418]
+                  - generic [ref=f1e419]: 包含总计、日记录和未核验说明；最多 10000 行，有效期最多 24 小时，统计到期可能更早。
+                - alert [ref=f1e420]:
+                  - generic [ref=f1e421]: 当前查询暂不可导出，请刷新统计或联系部署负责人
+  - generic [ref=f1e428]:
+    - generic "原生请求次数" [ref=f1e429] [cursor=pointer]
+    - generic "上报 token" [ref=f1e431] [cursor=pointer]
+    - generic "原始金额（币种未核验）" [ref=f1e433] [cursor=pointer]
+    - generic "成功调用样本平均耗时" [ref=f1e435] [cursor=pointer]
+```

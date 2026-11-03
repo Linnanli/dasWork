@@ -15,6 +15,20 @@ export interface UsageTiming {
   meanResponseTimeMs: string | null;
   reasonCode: 'NO_TIMED_SAMPLES' | 'NATIVE_TIMING_UNAVAILABLE' | 'NATIVE_TIMING_TOTAL_DAY_CONFLICT' | 'NATIVE_SOURCE_UNAVAILABLE' | null;
 }
+export interface UsageCacheTokens {
+  state: 'OBSERVED' | 'UNKNOWN';
+  readInputTokens: string | null;
+  creationInputTokens: string | null;
+  reasonCode: 'NATIVE_CACHE_TOKENS_UNAVAILABLE' | null;
+}
+export interface UsageDay { nativeDate: string; counters: UsageCounters; timing: UsageTiming; cacheTokens: UsageCacheTokens }
+export interface UsageGroup { value: string; totals: UsageCounters; cacheTokens: UsageCacheTokens; days: UsageDay[] }
+export interface UsageGrouping {
+  dimension: 'MODEL' | 'MODEL_GROUP' | 'PROVIDER';
+  state: 'OBSERVED' | 'UNKNOWN';
+  groups: UsageGroup[];
+  reasonCode: 'NATIVE_GROUPING_UNAVAILABLE' | null;
+}
 export interface UsageOverview {
   contractVersion: 'LITELLM_NATIVE_V1';
   snapshotId: string;
@@ -31,8 +45,10 @@ export interface UsageOverview {
     usagePresence: 'UNVERIFIED';
     callKindCoverage: 'ALL_NATIVE_RECORDED_KINDS';
     totals: UsageCounters | null;
-    days: { nativeDate: string; counters: UsageCounters; timing: UsageTiming }[];
+    days: UsageDay[];
     timing: UsageTiming;
+    cacheTokens: UsageCacheTokens;
+    groupings: UsageGrouping[];
     observedAt: string | null;
   };
   source: 'LITELLM_ORGANIZATION_DAILY_AGGREGATED';

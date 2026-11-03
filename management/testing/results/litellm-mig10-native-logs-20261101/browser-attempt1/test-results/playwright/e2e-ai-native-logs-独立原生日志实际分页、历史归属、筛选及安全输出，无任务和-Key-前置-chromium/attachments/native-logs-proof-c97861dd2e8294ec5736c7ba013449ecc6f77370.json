@@ -1,0 +1,16 @@
+{
+  "explicitBusinessMappingFixtures": true,
+  "explicitSyntheticSpendLogs": true,
+  "paidInferenceCalls": 0,
+  "licenseMock": false,
+  "formalAcceptance": false,
+  "firstPageRows": 20,
+  "lastPageRows": 2,
+  "organizationTotal": 22,
+  "historicalTagsMatched": true,
+  "shanghaiRangeExcludesAdjacentRecords": true,
+  "errorCategory": "RATE_LIMIT",
+  "currencyEvidence": "UNVERIFIED",
+  "noTaskOrSessionKeyPrerequisite": true,
+  "rawPrivateFieldsDisclosed": false
+}

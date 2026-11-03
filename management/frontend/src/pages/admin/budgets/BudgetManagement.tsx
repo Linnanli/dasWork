@@ -32,7 +32,6 @@ export default function BudgetManagement({ scope, view, sourceStale, initialOper
       {value && <>
         <Descriptions size="small" column={{ xs: 1, md: 2 }} items={[
           { key: 'write', label: '调额写入核验', children: budgetSyncLabel(value.writeState) },
-          { key: 'cache', label: '全部执行缓存采用', children: value.cacheState === 'UNKNOWN' ? '未知，尚无完整采用回执' : value.cacheState },
           { key: 'time', label: '调额核验时间', children: value.observedAt ?? '未知' }
         ]} />
         <Space wrap><Button disabled={!!control.error || sourceStale} onClick={() => setEditor(value)}>调整额度</Button>

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "./node_modules/.bin/oxlint",
+    "src",
+    "config",
+    "vite.config.ts"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 1.21
+}

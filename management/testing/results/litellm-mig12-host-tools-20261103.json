@@ -1,0 +1,423 @@
+{
+  "date": "2026-11-03",
+  "package": "MIG-03 / MIG-12 / L09 selected AC-05",
+  "increment": "actual native read_thread_terminal and normal UI terminal identity investigation",
+  "development": {
+    "status": "DELIVERED_SELECTED_TEST_INFRASTRUCTURE_PRODUCTION_FIX_AWAITS_CONFIRMATION",
+    "productionSourceChanges": false,
+    "newProductionApisTablesJobsOrModelClients": 0,
+    "implementation": [
+      "independent HOST_TOOLS actual native session scenario",
+      "actual advertised Main dynamic tool and fixed public result facts",
+      "round 3 uses normal workspace terminal UI keyboard activation; pointer overlap in round 2 retained, expectations unchanged"
+    ]
+  },
+  "localAcceptance": {
+    "status": "FAILED_CONFIRMED_BUSINESS_GAP",
+    "rounds": [
+      {
+        "round": 1,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 258.48,
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "proof": "native-round1/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "actual-owned-terminal-action-completes-once-before-model-host-tool-request"
+        ],
+        "positiveInferenceAccepted": true,
+        "hostTools": {
+          "accepted": false
+        },
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:95:20)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"
+          ]
+        },
+        "configuredDurationSeconds": 86400,
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      },
+      {
+        "round": 2,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 269.79,
+        "tests": 1,
+        "failures": 0,
+        "errors": 1,
+        "proof": "native-round2/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes"
+        ],
+        "positiveInferenceAccepted": true,
+        "hostTools": {
+          "accepted": false
+        },
+        "primaryFailure": {
+          "name": "TimeoutError",
+          "sourceFrames": [
+            "    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:69:68)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"
+          ]
+        },
+        "configuredDurationSeconds": 86400,
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      },
+      {
+        "round": 3,
+        "terminalExitCodeObserved": 1,
+        "elapsedSeconds": 239.54,
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "proof": "native-round3/e2e-desktop-native-session-bed41--session-Key-across-restart-chromium/native-session-chain-proof.json",
+        "checkpoints": [
+          "real-business-employee-active",
+          "actual-native-budget-subjects-verified",
+          "actual-management-provider-enable-without-model-activation",
+          "current-model-qualified-enabled-and-granted",
+          "actual-desktop-login-native-key-ready",
+          "actual-renderer-native-response-and-zero-legacy-writes",
+          "actual-owned-terminal-action-completes-once-before-model-host-tool-request"
+        ],
+        "positiveInferenceAccepted": true,
+        "hostTools": {
+          "accepted": false,
+          "normalTerminalUi": {
+            "openedByWorkspaceButton": true,
+            "activation": "keyboard",
+            "nativeThreadMatches": true,
+            "conversationIdentityMatchesNativeThread": true,
+            "localBackend": true,
+            "cwdMatches": true
+          },
+          "attachedCall": {
+            "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
+            "mode": "attached",
+            "callId": "call_native_host_11b7f089955848fe90d8b2766a3908db",
+            "toolName": "daswork_app__read_thread_terminal",
+            "phase": "ISSUED"
+          },
+          "attachedResult": {
+            "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
+            "toolResultCount": 1,
+            "schemaValid": true,
+            "terminalAttached": false,
+            "sessionMatches": false,
+            "cwdMatches": false,
+            "markerPresent": false,
+            "ansiControlAbsent": true,
+            "terminalStatus": null,
+            "exitCode": null,
+            "detachedHasNoExtraFields": true
+          },
+          "originalKeysPreservedAfterAttachedRead": true,
+          "actionExecutedOnceAfterAttachedRead": true
+        },
+        "primaryFailure": {
+          "name": "Error",
+          "sourceFrames": [
+            "    at verifyNativeHostTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-host-tools.ts:108:20)",
+            "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:645:9"
+          ]
+        },
+        "configuredDurationSeconds": 86400,
+        "dockerPreservation": {
+          "beforeCount": 28,
+          "afterCount": 28,
+          "runningBefore": 8,
+          "runningAfter": 8,
+          "baselineIdentityImageAndStateUnchanged": true,
+          "ownedResourcesRemaining": {
+            "containers": [],
+            "networks": [],
+            "volumes": []
+          },
+          "originalIdsImagesStatesAndPortsUnchanged": true
+        }
+      }
+    ],
+    "testChecks": {
+      "test-typecheck": [
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 5.23
+        },
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 4.88
+        },
+        {
+          "command": [
+            "./node_modules/.bin/tsc",
+            "-p",
+            "tests/tsconfig.json"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 5.41
+        }
+      ],
+      "test-lint": [
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-host-tools.ts",
+            "tests/fixtures/native-session.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.24
+        },
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-host-tools.ts",
+            "tests/fixtures/native-session.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.23
+        },
+        {
+          "command": [
+            "./node_modules/.bin/oxlint",
+            "tests/e2e/desktop-native-session.spec.ts",
+            "tests/fixtures/native-host-tools.ts",
+            "tests/fixtures/native-session.ts"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.41
+        }
+      ],
+      "python-syntax": [
+        {
+          "command": [
+            "python3",
+            "-c",
+            "import ast,pathlib;ast.parse(pathlib.Path('management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py').read_text());print('Python AST syntax OK')"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.08
+        }
+      ]
+    },
+    "fixtureInvestigation": [
+      {
+        "date": "2026-11-03",
+        "priorRound": 1,
+        "classification": "INVESTIGATION_TEST_PREPARATION_CHANGE_NOT_PRODUCTION_FIX",
+        "actualFailure": "Actual native item/tool/call completed successfully but returned terminalAttached=false for the test-created terminal.",
+        "scope": "Round 2 opens the terminal using the normal workspace UI button and reads its existing public session snapshot; terminal action and tool-result expectations remain unchanged. Observed fixed facts are saved before assertions.",
+        "reason": "Distinguish a test-supplied conversation identity from a production UI terminal association failure.",
+        "previousRoundPreserved": true,
+        "productionChanged": false,
+        "weakenedAssertions": false
+      },
+      {
+        "date": "2026-11-03",
+        "priorRound": 2,
+        "classification": "CONFIRMED_UI_POINTER_OVERLAP_RECORDED_SEPARATELY",
+        "actualFailure": "Normal bottom workspace button is visible/enabled/stable but the fixed top-right Account button intercepts pointer events; Playwright click times out before terminal creation or host tool request.",
+        "nextRound": "Use normal focused-button Enter activation; no force click, DOM handler replacement or production fix. Tool result expectations unchanged.",
+        "normalPointerInteractionPassed": false,
+        "productionChanged": false,
+        "priorRoundPreserved": true
+      }
+    ],
+    "dockerFinalIndependentCheck": {
+      "status": "PASSED",
+      "originalContainers": 28,
+      "originalRunning": 8,
+      "allOriginalIdentitiesImagesStatesAndPortsUnchanged": true,
+      "allRoundOpeningSnapshotsEqual": true,
+      "newContainersRemaining": [],
+      "finalLabelResourceQueries": {
+        "com.daswork.test-run=61dc2f80": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.test-run=a683f2d1": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "com.daswork.test-run=38be9d04": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        }
+      }
+    },
+    "unaffectedTestsNotRerun": [
+      "earlier command/Git/Goal/long-queue scenarios",
+      "production tests and builds"
+    ]
+  },
+  "formalAcceptance": {
+    "status": "NOT_RUN",
+    "reasons": [
+      "explicit mock enterprise licence",
+      "synthetic upstream, usage and price",
+      "real supplier CNY, shared deployment and multi-instance not verified",
+      "selected local host-tool group failed"
+    ]
+  },
+  "currentObservedFacts": {
+    "accepted": false,
+    "normalTerminalUi": {
+      "openedByWorkspaceButton": true,
+      "activation": "keyboard",
+      "nativeThreadMatches": true,
+      "conversationIdentityMatchesNativeThread": true,
+      "localBackend": true,
+      "cwdMatches": true
+    },
+    "attachedCall": {
+      "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
+      "mode": "attached",
+      "callId": "call_native_host_11b7f089955848fe90d8b2766a3908db",
+      "toolName": "daswork_app__read_thread_terminal",
+      "phase": "ISSUED"
+    },
+    "attachedResult": {
+      "id": "11b7f089-9558-48fe-90d8-b2766a3908db",
+      "toolResultCount": 1,
+      "schemaValid": true,
+      "terminalAttached": false,
+      "sessionMatches": false,
+      "cwdMatches": false,
+      "markerPresent": false,
+      "ansiControlAbsent": true,
+      "terminalStatus": null,
+      "exitCode": null,
+      "detachedHasNoExtraFields": true
+    },
+    "originalKeysPreservedAfterAttachedRead": true,
+    "actionExecutedOnceAfterAttachedRead": true
+  },
+  "businessGap": "native-round3-business-gap.json",
+  "secondaryUiGap": "native-round2-ui-pointer-gap.json",
+  "secondaryProposedFix": "proposed-account-workspace-layout-fix.md",
+  "proposedFix": "proposed-terminal-identity-fix.md",
+  "awaitingUserConfirmation": true,
+  "paidSupplierCalls": 0,
+  "paidSupplierCostCny": "0.00",
+  "limitations": [
+    "No successful attached terminal read established; ANSI, reload, cold restart, detached result and final ordinary continuation not accepted",
+    "Final Key/legacy-table assertions after all proposed scenarios not reached; only actual observed initial zero legacy writes and round-2 Key/deadline preservation through failure",
+    "Primary Runtime, MCP/Native Pipe, skills/plugins, compaction and complete AC-05 remain open",
+    "Goal optional capability read and Git pre-send cancellation original-query fixes still await confirmation",
+    "No clock changes; duration remains 86400 seconds"
+  ],
+  "closure": {
+    "status": "PASSED",
+    "workspace": {
+      "baselineFiles": 12780,
+      "changedExistingFiles": [
+        "docs/specs/litellm-a04-implementation-plan.md",
+        "docs/specs/litellm-native-current-scope.md",
+        "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py",
+        "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+        "management/frontend/tests/fixtures/native-session.ts",
+        "management/testing/README.md"
+      ],
+      "newExternalFiles": [
+        "management/frontend/tests/fixtures/native-host-tools.ts",
+        "docs/specs/litellm-mig12-host-tools-development-20261103.md",
+        "management/testing/results/litellm-mig12-host-tools-20261103.json"
+      ],
+      "missingOriginalFiles": [],
+      "unexpectedNewFiles": [],
+      "indexSha256": "3302591738823e0617b00498684307b1715da062b66faab6dcc4c6c04b9362dd",
+      "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2",
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "indexStagedAndHeadUnchanged": true,
+      "codexHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
+      "appServerClean": true,
+      "protectedGroups": {
+        "appliedSql": {
+          "files": 78,
+          "unchanged": true
+        },
+        "desktop": {
+          "files": 1968,
+          "unchanged": true
+        },
+        "frontendExceptSelectedTest": {
+          "files": 549,
+          "unchanged": true
+        },
+        "nativeRuntime": {
+          "files": 45,
+          "unchanged": true
+        },
+        "previousEvidence": {
+          "files": 7614,
+          "unchanged": true
+        },
+        "backendExceptSelectedFixture": {
+          "files": 1468,
+          "unchanged": true
+        }
+      },
+      "markdownLinksChecked": 562,
+      "diffCheckPassed": true,
+      "newFileWhitespacePassed": true,
+      "priorEvidenceAndUnchangedExternalVerified": true,
+      "frozenSeal": "seal-before-native-round3.json",
+      "frozenSourcesAndArtifactsUnchanged": {
+        "sources": 2402,
+        "artifacts": 566
+      }
+    },
+    "evidenceManifest": "SHA256SUMS.json"
+  }
+}

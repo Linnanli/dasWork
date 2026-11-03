@@ -1,0 +1,16 @@
+{
+  "browserStarted": false,
+  "errors": [
+    {
+      "stage": "jar-class-verification",
+      "exitCode": 1,
+      "reason": "Verifier incorrectly required accessor name targetType in provider class that only passes TargetType.PROVIDER to constructor; record classes and actual jar bytes matched"
+    },
+    {
+      "stage": "runner-invocation",
+      "exitCode": 2,
+      "reason": "Runner file was not created after preparation assertion; no Playwright or Docker mutation started"
+    }
+  ],
+  "resolution": "Check all packaged class bytes against compiler output; require targetType on record/service projections and TargetType enum reference on provider constructor caller"
+}

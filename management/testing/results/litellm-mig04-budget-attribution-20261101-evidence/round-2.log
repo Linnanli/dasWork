@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+(node:94903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_CHECKPOINT original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream
+NATIVE_SESSION_CHECKPOINT native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer (2.1m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer 
+
+    TypeError: Cannot read properties of null (reading 'blockedReasons')
+
+      670 |             const proposal = { ...contract, expectedVersion: control.version, action: 'LIMIT', maxBudget: amount };
+      671 |             const preview = await native('POST', path + ':preview', proposal);
+    > 672 |             expect(preview.blockedReasons).toEqual([]);
+          |                            ^
+      673 |             const accepted = await native(
+      674 |               'POST',
+      675 |               path + ':adjust',
+        at adjust (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:672:28)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:709:11
+
+    Error Context: ../../../../../../../var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/litellm-mig04-budget-work-20261101-a7ldzxle/round-2/e2e-desktop-native-session-7e576-tment-budget-after-transfer-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:21:1 › actual Desktop original Keys retain in-flight historical costs and use the new department budget after transfer 

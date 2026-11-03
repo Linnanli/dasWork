@@ -1,0 +1,19 @@
+{
+  "baselineFiles": 6577,
+  "modifiedBaselineFiles": [
+    "desktop-app/src/main/taskExecution/LegacyTaskService.ts",
+    "desktop-app/src/main/taskExecution/TaskService.test.ts",
+    "desktop-app/src/main/taskExecution/TaskService.ts",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "docs/specs/litellm-native-current-scope.md"
+  ],
+  "priorEvidenceFilesUnchanged": 1544,
+  "appliedMigrationsUnchanged": 62,
+  "headUnchanged": true,
+  "stagedDiffUnchanged": true,
+  "protectedAppServerWorkingTreeStatusEmpty": true,
+  "containerCount": 28,
+  "runningCount": 8,
+  "sameContainerIdsStatesImagesPortsAsPriorEvidence": true
+}

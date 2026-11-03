@@ -1,0 +1,7 @@
+{
+  "changedSources": [
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-cycle-clock.py",
+    "management/frontend/tests/fixtures/native-session.ts"
+  ],
+  "artifactsUnchanged": true
+}

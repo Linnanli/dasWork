@@ -1,0 +1,39 @@
+
+Running 2 tests using 1 worker
+
+(node:65722) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/ai-native-logs.spec.ts:8:1 › 独立原生日志实际分页、历史归属、筛选及安全输出，无任务和 Key 前置 (9.4s)
+(node:67683) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium] › tests/e2e/ai-native-logs.spec.ts:107:1 › 日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查 (15.1s)
+
+
+  1) [chromium] › tests/e2e/ai-native-logs.spec.ts:8:1 › 独立原生日志实际分页、历史归属、筛选及安全输出，无任务和 Key 前置 ───────
+
+    Error: expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "inputTokens": "100",
+        "logRows": "10",
+    -   "rawAmount": "0.000000010",
+    +   "rawAmount": "0.00000001",
+      }
+
+      68 |   for (const expected of nativeProof.groups) {
+      69 |     const group = first.deployments.groups.find((g: { deploymentId: string }) => g.deploymentId === expected.deploymentId);
+    > 70 |     expect(group.totals).toMatchObject({ logRows: expected.logRows, inputTokens: expected.inputTokens, rawAmount: expected.rawAmount });
+         |                          ^
+      71 |     expect(group.days).toHaveLength(1);expect(group.days[0].shanghaiDate).toBe('2026-10-22');expect(group.days[0].metrics).toEqual(group.totals);
+      72 |   }
+      73 |   const filtered = await read(`&employeeId=${userId}&departmentId=${rootId}&modelId=51&status=failure&requestId=call-1`);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-logs.spec.ts:70:26
+
+    Error Context: ../testing/results/litellm-mig09-log-deployments-20261101-evidence/browser-round1/e2e-ai-native-logs-独立原生日志实际分页、历史归属、筛选及安全输出，无任务和-Key-前置-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/ai-native-logs.spec.ts:8:1 › 独立原生日志实际分页、历史归属、筛选及安全输出，无任务和 Key 前置 ────────
+  1 passed (5.4m)

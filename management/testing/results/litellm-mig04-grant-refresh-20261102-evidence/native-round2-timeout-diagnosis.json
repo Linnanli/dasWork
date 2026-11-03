@@ -1,0 +1,16 @@
+{
+  "failureType": "GLOBAL_SCENARIO_TEST_TIMEOUT",
+  "originalTimeoutMilliseconds": 600000,
+  "lastCompletedCheckpoint": "unknown-original-result-observed-before-explicit-latest-source-write-without-replay",
+  "disjointTransferPresent": true,
+  "disjointTransferPassed": false,
+  "disjointSyncObservationPresent": false,
+  "targetGrantRefreshBranchReached": false,
+  "exactPendingOperation": "NOT_CAPTURED",
+  "specificBusinessAssertionFailureReported": false,
+  "clientsClosed": true,
+  "appServersExited": true,
+  "newAccessScenarioTestLimitMilliseconds": 900000,
+  "individualRequestPollOrBusinessTimeoutsChanged": false,
+  "sourceProof": "management/testing/results/litellm-mig04-grant-refresh-20261102-evidence/native-round2/e2e-desktop-native-session-7fe6a-ate-and-administrator-retry-chromium/native-session-chain-proof.json"
+}

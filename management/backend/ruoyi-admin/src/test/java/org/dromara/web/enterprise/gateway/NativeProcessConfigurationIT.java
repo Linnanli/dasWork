@@ -32,6 +32,96 @@ class NativeProcessConfigurationIT {
     private static final AiJson JSON=new AiJson(JsonMapper.builder().build());
     private static final Duration READ_LIMIT=Duration.ofSeconds(2);
 
+    @Test void actualInstalledPricingCapabilityControlsCurrentDateWritesWithoutChangingNativeAuthentication() throws Exception {
+        String image=System.getProperty("daswork.native.configuration-image",""),imageId=System.getProperty("daswork.native.configuration-image-id","");
+        assertFalse(image.isBlank());assertTrue(imageId.matches("sha256:[0-9a-f]{64}"));boolean supported=Boolean.getBoolean("daswork.native.off-peak-dates");
+        String password=uuid(),master="sk-"+uuid();
+        try(var network=Network.newNetwork();var tls=new DeploymentTestTls();var database=postgres(network,password)){
+            database.start();Path config=tls.root.resolve("date-capability.yaml"),proof=tls.root.resolve("date-proof.json");
+            Files.writeString(config,"model_list: []\ngeneral_settings: {}\n");
+            Files.writeString(proof,JSON.write(Map.of("schemaVersion",1,"kind","DASWORK_NATIVE_CONTENT_PROOF_KEYS_V1","keys",Map.of("fixture",Base64.getEncoder().encodeToString(new byte[32])))));
+            String pin;try(var input=Files.newInputStream(tls.root.resolve("server.crt"))){pin=GatewayServiceIdentity.fingerprint((X509Certificate)CertificateFactory.getInstance("X.509").generateCertificate(input));}
+            try(var process=process(network,image,password,master,uuid(),pin,tls,config,proof,0)){
+                process.start();assertEquals(imageId,process.getDockerClient().inspectContainerCmd(process.getContainerId()).exec().getImageId());verifyRuntime(process);
+                try(var transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+process.getMappedPort(4000)),tls.client(null).sslContext(),pin,master.toCharArray(),JSON)){
+                    var capability=new NativeProcessApiAdapter(transport).inspectPricingExtensions();assertEquals(supported,capability.offPeakDatesSupported());
+                    var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+                    assertEquals(supported,models.pricingSchema().get("offPeakDatesSupported"));
+                    var pricing=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of("off_peak_pricing",
+                        new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.NATIVE,null,
+                            Map.of("input_cost_per_token","0.000001","weekday_timezone","UTC","off_peak_dates",List.of("2026-10-31"))))),Map.of());
+                    var spec=new NativeModelApiAdapter.ManagedSpecification(new NativeModelApiAdapter.ManagedIdentity(99701,uuid(),"dw-model-99701"),1,uuid(),
+                        "https://offline-contract.invalid/v1","openai/date-capability",NativeCredentialApiAdapter.ManagedReference.forProvider(99701),pricing);
+                    if(supported){
+                        new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC()).saveApiKey(spec.credential(),"offline-date-fixture".toCharArray());
+                        models.createManaged(spec);var observed=models.observeManaged(spec);
+                        assertTrue(((Map<?,?>)observed.overrides().get("off_peak_pricing")).containsKey("off_peak_dates"));
+                    }else{
+                        assertEquals("NATIVE_PRICE_RUNTIME_UNSUPPORTED",assertThrows(EnterpriseException.class,()->models.createManaged(spec)).code());
+                        // Also bypass the Java preflight: the worker that receives the write must independently reject it.
+                        for(String path:List.of("/model/new","/model/"+spec.identity().deploymentId()+"/update")){
+                            var rejected=transport.exchange(path.equals("/model/new")?"POST":"PATCH",path,NativeCostSchema.writeValues(spec.body()));
+                            try{assertEquals(422,rejected.status());assertEquals("NATIVE_PRICE_RUNTIME_UNSUPPORTED",transport.decode(rejected.body()).get("error"));}
+                            finally{Arrays.fill(rejected.body(),(byte)0);}
+                        }
+                        var count=database.execInContainer("psql","-U","native_configuration","-d","native_configuration","-Atc","select count(*) from \"LiteLLM_ProxyModelTable\"");
+                        assertEquals(0,count.getExitCode());assertEquals("0",count.getStdout().strip());
+                    }
+                    var unlicensed=transport.exchange("POST","/organization/new","{\"organization_alias\":\"unlicensed-date-capability\"}");
+                    try{assertEquals(403,unlicensed.status());}finally{Arrays.fill(unlicensed.body(),(byte)0);}
+                    System.out.println("DASWORK_CURRENT_DATE_CAPABILITY "+JSON.write(Map.of("supported",supported,"receivingWorkerEnforced",!supported,"nativeAuthenticationRetained",true,"inferenceCalls",0,"formalCnyAcceptance",false)));
+                }
+            }
+        }
+    }
+
+    @Test void actualDirectCredentialSaveCreatesThenOverwritesTheSameNativeObjectWithoutContentProof() throws Exception {
+        String image=System.getProperty("daswork.native.configuration-image","");String imageId=System.getProperty("daswork.native.configuration-image-id","");
+        assertFalse(image.isBlank());assertTrue(imageId.matches("sha256:[0-9a-f]{64}"));
+        String password=uuid(),master="sk-"+uuid(),salt=uuid();var ref=NativeCredentialApiAdapter.ManagedReference.forProvider(905);
+        try(var network=Network.newNetwork();var tls=new DeploymentTestTls();var database=postgres(network,password)){
+            database.start();Path config=tls.root.resolve("direct.yaml"),proof=tls.root.resolve("direct-proof.json");
+            Files.writeString(config,"model_list: []\ngeneral_settings: {}\n");
+            // Required by the old runtime fixture only; the direct credential API never requests this proof.
+            Files.writeString(proof,JSON.write(Map.of("schemaVersion",1,"kind","DASWORK_NATIVE_CONTENT_PROOF_KEYS_V1","keys",Map.of("fixture",Base64.getEncoder().encodeToString(new byte[32])))));
+            String pin;try(var input=Files.newInputStream(tls.root.resolve("server.crt"))){pin=GatewayServiceIdentity.fingerprint((X509Certificate)CertificateFactory.getInstance("X.509").generateCertificate(input));}
+            int port=0;
+            for(int lifetime=0;lifetime<2;lifetime++){
+                try(var nativeProcess=process(network,image,password,master,salt,pin,tls,config,proof,port)){
+                    nativeProcess.start();port=nativeProcess.getMappedPort(4000);
+                    assertEquals(imageId,nativeProcess.getDockerClient().inspectContainerCmd(nativeProcess.getContainerId()).exec().getImageId());verifyRuntime(nativeProcess);
+                    try(var transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+port),tls.client(null).sslContext(),pin,master.toCharArray(),JSON)){
+                        var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());
+                        char[] material=("synthetic-direct-"+lifetime+"-"+uuid()).toCharArray();
+                        try{
+                            assertEquals(ref,credentials.saveApiKey(ref,material).reference());
+                            // Native hydration resolves the actual saved value, in memory only, with no value printed.
+                            var verification=nativeProcess.execInContainer("python","-c","""
+                                import asyncio
+                                from prisma import Prisma
+                                from litellm.proxy.common_utils.encrypt_decrypt_utils import decrypt_value_helper
+                                async def check():
+                                    db=Prisma()
+                                    await db.connect()
+                                    row=await db.litellm_credentialstable.find_unique(where={'credential_name':'%s'})
+                                    assert row is not None
+                                    assert decrypt_value_helper(row.credential_values['api_key'],key='api_key') == '%s'
+                                    assert await db.litellm_credentialstable.count() == 1
+                                    await db.disconnect()
+                                asyncio.run(check())
+                                """.formatted(ref.name(),new String(material)));
+                            assertEquals(0,verification.getExitCode(),"Native encrypted DB credential must match the synthetic input");
+                        }finally{Arrays.fill(material,'\0');}
+                        var current=credentials.inspect(ref);assertEquals(ref,current.reference());
+                        // The native GET reads only the current worker list, not the authoritative DB verified above.
+                        assertEquals(current.present()?List.of("api_key"):List.of(),current.nativeFieldNames());
+                        System.out.println("Direct credential fixture lifetime="+lifetime+", workerLocalPresence="+(current.present()?"PRESENT":"ABSENT"));
+                    }
+                }
+            }
+        }
+    }
+
     @Test void actualDbModelsRetainTheirProcessPricesAndCredentialAcrossReloadAndRestart() throws Exception {
         String image=System.getProperty("daswork.native.configuration-image","");
         String imageId=System.getProperty("daswork.native.configuration-image-id","");

@@ -1,0 +1,130 @@
+{
+  "accepted": true,
+  "spendRowsInsertedByTest": 0,
+  "source": "actual pinned native writer after actual Desktop/app-server inference",
+  "syntheticUpstream": true,
+  "syntheticPrice": true,
+  "mockEnterpriseLicense": true,
+  "formalAcceptance": false,
+  "currencyEvidence": "UNVERIFIED",
+  "checks": [
+    "actual-writer-organization-user-deployment-and-historical-tag",
+    "actual-writer-to-private-TLS-Java-contract-and-deployment-group",
+    "actual-writer-person-detail-browser",
+    "actual-writer-direct-team-current-management-grant-to-Java-and-person-browser"
+  ],
+  "writerRows": [
+    {
+      "request_id": "chatcmpl-session-29f8d07b-8772-4ba9-9920-3dec8a4a0174",
+      "model_id": "7df73e7d-f159-437c-a686-62081567bbe2",
+      "model_group": "dw-model-2117174624989949952",
+      "spend": "0.000020200000000000",
+      "prompt_tokens": "10",
+      "completion_tokens": "5",
+      "total_tokens": "15",
+      "organization_id": "dw-organization-604322ae-f763-451d-b172-590426f088bb",
+      "native_user": "dw-user-59cd08cd-c2ac-4c40-853d-d96075a68cc2",
+      "team_id": "dw-team-e024db14-6cef-402d-b1f7-831d946c230d",
+      "request_tags": [
+        "dw-department-39de5afc-13bc-43cb-affc-85ebe1ab2ed5",
+        "dw-department-e024db14-6cef-402d-b1f7-831d946c230d",
+        "Credential: dw-provider-2117174622343344128-managed",
+        "User-Agent: daswork_desktop",
+        "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+      ],
+      "started_at": "2026-11-02 08:41:05.074"
+    }
+  ],
+  "publicView": {
+    "contractVersion": "LITELLM_NATIVE_LOGS_V1",
+    "query": {
+      "startDate": "2026-11-02",
+      "endDate": "2026-11-02",
+      "employeeId": "2117174582145134592",
+      "departmentId": "2117174581599875072",
+      "modelId": "2117174624989949952",
+      "status": "success",
+      "requestId": null,
+      "page": 1,
+      "pageSize": 20
+    },
+    "rows": [
+      {
+        "nativeRequestId": "chatcmpl-session-29f8d07b-8772-4ba9-9920-3dec8a4a0174",
+        "nativeCallId": "2faecbe0-3077-4109-831f-2bd0a9dfecf4",
+        "model": "dw-model-2117174624989949952",
+        "status": "success",
+        "errorCategory": null,
+        "startedAt": "2026-11-02T08:41:05.074Z",
+        "endedAt": "2026-11-02T08:41:07.070Z",
+        "durationMs": "1996",
+        "inputTokens": "10",
+        "outputTokens": "5",
+        "totalTokens": "15",
+        "rawAmount": "0.0000202",
+        "currencyEvidence": "UNVERIFIED",
+        "ttftState": "STREAMING_MODE_UNVERIFIED",
+        "deploymentId": "7df73e7d-f159-437c-a686-62081567bbe2"
+      }
+    ],
+    "total": 1,
+    "totalPages": 1,
+    "source": "LITELLM_SPEND_LOGS_V2",
+    "timezone": "Asia/Shanghai",
+    "completeness": "UNCONFIRMED",
+    "currencyEvidence": "UNVERIFIED",
+    "observedAt": "2026-11-02T08:41:12.763161570Z",
+    "reasonCodes": [
+      "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+      "PAGINATION_NOT_ATOMIC",
+      "CURRENCY_UNVERIFIED",
+      "TTFT_STREAMING_MODE_UNVERIFIED"
+    ],
+    "deployments": {
+      "state": "OBSERVED",
+      "dateBasis": "LOG_START_TIME_ASIA_SHANGHAI",
+      "unassignedRows": "0",
+      "groups": [
+        {
+          "deploymentId": "7df73e7d-f159-437c-a686-62081567bbe2",
+          "totals": {
+            "logRows": "1",
+            "successfulRows": "1",
+            "failedRows": "0",
+            "unrecognizedRows": "0",
+            "inputTokens": "10",
+            "outputTokens": "5",
+            "totalTokens": "15",
+            "rawAmount": "0.0000202"
+          },
+          "days": [
+            {
+              "shanghaiDate": "2026-11-02",
+              "metrics": {
+                "logRows": "1",
+                "successfulRows": "1",
+                "failedRows": "0",
+                "unrecognizedRows": "0",
+                "inputTokens": "10",
+                "outputTokens": "5",
+                "totalTokens": "15",
+                "rawAmount": "0.0000202"
+              }
+            }
+          ]
+        }
+      ],
+      "reasonCode": null
+    }
+  },
+  "requestIdFilter": true,
+  "scopedManager": {
+    "actualWriterRows": 1,
+    "explicitGrantOnly": true,
+    "directTeamMatched": true
+  },
+  "fixedNativeSourceHashes": {
+    "proxy/db/db_spend_update_writer.py": "26af6692e69467a85fc7d9fdf27bd86d5719c376241899a9134ae4ed929f9640",
+    "proxy/spend_tracking/spend_management_endpoints.py": "8bc11677910676eddf2f3383bc94d8dc7c55b1365c324cf55170ef73edf2bb8c"
+  }
+}

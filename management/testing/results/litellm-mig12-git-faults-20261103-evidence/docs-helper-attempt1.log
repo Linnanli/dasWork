@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/tmp/litellm-git-faults-docs.py", line 10, in <module>
+    assert bool(cases[0].find('failure') is not None)==bool(code)
+AssertionError

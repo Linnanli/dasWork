@@ -14,6 +14,10 @@ public class NativeModelPermissionSyncService {
         external();String channel=api.channelDigest();journal.plan(channel);
         journal.claim(channel).ifPresent(work->{try{process(work);}finally{journal.release(work);}});
     }
+    /** Maintenance of already-owned historical sends only; no planning or new Team mutation. */
+    public void observeOriginal(){
+        external();journal.claimOriginal(api.channelDigest()).ifPresent(work->{try{process(work);}finally{journal.release(work);}});
+    }
     /** A restored worker only observes an already-claimed write; the permanent sender token is never reassigned. */
     public void process(NativeModelPermissionSyncRepository.Work work){
         external();var plan=journal.get(work.id());if(!plan.channelDigest().equals(api.channelDigest()))return;

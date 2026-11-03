@@ -1,0 +1,8 @@
+{
+  "desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.ts": "79f132436bf68c072403f6bb8fbfa06cf2378ebe0a34e7b10708123ee9e15975",
+  "desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts": "1a18f6906913fb189c7c4ffe6ff3395f7f090d0759d48310c4f37c6d303a7374",
+  "management/frontend/tests/e2e/desktop-native-session.spec.ts": "913f2a3f49cc6321c71c28b2b9887bb0faa55fa4b85054388e37ddfbd89f6bbb",
+  "management/frontend/tests/fixtures/native-session.ts": "09c2822969a756bc79380e46a6af18dc57570814d5f8d364747b948fe928b287",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": "e49f85803252994f937a09b0f0703c1eab1fe3d261882882c8b7b1513fc7ff1f",
+  "management/testing/compose.native-session.yml": "7ed9c28cbfeac804b7fdc404f15f06526cac015c5cf1d27229820e7fce036c66"
+}

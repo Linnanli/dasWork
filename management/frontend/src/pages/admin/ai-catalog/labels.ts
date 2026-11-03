@@ -39,6 +39,8 @@ export const reasons: Record<string, string> = {
   PROVIDER_EGRESS_NOT_CONFIGURED: '尚未配置 Provider 出口白名单',
   SETTLEMENT_CURRENCY_NOT_CONFIGURED: '尚未配置结算币种',
   MODEL_DISABLED: '模型未启用',
+  MODEL_NATIVE_DELETED: '模型配置已删除，历史记录保留',
+  DELETED: '已删除（历史只读）',
   PROVIDER_DISABLED: 'Provider 已停用',
   MODEL_NOT_QUALIFIED: '模型尚未取得资格',
   ENTERPRISE_NOT_ALLOWED: '不在企业允许范围',

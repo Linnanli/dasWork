@@ -1,0 +1,13 @@
+
+> daswork@1.0.0 test:unit
+> vitest run src/main/localGit/LocalGitService.integration.test.ts
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  16:55:32
+   Duration  63.54s (transform 468ms, setup 0ms, import 702ms, tests 62.54s, environment 0ms)
+

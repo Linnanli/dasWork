@@ -1,0 +1,8 @@
+{
+  "command": [
+    "./node_modules/.bin/oxlint",
+    "tests/e2e/desktop-native-session.spec.ts"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 0.43
+}

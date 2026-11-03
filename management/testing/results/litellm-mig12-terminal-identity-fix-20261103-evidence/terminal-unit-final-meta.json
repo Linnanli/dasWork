@@ -1,0 +1,13 @@
+{
+  "name": "terminal-unit-final",
+  "command": [
+    "npm",
+    "run",
+    "test:unit",
+    "--",
+    "src/main/terminal/TerminalSessionManager.test.ts",
+    "src/main/terminal/readThreadTerminalTool.test.ts"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 8.84
+}

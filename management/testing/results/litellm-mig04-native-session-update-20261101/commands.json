@@ -1,0 +1,46 @@
+{
+  "cwd": "management/frontend",
+  "executable": "./node_modules/.bin/playwright",
+  "arguments": [
+    "test",
+    "tests/e2e/desktop-native-session.spec.ts",
+    "--project=chromium"
+  ],
+  "environment": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "true",
+    "MANAGEMENT_NATIVE_SESSION": "true",
+    "MANAGEMENT_NATIVE_SESSION_ACCESS": "true",
+    "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+    "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig07-current-routes-20261101",
+    "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:67af6d8d03019bf7ee4d289535ce2c0950c0f08c05bd3c50ef2f2afa608cf37e"
+  },
+  "openssl": "/usr/local/opt/openssl@3/bin",
+  "paidSupplierCalls": 0,
+  "rounds": {
+    "1": {
+      "exitCode": 1,
+      "reason": "Test assumed historical version-suffixed route instead of current stable route"
+    },
+    "2": {
+      "exitCode": 1,
+      "reason": "Native model authorization returned 403; test incorrectly expected Key authentication classification"
+    },
+    "3": {
+      "exitCode": 1,
+      "reason": "Native model revoke succeeded; Renderer could not recover stale displayed catalog for explicit retained-model reselection"
+    },
+    "4": {
+      "exitCode": 1,
+      "reason": "Fixed Renderer recovered retained model; employee transfer removed original native Key; auth_version conflict found in source"
+    }
+  },
+  "defaultControl": {
+    "environmentOverride": {
+      "MANAGEMENT_NATIVE_SESSION_ACCESS": "false"
+    },
+    "output": "default-control",
+    "status": "passed",
+    "exitCode": 0
+  }
+}

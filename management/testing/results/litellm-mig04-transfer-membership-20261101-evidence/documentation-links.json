@@ -1,0 +1,6 @@
+{
+  "documents": 9,
+  "localLinksChecked": 253,
+  "missing": [],
+  "check": "relative/absolute local file existence; anchors and remote URLs not fetched"
+}

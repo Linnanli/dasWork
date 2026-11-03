@@ -20,7 +20,7 @@ public final class DesktopPreparedCredentialFixture {
     public static Prepared prepare(EnterpriseStore store,AiJson json,long scopeSeconds,String maxActiveSeconds,KeyPair signingKey,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership,String maxCalls,String maxFailures,String executionMode) throws Exception {
         var jdbc=store.jdbc();String task=uuid(),session=uuid(),instance=uuid(),createOperation=uuid(),client=uuid(),thread="prepared-native-fixture-"+uuid();
         String key=Base64.getEncoder().encodeToString(signingKey.getPublic().getEncoded());
-        var limits=new TaskExecutionLimitService(store,maxCalls,maxActiveSeconds,maxFailures);
+        var limits=new HistoricalTaskExecutionLimitFixture(store,maxCalls,maxActiveSeconds,maxFailures);
         store.tx(()->{jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values(42,'prepared.credential.fixture','Prepared Fixture','ACTIVE') on conflict(user_id) do update set status='0',del_flag='0',account_status='ACTIVE',credential_kind=null,auth_version=1");
             return null;});
         return store.tx(()->{
@@ -44,8 +44,8 @@ public final class DesktopPreparedCredentialFixture {
             jdbc.update("update enterprise_ai_generation_challenge set consumed_at=clock_timestamp() where operation_id=?::uuid",intent.operationId());
             Instant now=EnterpriseStore.instant(jdbc.queryForObject("select clock_timestamp()",Timestamp.class));
             var scope=new ExecutionAdmissionPolicy.Scope(jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class),42,1,session,instance,ExecutionProof.fingerprint(key),now);
-            var admission=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1").prepare(scope,now.plusSeconds(scopeSeconds));
-            {var beans=new org.springframework.beans.factory.support.DefaultListableBeanFactory();beans.registerSingleton("nativeKeyBindingResolver",resolver);if(ownership!=null)beans.registerSingleton("gatewayCredentialOwnership",ownership);new DesktopGenerationPreparationService(store,limits,json,beans.getBeanProvider(NativeKeyBindingResolver.class),beans.getBeanProvider(GatewayCredentialOwnership.class)).prepareCommit(intent,admission);}
+            var admission=new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1").prepare(scope,now.plusSeconds(scopeSeconds));
+            {var beans=new org.springframework.beans.factory.support.DefaultListableBeanFactory();beans.registerSingleton("nativeKeyBindingResolver",resolver);if(ownership!=null)beans.registerSingleton("gatewayCredentialOwnership",ownership);new HistoricalDesktopGenerationPreparationFixture(store,limits,json,beans.getBeanProvider(NativeKeyBindingResolver.class),beans.getBeanProvider(GatewayCredentialOwnership.class)).prepareCommit(intent,admission);}
             var p=jdbc.queryForMap("select * from enterprise_ai_generation_preparation where task_id=?::uuid",task);
             return new Prepared(task,session,instance,p.get("binding_id").toString(),p.get("lease_id").toString(),p.get("credential_id").toString(),p.get("delivery_id").toString());
         });

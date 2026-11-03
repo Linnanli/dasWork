@@ -1,0 +1,11 @@
+{
+  "command": [
+    "./node_modules/.bin/cross-env",
+    "UMI_ENV=production",
+    "BABEL_POLYFILL=none",
+    "./node_modules/.bin/max",
+    "build"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 44.55
+}

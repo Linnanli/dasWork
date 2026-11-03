@@ -32,7 +32,7 @@ class NativeModelCheckCommandControllerTest {
             org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
             UUID.randomUUID().toString(), "检查候选", "1", "2", "3", Instant.now().plusSeconds(120).toString(), "0.10");
         when(checks.start(actor, "origin", "100", request)).thenReturn(new AiContracts.Accepted(request.commandId(),
-            UUID.randomUUID().toString(), AiContracts.Kind.MODEL_CHECK, "100", AiContracts.State.ACCEPTED, Instant.now().toString(), 2));
+            UUID.randomUUID().toString(), AiContracts.Kind.MODEL_CHECK, "100", AiContracts.State.ACCEPTED, Instant.now().toString(), 2, AiContracts.TargetType.MODEL));
         var mvc = MockMvcBuilders.standaloneSetup(new NativeModelCheckCommandController(sessions, checks, json),
             new IntegrationStatusController(null, sessions, null, null)).setControllerAdvice(new Faults()).build();
         String body = json.write(request);

@@ -1,0 +1,623 @@
+{
+  "date": "2026-11-01",
+  "scope": "MIG-10 企业 Organization 原生 CSV 首批，独立原生日志及整包尚未完成",
+  "phases": {
+    "development": "本批 CSV 增量完成；MIG-10 整包未完成",
+    "localAcceptance": "分轮149项不同后端、131项前端单元、5项不同浏览器场景通过；最终JAR原生场景复验通过，重复不累计",
+    "formalAcceptance": "未执行"
+  },
+  "implementation": {
+    "route": "POST /enterprise/ai/usage/exports",
+    "contract": "LITELLM_NATIVE_USAGE_V2",
+    "grouping": [
+      "daily",
+      "daily_with_models"
+    ],
+    "rangeDays": 31,
+    "rowLimit": 10000,
+    "bytesLimit": 4194304,
+    "requestTimeoutSeconds": 10,
+    "nativeSource": "GET /organization/daily/activity/export",
+    "nativeColumnCount": 17,
+    "nativeKeyUserColumns": "保留空列，非空整份拒绝",
+    "bodyRewritten": false,
+    "newTableOrWorkerOrLedgerOrPersistedFile": false,
+    "newModelClient": false,
+    "legacyPost": "410 USAGE_EXPORT_V1_RETIRED",
+    "legacyGetAndPurge": "保留原会话/权限/范围/有效期/SHA，未证明部署存量排空",
+    "overviewExportSnapshot": "UNAVAILABLE / NATIVE_EXPORT_V2_REQUIRED"
+  },
+  "checks": {
+    "backendDistinctPassed": 149,
+    "unitTlsHttpConfigurationDistinctPassed": 136,
+    "realPgDistinctPassed": 13,
+    "suites": {
+      "org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest": {
+        "rawFile": "round2-TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.xml",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeUsageApiAdapterTest": {
+        "rawFile": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageApiAdapterTest.xml",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeUsageCsvApiAdapterTest": {
+        "rawFile": "round6-TEST-org.dromara.web.enterprise.gateway.NativeUsageCsvApiAdapterTest.xml",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeUsageExportControllerTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeUsageExportControllerTest.xml",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeUsageReadControllerTest": {
+        "rawFile": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageReadControllerTest.xml",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeUsageReadIT": {
+        "rawFile": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageReadIT.xml",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest": {
+        "rawFile": "round6-TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml",
+        "tests": 62,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest.xml",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest": {
+        "rawFile": "round3-TEST-org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.xml",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "frontendFinalUnitPassed": 131,
+    "frontendLint": "PASS",
+    "frontendApplicationTypecheck": "PASS",
+    "frontendTestTypecheck": "PASS",
+    "frontendBuild": "PASS",
+    "browserDistinctPassed": 5,
+    "browserActualNativeScenario": 1,
+    "browserExplicitResponseFixture": 1,
+    "browserOverviewRegressions": 3,
+    "desktopFullBaselineThisBatch": "NOT_RUN",
+    "newEvidenceKeyPatternScan": {
+      "pattern": "sk- followed by at least 20 credential characters",
+      "matches": 0,
+      "scope": "new json/csv/log/xml/txt evidence only"
+    },
+    "localDocumentLinks": "PASS"
+  },
+  "runtime": {
+    "explicitBusinessMappingFixtures": true,
+    "explicitSyntheticDailyRows": true,
+    "paidInferenceCalls": 0,
+    "licenseMock": false,
+    "formalAcceptance": false,
+    "daily": {
+      "bytes": 392,
+      "sha256": "0265407d835b1791ebd66315070cad20b63e4fd784e67ce8e991b9bb1acecc20",
+      "nativeSha256": "0265407d835b1791ebd66315070cad20b63e4fd784e67ce8e991b9bb1acecc20",
+      "byteIdentical": true,
+      "dataRows": 2
+    },
+    "daily_with_models": {
+      "bytes": 406,
+      "sha256": "2b059e49f25332a7611fb6ccfd27dbcc5ac61d33757e84058a3cb237bd74bab5",
+      "nativeSha256": "2b059e49f25332a7611fb6ccfd27dbcc5ac61d33757e84058a3cb237bd74bab5",
+      "byteIdentical": true,
+      "dataRows": 2
+    },
+    "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
+    "runtime": {
+      "profileId": "LITELLM_NATIVE_RUNTIME_V1",
+      "sourceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d",
+      "runtimePatch": "daswork-router-cost-replay-v1",
+      "packages": {
+        "litellm": "1.106.0",
+        "litellm-enterprise": "0.1.76",
+        "litellm-proxy-extras": "0.4.108"
+      },
+      "python": "3.13.16",
+      "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+      "installedDistributionCount": 200,
+      "status": "PASS"
+    },
+    "finalNativeProofFile": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-csv-proof.json"
+  },
+  "paid": {
+    "inferenceCalls": 0,
+    "providerCostIncrementCny": "0.00",
+    "existingCumulativeCapCny": "1.00",
+    "capReset": false
+  },
+  "limitations": [
+    "独立原生日志未接通，不依赖A09的入口仍待实现",
+    "实际统计writer、上海日界、CNY币种/定价、完整性未验",
+    "正式企业许可及完整新链、多实例仍未验",
+    "部署既有文件是否排空未验，保留原读/清理责任",
+    "完整Desktop基线本批未运行，既有失败不覆盖"
+  ],
+  "finalArtifacts": {
+    "jarSha256": "addd32df638852505939236f8b45c2448d3470a0946f9c0cc25f55acef230740",
+    "containerJarMatchesWorkspace": true,
+    "frontIndexSha256": "0531352e8fdbdc13281f9d93fd3177da8d66d161e4845ea78c6be4ad7a174d5a"
+  },
+  "preservation": {
+    "docker": {
+      "beforeCount": 28,
+      "beforeRunning": 8,
+      "afterCount": 28,
+      "afterRunning": 8,
+      "originalContainersUnchanged": true,
+      "exactInventoryUnchanged": true,
+      "ownedRunResourcesRemaining": {
+        "e4101101": {
+          "container": 0,
+          "network": 0,
+          "volume": 0,
+          "image": 0
+        },
+        "e4101102": {
+          "container": 0,
+          "network": 0,
+          "volume": 0,
+          "image": 0
+        },
+        "e4101103": {
+          "container": 0,
+          "network": 0,
+          "volume": 0,
+          "image": 0
+        },
+        "e4101104": {
+          "container": 0,
+          "network": 0,
+          "volume": 0,
+          "image": 0
+        },
+        "e4101105": {
+          "container": 0,
+          "network": 0,
+          "volume": 0,
+          "image": 0
+        }
+      }
+    },
+    "workspace": {
+      "headUnchanged": true,
+      "stagedUnchanged": true,
+      "head": "f7a0ff276a74cc623c81d7f27eecf3af060b5bee",
+      "stagedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "protected": {
+        "appliedSql": {
+          "count": 62,
+          "changed": []
+        },
+        "previousResultEvidence": {
+          "count": 1266,
+          "changed": []
+        },
+        "previousDeliveryRecords": {
+          "count": 21,
+          "changed": []
+        },
+        "desktop": {
+          "count": 1967,
+          "changed": []
+        },
+        "forbiddenAppServer": {
+          "count": 0,
+          "changed": []
+        }
+      }
+    },
+    "forbiddenAppServerCoverage": "未编辑；本批基线清单未枚举该子仓库，不宣称零文件摘要覆盖该目录",
+    "intentionalChangedBaselineFiles": 18,
+    "details": [
+      "workspace-preservation-final.json",
+      "docker-preservation-final.json"
+    ]
+  },
+  "rounds": [
+    {
+      "id": "e4101101",
+      "scope": "固定镜像离线原生源码核实，无网络/推理"
+    },
+    {
+      "id": "e4101102",
+      "scope": "真实 PostgreSQL 集成检查"
+    },
+    {
+      "id": "e4101103",
+      "scope": "2 个原生 CSV 浏览器场景，其中 1 个明确响应夹具",
+      "results": "round4-native-browser.xml"
+    },
+    {
+      "id": "e4101104",
+      "scope": "3 个统计页面及公共 HTTP 浏览器回归",
+      "results": "round5-overview-browser.xml"
+    },
+    {
+      "id": "e4101105",
+      "scope": "最终 JAR 同一实际原生 CSV 场景复验；不重复累计",
+      "results": "round7-final-native-browser.xml"
+    }
+  ],
+  "sourceIdentityFile": "fixed-image-identities.json",
+  "evidenceRoot": "management/testing/results/litellm-mig10-native-csv-20261101",
+  "rawFiles": [
+    {
+      "path": "backend-final-package.log",
+      "bytes": 43621,
+      "sha256": "1539f747042c64f0ac8c0b2c4ff00e782098ff060705ee5af40bce0a157e2989"
+    },
+    {
+      "path": "backend-verify.log",
+      "bytes": 48718,
+      "sha256": "dbef81d049e0b7c0e85b970727b951fd1b9e9c1735729f4a69324a1a53831eb1"
+    },
+    {
+      "path": "docker-preservation-final.json",
+      "bytes": 18339,
+      "sha256": "530f3309090431674ab1b8cd3469d2465e136ded947bea44ce7e3be457f54491"
+    },
+    {
+      "path": "fixed-image-identities.json",
+      "bytes": 346,
+      "sha256": "6014fdedcb17f83b5ae980189ebefddbc610cb8fef5c97cb7b8549f7060a041c"
+    },
+    {
+      "path": "fixed-image-proxy__management_endpoints__daily_activity_routes.py",
+      "bytes": 27948,
+      "sha256": "a646684baecce7016124ef0f291bedf1929ed2e20c263e7d7414d189cdac1dde"
+    },
+    {
+      "path": "fixed-image-types__repositories__daily_activity.py",
+      "bytes": 5788,
+      "sha256": "88056f790f73bcb8280e86b3fd5616fc02bbb979fa635fe2a991aee88b7a54b8"
+    },
+    {
+      "path": "frontend-build.log",
+      "bytes": 7142,
+      "sha256": "6d738b50242f139df2cecdd1f5e8f4bda3f0981694f12b3cd982584271e3b043"
+    },
+    {
+      "path": "frontend-lint.log",
+      "bytes": 566,
+      "sha256": "00ccf7bd16485f6405ec969bca7d49e5fd579226394922aebc2bf93d2ccf3e2b"
+    },
+    {
+      "path": "frontend-typecheck-final.log",
+      "bytes": 138,
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    {
+      "path": "frontend-typecheck-round2.log",
+      "bytes": 1622,
+      "sha256": "28b85cb9b55c045ae4667350a473e159cdd57a36de4a9141efb4b41c2046cfcb"
+    },
+    {
+      "path": "frontend-typecheck-round3.log",
+      "bytes": 138,
+      "sha256": "daae68a924beb71d4fc4342de2599f778ac066f6750c7d652b40ab9c9d4f7fab"
+    },
+    {
+      "path": "frontend-typecheck.log",
+      "bytes": 831,
+      "sha256": "89b6e195fd06ed358c30057c8771dd354af8bdee782dff6bf4f35a945f71fee0"
+    },
+    {
+      "path": "frontend-unit-final.log",
+      "bytes": 18230,
+      "sha256": "769d2783ffe4a889f4906e6c51fd499b76673bc6d9a926836fb8c43086299cfa"
+    },
+    {
+      "path": "frontend-unit-round2.log",
+      "bytes": 20252,
+      "sha256": "c1dd4a99cb64da06bb97530567f73f7f89e21ae28a8cf9ff2afa0dc151255e56"
+    },
+    {
+      "path": "frontend-unit-round3.log",
+      "bytes": 2540,
+      "sha256": "a417b3ec4e2b10d4613fa9c780397f74d38e9d0b9780148329b09f46133c4daa"
+    },
+    {
+      "path": "link-check.json",
+      "bytes": 268,
+      "sha256": "d1f0e1c2aecd4d66b93d00b86fc7c794fa9c939efdd0ae299a41760e0744af3f"
+    },
+    {
+      "path": "round1-TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.xml",
+      "bytes": 84062,
+      "sha256": "4573f8b3b973f5b2cdce166aa26a8850c2ae9e87dd268be385d9fbbb8cf50be0"
+    },
+    {
+      "path": "round1-TEST-org.dromara.web.enterprise.gateway.NativeUsageApiAdapterTest.xml",
+      "bytes": 84340,
+      "sha256": "3dd61594164e3a14f5a8ce8216ebbe4a2c1d691913be63290de6537abb3fca63"
+    },
+    {
+      "path": "round1-TEST-org.dromara.web.enterprise.gateway.NativeUsageCsvApiAdapterTest.xml",
+      "bytes": 84312,
+      "sha256": "361f44a223a509d0cd7befe3cf299700ecefb1dfb9f2ad180c68e00ce4cd8644"
+    },
+    {
+      "path": "round1-TEST-org.dromara.web.enterprise.gateway.NativeUsageExportControllerTest.xml",
+      "bytes": 85537,
+      "sha256": "dae1ac0ab206794200a23d3c4890f2ccef46b191eff9691e761fdf2ad428f88b"
+    },
+    {
+      "path": "round1-TEST-org.dromara.web.enterprise.gateway.NativeUsageReadControllerTest.xml",
+      "bytes": 84145,
+      "sha256": "efdf2e2047a34b39c27e3685c72c9b27bb0432e2c7ce6c66a1c5563981dea00c"
+    },
+    {
+      "path": "round1-backend-unit.log",
+      "bytes": 41010,
+      "sha256": "2ab9b0b99d29fb8c0c2d1d3dc08d540e823770b838e814a367f4d598238f6bd2"
+    },
+    {
+      "path": "round1-frontend-unit.log",
+      "bytes": 20767,
+      "sha256": "ba484f93fb58286f9f31afdfd5a8dda3eefa4520cd681d339d7df3a8d9313e41"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeDepartmentUsageApiAdapterTest.xml",
+      "bytes": 85152,
+      "sha256": "bd4d1f5cdbfd714610dcf32b1ad1cc2de3ae26866ce22600a679215424091bf0"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml",
+      "bytes": 85897,
+      "sha256": "47c8c83b9f859674956ceddb64b4b9ba859200b0e1d285569daac6d34fcc1056"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageApiAdapterTest.xml",
+      "bytes": 85430,
+      "sha256": "a77be885409fe0433ab73e4e70b192a1dc1de79d9f9bb3517dff49a45109255d"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageCsvApiAdapterTest.xml",
+      "bytes": 85402,
+      "sha256": "d134936a4194e3ed4ec5ef4be7d46b89a57d73c912e500a9b42c6129ce5c8cc8"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageExportControllerTest.xml",
+      "bytes": 86629,
+      "sha256": "63da15b655dc1250b8e8a99d6c2df127b9e0cb5944badaa72999fe98f3bad1da"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageReadControllerTest.xml",
+      "bytes": 85235,
+      "sha256": "035a5f910e6238a8dd5da7641060c9a09a7aa8ff076b232618e7e792e0df27ad"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeUsageReadIT.xml",
+      "bytes": 89662,
+      "sha256": "251366ce5355e2bc3ec07f696c89ccfb2c12e07b5d404f19958d48d767aaae7f"
+    },
+    {
+      "path": "round2-TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml",
+      "bytes": 94809,
+      "sha256": "f2f504154cd3f027b1a0e6b41f29b8e915f1dd3fe354a71d655d646cd6ec3ebf"
+    },
+    {
+      "path": "round3-TEST-org.dromara.web.enterprise.gateway.NativeCredentialApiAdapterTest.xml",
+      "bytes": 87118,
+      "sha256": "daebcdc5755b1a2aa77488680d95faaa18dd31c92dbd17200990b298bdafca9b"
+    },
+    {
+      "path": "round3-TEST-org.dromara.web.enterprise.gateway.NativeManagementConfigurationTest.xml",
+      "bytes": 85678,
+      "sha256": "eac247edec33cc4a89c2ba1eb3d96f8c6985f216235c9f6981d9ac8f8773f541"
+    },
+    {
+      "path": "round3-TEST-org.dromara.web.enterprise.gateway.NativeModelApiAdapterTest.xml",
+      "bytes": 89343,
+      "sha256": "cecb7c4c942e1e47f5c0ed1a801ca6db51de693221e553f93ee37ac043fdea54"
+    },
+    {
+      "path": "round3-TEST-org.dromara.web.enterprise.gateway.NativeUsageCsvApiAdapterTest.xml",
+      "bytes": 85183,
+      "sha256": "5a4b0698f24e5628c0cb77ef4046a9e457d7a7ee6e088746bdd3f159b7dbbece"
+    },
+    {
+      "path": "round3-TEST-org.dromara.web.enterprise.gateway.NativeUsageExportControllerTest.xml",
+      "bytes": 86406,
+      "sha256": "afc635c45a28a4b8c7241d433bb00cf7c2b2aed0a1159ca1f9ce4b1778455538"
+    },
+    {
+      "path": "round3-TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml",
+      "bytes": 94581,
+      "sha256": "9019f867a6eff2a70de4b82727edb791dd9ff5be3aa3ca2affe4b23a5c1bf6b2"
+    },
+    {
+      "path": "round4-native-browser/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-csv-png-57595cc6c41e17db3d5d35446d97f99f9b27d3f4.png",
+      "bytes": 18181,
+      "sha256": "cdd05c5497a4fa09379906578efa83d274a9582bdeea1699f2586d01dad26589"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-csv-proof-json-c60695b6ee4b5c814f04bed3520a2f3a9787a17c.json",
+      "bytes": 1033,
+      "sha256": "b7a0b15bd78dd8ebbfa715564b73211bfc596cc0c6b474be5e412ed7ea6af74e"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-daily-csv-783cb2f75bc5fcad867d901f27f0205195d4caf0.csv",
+      "bytes": 392,
+      "sha256": "0265407d835b1791ebd66315070cad20b63e4fd784e67ce8e991b9bb1acecc20"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-daily-with-models-csv-0ed132a7ee1a6eb1a6308d2663806fb56999ee34.csv",
+      "bytes": 406,
+      "sha256": "2b059e49f25332a7611fb6ccfd27dbcc5ac61d33757e84058a3cb237bd74bab5"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/backend-sha256.txt",
+      "bytes": 78,
+      "sha256": "ca4900c089aa29b2689451bfb6c5aac8ac0d2510a15b438e87a0d4f2db468723"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-csv-proof.json",
+      "bytes": 1033,
+      "sha256": "b7a0b15bd78dd8ebbfa715564b73211bfc596cc0c6b474be5e412ed7ea6af74e"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-csv.png",
+      "bytes": 18181,
+      "sha256": "cdd05c5497a4fa09379906578efa83d274a9582bdeea1699f2586d01dad26589"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-daily.csv",
+      "bytes": 392,
+      "sha256": "0265407d835b1791ebd66315070cad20b63e4fd784e67ce8e991b9bb1acecc20"
+    },
+    {
+      "path": "round4-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-daily_with_models.csv",
+      "bytes": 406,
+      "sha256": "2b059e49f25332a7611fb6ccfd27dbcc5ac61d33757e84058a3cb237bd74bab5"
+    },
+    {
+      "path": "round4-native-browser.log",
+      "bytes": 574,
+      "sha256": "cb223877d1d081ecf1ba9c4798841db3c7b3321473e5d35751f44908b94129e0"
+    },
+    {
+      "path": "round4-native-browser.xml",
+      "bytes": 1642,
+      "sha256": "5ac42ab583aff3eba28198b9f3c482a8b138308d3824f31801f3d4c737a90ecf"
+    },
+    {
+      "path": "round5-overview-browser/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "round5-overview-browser.log",
+      "bytes": 772,
+      "sha256": "42c9eee63f09108f4954dd95950de578973ce00897f13b98cad388b2ea7ee63e"
+    },
+    {
+      "path": "round5-overview-browser.xml",
+      "bytes": 875,
+      "sha256": "c223915397c28b0236c87a0994c8e3a5dc00b539bacc0f6785dfccf223b38147"
+    },
+    {
+      "path": "round6-TEST-org.dromara.web.enterprise.gateway.NativeUsageCsvApiAdapterTest.xml",
+      "bytes": 85059,
+      "sha256": "2717ab159ea2d09f29ffec1107cea9be4fe47980f3711c8106d651d8e2161e34"
+    },
+    {
+      "path": "round6-TEST-org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest.xml",
+      "bytes": 94459,
+      "sha256": "53ee55a97ea29a93588273d45f1173641a6b92eb5ae200e1ff97e71cff788498"
+    },
+    {
+      "path": "round6-backend-error-guard.log",
+      "bytes": 39694,
+      "sha256": "f1693557320451cd0f739420b06f1cdaef44fffcdfda68def121923917c0e6d2"
+    },
+    {
+      "path": "round7-final-native-browser/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-csv-png-57595cc6c41e17db3d5d35446d97f99f9b27d3f4.png",
+      "bytes": 18181,
+      "sha256": "cdd05c5497a4fa09379906578efa83d274a9582bdeea1699f2586d01dad26589"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-csv-proof-json-c60695b6ee4b5c814f04bed3520a2f3a9787a17c.json",
+      "bytes": 1033,
+      "sha256": "b7a0b15bd78dd8ebbfa715564b73211bfc596cc0c6b474be5e412ed7ea6af74e"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-daily-csv-783cb2f75bc5fcad867d901f27f0205195d4caf0.csv",
+      "bytes": 392,
+      "sha256": "0265407d835b1791ebd66315070cad20b63e4fd784e67ce8e991b9bb1acecc20"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/attachments/native-daily-with-models-csv-0ed132a7ee1a6eb1a6308d2663806fb56999ee34.csv",
+      "bytes": 406,
+      "sha256": "2b059e49f25332a7611fb6ccfd27dbcc5ac61d33757e84058a3cb237bd74bab5"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/backend-sha256.txt",
+      "bytes": 78,
+      "sha256": "eb21e00ec49285ad4d89a53dfc3b18f4677c1cb6952ee8ee8c44e5a20a42574d"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-csv-proof.json",
+      "bytes": 1033,
+      "sha256": "b7a0b15bd78dd8ebbfa715564b73211bfc596cc0c6b474be5e412ed7ea6af74e"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-csv.png",
+      "bytes": 18181,
+      "sha256": "cdd05c5497a4fa09379906578efa83d274a9582bdeea1699f2586d01dad26589"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-daily.csv",
+      "bytes": 392,
+      "sha256": "0265407d835b1791ebd66315070cad20b63e4fd784e67ce8e991b9bb1acecc20"
+    },
+    {
+      "path": "round7-final-native-browser/e2e-ai-usage-native-csv-原生-a92e1-文下载、筛选和旧入口退出，安全失败与只读重试不创建文件-chromium/native-daily_with_models.csv",
+      "bytes": 406,
+      "sha256": "2b059e49f25332a7611fb6ccfd27dbcc5ac61d33757e84058a3cb237bd74bab5"
+    },
+    {
+      "path": "round7-final-native-browser.log",
+      "bytes": 401,
+      "sha256": "ef6295be9869d5fbb489ff3e73eda2d75506228c1089a73c1a1ee69c89098f67"
+    },
+    {
+      "path": "round7-final-native-browser.xml",
+      "bytes": 1453,
+      "sha256": "33f40beb021c6a90a96b5f53f2a7893d68e2608e8d00480f931e9e4d557b4679"
+    },
+    {
+      "path": "workspace-preservation-final.json",
+      "bytes": 5200,
+      "sha256": "6f1a444d975a43604dbea39d3ba7d4ea92e51f3b024f5b77e1ee921c9208cacb"
+    }
+  ]
+}

@@ -68,8 +68,8 @@ final class NativeDiagnosticWorkbenchRuntime implements AutoCloseable {
             if(employee!=null)application.register(EmployeeControlConfiguration.class);
             if(employee!=null&&employee.atomicAdmission())application.addBeanFactoryPostProcessor(beans->{
                 // The gateway starts before employee services. Resolve the real stores on the first V2 request.
-                var definition=new org.springframework.beans.factory.support.RootBeanDefinition(GatewayRequestRegistrationController.class);
-                definition.setInstanceSupplier(()->new GatewayRequestRegistrationController(employee.registrations(),employee.admissions(),json));
+                var definition=new org.springframework.beans.factory.support.RootBeanDefinition(HistoricalGatewayRequestRegistrationControllerFixture.class);
+                definition.setInstanceSupplier(()->new HistoricalGatewayRequestRegistrationControllerFixture(employee.registrations(),employee.admissions(),json));
                 definition.setLazyInit(true);
                 ((org.springframework.beans.factory.support.BeanDefinitionRegistry)beans).registerBeanDefinition("ordinaryRegistrationController",definition);
             });
@@ -401,6 +401,6 @@ final class NativeDiagnosticWorkbenchRuntime implements AutoCloseable {
     @org.springframework.context.annotation.Import({NativeModelCheckRequestHoldController.class,EnterpriseGateConfig.Errors.class})
     static class ControlConfiguration { }
     @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods=false)
-    @org.springframework.context.annotation.Import(GatewayRequestHoldController.class)
+    @org.springframework.context.annotation.Import(HistoricalGatewayRequestHoldControllerFixture.class)
     static class EmployeeControlConfiguration { }
 }

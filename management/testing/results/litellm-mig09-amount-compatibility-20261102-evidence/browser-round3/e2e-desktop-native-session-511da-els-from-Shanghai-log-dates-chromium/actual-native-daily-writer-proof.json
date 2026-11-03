@@ -1,0 +1,1029 @@
+{
+  "accepted": true,
+  "formalAcceptance": false,
+  "naturalCalendarWait": false,
+  "clockMode": "RUNNING_RELATIVE_OFFSET",
+  "mockEnterpriseLicense": true,
+  "syntheticUpstream": true,
+  "syntheticPrice": true,
+  "paidSupplierCalls": 0,
+  "spendRowsInsertedByTest": 0,
+  "dailyRowsInsertedByTest": 0,
+  "countersWrittenByTest": 0,
+  "checkpoints": [
+    "actual-pre-boundary-and-late-response-daily-writes-reach-original-start-date",
+    "actual-post-Shanghai-midnight-request-still-belongs-to-original-native-date-label",
+    "actual-private-Java-organization-Tag-native-dates-and-Shanghai-log-filters-do-not-mix",
+    "actual-management-browser-keeps-native-trend-and-Shanghai-log-details-separate"
+  ],
+  "readSession": "FRESH_WEB_LOGIN_AFTER_CONTROLLED_CLOCK_TRANSITION",
+  "range": {
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-01"
+  },
+  "lastObserved": {
+    "organization": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "department": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "employee": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-80c9a834-d441-451d-b073-b5e1651a89cd",
+        "start_time": "2026-11-30 15:36:07.445",
+        "end_time": "2026-11-30 15:36:08.522",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-115f28c5-861f-4d4e-8fb3-74ca7f2663a9",
+        "start_time": "2026-11-30 15:36:30.082",
+        "end_time": "2026-11-30 16:00:07.927",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-852793bf-d1a6-4175-a13c-3a12ec0c0813",
+        "start_time": "2026-11-30 16:00:40.379",
+        "end_time": "2026-11-30 16:00:41.246",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      }
+    ],
+    "keys": [
+      {
+        "token_fingerprint": "f0afa617493150a258bd477fb94c5593",
+        "key_alias": "dw-session-fc89dee7-5b84-4641-8cd1-5dd664636056",
+        "expires": "2026-12-01 15:35:46.6",
+        "user_id": "dw-user-2132a04c-4ebc-44c8-8915-be301c311d20",
+        "organization_id": "dw-organization-dcf87f7c-5278-43ba-bbcf-39df58de21fa",
+        "team_id": "dw-team-0de798df-969e-4146-b8cf-f9a76ed9e0d5",
+        "models": [
+          "dw-model-2127425944930091008"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-cf8d7b6b-2cbe-4971-82bd-c49e51f1fd1d",
+            "dw-department-0de798df-969e-4146-b8cf-f9a76ed9e0d5"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "fc89dee7-5b84-4641-8cd1-5dd664636056",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ]
+  },
+  "beforeNewRequest": {
+    "organization": [
+      {
+        "date": "2026-11-30",
+        "calls": "2",
+        "successful": "2",
+        "failed": "0",
+        "input_tokens": "20",
+        "output_tokens": "10",
+        "amount": "4.04e-05"
+      }
+    ],
+    "department": [
+      {
+        "date": "2026-11-30",
+        "calls": "2",
+        "successful": "2",
+        "failed": "0",
+        "input_tokens": "20",
+        "output_tokens": "10",
+        "amount": "4.04e-05"
+      }
+    ],
+    "employee": [
+      {
+        "date": "2026-11-30",
+        "calls": "2",
+        "successful": "2",
+        "failed": "0",
+        "input_tokens": "20",
+        "output_tokens": "10",
+        "amount": "4.04e-05"
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-80c9a834-d441-451d-b073-b5e1651a89cd",
+        "start_time": "2026-11-30 15:36:07.445",
+        "end_time": "2026-11-30 15:36:08.522",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-115f28c5-861f-4d4e-8fb3-74ca7f2663a9",
+        "start_time": "2026-11-30 15:36:30.082",
+        "end_time": "2026-11-30 16:00:07.927",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      }
+    ],
+    "keys": [
+      {
+        "token_fingerprint": "f0afa617493150a258bd477fb94c5593",
+        "key_alias": "dw-session-fc89dee7-5b84-4641-8cd1-5dd664636056",
+        "expires": "2026-12-01 15:35:46.6",
+        "user_id": "dw-user-2132a04c-4ebc-44c8-8915-be301c311d20",
+        "organization_id": "dw-organization-dcf87f7c-5278-43ba-bbcf-39df58de21fa",
+        "team_id": "dw-team-0de798df-969e-4146-b8cf-f9a76ed9e0d5",
+        "models": [
+          "dw-model-2127425944930091008"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-cf8d7b6b-2cbe-4971-82bd-c49e51f1fd1d",
+            "dw-department-0de798df-969e-4146-b8cf-f9a76ed9e0d5"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "fc89dee7-5b84-4641-8cd1-5dd664636056",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ]
+  },
+  "afterNewRequest": {
+    "organization": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "department": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "employee": [
+      {
+        "date": "2026-11-30",
+        "calls": "3",
+        "successful": "3",
+        "failed": "0",
+        "input_tokens": "30",
+        "output_tokens": "15",
+        "amount": "6.0599999999999996e-05"
+      }
+    ],
+    "logs": [
+      {
+        "request_id": "chatcmpl-session-80c9a834-d441-451d-b073-b5e1651a89cd",
+        "start_time": "2026-11-30 15:36:07.445",
+        "end_time": "2026-11-30 15:36:08.522",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-115f28c5-861f-4d4e-8fb3-74ca7f2663a9",
+        "start_time": "2026-11-30 15:36:30.082",
+        "end_time": "2026-11-30 16:00:07.927",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      },
+      {
+        "request_id": "chatcmpl-session-852793bf-d1a6-4175-a13c-3a12ec0c0813",
+        "start_time": "2026-11-30 16:00:40.379",
+        "end_time": "2026-11-30 16:00:41.246",
+        "amount": "2.02e-05",
+        "input_tokens": "10",
+        "output_tokens": "5"
+      }
+    ],
+    "keys": [
+      {
+        "token_fingerprint": "f0afa617493150a258bd477fb94c5593",
+        "key_alias": "dw-session-fc89dee7-5b84-4641-8cd1-5dd664636056",
+        "expires": "2026-12-01 15:35:46.6",
+        "user_id": "dw-user-2132a04c-4ebc-44c8-8915-be301c311d20",
+        "organization_id": "dw-organization-dcf87f7c-5278-43ba-bbcf-39df58de21fa",
+        "team_id": "dw-team-0de798df-969e-4146-b8cf-f9a76ed9e0d5",
+        "models": [
+          "dw-model-2127425944930091008"
+        ],
+        "blocked": false,
+        "metadata": {
+          "tags": [
+            "dw-department-cf8d7b6b-2cbe-4971-82bd-c49e51f1fd1d",
+            "dw-department-0de798df-969e-4146-b8cf-f9a76ed9e0d5"
+          ],
+          "dw_contract": "LITELLM_SESSION_V1",
+          "dw_session_ref": "fc89dee7-5b84-4641-8cd1-5dd664636056",
+          "dw_policy_epoch": 9,
+          "dw_organization_version": 5
+        }
+      }
+    ]
+  },
+  "nativeApi": {
+    "organization": {
+      "status": 200,
+      "metadata": {
+        "total_api_requests": 3,
+        "total_successful_requests": 3,
+        "total_failed_requests": 0,
+        "total_prompt_tokens": 30,
+        "total_completion_tokens": 15,
+        "total_tokens": 45,
+        "total_spend": 0.000060599999999999996,
+        "total_spend_decimal_scale": 21,
+        "total_spend_decimal": "0.000060599999999999996",
+        "page": 1,
+        "total_pages": 1,
+        "has_more": false,
+        "api_key_limit": 1
+      },
+      "results": [
+        {
+          "date": "2026-11-30",
+          "metrics": {
+            "api_requests": 3,
+            "successful_requests": 3,
+            "failed_requests": 0,
+            "prompt_tokens": 30,
+            "completion_tokens": 15,
+            "total_tokens": 45,
+            "spend": 0.000060599999999999996,
+            "spend_decimal_scale": 21,
+            "spend_decimal": "0.000060599999999999996"
+          },
+          "onlyExpectedEntity": true
+        }
+      ]
+    },
+    "department": {
+      "status": 200,
+      "metadata": {
+        "total_api_requests": 3,
+        "total_successful_requests": 3,
+        "total_failed_requests": 0,
+        "total_prompt_tokens": 30,
+        "total_completion_tokens": 15,
+        "total_tokens": 45,
+        "total_spend": 0.0000606,
+        "total_spend_decimal_scale": 7,
+        "total_spend_decimal": "0.0000606",
+        "page": 1,
+        "total_pages": 1,
+        "has_more": false,
+        "api_key_limit": null
+      },
+      "results": [
+        {
+          "date": "2026-11-30",
+          "metrics": {
+            "api_requests": 3,
+            "successful_requests": 3,
+            "failed_requests": 0,
+            "prompt_tokens": 30,
+            "completion_tokens": 15,
+            "total_tokens": 45,
+            "spend": 0.0000606,
+            "spend_decimal_scale": 7,
+            "spend_decimal": "0.0000606"
+          },
+          "onlyExpectedEntity": true
+        }
+      ]
+    }
+  },
+  "overview": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "snapshotId": "93f2cdd5-1a39-499c-9eea-c25dda6ff03b",
+    "scope": {
+      "subjectType": "ENTERPRISE",
+      "subjectId": "1",
+      "organizationVersion": "5"
+    },
+    "range": {
+      "startDate": "2026-11-30",
+      "endDate": "2026-12-01"
+    },
+    "timezone": "Asia/Shanghai",
+    "logicalUsageState": "NOT_INTEGRATED",
+    "nativeCnyCost": null,
+    "shanghaiTrendState": "UNAVAILABLE",
+    "nativeReference": {
+      "state": "OBSERVED",
+      "dayBoundary": "UNVERIFIED",
+      "currencyEvidence": "UNVERIFIED",
+      "usagePresence": "UNVERIFIED",
+      "callKindCoverage": "ALL_NATIVE_RECORDED_KINDS",
+      "totals": {
+        "nativeCalls": "3",
+        "successfulCalls": "3",
+        "failedCalls": "0",
+        "inputTokens": "30",
+        "outputTokens": "15",
+        "totalTokens": "45",
+        "rawSpend": "0.000060599999999999996"
+      },
+      "days": [
+        {
+          "nativeDate": "2026-11-30",
+          "counters": {
+            "nativeCalls": "3",
+            "successfulCalls": "3",
+            "failedCalls": "0",
+            "inputTokens": "30",
+            "outputTokens": "15",
+            "totalTokens": "45",
+            "rawSpend": "0.000060599999999999996"
+          },
+          "timing": {
+            "state": "OBSERVED",
+            "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+            "totalResponseTimeMs": "1419787",
+            "timedRequests": "3",
+            "meanResponseTimeMs": "473262.333",
+            "reasonCode": null
+          },
+          "cacheTokens": {
+            "state": "OBSERVED",
+            "readInputTokens": "0",
+            "creationInputTokens": "0",
+            "reasonCode": null
+          }
+        }
+      ],
+      "timing": {
+        "state": "OBSERVED",
+        "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+        "totalResponseTimeMs": "1419787",
+        "timedRequests": "3",
+        "meanResponseTimeMs": "473262.333",
+        "reasonCode": null
+      },
+      "observedAt": "2026-11-30T16:00:48.530961649Z",
+      "cacheTokens": {
+        "state": "OBSERVED",
+        "readInputTokens": "0",
+        "creationInputTokens": "0",
+        "reasonCode": null
+      },
+      "groupings": [
+        {
+          "dimension": "MODEL",
+          "state": "OBSERVED",
+          "groups": [
+            {
+              "value": "openai/session-synthetic",
+              "totals": {
+                "nativeCalls": "3",
+                "successfulCalls": "3",
+                "failedCalls": "0",
+                "inputTokens": "30",
+                "outputTokens": "15",
+                "totalTokens": "45",
+                "rawSpend": "0.000060599999999999996"
+              },
+              "cacheTokens": {
+                "state": "OBSERVED",
+                "readInputTokens": "0",
+                "creationInputTokens": "0",
+                "reasonCode": null
+              },
+              "days": [
+                {
+                  "nativeDate": "2026-11-30",
+                  "counters": {
+                    "nativeCalls": "3",
+                    "successfulCalls": "3",
+                    "failedCalls": "0",
+                    "inputTokens": "30",
+                    "outputTokens": "15",
+                    "totalTokens": "45",
+                    "rawSpend": "0.000060599999999999996"
+                  },
+                  "timing": {
+                    "state": "OBSERVED",
+                    "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+                    "totalResponseTimeMs": "1419787",
+                    "timedRequests": "3",
+                    "meanResponseTimeMs": "473262.333",
+                    "reasonCode": null
+                  },
+                  "cacheTokens": {
+                    "state": "OBSERVED",
+                    "readInputTokens": "0",
+                    "creationInputTokens": "0",
+                    "reasonCode": null
+                  }
+                }
+              ]
+            }
+          ],
+          "reasonCode": null
+        },
+        {
+          "dimension": "MODEL_GROUP",
+          "state": "OBSERVED",
+          "groups": [
+            {
+              "value": "dw-model-2127425944930091008",
+              "totals": {
+                "nativeCalls": "3",
+                "successfulCalls": "3",
+                "failedCalls": "0",
+                "inputTokens": "30",
+                "outputTokens": "15",
+                "totalTokens": "45",
+                "rawSpend": "0.000060599999999999996"
+              },
+              "cacheTokens": {
+                "state": "OBSERVED",
+                "readInputTokens": "0",
+                "creationInputTokens": "0",
+                "reasonCode": null
+              },
+              "days": [
+                {
+                  "nativeDate": "2026-11-30",
+                  "counters": {
+                    "nativeCalls": "3",
+                    "successfulCalls": "3",
+                    "failedCalls": "0",
+                    "inputTokens": "30",
+                    "outputTokens": "15",
+                    "totalTokens": "45",
+                    "rawSpend": "0.000060599999999999996"
+                  },
+                  "timing": {
+                    "state": "OBSERVED",
+                    "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+                    "totalResponseTimeMs": "1419787",
+                    "timedRequests": "3",
+                    "meanResponseTimeMs": "473262.333",
+                    "reasonCode": null
+                  },
+                  "cacheTokens": {
+                    "state": "OBSERVED",
+                    "readInputTokens": "0",
+                    "creationInputTokens": "0",
+                    "reasonCode": null
+                  }
+                }
+              ]
+            }
+          ],
+          "reasonCode": null
+        },
+        {
+          "dimension": "PROVIDER",
+          "state": "OBSERVED",
+          "groups": [
+            {
+              "value": "openai",
+              "totals": {
+                "nativeCalls": "3",
+                "successfulCalls": "3",
+                "failedCalls": "0",
+                "inputTokens": "30",
+                "outputTokens": "15",
+                "totalTokens": "45",
+                "rawSpend": "0.000060599999999999996"
+              },
+              "cacheTokens": {
+                "state": "OBSERVED",
+                "readInputTokens": "0",
+                "creationInputTokens": "0",
+                "reasonCode": null
+              },
+              "days": [
+                {
+                  "nativeDate": "2026-11-30",
+                  "counters": {
+                    "nativeCalls": "3",
+                    "successfulCalls": "3",
+                    "failedCalls": "0",
+                    "inputTokens": "30",
+                    "outputTokens": "15",
+                    "totalTokens": "45",
+                    "rawSpend": "0.000060599999999999996"
+                  },
+                  "timing": {
+                    "state": "OBSERVED",
+                    "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+                    "totalResponseTimeMs": "1419787",
+                    "timedRequests": "3",
+                    "meanResponseTimeMs": "473262.333",
+                    "reasonCode": null
+                  },
+                  "cacheTokens": {
+                    "state": "OBSERVED",
+                    "readInputTokens": "0",
+                    "creationInputTokens": "0",
+                    "reasonCode": null
+                  }
+                }
+              ]
+            }
+          ],
+          "reasonCode": null
+        }
+      ]
+    },
+    "source": "LITELLM_ORGANIZATION_DAILY_AGGREGATED",
+    "evidenceStatus": "PARTIAL",
+    "asOf": "2026-11-30T16:00:48.543Z",
+    "watermark": null,
+    "stale": false,
+    "coverage": {
+      "completeness": "UNCONFIRMED",
+      "historicalDepartmentScope": "NOT_SUPPORTED",
+      "diagnosticIsolation": "SEPARATE_ORGANIZATION_FILTERED",
+      "observedDays": 1
+    },
+    "missingFields": [
+      {
+        "field": "logicalUsage",
+        "reason": "NOT_INTEGRATED"
+      },
+      {
+        "field": "nativeCnyCost",
+        "reason": "CURRENCY_UNVERIFIED"
+      },
+      {
+        "field": "shanghaiTrends",
+        "reason": "NATIVE_DAILY_BOUNDARY_UNVERIFIED"
+      },
+      {
+        "field": "usagePresence",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "watermark",
+        "reason": "SOURCE_UNAVAILABLE"
+      },
+      {
+        "field": "historicalDepartmentScope",
+        "reason": "NOT_SUPPORTED"
+      },
+      {
+        "field": "ttft",
+        "reason": "NOT_SUPPORTED_BY_DAILY_AGGREGATE"
+      },
+      {
+        "field": "durationPercentiles",
+        "reason": "NOT_SUPPORTED_BY_DAILY_AGGREGATE"
+      },
+      {
+        "field": "nativeDeploymentGrouping",
+        "reason": "NOT_SUPPORTED_BY_DAILY_AGGREGATE"
+      }
+    ],
+    "reasonCodes": [
+      "BUSINESS_USAGE_NOT_INTEGRATED",
+      "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+      "CURRENCY_UNVERIFIED",
+      "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+      "COMPLETENESS_UNCONFIRMED",
+      "NON_MODEL_KIND_NOT_EXCLUDED"
+    ],
+    "exportSnapshot": {
+      "state": "UNAVAILABLE",
+      "expiresAt": null,
+      "stamp": null,
+      "reasonCode": "NATIVE_EXPORT_V2_REQUIRED"
+    }
+  },
+  "department": {
+    "contractVersion": "LITELLM_NATIVE_DEPARTMENT_USAGE_V1",
+    "snapshotId": "a8b7962a-fda8-4c92-afdc-dc40bee61270",
+    "scope": {
+      "departmentId": "2127425898780164096",
+      "organizationVersion": "5"
+    },
+    "range": {
+      "startDate": "2026-11-30",
+      "endDate": "2026-12-01"
+    },
+    "state": "OBSERVED",
+    "nativeReference": {
+      "totals": {
+        "nativeCalls": "3",
+        "successfulCalls": "3",
+        "failedCalls": "0",
+        "inputTokens": "30",
+        "outputTokens": "15",
+        "totalTokens": "45",
+        "cacheReadInputTokens": "0",
+        "cacheCreationInputTokens": "0",
+        "rawSpend": "0.0000606"
+      },
+      "days": [
+        {
+          "nativeDate": "2026-11-30",
+          "counters": {
+            "nativeCalls": "3",
+            "successfulCalls": "3",
+            "failedCalls": "0",
+            "inputTokens": "30",
+            "outputTokens": "15",
+            "totalTokens": "45",
+            "cacheReadInputTokens": "0",
+            "cacheCreationInputTokens": "0",
+            "rawSpend": "0.0000606"
+          }
+        }
+      ],
+      "pages": 1,
+      "observedAt": "2026-11-30T16:00:48.698514160Z"
+    },
+    "source": "LITELLM_TAG_DAILY_ACTIVITY",
+    "dayBoundary": "UNVERIFIED",
+    "currencyEvidence": "UNVERIFIED",
+    "usagePresence": "UNVERIFIED",
+    "completeness": "UNCONFIRMED",
+    "paginationConsistency": "UNCONFIRMED",
+    "historicalScope": "ENTERPRISE_WIDE",
+    "diagnosticIsolation": "SEPARATE_ORGANIZATION_MAPPING",
+    "asOf": "2026-11-30T16:00:48.711800095Z",
+    "reasonCodes": [
+      "CURRENCY_UNVERIFIED",
+      "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+      "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+      "COMPLETENESS_UNCONFIRMED",
+      "PAGINATION_NOT_ATOMIC",
+      "NON_MODEL_KIND_NOT_EXCLUDED",
+      "NOT_A_CURRENT_BUDGET_COUNTER"
+    ]
+  },
+  "logs": {
+    "before": {
+      "contractVersion": "LITELLM_NATIVE_LOGS_V1",
+      "query": {
+        "startDate": "2026-11-30",
+        "endDate": "2026-11-30",
+        "employeeId": "2127425899434475520",
+        "departmentId": "2127425898780164096",
+        "modelId": "2127425944930091008",
+        "status": null,
+        "requestId": null,
+        "page": 1,
+        "pageSize": 20
+      },
+      "rows": [
+        {
+          "nativeRequestId": "chatcmpl-session-115f28c5-861f-4d4e-8fb3-74ca7f2663a9",
+          "nativeCallId": "e5e7bd07-5fe2-42bb-8136-92050534bfef",
+          "model": "dw-model-2127425944930091008",
+          "status": "success",
+          "errorCategory": null,
+          "startedAt": "2026-11-30T15:36:30.082Z",
+          "endedAt": "2026-11-30T16:00:07.927Z",
+          "durationMs": "1417845",
+          "inputTokens": "10",
+          "outputTokens": "5",
+          "totalTokens": "15",
+          "rawAmount": "0.0000202",
+          "currencyEvidence": "UNVERIFIED",
+          "ttftState": "STREAMING_MODE_UNVERIFIED",
+          "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc"
+        },
+        {
+          "nativeRequestId": "chatcmpl-session-80c9a834-d441-451d-b073-b5e1651a89cd",
+          "nativeCallId": "88876618-d1b0-4bd3-b1d2-cbe2455ba5da",
+          "model": "dw-model-2127425944930091008",
+          "status": "success",
+          "errorCategory": null,
+          "startedAt": "2026-11-30T15:36:07.445Z",
+          "endedAt": "2026-11-30T15:36:08.522Z",
+          "durationMs": "1076",
+          "inputTokens": "10",
+          "outputTokens": "5",
+          "totalTokens": "15",
+          "rawAmount": "0.0000202",
+          "currencyEvidence": "UNVERIFIED",
+          "ttftState": "STREAMING_MODE_UNVERIFIED",
+          "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc"
+        }
+      ],
+      "total": 2,
+      "totalPages": 1,
+      "source": "LITELLM_SPEND_LOGS_V2",
+      "timezone": "Asia/Shanghai",
+      "completeness": "UNCONFIRMED",
+      "currencyEvidence": "UNVERIFIED",
+      "observedAt": "2026-11-30T16:00:48.915182253Z",
+      "reasonCodes": [
+        "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+        "PAGINATION_NOT_ATOMIC",
+        "CURRENCY_UNVERIFIED",
+        "TTFT_STREAMING_MODE_UNVERIFIED"
+      ],
+      "deployments": {
+        "state": "OBSERVED",
+        "dateBasis": "LOG_START_TIME_ASIA_SHANGHAI",
+        "unassignedRows": "0",
+        "groups": [
+          {
+            "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc",
+            "totals": {
+              "logRows": "2",
+              "successfulRows": "2",
+              "failedRows": "0",
+              "unrecognizedRows": "0",
+              "inputTokens": "20",
+              "outputTokens": "10",
+              "totalTokens": "30",
+              "rawAmount": "0.0000404"
+            },
+            "days": [
+              {
+                "shanghaiDate": "2026-11-30",
+                "metrics": {
+                  "logRows": "2",
+                  "successfulRows": "2",
+                  "failedRows": "0",
+                  "unrecognizedRows": "0",
+                  "inputTokens": "20",
+                  "outputTokens": "10",
+                  "totalTokens": "30",
+                  "rawAmount": "0.0000404"
+                }
+              }
+            ]
+          }
+        ],
+        "reasonCode": null
+      }
+    },
+    "after": {
+      "contractVersion": "LITELLM_NATIVE_LOGS_V1",
+      "query": {
+        "startDate": "2026-12-01",
+        "endDate": "2026-12-01",
+        "employeeId": "2127425899434475520",
+        "departmentId": "2127425898780164096",
+        "modelId": "2127425944930091008",
+        "status": null,
+        "requestId": null,
+        "page": 1,
+        "pageSize": 20
+      },
+      "rows": [
+        {
+          "nativeRequestId": "chatcmpl-session-852793bf-d1a6-4175-a13c-3a12ec0c0813",
+          "nativeCallId": "599949ea-50ae-4130-9639-0cd7235b8820",
+          "model": "dw-model-2127425944930091008",
+          "status": "success",
+          "errorCategory": null,
+          "startedAt": "2026-11-30T16:00:40.379Z",
+          "endedAt": "2026-11-30T16:00:41.246Z",
+          "durationMs": "866",
+          "inputTokens": "10",
+          "outputTokens": "5",
+          "totalTokens": "15",
+          "rawAmount": "0.0000202",
+          "currencyEvidence": "UNVERIFIED",
+          "ttftState": "STREAMING_MODE_UNVERIFIED",
+          "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc"
+        }
+      ],
+      "total": 1,
+      "totalPages": 1,
+      "source": "LITELLM_SPEND_LOGS_V2",
+      "timezone": "Asia/Shanghai",
+      "completeness": "UNCONFIRMED",
+      "currencyEvidence": "UNVERIFIED",
+      "observedAt": "2026-11-30T16:00:49.110186687Z",
+      "reasonCodes": [
+        "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+        "PAGINATION_NOT_ATOMIC",
+        "CURRENCY_UNVERIFIED",
+        "TTFT_STREAMING_MODE_UNVERIFIED"
+      ],
+      "deployments": {
+        "state": "OBSERVED",
+        "dateBasis": "LOG_START_TIME_ASIA_SHANGHAI",
+        "unassignedRows": "0",
+        "groups": [
+          {
+            "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc",
+            "totals": {
+              "logRows": "1",
+              "successfulRows": "1",
+              "failedRows": "0",
+              "unrecognizedRows": "0",
+              "inputTokens": "10",
+              "outputTokens": "5",
+              "totalTokens": "15",
+              "rawAmount": "0.0000202"
+            },
+            "days": [
+              {
+                "shanghaiDate": "2026-12-01",
+                "metrics": {
+                  "logRows": "1",
+                  "successfulRows": "1",
+                  "failedRows": "0",
+                  "unrecognizedRows": "0",
+                  "inputTokens": "10",
+                  "outputTokens": "5",
+                  "totalTokens": "15",
+                  "rawAmount": "0.0000202"
+                }
+              }
+            ]
+          }
+        ],
+        "reasonCode": null
+      }
+    },
+    "all": {
+      "contractVersion": "LITELLM_NATIVE_LOGS_V1",
+      "query": {
+        "startDate": "2026-11-30",
+        "endDate": "2026-12-01",
+        "employeeId": "2127425899434475520",
+        "departmentId": "2127425898780164096",
+        "modelId": "2127425944930091008",
+        "status": null,
+        "requestId": null,
+        "page": 1,
+        "pageSize": 20
+      },
+      "rows": [
+        {
+          "nativeRequestId": "chatcmpl-session-852793bf-d1a6-4175-a13c-3a12ec0c0813",
+          "nativeCallId": "599949ea-50ae-4130-9639-0cd7235b8820",
+          "model": "dw-model-2127425944930091008",
+          "status": "success",
+          "errorCategory": null,
+          "startedAt": "2026-11-30T16:00:40.379Z",
+          "endedAt": "2026-11-30T16:00:41.246Z",
+          "durationMs": "866",
+          "inputTokens": "10",
+          "outputTokens": "5",
+          "totalTokens": "15",
+          "rawAmount": "0.0000202",
+          "currencyEvidence": "UNVERIFIED",
+          "ttftState": "STREAMING_MODE_UNVERIFIED",
+          "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc"
+        },
+        {
+          "nativeRequestId": "chatcmpl-session-115f28c5-861f-4d4e-8fb3-74ca7f2663a9",
+          "nativeCallId": "e5e7bd07-5fe2-42bb-8136-92050534bfef",
+          "model": "dw-model-2127425944930091008",
+          "status": "success",
+          "errorCategory": null,
+          "startedAt": "2026-11-30T15:36:30.082Z",
+          "endedAt": "2026-11-30T16:00:07.927Z",
+          "durationMs": "1417845",
+          "inputTokens": "10",
+          "outputTokens": "5",
+          "totalTokens": "15",
+          "rawAmount": "0.0000202",
+          "currencyEvidence": "UNVERIFIED",
+          "ttftState": "STREAMING_MODE_UNVERIFIED",
+          "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc"
+        },
+        {
+          "nativeRequestId": "chatcmpl-session-80c9a834-d441-451d-b073-b5e1651a89cd",
+          "nativeCallId": "88876618-d1b0-4bd3-b1d2-cbe2455ba5da",
+          "model": "dw-model-2127425944930091008",
+          "status": "success",
+          "errorCategory": null,
+          "startedAt": "2026-11-30T15:36:07.445Z",
+          "endedAt": "2026-11-30T15:36:08.522Z",
+          "durationMs": "1076",
+          "inputTokens": "10",
+          "outputTokens": "5",
+          "totalTokens": "15",
+          "rawAmount": "0.0000202",
+          "currencyEvidence": "UNVERIFIED",
+          "ttftState": "STREAMING_MODE_UNVERIFIED",
+          "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc"
+        }
+      ],
+      "total": 3,
+      "totalPages": 1,
+      "source": "LITELLM_SPEND_LOGS_V2",
+      "timezone": "Asia/Shanghai",
+      "completeness": "UNCONFIRMED",
+      "currencyEvidence": "UNVERIFIED",
+      "observedAt": "2026-11-30T16:00:49.284019925Z",
+      "reasonCodes": [
+        "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+        "PAGINATION_NOT_ATOMIC",
+        "CURRENCY_UNVERIFIED",
+        "TTFT_STREAMING_MODE_UNVERIFIED"
+      ],
+      "deployments": {
+        "state": "OBSERVED",
+        "dateBasis": "LOG_START_TIME_ASIA_SHANGHAI",
+        "unassignedRows": "0",
+        "groups": [
+          {
+            "deploymentId": "e4e3df77-0777-47c0-83ec-18d4633ae8bc",
+            "totals": {
+              "logRows": "3",
+              "successfulRows": "3",
+              "failedRows": "0",
+              "unrecognizedRows": "0",
+              "inputTokens": "30",
+              "outputTokens": "15",
+              "totalTokens": "45",
+              "rawAmount": "0.0000606"
+            },
+            "days": [
+              {
+                "shanghaiDate": "2026-11-30",
+                "metrics": {
+                  "logRows": "2",
+                  "successfulRows": "2",
+                  "failedRows": "0",
+                  "unrecognizedRows": "0",
+                  "inputTokens": "20",
+                  "outputTokens": "10",
+                  "totalTokens": "30",
+                  "rawAmount": "0.0000404"
+                }
+              },
+              {
+                "shanghaiDate": "2026-12-01",
+                "metrics": {
+                  "logRows": "1",
+                  "successfulRows": "1",
+                  "failedRows": "0",
+                  "unrecognizedRows": "0",
+                  "inputTokens": "10",
+                  "outputTokens": "5",
+                  "totalTokens": "15",
+                  "rawAmount": "0.0000202"
+                }
+              }
+            ]
+          }
+        ],
+        "reasonCode": null
+      }
+    }
+  },
+  "amountDisplay": {
+    "displayed": "0.0000606",
+    "original": "0.000060599999999999996",
+    "tooltipVerified": true
+  },
+  "fixedNativeSourceHashes": {
+    "proxy/db/db_spend_update_writer.py": "26af6692e69467a85fc7d9fdf27bd86d5719c376241899a9134ae4ed929f9640",
+    "proxy/management_endpoints/common_daily_activity.py": "535ec0e1a97ae191657dd76b1c35466902510fdb1e539f10903e1010ef512cb7",
+    "repositories/daily_activity_sql.py": "d6fcf4991bb83396e64dc7eed8c0fc470c7bfbac0d1b7848680e7938ef0df5af",
+    "repositories/daily_activity_repository.py": "c5a3a7932172f1462b00344e911b68e5f3a663b26c1a91b50d23fb92bf05d41c",
+    "proxy/management_endpoints/tag_management_endpoints.py": "d1fc3c16e0cc898e3927c51e1d5644c345739d9d4361a9dc8a849e9eced008da"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "state": "FAILED",
+  "phase": "dotenv-not-shell assertion",
+  "source": "functions exec session 64055 terminal output",
+  "failure": "AssertionError: raw docker compose config JSON master key did not equal the literal fixture; no source mutation or container start",
+  "round2Required": true
+}

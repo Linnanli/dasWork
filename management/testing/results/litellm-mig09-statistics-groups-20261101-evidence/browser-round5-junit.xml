@@ -1,0 +1,6 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="139.60212099999998">
+<testsuite name="e2e/ai-usage-groups-native.spec.ts" timestamp="2026-11-01T13:37:38.010Z" hostname="chromium" tests="1" failures="0" skipped="0" time="30.703" errors="0">
+<testcase name="企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，页面排行明细及来源丢失" classname="e2e/ai-usage-groups-native.spec.ts" time="30.703">
+</testcase>
+</testsuite>
+</testsuites>

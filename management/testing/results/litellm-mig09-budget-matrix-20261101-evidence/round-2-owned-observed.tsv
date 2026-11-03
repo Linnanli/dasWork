@@ -1,0 +1,7 @@
+81fdae3fdccd5d1be33260f2dad8dbefd49c3594cd0cdbf22685cd7a94aca13d	daswork-test-b01de591-backend	daswork-test-b01de591-backend-1	127.0.0.1:59468->8080/tcp	running
+21994cc1caf78894e5142f811c05486ff7519913cdf411bce9849674dadd42a4	daswork-test-b01de591-frontend	daswork-test-b01de591-frontend-1	127.0.0.1:59411->80/tcp	running
+7ec4b1291525b6c59f2e27e867c4e8d9146f079c7037309bd3892c88d66a15a3	postgres:17-alpine	daswork-test-b01de591-postgres-1	5432/tcp	running
+0edf9e4a579bd19e4a0d44d4a9759efc0350b42a53db9b10d673271361b03850	redis:7.4-alpine	daswork-test-b01de591-redis-1	6379/tcp	running
+97a2e89ddf186fbfa0c1c0e7426dfde0a52df1da1a605a789ea0f711521b4a25	redis:7.4-alpine	daswork-test-b01de591-delivery-redis-1	6379/tcp	running
+5bf2039f2b6b03e98bc11b5c23b98a40e704e940266bc5e74031fb251f70ba0f	daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187	daswork-test-b01de591-native-management-1	127.0.0.1:59384->4000/tcp	running
+d8002845afdf492669bc454b287a1efc77416c4e338e91a5b42f5dff4936b098	postgres:17-alpine	daswork-test-b01de591-native-postgres-1	5432/tcp	running

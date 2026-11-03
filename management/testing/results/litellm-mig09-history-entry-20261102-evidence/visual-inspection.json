@@ -1,0 +1,20 @@
+{
+  "screenshot": "browser-round1/**/moved-person-history-entry.png",
+  "viewed": true,
+  "observed": [
+    "Department-manager history menu selected",
+    "Standalone page shows original-department scope warning and manual date controls",
+    "Employee filter, log rows and deployment summary shown"
+  ],
+  "scope": "Desktop screenshot only; no new narrow-screen acceptance.",
+  "actualWriterMovedEmployeeScreenshot": {
+    "path": "browser-round3/e2e-desktop-native-session-f2c66-xed-employee-personnel-page-chromium/actual-writer-moved-person-history.png",
+    "inspected": true,
+    "observations": [
+      "Department-admin historical scope explanation visible",
+      "Fixed employee, Shanghai dates, one actual writer record and deployment group visible",
+      "No current personnel data exposed"
+    ],
+    "scope": "Desktop viewport only"
+  }
+}

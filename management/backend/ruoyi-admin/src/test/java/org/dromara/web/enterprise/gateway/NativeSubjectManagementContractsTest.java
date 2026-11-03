@@ -18,8 +18,9 @@ class NativeSubjectManagementContractsTest {
         assertNull(validate(create(Subject.USER,"2",BudgetAction.REMOVE,null)));
         assertThrows(EnterpriseException.class,()->validate(create(Subject.DEPARTMENT,"100",null,null)));
     }
-    @Test void zeroRemainsARequirementGapAndCannotBecomeAnUnlimitedOrDisabledSubject(){
-        for(String value:List.of("0","0.000"))assertEquals("REQUIREMENT_GAP",assertThrows(EnterpriseException.class,()->validate(create(Subject.ORGANIZATION,"1",BudgetAction.LIMIT,value))).code());
+    @Test void explicitZeroRemainsAZeroLimitAndOrganizationCannotRemoveItsBudget(){
+        for(String value:List.of("0","0.000"))assertEquals(new BigDecimal(value),validate(create(Subject.ORGANIZATION,"1",BudgetAction.LIMIT,value)));
+        assertNull(validate(create(Subject.DEPARTMENT,"100",BudgetAction.REMOVE,null)));
         assertThrows(EnterpriseException.class,()->validate(create(Subject.ORGANIZATION,"1",BudgetAction.REMOVE,null)));
     }
     @Test void malformedAmountOrBusinessIdentityAndInitialUserLimitsAreRejected(){

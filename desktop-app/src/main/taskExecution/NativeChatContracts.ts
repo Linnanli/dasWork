@@ -66,12 +66,23 @@ export const enterpriseChatSnapshotSchema = z
       .nullable()
       .optional(),
     stop: z
-      .object({
-        requestId: z.string().uuid(),
-        credentialCleanupState: z.enum(['UNCONFIRMED', 'PENDING', 'CONFIRMED']),
-        upstreamStopState: z.literal('UNKNOWN')
-      })
-      .strict()
+      .union([
+        z
+          .object({
+            requestId: z.string().uuid(),
+            credentialCleanupState: z.enum(['UNCONFIRMED', 'PENDING', 'CONFIRMED']),
+            upstreamStopState: z.literal('UNKNOWN')
+          })
+          .strict(),
+        z
+          .object({
+            profile: z.literal('SESSION_LOCAL_STOP_V1'),
+            requestId: z.string().uuid(),
+            localCacheState: z.enum(['UNCONFIRMED', 'CLEARED']),
+            upstreamStopState: z.literal('UNKNOWN')
+          })
+          .strict()
+      ])
       .nullable()
   })
   .strict()

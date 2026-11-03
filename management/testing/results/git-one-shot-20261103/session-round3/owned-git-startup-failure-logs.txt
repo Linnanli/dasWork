@@ -1,0 +1,31 @@
+redis-1  | 1:C 03 Nov 2026 11:33:13.825 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1  | 1:C 03 Nov 2026 11:33:13.825 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+redis-1  | 1:C 03 Nov 2026 11:33:13.825 * Configuration loaded
+redis-1  | 1:M 03 Nov 2026 11:33:13.826 * monotonic clock: POSIX clock_gettime
+redis-1  | 1:M 03 Nov 2026 11:33:13.827 * Running mode=standalone, port=6379.
+redis-1  | 1:M 03 Nov 2026 11:33:13.829 * Server initialized
+redis-1  | 1:M 03 Nov 2026 11:33:13.830 * Ready to accept connections tcp
+native-management-1  | DASWORK_SESSION_SYNTHETIC_READY
+native-management-1  | prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+native-management-1  | Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+native-management-1  | prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+native-management-1  | Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+native-management-1  | Prisma schema loaded from schema.prisma
+native-management-1  | Datasource "client": PostgreSQL database "native_keys", schema "public" at "native-postgres:5432"
+native-management-1  | 
+native-management-1  | 🚀  Your database is now in sync with your Prisma schema. Done in 2.00s
+native-management-1  | 
+native-management-1  | DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE
+native-management-1  | INFO:     Started server process [1]
+native-management-1  | INFO:     Waiting for application startup.
+native-management-1  | 11:34:00 - LiteLLM Proxy:WARNING: login_throttle.py:126 - trusted_proxy_ranges is not set or not a valid list of ranges, so failed Admin UI sign-in attempts are limited per source address and username only. Set it to the address ranges of the proxies in front of LiteLLM, or to an empty list when clients connect directly, to also limit each source address across usernames.
+native-management-1  | query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+native-management-1  | INFO:     Application startup complete.
+native-management-1  | INFO:     Uvicorn running on https://0.0.0.0:4000 (Press CTRL+C to quit)
+delivery-redis-1     | 1:C 03 Nov 2026 11:33:14.429 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+delivery-redis-1     | 1:C 03 Nov 2026 11:33:14.429 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+delivery-redis-1     | 1:C 03 Nov 2026 11:33:14.429 * Configuration loaded
+delivery-redis-1     | 1:M 03 Nov 2026 11:33:14.430 * monotonic clock: POSIX clock_gettime
+delivery-redis-1     | 1:M 03 Nov 2026 11:33:14.433 * Running mode=standalone, port=6379.
+delivery-redis-1     | 1:M 03 Nov 2026 11:33:14.435 * Server initialized
+delivery-redis-1     | 1:M 03 Nov 2026 11:33:14.457 * Ready to accept connections tcp

@@ -1,0 +1,15 @@
+{
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java": "6e3cd810a3170c158ef48f4866526e320e6186ab345c60175a51897f1d10ac1f",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeProviderActivationController.java": "1b2aa1b7bee5f441869422dfea0f077f47d1e61520c751cb23e3eef4a63e8732",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeProviderActivationService.java": "015fc5a46ca7c4396220f7b1eccd79d7686cdb1835725b8ef56bbbfe1bbc0f13",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": "205f94224b5fc33739788613979276b691136c87979706a61926a40de0c64509",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py": "b3c5201bf1e019102e6124348314d1fa255df9717c4fe16462a5ee3dee2ae43f",
+  "management/frontend/src/api/enterprise/ai.ts": "3c35afe88292cdbebffcd0e6e11aabcbba9e02e6fd7f4d914e9316abed8a55c2",
+  "management/frontend/src/api/enterprise/aiTypes.ts": "8f0ca280a2cf29c468a587811de67381eb1dcb3405d5aa34f9a896a0440c6010",
+  "management/frontend/src/pages/admin/ai-catalog/NativeProviderEnableEditor.tsx": "a165a577b6c29d948bc89d89ab62cdd0a3ba5a1c9fe53d2fefa9e2592ba4dce4",
+  "management/frontend/src/pages/admin/ai-catalog/ProviderDetail.tsx": "d1c5bb4cca042b658276176b3b3ec41b4daa141eb7191aa5a1747313f0163df2",
+  "management/frontend/tests/e2e/desktop-native-session.spec.ts": "514e173c54daa5460b5bef6ab3baf143cc1f672b54bd3636262643a86c543b14",
+  "management/frontend/tests/fixtures/native-management.ts": "be83ac2684965554f7f767ba337562670e795f423f62b0ade721d7a6b4df094a",
+  "management/frontend/tests/fixtures/native-session.ts": "607f73c4875e7f980194a758359600bcb63406cc9d8743e59e980260fabbdd32",
+  "management/testing/compose.native-session.yml": "3470bc48f6b9d55df3ebbef426895861cdb3803f41c9684f2b4fb4bdf63bb7e3"
+}

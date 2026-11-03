@@ -1,0 +1,204 @@
+
+> daswork-management-web@6.0.0 test:unit /Users/nallylin/Documents/code/dasCowork/management/frontend
+> playwright test --config=tests/unit/playwright.config.ts
+
+
+Running 127 tests using 1 worker
+
+(node:9261) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓    1 tests/unit/ai-observation.spec.ts:80:1 › 隐藏暂停，返回前台立即读取，关闭仅停止观察 (36ms)
+  ✓    2 tests/unit/ai-observation.spec.ts:102:3 › 401 报告失权，停止计时及前台重查 (12ms)
+  ✓    3 tests/unit/ai-observation.spec.ts:102:3 › 403 报告失权，停止计时及前台重查 (11ms)
+  ✓    4 tests/unit/ai-observation.spec.ts:122:3 › STOP 后迟到响应不能回填详情或恢复计时 (8ms)
+  ✓    5 tests/unit/ai-observation.spec.ts:122:3 › SESSION_CHANGED 后迟到响应不能回填详情或恢复计时 (12ms)
+  ✓    6 tests/unit/ai-observation.spec.ts:141:1 › 并发刷新合并，依赖故障退避到十秒，成功后采用服务端间隔 (8ms)
+  ✓    7 tests/unit/enterprise-request.spec.ts:64:3 › HTTP: 错误仅保留合同字段，当前版本仍为字符串 (8ms)
+  ✓    8 tests/unit/enterprise-request.spec.ts:64:3 › PAYLOAD: 错误仅保留合同字段，当前版本仍为字符串 (6ms)
+  ✓    9 tests/unit/enterprise-request.spec.ts:101:1 › 202 返回受理回执，200 保留原同步业务数据 (4ms)
+  ✓   10 tests/unit/enterprise-request.spec.ts:113:3 › HTTP: 旧请求不能清除重新登录后的会话 (9ms)
+  ✓   11 tests/unit/enterprise-request.spec.ts:124:3 › HTTP: token 相同但代次已变化也不能清除 (15ms)
+  ✓   12 tests/unit/enterprise-request.spec.ts:134:3 › HTTP: 当前认证请求失效仍清除当前会话 (8ms)
+  ✓   13 tests/unit/enterprise-request.spec.ts:143:3 › HTTP: 匿名请求失败不能清除已登录会话 (3ms)
+  ✓   14 tests/unit/enterprise-request.spec.ts:113:3 › PAYLOAD: 旧请求不能清除重新登录后的会话 (2ms)
+  ✓   15 tests/unit/enterprise-request.spec.ts:124:3 › PAYLOAD: token 相同但代次已变化也不能清除 (5ms)
+  ✓   16 tests/unit/enterprise-request.spec.ts:134:3 › PAYLOAD: 当前认证请求失效仍清除当前会话 (5ms)
+  ✓   17 tests/unit/enterprise-request.spec.ts:143:3 › PAYLOAD: 匿名请求失败不能清除已登录会话 (5ms)
+  ✓   18 tests/unit/enterprise-request.spec.ts:113:3 › EXPIRED: 旧请求不能清除重新登录后的会话 (3ms)
+  ✓   19 tests/unit/enterprise-request.spec.ts:124:3 › EXPIRED: token 相同但代次已变化也不能清除 (7ms)
+  ✓   20 tests/unit/enterprise-request.spec.ts:134:3 › EXPIRED: 当前认证请求失效仍清除当前会话 (4ms)
+  ✓   21 tests/unit/enterprise-request.spec.ts:143:3 › EXPIRED: 匿名请求失败不能清除已登录会话 (5ms)
+  ✓   22 tests/unit/enterprise-session-migration.spec.ts:34:1 › 迁移旧企业会话并写入 DasWork 存储键 (6ms)
+  ✓   23 tests/unit/enterprise-session-migration.spec.ts:41:1 › 当前会话优先且退出后不会从旧键恢复登录 (6ms)
+  ✓   24 tests/unit/enterprise-session-migration.spec.ts:52:1 › 迁移写入失败时仍能读取已有会话 (6ms)
+  ✓   25 tests/unit/native-budget-management.spec.ts:19:1 › 调额 API 精确投影业务字段，金额保持字符串，拒绝夹带原生、消费及周期字段 (77ms)
+  ✓   26 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"subjectType":"DEPARTMENT"} (65ms)
+  ✓   27 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"subjectId":"24"} (33ms)
+  ✓   28 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"contractVersion":"LEGACY"} (29ms)
+  ✓   29 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"executionBackend":"MOCK"} (39ms)
+  ✓   30 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"version":"0"} (23ms)
+  ✓   31 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"mappingVersion":"0"} (23ms)
+  ✓   32 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"subjectRef":"23"} (25ms)
+  ✓   33 tests/unit/native-budget-management.spec.ts:30:224 › 调额控制拒绝错误对象、版本或合同 {"operationId":"23"} (23ms)
+  ✓   34 tests/unit/native-budget-management.spec.ts:34:1 › 预览绑定原对象和 control 版本；共享 grant 字段不能误读为 control 字段 (141ms)
+  ✓   35 tests/unit/native-budget-management.spec.ts:42:1 › 受理回执必须匹配原命令、原操作、预算动作及完整业务对象 (29ms)
+  ✓   36 tests/unit/native-budget-management.spec.ts:48:1 › 原操作查询拒绝其他预算对象、旧后端和缺失原命令编号 (124ms)
+  ✓   37 tests/unit/native-budget-management.spec.ts:54:1 › 预算复用只查询命令状态机：500→404→错回执→原回执，始终没有重发入口 (42ms)
+  ✓   38 tests/unit/native-budget-read.spec.ts:17:1 › 仅发送当前业务对象合同，保留十进制字符串，丢弃调用方附带历史或原生 ID 参数 (5ms)
+  ✓   39 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"cycleMode":"HISTORY"} (4ms)
+  ✓   40 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"contractVersion":"LEGACY"} (4ms)
+  ✓   41 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"scope":{"subjectType":"DEPARTMENT","subjectId":"23"}} (4ms)
+  ✓   42 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"scope":{"subjectType":"USER","subjectId":"24"}} (4ms)
+  ✓   43 tests/unit/native-budget-read.spec.ts:29:3 › 拒绝不属于当前查询的响应 {"scope":null} (5ms)
+  ✓   44 tests/unit/native-budget-read.spec.ts:60:3 › 401 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (9ms)
+  ✓   45 tests/unit/native-budget-read.spec.ts:60:3 › 403 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (6ms)
+  ✓   46 tests/unit/native-budget-read.spec.ts:60:3 › 404 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (10ms)
+  ✓   47 tests/unit/native-budget-read.spec.ts:60:3 › 409 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (5ms)
+  ✓   48 tests/unit/native-budget-read.spec.ts:60:3 › 503 按失权、对象丢失、范围冲突或瞬时故障处理旧值与重查 (10ms)
+  ✓   49 tests/unit/native-budget-read.spec.ts:78:1 › 对象或会话切换后迟到结果不可回填，隐藏时不新查 (8ms)
+  ✓   50 tests/unit/native-credential-save.spec.ts:20:1 › 保存使用直接 PUT，无预登记/预览/版本；读取不发送秘密或恢复写入 (54ms)
+  ✓   51 tests/unit/native-credential-save.spec.ts:30:1 › 丢回执不重发；管理员主动再次保存可覆盖同一标识 (46ms)
+  ✓   52 tests/unit/native-credential-save.spec.ts:37:54 › 拒绝不匹配的写回执 {"providerId":"43"} (29ms)
+  ✓   53 tests/unit/native-credential-save.spec.ts:37:54 › 拒绝不匹配的写回执 {"contractVersion":"old"} (41ms)
+  ✓   54 tests/unit/native-credential-save.spec.ts:37:54 › 拒绝不匹配的写回执 {"nativeCredentialName":"dw-provider-43-managed"} (31ms)
+  ✓   55 tests/unit/native-credential-save.spec.ts:37:54 › 拒绝不匹配的写回执 {"state":"ACCEPTED"} (27ms)
+  ✓   56 tests/unit/native-credential-save.spec.ts:37:54 › 拒绝不匹配的写回执 {"acknowledgedAt":"bad"} (32ms)
+  ✓   57 tests/unit/native-credential-save.spec.ts:41:51 › 读取不能变成本次输入证明 {"submittedValueConfirmed":true} (50ms)
+  ✓   58 tests/unit/native-credential-save.spec.ts:41:51 › 读取不能变成本次输入证明 {"scope":"ALL_WORKERS"} (54ms)
+  ✓   59 tests/unit/native-credential-save.spec.ts:41:51 › 读取不能变成本次输入证明 {"fieldNames":["secret"]} (47ms)
+  ✓   60 tests/unit/native-credential-save.spec.ts:41:51 › 读取不能变成本次输入证明 {"presence":"UNKNOWN"} (46ms)
+  ✓   61 tests/unit/native-credential-save.spec.ts:41:51 › 读取不能变成本次输入证明 {"observedAt":null} (55ms)
+  ✓   62 tests/unit/native-credential-save.spec.ts:44:1 › 回传只投影公开字段，不透传额外原生内容 (35ms)
+  ✓   63 tests/unit/native-deletion.spec.ts:83:1 › 精确业务资源 DELETE 与专用原结果 GET；查询不发送确认、秘密或通用命令 (49ms)
+  ✓   64 tests/unit/native-deletion.spec.ts:120:1 › 丢失删除响应只抛未知，不重发；查无原命令也不改用通用查询 (21ms)
+  ✓   65 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"modelId":"91"} (14ms)
+  ✓   66 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"commandId":"7629651e-f7bb-44ad-9097-c0cbd56bd034"} (12ms)
+  ✓   67 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"state":"SUCCEEDED"} (17ms)
+  ✓   68 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"contractVersion":"legacy"} (13ms)
+  ✓   69 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"modelVersion":"0"} (15ms)
+  ✓   70 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"scope":"ALL_WORKERS"} (14ms)
+  ✓   71 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"visibility":"PRESENT"} (15ms)
+  ✓   72 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"acknowledgedAt":null} (14ms)
+  ✓   73 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"observedAt":null} (14ms)
+  ✓   74 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"observedAt":"bad"} (17ms)
+  ✓   75 tests/unit/native-deletion.spec.ts:143:3 › 模型删除不接受错目标或虚假完成 {"observedAt":"2026-10-31T00:00:00Z"} (13ms)
+  ✓   76 tests/unit/native-deletion.spec.ts:158:3 › 凭据删除身份与当前代次可核对 {"providerId":"43"} (11ms)
+  ✓   77 tests/unit/native-deletion.spec.ts:158:3 › 凭据删除身份与当前代次可核对 {"nativeCredentialName":"dw-provider-43-managed"} (13ms)
+  ✓   78 tests/unit/native-deletion.spec.ts:158:3 › 凭据删除身份与当前代次可核对 {"credentialGeneration":"-1"} (13ms)
+  ✓   79 tests/unit/native-deletion.spec.ts:158:3 › 凭据删除身份与当前代次可核对 {"scope":"PROCESS_LOCAL"} (13ms)
+  ✓   80 tests/unit/native-deletion.spec.ts:158:3 › 凭据删除身份与当前代次可核对 {} (11ms)
+  ✓   81 tests/unit/native-deletion.spec.ts:158:3 › 凭据删除身份与当前代次可核对 {"visibility":"NOT_VISIBLE"} (9ms)
+  ✓   82 tests/unit/native-deletion.spec.ts:163:1 › 未知、确定未发送与未请求不伪装成功；原命令查询不能接受未请求 (60ms)
+  ✓   83 tests/unit/native-deletion.spec.ts:182:1 › 额外原生运行内容不会透传页面，后续保存不改变原删除终态 (15ms)
+  ✓   84 tests/unit/native-department-usage.spec.ts:28:1 › 仅发送业务部门及日期，完整保留大 token 与缓存计数，不发送原生标识或分页覆盖 (6ms)
+  ✘   85 tests/unit/native-department-usage.spec.ts:33:1 › 缺来源与不支持历史权限保持无数值状态，不接受伪造零或企业权限提升 (6ms)
+(node:9904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   86 tests/unit/native-department-usage.spec.ts:41:1 › 错部门、错日期、重复日、缓存漏项、分页超限和整数总计冲突均隐藏整份结果 (18ms)
+(node:9916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   87 tests/unit/native-department-usage.spec.ts:51:1 › 无效业务 ID、伪造日期和过长日期范围在发送前拒绝 (33ms)
+(node:9917) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   88 tests/unit/native-diagnostic-launch.spec.ts:18:1 › 桌面链接只携带规范原操作编号，不接受主机、秘密或自动执行参数 (25ms)
+  ✓   89 tests/unit/native-diagnostic-launch.spec.ts:33:1 › 人民币诊断上限按整数分比较，不四舍五入、不换汇 (24ms)
+  ✓   90 tests/unit/native-model-pricing.spec.ts:18:1 › 回读金额换算展示保持十进制，不把缺省值显示为零 (180ms)
+  ✓   91 tests/unit/native-model-pricing.spec.ts:25:1 › 百万 token 金额保持原文交给 Java，零、清空、继承和未修改分别提交 (191ms)
+  ✓   92 tests/unit/native-model-pricing.spec.ts:47:1 › 高级字段保留原生单位、金额字符串和结构；同字段重复和浮点金额拒绝 (236ms)
+  ✓   93 tests/unit/native-model-pricing.spec.ts:67:1 › 分时时窗复用 UTC 小时与声明时区，单价保持原生单位和明确零价 (213ms)
+  ✓   94 tests/unit/native-subject-command.spec.ts:30:1 › 精确比较普通输入与 Jackson 科学计数法，接受零限额并拒绝负数和超出输入合同的金额 (30ms)
+  ✓   95 tests/unit/native-subject-command.spec.ts:39:1 › 原命令恢复只接受匹配的完整原生主体引用，拒绝旧合同和任意业务 ID (36ms)
+  ✓   96 tests/unit/native-subject-command.spec.ts:48:1 › 同步锁住双击，不持有或暴露重发回调 (10ms)
+  ✓   97 tests/unit/native-subject-command.spec.ts:54:50 › 提交 400 后只查原编号，404 不允许重发 (14ms)
+  ✓   98 tests/unit/native-subject-command.spec.ts:54:50 › 提交 422 后只查原编号，404 不允许重发 (15ms)
+  ✓   99 tests/unit/native-subject-command.spec.ts:54:50 › 提交 503 后只查原编号，404 不允许重发 (15ms)
+  ✓  100 tests/unit/native-subject-command.spec.ts:54:50 › 提交 网络超时 后只查原编号，404 不允许重发 (7ms)
+  ✓  101 tests/unit/native-subject-command.spec.ts:62:1 › 409 需要明确读取后 reset，新动作使用新编号 (13ms)
+  ✓  102 tests/unit/native-subject-command.spec.ts:68:34 › 401 清除活动命令并通知权限边界 (6ms)
+  ✓  103 tests/unit/native-subject-command.spec.ts:68:34 › 403 清除活动命令并通知权限边界 (7ms)
+  ✓  104 tests/unit/native-subject-command.spec.ts:73:1 › 查询必须同时匹配信封、动作、主体及原 expectedVersion (23ms)
+  ✓  105 tests/unit/native-subject-command.spec.ts:82:1 › 错误命令信封不能接受原回执 (6ms)
+  ✓  106 tests/unit/native-subject-command.spec.ts:88:1 › 关闭、会话切换后的迟到结果不会恢复页面 (10ms)
+  ✓  107 tests/unit/native-subject-command.spec.ts:98:1 › 主体 API 只投影版本化业务字段，金额保持字符串且绝不提交原生 ID 或消费 (22ms)
+  ✓  108 tests/unit/native-usage-metrics.spec.ts:16:1 › 同范围成功率和平均原始金额分别按原生次数计算，不按天均值再平均 (6ms)
+  ✓  109 tests/unit/native-usage-metrics.spec.ts:24:1 › 已知零、零分母、计数不一致及来源缺失保持不同状态 (8ms)
+  ✓  110 tests/unit/native-usage-metrics.spec.ts:36:1 › 超出浮点安全整数的次数和金额保持十进制精度，微小正数不显示成零 (7ms)
+  ✓  111 tests/unit/native-usage-metrics.spec.ts:52:3 › calls 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (10ms)
+  ✓  112 tests/unit/native-usage-metrics.spec.ts:52:3 › tokens 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (6ms)
+  ✓  113 tests/unit/native-usage-metrics.spec.ts:52:3 › spend 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (5ms)
+  ✓  114 tests/unit/native-usage-metrics.spec.ts:52:3 › timing 跨月日期顺序固定，缺失日留空，使用原始日记录且不改写来源 (5ms)
+  ✓  115 tests/unit/native-usage-metrics.spec.ts:64:1 › 无计时样本和缺失日都是耗时空点，有效零毫秒保留为零 (4ms)
+  ✓  116 tests/unit/session-key-sync.spec.ts:17:1 › 会话授权核对只发送固定合同及空请求体，读取不会隐式写入 (15ms)
+  ✓  117 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"contractVersion":"LITELLM_NATIVE_V1"} (18ms)
+  ✓  118 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"subject":{"type":"USER","id":"24"}} (13ms)
+  ✓  119 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"schemaVersion":"old"} (16ms)
+  ✓  120 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"batchId":"missing"} (14ms)
+  ✓  121 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"sessions":4} (11ms)
+  ✓  122 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"writeUnknown":-1} (16ms)
+  ✓  123 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"pending":0.5} (13ms)
+  ✓  124 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"effectivenessState":"EFFECTIVE"} (17ms)
+  ✓  125 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"failureCodes":["secret material"]} (17ms)
+  ✓  126 tests/unit/session-key-sync.spec.ts:28:60 › 拒绝错对象、错合同及不一致计数 {"asOf":"bad"} (14ms)
+  ✓  127 tests/unit/session-key-sync.spec.ts:32:1 › 丢响应和企业许可拒绝不会触发客户端自动重发或旧合同回退 (15ms)
+
+
+  1) tests/unit/native-department-usage.spec.ts:33:1 › 缺来源与不支持历史权限保持无数值状态，不接受伪造零或企业权限提升 ────────────
+
+    Error: Unexpected return from a matcher function.
+    Matcher functions should return an object in the following format:
+      {message?: string | function, pass: boolean}
+    'Promise {}' was returned
+
+      34 |   const value = snapshot();Object.assign(value, { state: 'UNSUPPORTED', nativeReference: null, historicalScope: 'UNSUPPORTED', diagnosticIsolation: 'UNVERIFIED', reasonCodes: ['HISTORICAL_SCOPE_SOURCE_UNAVAILABLE'] });
+      35 |   expect((await load(value).getDepartmentUsage('101', range)).nativeReference).toBeNull();
+    > 36 |   value.historicalScope = 'ENTERPRISE_WIDE';await expect(load(value).getDepartmentUsage('101', range)).rejects.toMatchObject({ status: 409 });
+         |                                                                                                                ^
+      37 |   Object.assign(value, { state: 'UNKNOWN', reasonCodes: ['NATIVE_SOURCE_UNAVAILABLE'] });
+      38 |   expect((await load(value).getDepartmentUsage('101', range)).state).toBe('UNKNOWN');
+      39 |   value.nativeReference = snapshot().nativeReference;await expect(load(value).getDepartmentUsage('101', range)).rejects.toMatchObject({ status: 409 });
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/unit/native-department-usage.spec.ts:36:112
+
+    Error Context: test-results/native-department-usage-缺来源与不支持历史权限保持无数值状态，不接受伪造零或企业权限提升/error-context.md
+
+  2) tests/unit/native-department-usage.spec.ts:41:1 › 错部门、错日期、重复日、缓存漏项、分页超限和整数总计冲突均隐藏整份结果 ─────────
+
+    Error: Unexpected return from a matcher function.
+    Matcher functions should return an object in the following format:
+      {message?: string | function, pass: boolean}
+    'Promise {}' was returned
+
+      47 |     value => { value.nativeReference!.days[0].nativeDate = '2026-09-30'; }, value => { value.nativeReference!.totals.rawSpend = 'NaN'; }
+      48 |   ];
+    > 49 |   for (const change of changes) { const value = snapshot();change(value);await expect(load(value).getDepartmentUsage('101', range)).rejects.toMatchObject({ status: 409 }); }
+         |                                                                                                                                             ^
+      50 | });
+      51 | test('无效业务 ID、伪造日期和过长日期范围在发送前拒绝', async () => {
+      52 |   const api = load(snapshot());
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/unit/native-department-usage.spec.ts:49:141
+
+    Error Context: test-results/native-department-usage-错部门、错日期、重复日、缓存漏项、分页超限和整数总计冲突均隐藏整份结果/error-context.md
+
+  3) tests/unit/native-department-usage.spec.ts:51:1 › 无效业务 ID、伪造日期和过长日期范围在发送前拒绝 ───────────────────
+
+    Error: Unexpected return from a matcher function.
+    Matcher functions should return an object in the following format:
+      {message?: string | function, pass: boolean}
+    'Promise {}' was returned
+
+      51 | test('无效业务 ID、伪造日期和过长日期范围在发送前拒绝', async () => {
+      52 |   const api = load(snapshot());
+    > 53 |   for (const id of ['dw-foreign', '101/other', '0']) await expect(api.getDepartmentUsage(id, range)).rejects.toMatchObject({ status: 400 });
+         |                                                                                                              ^
+      54 |   await expect(api.getDepartmentUsage('101', { ...range, endDate: '2026-02-30' })).rejects.toMatchObject({ status: 400 });
+      55 |   await expect(api.getDepartmentUsage('101', { startDate: '2026-09-01', endDate: '2026-10-22' })).rejects.toMatchObject({ status: 400 });expect(api.requests).toEqual([]);
+      56 | });
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/unit/native-department-usage.spec.ts:53:110
+
+    Error Context: test-results/native-department-usage-无效业务-ID、伪造日期和过长日期范围在发送前拒绝/error-context.md
+
+  3 failed
+    tests/unit/native-department-usage.spec.ts:33:1 › 缺来源与不支持历史权限保持无数值状态，不接受伪造零或企业权限提升 ─────────────
+    tests/unit/native-department-usage.spec.ts:41:1 › 错部门、错日期、重复日、缓存漏项、分页超限和整数总计冲突均隐藏整份结果 ──────────
+    tests/unit/native-department-usage.spec.ts:51:1 › 无效业务 ID、伪造日期和过长日期范围在发送前拒绝 ────────────────────
+  124 passed (15.4s)
+ ELIFECYCLE  Command failed with exit code 1.

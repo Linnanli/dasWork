@@ -1,0 +1,785 @@
+--- before/docs/specs/litellm-a04-implementation-plan.md
++++ after/docs/specs/litellm-a04-implementation-plan.md
+@@ -1,6 +1,6 @@
+ # LiteLLM 现行实施与验收计划
+ 
+-更新：2026-11-02。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。最新[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)已实现原生金额只读兼容、统一最多 8 位显示及原值提示；第三轮同一构建的选定实际 app-server/writer → 原生 API → Java → 页面通过。该批第一轮环境超时、第二轮定位器失败，以及前批[每日 writer](litellm-mig09-day-boundary-development-20261102.md)八轮失败各自保留，不回写通过。可靠受权历史、完整 writer、真实 CNY、上海日聚合、多实例和其他实施包剩余项继续开放；各批独立保留，不拼成完整整链。
++更新：2026-11-02。业务规则以[审查已确认决定](litellm-integration-business-logic-review-20261028.md)为准；架构/合同入口见[当前范围](litellm-native-current-scope.md)。当前结论：代码已分批接通，新链整体及正式验收未完成。最新[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)已交付直属部门日志子集，第三轮 5 项浏览器回归及第四轮实际 writer/受权查询分别通过；完整人员聚合、移出员工页面和全部历史仍开放。前批[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)已实现原生金额只读兼容、统一最多 8 位显示及原值提示；第三轮同一构建的选定实际 app-server/writer → 原生 API → Java → 页面通过。该批第一轮环境超时、第二轮定位器失败，以及前批[每日 writer](litellm-mig09-day-boundary-development-20261102.md)八轮失败各自保留，不回写通过。完整受权历史、完整 writer、真实 CNY、上海日聚合、多实例和其他实施包剩余项继续开放；各批独立保留，不拼成完整整链。
+ 
+ 前批[调额完成修复](litellm-mig09-budget-completion-development-20261101.md)、原[三轮预算失败记录](litellm-mig04-budget-attribution-development-20261101.md)及[不相交模型调岗](litellm-mig04-disjoint-team-development-20261101.md)保持各自范围和结论。完整安全/全部入口及正式条件继续开放，前批一次首回复超时仍未定位。原执行计划和旧证据保留其历史范围，见[整理前快照](litellm-a04-implementation-plan-history-20261030.md)及[更早实施历史](litellm-a04-implementation-history.md)。
+ 
+@@ -47,8 +47,8 @@
+ | L18 | 当前模型绑定保护，解除后手动删凭据 | 后端及确认页面、修改代次核对、原结果查询和后来保存与旧删除隔离已接，见[本批页面闭环](litellm-mig08-deletion-ui-development-20261101.md) | 真实链覆盖停用绑定拒绝、模型删除释放绑定、凭据删除及明确重新保存后的再次确认；未知/冲突由独立交互夹具覆盖；正式未验 | 按部署核对 |
+ | L19 | 上述管理页面和状态来源闭环，不重建业务逻辑 | 删除页及 Provider 明确启用页已接通，见[原生会话整链](litellm-mig12-native-session-chain-development-20261101.md)；其他页面按对应实施包记录，不据此认定完整新链完成 | 删除页及本批 Provider 启用真实 API/页面通过，完整新链及正式验收待执行 | 按部署核对 |
+ | L20 | 当前预算、零/REMOVE、Tag 日期统计、受权历史用量 | 已补零值合同/读写/表单及 V048；部门单 Tag 日期与缓存 token 参考已接，无可靠历史权限来源返回不支持，见[部门增量](litellm-mig09-department-usage-development-20261101.md)；调额已按确认条件完成并释放占用，预算缓存说明已移除，见[前批记录](litellm-mig09-budget-completion-development-20261101.md) | 查询、权限及固定镜像分页分轮核对；前批实际预算下调、连续明确上调及新请求恢复通过，原消费/周期保持；企业/部门/员工连续调额、未知不重发及旧核对隔离由 PG＋原生 API 夹具验证；[后续三级矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验正消费下实际零值及部门/员工 REMOVE；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)补验实际原生 ACK/回读故障、Java 重建、页面核对及同版本并发，丢 ACK 保持未知；跨月周期、受权历史、原生崩溃/在途租约及多实例仍待验；前批[任务时钟月界](litellm-mig09-budget-cycle-development-20261102.md)后，最新[整体服务日历](litellm-mig09-calendar-development-20261102.md)补验 Java 新周期查询/页面调额及实际迟到 writer；自然月、自动调度及多实例仍待验 | CNY/预算待验 |
+-| L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势及部门单 Tag 日期表已接；企业缓存 token、模型名/模型组/Provider 分组、排行及日明细见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)；部署分组已复用独立日志，覆盖业务分页前匹配结果，见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；企业管理员人员日志参考已复用同一入口，见[人员增量](litellm-mig09-person-logs-development-20261102.md)，部门受权历史及完整人员聚合继续接线；2026-11-02 金额兼容与统一显示已接通，选定本机同次结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md) | 单元、PG、页面/HTTP 与固定原生镜像按增量分轮记录，详见各批；[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)另轮同次核对真实 Desktop 推理产生的记录至 Java/人员页面，未插入日志；日志分组不与日聚合混算，选定路径不证明完整 writer 分支、完整性、CNY 或组织聚合上海日界 | CNY/实际部署待验 |
+-| L22 | 独立原生日志＋原生 CSV；A09 延期 | 已接独立日志、历史归属筛选和业务分页，见[日志增量](litellm-mig10-native-logs-development-20261101.md)；企业原生 CSV V2 下载及旧创建退出见[前批 CSV](litellm-mig10-native-csv-development-20261101.md)，旧文件读取/清理保留 | 定向 Java/PG、前端和固定原生/浏览器按增量分轮核对；另见[实际 writer 选定正向联验](litellm-mig09-log-writer-development-20261102.md)，未覆盖全部分支；完整性、CNY 或正式许可及整包验收未完成 | 正式许可/真实来源待验 |
++| L21 | 原生基础统计＋常用图表＋必要人民币适配 | 企业派生指标/趋势及部门单 Tag 日期表已接；企业缓存 token、模型名/模型组/Provider 分组、排行及日明细见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)；部署分组已复用独立日志，覆盖业务分页前匹配结果，见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；企业管理员人员日志参考已复用同一入口，见[人员增量](litellm-mig09-person-logs-development-20261102.md)，部门受权日志子集及当前可查看员工页面已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)；移出员工页面、完整人员聚合及全部历史仍开放；2026-11-02 金额兼容与统一显示已接通，选定本机同次结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md) | 单元、PG、页面/HTTP 与固定原生镜像按增量分轮记录，详见各批；[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)另轮同次核对真实 Desktop 推理产生的记录至 Java/人员页面，未插入日志；日志分组不与日聚合混算，选定路径不证明完整 writer 分支、完整性、CNY 或组织聚合上海日界 | CNY/实际部署待验 |
++| L22 | 独立原生日志＋原生 CSV；A09 延期 | 已接独立日志、历史归属筛选和业务分页，部门管理员受权直属部门日志子集见[历史增量](litellm-mig09-scoped-history-development-20261102.md)；见[日志增量](litellm-mig10-native-logs-development-20261101.md)；企业原生 CSV V2 下载及旧创建退出见[前批 CSV](litellm-mig10-native-csv-development-20261101.md)，旧文件读取/清理保留 | 定向 Java/PG、前端和固定原生/浏览器按增量分轮核对；另见[实际 writer 选定正向联验](litellm-mig09-log-writer-development-20261102.md)，未覆盖全部分支；完整性、CNY 或正式许可及整包验收未完成 | 正式许可/真实来源待验 |
+ | L23 | 本期集成验收与交付，含 S05 | 尚未完成 | 尚未完成 | 尚未完成 |
+ | S01 | 原生基础检查/资格与费用状态解耦 | 原生检查、当前配置资格查询/页面、显式启用后端/页面及权限资格生产端已接，均不依赖费用到达；员工 Desktop V2 目录/选择/启动及登录路由已接当前保存命令和确切 route，保留历史读取；[目录记录](litellm-mig07-desktop-catalog-development-20261101.md) | 本地启用和资格消费定向验证、启用页面所选响应夹具回归通过；原生合成检查按前批范围解释，[本批](litellm-mig12-native-session-chain-development-20261101.md)实际 Provider 启用及桌面正向同次场景通过；完整变更/故障矩阵待验 | 随 L14/L15 |
+ | S02 | 检查计划/报告复用整项延期 | 不继续开发/产品化 | 不列本期专项 | 不列本期前置 |
+@@ -70,14 +70,16 @@
+ | MIG-06 价格与配置，L02/L03/L04 | MIG-05 必要关联 | 合并新增/编辑价格表单，扩适用字段/精确单位，接原生更新；解除价格版本/deployment 强制绑定 | 单模型往返、空/零/继承/未修改/清空、适用费项读回；历史费用不重算 |
+ | MIG-07 基础检查与管理闭环，S01/L14–L16/L19 | MIG-05/06 | 定向 /health 替代专用报告硬依赖；接启用/default、并发切换、停用/所选恢复；[本批](litellm-mig12-native-session-chain-development-20261101.md)补 Provider 显式启用和原生 Chat 转换配置；延期入口按范围收敛 | 当前配置检查，旧缓存不能通过，费用晚到不单独阻断，无新诊断 Key/套件前置 |
+ | MIG-08 手动删除，L17/L18/L19 | MIG-05 关联及 MIG-07 停用 | 开发已交付，见[本机页面闭环](litellm-mig08-deletion-ui-development-20261101.md)；复用模型/凭据原生删除；当前停用/绑定保护和并发复核；退出自动退役及复杂排空门禁 | 启用模型拒绝删除、停用绑定仍保护凭据、解绑后手动删、未知查询及并发竞态；本机分层证据已记录，正式验收未执行 |
+-| MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
++| MIG-09 预算与基础统计，L05/L06/L20/L21 | 既有主体/查询，可独立推进 | 已按[T01 金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)实现只读十进制解析及统一展示，选定实际复验见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；预算零值全链、Tag 日期统计、可靠历史权限（直属部门日志子集已接，见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，完整人员聚合与移出员工页面仍待完成）、缓存 token/派生指标/分组和图表；来源不足显式缺失；按[调额完成条件](litellm-enterprise-budget-design.md#31-调额操作完成)复用 SUCCEEDED，释放已确认操作占用，保留未知核对及版本保护；页面成功仅提示“额度已更新”，本期不展示调额缓存说明 | EB/MF 适用项；缓存未知不阻断已确认后的连续调额，调低拒绝及调高恢复，未知仍核对且不重发，旧核对不覆盖新操作；周期不重置、统计不冒充余额、图表表格同口径、权限及日界 |
+ | MIG-10 日志与原生导出，L22/S04 | 现有日志/组织映射，可独立推进 | 日志独立入口脱离 A09/登记；原生 CSV V2、前端下载、停止 V1 新建文件，保留旧文件原期只读 | 受权筛选/分页/脱敏，无补列、无 Key、容量/安全、失败重导、旧文件退出 |
+ | MIG-11 协调切换和旧依赖退出 | MIG-01–10 中对应新路径通过 | 已在现有认证边界关闭公开旧员工任务/Key/候选与请求准入写入口，保留查询/清理，见[入口退出增量](litellm-mig11-execution-entry-retirement-development-20261101.md)；延期诊断 7 个新执行入口和旧诊断工作者已收口，见[诊断退出增量](litellm-mig11-diagnostic-retirement-development-20261101.md)；历史报告激活/回退及三个旧工作者未发送任务已收口，见[旧消费者增量](litellm-mig11-legacy-consumers-development-20261101.md)；Main 不可达旧创建/领取/发送/轮换编排已裁除，保留历史查询、Stop 与清理，见[桌面退出增量](litellm-mig11-desktop-legacy-retirement-development-20261101.md)；普通管理员登录自动旧诊断登记已退出，见[会话入口增量](litellm-mig12-desktop-session-entry-development-20261101.md)；其他旧组件、部署配置和 SQL 依赖尚未全部退出 | 本机按增量验证；协调部署、实际存量及完整切换待验。无旧生产调用方或自动回退；历史、诊断组件和必要清理保留；共享能力未误删 |
+ | MIG-12 集成与交付，L23/S05 | 各实施包相应开发完成 | 已补[真实企业会话入口](litellm-mig12-desktop-session-entry-development-20261101.md)，验证默认时长及原期限，并移除普通管理员登录的自动旧诊断登记；[本批](litellm-mig12-native-session-chain-development-20261101.md)补齐 Provider 启用和原生 Chat 转换，第八轮实际 Java/LiteLLM/Hook/Electron/固定 app-server 正向同次场景通过；[会话失效批次](litellm-mig12-session-faults-development-20261101.md)第五轮同次补齐选定到期/Hook 故障及页面注销失败清理；完整新链、更多故障和正式验收继续开放，分别归档三阶段结论 | 第 5 节矩阵满足对应阶段，不以文档/模拟/旧方案替代新链通过 |
+ 
+ MIG-01/02/03 必须协调发布，不能仅跳过旧门禁留下后续依赖。MIG-05/06/07 先解除凭据/价格/报告耦合再收口页面；删除待当前绑定可可靠判断。MIG-09/10 可先独立开发，最终按实际影响联验。没有本期 L12/L13/S02/A09 产品化或自动退役实施包。
+ 
+-2026-11-02 MIG-09 金额兼容与统一展示（当前实现增量）：按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)复用现有原生十进制解析器，组织/部门/日志金额保留原值与有界校验；前端统一最多 8 位 HALF_UP、小额非零与原值提示，修正固定 18 位校验、排序、合计及均值。**开发已交付；本机 37 项单元、22 项 PG、33 项前端及类型/lint/构建通过，当前同一构建的实际 app-server/writer → 原生 API → Java → 页面 1 项同次通过；正式未验。** 详见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)。前八轮失败保留；未新增 API/表/任务或统计落库，预算写入、原生 CSV、Key 原期限和权限保护保持。真实 CNY、完整 writer、上海日聚合及多实例继续开放。
++2026-11-02 MIG-09 受权直属部门历史日志（当前实现增量）：Java 复用现有范围服务、不可替换 Team/Tag 映射和独立日志 V1，在全部匹配筛选、部署分组及分页前校验日志原归属；查询前后复核实际 Web 会话、当前授权及映射，不新增 API/表/历史账本/任务。人员详情可查当前可查看员工的受权历史子集，当前主部门和祖先 Tag 均不独立授权。**开发已交付选定范围；本机 17 项单元、25 项 PG、应用/测试类型及 lint/生产构建通过，第三轮 5 项浏览器回归、第四轮实际 app-server writer → 原生 API → Java → 部门管理员人员页面分别同次通过；正式未验。** 前两轮失败保留；第二轮 HTTP 200/22 条仍被页面角色检查丢弃，修正日志组件并重建后复验。第三轮为明确合成日志/映射，第四轮为实际 writer 与合成上游/价格和模拟许可，二者不拼成完整历史验收。全部分轮结果见[三阶段记录](litellm-mig09-scoped-history-development-20261102.md)。移出员工的页面入口、完整人员聚合及全部真实历史仍开放。
++
++2026-11-02 MIG-09 金额兼容与统一展示（前批范围）：按[T01 只读金额合同](litellm-a04-t01-contract-checklist.md#native-statistics-amount)复用现有原生十进制解析器，组织/部门/日志金额保留原值与有界校验；前端统一最多 8 位 HALF_UP、小额非零与原值提示，修正固定 18 位校验、排序、合计及均值。**开发已交付；本机 37 项单元、22 项 PG、33 项前端及类型/lint/构建通过，当前同一构建的实际 app-server/writer → 原生 API → Java → 页面 1 项同次通过；正式未验。** 详见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)。前八轮失败保留；未新增 API/表/任务或统计落库，预算写入、原生 CSV、Key 原期限和权限保护保持。真实 CNY、完整 writer、上海日聚合及多实例继续开放。
+ 
+ 2026-11-02 MIG-09 每日 writer 与私有统计入口（前批实际范围）：发现原生 CLI 测试未经过 ProcessIngress；实际生产入口缺 3 个统计/CSV GET，已在原管理认证边界补接，旧镜像回归失败、新镜像入口 35 项通过。浏览器八轮均失败；第八轮实际 3 请求及三类日表、组织/Tag API 200 通过后，Java 统计因原生浮点金额超过 18 位小数返回 UNKNOWN。原批金额停点已由后续设计确认解除，兼容读取和统一展示由后续[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)交付并完成选定本机同次验证；本批部门 Java 读取 OBSERVED，日志/页面及 CSV 全链未验。详见[三阶段记录](litellm-mig09-day-boundary-development-20261102.md)，不改前批受控跨月结论或升级日界/CNY。
+ 
+--- before/docs/specs/litellm-a04-t01-contract-checklist.md
++++ after/docs/specs/litellm-a04-t01-contract-checklist.md
+@@ -7,7 +7,7 @@
+ | 调用方 | 认证及权限 | 允许用途 |
+ | --- | --- | --- |
+ | 管理前端 | 正常 Web 会话；A04、预算写入、首期日志与导出为企业管理员 | 管理和受权查询，浏览器经既有 `/api` 代理，不接 Master Key |
+-| 获准部门管理员 | 既有 Web 只读方法/范围 | 预算/基础统计按对象及字段验权，不自动开放日志/导出写入口 |
++| 获准部门管理员 | 既有 Web 只读方法/范围 | 预算/基础统计及第 4.9 节受权日志按对象和记录验权；不扩展其他 AI 管理及导出权限 |
+ | Main | 正常 Desktop 会话，受限改密会话不授模型资格 | 登录、会话 Key 交付、业务目录及本人执行；秘密不进 Renderer |
+ | Hook | 既有受认证网关服务通道 | 以实际认证 Key 的可信标识查账户/会话/归属；员工/Web Token 不可代替 |
+ | Java → LiteLLM | 私网受控服务身份 | 白名单管理/查询 API，不直读原生数据库 |
+@@ -208,7 +208,7 @@
+ 
+ ### 4.4 独立原生日志（2026-11-01 增量）
+ 
+-已接 `GET /enterprise/ai/native-logs`，必须提交 `X-Daswork-AI-Contract: LITELLM_NATIVE_LOGS_V1`。仅正常 Web 企业管理员可用；参数封闭为 `startDate/endDate/employeeId/departmentId/modelId/status/requestId/page/pageSize`。日期最多 31 天，业务编号为十进制字符串，状态仅 `success/failure`，公开请求/调用号仅安全字符、最多 256 字符且拒绝 Key/hash；页码 1–10000、每页 1–50。未知、重复或任意原生参数拒绝，不要求任务、原登记或会话 Key。
++已接 `GET /enterprise/ai/native-logs`，必须提交 `X-Daswork-AI-Contract: LITELLM_NATIVE_LOGS_V1`。正常 Web 企业管理员及具有可靠部门映射和当前管理授权的部门管理员可用；仅开放此精确版本 GET，不扩展其他 AI 管理权限。参数封闭为 `startDate/endDate/employeeId/departmentId/modelId/status/requestId/page/pageSize`。日期最多 31 天，业务编号为十进制字符串，状态仅 `success/failure`，公开请求/调用号仅安全字符、最多 256 字符且拒绝 Key/hash；页码 1–10000、每页 1–50。未知、重复或任意原生参数拒绝，不要求任务、原登记或会话 Key。
+ 
+ Java 将业务范围解析为已核验 Organization、可选 User、稳定部门 Tag 及模型当前/历史路由；原生 I/O 前后核对实际 Web 会话、当前账号、组织版本和映射/路由，外部 I/O 不持有 PG 事务。固定版 `/spend/logs/v2` 没有 Organization 筛选，复用固定 TLS 通道在候选最多 10000 条、每页 20 条、整体 10 秒、每响应 256 KiB 内完整读取，再按记录本身的 Organization 和历史部门及祖先 Tags 过滤，最后业务分页；可用原生精确筛选减少员工、单路由模型、状态和请求/调用号候选。超限、超时、重复、缺页、计数变化整次失败，不暴露全局计数、返回部分结果或引入持久采集/缓存。
+ 
+@@ -240,7 +240,7 @@
+ 
+ A03 人员详情复用第 4.4 节独立日志的同一业务入口和 V1 合同，固定当前员工编号；翻页及其他筛选均保留该员工，日期最多 31 天。企业管理员可跨历史部门查询本企业该员工的日志参考，历史部门筛选仍使用记录自身 Tags，不按当前主部门搬移或猜测归属。服务端权限、主体映射、容量和前后会话/范围复核保持，前端固定编号不替代安全校验，不新增 API、表或采集链。
+ 
+-部门管理员仍为 `UNSUPPORTED`，不通过当前人员管理范围放行员工全部历史，也不以全局 `User.spend` 补值。人员日期聚合及完整受权历史仍需独立接线；本入口只提供日志参考，不修改人员 DTO 中完整使用统计尚未接入的语义。来源、币种、完整性和空记录限制沿第 4.4–4.6 节。
++部门管理员按第 4.9 节读取发生时直属部门与当前管理授权相交的日志子集，不通过当前人员管理范围放行员工全部历史，也不以全局 `User.spend` 补值。人员日期聚合、无法可靠归属的记录及完整受权历史仍需独立核验；本入口只提供日志参考，不修改人员 DTO 中完整使用统计尚未接入的语义。来源、币种、完整性和空记录限制沿第 4.4–4.6 节。
+ 
+ 进入页面不自动查询日志；修改日期或切换人员/会话代次清除旧结果并丢弃迟到响应，翻页沿用原业务筛选，来源失败隐藏旧值，失权清除人员详情。开发及本机、正式阶段分别见[本批记录](litellm-mig09-person-logs-development-20261102.md)；各轮结果单独记录，响应夹具和实际原生读取不拼成同次整链。
+ 
+@@ -262,6 +262,18 @@
+ 2. 负数、非有限数、异常数字长度/指数明确拒绝，整数、实体、权限/撤权、分页及容量保护继续有效；未知与已知零分开，不因金额兼容暴露 Key、秘密或正文。
+ 3. 超过 18 位小数的不同尺度金额正确排序；合计和平均值先用原值计算、最后一次展示舍入，按[前端边界样例](litellm-management-frontend-design.md#native-statistics-amount-display)核对；查询结果及原生 CSV 不被展示格式改写。
+ 4. 使用当前同一构建复验已有失败的实际原生 writer → API → Java → 页面路径及受影响日志/分组；保留每日 writer 八轮失败，单元/响应夹具不能代替实际同次联验。开发交付、本机验收、正式验收分别记录；实际开发、本机和正式结论见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；单次选定通过不改变未验项。
++
++### 4.9 受权直属部门历史日志（2026-11-02 增量）
++
++复用第 4.4 节独立 GET、V1 字段及人员详情，不增加公开接口、表、持久化状态、后台任务或历史采集账本。固定版 writer 保存请求时 `organization_id/team_id/request_tags`，日志 v2 返回这些字段；既有主体映射的部门 Team 唯一且不可替换，因此原 Team 可定位发生时直属部门。当前员工主部门、当前 Team 成员关系及祖先 Tag 单独均不能授权历史。
++
++Java 复用 `EnterpriseScopeService.visibleDepartmentIds` 解析当前独立管理授权（含 `include_children`），批量读取这些部门同企业的 VERIFIED 稳定 Team/Tag 映射。无范围或指定部门不在范围为 404；任一所需映射缺失/未核验为 409，不以已知部分冒充完整范围。企业管理员仍按企业历史范围查询。原生 I/O 前后核对当前账号、实际 Web Token、组织版本、全部有效范围映射及原有模型路由；读取不再为日志登记管理写入 origin，会话持久化安全边界及其他管理写入不变。
++
++部门管理员日志必须同时满足记录自身 Organization、原直属 Team 在当前授权内、记录含该直属部门对应 Tag；之后再叠加原员工/部门祖先 Tag/模型/状态/请求号筛选，最后进行分组合计和业务分页。直属授权不因祖先 Tag 覆盖子部门；缺失、未知或矛盾的发生时身份不展示，不输出被排除条数、Team、Tag、owner 或原生总计。祖先筛选仍依据日志原 Tags，不按现部门树重写历史路径。当前权限只授权当前范围内稳定部门的历史；本增量不补齐缺失身份或历史树关系。
++
++原有 10000 候选、10 秒、完整分页和输出边界保持。查询期间撤权、范围变化、退出或认证版本变化丢弃整份结果。页面说明仅为受权日志子集，固定人员编号不是安全边界；编辑筛选/日期、切换人员/会话或失权继续清除旧值。空结果不能证明未使用，日志合计不能代替完整调用量、人员日统计或预算消费。缺少直属身份的 Tag 日聚合仍不能向部门管理员开放，完整人员聚合继续未接入；CSV 权限不变。
++
++开发及分轮本机证据由[本批记录](litellm-mig09-scoped-history-development-20261102.md)维护；正式验收未执行，完整历史、CNY 和多实例继续开放。
+ 
+ ## 5 兼容及提交条件
+ 
+--- before/docs/specs/litellm-integration-architecture.md
++++ after/docs/specs/litellm-integration-architecture.md
+@@ -80,6 +80,8 @@
+ - L20–L22：预算、基础统计和常用图表、原生日志、原生 CSV 由 Java 做权限和必要适配；CSV 原生字段和值原样返回，不补列或自定义渲染。历史部门归属与当前权限同时约束查询。
+ - 调额管理复用原生实体更新、现有操作和控制版本。原写入成功回执已确认、发送结束且回读匹配后，Java 完成本次操作并释放占用；缓存未知不阻塞下一次明确调额。写入未知继续原编号核对且不重发，旧核对不覆盖新意图。缓存清除和广播由 LiteLLM 承担，不新增 Java 缓存确认流程；本期只提示“额度已更新”，不做缓存弹窗、帮助、详情或同步状态展示。完整边界见[预算设计第 3 节](litellm-enterprise-budget-design.md#31-调额操作完成)，本轮接线及选定实际下调/恢复结果见[三阶段记录](litellm-mig09-budget-completion-development-20261101.md)；单进程通过不能证明多实例缓存传播或正式验收完成。
+ 
++2026-11-02 历史日志接线：原生日志自身 Organization、请求时直属 Team 及对应稳定 Tag 与查询者当前独立部门管理授权共同决定可见记录。Java 复用现有权限服务和不可替换的主体映射，在合计/业务分页前过滤，I/O 前后复核实际 Web 会话及有效范围；不登记日志写入 origin，不新增历史账本或采集链。祖先 Tag 单独不足以放行子部门，当前员工主部门不授权全部历史。仅独立日志及人员详情开放该受权子集；完整人员聚合、历史树补齐和部门 Tag 日聚合不因此开放。合同及证据见[T01](litellm-a04-t01-contract-checklist.md#49-受权直属部门历史日志2026-11-02-增量)和[本批记录](litellm-mig09-scoped-history-development-20261102.md)。
++
+ 2026-11-02 已确认的统计金额数据流：LiteLLM 原生 JSON 数字 → Java 在统计读取边界直接按 `BigDecimal` 有界解析 → 既有 DTO 十进制字符串 → 前端统一展示函数。Java 保留原生返回数值及既有必要合计，不先经二进制浮点或在读取时舍入；前端用未舍入值排序、计算，最终金额文本最多 8 位小数 HALF_UP，保留完整返回值可查看。数值读取合同由[T01](litellm-a04-t01-contract-checklist.md#native-statistics-amount)维护，展示规则由[前端合同](litellm-management-frontend-design.md#native-statistics-amount-display)维护。统计响应不新增业务数据库副本，也不修改全局 JSON 配置、预算输入/写入或原生 CSV。原生金额计算、累计、落库和聚合精度仍由 LiteLLM 负责，兼容读取不能恢复上游已损失的精度或证明 CNY 正式验收；只读数据流已接线，选定本机同次验证见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；正式验收未执行。
+ 
+ 详细规则分别见[管理设计](litellm-a04-detailed-design.md)、[预算设计](litellm-enterprise-budget-design.md)、[前端设计](litellm-management-frontend-design.md)及[T01](litellm-a04-t01-contract-checklist.md)。
+--- before/docs/specs/litellm-integration-business-logic-review-20261028.md
++++ after/docs/specs/litellm-integration-business-logic-review-20261028.md
+@@ -326,6 +326,8 @@
+ 
+ 本期查询、权限及展示范围沿用既定合同，不再将未提出具体内容的“进一步收窄范围”列为待用户确认事项。已有可靠来源的功能继续接通；无可靠来源时标明缺失，查询来源由开发核实。零值语义确认不等于整体延期 L20 或取消历史权限要求；L07 的 Key 原地更新及例外设计确认规则和第 5 节 L08–L10 的准入、会话 Key 规则均已确认，相关接线与验证继续实施。
+ 
++2026-11-02 技术接线状态：独立日志已按发生时 Organization、原直属 Team 及对应部门 Tag，与当前独立管理授权相交后筛选，祖先 Tag 单独不能授权子部门；员工当前主部门不能放行其全部历史。底层 API 可筛选移出员工的受权历史，但该员工的人员详情入口仍按当前人员管理范围限制，专门页面入口、完整人员聚合和全部历史场景继续开放。缺少可靠归属不展示；本机及正式状态见[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)，不以源码接线代替验收。
++
+ ### 6.3 部门消费查询与预算执行计数
+ 
+ **已确认：部门消费统计复用 LiteLLM Tag 统计接口；预算当前周期计数和准确剩余额度的原生查询来源，待技术核实，不属于待用户确认的业务规则。** Java 负责业务权限、可信部门到 Tag 的映射及接口接线，不直读 LiteLLM 原生表，也不另建消费账本、预占或采集链。
+--- before/docs/specs/litellm-management-frontend-design.md
++++ after/docs/specs/litellm-management-frontend-design.md
+@@ -17,7 +17,7 @@
+ 
+ ## 2 权限与交互
+ 
+-A04、预算写入和当前首期原生日志/统计导出只授正常 Web 企业管理员；基础统计和预算读取按已有方法/路径授权企业或获准部门管理员，不因原生 API 可调用而扩大角色范围。员工、受限改密会话、Desktop Token 不能借管理 API 绕过白名单。后台原生管理凭据不得下发。
++A04、预算写入和原生统计导出只授正常 Web 企业管理员；独立原生日志的精确版本 GET 另允许正常 Web 部门管理员读取原直属部门与当前授权相交的子集，见第 6 节。基础统计和预算读取按已有方法/路径授权企业或获准部门管理员，不因原生 API 可调用而扩大角色范围。员工、受限改密会话、Desktop Token 不能借管理 API 绕过白名单。后台原生管理凭据不得下发。
+ 
+ Java 对列表、筛选项、分页总数、详情、图表和下载一致执行组织权限；输出前复核仍有效的会话和范围。发生时部门归属与当前权限共同约束历史数据；未知受权范围拒绝，可靠来源缺字段才返回缺失。前端不做安全过滤的权威层。
+ 
+@@ -104,7 +104,7 @@
+ 
+ 日志部署分组复用同次读取的全部受权匹配记录，在业务分页前汇总记录的原生部署编号；日志行也显示安全编号，缺失保持未知。页面独立标明“当前日志筛选结果”，提供日志条数前十排行、全部组分页表和上海日期明细，不能与组织日聚合相加或称为完整调用量。缺失编号只显示未归组条数；任一组成数值缺失，相应合计为未知；2000 个日/组条目上限超出或分组响应无法核对时仅隐藏该参考，不影响可靠日志分页。展开不新增查询；日志筛选变化、读取失败、失权或卸载同时清除分组。完整合同见[T01 第 4.6 节](litellm-a04-t01-contract-checklist.md#46-当前日志筛选下的部署分组2026-11-01-增量)，三阶段结果见[本批记录](litellm-mig09-log-deployments-development-20261101.md)。
+ 
+-2026-11-02 人员入口增量：A03 人员详情的“模型使用统计”已接企业管理员的原生日志参考，固定当前员工，可选上海日期及历史部门等原有筛选；没有把日志入口改为完整用量统计，人员 DTO 的完整使用统计仍未接入。部门管理员显示 `UNSUPPORTED` 且不请求企业级日志接口，不以当前主部门或全局消费放行其完整历史。日期编辑、切换人员/账号清除旧结果，失败隐藏旧值，失权清除人员详情；进入不自动查询。合同见[T01 第 4.7 节](litellm-a04-t01-contract-checklist.md#47-人员详情原生日志2026-11-02-增量)，开发和各阶段实际结果见[本批记录](litellm-mig09-person-logs-development-20261102.md)；可靠受权历史及完整人员聚合继续开放。
++2026-11-02 人员入口增量：A03 人员详情的“模型使用统计”复用原生日志参考，固定当前员工，支持上海日期及历史部门等筛选，不自动查询。企业管理员按企业范围读取；部门管理员仅看发生时直属部门在当前管理授权内、且日志原 Organization/Team/直属 Tag 可核验的子集。当前主部门不能放行全部历史，未授权子部门和身份不可靠记录不展示，页面明确空结果不表示未使用。日期编辑、切换人员/账号清除旧结果，失败或范围撤销隐藏旧日志，401/403 清除人员详情。该详情仍要求员工在当前人员管理范围内，移出员工的专门历史页面入口尚未接通。完整人员聚合仍未接入，部门 Tag 日聚合仍保持原限制。合同见[T01 第 4.9 节](litellm-a04-t01-contract-checklist.md#49-受权直属部门历史日志2026-11-02-增量)，本批开发和各阶段结果见[历史日志增量](litellm-mig09-scoped-history-development-20261102.md)；原[企业管理员入口记录](litellm-mig09-person-logs-development-20261102.md)保留当批范围。
+ 
+ CSV 调用原生统计导出，首期企业概览沿企业权限与 Organization 映射；不开放 `daily_with_keys`、Key 明细或任意原生参数代理。Java 不新增名称、币种、时区、asOf、耗时、合计、说明等列，也不改写原生值。页面与文件仅对相同范围/筛选/已有字段比较，不要求文件补齐 L21 页面指标，也不要求与较早页面快照完全同刻。
+ 
+--- before/docs/specs/litellm-mig09-scoped-history-development-20261102.md
++++ after/docs/specs/litellm-mig09-scoped-history-development-20261102.md
+@@ -0,0 +1,38 @@
++# MIG-09 受权直属部门历史日志开发记录
++
++日期：2026-11-02。接续金额兼容后的历史权限缺口，不改写前批证据。
++
++当前结论：**开发已交付选定受权日志范围；本机定向后端、前端静态/构建、第三轮 5 项浏览器回归及第四轮实际 writer 正向场景分别通过；正式验收未执行。** 前两轮失败独立保留；第三、四轮源码与构建一致，但不是同轮完整新链验收。总状态由[实施计划](litellm-a04-implementation-plan.md)维护。[分轮报告](../../management/testing/results/litellm-mig09-scoped-history-20261102.json)及[证据目录](../../management/testing/results/litellm-mig09-scoped-history-20261102-evidence/)保留各轮。
++
++## 1 交付边界
++
++复用已有独立日志 V1、人员详情、管理授权服务和不可替换的原生部门映射。Java 将当前受权部门映射为稳定 Team/Tag；日志自身 Organization、原直属 Team 和对应 Tag 同时匹配后，才进入既有筛选、分组与分页。祖先 Tag 单独不授权子部门，员工当前主部门及管理员自己主部门均不授予历史权限。
++
++无授权或指定部门越权为 404，所需映射缺失/未核验为 409；不以已知部分伪装完整范围。缺失、未知或不相符的日志归属不展示，也不披露排除数量。查询前后检查实际 Web Token、当前账号、组织版本及全部有效映射；I/O 不持有 PG 事务，日志读取不登记管理写入 origin。仅精确版本 GET 向 Web 部门管理员开放，Desktop、员工、受限会话及其他 AI 管理接口保持原边界。
++
++人员详情的日志页可显示当前可查看员工的受权历史子集。完整人员聚合、部门管理员 Tag 日聚合及缺少可靠身份的历史仍未接入；员工已经移出当前人员详情范围时，该详情入口仍返回 404，本批底层独立 API 可按原部门授权过滤其日志，但尚未新增面向此场景的管理页面入口。
++
++没有新增 API、表、持久化状态、后台任务、采集链或模型客户端；不更改已应用 SQL、预算、CSV、原 Key 或 app-server。新增复杂度仅为现有读取上下文中的范围映射及记录过滤，复用既有权限来源，消除日志读侧 origin 登记；不建设历史账本。
++
++合同见[T01 第 4.9 节](litellm-a04-t01-contract-checklist.md#49-受权直属部门历史日志2026-11-02-增量)及[前端设计](litellm-management-frontend-design.md#6-原生日志与-csv)。
++
++## 2 当前已观察验证
++
++- 后端第一轮：17 项单元、25 项 PostgreSQL 集成通过。包含原生分页前范围过滤、祖先 Tag 不能独立授权、空/缺失映射、移出员工的受权查询、授权扩张/撤销和退出期间丢弃结果；原部门日聚合仍为 UNSUPPORTED。原生及 Web 会话边缘在 PG 测试中是明确夹具。
++- 前端应用/测试类型和 lint、生产构建第一轮通过；第二轮诊断夹具仅补测试类型/lint；第三轮日志组件修正后重新通过应用/测试类型、lint 和生产构建。未修改的金额解析/运算不重复跑单元；文档更新不触发应用测试。
++- 浏览器第一轮：5 项中 1 失败、4 通过。新增场景的直接 Java HTTP 核对已走过 22 条过滤、20/2 分页及安全输出；页面查询在仍加载时达到 15 秒文本断言上限，当轮未记录最终 HTTP 响应；第二轮及代码核对确认了角色检查丢弃有效响应的根因，不能把第一轮简单归为环境慢。其余四项人员模型/预算、部门权限及生命周期回归通过，响应夹具单独解释。
++- 第二轮仅对失败场景增加实际响应等待与公开响应记录，生产源码和构建未改：HTTP 200、406ms、22 条，页面文本仍失败。根因是日志组件复用了仅企业管理员的 `aiSessionCurrent`，把部门管理员的成功响应丢弃；第一轮原因据此修正，不能仅归因于断言等待。
++- 修复只限日志组件的当前会话角色检查：部门管理员仅在固定人员上下文接收响应，其他 AI 管理组件不扩权。保留 generation、当前有效普通会话、卸载、查询序号和编辑筛选清理；404 失败隐藏旧日志，401/403 沿既有人员失权流程清除详情。第三轮同一重新构建的 5 项浏览器回归全部通过；35 条明确合成日志/映射回执中仅 22 条可见，20/2 分页、部署不含未授权子部门、两次业务调岗及撤销管理授权后清值均核对。
++- 第四轮实际 Desktop/app-server → 固定 LiteLLM writer → Java → 企业及部门管理员人员页面，同次选定 1 项通过。实际 writer 写入 1 条日志，未插入 SpendLogs；原直属 Team、企业、员工、Tag、部署、token/金额参考及管理范围匹配，管理员自身主部门不授予该员工权限，仅显式独立授权放行。与第三轮源码 1101 个、构建 66 个摘要完全一致，实际运行 JAR 也匹配封存；合成上游/价格和模拟许可不证明真实 CNY 或正式授权。
++
++## 3 尚未验收及下一步
++
++移出员工的专门历史页面入口、完整人员聚合及全部真实历史仍未完成。本批两次业务调岗/祖先 Tag 排除来自明确合成日志场景；实际 writer 场景另轮核对当前原直属 Team 与当前授权，不能拼接为真实调岗历史 writer 已全部通过。完整性、真实 CNY、自然日界、多实例和正式许可均未验收，MIG-09 整包和完整新链保持开放。
++
++下一步先补移出员工的受权历史查询页面入口，复用本批独立 API 和现有授权服务；再按可靠来源补实际调岗/组织树历史场景及完整人员聚合，来源不足继续明确缺失，不另建账本或采集链。
++
++## 4 差异、封存与工作区
++
++最终核对原有 9677 个文件无缺失，本批仅修改 17 个已有源码/测试/现行文档并新增 2 个测试、记录和证据；原暂存条目及暂存差异保持一致，无提交、重置或清理。已应用 SQL、历史证据、Desktop、预算/JSON 相关保护及禁改 app-server 保持；构建、源码、增量前后副本和差异单独封存。索引核对助手初次误把暂存条目输出当作物理索引，断言失败已记录，修正比较方式后通过，未恢复或改写索引。
++
++四轮资源清理各自记录，最终 Docker 原有 28 个容器及其中 8 个运行的身份/镜像/状态保持，本批标签无残留。文档及本地链接/锚点、差异、暂存、源码/构建和资源保护检查见证据目录；分轮测试结果不合并冒充正式验收。
+--- before/docs/specs/litellm-native-current-scope.md
++++ after/docs/specs/litellm-native-current-scope.md
+@@ -1,8 +1,10 @@
+ # LiteLLM 现行范围与文档入口
+ 
+-更新：2026-11-02（统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
++更新：2026-11-02（受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
+ 
+-最新[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)：原生金额直接十进制读取、保留原值，前端统一 8 位 HALF_UP 与原值提示；选定实际 app-server/writer → 原生 API → Java → 页面同次通过。前批[每日 writer/私有统计入口](litellm-mig09-day-boundary-development-20261102.md)八轮失败保持；本轮解除其金额解析导致的概览 UNKNOWN，并同次核对原生日标签与日志上海日期 2/1。使用受控时钟、合成上游/价格和模拟许可，上海日聚合、真实 CNY、完整 writer、多实例及正式验收仍未完成。完整状态以实施计划为准。
++最新[受权历史增量](litellm-mig09-scoped-history-development-20261102.md)：复用独立日志及人员详情，在分组/分页前按原直属 Team、对应 Tag、企业与当前有效部门管理授权共同过滤，不增加历史账本或采集链。当前可查看员工已接人员日志页；移出员工的专门页面入口、完整人员聚合和全部真实历史仍开放。本机后端/前端检查、第三轮 5 项页面回归及第四轮实际 writer/受权查询分别通过，正式验收未执行；完整状态以实施计划为准。
++
++前批[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)：原生金额直接十进制读取、保留原值，前端统一 8 位 HALF_UP 与原值提示；选定实际 app-server/writer → 原生 API → Java → 页面同次通过。前批[每日 writer/私有统计入口](litellm-mig09-day-boundary-development-20261102.md)八轮失败保持；本轮解除其金额解析导致的概览 UNKNOWN，并同次核对原生日标签与日志上海日期 2/1。使用受控时钟、合成上游/价格和模拟许可，上海日聚合、真实 CNY、完整 writer、多实例及正式验收仍未完成。完整状态以实施计划为准。
+ 
+ ## 1 文档职责与当前结论
+ 
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/EnterpriseGateFilter.java
+@@ -124,7 +124,9 @@
+                 boolean departmentUsagePath=path.matches("/enterprise/ai/usage/departments/[0-9]{1,19}");
+                 boolean departmentUsageRead="GET".equals(request.getMethod()) && departmentUsagePath
+                     && "LITELLM_NATIVE_DEPARTMENT_USAGE_V1".equals(request.getHeader("X-Daswork-AI-Contract"));
+-                if (budgetRead || departmentUsageRead) actor.requireAiBudgetRead(); else actor.requireAiAdmin();
++                boolean nativeLogsRead="GET".equals(request.getMethod()) && "/enterprise/ai/native-logs".equals(path)
++                    && "LITELLM_NATIVE_LOGS_V1".equals(request.getHeader("X-Daswork-AI-Contract"));
++                if (budgetRead || departmentUsageRead || nativeLogsRead) actor.requireAiBudgetRead(); else actor.requireAiAdmin();
+                 if ("POST".equals(request.getMethod()) && RETIRED_DIAGNOSTIC_COMMAND.matcher(mvcPath).matches())
+                     throw diagnosticExecutionRetired();
+                 if ("POST".equals(request.getMethod()) && RETIRED_MODEL_ACTIVATION.matcher(mvcPath).matches())
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java
+@@ -14,8 +14,11 @@
+ public final class NativeLogApiAdapter {
+     private static final int PAGE_SIZE=20,MAX_ROWS=10000;
+     private static final DateTimeFormatter UTC=DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
+-    public record Scope(String organization,String employee,String departmentTag,Set<String> modelRoutes) {
+-        public Scope {NativeV1Contracts.nativeId(organization);modelRoutes=Set.copyOf(modelRoutes);}
++    public record Scope(String organization,String employee,String departmentTag,Set<String> modelRoutes,Map<String,String> departmentTeams) {
++        public Scope {
++            NativeV1Contracts.nativeId(organization);modelRoutes=Set.copyOf(modelRoutes);
++            if(departmentTeams!=null)departmentTeams=Map.copyOf(departmentTeams);
++        }
+     }
+     private final LiteLlmAdminAdapter transport;private final Clock clock;
+     public NativeLogApiAdapter(LiteLlmAdminAdapter transport,Clock clock){this.transport=transport;this.clock=clock;}
+@@ -44,6 +47,11 @@
+                 if(start.isBefore(query.start()) || start.isAfter(query.endExclusive()))throw unavailable();
+                 // Historical organization is the row's own organization_id, never today's employee/Team membership.
+                 if(!scope.organization().equals(raw.get("organization_id")) || !start.isBefore(query.endExclusive()))continue;
++                // The recorded direct Team disambiguates ancestor Tags. Empty grants never mean enterprise-wide access.
++                if(scope.departmentTeams()!=null){
++                    Object team=raw.get("team_id");String tag=team instanceof String s?scope.departmentTeams().get(s):null;
++                    if(tag==null || !tags(raw.get("request_tags")).contains(tag))continue;
++                }
+                 if(scope.employee()!=null && !scope.employee().equals(raw.get("user")))throw unavailable();
+                 if(scope.departmentTag()!=null && !tags(raw.get("request_tags")).contains(scope.departmentTag()))continue;
+                 if(!scope.modelRoutes().isEmpty() && !scope.modelRoutes().contains(raw.get("model_group")))continue;
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogReadController.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogReadController.java
+@@ -20,6 +20,6 @@
+         @RequestParam(required=false) String status,@RequestParam(required=false) String requestId,
+         @RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int pageSize){
+         AiJson.query(Set.of("startDate","endDate","employeeId","departmentId","modelId","status","requestId","page","pageSize"));
+-        return R.ok(reads.read(sessions.requireAiAdmin(),new NativeLogContracts.Query(startDate,endDate,employeeId,departmentId,modelId,status,requestId,page,pageSize)));
++        return R.ok(reads.read(sessions.requireManagement(),new NativeLogContracts.Query(startDate,endDate,employeeId,departmentId,modelId,status,requestId,page,pageSize)));
+     }
+ }
+--- before/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogReadService.java
++++ after/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogReadService.java
+@@ -1,33 +1,59 @@
+ package org.dromara.web.enterprise.gateway;
+ 
+ import org.dromara.web.enterprise.*;
++import org.dromara.common.core.utils.ServletUtils;
+ import org.springframework.beans.factory.ObjectProvider;
+ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+ import org.springframework.stereotype.Service;
+ import java.util.*;
+ import static org.dromara.web.enterprise.gateway.NativeLogContracts.*;
+ 
+-/** Current Web enterprise-admin authority surrounds native I/O. No original admission or Key is required. */
++/** Current Web grants intersect the recorded direct department; no history ledger, admission or Key is required. */
+ @Service
+ @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
+ public final class NativeLogReadService {
+-    private record Context(String origin,String organizationVersion,NativeSubjectService.Mapping organization,
+-                           NativeSubjectService.Mapping employee,NativeSubjectService.Mapping department,Set<String> modelRoutes) { }
+-    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final ObjectProvider<NativeLogApiAdapter> adapters;
+-    public NativeLogReadService(EnterpriseStore store,EnterpriseSessions sessions,ObjectProvider<NativeLogApiAdapter> adapters){this.store=store;this.sessions=sessions;this.adapters=adapters;}
++    private record Context(String organizationVersion,NativeSubjectService.Mapping organization,
++                           NativeSubjectService.Mapping employee,NativeSubjectService.Mapping department,Set<String> modelRoutes,
++                           Map<String,NativeSubjectService.Mapping> departmentTeams) { }
++    private final EnterpriseStore store;private final EnterpriseSessions sessions;private final EnterpriseScopeService scopes;
++    private final ObjectProvider<NativeLogApiAdapter> adapters;
++    public NativeLogReadService(EnterpriseStore store,EnterpriseSessions sessions,EnterpriseScopeService scopes,ObjectProvider<NativeLogApiAdapter> adapters){
++        this.store=store;this.sessions=sessions;this.scopes=scopes;this.adapters=adapters;
++    }
+     public View read(EnterpriseActor actor,Query query){
+         if(query==null)throw org.dromara.web.enterprise.integration.AiJson.invalid();
+         var before=context(actor,query);var api=adapters.getIfAvailable();
+         if(api==null)throw new EnterpriseException("NATIVE_LOG_SOURCE_UNAVAILABLE",503,"原生日志来源暂不可用");
++        Map<String,String> teams=null;
++        if(before.departmentTeams()!=null){
++            teams=new HashMap<>();for(var entry:before.departmentTeams().entrySet())teams.put(entry.getKey(),entry.getValue().nativeId());
++        }
+         var result=api.read(new NativeLogApiAdapter.Scope(before.organization().nativeId(),before.employee()==null?null:before.employee().nativeId(),
+-            before.department()==null?null:before.department().nativeId(),before.modelRoutes()),query);
++            before.department()==null?null:before.department().nativeId(),before.modelRoutes(),teams),query);
++        if(!actor.equals(sessions.resolve(ServletUtils.getRequest())))throw new EnterpriseException("AUTH_REVOKED",401,"查询期间会话已变化");
+         if(!before.equals(context(actor,query)))throw new EnterpriseException("NATIVE_LOG_SCOPE_CHANGED",409,"查询期间日志范围已变化，请重新查询");
+         return result;
+     }
+     private Context context(EnterpriseActor actor,Query query){return store.tx(()->{
+-        actor.requireAiAdmin();var instance=store.lockInstance();store.requireCurrentActor(actor);
+-        if(!actor.equals(sessions.requireAiAdmin()))throw new EnterpriseException("AUTH_REVOKED",401,"查询期间会话已变化");
++        actor.requireAiBudgetRead();var instance=store.lockInstance();store.requireCurrentActor(actor);
++        if(!actor.equals(sessions.requireManagement()))throw new EnterpriseException("AUTH_REVOKED",401,"查询期间会话已变化");
+         var org=mapping("ORGANIZATION",1,null);
++        Map<String,NativeSubjectService.Mapping> teams=null;
++        if(!actor.isEnterpriseAdmin()){
++            var allowed=scopes.visibleDepartmentIds(actor);
++            if(allowed.isEmpty() || query.departmentId()!=null && !allowed.contains(Long.parseLong(query.departmentId())))
++                throw new EnterpriseException("NOT_FOUND",404,"部门不存在或不在授权范围内");
++            var rows=store.jdbc().queryForList("select * from enterprise_ai_native_subject where instance_id=1 and subject_type='DEPARTMENT' and subject_id in ("
++                +String.join(",",Collections.nCopies(allowed.size(),"?"))+")",allowed.toArray());
++            teams=new HashMap<>();
++            for(var row:rows){
++                var value=NativeSubjectService.mapping(row);
++                if(!"VERIFIED".equals(value.state()) || !org.nativeId().equals(value.organizationId()) || value.teamId()==null
++                    || teams.putIfAbsent(value.teamId(),value)!=null)throw unverified();
++            }
++            if(teams.size()!=allowed.size())throw unverified();
++            teams=Map.copyOf(teams);
++        }
+         var employee=query.employeeId()==null?null:mapping("USER",Long.parseLong(query.employeeId()),org.nativeId());
+         var department=query.departmentId()==null?null:mapping("DEPARTMENT",Long.parseLong(query.departmentId()),org.nativeId());
+         var routes=new HashSet<String>();
+@@ -39,7 +65,7 @@
+             routes.addAll(store.jdbc().queryForList("select distinct route from enterprise_ai_native_model_revision where model_id=?",String.class,modelId));
+             if(routes.isEmpty())throw new EnterpriseException("NATIVE_LOG_MAPPING_UNVERIFIED",409,"模型原生映射尚未核验");
+         }
+-        return new Context(sessions.aiOriginReference(),instance.get("organization_version").toString(),org,employee,department,Set.copyOf(routes));
++        return new Context(instance.get("organization_version").toString(),org,employee,department,Set.copyOf(routes),teams);
+     });}
+     private NativeSubjectService.Mapping mapping(String type,long id,String organization){
+         var rows=store.jdbc().queryForList("select * from enterprise_ai_native_subject where instance_id=1 and subject_type=? and subject_id=?",type,id);
+@@ -49,4 +75,5 @@
+             throw new EnterpriseException("NATIVE_LOG_MAPPING_UNVERIFIED",409,"日志主体原生映射尚未核验");
+         return value;
+     }
++    private static EnterpriseException unverified(){return new EnterpriseException("NATIVE_LOG_MAPPING_UNVERIFIED",409,"日志主体原生映射尚未核验");}
+ }
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapterTest.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapterTest.java
+@@ -18,7 +18,7 @@
+     private final LiteLlmAdminAdapter wire=mock(LiteLlmAdminAdapter.class);
+     private final List<String> paths=new ArrayList<>();
+     private final NativeLogApiAdapter api=new NativeLogApiAdapter(wire,Clock.fixed(Instant.parse("2026-11-01T00:00:00Z"),ZoneOffset.UTC));
+-    private final NativeLogApiAdapter.Scope org=new NativeLogApiAdapter.Scope("org",null,null,Set.of());
++    private final NativeLogApiAdapter.Scope org=new NativeLogApiAdapter.Scope("org",null,null,Set.of(),null);
+     NativeLogApiAdapterTest(){when(wire.decode(any())).thenAnswer(c->JSON.read(new String((byte[])c.getArgument(0),StandardCharsets.UTF_8),Map.class));
+         when(wire.decodeValue(any())).thenAnswer(c->JSON.read(new String((byte[])c.getArgument(0),StandardCharsets.UTF_8),Object.class));}
+     @Test void organizationFilteringPrecedesBusinessPagingAndDoesNotExposeForeignCountsOrSecrets(){
+@@ -33,15 +33,37 @@
+     @Test void historicalDepartmentUsesRecordedAncestorTagAndNotCurrentTeam(){
+         var a=row("a","org","2026-10-21T16:00:00Z");a.put("request_tags","[\"ancestor\",\"old-department\"]");a.put("team_id","moved-team");
+         var b=row("b","org","2026-10-21T15:00:00Z");b.put("team_id","current-team");
+-        respond(List.of(a,b));var v=api.read(new NativeLogApiAdapter.Scope("org",null,"ancestor",Set.of()),q(1,20));
++        respond(List.of(a,b));var v=api.read(new NativeLogApiAdapter.Scope("org",null,"ancestor",Set.of(),null),q(1,20));
+         assertEquals(List.of("a"),v.rows().stream().map(Row::nativeRequestId).toList());assertEquals(1,v.total());
++    }
++    @Test void scopedHistoryIntersectsRecordedOrganizationTeamAndDirectTagBeforeTotalsAndPaging(){
++        var rows=new ArrayList<Map<String,Object>>();
++        for(int i=0;i<22;i++){
++            var r=row("history-"+i,"org",Instant.parse("2026-10-21T16:00:30Z").minusSeconds(i).toString());
++            r.put("user","moved-employee");r.put("team_id",i%2==0?"parent-team":"child-team");
++            r.put("request_tags",List.of("parent-tag","child-tag"));r.put("model_id",i%2==0?"allowed-deployment":"private-deployment");rows.add(r);
++        }
++        // A matching ancestor Tag, an unknown Team, or a Team without its direct Tag is insufficient.
++        rows.get(2).put("team_id","unknown-team");rows.get(4).put("request_tags",List.of("child-tag"));rows.get(6).put("organization_id","foreign");
++        respond(rows);var scope=new NativeLogApiAdapter.Scope("org",null,null,Set.of(),Map.of("parent-team","parent-tag"));
++        var view=api.read(scope,q(2,3));assertEquals(8,view.total());assertEquals(3,view.totalPages());assertEquals(3,view.rows().size());
++        assertEquals("history-12",view.rows().getFirst().nativeRequestId());assertEquals("8",view.deployments().groups().getFirst().totals().logRows());
++        assertEquals(1,view.deployments().groups().size());assertFalse(JSON.write(view).contains("private-deployment"));
++        assertFalse(JSON.write(view).contains("moved-employee"));assertFalse(JSON.write(view).contains("parent-team"));assertEquals(2,paths.size());
++    }
++    @Test void emptyGrantsNeverMeanEnterpriseAndMissingRecordedTeamOrTagCannotBeAuthorized(){
++        var a=row("a","org","2026-10-21T16:00:00Z");a.put("request_tags",List.of("parent-tag"));respond(List.of(a));
++        assertEquals(0,api.read(new NativeLogApiAdapter.Scope("org",null,null,Set.of(),Map.of()),q(1,20)).total());
++        assertEquals(0,api.read(new NativeLogApiAdapter.Scope("org",null,null,Set.of(),Map.of("parent-team","parent-tag")),q(1,20)).total());
++        a.put("team_id","parent-team");a.put("request_tags",List.of());respond(List.of(a));
++        assertEquals(0,api.read(new NativeLogApiAdapter.Scope("org",null,null,Set.of(),Map.of("parent-team","parent-tag")),q(1,20)).total());
+     }
+     @Test void exactRequestOrCallFilterAndTrustedEmployeeStillRequireRecordedOrganization(){
+         var a=row("a","org","2026-10-21T16:00:00Z");a.put("litellm_call_id","call-a");a.put("user","employee");
+         respond(List.of(a));var q=new Query("2026-10-21","2026-10-22","9007199254740993",null,null,"success","call-a",1,20);
+-        assertEquals(1,api.read(new NativeLogApiAdapter.Scope("org","employee",null,Set.of()),q).rows().size());
++        assertEquals(1,api.read(new NativeLogApiAdapter.Scope("org","employee",null,Set.of(),null),q).rows().size());
+         assertTrue(paths.getFirst().contains("&user_id=employee"));assertTrue(paths.getFirst().contains("&request_id=call-a"));
+-        a.put("user","other");respond(List.of(a));assertThrows(EnterpriseException.class,()->api.read(new NativeLogApiAdapter.Scope("org","employee",null,Set.of()),q));
++        a.put("user","other");respond(List.of(a));assertThrows(EnterpriseException.class,()->api.read(new NativeLogApiAdapter.Scope("org","employee",null,Set.of(),null),q));
+     }
+     @Test void timestampsTokenDecimalsAndOnlyPublicErrorCategoriesAreReturned(){
+         var a=row("a","org","2026-10-21T16:00:00.001Z");a.put("prompt_tokens",9007199254740993L);a.put("spend",new java.math.BigDecimal("0.000000001"));
+@@ -70,7 +92,7 @@
+     @Test void modelAndStatusFiltersAreAppliedWithinVerifiedOrganizationAndEmptyIsNotExecutionProof(){
+         var a=row("a","org","2026-10-21T16:00:00Z");a.put("model_group","route-old");
+         var b=row("b","org","2026-10-21T15:00:00Z");respond(List.of(a,b));
+-        assertEquals("a",api.read(new NativeLogApiAdapter.Scope("org",null,null,Set.of("route-old")),q(1,20)).rows().getFirst().nativeRequestId());
++        assertEquals("a",api.read(new NativeLogApiAdapter.Scope("org",null,null,Set.of("route-old"),null),q(1,20)).rows().getFirst().nativeRequestId());
+         respond(List.of());var empty=api.read(org,q(1,20));assertEquals(0,empty.total());assertEquals("UNCONFIRMED",empty.completeness());
+         assertTrue(empty.reasonCodes().contains("ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF"));
+     }
+@@ -91,7 +113,7 @@
+         all.getFirst().put("prompt_tokens",9007199254740993L);all.getFirst().put("status","failure");all.get(1).remove("status");
+         var foreign=row("foreign","foreign","2026-10-21T16:00:21Z");foreign.put("model_id","foreign-deployment");all.addFirst(foreign);
+         var other=row("other-department","org","2026-10-21T15:59:58Z");other.put("model_id","other-deployment");all.add(other);
+-        respond(all);var view=api.read(new NativeLogApiAdapter.Scope("org",null,"ancestor",Set.of("route-current")),q(2,1));
++        respond(all);var view=api.read(new NativeLogApiAdapter.Scope("org",null,"ancestor",Set.of("route-current"),null),q(2,1));
+         assertEquals(22,view.total());assertEquals(1,view.rows().size());assertEquals(2,paths.size());
+         var ref=view.deployments();assertEquals("OBSERVED",ref.state());assertEquals("0",ref.unassignedRows());assertEquals(2,ref.groups().size());
+         var a=ref.groups().getFirst();assertEquals("deployment-a",a.deploymentId());assertEquals("11",a.totals().logRows());
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogManagementGateTest.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogManagementGateTest.java
+@@ -0,0 +1,37 @@
++package org.dromara.web.enterprise.gateway;
++
++import cn.hutool.extra.spring.SpringUtil;
++import org.dromara.web.enterprise.*;
++import org.junit.jupiter.api.*;
++import org.springframework.beans.factory.support.DefaultListableBeanFactory;
++import org.springframework.mock.web.*;
++import tools.jackson.databind.json.JsonMapper;
++import java.util.List;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.Mockito.*;
++
++class NativeLogManagementGateTest {
++    private final EnterpriseSessions sessions=mock(EnterpriseSessions.class);
++    private final EnterpriseGateFilter filter=new EnterpriseGateFilter(mock(EnterpriseAuthService.class),sessions);
++    @BeforeAll static void json(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",JsonMapper.builder().build());new SpringUtil().postProcessBeanFactory(beans);}
++    @Test void onlyExactVersionedLogGetOpensToWebDepartmentManagement() throws Exception {
++        actor(EnterpriseActor.DEPARTMENT_ADMIN,EnterpriseActor.WEB,EnterpriseActor.NORMAL);
++        assertEquals(204,read("GET","/enterprise/ai/native-logs",NativeLogContracts.VERSION));
++        for(String contract:List.of("","wrong"))assertEquals(403,read("GET","/enterprise/ai/native-logs",contract));
++        for(String method:List.of("POST","PUT","DELETE"))assertEquals(403,read(method,"/enterprise/ai/native-logs",NativeLogContracts.VERSION));
++        for(String path:List.of("/enterprise/ai/usage","/enterprise/ai/models","/enterprise/ai/native-logs/other"))assertEquals(403,read("GET",path,NativeLogContracts.VERSION));
++    }
++    @Test void employeeDesktopAndRestrictedSessionRemainDenied() throws Exception {
++        for(String role:List.of(EnterpriseActor.ADMIN,EnterpriseActor.DEPARTMENT_ADMIN)){
++            actor(role,EnterpriseActor.DESKTOP,EnterpriseActor.NORMAL);assertEquals(403,read("GET","/enterprise/ai/native-logs",NativeLogContracts.VERSION));
++            actor(role,EnterpriseActor.WEB,EnterpriseActor.CHANGE_PASSWORD);assertEquals(403,read("GET","/enterprise/ai/native-logs",NativeLogContracts.VERSION));
++        }
++        actor(EnterpriseActor.EMPLOYEE,EnterpriseActor.WEB,EnterpriseActor.NORMAL);assertEquals(403,read("GET","/enterprise/ai/native-logs",NativeLogContracts.VERSION));
++    }
++    private void actor(String role,String audience,String purpose){when(sessions.resolve(any())).thenReturn(new EnterpriseActor(1,"fixture",role,purpose,1,audience));}
++    private int read(String method,String path,String contract) throws Exception {
++        var request=new MockHttpServletRequest(method,path);request.setServletPath(path);request.addHeader("X-Daswork-AI-Contract",contract);
++        var response=new MockHttpServletResponse();filter.doFilter(request,response,(a,b)->response.setStatus(204));
++        assertEquals("no-store",response.getHeader("Cache-Control"));return response.getStatus();
++    }
++}
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogReadControllerTest.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeLogReadControllerTest.java
+@@ -10,9 +10,9 @@
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+ 
+ class NativeLogReadControllerTest {
+-    @Test void closedBusinessContractRequiresWebAdminAndNeverAcceptsNativeOverrides() throws Exception {
++    @Test void closedBusinessContractRequiresWebManagementAndNeverAcceptsNativeOverrides() throws Exception {
+         var actor=new EnterpriseActor(1,"admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
+-        var sessions=mock(EnterpriseSessions.class);when(sessions.requireAiAdmin()).thenReturn(actor);var reads=mock(NativeLogReadService.class);
++        var sessions=mock(EnterpriseSessions.class);when(sessions.requireManagement()).thenReturn(actor);var reads=mock(NativeLogReadService.class);
+         var mvc=MockMvcBuilders.standaloneSetup(new NativeLogReadController(sessions,reads)).setControllerAdvice(new Faults()).build();
+         String path="/enterprise/ai/native-logs?startDate=2026-10-21&endDate=2026-10-22",header="X-Daswork-AI-Contract";
+         assertEquals(200,mvc.perform(get(path).header(header,NativeLogContracts.VERSION)).andReturn().getResponse().getStatus());
+--- before/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java
++++ after/management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeUsageReadIT.java
+@@ -56,13 +56,15 @@
+         var planned=subjects.plan(ADMIN,UUID.randomUUID().toString(),Subject.ORGANIZATION,1,new BigDecimal("100"),"fixture organization initialization");
+         organization=subjects.provision(ADMIN,planned.id());assertEquals("VERIFIED",organization.state());
+         sessions=mock(EnterpriseSessions.class);when(sessions.aiOriginReference()).thenReturn("fixture-origin");when(sessions.requireAiAdmin()).thenReturn(ADMIN);
+-        when(sessions.requireAiOrigin(1,1,"fixture-origin")).thenReturn(ADMIN);
++        when(sessions.requireAiOrigin(1,1,"fixture-origin")).thenReturn(ADMIN);when(sessions.requireManagement()).thenReturn(ADMIN);when(sessions.resolve(any())).thenReturn(ADMIN);
++        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(new org.springframework.mock.web.MockHttpServletRequest()));
+         pin=mock(NativeDiagnosticSubjectPin.class);when(pin.configured()).thenReturn(true);
+         when(pin.document()).thenReturn(new NativeDiagnosticSubjectPin.Document(1,"DASWORK_LITELLM_DIAGNOSTIC_SUBJECT_V1",100,"dw-diagnostic","dw-diagnostic-user-fixture","dw-diagnostic-team-fixture",new BigDecimal("1.00")));
+         api=mock(NativeUsageApiAdapter.class);ordinaryRead(()->{});
+         var beans=new DefaultListableBeanFactory();beans.registerSingleton("pin",pin);exportClock=new MutableClock();
+         exports=new NativeUsageExportService(store,sessions,JSON,beans.getBeanProvider(NativeDiagnosticSubjectPin.class),exportClock);
+     }
++    @AfterEach void clearRequest(){org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();}
+     @Test void scopedReadPreservesRawFactsWithoutQualifiedZerosOrWrites(){
+         String before=database();var v=read();assertEquals(before,database());assertEquals("PARTIAL",v.evidenceStatus());
+         assertEquals("3",v.nativeReference().totals().nativeCalls());assertEquals("UNVERIFIED",v.nativeReference().dayBoundary());
+@@ -160,24 +162,24 @@
+     }
+     @Test void independentLogsAreReadonlyWithoutTaskOrKeyAndRecheckWebAuthorityAfterIo(){
+         var adapter=mock(NativeLogApiAdapter.class);var beans=new DefaultListableBeanFactory();beans.registerSingleton("logs",adapter);
+-        var service=new NativeLogReadService(store,sessions,beans.getBeanProvider(NativeLogApiAdapter.class));
++        var service=new NativeLogReadService(store,sessions,new EnterpriseScopeService(store),beans.getBeanProvider(NativeLogApiAdapter.class));
+         var query=new NativeLogContracts.Query("2026-10-21","2026-10-22",null,null,null,null,null,1,20);
+         var view=new NativeLogContracts.View(NativeLogContracts.VERSION,query,List.of(),0,0,"LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",Instant.now().toString(),List.of(),NativeLogDeploymentSummary.build(List.of()));
+         doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+-            assertEquals(new NativeLogApiAdapter.Scope(organization.nativeId(),null,null,Set.of()),call.getArgument(0));return view;}).when(adapter).read(any(),eq(query));
++            assertEquals(new NativeLogApiAdapter.Scope(organization.nativeId(),null,null,Set.of(),null),call.getArgument(0));return view;}).when(adapter).read(any(),eq(query));
+         String before=database();assertSame(view,service.read(ADMIN,query));assertEquals(before,database());
+         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_request_hold",Integer.class));
+         doAnswer(call->{jdbc.update("update enterprise_instance set organization_version=2 where id=1");return view;}).when(adapter).read(any(),eq(query));
+         assertEquals("NATIVE_LOG_SCOPE_CHANGED",assertThrows(EnterpriseException.class,()->service.read(ADMIN,query)).code());
+         jdbc.update("update enterprise_instance set organization_version=1 where id=1");
+-        doAnswer(call->{when(sessions.requireAiAdmin()).thenThrow(new EnterpriseException("SESSION_EXPIRED",401,"fixture"));return view;}).when(adapter).read(any(),eq(query));
++        doAnswer(call->{when(sessions.resolve(any())).thenThrow(new EnterpriseException("SESSION_EXPIRED",401,"fixture"));return view;}).when(adapter).read(any(),eq(query));
+         assertEquals(401,assertThrows(EnterpriseException.class,()->service.read(ADMIN,query)).status());
+     }
+     @Test void independentLogsRejectOtherRolesMissingMappingsAndModelBeforeIo(){
+         var adapter=mock(NativeLogApiAdapter.class);var beans=new DefaultListableBeanFactory();beans.registerSingleton("logs",adapter);
+-        var service=new NativeLogReadService(store,sessions,beans.getBeanProvider(NativeLogApiAdapter.class));
++        var service=new NativeLogReadService(store,sessions,new EnterpriseScopeService(store),beans.getBeanProvider(NativeLogApiAdapter.class));
+         var query=new NativeLogContracts.Query("2026-10-21","2026-10-22",null,null,null,null,null,1,20);
+-        for(String role:List.of(EnterpriseActor.DEPARTMENT_ADMIN,EnterpriseActor.EMPLOYEE))
++        for(String role:List.of(EnterpriseActor.EMPLOYEE))
+             assertEquals(403,assertThrows(EnterpriseException.class,()->service.read(new EnterpriseActor(1,"fixture",role,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB),query)).status());
+         assertEquals(403,assertThrows(EnterpriseException.class,()->service.read(new EnterpriseActor(1,"fixture",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP),query)).status());
+         for(var q:List.of(new NativeLogContracts.Query("2026-10-21","2026-10-22","999",null,null,null,null,1,20),
+@@ -187,6 +189,61 @@
+         jdbc.execute("truncate enterprise_ai_native_subject cascade");
+         assertEquals(409,assertThrows(EnterpriseException.class,()->service.read(ADMIN,query)).status());verifyNoInteractions(adapter);
+     }
++    @Test void managerHistoryUsesIndependentCurrentGrantsAndStableTeamsWithoutCurrentEmployeeMembership(){
++        var manager=historyManager();var parent=historyMapping(Subject.DEPARTMENT,101);historyMapping(Subject.DEPARTMENT,102);
++        var employee=historyMapping(Subject.USER,2);
++        jdbc.update("update sys_user set dept_id=103 where user_id=2");
++        var adapter=mock(NativeLogApiAdapter.class);var beans=new DefaultListableBeanFactory();beans.registerSingleton("logs",adapter);
++        var service=new NativeLogReadService(store,sessions,new EnterpriseScopeService(store),beans.getBeanProvider(NativeLogApiAdapter.class));
++        var query=new NativeLogContracts.Query("2026-10-21","2026-10-22","2",null,null,null,null,1,20);
++        var view=logView(query);
++        when(adapter.read(any(),eq(query))).thenAnswer(call->{
++            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
++            assertEquals(new NativeLogApiAdapter.Scope(organization.nativeId(),employee.nativeId(),null,Set.of(),Map.of(parent.teamId(),parent.nativeId())),call.getArgument(0));return view;
++        });
++        String before=database();assertSame(view,service.read(manager,query));assertEquals(before,database());
++        verify(sessions,never()).aiOriginReference();
++    }
++    @Test void historyGrantExpansionRevocationAndSessionLossDuringIoDiscardTheResult(){
++        var manager=historyManager();historyMapping(Subject.DEPARTMENT,101);historyMapping(Subject.DEPARTMENT,102);
++        var adapter=mock(NativeLogApiAdapter.class);var beans=new DefaultListableBeanFactory();beans.registerSingleton("logs",adapter);
++        var service=new NativeLogReadService(store,sessions,new EnterpriseScopeService(store),beans.getBeanProvider(NativeLogApiAdapter.class));
++        var query=new NativeLogContracts.Query("2026-10-21","2026-10-22",null,null,null,null,null,1,20);var view=logView(query);
++        when(adapter.read(any(),eq(query))).thenAnswer(call->{jdbc.update("update enterprise_management_scope set include_children=true where user_id=3");return view;});
++        assertEquals("NATIVE_LOG_SCOPE_CHANGED",assertThrows(EnterpriseException.class,()->service.read(manager,query)).code());
++        when(adapter.read(any(),eq(query))).thenAnswer(call->{jdbc.update("delete from enterprise_management_scope where user_id=3");return view;});
++        assertEquals(404,assertThrows(EnterpriseException.class,()->service.read(manager,query)).status());
++        jdbc.update("insert into enterprise_management_scope(user_id,dept_id,include_children) values(3,101,false)");
++        when(adapter.read(any(),eq(query))).thenAnswer(call->{when(sessions.resolve(any())).thenThrow(new EnterpriseException("AUTH_REVOKED",401,"fixture logout"));return view;});
++        assertEquals(401,assertThrows(EnterpriseException.class,()->service.read(manager,query)).status());
++    }
++    @Test void missingHistoricalMappingsAndOutsideDepartmentNeverQueryNativeHistory(){
++        var manager=historyManager();historyMapping(Subject.DEPARTMENT,101);
++        var adapter=mock(NativeLogApiAdapter.class);var beans=new DefaultListableBeanFactory();beans.registerSingleton("logs",adapter);
++        var service=new NativeLogReadService(store,sessions,new EnterpriseScopeService(store),beans.getBeanProvider(NativeLogApiAdapter.class));
++        var outside=new NativeLogContracts.Query("2026-10-21","2026-10-22",null,"103",null,null,null,1,20);
++        assertEquals(404,assertThrows(EnterpriseException.class,()->service.read(manager,outside)).status());
++        jdbc.update("update enterprise_management_scope set include_children=true where user_id=3");
++        var query=new NativeLogContracts.Query("2026-10-21","2026-10-22",null,null,null,null,null,1,20);
++        assertEquals("NATIVE_LOG_MAPPING_UNVERIFIED",assertThrows(EnterpriseException.class,()->service.read(manager,query)).code());
++        verifyNoInteractions(adapter);
++    }
++    private EnterpriseActor historyManager(){
++        jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(101,100,'0,100','parent','PARENT'),(102,101,'0,100,101','child','CHILD'),(103,100,'0,100','outside','OUTSIDE')");
++        jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status,dept_id) values(2,'history.employee','Employee','ACTIVE',102),(3,'history.manager','Manager','ACTIVE',103)");
++        for(var role:Map.of(2,"EMPLOYEE",3,"DEPARTMENT_ADMIN").entrySet())jdbc.update("insert into sys_user_role(user_id,role_id) select ?,role_id from sys_role where role_key=?",role.getKey(),role.getValue());
++        jdbc.update("insert into enterprise_management_scope(user_id,dept_id,include_children) values(3,101,false)");
++        var actor=new EnterpriseActor(3,"history.manager",EnterpriseActor.DEPARTMENT_ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
++        when(sessions.requireManagement()).thenReturn(actor);when(sessions.resolve(any())).thenReturn(actor);return actor;
++    }
++    private NativeSubjectService.Mapping historyMapping(Subject type,long id){
++        var adminApi=mock(NativeV1AdminAdapter.class);var subjects=new NativeSubjectService(store,JSON,adminApi);
++        when(adminApi.observeBudget(any(),any())).thenAnswer(call->{String nativeId=call.getArgument(1);var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",nativeId);
++            return new NativeV1AdminAdapter.BudgetObservation(type,nativeId,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,Presence.SOURCE_UNAVAILABLE,Instant.now());});
++        return subjects.provision(ADMIN,subjects.plan(ADMIN,UUID.randomUUID().toString(),type,id,null,"fixture historical mapping").id());
++    }
++    private static NativeLogContracts.View logView(NativeLogContracts.Query query){return new NativeLogContracts.View(NativeLogContracts.VERSION,query,List.of(),0,0,
++        "LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",Instant.now().toString(),List.of(),NativeLogDeploymentSummary.build(List.of()));}
+     /** Seed a pre-migration file, not a new production export or a signing fixture. Original authority digest remains unchanged. */
+     private NativeUsageExportService.ExportView legacyFile(){
+         var authority=Map.of("actorId","1","authVersion","1","origin","fixture-origin","organizationVersion","1",
+--- before/management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx
++++ after/management/frontend/src/pages/admin/ai-overview/NativeLogs.tsx
+@@ -6,7 +6,7 @@
+ import type { UsageRange } from '@/api/enterprise/usageTypes';
+ import { errorText } from '@/api/enterprise/request';
+ import { useEnterpriseStore } from '@/stores/enterpriseStore';
+-import { aiSessionCurrent, denied, useAiAccess } from '../ai-catalog/access';
++import { denied, useAiAccess } from '../ai-catalog/access';
+ import NativeLogDeployments from './NativeLogDeployments';
+ 
+ /** Scope changes discard the whole query, including requests still in flight. */
+@@ -24,7 +24,12 @@
+   const [busy, setBusy] = useState(false), [error, setError] = useState<string>();
+   const alive = useRef(true), sequence = useRef(0);
+   useEffect(() => { alive.current = true;return () => { alive.current = false;sequence.current++; }; }, []);
+-  const current = (n: number) => alive.current && sequence.current === n && aiSessionCurrent(generation);
++  const current = (n: number) => {
++    const session = useEnterpriseStore.getState();
++    return alive.current && sequence.current === n && session.generation === generation && !!session.token &&
++      session.identity?.purpose === 'NORMAL' && session.identity.state === 'ACTIVE' &&
++      (session.identity.role === 'ENTERPRISE_ADMIN' || !!employeeId && session.identity.role === 'DEPARTMENT_ADMIN');
++  };
+   const run = async (next: NativeLogQuery) => {
+     const n = ++sequence.current;setBusy(true);setError(undefined);setView(undefined);setQuery(next);
+     try { const result = await getNativeLogs(next);if (current(n)) setView(result); }
+--- before/management/frontend/src/pages/system/user/PersonUsagePanel.tsx
++++ after/management/frontend/src/pages/system/user/PersonUsagePanel.tsx
+@@ -11,14 +11,15 @@
+   return { startDate: new Date(Date.parse(endDate) - 6 * 86_400_000).toISOString().slice(0, 10), endDate };
+ }
+ 
+-/** Reuses the enterprise-admin log contract; scoped history is not inferred from current membership. */
++/** The server scopes recorded departments independently of this person's current membership. */
+ export default function PersonUsagePanel({ personId, onUnavailable }: { personId: string; onUnavailable: (status: 403 | 404) => void }) {
+   const identity = useEnterpriseStore(state => state.identity);
+   const [range, setRange] = useState(initialRange);
+-  if (identity?.role !== 'ENTERPRISE_ADMIN') return <Alert type="info" title="当前来源不支持可靠的受权人员历史过滤"
+-    description="当前状态：UNSUPPORTED。当前人员管理范围不能授权读取其全部历史；不使用员工全局消费或当前主部门替代。" />;
++  if (!identity || !['ENTERPRISE_ADMIN', 'DEPARTMENT_ADMIN'].includes(identity.role)) return null;
+   return <section aria-label="人员历史日志">
+     <Typography.Paragraph>查询此员工的原生日志参考，可按历史部门、模型及状态筛选。日志条数不是完整调用次数，不与当前预算或企业日聚合相加。</Typography.Paragraph>
++    {identity.role === 'DEPARTMENT_ADMIN' && <Alert type="info" title="仅显示发生时直属部门在当前管理授权内的日志"
++      description="当前员工主部门不能授权读取其全部历史；缺少可靠部门标识的记录不展示，空结果不表示未使用。部门日聚合及人员完整统计仍未接入。" />}
+     <Form layout="inline">
+       <Form.Item label="人员日志起始日期"><Input aria-label="人员日志起始日期" type="date" value={range.startDate} onChange={event => setRange({ ...range, startDate: event.target.value })} /></Form.Item>
+       <Form.Item label="人员日志结束日期"><Input aria-label="人员日志结束日期" type="date" value={range.endDate} onChange={event => setRange({ ...range, endDate: event.target.value })} /></Form.Item>
+--- before/management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts
++++ after/management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts
+@@ -0,0 +1,94 @@
++import { randomUUID } from 'node:crypto';
++import { writeFile } from 'node:fs/promises';
++import { command, loginPage } from '../fixtures/enterprise.js';
++import { test, expect } from '../fixtures/native-management.js';
++import type { NativeLogView } from '../../src/api/enterprise/nativeLogTypes.js';
++
++test.skip(process.env.MANAGEMENT_NATIVE_BROWSER !== 'true', 'Requires the pinned native runtime');
++
++// Real native/Java/browser reads over explicit synthetic logs and mapping receipts, never writer evidence.
++test('部门历史日志按原直属 Team 与当前授权过滤，分页分组不泄露子部门，调岗和撤权保持边界', async ({ page, admin, deployment }, testInfo) => {
++  test.setTimeout(300_000);
++  const parent = await admin.department('HISTORY-PARENT');
++  const child = await admin.department('HISTORY-CHILD', { parentId: parent.id });
++  const outside = await admin.department('HISTORY-OUTSIDE');
++  let employee = await admin.person('history.employee', parent.id);
++  employee = await admin.api('PUT', `/enterprise/people/${employee.id}`, command({ expectedVersion: employee.version, name: employee.name, departmentId: child.id }));
++  employee = await admin.api('PUT', `/enterprise/people/${employee.id}`, command({ expectedVersion: employee.version, name: employee.name, departmentId: parent.id }));
++  let managerPerson = await admin.person('history.manager', outside.id);
++  await admin.activate(managerPerson);
++  managerPerson = await admin.get(`/enterprise/people/${managerPerson.id}`);
++  await admin.api('PUT', `/enterprise/people/${managerPerson.id}/role`, command({ expectedVersion: managerPerson.version,
++    role: 'DEPARTMENT_ADMIN', managementScopes: [{ departmentId: parent.id, includeChildren: false }] }));
++  const manager = await admin.login('history.manager');
++  const reset = "(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai'";
++  await deployment.sql(`begin;
++    insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,budget_id,team_id,initial_limit,initial_reset_at)
++    values('${randomUUID()}','ORGANIZATION',1,'dw-history-org','dw-history-org','dw-history-org-budget',null,100,${reset}),
++    ('${randomUUID()}','DEPARTMENT',${parent.id},'dw-history-parent','dw-history-org','dw-history-parent-budget','dw-history-parent-team',null,${reset}),
++    ('${randomUUID()}','DEPARTMENT',${child.id},'dw-history-child','dw-history-org','dw-history-child-budget','dw-history-child-team',null,${reset}),
++    ('${randomUUID()}','USER',${employee.id},'dw-history-user','dw-history-org',null,null,null,${reset});
++    insert into enterprise_ai_native_write(id,subject_ref,action)
++    select gen_random_uuid(),s.id,a.action from enterprise_ai_native_subject s cross join(values('CREATE_BUDGET'),('CREATE_ENTITY'),('CREATE_TEAM')) a(action)
++    where a.action='CREATE_ENTITY' or a.action='CREATE_BUDGET' and subject_type<>'USER' or a.action='CREATE_TEAM' and subject_type='DEPARTMENT';
++    update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
++    update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
++    update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
++  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
++  await nativeSql(`insert into "LiteLLM_SpendLogs"(request_id,call_type,api_key,spend,prompt_tokens,completion_tokens,total_tokens,"startTime","endTime",model_group,model_id,"user",organization_id,team_id,request_tags,status)
++    select 'history-'||i,'acompletion','synthetic-private-key',0.000000001,10,2,12,'2026-10-22 00:00:00'::timestamp+i*interval '1 second','2026-10-22 00:00:01'::timestamp+i*interval '1 second','history-route',
++    case when i<=22 then 'allowed-deployment' else 'private-deployment' end,'dw-history-user','dw-history-org',
++    case when i<=22 then 'dw-history-parent-team' else 'dw-history-child-team' end,
++    '["dw-history-parent","dw-history-child"]'::jsonb,'success' from generate_series(1,32) i;
++    insert into "LiteLLM_SpendLogs"(request_id,call_type,api_key,"startTime","endTime","user",organization_id,team_id,request_tags,status)
++    values('unknown-team','acompletion','','2026-10-22 00:05:00','2026-10-22 00:05:01','dw-history-user','dw-history-org','unknown-team','["dw-history-parent"]','success'),
++    ('missing-direct-tag','acompletion','','2026-10-22 00:05:02','2026-10-22 00:05:03','dw-history-user','dw-history-org','dw-history-parent-team','[]','success'),
++    ('foreign-org','acompletion','','2026-10-22 00:05:04','2026-10-22 00:05:05','dw-history-user','foreign-org','dw-history-parent-team','["dw-history-parent"]','success');`);
++  const beforeWrites = await deployment.sql('select (select count(*) from enterprise_command)+(select count(*) from enterprise_audit)+(select count(*) from enterprise_ai_origin_session)');
++  const path = `/api/enterprise/ai/native-logs?startDate=2026-10-22&endDate=2026-10-22&employeeId=${employee.id}`;
++  const headers = { Authorization: 'Bearer ' + manager.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_LOGS_V1' };
++  const read = async (suffix = '') => {
++    const response = await fetch(deployment.baseURL + path + suffix, { headers });
++    expect(response.status).toBe(200);expect(response.headers.get('cache-control')).toBe('no-store');
++    const raw = await response.text();
++    for (const privateValue of ['private-deployment', 'synthetic-private-key', 'dw-history-parent-team', 'dw-history-child-team', 'foreign-org', 'unknown-team', 'missing-direct-tag']) expect(raw).not.toContain(privateValue);
++    return JSON.parse(raw).data as NativeLogView;
++  };
++  const first = await read('&page=1&pageSize=20'), last = await read('&page=2&pageSize=20');
++  expect(first.total).toBe(22);expect(first.rows).toHaveLength(20);expect(last.rows).toHaveLength(2);
++  expect(first.deployments).toEqual(last.deployments);expect(first.deployments?.groups).toHaveLength(1);
++  expect(first.deployments?.groups[0]?.totals.logRows).toBe('22');
++  expect((await read(`&departmentId=${parent.id}`)).total).toBe(22);
++  expect((await fetch(deployment.baseURL + path + `&departmentId=${child.id}`, { headers })).status).toBe(404);
++  expect(await deployment.sql('select (select count(*) from enterprise_command)+(select count(*) from enterprise_audit)+(select count(*) from enterprise_ai_origin_session)')).toBe(beforeWrites);
++  await loginPage(page, 'history.manager');await page.goto(`/system/user/${employee.id}?tab=usage`);
++  const panel = page.getByRole('region', { name: '人员历史日志', exact: true });
++  await expect(panel).toContainText('仅显示发生时直属部门在当前管理授权内的日志');
++  await panel.getByLabel('人员日志起始日期', { exact: true }).fill('2026-10-22');
++  await panel.getByLabel('人员日志结束日期', { exact: true }).fill('2026-10-22');
++  const browserStarted = Date.now();
++  const browserRead = page.waitForResponse(response => response.url().includes('/enterprise/ai/native-logs?'), { timeout: 45_000 });
++  await panel.getByRole('button', { name: '查询原生日志', exact: true }).click();
++  const browserResponse = await browserRead;
++  await browserResponse.finished();
++  const browserBody = await browserResponse.json();
++  await writeFile(testInfo.outputPath('scoped-browser-response.json'), JSON.stringify({
++    status: browserResponse.status(), elapsedMs: Date.now() - browserStarted, body: browserBody
++  }, null, 2));
++  expect(browserResponse.status()).toBe(200);expect(browserBody.data.total).toBe(22);
++  await expect(panel).toContainText('匹配的已核验日志 22 条');await expect(panel).not.toContainText('private-deployment');
++  await panel.getByRole('button', { name: '下一页日志', exact: true }).click();await expect(panel).toContainText('第 2 页 / 2 页');
++  await page.screenshot({ path: testInfo.outputPath('scoped-history.png'), fullPage: true });
++  // Explicit current-grant revocation without changing organization/auth versions exercises the post-read source.
++  await deployment.sql(`delete from enterprise_management_scope where user_id=${managerPerson.id}`);
++  expect((await fetch(deployment.baseURL + path, { headers })).status).toBe(404);
++  await panel.getByRole('button', { name: '查询原生日志', exact: true }).click();
++  await expect(panel).toContainText('日志读取失败，旧结果已隐藏');await expect(panel).not.toContainText('匹配的已核验日志');
++  await writeFile(testInfo.outputPath('scoped-history-proof.json'), JSON.stringify({
++    accepted: true, explicitSyntheticLogs: 35, explicitMappingReceipts: true, nativeWriterEvidence: false, paidCalls: 0,
++    formalAcceptance: false, selectedEmployee: employee.id, authorizedRows: first.total, pages: [first.rows.length, last.rows.length],
++    directGrantExcludesDescendants: true, missingOwnershipExcluded: true, sameAncestorTagInsufficient: true,
++    businessEmployeeTransfers: 2, currentOwnDepartmentGrantsNothing: true, scopeRevocationClearsBrowser: true,
++    readPersistedNoCommandsOrAuditOrOrigin: true, deployments: first.deployments
++  }, null, 2));
++});
+--- before/management/frontend/tests/e2e/person-ai-read.spec.ts
++++ after/management/frontend/tests/e2e/person-ai-read.spec.ts
+@@ -56,8 +56,8 @@
+   await expect(page.locator('.budget-layer').last()).toContainText('无权查看');
+   let logReads = 0;page.on('request', request => { if (request.url().includes('/enterprise/ai/native-logs')) logReads++; });
+   await page.getByRole('tab', { name: '模型使用统计', exact: true }).click();
+-  await expect(page.getByText('当前来源不支持可靠的受权人员历史过滤', { exact: true })).toBeVisible();
+-  await expect(page.getByRole('button', { name: '查询原生日志', exact: true })).toHaveCount(0);
++  await expect(page.getByText('仅显示发生时直属部门在当前管理授权内的日志', { exact: true })).toBeVisible();
++  await expect(page.getByRole('button', { name: '查询原生日志', exact: true })).toHaveCount(1);
+   expect(logReads).toBe(0);
+   const reloadedModels = page.waitForResponse(value => new URL(value.url()).pathname.endsWith(`/people/${person.id}/models`));
+   const reloadedBudget = page.waitForResponse(value => new URL(value.url()).pathname.endsWith('/ai/budgets/effective'));
+--- before/management/frontend/tests/fixtures/native-log-writer.ts
++++ after/management/frontend/tests/fixtures/native-log-writer.ts
+@@ -3,6 +3,7 @@
+ import { readFile, writeFile } from 'node:fs/promises';
+ import type { NativeLogView } from '../../src/api/enterprise/nativeLogTypes.js';
+ import type { Enterprise } from './enterprise.js';
++import { command, loginPage } from './enterprise.js';
+ import type { NativeSessionDeployment } from './native-session.js';
+ 
+ type WriterRow = {
+@@ -56,6 +57,7 @@
+       'organization',(select native_id from enterprise_ai_native_subject where subject_type='ORGANIZATION'),
+       'employee',(select native_id from enterprise_ai_native_subject where subject_type='USER' and subject_id=${employeeId}),
+       'department',(select native_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=${departmentId}),
++      'team',(select team_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=${departmentId}),
+       'deployment',(select native_model_id from enterprise_ai_model where id=${modelId}))`)
+     );
+     expect(owner.employee).toMatch(/^[A-Za-z0-9_-]+$/);
+@@ -78,6 +80,7 @@
+     for (const row of written) {
+       expect(row.organization_id).toBe(owner.organization);
+       expect(row.native_user).toBe(owner.employee);
++      expect(row.team_id).toBe(owner.team);
+       expect(row.model_id).toBe(owner.deployment);
+       expect(row.model_group).toBe('dw-model-' + modelId);
+       const tags = typeof row.request_tags === 'string' ? JSON.parse(row.request_tags) : row.request_tags;
+@@ -90,10 +93,10 @@
+     const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' });
+     const dates = written.map(row => day.format(instant(row.started_at))).sort();
+     const range = { startDate: dates[0]!, endDate: dates.at(-1)! };
+-    const read = async (filters: Record<string, string> = {}) => {
++    const read = async (filters: Record<string, string> = {}, principal = admin) => {
+       const params = new URLSearchParams({ ...range, employeeId, page: '1', pageSize: '20', ...filters });
+       const response = await fetch(deployment.baseURL + '/api/enterprise/ai/native-logs?' + params, {
+-        headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_LOGS_V1' },
++        headers: { Authorization: 'Bearer ' + principal.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_LOGS_V1' },
+         signal: AbortSignal.timeout(30_000)
+       });
+       expect(response.status, 'Java native log read HTTP status').toBe(200);
+@@ -171,6 +174,32 @@
+     await page.screenshot({ path: testInfo.outputPath('actual-writer-person-logs.png'), fullPage: true });
+     proof.checks.push('actual-writer-person-detail-browser');
+ 
++    // The manager's own department grants nothing. Only the explicit current management scope opens history.
++    const rootId = await deployment.sql('select root_dept_id from enterprise_instance where id=1');
++    let managerPerson = await admin.person('writer.history.manager', rootId);
++    await admin.activate(managerPerson);
++    managerPerson = await admin.get(`/enterprise/people/${managerPerson.id}`);
++    await admin.api('PUT', `/enterprise/people/${managerPerson.id}/role`, command({
++      expectedVersion: managerPerson.version, role: 'DEPARTMENT_ADMIN',
++      managementScopes: [{ departmentId, includeChildren: false }]
++    }));
++    const manager = await admin.login('writer.history.manager');
++    const scoped = await read({}, manager);
++    expect(scoped.total).toBe(written.length);
++    expect(scoped.rows.map(row => row.nativeRequestId)).toEqual(view.rows.map(row => row.nativeRequestId));
++    await loginPage(page, 'writer.history.manager');
++    await page.goto(`/system/user/${employeeId}?tab=usage`);
++    const managerPanel = page.getByRole('region', { name: '人员历史日志', exact: true });
++    await expect(managerPanel).toContainText('仅显示发生时直属部门在当前管理授权内的日志');
++    await managerPanel.getByLabel('人员日志起始日期', { exact: true }).fill(range.startDate);
++    await managerPanel.getByLabel('人员日志结束日期', { exact: true }).fill(range.endDate);
++    await managerPanel.getByRole('button', { name: /查询原生日志/ }).click();
++    await expect(managerPanel).toContainText(written[0]!.request_id);
++    await page.screenshot({ path: testInfo.outputPath('actual-writer-manager-history.png'), fullPage: true });
++    proof.scopedManager = { actualWriterRows: scoped.total, explicitGrantOnly: true, directTeamMatched: true };
++    proof.checks.push('actual-writer-direct-team-current-management-grant-to-Java-and-person-browser');
++    await loginPage(page, 'test.admin');
++
+     const sources: Record<string, string> = JSON.parse(
+       await deployment.compose([
+         'exec',

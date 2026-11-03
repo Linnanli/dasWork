@@ -1,0 +1,12 @@
+[
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicy.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/ExecutionAdmissionPolicyTest.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationServiceFixture.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/HistoricalDesktopGenerationPreparationFixture.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/execution/DesktopGenerationPreparationIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeTurnActivationIT.java",
+  "management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeDiagnosticWorkbenchEmployee.java",
+  "docs/specs/litellm-a04-implementation-plan.md",
+  "docs/specs/litellm-native-current-scope.md",
+  "docs/specs/litellm-legacy-exit-plan-20261030.md"
+]

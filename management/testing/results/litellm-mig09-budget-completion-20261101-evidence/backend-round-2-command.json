@@ -1,0 +1,23 @@
+{
+  "command": [
+    "./mvnw",
+    "-o",
+    "-B",
+    "-ntp",
+    "-Pdev,gen,integration-tests",
+    "-pl",
+    "ruoyi-admin",
+    "-am",
+    "verify",
+    "-Dtest=NativeBudgetAdjustmentIT",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dit.test=NativeBudgetAdjustmentIT",
+    "-Dfailsafe.failIfNoSpecifiedTests=false"
+  ],
+  "cwd": "/Users/nallylin/Documents/code/dasCowork/management/backend",
+  "environment": {
+    "DOCKER_HOST": "unix:///Users/nallylin/.docker/run/docker.sock",
+    "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE": "/var/run/docker.sock",
+    "TESTCONTAINERS_HOST_OVERRIDE": "localhost"
+  }
+}

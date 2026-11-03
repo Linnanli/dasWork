@@ -1,0 +1,9 @@
+{
+  "exitCode": 1,
+  "applicationTestsStarted": false,
+  "failedCheckpoint": "Original-to-historical prepare source equality",
+  "cause": "Fixture generator added one blank line after the copied method; declaration helper includes that inter-method blank line. Method body was unchanged.",
+  "repair": "Remove that single additional blank line in the test-only fixture and rerun unchanged preflight",
+  "failureTrace": "preflight-fixture-boundary-failure.txt",
+  "failedFixture": "sources/failed-preflight/HistoricalExecutionAdmissionPolicyFixture.java"
+}

@@ -1,0 +1,17 @@
+{
+  "checkedOn": "2026-11-02",
+  "files": [
+    "docs/specs/litellm-mig09-log-deployments-development-20261101.md",
+    "docs/specs/litellm-a04-feature-api-mapping.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-a04-t01-contract-checklist.md",
+    "docs/specs/litellm-enterprise-budget-design.md",
+    "docs/specs/litellm-integration-business-logic-review-20261028.md",
+    "docs/specs/litellm-management-frontend-design.md",
+    "docs/specs/litellm-native-current-scope.md"
+  ],
+  "localTargetsChecked": 352,
+  "missingLocalTargets": [],
+  "diffCheck": 0,
+  "incrementAnchor": "T01 §4.6 当前日志筛选下的部署分组2026-11-01-增量；人工核对存在"
+}
