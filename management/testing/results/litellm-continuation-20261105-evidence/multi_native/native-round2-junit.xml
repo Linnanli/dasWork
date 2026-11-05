@@ -1,0 +1,62 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="819.508892">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-05T06:45:15.040Z" hostname="chromium" tests="1" failures="1" skipped="0" time="346.958" errors="0">
+<testcase name="actual dual Native shared Redis caches enforce and recover budget on the original Desktop session" classname="e2e/desktop-native-session.spec.ts" time="346.958">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3891}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":12463}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":102109}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":104395}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":129475}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":162186}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"two-native-processes-attach-shared-coordination-and-auth-redis","elapsedMs":165167}
+NATIVE_SESSION_CHECKPOINT two-native-processes-attach-shared-coordination-and-auth-redis
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"same-original-thread-and-key-warm-both-real-native-local-auth-caches","elapsedMs":210796}
+NATIVE_SESSION_CHECKPOINT same-original-thread-and-key-warm-both-real-native-local-auth-caches
+NATIVE_SESSION_TIMING {"checkpoint":"confirmed-native-budget-write-preserves-original-budget-and-period","elapsedMs":215563}
+NATIVE_SESSION_CHECKPOINT confirmed-native-budget-write-preserves-original-budget-and-period
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at send (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-multi-cache.ts:93:10)","    at verifyNativeMultiCache (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-multi-cache.ts:189:5)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:932:9"]}
+
+[[ATTACHMENT|native-round2/e2e-desktop-native-session-5b511-he-original-Desktop-session-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:103:1 › actual dual Native shared Redis caches enforce and recover budget on the original Desktop session 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 90000ms exceeded while waiting on the predicate
+
+       at fixtures/native-multi-cache.ts:93
+
+      91 |           { timeout: 90_000 }
+      92 |         )
+    > 93 |         .toBe(true);
+         |          ^
+      94 |       expect(events).toHaveLength(1);
+      95 |       expect(events[0].node).toBe(node);
+      96 |       if (success) {
+        at send (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-multi-cache.ts:93:10)
+        at verifyNativeMultiCache (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-multi-cache.ts:189:5)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:932:9
+
+    Error Context: ../../testing/results/litellm-continuation-20261105-evidence/multi_native/native-round2/e2e-desktop-native-session-5b511-he-original-Desktop-session-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

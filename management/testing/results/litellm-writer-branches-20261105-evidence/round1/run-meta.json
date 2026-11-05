@@ -1,0 +1,12 @@
+{
+  "startedAt": "2026-11-05T07:18:42.494740+00:00",
+  "state": "FINISHED",
+  "networkInternal": true,
+  "hostPortsPublished": false,
+  "modelRequests": 0,
+  "sharedDeploymentChanged": false,
+  "sourceOrProductionRulesChanged": false,
+  "exitCode": 1,
+  "elapsedSeconds": 62.48,
+  "completedAt": "2026-11-05T07:19:44.974524+00:00"
+}

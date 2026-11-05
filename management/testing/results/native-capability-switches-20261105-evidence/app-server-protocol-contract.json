@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "run",
+    "verify:codex-app-server-protocol-contract"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 2.37,
+  "log": "app-server-protocol-contract.log"
+}

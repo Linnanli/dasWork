@@ -1,0 +1,9 @@
+{
+  "state": "PASSED",
+  "scope": "real pinned app-server initialize, held before-turn packet never forwarded, transparent opt-in correlation and close; no model or enterprise Key",
+  "initializeForwarded": true,
+  "heldRequestNotForwarded": true,
+  "transportClosedAndBarrierSettled": true,
+  "correlationClosed": true,
+  "modelRequests": 0
+}

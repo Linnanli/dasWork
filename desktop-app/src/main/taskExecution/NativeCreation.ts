@@ -298,7 +298,17 @@ export async function nativeCreationLaunch(
     ELECTRON_RUN_AS_NODE: '1'
   })
   const launch = resolveCodexAppServerLaunchOptions({ env })
-  launch.args.push('-c', 'features.goals=true')
+  // Keep existing creation files immutable; native launch overrides also apply on cold resume.
+  launch.args.push(
+    '-c',
+    'features.goals=true',
+    '-c',
+    'features.apps=true',
+    '-c',
+    'features.multi_agent=true',
+    '-c',
+    'web_search="cached"'
+  )
   launch.cwd = workspace
   return launch
 }

@@ -1,0 +1,35 @@
+Prisma schema loaded from schema.prisma
+Datasource "client": PostgreSQL database "writer_probe", schema "public" at "writer-postgres:5432"
+
+🚀  Your database is now in sync with your Prisma schema. Done in 1.11s
+
+query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+NATIVE_WRITER_CHECKPOINT installed-source-and-real-database-connected
+prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+Traceback (most recent call last):
+  File "/probe/writer-probe.py", line 200, in <module>
+    asyncio.run(asyncio.wait_for(main(), timeout=240))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/asyncio/runners.py", line 196, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.13/asyncio/runners.py", line 119, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.13/asyncio/base_events.py", line 726, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/asyncio/tasks.py", line 514, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/probe/writer-probe.py", line 134, in main
+    require_rows(values)
+    ~~~~~~~~~~~~^^^^^^^^
+  File "/probe/writer-probe.py", line 127, in require_rows
+    assert len(actual_rows) == 3, actual_rows
+           ^^^^^^^^^^^^^^^^^^^^^
+AssertionError: []

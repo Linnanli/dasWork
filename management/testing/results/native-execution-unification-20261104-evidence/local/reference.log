@@ -1,0 +1,74 @@
+
+> daswork@1.0.0 test:reference-analysis
+> node --disable-warning=ExperimentalWarning --test scripts/tests/reference-analysis.node-test.mjs
+
+TAP version 13
+# Subtest: indexes readable and exact pre-format locations, then returns bounded candidates
+ok 1 - indexes readable and exact pre-format locations, then returns bounded candidates
+  ---
+  duration_ms: 144.331057
+  type: 'test'
+  ...
+# Subtest: materializes an exact bounded import neighborhood with provenance
+ok 2 - materializes an exact bounded import neighborhood with provenance
+  ---
+  duration_ms: 2569.502566
+  type: 'test'
+  ...
+# Subtest: rejects stale source files instead of returning unverified context
+ok 3 - rejects stale source files instead of returning unverified context
+  ---
+  duration_ms: 97.790217
+  type: 'test'
+  ...
+# Subtest: rejects a changed searchable inventory before ranking candidates
+ok 4 - rejects a changed searchable inventory before ranking candidates
+  ---
+  duration_ms: 52.419736
+  type: 'test'
+  ...
+# Subtest: keeps multiple high-quality hits of the same kind in one file
+ok 5 - keeps multiple high-quality hits of the same kind in one file
+  ---
+  duration_ms: 58.86362
+  type: 'test'
+  ...
+# Subtest: ranks an exact compound anchor above generic token matches
+ok 6 - ranks an exact compound anchor above generic token matches
+  ---
+  duration_ms: 221.498227
+  type: 'test'
+  ...
+# Subtest: enforces compact query and source-window limits
+ok 7 - enforces compact query and source-window limits
+  ---
+  duration_ms: 43.680255
+  type: 'test'
+  ...
+# Subtest: keeps hostile slice names inside the generated slice directory
+ok 8 - keeps hostile slice names inside the generated slice directory
+  ---
+  duration_ms: 48.972338
+  type: 'test'
+  ...
+# Subtest: preserves the pre-format mirror and validates all indexed hashes
+ok 9 - preserves the pre-format mirror and validates all indexed hashes
+  ---
+  duration_ms: 145.003023
+  type: 'test'
+  ...
+# Subtest: labels files missing from a partial raw mirror as beautified fallback
+ok 10 - labels files missing from a partial raw mirror as beautified fallback
+  ---
+  duration_ms: 45.581299
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3898.515979

@@ -1,0 +1,47 @@
+# Opt-in browser fixture. Native PG is independent and ephemeral; no license mock or Provider inference.
+services:
+  native-postgres:
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: native_keys
+      POSTGRES_USER: native_keys
+      POSTGRES_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U native_keys -d native_keys']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  native-management:
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+    image: ${TEST_NATIVE_IMAGE:-daswork/litellm-native-runtime:246c0e12-cost-replay-v1}
+    environment:
+      DATABASE_URL: postgresql://native_keys:${TEST_SERVICE_PASSWORD}@native-postgres:5432/native_keys
+      STORE_MODEL_IN_DB: 'True'
+      LITELLM_MASTER_KEY: ${TEST_NATIVE_MASTER_KEY:?Managed by Playwright}
+      LITELLM_SALT_KEY: ${TEST_NATIVE_SALT_KEY:?Managed by Playwright}
+      LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      LITELLM_TELEMETRY: 'False'
+    volumes:
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}:/test-native:ro
+    entrypoint: [sh, -c, 'prisma db push --schema=/app/schema.prisma --skip-generate && exec litellm "$@"', '--']
+    command: [--config, /test-native/config.yaml, --host, 0.0.0.0, --port, '4000', --num_workers, '1', --ssl_keyfile_path, /test-native/server.key, --ssl_certfile_path, /test-native/server.crt]
+    depends_on:
+      native-postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, 'import ssl,urllib.request; urllib.request.urlopen("https://localhost:4000/health/liveliness",context=ssl.create_default_context(cafile="/test-native/ca.crt"),timeout=3).read()']
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 15s
+  backend:
+    environment:
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: CNY
+      SPRING_APPLICATION_JSON: ${TEST_NATIVE_MANAGEMENT_JSON:?Managed by Playwright}
+    volumes:
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}:/test-native:ro
+    depends_on:
+      native-management: {condition: service_healthy}

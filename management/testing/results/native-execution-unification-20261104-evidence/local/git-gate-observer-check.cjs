@@ -1,0 +1,42 @@
+const {spawn}=require('node:child_process');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const os=require('node:os');
+const {createRequire}=require('node:module');
+const {randomUUID}=require('node:crypto');
+const {createInterface}=require('node:readline');
+const assert=require('node:assert/strict');
+const root='/Users/nallylin/Documents/code/dasCowork';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const temp=await fs.mkdtemp(path.join(os.tmpdir(),'daswork-native-session-desktop-gate-check-'));
+ await fs.mkdir(path.join(temp,'rpc-gates'));
+ const nativeRequire=createRequire(path.join(root,'desktop-app/node_modules/@openai/codex/bin/codex.js'));
+ const targets={'darwin-arm64':['darwin-arm64','aarch64-apple-darwin'],'darwin-x64':['darwin-x64','x86_64-apple-darwin'],'linux-x64':['linux-x64','x86_64-unknown-linux-musl']};
+ const [pkg,triple]=targets[process.platform+'-'+process.arch];
+ const binary=await fs.realpath(path.join(path.dirname(nativeRequire.resolve('@openai/codex-'+pkg+'/package.json')),'vendor',triple,'bin/codex'));
+ const child=spawn(process.execPath,[path.join(root,'management/frontend/tests/fixtures/native-git-rpc-gate.mjs'),temp,binary],{env:{...process.env,MANAGEMENT_NATIVE_SESSION:'true',MANAGEMENT_NATIVE_AUTH_CORRELATION:'true',MANAGEMENT_NATIVE_SESSION_SCENARIO:'GIT_RACES'},stdio:['pipe','pipe','pipe']});
+ const packets=[];const lines=createInterface({input:child.stdout});lines.on('line',line=>packets.push(JSON.parse(line)));child.stderr.resume();
+ let exited=false;const exit=new Promise(resolve=>child.once('exit',code=>{exited=true;resolve(code)}));
+ const poll=async(fn)=>{const deadline=Date.now()+10000;while(Date.now()<deadline){if(await fn())return;await delay(50)}throw Error('gate check timeout')};
+ try{
+  child.stdin.write(JSON.stringify({id:1,method:'initialize',params:{clientInfo:{name:'daswork_owned_gate_check',version:'1'},capabilities:{experimentalApi:true}}})+'\n');
+  await poll(()=>packets.some(p=>p.id===1&&p.result));
+  child.stdin.write(JSON.stringify({method:'initialized'})+'\n');
+  const id=randomUUID();await fs.writeFile(path.join(temp,'rpc-gates/arm.json'),JSON.stringify({id,mode:'before-turn'}));
+  child.stdin.write(JSON.stringify({id:2,method:'turn/start',params:{threadId:'held-never-forwarded'}})+'\n');
+  const read=async suffix=>{try{return JSON.parse(await fs.readFile(path.join(temp,'rpc-gates',id+suffix),'utf8'))}catch{return null}};
+  await poll(async()=>!!await read('.arrived'));
+  assert.equal((await read('.arrived')).method,'turn/start');
+  child.stdin.end();
+  await poll(()=>exited);assert.equal(await exit,0);
+  assert.equal((await read('.settled')).reason,'TRANSPORT_CLOSED_WITHOUT_FORWARDING');
+  assert(!packets.some(p=>p.id===2));
+  const rows=(await fs.readFile(path.join(temp,'native-auth-correlation.jsonl'),'utf8')).trim().split('\n').map(JSON.parse);
+  assert(rows.some(r=>r.method==='initialize'&&r.kind==='RPC_RESPONSE'&&r.succeeded));
+  assert(rows.some(r=>r.method==='turn/start'&&r.kind==='RPC_REQUEST'));
+  assert.equal(rows.filter(r=>r.kind==='CORRELATION_CLOSED').length,1);
+  const result={state:'PASSED',scope:'real pinned app-server initialize, held before-turn packet never forwarded, transparent opt-in correlation and close; no model or enterprise Key',initializeForwarded:true,heldRequestNotForwarded:true,transportClosedAndBarrierSettled:true,correlationClosed:true,modelRequests:0};
+  await fs.writeFile(path.join(root,'management/testing/results/native-execution-unification-20261104-evidence/local/git-gate-observer-check.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
+ }finally{if(!exited){child.kill('SIGTERM');await Promise.race([exit,delay(5000)])}lines.close();await fs.rm(temp,{recursive:true,force:true})}
+})().catch(e=>{console.error(e.name+': '+e.message);process.exitCode=1});

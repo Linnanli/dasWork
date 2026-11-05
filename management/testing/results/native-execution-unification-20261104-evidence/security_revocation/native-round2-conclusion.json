@@ -1,0 +1,46 @@
+{
+  "scenario": "SECURITY_REVOCATION",
+  "round": 2,
+  "state": "FAILED",
+  "exitCode": 1,
+  "elapsedSeconds": 614.95,
+  "accepted": false,
+  "checkpointCount": 8,
+  "facts": {
+    "formalAcceptance": false
+  },
+  "runtimeVerificationExitCode": 0,
+  "sealCheck": "seal-after-native-round2-check.json",
+  "dockerPreserved": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "originalIdsImagesStatesAndPortsUnchanged": true
+  },
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "helperProbeSummary": {
+    "count": 7,
+    "failures": 0,
+    "maxElapsedMs": 2230
+  },
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "proof": "management/testing/results/native-execution-unification-20261104-evidence/security_revocation/native-round2/e2e-desktop-native-session-f29e5-ecting-independent-sessions-chromium/native-session-chain-proof.json",
+  "junit": {
+    "id": "",
+    "name": "",
+    "tests": "1",
+    "failures": "1",
+    "skipped": "0",
+    "errors": "0",
+    "time": "609.8016650000001"
+  }
+}

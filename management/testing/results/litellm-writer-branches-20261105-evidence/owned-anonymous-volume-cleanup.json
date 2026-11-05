@@ -1,0 +1,23 @@
+{
+  "observedAt": "2026-11-05T07:24:13.276351+00:00",
+  "removedOwnedAnonymousVolumes": [
+    {
+      "name": "ed976c67f94b0628e8eba133570840aa15d5f2c985163943462edc0560567f6b",
+      "createdAt": "2026-11-05T07:18:49Z",
+      "attributionBasis": "round1-creation-window-and-redis-startup-log",
+      "notReferencedByAnyContainer": true
+    },
+    {
+      "name": "6fe5a7ec53481da7655327fcca955b24642c230ecd33b446e0664fbe49a6d627",
+      "createdAt": "2026-11-05T07:20:44Z",
+      "attributionBasis": "round2-volume-mount-event-and-labelled-container-event",
+      "notReferencedByAnyContainer": true
+    }
+  ],
+  "otherObservedVolumesUnchanged": true,
+  "otherObservedVolumeCount": 48,
+  "limitations": [
+    "Round1 mount event expired from Docker event history; attribution uses the single volume created during the owned run before Redis startup, not a retained mount event.",
+    "Original round preservation reports only query test labels and do not cover anonymous volumes; this report supersedes that cleanup scope."
+  ]
+}

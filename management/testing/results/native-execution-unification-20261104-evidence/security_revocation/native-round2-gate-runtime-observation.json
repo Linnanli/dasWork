@@ -1,0 +1,110 @@
+{
+  "labelVerified": true,
+  "scenario": "SECURITY_REVOCATION",
+  "gateObservations": [
+    {
+      "phase": "SETUP",
+      "enabled": true
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    },
+    {
+      "phase": "REQUEST",
+      "route": "other",
+      "armed": false
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+2026-11-04 15:42:13
+Full thread dump OpenJDK 64-Bit Server VM (21.0.12.1+1-LTS mixed mode, sharing):
+
+Threads class SMR info:
+_java_thread_list=0x00007f90fc1673b0, length=13, elements={
+0x00007f919402abc0, 0x00007f919415c570, 0x00007f919415dae0, 0x00007f919415f270,
+0x00007f91941608b0, 0x00007f9194161e50, 0x00007f9194163990, 0x00007f9194165050,
+0x00007f919416e580, 0x00007f91941714b0, 0x00007f91941cf350, 0x00007f90fc165560,
+0x00007f90fc1662b0
+}
+
+"main" #1 [6] prio=5 os_prio=0 cpu=1890.26ms elapsed=2.19s tid=0x00007f919402abc0 nid=6 runnable  [0x00007f9198401000]
+   java.lang.Thread.State: RUNNABLE
+	at org.springframework.boot.loader.jar.MetaInfVersionsInfo.get(MetaInfVersionsInfo.java:86)
+	at org.springframework.boot.loader.jar.MetaInfVersionsInfo.get(MetaInfVersionsInfo.java:69)
+	at org.springframework.boot.loader.jar.NestedJarFile$$Lambda/0x00007f912401ed18.apply(Unknown Source)
+	at org.springframework.boot.loader.zip.ZipContent.lambda$getInfo$0(ZipContent.java:324)
+	at org.springframework.boot.loader.zip.ZipContent$$Lambda/0x00007f912401dbf8.apply(Unknown Source)
+	at java.util.concurrent.ConcurrentHashMap.computeIfAbsent(java.base@21.0.12.1/Unknown Source)
+	- locked <0x000000008b773210> (a java.util.concurrent.ConcurrentHashMap$ReservationNode)
+	at org.springframework.boot.loader.zip.ZipContent.getInfo(ZipContent.java:322)
+	at org.springframework.boot.loader.jar.NestedJarFile.getMetaInfVersionsInfo(NestedJarFile.java:337)
+	- locked <0x000000008c044528> (a org.springframework.boot.loader.net.protocol.jar.UrlNestedJarFile)
+	at org.springframework.boot.loader.jar.NestedJarFile.getVersionedContentEntry(NestedJarFile.java:279)
+	at org.springframework.boot.loader.jar.NestedJarFile.hasEntry(NestedJarFile.java:247)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.hasEntry(JarUrlClassLoader.java:174)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.definePackage(JarUrlClassLoader.java:148)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.definePackageIfNecessary(JarUrlClassLoader.java:129)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.loadClass(JarUrlClassLoader.java:102)
+	at org.springframework.boot.loader.launch.LaunchedClassLoader.loadClass(LaunchedClassLoader.java:91)
+	at java.lang.ClassLoader.loadClass(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Class.getDeclaredMethods0(java.base@21.0.12.1/Native Method)
+	at java.lang.Class.privateGetDeclaredMethods(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Class.getDeclaredMethod(java.base@21.0.12.1/Unknown Source)
+	at org.springframework.boot.loader.launch.Launcher.getMainMethod(Launcher.java:112)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:100)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:64)
+	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:40)
+
+"Reference Handler" #9 [14] daemon prio=10 os_prio=0 cpu=1.30ms elapsed=2.07s tid=0x00007f919415c570 nid=14 waiting on condition  [0x00007f9178e06000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.12.1/Native Method)
+	at java.lang.ref.Reference.processPendingReferences(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.Reference$ReferenceHandler.run(java.base@21.0.12.1/Unknown Source)
+
+"Finalizer" #10 [15] daemon prio=8 os_prio=0 cpu=0.71ms elapsed=2.07s tid=0x00007f919415dae0 nid=15 in Object.wait()  [0x00007f9178d05000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@21.0.12.1/Native Method)
+	- waiting on <0x000000008bc155c8> (a java.lang.ref.NativeReferenceQueue$Lock)
+	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.NativeReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.NativeReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	- locked <0x000000008bc155c8> (a java.lang.ref.NativeReferenceQueue$Lock)
+	at java.lang.ref.Finalizer$FinalizerThread.run(java.base@21.0.12.1/Unknown Source)
+
+"Signal Dispatcher" #11 [16] daemon prio=9 os_prio=0 cpu=0.46ms elapsed=2.07s tid=0x00007f919415f270 nid=16 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Service Thread" #12 [17] daemon prio=9 os_prio=0 cpu=0.66ms elapsed=2.07s tid=0x00007f91941608b0 nid=17 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Monitor Deflation Thread" #13 [18] daemon prio=9 os_prio=0 cpu=0.89ms elapsed=2.07s tid=0x00007f9194161e50 nid=18 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread0" #14 [19] daemon prio=9 os_prio=0 cpu=1139.18ms elapsed=2.07s tid=0x00007f9194163990 nid=19 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   Compiling: 1017   !   4       java.util.jar.Attributes::read (494 bytes)
+
+"C1 CompilerThread0" #17 [20] daemon prio=9 os_prio=0 cpu=794.93ms elapsed=2.07s tid=0x00007f9194165050 nid=20 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   Compiling: 1072       3       java.lang.Integer::parseInt (264 bytes)
+
+"Notification Thread" #18 [21] daemon prio=9 os_prio=0 cpu=0.51ms elapsed=2.06s tid=0x00007f919416e580 nid=21 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Common-Cleaner" #19 [22] daemon prio=8 os_prio=0 cpu=1.05ms elapsed=2.06s tid=0x00007f91941714b0 nid=22 waiting on condition  [0x00007f917852e000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008bc15708> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+
+"Cleaner-0" #20 [23] daemon prio=8 os_prio=0 cpu=1.75ms elapsed=1.73s tid=0x00007f91941cf350 nid=23 waiting on condition  [0x00007f917842d000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008bc2ab90> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+
+"C2 CompilerThread1" #15 [34] daemon prio=9 os_prio=0 cpu=100.32ms elapsed=0.15s tid=0x00007f90fc165560 nid=34 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   Compiling: 1058 %     4       java.util.jar.Manifest$FastInputStream::readLine @ 86 (296 bytes)
+
+"C2 CompilerThread2" #16 [35] daemon prio=9 os_prio=0 cpu=135.76ms elapsed=0.15s tid=0x00007f90fc1662b0 nid=35 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   Compiling: 1050       4       java.util.HashMap::putVal (300 bytes)
+
+"GC Thread#1" os_prio=0 cpu=3.49ms elapsed=0.73s tid=0x00007f9110007b70 nid=32 runnable  
+
+"GC Thread#2" os_prio=0 cpu=2.64ms elapsed=0.73s tid=0x00007f9110008270 nid=33 runnable  
+
+"VM Thread" os_prio=0 cpu=7.91ms elapsed=2.08s tid=0x00007f91941532a0 nid=13 runnable  
+
+"VM Periodic Task Thread" os_prio=0 cpu=1.75ms elapsed=2.09s tid=0x00007f91941415f0 nid=12 waiting on condition  
+
+"G1 Service" os_prio=0 cpu=0.53ms elapsed=2.14s tid=0x00007f9194127e80 nid=11 runnable  
+
+"G1 Refine#0" os_prio=0 cpu=0.15ms elapsed=2.15s tid=0x00007f9194126ec0 nid=10 runnable  
+
+"G1 Conc#0" os_prio=0 cpu=0.28ms elapsed=2.15s tid=0x00007f9194093b70 nid=9 runnable  
+
+"G1 Main Marker" os_prio=0 cpu=0.50ms elapsed=2.15s tid=0x00007f9194092bd0 nid=8 runnable  
+
+"GC Thread#0" os_prio=0 cpu=15.96ms elapsed=2.18s tid=0x00007f91940820b0 nid=7 runnable  
+
+JNI global refs: 9, weak refs: 0
+
+Heap
+ garbage-first heap   total 128000K, used 34501K [0x0000000085800000, 0x0000000100000000)
+  region size 1024K, 34 young (34816K), 3 survivors (3072K)
+ Metaspace       used 1910K, committed 2176K, reserved 1114112K
+  class space    used 184K, committed 320K, reserved 1048576K
+

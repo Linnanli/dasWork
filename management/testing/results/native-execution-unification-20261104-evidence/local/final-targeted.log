@@ -1,0 +1,13 @@
+
+> daswork@1.0.0 test:unit
+> vitest run src/main/codexRun/NativeCodexRunDriver.test.ts src/main/codexChatRuntimeService.test.ts src/main/taskExecution/NativeCreation.test.ts src/main/taskExecution/SessionTaskService.test.ts --maxWorkers=2
+
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+
+ Test Files  4 passed (4)
+      Tests  171 passed (171)
+   Start at  16:20:57
+   Duration  22.74s (transform 3.82s, setup 0ms, import 6.10s, tests 35.99s, environment 2ms)
+

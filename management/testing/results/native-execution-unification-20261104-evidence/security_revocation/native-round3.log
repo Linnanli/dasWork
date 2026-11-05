@@ -1,0 +1,57 @@
+
+Running 1 test using 1 worker
+
+(node:62437) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3078}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7693}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":73709}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":75421}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":86171}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":103423}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":2,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"security-two-employee-clients-and-independent-control-app-server-ready","elapsedMs":246918}
+NATIVE_SESSION_CHECKPOINT security-two-employee-clients-and-independent-control-app-server-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":3,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at arm (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:149:78)","    at verifyNativeSecurityRevocation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:254:24)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:1068:9"]}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions (5.2m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 20000ms exceeded while waiting on the predicate
+
+       at fixtures/native-security-revocation.ts:149
+
+      147 |     onGate(id);
+      148 |     await send(page);
+    > 149 |     await expect.poll(() => deployment.gateArrived(id), { timeout: 20_000 }).toBe(true);
+          |                                                                              ^
+      150 |     return { id, calls: await calls() };
+      151 |   };
+      152 |   const rejectGate = async (gate: { id: string; calls: number }) => {
+        at arm (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:149:78)
+        at verifyNativeSecurityRevocation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-security-revocation.ts:254:24)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:1068:9
+
+    Error Context: ../testing/results/native-execution-unification-20261104-evidence/security_revocation/native-round3/e2e-desktop-native-session-f29e5-ecting-independent-sessions-chromium/error-context.md
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (5.2m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop logout, disable and password reset revoke original session Keys without affecting independent sessions 

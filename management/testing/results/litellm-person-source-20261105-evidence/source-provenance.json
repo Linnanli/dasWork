@@ -1,0 +1,148 @@
+{
+  "sources": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageReadService.java": {
+      "sha256": "7731c70d26dd8b3ad3df5b2d4f3d39af6f4ed2060ce5577feb46d54c84a8de8f",
+      "lineCount": 69,
+      "boundedEvidence": [
+        {
+          "line": 26,
+          "text": "public View read(EnterpriseActor actor,Range range){"
+        },
+        {
+          "line": 47,
+          "text": "new Gap(\"watermark\",\"SOURCE_UNAVAILABLE\"),new Gap(\"historicalDepartmentScope\",\"NOT_SUPPORTED\"),"
+        },
+        {
+          "line": 54,
+          "text": "\"CURRENCY_UNVERIFIED\",\"DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF\",\"COMPLETENESS_UNCONFIRMED\",\"NON_MODEL_KIND_NOT_EXCLUDED\"));"
+        }
+      ]
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeUsageApiAdapter.java": {
+      "sha256": "99f386f9541af2ac5296356550a8a435f5c9faeb6c9a524fdf86cc9576c10e0c",
+      "lineCount": 153,
+      "boundedEvidence": [
+        {
+          "line": 26,
+          "text": "String path=\"/organization/daily/activity/aggregated?organization_ids=\"+query(organizationId)"
+        }
+      ]
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogReadService.java": {
+      "sha256": "a119178fec829617b98dc702bafc68fe46d36771eae1260acc5765fa69dca3a0",
+      "lineCount": 79,
+      "boundedEvidence": [
+        {
+          "line": 37,
+          "text": "private Context context(EnterpriseActor actor,Query query){return store.tx(()->{"
+        },
+        {
+          "line": 70,
+          "text": "private NativeSubjectService.Mapping mapping(String type,long id,String organization){"
+        }
+      ]
+    },
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeLogApiAdapter.java": {
+      "sha256": "58bd3eb90ac6aae6cdc4080a5b845aba3ea32af5b862a3f157fac0220da12557",
+      "lineCount": 117,
+      "boundedEvidence": [
+        {
+          "line": 15,
+          "text": "private static final int PAGE_SIZE=20,MAX_ROWS=10000;"
+        },
+        {
+          "line": 48,
+          "text": "// Historical organization is the row's own organization_id, never today's employee/Team membership."
+        },
+        {
+          "line": 51,
+          "text": "if(scope.departmentTeams()!=null){"
+        },
+        {
+          "line": 78,
+          "text": "List.of(\"ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF\",\"PAGINATION_NOT_ATOMIC\",\"CURRENCY_UNVERIFIED\",\"TTFT_STREAMING_MODE_UNVERIFIED\"),deployments);"
+        }
+      ]
+    },
+    "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py": {
+      "sha256": "96928daba34b894392ee1dbd0f1be4982e742f2e0f1304088157aed77cd460f2",
+      "lineCount": 437,
+      "boundedEvidence": [
+        {
+          "line": 34,
+          "text": "PRIVATE_READS = frozenset(("
+        },
+        {
+          "line": 36,
+          "text": "(\"GET\", \"/organization/daily/activity/aggregated\"),"
+        }
+      ]
+    },
+    "reference-projects/litellm/litellm/proxy/management_endpoints/daily_activity_routes.py": {
+      "sha256": "a646684baecce7016124ef0f291bedf1929ed2e20c263e7d7414d189cdac1dde",
+      "lineCount": 653,
+      "boundedEvidence": [
+        {
+          "line": 313,
+          "text": "if resolver.entity == \"user\":"
+        },
+        {
+          "line": 546,
+          "text": "def _register_user_page_route(router: APIRouter, resolver: EntityScopeResolver, prefix: str) -> None:"
+        },
+        {
+          "line": 640,
+          "text": "if resolver.entity == \"user\":"
+        }
+      ]
+    },
+    "reference-projects/litellm/litellm/proxy/management_endpoints/daily_activity_scopes.py": {
+      "sha256": "e9e944e797ed148e4c92a367914ecac9bb27464a0b358fec67ddefa06a9fb69b",
+      "lineCount": 473,
+      "boundedEvidence": [
+        {
+          "line": 103,
+          "text": "async def _resolve_user("
+        },
+        {
+          "line": 219,
+          "text": "def _user_query("
+        },
+        {
+          "line": 358,
+          "text": "USER_RESOLVER = EntityScopeResolver("
+        }
+      ]
+    },
+    "reference-projects/litellm/litellm/repositories/daily_activity_sql.py": {
+      "sha256": "d6fcf4991bb83396e64dc7eed8c0fc470c7bfbac0d1b7848680e7938ef0df5af",
+      "lineCount": 564,
+      "boundedEvidence": [
+        {
+          "line": 43,
+          "text": "def adjust_dates_for_timezone("
+        },
+        {
+          "line": 315,
+          "text": "def build_user_page_sql(scope: DailyActivityScope, *, offset: int, limit: int) -> SqlQuery:"
+        }
+      ]
+    },
+    "docs/specs/litellm-management-frontend-design.md": {
+      "sha256": "32c1dabd1205a3d8d58ab34458449a2c2fdc93fc8dafd13fd774037c2333d55a",
+      "lineCount": 157,
+      "boundedEvidence": [
+        {
+          "line": 73,
+          "text": "| 上海日界 | 只能用可靠上海边界数据；原生日聚合不能改标签冒充，缺失为 UNAVAILABLE，可单列原生日期参考 |"
+        },
+        {
+          "line": 74,
+          "text": "| 历史人员/部门 | 发生时归属和当前权限共同过滤，整体 User 无法过滤时 UNSUPPORTED，不新建采集账本 |"
+        }
+      ]
+    }
+  },
+  "installedProcessMatchesCurrent": true,
+  "scope": "READ_ONLY_CAPABILITY_AND_CURRENT_MANAGEMENT_BOUNDARY"
+}

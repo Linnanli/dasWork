@@ -1,0 +1,43 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="371.93371">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T12:01:12.048Z" hostname="chromium" tests="1" failures="0" skipped="0" time="131.703" errors="1">
+<testcase name="actual manual MCP tools and optional outage keep the original Desktop session and ordinary chat" classname="e2e/desktop-native-session.spec.ts" time="131.703">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3712}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":9663}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":91308}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":93352}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":109875}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at prepareNativeMcpTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-mcp-tools.ts:20:29)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:820:48"]}
+
+[[ATTACHMENT|../../testing/results/native-execution-unification-20261104-evidence/mcp_tools/native-round1/e2e-desktop-native-session-2f579-p-session-and-ordinary-chat-chromium/error-context.md]]
+]]>
+</system-out>
+<error message="page.evaluate: Error: Error invoking remote method &apos;codex:plugin-center:upsert-mcp-server&apos;: Error: 插件中心操作失败，请刷新后重试。" type="Error">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:103:1 › actual manual MCP tools and optional outage keep the original Desktop session and ordinary chat 
+
+    Error: page.evaluate: Error: Error invoking remote method 'codex:plugin-center:upsert-mcp-server': Error: 插件中心操作失败，请刷新后重试。
+
+       at fixtures/native-mcp-tools.ts:20
+
+      18 | export async function prepareNativeMcpTools(page: Page, root: string) {
+      19 |   await writeFile(join(root, 'mcp-owned-mode'), '1\n', { mode: 0o600 });
+    > 20 |   const result = await page.evaluate(async input => (window as any).desktopApp.plugins.upsertMcpServer({
+         |                             ^
+      21 |     version: 1, cwd: input.cwd, displayName: 'owned_mcp',
+      22 |     server: { transport: 'stdio', command: input.command, args: input.args }
+      23 |   }), { cwd: join(root, 'workspace'), command: process.execPath,
+        at prepareNativeMcpTools (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-mcp-tools.ts:20:29)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:820:48
+
+    Error Context: ../../testing/results/native-execution-unification-20261104-evidence/mcp_tools/native-round1/e2e-desktop-native-session-2f579-p-session-and-ordinary-chat-chromium/error-context.md
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,42 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="853.670497">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T09:34:40.553Z" hostname="chromium" tests="1" failures="0" skipped="0" time="608.064" errors="0">
+<testcase name="actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key" classname="e2e/desktop-native-session.spec.ts" time="608.064">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":4306}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":11550}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":93194}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":95112}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":109886}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5ee-4a9d-7990-bfc7-537512ed291c","turnId":"01a1a5ee-5ac9-7990-998c-4c9423c45938","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":141796}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"two-actual-native-turns-stream-concurrently-on-one-original-session-key","elapsedMs":169631}
+NATIVE_SESSION_CHECKPOINT two-actual-native-turns-stream-concurrently-on-one-original-session-key
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5ee-e306-76d3-9915-22df728705f4","turnId":"01a1a5ee-e943-7af1-8369-9864c5cd161d","status":"interrupted","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"normal-ui-stop-interrupts-only-selected-native-turn-and-keeps-background-running","elapsedMs":173453}
+NATIVE_SESSION_CHECKPOINT normal-ui-stop-interrupts-only-selected-native-turn-and-keeps-background-running
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5ee-4a9d-7990-bfc7-537512ed291c","turnId":"01a1a5ee-bb60-7df2-bd62-e881a8c3c4bb","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"background-native-turn-completes-after-other-conversation-stop-without-key-revocation","elapsedMs":178181}
+NATIVE_SESSION_CHECKPOINT background-native-turn-completes-after-other-conversation-stop-without-key-revocation
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5ee-e306-76d3-9915-22df728705f4","turnId":"01a1a5ef-4b8c-7cd0-9caa-fdcb5d2d0829","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5ee-4a9d-7990-bfc7-537512ed291c","turnId":"01a1a5ef-c52e-7eb2-8fbd-cbd707748ff1","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"both-original-native-threads-accept-explicit-continuation-after-selected-stop","elapsedMs":233494}
+NATIVE_SESSION_CHECKPOINT both-original-native-threads-accept-explicit-continuation-after-selected-stop
+NATIVE_SESSION_TIMING {"checkpoint":"stopped-and-completed-native-history-read-with-zero-replay-renderer-reload","elapsedMs":249295}
+NATIVE_SESSION_CHECKPOINT stopped-and-completed-native-history-read-with-zero-replay-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"stopped-and-completed-native-history-read-with-zero-replay-cold-main-restart","elapsedMs":296014}
+NATIVE_SESSION_CHECKPOINT stopped-and-completed-native-history-read-with-zero-replay-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5ee-e306-76d3-9915-22df728705f4","turnId":"01a1a5f1-b2ea-7352-827d-b05a4cabc406","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"explicit-stopped-thread-resume-after-cold-restart-keeps-original-key-and-zero-legacy-writes","elapsedMs":387886}
+NATIVE_SESSION_CHECKPOINT explicit-stopped-thread-resume-after-cold-restart-keeps-original-key-and-zero-legacy-writes
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

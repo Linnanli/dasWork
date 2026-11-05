@@ -1,0 +1,17 @@
+{
+  "daswork/litellm-native-policy:mig09-private-statistics-20261102": {
+    "id": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "architecture": "amd64",
+    "os": "linux"
+  },
+  "postgres:17-alpine": {
+    "id": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+    "architecture": "amd64",
+    "os": "linux"
+  },
+  "redis:7-alpine": {
+    "id": "sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f",
+    "architecture": "amd64",
+    "os": "linux"
+  }
+}

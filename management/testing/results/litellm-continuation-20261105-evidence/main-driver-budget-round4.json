@@ -1,0 +1,429 @@
+{
+  "generatedAt": "2026-11-05T06:32:32.219Z",
+  "scope": "current-production-native-driver-budget-terminal-and-closure-only",
+  "electronUiUsed": false,
+  "javaOrLiteLlmUsed": false,
+  "paidProviderCalls": 0,
+  "strictTls": true,
+  "historicalTimeoutCauseProven": false,
+  "failedPositionAcceptanceTested": true,
+  "events": [
+    {
+      "phase": "WARM",
+      "kind": "RUN_EVENT",
+      "type": "finish"
+    },
+    {
+      "phase": "WARM",
+      "kind": "TURN_TERMINAL",
+      "status": "completed",
+      "activityEvidencePresent": true
+    },
+    {
+      "phase": "REJECT",
+      "kind": "RUN_EVENT",
+      "type": "error"
+    },
+    {
+      "phase": "REJECT",
+      "kind": "RUN_EVENT",
+      "type": "finish"
+    },
+    {
+      "phase": "REJECT",
+      "kind": "TURN_TERMINAL",
+      "status": "failed",
+      "activityEvidencePresent": false
+    },
+    {
+      "phase": "POST_422_INITIALIZE",
+      "kind": "PRODUCTION_HELPER_PROBE_READY"
+    },
+    {
+      "phase": "POST_422_INITIALIZE",
+      "kind": "PRODUCTION_HOST_INITIALIZED"
+    },
+    {
+      "phase": "POST_422_INITIALIZE",
+      "kind": "EMPTY_CREDENTIAL_HELPER_EXITED",
+      "commandExitCode": 1,
+      "elapsedMs": 165
+    }
+  ],
+  "exchanges": [
+    {
+      "phase": "WARM",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-05T06:32:37.145Z"
+    },
+    {
+      "phase": "WARM",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-05T06:32:37.230Z"
+    },
+    {
+      "phase": "WARM",
+      "status": 200,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-05T06:32:37.445Z"
+    },
+    {
+      "phase": "WARM",
+      "status": 200,
+      "method": "POST",
+      "endpoint": "/v1/responses",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-05T06:32:37.552Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-05T06:32:38.470Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-05T06:32:38.548Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 200,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-05T06:32:38.931Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 200,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-05T06:32:38.952Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 422,
+      "method": "POST",
+      "endpoint": "/v1/responses",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-05T06:32:38.993Z"
+    }
+  ],
+  "channelConnections": [
+    {
+      "sequence": 1,
+      "phase": "WARM",
+      "openedAt": "2026-11-05T06:32:33.842Z",
+      "receivedBytes": 211,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:33.851Z"
+    },
+    {
+      "sequence": 2,
+      "phase": "WARM",
+      "openedAt": "2026-11-05T06:32:36.690Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:36.699Z"
+    },
+    {
+      "sequence": 3,
+      "phase": "WARM",
+      "openedAt": "2026-11-05T06:32:36.860Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:36.866Z"
+    },
+    {
+      "sequence": 4,
+      "phase": "WARM",
+      "openedAt": "2026-11-05T06:32:37.032Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:37.039Z"
+    },
+    {
+      "sequence": 5,
+      "phase": "WARM",
+      "openedAt": "2026-11-05T06:32:37.205Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:37.212Z"
+    },
+    {
+      "sequence": 6,
+      "phase": "WARM",
+      "openedAt": "2026-11-05T06:32:37.421Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:37.427Z"
+    },
+    {
+      "sequence": 7,
+      "phase": "WARM",
+      "openedAt": "2026-11-05T06:32:37.427Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:37.434Z"
+    },
+    {
+      "sequence": 8,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:37.732Z",
+      "receivedBytes": 211,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:37.739Z"
+    },
+    {
+      "sequence": 9,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.162Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.167Z"
+    },
+    {
+      "sequence": 10,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.287Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.291Z"
+    },
+    {
+      "sequence": 11,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.414Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.417Z"
+    },
+    {
+      "sequence": 12,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.533Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.537Z"
+    },
+    {
+      "sequence": 13,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.714Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.719Z"
+    },
+    {
+      "sequence": 14,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.715Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.719Z"
+    },
+    {
+      "sequence": 15,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.855Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.860Z"
+    },
+    {
+      "sequence": 16,
+      "phase": "REJECT",
+      "openedAt": "2026-11-05T06:32:38.907Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:38.916Z"
+    },
+    {
+      "sequence": 17,
+      "phase": "POST_422_INITIALIZE",
+      "openedAt": "2026-11-05T06:32:39.162Z",
+      "receivedBytes": 211,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:39.166Z"
+    },
+    {
+      "sequence": 18,
+      "phase": "POST_422_INITIALIZE",
+      "openedAt": "2026-11-05T06:32:39.621Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:39.626Z"
+    },
+    {
+      "sequence": 19,
+      "phase": "POST_422_INITIALIZE",
+      "openedAt": "2026-11-05T06:32:39.624Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-05T06:32:39.629Z"
+    }
+  ],
+  "activityReads": [
+    {
+      "phase": "WARM",
+      "method": "thread/read",
+      "threadStatus": "idle",
+      "turnStatuses": null
+    },
+    {
+      "phase": "WARM",
+      "method": "thread/turns/list",
+      "threadStatus": null,
+      "turnStatuses": [
+        "completed"
+      ]
+    },
+    {
+      "phase": "WARM",
+      "method": "thread/read",
+      "threadStatus": "idle",
+      "turnStatuses": null
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/read",
+      "threadStatus": "idle",
+      "turnStatuses": null
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/turns/list",
+      "threadStatus": null,
+      "turnStatuses": [
+        "completed"
+      ]
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/read",
+      "threadStatus": "idle",
+      "turnStatuses": null
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/read",
+      "threadStatus": "systemError",
+      "turnStatuses": null
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/read",
+      "threadStatus": "systemError",
+      "turnStatuses": null
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/turns/list",
+      "threadStatus": null,
+      "turnStatuses": [
+        "failed"
+      ]
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/read",
+      "threadStatus": "systemError",
+      "turnStatuses": null
+    }
+  ],
+  "runnerSha256": "618b35532437f68c370c1db9ac803447b1d077daa4e304f0faf7421fb491b4cb",
+  "helperRuntime": "NODE_DIAGNOSTIC_ONLY",
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+  "mainBundleSha256": "12a88f74f2a0e411e28896f64921880b07d166c75cacf4ba837e51c080af590d",
+  "nativeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "helperProbes": [
+    {
+      "elapsedMs": 149,
+      "code": null,
+      "signal": null,
+      "killed": false,
+      "stdoutBytes": 6,
+      "stderrBytes": 0,
+      "exactReady": true,
+      "electronNodeMode": true,
+      "channelEnvironmentNames": [
+        "DASWORK_NATIVE_CREDENTIAL_CHANNEL",
+        "DASWORK_NATIVE_CREDENTIAL_KEY"
+      ],
+      "stderrClassifications": []
+    },
+    {
+      "elapsedMs": 132,
+      "code": null,
+      "signal": null,
+      "killed": false,
+      "stdoutBytes": 6,
+      "stderrBytes": 0,
+      "exactReady": true,
+      "electronNodeMode": true,
+      "channelEnvironmentNames": [
+        "DASWORK_NATIVE_CREDENTIAL_CHANNEL",
+        "DASWORK_NATIVE_CREDENTIAL_KEY"
+      ],
+      "stderrClassifications": []
+    }
+  ],
+  "failedTail": {
+    "threadStatus": "systemError",
+    "turnStatus": "failed",
+    "originalTurnMatched": true,
+    "closureEvidencePresent": false,
+    "productionClosureAccepted": false
+  },
+  "recoveryAttempted": false,
+  "recoveryBoundary": "NO_ACCEPTED_CLOSURE_DO_NOT_START_REPLACEMENT",
+  "status": "OBSERVATION_COMPLETED",
+  "nativeProcesses": 3,
+  "nativeProcessesRemaining": 0,
+  "openChannelServers": 0,
+  "completedAt": "2026-11-05T06:32:39.653Z"
+}

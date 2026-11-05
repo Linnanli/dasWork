@@ -1,0 +1,18 @@
+{
+  "state": "PASSED",
+  "scope": "exact fixture observer, minimal Electron, real pinned native config only; no thread/turn, model or enterprise Key",
+  "readSucceeded": true,
+  "originalErrorPreserved": true,
+  "observations": [
+    {
+      "method": "config/read",
+      "stage": "RESULT"
+    },
+    {
+      "method": "config/batchWrite",
+      "stage": "ERROR",
+      "code": -32600,
+      "classification": "INVALID_CONFIGURATION"
+    }
+  ]
+}

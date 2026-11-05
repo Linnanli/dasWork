@@ -1,0 +1,28 @@
+{
+  "command": [
+    "docker",
+    "build",
+    "--pull=false",
+    "--progress=plain",
+    "--build-context",
+    "maven:3.9-eclipse-temurin-21=docker-image://public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320",
+    "--build-context",
+    "eclipse-temurin:21-jre=docker-image://public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a",
+    "--label",
+    "com.daswork.test-run=a71c5e80",
+    "--label",
+    "com.daswork.purpose=production-dockerfile-validation",
+    "--file",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/Dockerfile.management",
+    "--tag",
+    "daswork/enterprise-backend-validation:20261105-a71c5e80-r2",
+    "--iidfile",
+    "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-person-source-20261105-evidence/production-build-verified-distribution/backend.iid",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend"
+  ],
+  "state": "RUNNING",
+  "timeoutSeconds": 1200,
+  "startedAtUtc": "2026-11-05T07:52:45.755854+00:00",
+  "paidModelCalls": 0,
+  "sharedDeploymentChanged": false
+}

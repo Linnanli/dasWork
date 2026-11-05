@@ -1,0 +1,9 @@
+{
+  "attempt": 1,
+  "scope": "EVIDENCE_SEAL_ONLY_NOT_APPLICATION_TEST",
+  "errorClass": "ValueError",
+  "checkpoint": "relative_to",
+  "cause": "Relative evidence path combined with absolute workspace root",
+  "sourceOrOriginalEvidenceChanged": false,
+  "correctiveAction": "Resolve evidence directory against the workspace root; do not rerun application tests"
+}

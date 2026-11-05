@@ -1,0 +1,11 @@
+{
+  "observedAt": "2026-11-05T07:32:05.860523+00:00",
+  "scope": "REDIS_TMPFS_AND_OWNED_CONTAINER_VOLUME_CLEANUP_ONLY",
+  "fullWriterRerun": false,
+  "modelCalls": 0,
+  "noAnonymousVolumesCreated": true,
+  "dataUsesTmpfs": true,
+  "allObservedVolumesUnchanged": true,
+  "ownedContainersRemaining": [],
+  "accepted": true
+}

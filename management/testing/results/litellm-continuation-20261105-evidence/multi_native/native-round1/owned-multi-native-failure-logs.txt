@@ -1,0 +1,397 @@
+redis-1  | 1:C 05 Nov 2026 06:12:50.703 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1  | 1:C 05 Nov 2026 06:12:50.703 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+redis-1  | 1:C 05 Nov 2026 06:12:50.703 * Configuration loaded
+redis-1  | 1:M 05 Nov 2026 06:12:50.710 * monotonic clock: POSIX clock_gettime
+redis-1  | 1:M 05 Nov 2026 06:12:50.740 * Running mode=standalone, port=6379.
+redis-1  | 1:M 05 Nov 2026 06:12:50.753 * Server initialized
+redis-1  | 1:M 05 Nov 2026 06:12:50.761 * Ready to accept connections tcp
+native-redis-1  | 1:C 05 Nov 2026 06:08:27.616 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+native-redis-1  | 1:C 05 Nov 2026 06:08:27.617 * Redis version=7.4.12, bits=64, commit=00000000, modified=0, pid=1, just started
+native-redis-1  | 1:C 05 Nov 2026 06:08:27.617 * Configuration loaded
+native-redis-1  | 1:M 05 Nov 2026 06:08:27.617 * monotonic clock: POSIX clock_gettime
+native-redis-1  | 1:M 05 Nov 2026 06:08:27.677 * Running mode=standalone, port=6379.
+native-redis-1  | 1:M 05 Nov 2026 06:08:27.679 * Server initialized
+native-redis-1  | 1:M 05 Nov 2026 06:08:27.684 * Ready to accept connections tcp
+native-management-1  | DASWORK_SESSION_SYNTHETIC_READY
+native-management-1  | prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+native-management-1  | Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+native-management-1  | prisma:warn Prisma doesn't know which engines to download for the Linux distro "wolfi". Falling back to Prisma engines built "debian".
+native-management-1  | Please report your experience by creating an issue at https://github.com/prisma/prisma/issues so we can add your distro to the list of known supported distros.
+native-management-1  | Prisma schema loaded from schema.prisma
+native-management-1  | Datasource "client": PostgreSQL database "native_keys", schema "public" at "native-postgres:5432"
+native-management-1  | 
+native-management-1  | 🚀  Your database is now in sync with your Prisma schema. Done in 2.43s
+native-management-1  | 
+native-management-1  | DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE
+native-management-1  | INFO:     Started server process [1]
+native-management-1  | INFO:     Waiting for application startup.
+native-management-1  | 06:10:40 - LiteLLM Proxy:WARNING: login_throttle.py:126 - trusted_proxy_ranges is not set or not a valid list of ranges, so failed Admin UI sign-in attempts are limited per source address and username only. Set it to the address ranges of the proxies in front of LiteLLM, or to an empty list when clients connect directly, to also limit each source address across usernames.
+native-management-1  | query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+native-management-1  | INFO:     Application startup complete.
+native-management-1  | INFO:     Uvicorn running on https://0.0.0.0:4000 (Press CTRL+C to quit)
+native-management-1  | 06:10:52 - LiteLLM Proxy:WARNING: billing_metrics.py:218 - Enterprise billing metrics disabled: licensed deployment missing config (LITELLM_BILLING_METRICS_ENDPOINT, LITELLM_BILLING_METRICS_CLIENT_CERT, LITELLM_BILLING_METRICS_CLIENT_KEY)
+native-management-1  | INFO:     127.0.0.1:35622 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:35632 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:35644 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:57418 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:57434 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:42564 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:42578 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:42596 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:48854 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:48876 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:48888 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:33842 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:33846 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:33870 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:59996 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:60022 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:49534 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:49542 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:49548 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:40670 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:40690 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:40704 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:52860 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:52884 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:34266 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:34284 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:47834 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:47858 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:60926 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:60934 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:60952 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:52704 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:52714 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:53026 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:53048 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:37638 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:37656 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:40366 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:60390 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:60398 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:54996 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:55016 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:34086 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:37460 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:37482 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:47196 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:47214 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:54552 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:54574 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:50562 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:50572 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:50592 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:50152 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:55480 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:55498 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:55506 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:33820 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:33838 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:33866 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-management-1  | INFO:     127.0.0.1:56182 - "GET /health/liveliness HTTP/1.1" 200 OK
+backend-1            | 	at java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.12.1/Native Method)
+backend-1            | 	at java.lang.ref.Reference.processPendingReferences(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.Reference$ReferenceHandler.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "Finalizer" #10 [16] daemon prio=8 os_prio=0 cpu=1.99ms elapsed=104.52s tid=0x00007f1dac15daa0 nid=16 in Object.wait()  [0x00007f1d85206000]
+backend-1            |    java.lang.Thread.State: WAITING (on object monitor)
+backend-1            | 	at java.lang.Object.wait0(java.base@21.0.12.1/Native Method)
+backend-1            | 	- waiting on <0x0000000085816398> (a java.lang.ref.NativeReferenceQueue$Lock)
+backend-1            | 	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.NativeReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.NativeReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	- locked <0x0000000085816398> (a java.lang.ref.NativeReferenceQueue$Lock)
+backend-1            | 	at java.lang.ref.Finalizer$FinalizerThread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "Signal Dispatcher" #11 [17] daemon prio=9 os_prio=0 cpu=0.78ms elapsed=104.52s tid=0x00007f1dac15f350 nid=17 waiting on condition  [0x0000000000000000]
+backend-1            |    java.lang.Thread.State: RUNNABLE
+backend-1            | 
+backend-1            | "Service Thread" #12 [18] daemon prio=9 os_prio=0 cpu=18.63ms elapsed=104.51s tid=0x00007f1dac160990 nid=18 runnable  [0x0000000000000000]
+backend-1            |    java.lang.Thread.State: RUNNABLE
+backend-1            | 
+backend-1            | "Monitor Deflation Thread" #13 [19] daemon prio=9 os_prio=0 cpu=72.53ms elapsed=104.51s tid=0x00007f1dac161f30 nid=19 runnable  [0x0000000000000000]
+backend-1            |    java.lang.Thread.State: RUNNABLE
+backend-1            | 
+backend-1            | "C2 CompilerThread0" #14 [20] daemon prio=9 os_prio=0 cpu=46010.35ms elapsed=104.50s tid=0x00007f1dac163a70 nid=20 runnable  [0x0000000000000000]
+backend-1            |    java.lang.Thread.State: RUNNABLE
+backend-1            |    Compiling: 7351       4       org.springframework.core.annotation.MergedAnnotations::from (11 bytes)
+backend-1            | 
+backend-1            | "C1 CompilerThread0" #17 [21] daemon prio=9 os_prio=0 cpu=9068.57ms elapsed=104.49s tid=0x00007f1dac165130 nid=21 waiting on condition  [0x0000000000000000]
+backend-1            |    java.lang.Thread.State: RUNNABLE
+backend-1            |    No compile task
+backend-1            | 
+backend-1            | "Notification Thread" #18 [22] daemon prio=9 os_prio=0 cpu=2.66ms elapsed=104.34s tid=0x00007f1dac16e660 nid=22 runnable  [0x0000000000000000]
+backend-1            |    java.lang.Thread.State: RUNNABLE
+backend-1            | 
+backend-1            | "Common-Cleaner" #19 [23] daemon prio=8 os_prio=0 cpu=11.88ms elapsed=104.28s tid=0x00007f1dac171590 nid=23 waiting on condition  [0x00007f1d84a2f000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000858164d0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "Cleaner-0" #20 [30] daemon prio=8 os_prio=0 cpu=50.09ms elapsed=102.98s tid=0x00007f1dac1e0820 nid=30 waiting on condition  [0x00007f1d8492e000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x0000000085816608> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "AsyncAppender-Worker-async_info" #29 [38] daemon prio=5 os_prio=0 cpu=17.85ms elapsed=48.09s tid=0x00007f1dad5ad620 nid=38 waiting on condition  [0x00007f1d84126000]
+backend-1            |    java.lang.Thread.State: WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x0000000086201000> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.ArrayBlockingQueue.take(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at ch.qos.logback.core.AsyncAppenderBase$Worker.run(AsyncAppenderBase.java:298)
+backend-1            | 
+backend-1            | "AsyncAppender-Worker-async_error" #30 [39] daemon prio=5 os_prio=0 cpu=1.70ms elapsed=48.07s tid=0x00007f1dad5ae760 nid=39 waiting on condition  [0x00007f1d32ffe000]
+backend-1            |    java.lang.Thread.State: WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x0000000086201250> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.ArrayBlockingQueue.take(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at ch.qos.logback.core.AsyncAppenderBase$Worker.run(AsyncAppenderBase.java:298)
+backend-1            | 
+backend-1            | "qtp1394529934-35" #35 [43] prio=5 os_prio=0 cpu=0.81ms elapsed=1.31s tid=0x00007f1dade77530 nid=43 waiting on condition  [0x00007f1d32efd000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "qtp1394529934-36" #36 [44] prio=5 os_prio=0 cpu=0.41ms elapsed=1.31s tid=0x00007f1dade781f0 nid=44 waiting on condition  [0x00007f1d32cfb000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "qtp1394529934-37" #37 [45] prio=5 os_prio=0 cpu=0.43ms elapsed=1.31s tid=0x00007f1dade790e0 nid=45 waiting on condition  [0x00007f1d32bfa000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "qtp1394529934-38" #38 [46] prio=5 os_prio=0 cpu=0.88ms elapsed=1.30s tid=0x00007f1dade7a190 nid=46 waiting on condition  [0x00007f1d32af9000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "qtp1394529934-39" #39 [47] prio=5 os_prio=0 cpu=0.48ms elapsed=1.30s tid=0x00007f1dae8680c0 nid=47 waiting on condition  [0x00007f1d329f8000]
+delivery-redis-1     | 1:C 05 Nov 2026 06:12:50.702 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+delivery-redis-1     | 1:C 05 Nov 2026 06:12:50.704 * Redis version=7.4.11, bits=64, commit=00000000, modified=0, pid=1, just started
+delivery-redis-1     | 1:C 05 Nov 2026 06:12:50.704 * Configuration loaded
+delivery-redis-1     | 1:M 05 Nov 2026 06:12:50.710 * monotonic clock: POSIX clock_gettime
+delivery-redis-1     | 1:M 05 Nov 2026 06:12:50.739 * Running mode=standalone, port=6379.
+delivery-redis-1     | 1:M 05 Nov 2026 06:12:50.753 * Server initialized
+delivery-redis-1     | 1:M 05 Nov 2026 06:12:50.764 * Ready to accept connections tcp
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "qtp1394529934-40" #40 [48] prio=5 os_prio=0 cpu=0.69ms elapsed=1.30s tid=0x00007f1dae869600 nid=48 waiting on condition  [0x00007f1d328f7000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "qtp1394529934-41" #41 [49] prio=5 os_prio=0 cpu=0.86ms elapsed=1.30s tid=0x00007f1dae86ab50 nid=49 waiting on condition  [0x00007f1d327f6000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "qtp1394529934-42" #42 [50] prio=5 os_prio=0 cpu=0.49ms elapsed=1.30s tid=0x00007f1dae86c0a0 nid=50 waiting on condition  [0x00007f1d326f5000]
+backend-1            |    java.lang.Thread.State: TIMED_WAITING (parking)
+backend-1            | 	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+backend-1            | 	- parking to wait for  <0x00000000889b6f50> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+backend-1            | 	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+backend-1            | 	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+backend-1            | 	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+backend-1            | 	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+backend-1            | 	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+backend-1            | 
+backend-1            | "G1 Conc#1" os_prio=0 cpu=321.07ms elapsed=46.30s tid=0x00007f1d88000d00 nid=41 runnable  
+backend-1            | 
+backend-1            | "GC Thread#7" os_prio=0 cpu=124.89ms elapsed=53.09s tid=0x00007f1d2c0102d0 nid=37 runnable  
+backend-1            | 
+backend-1            | "GC Thread#6" os_prio=0 cpu=205.70ms elapsed=56.62s tid=0x00007f1d2c016120 nid=36 runnable  
+backend-1            | 
+backend-1            | "GC Thread#5" os_prio=0 cpu=216.06ms elapsed=56.63s tid=0x00007f1d2c00c540 nid=35 runnable  
+backend-1            | 
+backend-1            | "GC Thread#4" os_prio=0 cpu=256.56ms elapsed=63.53s tid=0x00007f1d2c00d990 nid=34 runnable  
+backend-1            | 
+backend-1            | "GC Thread#3" os_prio=0 cpu=267.88ms elapsed=63.53s tid=0x00007f1d2c00cc90 nid=33 runnable  
+backend-1            | 
+backend-1            | "GC Thread#2" os_prio=0 cpu=467.36ms elapsed=98.40s tid=0x00007f1d2c008620 nid=32 runnable  
+backend-1            | 
+backend-1            | "GC Thread#1" os_prio=0 cpu=305.73ms elapsed=98.40s tid=0x00007f1d2c007b70 nid=31 runnable  
+backend-1            | 
+backend-1            | "VM Thread" os_prio=0 cpu=281.99ms elapsed=104.69s tid=0x00007f1dac153260 nid=14 runnable  
+backend-1            | 
+backend-1            | "VM Periodic Task Thread" os_prio=0 cpu=539.36ms elapsed=105.06s tid=0x00007f1dac1415b0 nid=13 waiting on condition  
+backend-1            | 
+backend-1            | "G1 Service" os_prio=0 cpu=82.36ms elapsed=108.40s tid=0x00007f1dac127e80 nid=12 runnable  
+backend-1            | 
+backend-1            | "G1 Refine#0" os_prio=0 cpu=67.74ms elapsed=108.40s tid=0x00007f1dac126ec0 nid=11 runnable  
+backend-1            | 
+backend-1            | "G1 Conc#0" os_prio=0 cpu=411.18ms elapsed=108.41s tid=0x00007f1dac093b70 nid=10 runnable  
+backend-1            | 
+backend-1            | "G1 Main Marker" os_prio=0 cpu=4.90ms elapsed=108.42s tid=0x00007f1dac092bd0 nid=9 runnable  
+backend-1            | 
+backend-1            | "GC Thread#0" os_prio=0 cpu=272.04ms elapsed=108.42s tid=0x00007f1dac0820b0 nid=8 runnable  
+backend-1            | 
+backend-1            | JNI global refs: 25, weak refs: 11
+backend-1            | 
+backend-1            | Heap
+backend-1            |  garbage-first heap   total 143360K, used 90369K [0x0000000085800000, 0x0000000100000000)
+backend-1            |   region size 1024K, 52 young (53248K), 8 survivors (8192K)
+backend-1            |  Metaspace       used 67601K, committed 68224K, reserved 1114112K
+backend-1            |   class space    used 8410K, committed 8704K, reserved 1048576K
+backend-1            | 
+backend-1            | [36m2026-11-05 06:15:01[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.pool.HikariPool
+backend-1            | [0;39m - master - Added connection org.postgresql.jdbc.PgConnection@27e42fe8
+backend-1            | [36m2026-11-05 06:15:01[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.HikariDataSource
+backend-1            | [0;39m - master - Start completed.
+backend-1            | [36m2026-11-05 06:15:01[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+backend-1            | [0;39m - dynamic-datasource - add a datasource named [master] success
+backend-1            | [36m2026-11-05 06:15:01[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+backend-1            | [0;39m - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+backend-1            | [36m2026-11-05 06:15:01[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.common.json.config.JacksonConfig
+backend-1            | [0;39m - 初始化 jackson 配置
+backend-1            | [36m2026-11-05 06:15:02[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+backend-1            | [0;39m - password setting is deprecated. Use password setting in Config instead.
+backend-1            | [36m2026-11-05 06:15:02[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+backend-1            | [0;39m - mybatis plus join properties config complete
+backend-1            | [36m2026-11-05 06:15:03[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+backend-1            | [0;39m - mybatis plus join SqlInjector init
+backend-1            |  _ _   |_  _ _|_. ___ _ |    _ 
+backend-1            | | | |\/|_)(_| | |_\  |_)||_|_\ 
+backend-1            |      /               |         
+backend-1            |                         null 
+native-peer-1        | DASWORK_SESSION_SYNTHETIC_READY
+native-peer-1        | DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE
+native-peer-1        | INFO:     Started server process [1]
+native-peer-1        | INFO:     Waiting for application startup.
+native-peer-1        | 06:12:01 - LiteLLM Proxy:WARNING: login_throttle.py:126 - trusted_proxy_ranges is not set or not a valid list of ranges, so failed Admin UI sign-in attempts are limited per source address and username only. Set it to the address ranges of the proxies in front of LiteLLM, or to an empty list when clients connect directly, to also limit each source address across usernames.
+native-peer-1        | query-engine ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+native-peer-1        | INFO:     Application startup complete.
+native-peer-1        | INFO:     Uvicorn running on https://0.0.0.0:4000 (Press CTRL+C to quit)
+native-peer-1        | 06:12:11 - LiteLLM Proxy:WARNING: billing_metrics.py:218 - Enterprise billing metrics disabled: licensed deployment missing config (LITELLM_BILLING_METRICS_ENDPOINT, LITELLM_BILLING_METRICS_CLIENT_CERT, LITELLM_BILLING_METRICS_CLIENT_KEY)
+native-peer-1        | INFO:     127.0.0.1:52852 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:52876 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:52894 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:34276 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:34290 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:47846 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:47866 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:60932 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:60940 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:52696 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:52712 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:53010 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:53040 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:37630 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:37650 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:40364 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:40382 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:60378 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:60396 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:55010 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:55022 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:34074 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:37454 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:37476 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:47184 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:47200 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:54546 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:54560 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:50566 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:50580 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:50600 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:50136 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:55478 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:55494 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:55510 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:33826 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:33850 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:33880 - "GET /health/liveliness HTTP/1.1" 200 OK
+native-peer-1        | INFO:     127.0.0.1:56170 - "GET /health/liveliness HTTP/1.1" 200 OK

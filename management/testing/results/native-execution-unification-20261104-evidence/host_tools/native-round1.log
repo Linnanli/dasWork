@@ -1,0 +1,37 @@
+
+Running 1 test using 1 worker
+
+(node:66060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":5451}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":15227}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":108956}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":110942}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":125293}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":155713}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-owned-terminal-action-completes-once-before-model-host-tool-request","elapsedMs":162505}
+NATIVE_SESSION_CHECKPOINT actual-owned-terminal-action-completes-once-before-model-host-tool-request
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval","elapsedMs":182272}
+NATIVE_SESSION_CHECKPOINT actual-native-dynamic-tool-reads-current-terminal-with-sanitized-result-and-no-approval
+NATIVE_SESSION_TIMING {"checkpoint":"renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action","elapsedMs":187893}
+NATIVE_SESSION_CHECKPOINT renderer-reload-reads-completed-host-tool-without-replay-or-terminal-action
+NATIVE_SESSION_TIMING {"checkpoint":"cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal","elapsedMs":210082}
+NATIVE_SESSION_CHECKPOINT cold-main-restart-preserves-host-tool-history-without-replay-and-no-live-old-terminal
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output","elapsedMs":240157}
+NATIVE_SESSION_CHECKPOINT resumed-thread-host-tool-reports-no-terminal-without-republishing-snapshot-or-borrowing-old-output
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes","elapsedMs":261479}
+NATIVE_SESSION_CHECKPOINT ordinary-chat-after-host-tool-and-restart-keeps-original-key-and-zero-legacy-writes
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual native host tools read owned terminal output and retain original session Key across restart (4.6m)
+
+  1 passed (11.2m)

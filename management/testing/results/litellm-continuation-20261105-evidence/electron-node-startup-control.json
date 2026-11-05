@@ -1,0 +1,18 @@
+[
+  {
+    "mode": "minimal",
+    "exitCode": 0,
+    "stdoutReady": true,
+    "stdoutBytes": 11,
+    "stderrBytes": 0,
+    "elapsedMs": 2928
+  },
+  {
+    "mode": "inherited",
+    "exitCode": 0,
+    "stdoutReady": true,
+    "stdoutBytes": 11,
+    "stderrBytes": 0,
+    "elapsedMs": 224
+  }
+]

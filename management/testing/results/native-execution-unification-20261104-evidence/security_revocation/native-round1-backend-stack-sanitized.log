@@ -1,0 +1,915 @@
+Application Version: 6.0.0
+Spring Boot Version: 4.1.0
+__________            _____.___.__         ____   ____                     __________.__
+\______   \__ __  ____\__  |   |__|        \   \ /   /_ __   ____          \______   \  |  __ __  ______
+ |       _/  |  \/  _ \/   |   |  |  ______ \   Y   /  |  \_/ __ \   ______ |     ___/  | |  |  \/  ___/
+ |    |   \  |  (  <_> )____   |  | /_____/  \     /|  |  /\  ___/  /_____/ |    |   |  |_|  |  /\___ \
+ |____|_  /____/ \____// ______|__|           \___/ |____/  \___  >         |____|   |____/____//____  >
+        \/             \/                                       \/                                   \/
+
+[36m2026-11-04 14:35:12[0;39m [32m[background-preinit][0;39m [34mINFO [0;39m [1;35mo.h.validator.internal.util.Version
+[0;39m - HV000001: Hibernate Validator 9.1.0.Final
+[36m2026-11-04 14:35:12[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+[0;39m - Starting DromaraApplication using Java 21.0.12.1 with PID 1 (/app/app.jar started by root in /app)
+[36m2026-11-04 14:35:12[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+[0;39m - The following 2 profiles are active: "management", "enterprise"
+[36m2026-11-04 14:35:23[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+[0;39m - MPJ SqlSessionFactory bean definition: sqlSessionFactory factoryBeanName: com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration factoryMethodName: sqlSessionFactory source: public org.apache.ibatis.session.SqlSessionFactory com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration.sqlSessionFactory(javax.sql.DataSource)
+[36m2026-11-04 14:35:28[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.eclipse.jetty.server.Server
+[0;39m - jetty-12.1.10; built: 2026-05-31T04:45:52.925Z; git: 986024525891c2c20ff08c58ba300dc3b9847586; jvm 21.0.12.1+1-LTS
+[36m2026-11-04 14:35:29[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.HikariDataSource
+[0;39m - master - Starting...
+[36m2026-11-04 14:35:30[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.pool.HikariPool
+[0;39m - master - Added connection org.postgresql.jdbc.PgConnection@1cd93693
+[36m2026-11-04 14:35:30[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mcom.zaxxer.hikari.HikariDataSource
+[0;39m - master - Start completed.
+[36m2026-11-04 14:35:30[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+[0;39m - dynamic-datasource - add a datasource named [master] success
+[36m2026-11-04 14:35:30[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.d.d.DynamicRoutingDataSource
+[0;39m - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+[36m2026-11-04 14:35:31[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.common.json.config.JacksonConfig
+[0;39m - 初始化 jackson 配置
+[36m2026-11-04 14:35:31[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-04 14:35:31[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+[0;39m - mybatis plus join properties config complete
+[36m2026-11-04 14:35:31[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.g.y.a.MybatisPlusJoinAutoConfiguration
+[0;39m - mybatis plus join SqlInjector init
+ _ _   |_  _ _|_. ___ _ |    _ 
+| | |\/|_)(_| | |_\  |_)||_|_\ 
+     /               |         
+                        null 
+[36m2026-11-04 14:35:38[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.s.DefaultSessionIdManager
+[0;39m - Session workerName=node0
+[36m2026-11-04 14:35:38[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.server.handler.ContextHandler
+[0;39m - Started osbjs.JettyEmbeddedWebAppContext@150eab74{application,/,b=file:///tmp/jetty-docbase.8080.5784287510770168130/,a=AVAILABLE,h=oeje11s.SessionHandler@4d2dc60{STARTED}}
+[36m2026-11-04 14:35:38[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.e.j.e.s.ServletContextHandler
+[0;39m - Started osbjs.JettyEmbeddedWebAppContext@150eab74{application,/,b=file:///tmp/jetty-docbase.8080.5784287510770168130/,a=AVAILABLE,h=oeje11s.SessionHandler@4d2dc60{STARTED}}
+[36m2026-11-04 14:35:38[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.eclipse.jetty.server.Server
+[0;39m - Started oejs.Server@6311640d{STARTING}[12.1.10,sto=0] @9955ms
+[36m2026-11-04 14:35:40[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-04 14:35:40[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.redisson.Version
+[0;39m - Redisson 4.6.1
+[36m2026-11-04 14:35:40[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-04 14:35:40[0;39m [32m[main][0;39m [31mWARN [0;39m [1;35mconfig
+[0;39m - password setting is deprecated. Use password setting in Config instead.
+[36m2026-11-04 14:35:42[0;39m [32m[redisson-netty-1-5][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 1 connections initialized for delivery-redis/172.25.0.6:6379
+[36m2026-11-04 14:35:42[0;39m [32m[redisson-netty-1-6][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 1 connections initialized for delivery-redis/172.25.0.6:6379
+[36m2026-11-04 14:35:44[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mo.d.common.redis.config.RedisConfig
+[0;39m - 初始化 redis 配置
+[36m2026-11-04 14:35:44[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.redisson.Version
+[0;39m - Redisson 4.6.1
+[36m2026-11-04 14:35:44[0;39m [32m[redisson-netty-5-5][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 1 connections initialized for redis/172.25.0.4:6379
+[36m2026-11-04 14:35:44[0;39m [32m[redisson-netty-5-1][0;39m [34mINFO [0;39m [1;35mo.r.connection.ConnectionsHolder
+[0;39m - 2 connections initialized for redis/172.25.0.4:6379
+____ ____    ___ ____ _  _ ____ _  _ 
+[__  |__| __  |  |  | |_/  |___ |\ | 
+___] |  |     |  |__| | \_ |___ | \| 
+https://sa-token.cc (v1.45.0)
+[36m2026-11-04 14:35:47[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35mc.b.m.s.MybatisPlusApplicationContextAware
+[0;39m - Register ApplicationContext instances org.springframework.boot.web.server.servlet.context.AnnotationConfigServletWebServerApplicationContext@bdd2027
+ _ _   |_  _ _|_. ___ _ |    _  .  _  .  _  
+| | |\/|_)(_| | |_\  |_)||_|_\  | (_) | | | 
+     /               |          /
+                                    1.5.9
+2026-11-04 14:35:50
+Full thread dump OpenJDK 64-Bit Server VM (21.0.12.1+1-LTS mixed mode, sharing):
+
+Threads class SMR info:
+_java_thread_list=0x00007f15fd1f6310, length=53, elements={
+0x00007f16b802abc0, 0x00007f16b815c530, 0x00007f16b815daa0, 0x00007f16b815f230,
+0x00007f16b8160870, 0x00007f16b8161e10, 0x00007f16b8163950, 0x00007f16b816d000,
+0x00007f16b8176530, 0x00007f16b8179460, 0x00007f16b81c7bc0, 0x00007f16b9891080,
+0x00007f16b9892260, 0x00007f16bab9eec0, 0x00007f16bab9fae0, 0x00007f16baba0cf0,
+0x00007f16baba1e40, 0x00007f16baba2fa0, 0x00007f16baba4100, 0x00007f16baba5660,
+0x00007f16baba6bc0, 0x00007f16bad1a2c0, 0x00007f16bad2d310, 0x00007f16bb1c6570,
+0x00007f16bb4662d0, 0x00007f16bb4f6780, 0x00007f15b0073670, 0x00007f15b00805c0,
+0x00007f15a4007a40, 0x00007f15a4018e00, 0x00007f15a802d060, 0x00007f15a0005210,
+0x00007f16bb6103e0, 0x00007f16bb5ffa30, 0x00007f16bb634eb0, 0x00007f16bb662d70,
+0x00007f16bb6639e0, 0x00007f16bb664b70, 0x00007f16bb665d00, 0x00007f16bb667fa0,
+0x00007f16bb675b60, 0x00007f16bb65f620, 0x00007f156c001090, 0x00007f156c002880,
+0x00007f15600010c0, 0x00007f1564081100, 0x00007f1560062c60, 0x000055d4d34852f0,
+0x000055d4d3486580, 0x00007f1568000f60, 0x00007f15740015b0, 0x00007f159c000f90,
+0x00007f1558001ee0
+}
+
+"main" #1 [7] prio=5 os_prio=0 cpu=45396.05ms elapsed=53.55s tid=0x00007f16b802abc0 nid=7 runnable  [0x00007f16bf216000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.PublicMethods$Key.matches(java.base@21.0.12.1/Unknown Source)
+	at java.lang.PublicMethods$MethodList.filter(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Class.getMethodsRecursive(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Class.getMethodsRecursive(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Class.getMethodsRecursive(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Class.getMethod0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Class.getMethod(java.base@21.0.12.1/Unknown Source)
+	at org.springframework.util.ClassUtils.getMostSpecificMethod(ClassUtils.java:1378)
+	at org.springframework.core.BridgeMethodResolver.getMostSpecificMethod(BridgeMethodResolver.java:97)
+	at org.springframework.aop.support.AopUtils.getMostSpecificMethod(AopUtils.java:214)
+	at org.springframework.aop.aspectj.AspectJExpressionPointcut.getTargetShadowMatch(AspectJExpressionPointcut.java:443)
+	at org.springframework.aop.aspectj.AspectJExpressionPointcut.matches(AspectJExpressionPointcut.java:310)
+	at org.springframework.aop.support.AopUtils.canApply(AopUtils.java:266)
+	at org.springframework.aop.support.AopUtils.canApply(AopUtils.java:303)
+	at org.springframework.aop.support.AopUtils.findAdvisorsThatCanApply(AopUtils.java:335)
+	at org.springframework.aop.framework.autoproxy.AbstractAdvisorAutoProxyCreator.findAdvisorsThatCanApply(AbstractAdvisorAutoProxyCreator.java:135)
+	at org.springframework.aop.framework.autoproxy.AbstractAdvisorAutoProxyCreator.findEligibleAdvisors(AbstractAdvisorAutoProxyCreator.java:98)
+	at org.springframework.aop.framework.autoproxy.AbstractAdvisorAutoProxyCreator.getAdvicesAndAdvisorsForBean(AbstractAdvisorAutoProxyCreator.java:79)
+	at org.springframework.aop.framework.autoproxy.AbstractAutoProxyCreator.wrapIfNecessary(AbstractAutoProxyCreator.java:334)
+	at org.springframework.aop.framework.autoproxy.AbstractAutoProxyCreator.postProcessAfterInitialization(AbstractAutoProxyCreator.java:289)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.applyBeanPostProcessorsAfterInitialization(AbstractAutowireCapableBeanFactory.java:442)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1818)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:603)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:525)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:333)
+	at org.springframework.beans.factory.support.AbstractBeanFactory$$Lambda/0x00007f164c366740.getObject(Unknown Source)
+	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:371)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:331)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:196)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.instantiateSingleton(DefaultListableBeanFactory.java:1225)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.preInstantiateSingleton(DefaultListableBeanFactory.java:1191)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.preInstantiateSingletons(DefaultListableBeanFactory.java:1121)
+	at org.springframework.context.support.AbstractApplicationContext.finishBeanFactoryInitialization(AbstractApplicationContext.java:994)
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:621)
+	at org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:143)
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:756)
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:445)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:321)
+	at org.dromara.DromaraApplication.main(DromaraApplication.java:24)
+	at java.lang.invoke.LambdaForm$DMH/0x00007f164c022c00.invokeStatic(java.base@21.0.12.1/LambdaForm$DMH)
+	at java.lang.invoke.LambdaForm$MH/0x00007f164c023800.invoke(java.base@21.0.12.1/LambdaForm$MH)
+	at java.lang.invoke.Invokers$Holder.invokeExact_MT(java.base@21.0.12.1/Invokers$Holder)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invokeImpl(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invoke(java.base@21.0.12.1/Unknown Source)
+	at java.lang.reflect.Method.invoke(java.base@21.0.12.1/Unknown Source)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:106)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:64)
+	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:40)
+
+"Reference Handler" #9 [15] daemon prio=10 os_prio=0 cpu=25.61ms elapsed=51.86s tid=0x00007f16b815c530 nid=15 waiting on condition  [0x00007f164ab0f000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.12.1/Native Method)
+	at java.lang.ref.Reference.processPendingReferences(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.Reference$ReferenceHandler.run(java.base@21.0.12.1/Unknown Source)
+
+"Finalizer" #10 [16] daemon prio=8 os_prio=0 cpu=1.01ms elapsed=51.85s tid=0x00007f16b815daa0 nid=16 in Object.wait()  [0x00007f164aa0e000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@21.0.12.1/Native Method)
+	- waiting on <0x0000000085801098> (a java.lang.ref.NativeReferenceQueue$Lock)
+	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.NativeReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.NativeReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000085801098> (a java.lang.ref.NativeReferenceQueue$Lock)
+	at java.lang.ref.Finalizer$FinalizerThread.run(java.base@21.0.12.1/Unknown Source)
+
+"Signal Dispatcher" #11 [17] daemon prio=9 os_prio=0 cpu=0.80ms elapsed=51.73s tid=0x00007f16b815f230 nid=17 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Service Thread" #12 [18] daemon prio=9 os_prio=0 cpu=12.20ms elapsed=51.73s tid=0x00007f16b8160870 nid=18 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Monitor Deflation Thread" #13 [19] daemon prio=9 os_prio=0 cpu=10.69ms elapsed=51.72s tid=0x00007f16b8161e10 nid=19 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread0" #14 [20] daemon prio=9 os_prio=0 cpu=35834.14ms elapsed=51.71s tid=0x00007f16b8163950 nid=20 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"C1 CompilerThread0" #17 [21] daemon prio=9 os_prio=0 cpu=9175.47ms elapsed=51.69s tid=0x00007f16b816d000 nid=21 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"Notification Thread" #18 [22] daemon prio=9 os_prio=0 cpu=0.60ms elapsed=51.54s tid=0x00007f16b8176530 nid=22 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Common-Cleaner" #19 [23] daemon prio=8 os_prio=0 cpu=3.20ms elapsed=51.53s tid=0x00007f16b8179460 nid=23 waiting on condition  [0x00007f164a307000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000085800968> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+
+"Cleaner-0" #20 [24] daemon prio=8 os_prio=0 cpu=49.62ms elapsed=49.93s tid=0x00007f16b81c7bc0 nid=24 waiting on condition  [0x00007f164a206000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000085800aa0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+
+"AsyncAppender-Worker-async_info" #29 [46] daemon prio=5 os_prio=0 cpu=13.44ms elapsed=38.27s tid=0x00007f16b9891080 nid=46 waiting on condition  [0x00007f16497fc000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x00000000861009d0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ArrayBlockingQueue.take(java.base@21.0.12.1/Unknown Source)
+	at ch.qos.logback.core.AsyncAppenderBase$Worker.run(AsyncAppenderBase.java:298)
+
+"AsyncAppender-Worker-async_error" #30 [47] daemon prio=5 os_prio=0 cpu=3.92ms elapsed=38.26s tid=0x00007f16b9892260 nid=47 waiting on condition  [0x00007f16496fb000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000086101098> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ArrayBlockingQueue.take(java.base@21.0.12.1/Unknown Source)
+	at ch.qos.logback.core.AsyncAppenderBase$Worker.run(AsyncAppenderBase.java:298)
+
+"qtp1287207381-35" #35 [57] prio=5 os_prio=0 cpu=0.88ms elapsed=21.64s tid=0x00007f16bab9eec0 nid=57 waiting on condition  [0x00007f16495fa000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"qtp1287207381-36" #36 [58] prio=5 os_prio=0 cpu=0.47ms elapsed=21.63s tid=0x00007f16bab9fae0 nid=58 waiting on condition  [0x00007f16493f8000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"qtp1287207381-37" #37 [59] prio=5 os_prio=0 cpu=2.42ms elapsed=21.63s tid=0x00007f16baba0cf0 nid=59 waiting on condition  [0x00007f16492f7000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"qtp1287207381-38" #38 [60] prio=5 os_prio=0 cpu=0.50ms elapsed=21.63s tid=0x00007f16baba1e40 nid=60 waiting on condition  [0x00007f16491f6000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"qtp1287207381-39" #39 [61] prio=5 os_prio=0 cpu=1.70ms elapsed=21.63s tid=0x00007f16baba2fa0 nid=61 waiting on condition  [0x00007f16490f5000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"qtp1287207381-40" #40 [62] prio=5 os_prio=0 cpu=0.67ms elapsed=21.62s tid=0x00007f16baba4100 nid=62 waiting on condition  [0x00007f1648ff4000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"qtp1287207381-41" #41 [63] prio=5 os_prio=0 cpu=0.33ms elapsed=21.62s tid=0x00007f16baba5660 nid=63 waiting on condition  [0x00007f1648ef3000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"qtp1287207381-42" #42 [64] prio=5 os_prio=0 cpu=6.21ms elapsed=21.62s tid=0x00007f16baba6bc0 nid=64 waiting on condition  [0x00007f1648df2000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x000000008765ae88> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at org.eclipse.jetty.util.thread.AutoLock$WithCondition.awaitNanos(AutoLock.java:194)
+	at org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:273)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.idleJobPoll(QueuedThreadPool.java:1169)
+	at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1186)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"Cleaner-1" #43 [65] daemon prio=8 os_prio=0 cpu=0.38ms elapsed=20.01s tid=0x00007f16bad1a2c0 nid=65 waiting on condition  [0x00007f1648cf1000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x00000000883a67a8> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+
+"master:housekeeper" #44 [66] daemon prio=5 os_prio=0 cpu=2.68ms elapsed=19.98s tid=0x00007f16bad2d310 nid=66 waiting on condition  [0x00007f1648bf0000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x00000000883b4688> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"Scheduler-311569747-1" #46 [68] prio=5 os_prio=0 cpu=0.34ms elapsed=11.79s tid=0x00007f16bb1c6570 nid=68 waiting on condition  [0x00007f1648aef000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x00000000884e40e0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-1-1" #49 [69] prio=5 os_prio=0 cpu=9.58ms elapsed=8.81s tid=0x00007f16bb4662d0 nid=69 runnable  [0x00007f16489ee000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000088db45c8> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000088db4578> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-1-2" #50 [70] prio=5 os_prio=0 cpu=319.60ms elapsed=8.47s tid=0x00007f16bb4f6780 nid=70 runnable  [0x00007f16488ed000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000088d8e6b0> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000088d8e660> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-1-3" #51 [72] prio=5 os_prio=0 cpu=86.25ms elapsed=8.14s tid=0x00007f15b0073670 nid=72 runnable  [0x00007f16487ec000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000088da15a0> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000088da1550> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-1-4" #52 [73] prio=5 os_prio=0 cpu=41.69ms elapsed=8.13s tid=0x00007f15b00805c0 nid=73 runnable  [0x00007f16486eb000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000088da1870> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000088da1820> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-timer-4-1" #48 [74] prio=5 os_prio=0 cpu=35.40ms elapsed=8.07s tid=0x00007f15a4007a40 nid=74 waiting on condition  [0x00007f16485ea000]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+	at java.lang.Thread.sleep0(java.base@21.0.12.1/Native Method)
+	at java.lang.Thread.sleep(java.base@21.0.12.1/Unknown Source)
+	at io.netty.util.HashedWheelTimer$Worker.waitForNextTick(HashedWheelTimer.java:598)
+	at io.netty.util.HashedWheelTimer$Worker.run(HashedWheelTimer.java:494)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-1-5" #53 [75] prio=5 os_prio=0 cpu=4.52ms elapsed=8.05s tid=0x00007f15a4018e00 nid=75 runnable  [0x00007f16484e9000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000088db4850> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000088db4800> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-1-6" #54 [76] prio=5 os_prio=0 cpu=4.11ms elapsed=8.05s tid=0x00007f15a802d060 nid=76 runnable  [0x00007f16483e8000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000088da1a40> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000088da1988> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-3-1" #55 [77] prio=5 os_prio=0 cpu=1.92ms elapsed=8.04s tid=0x00007f15a0005210 nid=77 waiting on condition  [0x00007f16482e7000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000088d8e9e0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.LinkedBlockingQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-native-credential-cleanup" #56 [78] daemon prio=5 os_prio=0 cpu=121.41ms elapsed=7.14s tid=0x00007f16bb6103e0 nid=78 waiting on condition  [0x00007f16481e6000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x00000000894b8458> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-ai-operation" #57 [79] daemon prio=5 os_prio=0 cpu=25.78ms elapsed=6.96s tid=0x00007f16bb5ffa30 nid=79 waiting on condition  [0x00007f1593ffe000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x00000000894b8598> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-native-permission-sync" #58 [80] daemon prio=5 os_prio=0 cpu=10.17ms elapsed=6.69s tid=0x00007f16bb634eb0 nid=80 waiting on condition  [0x00007f1593efd000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089472298> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-native-permission-observation-1" #59 [81] daemon prio=5 os_prio=0 cpu=49.36ms elapsed=6.69s tid=0x00007f16bb662d70 nid=81 waiting on condition  [0x00007f1593dfc000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089495250> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-native-permission-observation-2" #60 [82] daemon prio=5 os_prio=0 cpu=50.20ms elapsed=6.68s tid=0x00007f16bb6639e0 nid=82 waiting on condition  [0x00007f1593cfb000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089495250> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-native-permission-observation-3" #61 [83] daemon prio=5 os_prio=0 cpu=48.76ms elapsed=6.68s tid=0x00007f16bb664b70 nid=83 waiting on condition  [0x00007f1593bfa000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089495250> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-native-permission-observation-4" #62 [84] daemon prio=5 os_prio=0 cpu=48.17ms elapsed=6.68s tid=0x00007f16bb665d00 nid=84 waiting on condition  [0x00007f1593af9000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089495250> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"enterprise-native-permission-calculation" #63 [85] daemon prio=5 os_prio=0 cpu=398.03ms elapsed=6.68s tid=0x00007f16bb667fa0 nid=85 waiting on condition  [0x00007f15939f8000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089495340> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-1" #65 [86] prio=5 os_prio=0 cpu=2.53ms elapsed=6.51s tid=0x00007f16bb675b60 nid=86 runnable  [0x00007f15938f7000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089a894d0> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089a89480> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-2" #66 [87] prio=5 os_prio=0 cpu=29.16ms elapsed=6.51s tid=0x00007f16bb65f620 nid=87 runnable  [0x00007f15937f6000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089aaa5e0> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089aaa590> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-3" #67 [88] prio=5 os_prio=0 cpu=18.67ms elapsed=6.48s tid=0x00007f156c001090 nid=88 runnable  [0x00007f15936f5000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089a896f0> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089a896a0> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-4" #68 [89] prio=5 os_prio=0 cpu=13.22ms elapsed=6.48s tid=0x00007f156c002880 nid=89 runnable  [0x00007f15935f4000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089aaa800> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089aaa7b0> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-timer-7-1" #64 [90] prio=5 os_prio=0 cpu=57.21ms elapsed=6.47s tid=0x00007f15600010c0 nid=90 waiting on condition  [0x00007f15934f3000]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+	at java.lang.Thread.sleep0(java.base@21.0.12.1/Native Method)
+	at java.lang.Thread.sleep(java.base@21.0.12.1/Unknown Source)
+	at io.netty.util.HashedWheelTimer$Worker.waitForNextTick(HashedWheelTimer.java:598)
+	at io.netty.util.HashedWheelTimer$Worker.run(HashedWheelTimer.java:494)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-5" #69 [91] prio=5 os_prio=0 cpu=2.43ms elapsed=6.46s tid=0x00007f1564081100 nid=91 runnable  [0x00007f15933f2000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089aaaa20> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089aaa9d0> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-6" #70 [92] prio=5 os_prio=0 cpu=3.39ms elapsed=6.46s tid=0x00007f1560062c60 nid=92 runnable  [0x00007f15932f1000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089a899c0> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089a89970> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-7" #71 [93] prio=5 os_prio=0 cpu=9.94ms elapsed=6.46s tid=0x000055d4d34852f0 nid=93 runnable  [0x00007f15931f0000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089a956f0> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089a8b038> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-6-1" #72 [94] prio=5 os_prio=0 cpu=0.21ms elapsed=6.43s tid=0x000055d4d3486580 nid=94 waiting on condition  [0x00007f15930ef000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089aec7d0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.LinkedBlockingQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-6-2" #73 [95] prio=5 os_prio=0 cpu=0.55ms elapsed=6.42s tid=0x00007f1568000f60 nid=95 waiting on condition  [0x00007f1592fee000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000089aec7d0> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ForkJoinPool.managedBlock(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.LinkedBlockingQueue.take(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"master:connection-adder" #74 [96] daemon prio=5 os_prio=0 cpu=9.55ms elapsed=4.68s tid=0x00007f15740015b0 nid=96 waiting on condition  [0x00007f1592eed000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x00000000883963b8> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.LinkedBlockingQueue.poll(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.getTask(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-1-7" #75 [97] prio=5 os_prio=0 cpu=5.23ms elapsed=3.00s tid=0x00007f159c000f90 nid=97 runnable  [0x00007f16498fd000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000088e39000> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000088e3a028> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"redisson-netty-5-8" #76 [98] prio=5 os_prio=0 cpu=2.06ms elapsed=1.42s tid=0x00007f1558001ee0 nid=98 runnable  [0x00007f1592dec000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.wait(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.EPollSelectorImpl.doSelect(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.SelectorImpl.lockAndDoSelect(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089a9ef10> (a io.netty.channel.nio.SelectedSelectionKeySet)
+	- locked <0x0000000089a9ff38> (a sun.nio.ch.EPollSelectorImpl)
+	at sun.nio.ch.SelectorImpl.select(java.base@21.0.12.1/Unknown Source)
+	at io.netty.channel.nio.SelectedSelectionKeySetSelector.select(SelectedSelectionKeySetSelector.java:62)
+	at io.netty.channel.nio.NioIoHandler.select(NioIoHandler.java:668)
+	at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:434)
+	at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:225)
+	at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:196)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1195)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+
+"G1 Conc#1" os_prio=0 cpu=424.05ms elapsed=37.82s tid=0x00007f1694000d00 nid=49 runnable  
+
+"GC Thread#7" os_prio=0 cpu=177.97ms elapsed=38.79s tid=0x00007f163800d660 nid=44 runnable  
+
+"GC Thread#6" os_prio=0 cpu=147.78ms elapsed=39.68s tid=0x00007f1638015690 nid=42 runnable  
+
+"GC Thread#5" os_prio=0 cpu=190.40ms elapsed=39.68s tid=0x00007f16380150d0 nid=41 runnable  
+
+"GC Thread#4" os_prio=0 cpu=231.30ms elapsed=39.68s tid=0x00007f163800c830 nid=40 runnable  
+
+"GC Thread#3" os_prio=0 cpu=168.67ms elapsed=41.03s tid=0x00007f163800cee0 nid=39 runnable  
+
+"GC Thread#2" os_prio=0 cpu=353.56ms elapsed=47.44s tid=0x00007f1638008620 nid=28 runnable  
+
+"GC Thread#1" os_prio=0 cpu=233.94ms elapsed=47.44s tid=0x00007f1638007b70 nid=27 runnable  
+
+"VM Thread" os_prio=0 cpu=198.76ms elapsed=51.94s tid=0x00007f16b8153260 nid=14 runnable  
+
+"VM Periodic Task Thread" os_prio=0 cpu=69.78ms elapsed=52.03s tid=0x00007f16b81415b0 nid=13 waiting on condition  
+
+"G1 Service" os_prio=0 cpu=18.17ms elapsed=53.50s tid=0x00007f16b8127e80 nid=12 runnable  
+
+"G1 Refine#0" os_prio=0 cpu=81.76ms elapsed=53.51s tid=0x00007f16b8126ec0 nid=11 runnable  
+
+"G1 Conc#0" os_prio=0 cpu=388.44ms elapsed=53.51s tid=0x00007f16b8093b70 nid=10 runnable  
+
+"G1 Main Marker" os_prio=0 cpu=6.16ms elapsed=53.52s tid=0x00007f16b8092bd0 nid=9 runnable  
+
+"GC Thread#0" os_prio=0 cpu=332.63ms elapsed=53.52s tid=0x00007f16b80820b0 nid=8 runnable  
+
+JNI global refs: 43, weak refs: 0
+
+Heap
+ garbage-first heap   total 202752K, used 154881K [0x0000000085800000, 0x0000000100000000)
+  region size 1024K, 79 young (80896K), 8 survivors (8192K)
+ Metaspace       used 103367K, committed 104512K, reserved 1179648K
+  class space    used 12682K, committed 13184K, reserved 1048576K
+

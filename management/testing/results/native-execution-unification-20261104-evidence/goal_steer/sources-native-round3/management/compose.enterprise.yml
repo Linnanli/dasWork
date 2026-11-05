@@ -1,0 +1,104 @@
+name: daswork-enterprise
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
+      POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Run scripts/init-enterprise-env.sh first}
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:${ENTERPRISE_POSTGRES_PORT:-15433}:5432"
+    volumes:
+      - enterprise-postgres-data:/var/lib/postgresql/data
+      - ./database/enterprise:/opt/enterprise-database:ro
+      - ./database/enterprise/bootstrap.sh:/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run scripts/init-enterprise-env.sh first}
+    command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"']
+    ports:
+      - "127.0.0.1:${ENTERPRISE_REDIS_PORT:-16380}:6379"
+    volumes:
+      - enterprise-redis-data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  delivery-redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD:?Run scripts/init-enterprise-env.sh first}
+    command: [sh, -c, 'exec redis-server --appendonly no --save "" --requirepass "$${REDIS_PASSWORD}"']
+    ports:
+      - "127.0.0.1:${ENTERPRISE_DELIVERY_REDIS_PORT:-16381}:6379"
+    tmpfs:
+      - /data
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    image: daswork-enterprise-backend:${ENTERPRISE_IMAGE_TAG:-local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.management
+    environment:
+      SPRING_PROFILES_ACTIVE: management,enterprise
+      ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
+      POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Run scripts/init-enterprise-env.sh first}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run scripts/init-enterprise-env.sh first}
+      MANAGEMENT_JWT_SECRET: ${ENTERPRISE_JWT_SECRET:?Run scripts/init-enterprise-env.sh first}
+      ENTERPRISE_COMMAND_KEY_ID: ${ENTERPRISE_COMMAND_KEY_ID:-}
+      ENTERPRISE_COMMAND_KEYS: ${ENTERPRISE_COMMAND_KEYS:-}
+      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: ${ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS:-}
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: ${ENTERPRISE_AI_SETTLEMENT_CURRENCY:-}
+      ENTERPRISE_DELIVERY_REDIS_HOST: delivery-redis
+      ENTERPRISE_DELIVERY_REDIS_PORT: 6379
+      ENTERPRISE_DELIVERY_REDIS_PASSWORD: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD:?Run scripts/init-enterprise-env.sh first}
+      ENTERPRISE_DELIVERY_KEY: ${ENTERPRISE_DELIVERY_KEY:?Run scripts/init-enterprise-env.sh first}
+      ENTERPRISE_IMPORT_MAX_BYTES: ${ENTERPRISE_IMPORT_MAX_BYTES:-10485760}
+      ENTERPRISE_IMPORT_MAX_ROWS: ${ENTERPRISE_IMPORT_MAX_ROWS:-5000}
+      ENTERPRISE_IMPORT_VALIDATED: ${ENTERPRISE_IMPORT_VALIDATED:-false}
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:${ENTERPRISE_BACKEND_PORT:-18081}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      delivery-redis:
+        condition: service_healthy
+
+  frontend:
+    image: daswork-enterprise-frontend:${ENTERPRISE_FRONTEND_IMAGE_TAG:-${ENTERPRISE_IMAGE_TAG:-local}}
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${ENTERPRISE_WEB_PORT:-8002}:80"
+    depends_on:
+      - backend
+
+volumes:
+  enterprise-postgres-data:
+    name: ${ENTERPRISE_POSTGRES_VOLUME:-daswork-enterprise_enterprise-postgres-data}
+  enterprise-redis-data:
+    name: ${ENTERPRISE_REDIS_VOLUME:-daswork-enterprise_enterprise-redis-data}

@@ -1,0 +1,7 @@
+{
+  "command": "npm --prefix desktop-app run test:unit -- src/main/taskExecution/NativeCreation.test.ts",
+  "environment": "host sandbox escalation; local credential-channel listener permitted",
+  "exitCode": 1,
+  "elapsedSeconds": 30.6,
+  "log": "native-creation-focused-round2.log"
+}

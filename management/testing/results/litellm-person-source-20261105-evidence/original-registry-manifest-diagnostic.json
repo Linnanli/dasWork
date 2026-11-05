@@ -1,0 +1,85 @@
+{
+  "observedAt": "2026-11-05T07:47:37.728603+00:00",
+  "scope": "ORIGINAL_DOCKER_HUB_PUBLIC_MANIFEST_STRICT_TLS_PROCESS_LOCAL_RESOLVE",
+  "settingsChanged": false,
+  "tokenPersisted": false,
+  "modelCalls": 0,
+  "authExitCode": 0,
+  "manifestExitCode": 0,
+  "manifestDigest": "sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320",
+  "declaredDigestMatched": true,
+  "mediaType": "application/vnd.oci.image.index.v1+json",
+  "platforms": [
+    {
+      "digest": "sha256:80034909d9a9f0b89d3d2c583f07f3b7650309bc4e6b886ad5b860b9e1bfa439",
+      "platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      }
+    },
+    {
+      "digest": "sha256:4905ef4ee81767b4460140d575048410cd1a4858b7ef42922632b1a86945d8ee",
+      "platform": {
+        "architecture": "unknown",
+        "os": "unknown"
+      }
+    },
+    {
+      "digest": "sha256:71a6832f657180ea206901ffc548c0e73a257cb09b4912619177586d0268d59c",
+      "platform": {
+        "architecture": "arm64",
+        "os": "linux",
+        "variant": "v8"
+      }
+    },
+    {
+      "digest": "sha256:2213ffeefc1a269375d9107ed03115f545410af3ca6565577f2ab54a9a90b51c",
+      "platform": {
+        "architecture": "unknown",
+        "os": "unknown"
+      }
+    },
+    {
+      "digest": "sha256:52e459d6b53bfd6a9966702a108bbb64ad349e5e1c6a9b3cf0a3e8c222cdad91",
+      "platform": {
+        "architecture": "ppc64le",
+        "os": "linux"
+      }
+    },
+    {
+      "digest": "sha256:316f80b47031da37d8ef253f88ff10d0b791237bb7ba5d20091e4daa90e5b63f",
+      "platform": {
+        "architecture": "unknown",
+        "os": "unknown"
+      }
+    },
+    {
+      "digest": "sha256:e4f9e0a2500ad297398e86dd737f3e8f4546dfd2c35a8e5da7a1cf2bd5a27876",
+      "platform": {
+        "architecture": "riscv64",
+        "os": "linux"
+      }
+    },
+    {
+      "digest": "sha256:37dfdd3f195134cef8e7997eeb1650ea28622881eef305d6e015e5c86d29489d",
+      "platform": {
+        "architecture": "unknown",
+        "os": "unknown"
+      }
+    },
+    {
+      "digest": "sha256:7d68fdc9ab02c35a73e66d6f2808c299b9f0140ca1b79b65fd4a732e01722f42",
+      "platform": {
+        "architecture": "s390x",
+        "os": "linux"
+      }
+    },
+    {
+      "digest": "sha256:7ec4bde6130f3c537bb75fadbe1b4ba4a59c88176d57db2f48f0270c2c69bc0b",
+      "platform": {
+        "architecture": "unknown",
+        "os": "unknown"
+      }
+    }
+  ]
+}

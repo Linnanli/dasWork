@@ -1,0 +1,70 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="514.7607849999999">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T08:52:53.033Z" hostname="chromium" tests="1" failures="1" skipped="0" time="223.668" errors="0">
+<testcase name="actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key" classname="e2e/desktop-native-session.spec.ts" time="223.668">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":4765}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":10479}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":92316}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":94078}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":110787}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5c9-00bc-7ae0-a1fb-169977da404d","turnId":"01a1a5c9-08f7-7013-8f90-299e56b9ea19","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":142966}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"two-actual-native-turns-stream-concurrently-on-one-original-session-key","elapsedMs":177191}
+NATIVE_SESSION_CHECKPOINT two-actual-native-turns-stream-concurrently-on-one-original-session-key
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5c9-b141-7da3-88b6-124d2e9128a5","turnId":"01a1a5c9-b83c-71a3-b56d-7c5b7e851706","status":"interrupted","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"normal-ui-stop-interrupts-only-selected-native-turn-and-keeps-background-running","elapsedMs":180245}
+NATIVE_SESSION_CHECKPOINT normal-ui-stop-interrupts-only-selected-native-turn-and-keeps-background-running
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5c9-00bc-7ae0-a1fb-169977da404d","turnId":"01a1a5c9-7162-7b51-8902-8d59b2c2be58","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"background-native-turn-completes-after-other-conversation-stop-without-key-revocation","elapsedMs":182941}
+NATIVE_SESSION_CHECKPOINT background-native-turn-completes-after-other-conversation-stop-without-key-revocation
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5c9-b141-7da3-88b6-124d2e9128a5","turnId":"01a1a5ca-0cd8-7b63-b5b2-2ef19ab7c504","status":"completed","errorInfo":null}
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","threadId":"01a1a5c9-00bc-7ae0-a1fb-169977da404d","turnId":"01a1a5ca-4370-7c13-a6ba-80d57ccc909a","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"both-original-native-threads-accept-explicit-continuation-after-selected-stop","elapsedMs":210320}
+NATIVE_SESSION_CHECKPOINT both-original-native-threads-accept-explicit-continuation-after-selected-stop
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at readHistory (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-stop-isolation.ts:195:67)","    at verifyNativeStopIsolation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-stop-isolation.ts:206:5)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:810:9"]}
+
+[[ATTACHMENT|../../testing/results/native-execution-unification-20261104-evidence/stop_isolation/native-round2/e2e-desktop-native-session-f770e-ps-the-original-session-Key-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toBeVisible() failed" type="expect.toBeVisible">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:103:1 › actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('stop-isolation-selected-79dab5c2a44148c38544d87323ac1ea2', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('stop-isolation-selected-79dab5c2a44148c38544d87323ac1ea2', { exact: true }) resolved to 2 elements:
+        1) <span class="block w-full min-w-0 truncate">stop-isolation-selected-79dab5c2a44148c38544d8732…</span> aka getByRole('button', { name: 'stop-isolation-selected-' })
+        2) <span class="min-w-0 truncate text-sm font-medium text-foreground" title="stop-isolation-selected-79dab5c2a44148c38544d87323ac1ea2">stop-isolation-selected-79dab5c2a44148c38544d8732…</span> aka getByTitle('stop-isolation-selected-')
+
+    Call log:
+      - Expect "toBeVisible" getByText('stop-isolation-selected-79dab5c2a44148c38544d87323ac1ea2', { exact: true }) with timeout 30000ms
+      - waiting for getByText('stop-isolation-selected-79dab5c2a44148c38544d87323ac1ea2', { exact: true })
+
+
+       at fixtures/native-stop-isolation.ts:195
+
+      193 |       // The native interrupted turn persists its user input, but an unfinished output
+      194 |       // item's streaming delta is not committed to native history (real session probe 9).
+    > 195 |       await expect(page.getByText(secondPrompt, { exact: true })).toBeVisible({ timeout: 30_000 });
+          |                                                                   ^
+      196 |       await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1);
+      197 |       await expect(page.getByText(marker(secondGate) + '-done', { exact: true })).toHaveCount(0);
+      198 |       await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0);
+        at readHistory (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-stop-isolation.ts:195:67)
+        at verifyNativeStopIsolation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-stop-isolation.ts:206:5)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:810:9
+
+    Error Context: ../../testing/results/native-execution-unification-20261104-evidence/stop_isolation/native-round2/e2e-desktop-native-session-f770e-ps-the-original-session-Key-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

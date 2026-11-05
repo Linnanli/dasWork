@@ -1,0 +1,3358 @@
+{"check":"full unit suite","repetition":1,"command":"unit project","state":"started"}
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+················································································································································································stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > still interrupts and releases the original connection when Stop persistence fails
+[native-run] STREAM_FAILED {
+  category: 'Error',
+  checkpoint: 'UNCONFIRMED',
+  frames: [
+    '    at /Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/SessionTaskService.test.ts:520:56',
+    '    at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20'
+  ]
+}
+
+stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > still interrupts and releases the original connection when Stop persistence fails
+[workbench-session] {
+  requestId: 'e757902b-8aed-4030-931e-4dbf09e8b97e',
+  checkpoint: 'RESERVATION',
+  category: 'OPERATION_UNCONFIRMED'
+}
+
+··stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > reserves only one successor when two continuations race on a closed thread
+[workbench-session] {
+  requestId: '65ef4e74-e54f-40f8-bffa-cb32bc36645a',
+  checkpoint: 'RESERVATION',
+  category: 'OPERATION_UNCONFIRMED'
+}
+
+··stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > does not convert a terminal without closure evidence into continuation rights
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+·stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > does not convert a terminal without closure evidence into continuation rights
+[workbench-session] {
+  requestId: '04730723-fef9-406a-bc21-688d488e15e0',
+  checkpoint: 'RESERVATION',
+  category: 'OPERATION_UNCONFIRMED'
+}
+
+··stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > keeps transport loss UNKNOWN through cold reads without issuing model/bootstrap requests
+[native-run] STREAM_FAILED {
+  category: 'Error',
+  checkpoint: 'UNCONFIRMED',
+  frames: [
+    '    at Object.terminate (/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/SessionTaskService.test.ts:334:51)',
+    '    at /Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/taskExecution/SessionTaskService.test.ts:563:18',
+    '    at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20'
+  ]
+}
+
+stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > keeps transport loss UNKNOWN through cold reads without issuing model/bootstrap requests
+[workbench-session] {
+  requestId: 'b9b441fd-43f5-4c41-9f2e-fed7ed17e466',
+  checkpoint: 'RESERVATION',
+  category: 'OPERATION_UNCONFIRMED'
+}
+
+·····stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > rejects cross-account history, Stop and continuation without changing permanent ownership
+[workbench-session] {
+  requestId: '789675e9-a3e1-41fd-a84b-95439c48801a',
+  checkpoint: 'RESERVATION',
+  category: 'OPERATION_UNCONFIRMED'
+}
+
+···stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > withdraws new execution on logout and interrupts the matching original live session
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+···stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > fails closed when catalog authorization changes before native creation
+[workbench-session] {
+  requestId: '4d98e234-814d-432c-980d-6b41dfb8ea9d',
+  checkpoint: 'BOOTSTRAP_READ',
+  category: 'OPERATION_UNCONFIRMED'
+}
+
+·················stderr | src/main/taskExecution/SessionTaskService.test.ts > enterprise context on the unique native core > accepts same-session credential redelivery without replacing an already installed Key
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+······xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx··························xx········stderr | src/main/codexChatRuntimeService.test.ts > CodexChatRuntimeService > interrupts a turn with no model or tool activity before the inactivity deadline
+turn produced no model or tool activity before the inactivity deadline {
+  conversationId: 'conversation-inactivity-timeout',
+  threadId: 'thread-inactivity-timeout',
+  turnId: 'turn-inactivity-timeout',
+  timeoutMs: 1234
+}
+
+·stderr | src/main/codexChatRuntimeService.test.ts > CodexChatRuntimeService > releases a timed-out stream even when turn interruption does not settle
+turn produced no model or tool activity before the inactivity deadline {
+  conversationId: 'conversation-stalled-interrupt',
+  threadId: 'thread-stalled-interrupt',
+  turnId: 'turn-stalled-interrupt',
+  timeoutMs: 1234
+}
+
+·stderr | src/main/codexChatRuntimeService.test.ts > CodexChatRuntimeService > uses canonical completion when it wins a race with the inactivity interrupt
+turn produced no model or tool activity before the inactivity deadline {
+  conversationId: 'conversation-timeout-race',
+  threadId: 'thread-timeout-race',
+  turnId: 'turn-timeout-race',
+  timeoutMs: 1234
+}
+
+·stderr | src/main/codexChatRuntimeService.test.ts > CodexChatRuntimeService > does not treat the ordinary stream-start metadata chunk as model activity
+turn produced no model or tool activity before the inactivity deadline {
+  conversationId: 'conversation-stream-start',
+  threadId: 'thread-stream-start',
+  turnId: 'turn-stream-start',
+  timeoutMs: 1234
+}
+
+··stderr | src/main/codexChatRuntimeService.test.ts > CodexChatRuntimeService > refreshes the inactivity deadline only for activity from the active turn
+turn produced no model or tool activity before the inactivity deadline {
+  conversationId: 'conversation-active-turn',
+  threadId: 'thread-active-turn',
+  turnId: 'turn-active-turn',
+  timeoutMs: 1234
+}
+
+stderr | src/main/codexChatRuntimeService.test.ts > CodexChatRuntimeService > suspends the inactivity watchdog while waiting for user approval
+turn produced no model or tool activity before the inactivity deadline {
+  conversationId: 'conversation-approval-wait',
+  threadId: 'thread-approval-wait',
+  turnId: 'turn-approval-wait',
+  timeoutMs: 1234
+}
+
+···························stderr | src/main/codexChatRuntimeService.test.ts > CodexChatRuntimeService > retains a run and retries durable steer settlement before the next turn
+failed to durably settle follow-up state before terminal event AggregateError: Follow-up queue settlement failed
+    at CodexChatRuntimeService.settleRunFollowUps (/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/codexChatRuntimeService.ts:2214:13)
+    at CodexChatRuntimeService.startChatStream (/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/codexChatRuntimeService.ts:967:9)
+    at /Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/codexChatRuntimeService.test.ts:5381:5
+    at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+  [errors]: [
+    Error: queue write unavailable
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/codexChatRuntimeService.test.ts:5324:30
+        at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+        at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+        at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+        at new Promise (<anonymous>)
+        at runWithCancel (file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+        at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+        at new Promise (<anonymous>)
+        at runWithTimeout (file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+        at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64
+  ]
+}
+
+··················xxxxxxxxxxxxxxxxxx·························································································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+···················stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > loads the current account plugin store through native config without changing the provider file
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+·xstderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > keeps native chat available when the account plugin store cannot be bound
+[workbench-native] PLUGIN_STORE_UNAVAILABLE
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > keeps native chat available when the account plugin store cannot be bound
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > registers account skill roots before thread creation without changing private provider config
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > does not create a thread when native skill registration fails
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > rejects caller-supplied project trust instead of widening the Main working directory
+[workbench-native] PRIVATE_LAYOUT_FAILED
+
+xxxstderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > persists fixed provider config before thread/start, retains one connection and exposes metadata only
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+·stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > isolates two native homes/channels and delivers only the original Key to each helper
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > isolates two native homes/channels and delivers only the original Key to each helper
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+·xxstderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > ends the original cache/native connection once on logout and cannot return a recipient again
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > transport termination closes the original cache instead of acquiring a replacement connection
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > waits for a pending initialization before stopping its native connection after logout
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+···xxstderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > rejects expired bootstrap before native effects
+[workbench-native] SOURCE_VALIDATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > rejects future bootstrap before native effects
+[workbench-native] SOURCE_VALIDATION_FAILED
+
+·stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > rejects authority bootstrap before native effects
+[workbench-native] SOURCE_VALIDATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > fails closed if the helper resource was substituted
+[workbench-native] HELPER_VERIFICATION_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > denies a replacement thread/start in an existing original creation directory
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+x·····x·stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > cold metadata has no launch secret and sends only thread/read
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > rejects a foreign actual thread ID and a revoked current business context
+[workbench-native] CREDENTIAL_CHANNEL_FAILED
+
+··x·x·················stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > routes the actual bound tool request through the shared registry before returning its result
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+·stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an unexpected tool call during a plain diagnostic case without executing the tool
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+xx·stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > rejects a symlinked diagnostic parent without opening a native connection
+[diagnostic-native] PRIVATE_CONFIGURATION_FAILED
+
+··stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > keeps material in the authenticated helper channel and binds real connection callbacks in order
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+xstderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > reads a final native message without duplicating streamed text (deltas: false)
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > reads a final native message without duplicating streamed text (deltas: true)
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+xstderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an invalid completed message without retry: foreign-turn
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+xx·stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an invalid completed message without retry: oversized-output
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > does not send an oversized input and closes an interrupted original without retry
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+xstderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes on transport loss instead of reconnecting or starting another turn
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+xstderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > awaits lease release before host shutdown and shares repeated close calls
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+stderr | src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > rejects changed Key identity before any material enters the channel
+[diagnostic-native] PRIVATE_CHANNEL_FAILED
+
+xxx····································································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+···stderr | src/renderer/src/components/right-workspace/review/ReviewCommitControl.test.tsx > ReviewCommitControl > push-only does not create a commit
+An update to ForwardRef(Toaster) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(Toaster) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(Toaster) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/right-workspace/review/ReviewCommitControl.test.tsx > ReviewCommitControl > push-only does not create a commit
+An update to ForwardRef(Toaster) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(Toaster) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(Toaster) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+·····································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+····································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+····················································································································································································································stderr | src/renderer/src/components/assistant-ui/composer-approval-mode-selector.test.tsx > ComposerApprovalModeSelector > supports keyboard navigation, selection, and Escape focus restore
+An update to ForwardRef(MenuItemImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(MenuContentImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/assistant-ui/composer-approval-mode-selector.test.tsx > ComposerApprovalModeSelector > supports keyboard navigation, selection, and Escape focus restore
+An update to ForwardRef(MenuItemImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(MenuContentImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+·Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+················································································stderr | src/renderer/src/components/artifacts/presentation/presentationHtml.test.ts > sanitizePresentationHtml > renders formulas as native MathML without allowing URL or HTML extensions
+LaTeX-incompatible input and strict mode is set to 'warn': HTML extension is disabled on strict mode [htmlExtension]
+
+··············································stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > cleans frontmatter and a repeated first heading before rendering
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > uses the same fallback logo as skill cards without rendering the skill type pill
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+··stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > keeps the raw markdown available for copy
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+·stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > fires Try now and opens the trusted local skill file path
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > offers retry after a read error and shows Close when no local skill path is trusted
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > requires an enabled skill before trying a trusted local skill file
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Tooltip inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > offers to install the owning plugin for an uninstalled skill
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Tooltip inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+···stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > renders loading and missing states
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/plugin-center/PluginSkillPreviewDialog.test.tsx > PluginSkillPreviewDialog > renders loading and missing states
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+············································································································································Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+··································································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+·····················x·x··································································stderr | src/renderer/src/components/plugin-center/PluginAppToolsDialog.test.tsx > PluginAppToolsDialog > renders a stable loading state before the tool request completes
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/plugin-center/PluginAppToolsDialog.test.tsx > PluginAppToolsDialog > renders missing and empty tool states without exposing raw metadata
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/components/plugin-center/PluginAppToolsDialog.test.tsx > PluginAppToolsDialog > offers retry after a read error and keeps Try disabled for an unavailable app
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Tooltip inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+···stderr | src/renderer/src/components/plugin-center/PluginAppToolsDialog.test.tsx > PluginAppToolsDialog > groups read and write tools with independently collapsible sections
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DialogOverlayImpl) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(FocusScope) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Presence inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(DismissableLayer) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Dialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SwitchProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+········································································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+··················································································································stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > renders primary actions, project groups, and quick chats without archive actions
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+·stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > starts a new conversation after the project label is selected
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > does not render conversation list errors below the new chat action
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > toggles a project group when the project toggle is clicked
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+···stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > opens a conversation when its row is clicked
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > routes project conversation clicks through the app callback when provided
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > shows a spinning loading icon instead of an interrupt button for running conversations
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+···stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > starts a new runtime conversation from the primary action
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > opens the plugin center from the primary action without starting a chat
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+··stderr | src/renderer/src/sidebar/SidebarRoot.test.tsx > SidebarRoot > starts a projectless runtime conversation from the quick chats action
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ForwardRef(ScrollArea) inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+································································································································································································xxxxxxx···································································································································································································································································································stderr | src/renderer/src/components/render-units/inlineReference.test.tsx > InlineReference > keeps agent mentions display-only without the reference agent resolver
+An update to Tooltip inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Tooltip inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+·························Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+·····························································································································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+····································································stderr | src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts > useCodexIpcAssistantRuntime approvals > updates the unbound conversation project snapshot synchronously
+An update to Probe inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+·········································································································································································Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+························································································································stderr | src/main/taskExecution/WorkbenchActivity.test.ts > current execution terminal and accepted native position > keeps closure unavailable after account changes
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+stderr | src/main/taskExecution/WorkbenchActivity.test.ts > current execution terminal and accepted native position > keeps closure unavailable after concurrent-turn changes
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+stderr | src/main/taskExecution/WorkbenchActivity.test.ts > current execution terminal and accepted native position > keeps closure unavailable after settings changes
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+stderr | src/main/taskExecution/WorkbenchActivity.test.ts > current execution terminal and accepted native position > keeps closure unavailable after auth changes
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+stderr | src/main/taskExecution/WorkbenchActivity.test.ts > current execution terminal and accepted native position > keeps closure unavailable after read-failure changes
+[workbench-activity] TERMINAL_UNAVAILABLE
+
+·········································································stderr | src/renderer/src/sidebar/ConversationRow.test.tsx > ConversationRow > combines running, unread, attention, and active state accessibly
+An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+···································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································---
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 116 ⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/appTools/bundledAppToolsCompatibility.test.ts > bundled DasWork App Tools compatibility > uses the packaged launcher and MCP stdio server to call the main-owned Pipe
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-l1NFmp/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/bundledAppToolsCompatibility.test.ts:26:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/116]⎯
+
+ FAIL  |unit| src/main/appTools/bundledAppToolsCompatibility.test.ts > bundled DasWork App Tools compatibility > forwards MCP cancellation to the active main-owned tool call
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-4H8GIW/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/bundledAppToolsCompatibility.test.ts:122:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/116]⎯
+
+ FAIL  |unit| src/main/appTools/nativePipeServer.test.ts > DasWorkAppToolsNativePipeServer > handles fragmented and coalesced little-endian frames
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-G1mXRd/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/nativePipeServer.test.ts:35:38
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/116]⎯
+
+ FAIL  |unit| src/main/appTools/nativePipeServer.test.ts > DasWorkAppToolsNativePipeServer > rejects invalid JSON frames without invoking tools
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-Qdji3B/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/nativePipeServer.test.ts:107:38
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/116]⎯
+
+ FAIL  |unit| src/main/appTools/nativePipeServer.test.ts > DasWorkAppToolsNativePipeServer > rejects overlimit frames without invoking tools
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-mIIDhR/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/nativePipeServer.test.ts:131:38
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/116]⎯
+
+ FAIL  |unit| src/main/appTools/nativePipeServer.test.ts > DasWorkAppToolsNativePipeServer > creates a private socket directory and restrictive Unix socket permissions
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-pipe-perm-YirNIn/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/nativePipeServer.test.ts:166:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/116]⎯
+
+ FAIL  |unit| src/main/appTools/nativePipeServer.test.ts > DasWorkAppToolsNativePipeServer > isolates identical request ids across socket clients
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-eymh72/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/nativePipeServer.test.ts:188:38
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/116]⎯
+
+ FAIL  |unit| src/main/appTools/nativePipeServer.test.ts > DasWorkAppToolsNativePipeServer > rejects duplicate active request and call ids within one client
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-eAZ4hy/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/nativePipeServer.test.ts:240:38
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/116]⎯
+
+ FAIL  |unit| src/main/appTools/nativePipeServer.test.ts > DasWorkAppToolsNativePipeServer > cancels only matching calls from the same client and aborts on disconnect and shutdown
+Error: listen EPERM: operation not permitted /var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/dc-app-tools-zuO5IJ/c.sock
+ ❯ src/main/appTools/nativePipeServer.ts:87:16
+     85|         server.once('error', onError)
+     86|         server.once('listening', onListening)
+     87|         server.listen(pipePath)
+       |                ^
+     88|       })
+     89|
+ ❯ DasWorkAppToolsNativePipeServer.start src/main/appTools/nativePipeServer.ts:75:13
+ ❯ src/main/appTools/nativePipeServer.test.ts:291:38
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > loads the current account plugin store through native config without changing the provider file
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:310:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > keeps native chat available when the account plugin store cannot be bound
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:335:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > registers account skill roots before thread creation without changing private provider config
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:355:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > does not create a thread when native skill registration fails
+TypeError: Cannot read properties of undefined (reading 'request')
+ ❯ src/main/taskExecution/NativeCreation.test.ts:386:27
+    384|     }
+    385|     await expect(start(f)).rejects.toThrow('unavailable')
+    386|     expect(mocks.hosts[0].request).toHaveBeenCalledOnce()
+       |                           ^
+    387|     expect(mocks.hosts[0].shutdown).toHaveBeenCalledOnce()
+    388|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > persists fixed provider config before thread/start, retains one connection and exposes metadata only
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:401:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > isolates two native homes/channels and delivers only the original Key to each helper
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:429:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > ends the original cache/native connection once on logout and cannot return a recipient again
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:491:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > transport termination closes the original cache instead of acquiring a replacement connection
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:509:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > waits for a pending initialization before stopping its native connection after logout
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ src/main/taskExecution/NativeCreation.test.ts:524:48
+    522|     mocks.acquire = () => gate.promise
+    523|     const pending = start(f)
+    524|     await vi.waitFor(() => expect(mocks.hosts).toHaveLength(1))
+       |                                                ^
+    525|     f.controller.abort()
+    526|     expect(mocks.hosts[0].shutdown).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > denies a replacement thread/start in an existing original creation directory
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:563:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > cold metadata has no launch secret and sends only thread/read
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:590:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > private native resources through the unified driver > rejects a foreign actual thread ID and a revoked current business context
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+    128|   nodeExecutable?: string
+    129| }
+    130| const unavailable = (): Error => new Error('Enterprise native creation…
+       |                                  ^
+    131| const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+    132| // Cold resume reloads native tool history and configuration before re…
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+ ❯ src/main/taskExecution/NativeCreation.test.ts:620:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > atomically replaces RAM material for the same owner and erases the retired private copy
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:315:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects a second consumption of the original claim without disturbing the installed candidate
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:346:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > lets the original execution owner invalidate the entire channel after replacement
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:356:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > uses the new material deadline but retains the original creation authority ceiling
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:366:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > replaces the prior expiry timer without treating a delivery timeout as cache revocation
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:386:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different predecessor and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different lease and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different candidate and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different delivery and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different session and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different task and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different enterprise and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different instance and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different generation and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects corrupt renewal digest and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects corrupt claim digest and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different sequence and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects different version and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects not durably consuming and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects already consumed and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects cleanup required and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects inactive candidate and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects expired material and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects invalid material and retains the original material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > rejects same material and retains the original material
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:532:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > does not publish a candidate after aborted delivery
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > does not publish a candidate after revoked source
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > does not publish a candidate after expired original
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main candidate credential delivery > does not publish a candidate after unbound original
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:544:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > authenticates the actual helper before permitting a claim; no Key is returned before delivery
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:560:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > delivers exactly the claimed bytes and reuses only the same RAM credential for native cache refresh
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:571:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > does not mistake the delivery request timeout for native cache lifetime
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:586:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > closes and invokes its native-cache owner exactly once on original source logout
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:596:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > closes the cache owner when live business authority is revoked
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:606:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects foreign enterpriseId before claim
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects foreign subjectId before claim
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects foreign sessionRef before claim
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects foreign executionInstanceId before claim
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects foreign nativeThreadId before claim
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:620:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim operationId
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim taskId
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim generation
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim bindingId
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim credentialId
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim deliveryId
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim leaseId
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > cannot retarget an original claim expiresAt
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:636:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > requires the actual attached native thread and never allows replacement
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:653:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed delivery wrong-fingerprint without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed delivery wrong-operation without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed delivery expired without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed delivery too-long without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed delivery wrong-bytes without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed delivery secret-field without publishing material
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:665:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > refuses expiry extension and expired source before a listener can be used
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:687:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > denies material after its original expiry even before a scheduled timer runs
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:710:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > invokes the native cache owner when the original Key timer expires without a further request
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:716:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > prevents cross-creation bearer-cache mixing and rejects the wrong channel secret
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:732:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects replay of an authenticated request on a fresh server challenge
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:746:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed wire request wrong-mac
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed wire request extra-field
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed wire request multiple-frames
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed wire request oversize
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects malformed wire request high-bit-alias
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:766:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[43/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects forged server authentication and corrupt encrypted replies without stdout material
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:790:3
+    788|     }
+    789|   )
+    790|   it('rejects forged server authentication and corrupt encrypted repli…
+       |   ^
+    791|     for (const validHello of [false, true]) {
+    792|       const key = randomBytes(32).toString('hex'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[44/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCredentialChannel.test.ts > Main private native credential recipient > rejects missing/noncanonical launch data and unexpected command arguments
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeCredentialChannel.test.ts:67:19
+ ❯ src/main/taskExecution/NativeCredentialChannel.test.ts:837:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[45/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > routes the actual bound tool request through the shared registry before returning its result
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:193:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[46/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an unexpected tool call during a plain diagnostic case without executing the tool
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:237:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[47/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > keeps material in the authenticated helper channel and binds real connection callbacks in order
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:292:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[48/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > reads a final native message without duplicating streamed text (deltas: false)
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > reads a final native message without duplicating streamed text (deltas: true)
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:333:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[49/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an invalid completed message without retry: foreign-turn
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes an invalid completed message without retry: oversized-output
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:365:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[50/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > does not send an oversized input and closes an interrupted original without retry
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:384:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[51/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > closes on transport loss instead of reconnecting or starting another turn
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:400:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[52/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > awaits lease release before host shutdown and shares repeated close calls
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:413:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[53/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeDiagnosticRuntime.test.ts > original Main diagnostic runtime > rejects changed Key identity before any material enters the channel
+Error: Original native diagnostic runtime unavailable
+ ❯ unavailable src/main/taskExecution/NativeDiagnosticRuntime.ts:30:34
+     28| import type { NativeDiagnosticTurnCallbacks } from './NativeDiagnostic…
+     29|
+     30| const unavailable = (): Error => new Error('Original native diagnostic…
+       |                                  ^
+     31| const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
+     32| const turnSchema = z.object({
+ ❯ Function.start src/main/taskExecution/NativeDiagnosticRuntime.ts:246:13
+ ❯ start src/main/taskExecution/NativeDiagnosticRuntime.test.ts:150:19
+ ❯ src/main/taskExecution/NativeDiagnosticRuntime.test.ts:434:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[54/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > delivers the original 24-hour Key beyond 300 seconds without a task, claim, signature or replacement
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:125:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[55/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > requires an authenticated helper and an actual attached thread before any delivery
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:142:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[56/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid enterprise without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid user without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid session without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid expiry without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid restricted without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid disabled without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid pending without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid expired without publishing material
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > rejects a foreign or invalid secret-format without publishing material
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:163:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[57/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > closes at the earlier independent expiry: session-first
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > closes at the earlier independent expiry: key-first
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:192:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[58/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > closing one conversation does not revoke or modify the shared Key used by another
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:206:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[59/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > stops the original cache exactly once after logout
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > stops the original cache exactly once after revoked
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:222:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[60/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > supports configured sessions beyond the signed 32-bit timer range without immediate expiry
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:235:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[61/116]⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeSessionCredentialChannel.test.ts > session Key through the authenticated native helper > a wall-clock rollback cannot extend the original session even without another helper read
+Error: Native credential channel unavailable
+ ❯ unavailable src/main/taskExecution/NativeCredentialChannel.ts:70:34
+     68|     .update([profile, ...parts, ''].join('\n'), 'ascii')
+     69|     .digest('hex')
+     70| const unavailable = (): Error => new Error('Native credential channel …
+       |                                  ^
+     71| export const nativeCredentialEnvironmentKeys = [
+     72|   'DASWORK_NATIVE_CREDENTIAL_CHANNEL',
+ ❯ Function.open src/main/taskExecution/NativeCredentialChannel.ts:205:13
+ ❯ fixture src/main/taskExecution/NativeSessionCredentialChannel.test.ts:55:19
+ ❯ src/main/taskExecution/NativeSessionCredentialChannel.test.ts:243:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[62/116]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 2 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+Error: listen EPERM: operation not permitted 127.0.0.1
+ ❯ Server.setupListenHandle [as _listen2] node:net:1919:21
+ ❯ listenInCluster node:net:1998:12
+ ❯ node:net:2207:7
+ ❯ processTicksAndRejections node:internal/process/task_queues:89:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'EPERM', errno: -1, syscall: 'listen', address: '127.0.0.1' }
+This error originated in "src/main/taskExecution/NativeCredentialChannel.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "rejects forged server authentication and corrupt encrypted replies without stdout material". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: Enterprise native creation unavailable
+ ❯ unavailable src/main/taskExecution/NativeCreation.ts:130:34
+ ❯ Function.open src/main/taskExecution/NativeCreation.ts:557:13
+ ❯ processTicksAndRejections node:internal/process/task_queues:103:5
+ ❯ start src/main/taskExecution/NativeCreation.test.ts:240:20
+
+This error originated in "src/main/taskExecution/NativeCreation.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "waits for a pending initialization before stopping its native connection after logout". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  6 failed | 310 passed | 3 skipped (319)
+      Tests  116 failed | 3486 passed | 3 skipped (3605)
+     Errors  2 errors
+   Start at  17:22:42
+   Duration  272.70s (transform 19.90s, setup 0ms, import 110.35s, tests 228.73s, environment 104.47s)
+
+file:///Users/nallylin/Documents/code/dasCowork/desktop-app/scripts/run-app-unit-stability.mjs:117
+      throw new Error(
+            ^
+
+Error: full unit suite (unit project) failed on repetition 1/1 after 274218ms.
+    at file:///Users/nallylin/Documents/code/dasCowork/desktop-app/scripts/run-app-unit-stability.mjs:117:13
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.2

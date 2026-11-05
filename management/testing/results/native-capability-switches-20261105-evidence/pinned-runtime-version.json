@@ -1,0 +1,9 @@
+{
+  "command": [
+    "desktop-app/node_modules/.bin/codex",
+    "--version"
+  ],
+  "exitCode": 0,
+  "version": "codex-cli 0.158.0-alpha.2.1",
+  "stderr": "WARNING: proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1)"
+}

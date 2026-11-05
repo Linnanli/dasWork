@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-05",
+  "referencedThreadRead": "01a19f00-6fa8-7d73-a3d7-fd6a78f895c6",
+  "groups": [
+    {
+      "scenario": "STOP_ISOLATION",
+      "round": 4,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "stop_isolation/native-round4-conclusion.json"
+    },
+    {
+      "scenario": "GOAL_STEER",
+      "round": 3,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "goal_steer/native-round3-conclusion.json"
+    },
+    {
+      "scenario": "GIT_COMMIT_MESSAGE",
+      "round": 1,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "git_commit_message/native-round1-conclusion.json"
+    },
+    {
+      "scenario": "GIT_FAULTS",
+      "round": 4,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "git_faults/native-round4-conclusion.json"
+    },
+    {
+      "scenario": "GIT_RACES",
+      "round": 2,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "git_races/native-round2-conclusion.json"
+    },
+    {
+      "scenario": "COLD_HISTORY",
+      "round": 1,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "cold_history/native-round1-conclusion.json"
+    },
+    {
+      "scenario": "COMMAND_TOOLS",
+      "round": 2,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "command_tools/native-round2-conclusion.json"
+    },
+    {
+      "scenario": "HOST_TOOLS",
+      "round": 1,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "host_tools/native-round1-conclusion.json"
+    },
+    {
+      "scenario": "MCP_TOOLS",
+      "round": 2,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "mcp_tools/native-round2-conclusion.json"
+    },
+    {
+      "scenario": "COMPACTION",
+      "round": 2,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "compaction/native-round2-conclusion.json"
+    },
+    {
+      "scenario": "LONG_QUEUE",
+      "round": 2,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "long_queue/native-round2-conclusion.json"
+    },
+    {
+      "scenario": "SECURITY_REVOCATION",
+      "round": 4,
+      "metaExitCode": 0,
+      "accepted": true,
+      "conclusion": "security_revocation/native-round4-conclusion.json"
+    }
+  ],
+  "logs": {
+    "npm-test-final4.log": "49598efa1f464ebeff839e7a1ec726a623db4ef4d41fba9dd5a71fba9ac36c32",
+    "typecheck-final6.log": "a9dd368070515dd8569732b675fac2d8a1e7e240fe4a8d48434430962674554d",
+    "lint-final6.log": "4037d18c795b51fbaaff68b2c5d26344fe54e8c8c40ae88385d932e1996ec436",
+    "build-final5.log": "8fc117e24efdeb3e4846d6a1f3b5d77ec4de3d6f7ab4336075ff457b273642e9"
+  },
+  "scope": "Read-only evidence review; no application tests or production builds rerun",
+  "fullDefault": {
+    "state": "PASSED",
+    "exitCode": 0,
+    "passed": 3697,
+    "failed": 0,
+    "skipped": 3,
+    "durationSeconds": 722.56,
+    "log": "npm-test-final4.log",
+    "maxWorkers": 2,
+    "originalAssertionsTimeoutsRetriesSkipsUnchanged": true,
+    "concurrentActualScenarios": 0,
+    "releaseContractPassed": 47,
+    "referencePassed": 10,
+    "verifierNodePassed": 35,
+    "date": "2026-11-05",
+    "inputCheck": "default-final4-input-after-check.json"
+  },
+  "actualGroupsPassed": 12,
+  "formalAcceptance": false
+}

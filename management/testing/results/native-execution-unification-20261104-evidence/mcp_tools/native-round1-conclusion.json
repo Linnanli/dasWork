@@ -1,0 +1,44 @@
+{
+  "scenario": "MCP_TOOLS",
+  "round": 1,
+  "state": "FAILED",
+  "exitCode": 1,
+  "elapsedSeconds": 374.62,
+  "accepted": false,
+  "checkpointCount": 5,
+  "facts": {},
+  "runtimeVerificationExitCode": 0,
+  "sealCheck": "seal-after-native-round1-check.json",
+  "dockerPreserved": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "originalIdsImagesStatesAndPortsUnchanged": true
+  },
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "helperProbeSummary": {
+    "count": 0,
+    "failures": 0,
+    "maxElapsedMs": null
+  },
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "proof": "management/testing/results/native-execution-unification-20261104-evidence/mcp_tools/native-round1/e2e-desktop-native-session-2f579-p-session-and-ordinary-chat-chromium/native-session-chain-proof.json",
+  "junit": {
+    "id": "",
+    "name": "",
+    "tests": "1",
+    "failures": "0",
+    "skipped": "0",
+    "errors": "1",
+    "time": "371.93371"
+  }
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/production-build.py",
+    "kind": "python-compile",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/runtime-check.py",
+    "kind": "python-compile",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/scenario-round2.py",
+    "kind": "python-compile",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/scenario.py",
+    "kind": "python-compile",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/seal.py",
+    "kind": "python-compile",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/source-and-exit-audit.py",
+    "kind": "python-compile",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/playwright-isolated-round2.config.mjs",
+    "kind": "node-check",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/playwright-isolated.config.mjs",
+    "kind": "node-check",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/main-driver-budget.mjs",
+    "kind": "node-check",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/snapshots/main-driver-budget-round1.mjs",
+    "kind": "node-check",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/snapshots/main-driver-budget-round2.mjs",
+    "kind": "node-check",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/snapshots/main-driver-budget-round3.mjs",
+    "kind": "node-check",
+    "exitCode": 0
+  },
+  {
+    "path": "management/testing/results/litellm-continuation-20261105-evidence/runners/snapshots/main-driver-budget-round4.mjs",
+    "kind": "node-check",
+    "exitCode": 0
+  },
+  {
+    "kind": "per-round-runner-sha",
+    "rounds": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "status": "MATCH"
+  }
+]

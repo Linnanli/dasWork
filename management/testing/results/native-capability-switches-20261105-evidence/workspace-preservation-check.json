@@ -1,0 +1,17 @@
+{
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true,
+  "stagedEntriesSha256": "64bdd97e6d54d0902dedc60ec0e6fdb5852b729716ea011d1c8c2d739f92feb2",
+  "statusChanges": [
+    {
+      "path": "desktop-app/src/main/taskExecution/NativeCreation.ts",
+      "before": "M ",
+      "after": "MM"
+    },
+    {
+      "path": "docs/specs/native-capability-switches-development-20261105.md",
+      "before": null,
+      "after": "??"
+    }
+  ]
+}

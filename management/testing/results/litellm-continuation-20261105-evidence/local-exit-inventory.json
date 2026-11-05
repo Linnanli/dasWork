@@ -1,0 +1,222 @@
+{
+  "scope": "CURRENT_LOCAL_DOCKER_CONTEXT_ONLY_NOT_DEPLOYMENT_COMPLETENESS",
+  "dockerContext": "desktop-linux",
+  "localHostNameSha256": "00fc9550a340ddc4857165285d7e85d5384c873ea55171799274123d3e3f5a26",
+  "originalContainersInspected": 28,
+  "candidateContainers": [
+    {
+      "id": "2a1c48c52a9f3a72932e632a21de26a259204f250cfedf681b78350572486b8e",
+      "name": "/litellm-enterprise-validation-20261015-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "599155bf2c002691b2312572ac8145a0adf56a6d9239d5ecb32ef5ce67f7d37d",
+      "configuredPorts": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16379"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fdfad9351760715b7c77a5500ee4bccebbfd85436f7dce9f797d878bf55aa037",
+      "name": "/litellm-enterprise-validation-20261015-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "78f496f09dafea12e6091ad3ad04f247babbb1764495f016f427ee67456eedf6",
+      "configuredPorts": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16432"
+          }
+        ]
+      }
+    },
+    {
+      "id": "6d1810df5f1bac983bcde738600ea943571d1cad9097d6dff40ac87075d9dc8f",
+      "name": "/dascowork-ai-gateway-validation-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "78f496f09dafea12e6091ad3ad04f247babbb1764495f016f427ee67456eedf6",
+      "configuredPorts": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "15434"
+          }
+        ]
+      }
+    },
+    {
+      "id": "1ac486e7a031946c470986a0ef827f1ffc4149cf8011f6e9c57abc337fab01e9",
+      "name": "/dascowork-enterprise-frontend-1",
+      "image": "sha256:c65b8ab20f86b64183d5b7a0e0b537768ae0c96f87457d2a86b46392c2e80f70",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "/docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "898001f6a15ddd4c859c1f8d61b1b1f4caf4e36d0ae43f095590ee3de6bd030a",
+      "configuredPorts": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8002"
+          }
+        ]
+      }
+    },
+    {
+      "id": "17a1943ac2bfba01dbf1e9dc8a3a6c961550c92ff5de3529531b47b1855ed3ff",
+      "name": "/dascowork-enterprise-backend-1",
+      "image": "sha256:14f4367897433503d7935de6e04d0cf91ef1fdacd483c1f6cc5e55b3a04e18bf",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "java",
+      "entrypointAndArgumentsSha256": "e926dcb400aadda6fcd0ebb601b0db788aedd7920b27e12f70a956bf55c0285f",
+      "configuredPorts": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18081"
+          }
+        ]
+      }
+    },
+    {
+      "id": "f16817f13435074164b9c58bb1afb1e1da2ecfb21476fb4ffbcaa578965873aa",
+      "name": "/dascowork-management-frontend-1",
+      "image": "sha256:49a516e1ee78d5ff599f2ca1f546621fae027a5d2da31c7076478c71a821c4e4",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "/docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "898001f6a15ddd4c859c1f8d61b1b1f4caf4e36d0ae43f095590ee3de6bd030a",
+      "configuredPorts": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "e81d9eb92c5da6c42e421e80eeee9292d9d4a728c03cf6d95f298862fd0fb992",
+      "name": "/dascowork-management-backend-1",
+      "image": "sha256:4aac4e6c43488928ecee21272cb0b803086f59d61a5673759920fe2d06ff8eb3",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "java",
+      "entrypointAndArgumentsSha256": "e926dcb400aadda6fcd0ebb601b0db788aedd7920b27e12f70a956bf55c0285f",
+      "configuredPorts": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18080"
+          }
+        ]
+      }
+    },
+    {
+      "id": "47adef9ea7e5a2e018d6a236fa68dfaa2dac9a903fbc0471bada9b7331c44e5f",
+      "name": "/dascowork-enterprise-delivery-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "44b4eecf9a140449840bdb54296b2c923924cc08ed3587a2a5140af5831dba3f",
+      "configuredPorts": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16381"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bc8116eb9e9253f465e6e1d6be9e1bc284904ae06658c029fb0c5dbcabd3c741",
+      "name": "/dascowork-enterprise-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "78f496f09dafea12e6091ad3ad04f247babbb1764495f016f427ee67456eedf6",
+      "configuredPorts": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "15433"
+          }
+        ]
+      }
+    },
+    {
+      "id": "519977f3ee0b5ab0a869788eb7f81e6da86abe6125fae08c6dced9da7325d65b",
+      "name": "/dascowork-enterprise-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "7d583c6b1a7aa92c8eb3b5ba335246e5ac82195a9aae8d72b9b7c23342f4aafc",
+      "configuredPorts": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16380"
+          }
+        ]
+      }
+    },
+    {
+      "id": "5e5f7f6815255fcff108251d2390f0fb5d450cad1c929dcbde94a4e5fd85ed82",
+      "name": "/dascowork-management-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "78f496f09dafea12e6091ad3ad04f247babbb1764495f016f427ee67456eedf6",
+      "configuredPorts": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "15432"
+          }
+        ]
+      }
+    },
+    {
+      "id": "d2f65f809b0e115a62a0fb05631727425bc0eef4a4e1950da143db3591f7be7c",
+      "name": "/dascowork-management-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "pid": 0,
+      "entrypointProgram": "docker-entrypoint.sh",
+      "entrypointAndArgumentsSha256": "7d583c6b1a7aa92c8eb3b5ba335246e5ac82195a9aae8d72b9b7c23342f4aafc",
+      "configuredPorts": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16379"
+          }
+        ]
+      }
+    }
+  ],
+  "sharedServicesStarted": false,
+  "legacyKeyStock": "UNOBSERVED_DO_NOT_INFER_ZERO_FROM_STOPPED_CONTAINERS",
+  "unknownOperationStock": "UNOBSERVED",
+  "legacyCsvStock": "UNOBSERVED",
+  "remainingOwnership": {
+    "deploymentHostAndEntryCompleteness": "DEPLOYMENT_OWNER_REQUIRED",
+    "oldKeysUnknownAndCleanup": "EXISTING_BACKEND_ORIGINAL_RECEIPT_AND_CLEANUP_HANDLERS",
+    "csv": "EXISTING_V1_OWNER_SCOPE_EXPIRY_SHA_DOWNLOAD_AND_CLEANUP"
+  },
+  "exitAllowed": false
+}

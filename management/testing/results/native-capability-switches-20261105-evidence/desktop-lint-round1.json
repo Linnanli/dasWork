@@ -1,0 +1,12 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "run",
+    "lint"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 9.42,
+  "log": "desktop-lint-round1.log"
+}

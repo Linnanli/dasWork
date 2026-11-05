@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-05",
+  "head": "e273de1e27b48962ae3c41bb7a1b823f42bb8a40",
+  "stagedEntriesSha256": "64bdd97e6d54d0902dedc60ec0e6fdb5852b729716ea011d1c8c2d739f92feb2",
+  "statusSha256": "21231031ce19336faa08d1753f0554d9c575663be6f2bb59dc3139e520b4d6d1",
+  "files": {
+    "desktop-app/src/main/taskExecution/NativeCreation.ts": "939b30b9f6f81d10f69a0defca7fbf6b9d428a4c568a50f355502928b54e92e6",
+    "docs/specs/litellm-native-current-scope.md": "878a79e6bdb2b3d103daedca9590778a58ffa0ae5ed0dd2f04eccd266d494aab",
+    "docs/specs/litellm-a04-implementation-plan.md": "dd61249ea5317853cb37fa7011ccd20acfb3e92f3b9b43da72d1ebc66ba63f30"
+  }
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "elapsedSeconds": 38.71,
+    "container": "ed3c0616faa3",
+    "state": "created",
+    "classes": []
+  },
+  {
+    "elapsedSeconds": 93.89,
+    "container": "ed3c0616faa3",
+    "state": "running",
+    "classes": []
+  },
+  {
+    "elapsedSeconds": 142.5,
+    "container": "ed3c0616faa3",
+    "state": "running",
+    "classes": [
+      "Started DromaraApplication"
+    ]
+  },
+  {
+    "elapsedSeconds": 191.46,
+    "container": "0241bf515d9e",
+    "state": "created",
+    "classes": []
+  },
+  {
+    "elapsedSeconds": 195.04,
+    "container": "0241bf515d9e",
+    "state": "running",
+    "classes": []
+  },
+  {
+    "elapsedSeconds": 245.04,
+    "container": "0241bf515d9e",
+    "state": "running",
+    "classes": [
+      "Started DromaraApplication"
+    ]
+  }
+]

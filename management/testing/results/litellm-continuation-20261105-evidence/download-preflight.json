@@ -1,0 +1,25 @@
+{
+  "scope": "HOST_HTTPS_CONTROL_ONLY_NOT_DOCKER_BUILDER",
+  "strictTls": true,
+  "authorizationHeadersSent": false,
+  "responseBodiesSaved": false,
+  "downloadConfigurationChanged": false,
+  "checks": [
+    {
+      "url": "https://auth.docker.io/token?scope=repository%3Alibrary%2Fmaven%3Apull&service=registry.docker.io",
+      "method": "HEAD",
+      "observedAt": "2026-11-05T06:48:58.853054+00:00",
+      "status": 405,
+      "tlsVerificationPassed": true,
+      "elapsedSeconds": 0.96
+    },
+    {
+      "url": "https://registry.npmjs.org/event-emitter/-/event-emitter-0.3.5.tgz",
+      "method": "HEAD",
+      "observedAt": "2026-11-05T06:48:59.811747+00:00",
+      "status": 200,
+      "tlsVerificationPassed": true,
+      "elapsedSeconds": 0.68
+    }
+  ]
+}

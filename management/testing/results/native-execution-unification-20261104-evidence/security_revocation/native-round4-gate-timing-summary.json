@@ -1,0 +1,31 @@
+{
+  "scope": "2026-11-05 round 4 only; not a retrospective diagnosis of failed rounds",
+  "timings": [
+    {
+      "gate": 1,
+      "sendReturnToNativeSubmitMs": 14397,
+      "nativeSubmitToServerArrivalMs": 4073,
+      "sendReturnToObservedArrivalMs": 18970,
+      "serverArrivalToHostObservationMs": 500,
+      "maxMarkerReadMs": 5
+    },
+    {
+      "gate": 2,
+      "sendReturnToNativeSubmitMs": 8326,
+      "nativeSubmitToServerArrivalMs": 1877,
+      "sendReturnToObservedArrivalMs": 10899,
+      "serverArrivalToHostObservationMs": 696,
+      "maxMarkerReadMs": 5
+    },
+    {
+      "gate": 3,
+      "sendReturnToNativeSubmitMs": 7007,
+      "nativeSubmitToServerArrivalMs": 1200,
+      "sendReturnToObservedArrivalMs": 8898,
+      "serverArrivalToHostObservationMs": 691,
+      "maxMarkerReadMs": 1
+    }
+  ],
+  "originalPollTimeoutMs": 20000,
+  "changedProductOrDeadline": false
+}

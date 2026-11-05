@@ -1,0 +1,41 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="465.88403500000004">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T13:00:29.891Z" hostname="chromium" tests="1" failures="0" skipped="0" time="240.97" errors="0">
+<testcase name="actual manual MCP tools and optional outage keep the original Desktop session and ordinary chat" classname="e2e/desktop-native-session.spec.ts" time="240.97">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":4141}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":11857}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":82831}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":85229}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":100083}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"manual-mcp-configured-through-existing-preload-main-api-before-thread-creation","elapsedMs":101554}
+NATIVE_SESSION_CHECKPOINT manual-mcp-configured-through-existing-preload-main-api-before-thread-creation
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":131805}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-manual-mcp-main-config-and-read-only-stdio-tool-complete-on-original-key","elapsedMs":148228}
+NATIVE_SESSION_CHECKPOINT actual-manual-mcp-main-config-and-read-only-stdio-tool-complete-on-original-key
+NATIVE_SESSION_TIMING {"checkpoint":"renderer-reload-keeps-mcp-result-with-zero-tool-or-inference-replay","elapsedMs":154152}
+NATIVE_SESSION_CHECKPOINT renderer-reload-keeps-mcp-result-with-zero-tool-or-inference-replay
+NATIVE_SESSION_TIMING {"checkpoint":"cold-main-mcp-history-read-retains-thread-and-key-with-zero-replay","elapsedMs":167762}
+NATIVE_SESSION_CHECKPOINT cold-main-mcp-history-read-retains-thread-and-key-with-zero-replay
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-mcp-controlled-tool-error-is-returned-through-native-continuation-without-key-change","elapsedMs":196163}
+NATIVE_SESSION_CHECKPOINT actual-mcp-controlled-tool-error-is-returned-through-native-continuation-without-key-change
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"unavailable-optional-mcp-keeps-original-thread-ordinary-chat-available","elapsedMs":211202}
+NATIVE_SESSION_CHECKPOINT unavailable-optional-mcp-keeps-original-thread-ordinary-chat-available
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"new-ordinary-thread-with-unavailable-mcp-keeps-original-key-and-zero-legacy-writes","elapsedMs":228750}
+NATIVE_SESSION_CHECKPOINT new-ordinary-thread-with-unavailable-mcp-keeps-original-key-and-zero-legacy-writes
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

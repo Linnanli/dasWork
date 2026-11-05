@@ -1,0 +1,281 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.management
+#1 transferring dockerfile: 457B 0.0s done
+#1 DONE 0.1s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 61.6s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 resolve docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 resolve docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e 60.1s done
+#3 DONE 60.1s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 CACHED
+
+#4 [context maven:3.9-eclipse-temurin-21] load metadata for public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#4 DONE 3.4s
+
+#5 [context eclipse-temurin:21-jre] load metadata for public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#5 DONE 10.9s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 89B 0.0s done
+#6 DONE 0.1s
+
+#7 [context maven:3.9-eclipse-temurin-21] public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#7 resolve public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 0.1s done
+#7 DONE 0.1s
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 resolve public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a 0.1s done
+#8 sha256:5cec81137da720199b8f279bc24b0054cc7d2e8685fef3d93ea8a9bfa414c909 0B / 159B 0.2s
+#8 sha256:7bf4c6adbed59b289c82f355d0712c87d1f1cbfed41437f19557ad4f6f7ce057 0B / 2.46kB 0.2s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 0.2s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 0.2s
+#8 ...
+
+#9 [internal] load build context
+#9 transferring context: 7.94MB 1.2s done
+#9 DONE 1.2s
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 ...
+
+#7 [context maven:3.9-eclipse-temurin-21] public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#7 CACHED
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 ...
+
+#10 [build 1/4] WORKDIR /workspace
+#10 DONE 0.2s
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 sha256:5cec81137da720199b8f279bc24b0054cc7d2e8685fef3d93ea8a9bfa414c909 159B / 159B 2.1s done
+#8 sha256:f3f25b84a7d74315d94ee4108231f8f5e0cd2a44725a7204d5dd6ce91c151697 0B / 392B 0.2s
+#8 sha256:7bf4c6adbed59b289c82f355d0712c87d1f1cbfed41437f19557ad4f6f7ce057 2.46kB / 2.46kB 2.7s
+#8 ...
+
+#11 [build 2/4] COPY . .
+#11 DONE 1.9s
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 sha256:7bf4c6adbed59b289c82f355d0712c87d1f1cbfed41437f19557ad4f6f7ce057 2.46kB / 2.46kB 2.7s done
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 0.2s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 5.3s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 5.3s
+#8 sha256:f3f25b84a7d74315d94ee4108231f8f5e0cd2a44725a7204d5dd6ce91c151697 0B / 392B 5.3s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 5.3s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 10.4s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 10.4s
+#8 sha256:f3f25b84a7d74315d94ee4108231f8f5e0cd2a44725a7204d5dd6ce91c151697 392B / 392B 9.2s done
+#8 ...
+
+#12 [build 3/4] RUN --mount=type=cache,id=daswork-management-maven,target=/root/.m2     mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
+#12 6.962 [INFO] Scanning for projects...
+#12 ...
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 10.4s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 15.5s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 15.5s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 15.5s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 20.6s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 20.6s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 20.6s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 25.7s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 25.7s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 25.7s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 30.8s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 30.8s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 30.8s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 35.9s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 35.9s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 35.9s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 41.0s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 41.0s
+#8 ...
+
+#12 [build 3/4] RUN --mount=type=cache,id=daswork-management-maven,target=/root/.m2     mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
+#12 38.50 [INFO] ------------------------------------------------------------------------
+#12 38.50 [INFO] Reactor Build Order:
+#12 38.50 [INFO] 
+#12 38.50 [INFO] RuoYi-Vue-Plus                                                     [pom]
+#12 38.50 [INFO] ruoyi-common                                                       [pom]
+#12 38.50 [INFO] ruoyi-common-core                                                  [jar]
+#12 38.50 [INFO] ruoyi-common-doc                                                   [jar]
+#12 38.50 [INFO] ruoyi-common-json                                                  [jar]
+#12 38.50 [INFO] ruoyi-common-redis                                                 [jar]
+#12 38.50 [INFO] ruoyi-common-social                                                [jar]
+#12 38.50 [INFO] ruoyi-common-mail                                                  [jar]
+#12 38.50 [INFO] ruoyi-api                                                          [jar]
+#12 38.50 [INFO] ruoyi-common-satoken                                               [jar]
+#12 38.50 [INFO] ruoyi-common-mybatis                                               [jar]
+#12 38.50 [INFO] ruoyi-common-translation                                           [jar]
+#12 38.50 [INFO] ruoyi-common-oss                                                   [jar]
+#12 38.50 [INFO] ruoyi-common-log                                                   [jar]
+#12 38.50 [INFO] ruoyi-common-excel                                                 [jar]
+#12 38.50 [INFO] ruoyi-common-sms                                                   [jar]
+#12 38.50 [INFO] ruoyi-common-security                                              [jar]
+#12 38.50 [INFO] ruoyi-common-web                                                   [jar]
+#12 38.50 [INFO] ruoyi-common-sensitive                                             [jar]
+#12 38.50 [INFO] ruoyi-common-encrypt                                               [jar]
+#12 38.50 [INFO] ruoyi-common-push                                                  [jar]
+#12 38.50 [INFO] ruoyi-modules                                                      [pom]
+#12 38.50 [INFO] ruoyi-system                                                       [jar]
+#12 38.50 [INFO] ruoyi-gen                                                          [jar]
+#12 38.50 [INFO] ruoyi-admin                                                        [jar]
+#12 38.52 [INFO] 
+#12 38.52 [INFO] ---------------------< org.dromara:ruoyi-vue-plus >---------------------
+#12 38.52 [INFO] Building RuoYi-Vue-Plus 6.0.0                                     [1/25]
+#12 38.52 [INFO]   from pom.xml
+#12 38.52 [INFO] --------------------------------[ pom ]---------------------------------
+#12 ...
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 47.1s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 47.0s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 44.4s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 52.2s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 52.1s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 49.5s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 57.3s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 57.2s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 54.6s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 62.4s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 62.3s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 59.7s
+#8 ...
+
+#12 [build 3/4] RUN --mount=type=cache,id=daswork-management-maven,target=/root/.m2     mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
+#12 53.87 [INFO] 
+#12 53.87 [INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-vue-plus ---
+#12 ...
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 67.5s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 67.4s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 64.8s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 72.6s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 72.5s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 69.9s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 77.7s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 77.6s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 75.0s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 82.8s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 82.6s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 80.1s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 87.9s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 87.7s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 85.2s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 93.0s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 0B / 20.14MB 92.8s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 0B / 42.14MB 90.3s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 93.9s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 98.1s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 95.4s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 99.0s
+#8 ...
+
+#12 [build 3/4] RUN --mount=type=cache,id=daswork-management-maven,target=/root/.m2     mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
+#12 89.88 [INFO] Generating flattened POM of project org.dromara:ruoyi-vue-plus:pom:6.0.0...
+#12 90.08 [INFO] 
+#12 90.08 [INFO] ----------------------< org.dromara:ruoyi-common >----------------------
+#12 90.08 [INFO] Building ruoyi-common 6.0.0                                       [2/25]
+#12 90.08 [INFO]   from ruoyi-common/pom.xml
+#12 90.08 [INFO] --------------------------------[ pom ]---------------------------------
+#12 90.09 [INFO] 
+#12 90.09 [INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common ---
+#12 90.10 [INFO] Generating flattened POM of project org.dromara:ruoyi-common:pom:6.0.0...
+#12 90.29 [INFO] 
+#12 90.29 [INFO] -------------------< org.dromara:ruoyi-common-core >--------------------
+#12 90.29 [INFO] Building ruoyi-common-core 6.0.0                                  [3/25]
+#12 90.29 [INFO]   from ruoyi-common/ruoyi-common-core/pom.xml
+#12 90.29 [INFO] --------------------------------[ jar ]---------------------------------
+#12 ...
+
+#8 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 103.2s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 100.5s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 104.1s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 0B / 53.21MB 108.3s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 105.6s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 109.2s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 113.4s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 110.7s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 114.3s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 118.5s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 115.8s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 119.4s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 123.6s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 120.9s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 124.5s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 128.7s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 126.0s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 129.6s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 133.8s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 131.1s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 134.7s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 138.9s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 136.2s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 139.8s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 144.0s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 1.05MB / 42.14MB 141.3s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 144.9s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 149.1s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 146.4s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 150.0s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 154.2s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 151.5s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 155.1s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 159.3s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 156.6s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 1.05MB / 20.14MB 160.2s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 163.6s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 164.4s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 161.7s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 168.7s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 169.5s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 166.8s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 173.8s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 174.6s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 171.9s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 178.9s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 1.05MB / 53.21MB 179.7s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 177.0s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 184.0s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 184.7s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 182.1s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 189.1s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 189.7s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 187.2s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 194.4s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 194.8s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 192.3s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 199.5s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 199.9s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 2.10MB / 42.14MB 197.4s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 204.6s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 205.0s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 3.15MB / 42.14MB 202.5s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 209.7s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 210.1s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 3.15MB / 42.14MB 207.6s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 214.8s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 215.2s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 3.15MB / 42.14MB 212.7s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 219.9s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 220.3s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 3.15MB / 42.14MB 217.8s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 225.0s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 225.4s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 3.15MB / 42.14MB 222.9s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 230.1s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 230.5s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 3.15MB / 42.14MB 228.0s
+#8 sha256:d6c2cb069076049f26b59aaca7c1d09fd75a23b64cc4b2b4f63d04465e334ea7 2.10MB / 20.14MB 235.2s
+#8 sha256:b27fb70cc2e5debd2278dbbd2d7cc0665e63785bd8c751ea1682be3dabe79915 2.10MB / 53.21MB 235.6s
+#8 sha256:edafa32f5d9e4d9629f0dbc6c01e63c79ff08133c01cfb7d3363aa8bd8a614cf 3.15MB / 42.14MB 233.1s

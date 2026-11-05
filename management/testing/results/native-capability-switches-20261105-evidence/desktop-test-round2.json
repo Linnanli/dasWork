@@ -1,0 +1,14 @@
+{
+  "command": [
+    "npm",
+    "--prefix",
+    "desktop-app",
+    "test"
+  ],
+  "environment": "host; local listener allowed; final launch overrides",
+  "sourceSha256": "4b57c1ddeb932dec11ac79047489f1e6f73ea7e5374a34199578efd1f7ab519b",
+  "sourceUnchangedDuringRun": true,
+  "exitCode": 0,
+  "elapsedSeconds": 676.8,
+  "log": "desktop-test-round2.log"
+}

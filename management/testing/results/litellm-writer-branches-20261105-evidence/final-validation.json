@@ -1,0 +1,30 @@
+{
+  "syntaxChecked": [
+    "management/testing/results/litellm-writer-branches-20261105-evidence/runners/run-owned-writer.py",
+    "management/testing/results/litellm-writer-branches-20261105-evidence/runners/writer-probe.py"
+  ],
+  "authoredFilesWhitespaceFailures": [],
+  "relativeLinkCount": 338,
+  "missingRelativeLinks": [],
+  "diffChecks": {
+    "global-working-tree": {
+      "exitCode": 0,
+      "diagnosticFileCount": 0,
+      "diagnosticPathsOverlapThisBatch": []
+    },
+    "global-staged": {
+      "exitCode": 2,
+      "diagnosticFileCount": 327,
+      "diagnosticPathsOverlapThisBatch": []
+    },
+    "changed-documents": {
+      "exitCode": 0,
+      "diagnosticFileCount": 0,
+      "diagnosticPathsOverlapThisBatch": []
+    }
+  },
+  "nativeSourcePinsStillMatch": true,
+  "fullApplicationBaselineRepeated": false,
+  "fullApplicationBaselineReason": "Only independent diagnostic scripts and documentation changed; production code/build inputs unchanged.",
+  "accepted": true
+}
