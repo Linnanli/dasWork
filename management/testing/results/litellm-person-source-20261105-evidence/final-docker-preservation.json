@@ -1,0 +1,26 @@
+{
+  "observedAtUtc": "2026-11-05T09:31:36.272697+00:00",
+  "originalContainerCount": 28,
+  "observedContainerCount": 28,
+  "originalRunningCount": 8,
+  "observedRunningCount": 8,
+  "allOriginalContainersUnchanged": true,
+  "additionalVisibleContainers": [],
+  "ownContainerResiduals": [],
+  "ownImageResidualsByRun": {
+    "a71c5e80": [],
+    "cc8521b9": [],
+    "ad6c32ef": [],
+    "e3b6954a": [],
+    "17e63c4b": [],
+    "445c24a1": [],
+    "0c657dae": [],
+    "573c6e19": []
+  },
+  "cacheProbeTestImageRemoved": true,
+  "buildKitCachesRetained": [
+    "daswork-management-pnpm-10",
+    "daswork-owned-pnpm-cache-probe-0c657dae"
+  ],
+  "globalCleanupRun": false
+}

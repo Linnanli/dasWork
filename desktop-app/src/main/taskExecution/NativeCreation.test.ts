@@ -252,7 +252,6 @@ async function start(
       throw new Error('resource fixture cannot execute')
     },
     recordTurn: async () => undefined,
-    onTerminal: async () => undefined,
     onStop: async () => undefined,
     finish: async () => undefined,
     loadTask: async () => {

@@ -1,0 +1,16 @@
+{
+  "beforeFiles": 26908,
+  "missing": [],
+  "changed": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "docs/specs/litellm-progress-review-20261105.md",
+    "management/frontend/Dockerfile"
+  ],
+  "unexpectedChanges": [],
+  "headUnchanged": false,
+  "stagedEntriesUnchanged": false,
+  "stagedEntriesMatchObservedChangeSnapshot": true,
+  "indexChangeCauseNotEstablished": true,
+  "agentRanStagingResetCommitOrCheckout": false
+}

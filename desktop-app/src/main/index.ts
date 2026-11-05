@@ -65,7 +65,6 @@ import { workbenchHistory } from './taskExecution/workbenchHistory'
 import { AuthService } from './auth/AuthService'
 import { ExecutionIdentity } from './taskExecution/ExecutionIdentity'
 import { NativeDiagnosticCaseJournal } from './taskExecution/NativeDiagnosticCaseJournal'
-import { NativeDiagnosticSuiteRunner } from './taskExecution/NativeDiagnosticSuiteRunner'
 import { NativeDiagnosticService } from './taskExecution/NativeDiagnosticService'
 import { NativeDiagnosticReporter } from './taskExecution/NativeDiagnosticReporter'
 import { registerNativeDiagnosticIpc } from './taskExecution/registerNativeDiagnosticIpc'
@@ -357,18 +356,6 @@ async function createCodexRuntime(
   nativeDiagnosticService = new NativeDiagnosticService({
     journal: diagnosticJournal,
     reporter: new NativeDiagnosticReporter(diagnosticJournal, executionIdentity),
-    runner: new NativeDiagnosticSuiteRunner({
-      root: accountRoot,
-      journal: diagnosticJournal,
-      identity: executionIdentity,
-      tools: hostCapabilities.nativeDiagnostics,
-      paths: {
-        helperPath: app.isPackaged
-          ? join(process.resourcesPath, 'enterprise-native', 'credential-helper.mjs')
-          : join(app.getAppPath(), 'resources', 'enterprise-native', 'credential-helper.mjs')
-      },
-      inherited: process.env
-    }),
     session: () => workbenchSession,
     verifySession: async () => {
       const result = await authService?.execute('getState', {}, randomUUID())

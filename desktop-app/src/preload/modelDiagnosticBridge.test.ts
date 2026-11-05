@@ -39,12 +39,13 @@ describe('model diagnostic preload whitelist', () => {
     unsubscribe()
     expect(dispose).toHaveBeenCalledOnce()
   })
-  it('uses three fixed business channels with only the operation ID', async () => {
+  it('uses two fixed business channels with only the operation ID', async () => {
     const response = modelDiagnosticFailure('UNAVAILABLE'),
       invoke = vi.fn().mockResolvedValue(response)
     const bridge = createModelDiagnosticBridge(invoke),
       input = { operationId: randomUUID() }
-    for (const action of ['start', 'read', 'cancel'] as const) {
+    expect(bridge).not.toHaveProperty('start')
+    for (const action of ['read', 'cancel'] as const) {
       expect(await bridge[action](input)).toEqual(response)
       expect(invoke).toHaveBeenLastCalledWith(modelDiagnosticChannels[action], input)
     }
@@ -58,7 +59,7 @@ describe('model diagnostic preload whitelist', () => {
       { operationId: randomUUID(), inferenceBaseUrl: 'https://forged.example.test' },
       { operationId: randomUUID(), command: 'turn/start' }
     ])
-      expect(await bridge.start(input)).toEqual(modelDiagnosticFailure('INVALID_REQUEST'))
+      expect(await bridge.read(input)).toEqual(modelDiagnosticFailure('INVALID_REQUEST'))
     expect(invoke).not.toHaveBeenCalled()
   })
   it('sanitizes raw IPC errors, private fields and arbitrary returned error text', async () => {

@@ -64,7 +64,29 @@ it('refreshes a loaded original business state without attaching or sending an u
     }
   })
   expect(await registry.openConversation('cold-thread', load, true)).toBe(entry)
-  expect(entry.executionRecovery?.credentialCleanup).toBe('PENDING')
+  expect(entry.executionRecovery).toMatchObject({ credentialCleanup: 'PENDING' })
+  load.mockResolvedValueOnce({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: [],
+    executionRecovery: {
+      source: 'native',
+      phase: 'UNKNOWN',
+      observation: 'CURRENT',
+      localCacheState: null
+    }
+  })
+  await registry.openConversation('cold-thread', load, true)
+  expect(entry.executionRecovery).toMatchObject({ source: 'native' })
+  load.mockResolvedValueOnce({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: []
+  })
+  await registry.openConversation('cold-thread', load, true)
+  expect(entry.executionRecovery).toBeUndefined()
   expect(bridge.startChatStream).not.toHaveBeenCalled()
   expect(bridge.abortChatStream).not.toHaveBeenCalled()
   registry.destroy()

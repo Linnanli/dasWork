@@ -20,9 +20,11 @@
     "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-person-source-20261105-evidence/production-build-verified-distribution/backend.iid",
     "/Users/nallylin/Documents/code/dasCowork/management/backend"
   ],
-  "state": "RUNNING",
+  "state": "FINISHED",
   "timeoutSeconds": 1200,
   "startedAtUtc": "2026-11-05T07:52:45.755854+00:00",
   "paidModelCalls": 0,
-  "sharedDeploymentChanged": false
+  "sharedDeploymentChanged": false,
+  "exitCode": 1,
+  "elapsedSeconds": 1112.48
 }

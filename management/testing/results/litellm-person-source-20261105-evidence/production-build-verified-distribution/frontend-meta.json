@@ -1,0 +1,30 @@
+{
+  "command": [
+    "docker",
+    "build",
+    "--pull=false",
+    "--progress=plain",
+    "--build-context",
+    "node:22-bookworm-slim=docker-image://public.ecr.aws/docker/library/node@sha256:4b150b48b4116e2a22f2c39cc27025fbf4f153e2078fd3b14d159fdb5c7279da",
+    "--build-context",
+    "nginx:stable-alpine=docker-image://public.ecr.aws/docker/library/nginx@sha256:0e52bd054126cdc040b1276c0af347aeb02a41b9cfe305d6094767ac30e97949",
+    "--label",
+    "com.daswork.test-run=a71c5e80",
+    "--label",
+    "com.daswork.purpose=production-dockerfile-validation",
+    "--file",
+    "/Users/nallylin/Documents/code/dasCowork/management/frontend/Dockerfile",
+    "--tag",
+    "daswork/enterprise-frontend-validation:20261105-a71c5e80-r2",
+    "--iidfile",
+    "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-person-source-20261105-evidence/production-build-verified-distribution/frontend.iid",
+    "/Users/nallylin/Documents/code/dasCowork/management/frontend"
+  ],
+  "state": "TIMED_OUT",
+  "timeoutSeconds": 1200,
+  "startedAtUtc": "2026-11-05T08:11:18.293791+00:00",
+  "paidModelCalls": 0,
+  "sharedDeploymentChanged": false,
+  "exitCode": null,
+  "elapsedSeconds": 1200.03
+}

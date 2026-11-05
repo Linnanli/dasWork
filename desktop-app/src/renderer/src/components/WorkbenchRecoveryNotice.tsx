@@ -15,7 +15,8 @@ export function WorkbenchRecoveryNotice({
 }): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const stopped = status.credentialCleanup !== null || status.localCacheState != null
+  const legacy = status.source === 'native' ? undefined : status
+  const stopped = legacy?.credentialCleanup != null || status.localCacheState != null
   async function act(stop: boolean): Promise<void> {
     setBusy(true)
     setError(undefined)
@@ -42,11 +43,13 @@ export function WorkbenchRecoveryNotice({
             : '原调用已结束，任务闭合尚未确认，当前对话已暂停发送。'}
       </p>
       <p className="text-muted-foreground">
-        上游是否停止及最终费用尚未确认。
+        {legacy
+          ? '上游是否停止及最终费用尚未确认。'
+          : '核对原回合状态后可以继续发送；不会自动重发原输入。'}
         {status.localCacheState === 'CLEARED' ? '此对话的本地凭据缓存已清除。' : ''}
-        {status.credentialCleanup === 'CONFIRMED'
+        {legacy?.credentialCleanup === 'CONFIRMED'
           ? '原凭据清理已确认。'
-          : status.credentialCleanup === 'PENDING'
+          : legacy?.credentialCleanup === 'PENDING'
             ? '原凭据正在清理。'
             : ''}
       </p>

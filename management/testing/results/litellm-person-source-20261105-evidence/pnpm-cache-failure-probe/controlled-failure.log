@@ -1,0 +1,44 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 705B done
+#1 DONE 0.1s
+
+#2 [context node:22-bookworm-slim] load metadata for public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
+#2 DONE 41.5s
+
+#3 [context node:22-bookworm-slim] public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
+#3 resolve public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 672B done
+#5 DONE 0.0s
+
+#6 [build 1/7] WORKDIR /workspace
+#6 CACHED
+
+#7 [build 2/7] RUN npm install --global pnpm@10.34.5
+#7 CACHED
+
+#8 [stage-0 3/6] COPY package.json pnpm-lock.yaml ./
+#8 DONE 0.1s
+
+#9 [stage-0 4/6] RUN --mount=type=cache,id=daswork-owned-pnpm-cache-probe-0c657dae,target=/pnpm/store     pnpm install --frozen-lockfile --store-dir=/pnpm/store  &&     if [ "1" = 1 ]; then echo CACHE_PROBE_EXPECTED_FAILURE_AFTER_INSTALL; exit 83; fi
+#9 4.022 Lockfile is up to date, resolution step is skipped
+#9 4.060 Progress: resolved 1, reused 0, downloaded 0, added 0
+#9 4.068 Packages: +1
+#9 4.068 +
+#9 35.40 Progress: resolved 1, reused 0, downloaded 1, added 0
+#9 35.41 Progress: resolved 1, reused 0, downloaded 1, added 1, done
+#9 35.45 
+#9 35.45 dependencies:
+#9 35.45 + is-number 7.0.0
+#9 35.45 
+#9 35.48 Done in 34.8s using pnpm v10.34.5
+#9 CANCELED
+ERROR: failed to build: failed to solve: Canceled: context canceled

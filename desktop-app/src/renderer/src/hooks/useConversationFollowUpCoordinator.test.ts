@@ -53,19 +53,21 @@ describe('conversation follow-up coordinator', () => {
     const sendMessage = vi.fn()
     const entry = createReadyEntry(sendMessage)
     entry.executionRecovery = {
+      source: 'native',
       phase: 'UNKNOWN',
       observation: 'CURRENT',
-      closure: null,
-      credentialCleanup: null,
-      upstreamStopState: 'UNKNOWN',
-      costSettlementState: 'UNKNOWN'
+      localCacheState: null
     }
-    const api = createApi({})
+    const api = createApi({ prepareNextTurn: vi.fn(async () => preparedTurn(createItem('queue'))) })
     await expect(dispatchFollowUpHead(api, entry, createItem('queue'))).rejects.toThrow(
-      '原任务尚未闭合'
+      '原执行状态尚未确认'
     )
     expect(api.prepareNextTurn).not.toHaveBeenCalled()
     expect(sendMessage).not.toHaveBeenCalled()
+    entry.executionRecovery = undefined
+    await dispatchFollowUpHead(api, entry, createItem('queue'))
+    expect(api.prepareNextTurn).toHaveBeenCalledOnce()
+    expect(sendMessage).toHaveBeenCalledOnce()
   })
   afterEach(() => {
     vi.useRealTimers()

@@ -20,10 +20,6 @@ import {
 } from './CredentialDelivery'
 import type { CredentialClaimScope, CredentialRecipient } from './TaskService'
 import {
-  replacementCredentialDelivery,
-  type CredentialReplacementDelivery
-} from './CredentialReplacementDelivery'
-import {
   nativeDiagnosticBootstrapConfigSchema,
   type NativeDiagnosticBootstrapConfig
 } from './NativeDiagnosticBootstrap'
@@ -131,8 +127,6 @@ export class NativeCredentialChannel implements CredentialRecipient {
   private authenticated = false
   private nativeThreadId?: string
   private scope?: CredentialClaimScope
-  private readonly previousScopes = new Map<string, CredentialClaimScope>()
-  private readonly previousFingerprints = new Set<string>()
   private material?: Buffer
   private metadata?: Readonly<Pick<CredentialDeliveryMetadata, 'fingerprint' | 'expiresAt'>>
   private readonly abort = (): void => {
@@ -253,57 +247,6 @@ export class NativeCredentialChannel implements CredentialRecipient {
   ): Promise<void> {
     await this.assertReady(raw, signal)
     this.acceptMaterial(this.scope!.operationId, rawMetadata, bytes, signal)
-  }
-  /** Installs a claimed candidate in RAM. Only a later real request can prove native adoption. */
-  async replace(
-    original: CredentialClaimScope,
-    evidence: CredentialReplacementDelivery,
-    bytes: Uint8Array,
-    signal: AbortSignal
-  ): Promise<CredentialClaimScope> {
-    this.current(signal)
-    const previous = claim.parse(original)
-    if (
-      !this.intent ||
-      !this.authenticated ||
-      !this.scope ||
-      !this.material ||
-      !this.metadata ||
-      canonical(previous) !== canonical(this.scope)
-    )
-      throw unavailable()
-    const candidate = replacementCredentialDelivery(previous, evidence, this.deadline)
-    const scope = claim.parse(candidate.scope)
-    const metadata = this.validateMaterial(scope.operationId, candidate.metadata, bytes, signal)
-    if (
-      Date.parse(scope.expiresAt) <= this.now() ||
-      metadata.fingerprint === this.metadata.fingerprint ||
-      this.previousFingerprints.has(metadata.fingerprint) ||
-      [...this.previousScopes.values()].some(
-        (retired) =>
-          retired.operationId === scope.operationId ||
-          retired.credentialId === scope.credentialId ||
-          retired.deliveryId === scope.deliveryId
-      )
-    )
-      throw unavailable()
-    // No await separates validation and installation; helper replies see one complete version.
-    const material = Buffer.from(bytes),
-      retired = this.material
-    this.previousScopes.set(canonical(this.scope), this.scope)
-    this.previousFingerprints.add(this.metadata.fingerprint)
-    this.scope = Object.freeze(scope)
-    this.material = material
-    this.metadata = Object.freeze(metadata)
-    this.scheduleKeyExpiry()
-    retired.fill(0)
-    try {
-      this.current(signal)
-      return this.scope
-    } catch {
-      this.abort()
-      throw unavailable()
-    }
   }
   /** A helper probe must succeed before the one-use diagnostic Key is requested. */
   assertDiagnosticReady(raw: NativeDiagnosticBootstrapConfig, signal: AbortSignal): void {
@@ -437,8 +380,7 @@ export class NativeCredentialChannel implements CredentialRecipient {
   }
   async invalidate(raw: CredentialClaimScope): Promise<void> {
     const requested = canonical(claim.parse(raw))
-    if (!this.scope || (requested !== canonical(this.scope) && !this.previousScopes.has(requested)))
-      throw unavailable()
+    if (!this.scope || requested !== canonical(this.scope)) throw unavailable()
     await this.close()
   }
   /** Revokes the transport and erases its private buffer before asking its owner to stop the native cache. */

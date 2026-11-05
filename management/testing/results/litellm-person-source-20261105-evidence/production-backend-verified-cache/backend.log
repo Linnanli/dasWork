@@ -1,0 +1,171 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.management
+#1 transferring dockerfile: 457B 0.0s done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 61.6s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 resolve docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 resolve docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e 38.6s done
+#3 DONE 38.6s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 CACHED
+
+#4 [context eclipse-temurin:21-jre] load metadata for public.ecr.aws/docker/library/eclipse-temurin@sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5
+#4 DONE 2.9s
+
+#5 [context maven:3.9-eclipse-temurin-21] load metadata for public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#5 DONE 5.7s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 89B done
+#6 DONE 0.0s
+
+#7 [context eclipse-temurin:21-jre] public.ecr.aws/docker/library/eclipse-temurin@sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5
+#7 resolve public.ecr.aws/docker/library/eclipse-temurin@sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5 0.1s done
+#7 DONE 0.1s
+
+#8 [context maven:3.9-eclipse-temurin-21] public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#8 resolve public.ecr.aws/docker/library/maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 0.0s done
+#8 DONE 0.1s
+
+#9 [internal] load build context
+#9 transferring context: 214.88kB 0.2s done
+#9 DONE 0.3s
+
+#10 [build 1/4] WORKDIR /workspace
+#10 CACHED
+
+#11 [build 2/4] COPY . .
+#11 CACHED
+
+#12 [build 3/4] RUN --mount=type=cache,id=daswork-management-maven,target=/root/.m2     mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
+#12 3.969 [INFO] Scanning for projects...
+#12 4.986 [INFO] ------------------------------------------------------------------------
+#12 4.987 [INFO] Reactor Build Order:
+#12 4.988 [INFO] 
+#12 4.991 [INFO] RuoYi-Vue-Plus                                                     [pom]
+#12 4.992 [INFO] ruoyi-common                                                       [pom]
+#12 4.992 [INFO] ruoyi-common-core                                                  [jar]
+#12 4.992 [INFO] ruoyi-common-doc                                                   [jar]
+#12 4.992 [INFO] ruoyi-common-json                                                  [jar]
+#12 4.992 [INFO] ruoyi-common-redis                                                 [jar]
+#12 4.992 [INFO] ruoyi-common-social                                                [jar]
+#12 4.992 [INFO] ruoyi-common-mail                                                  [jar]
+#12 4.992 [INFO] ruoyi-api                                                          [jar]
+#12 4.992 [INFO] ruoyi-common-satoken                                               [jar]
+#12 4.992 [INFO] ruoyi-common-mybatis                                               [jar]
+#12 4.992 [INFO] ruoyi-common-translation                                           [jar]
+#12 4.992 [INFO] ruoyi-common-oss                                                   [jar]
+#12 4.992 [INFO] ruoyi-common-log                                                   [jar]
+#12 4.992 [INFO] ruoyi-common-excel                                                 [jar]
+#12 4.994 [INFO] ruoyi-common-sms                                                   [jar]
+#12 4.994 [INFO] ruoyi-common-security                                              [jar]
+#12 4.994 [INFO] ruoyi-common-web                                                   [jar]
+#12 4.994 [INFO] ruoyi-common-sensitive                                             [jar]
+#12 4.994 [INFO] ruoyi-common-encrypt                                               [jar]
+#12 4.994 [INFO] ruoyi-common-push                                                  [jar]
+#12 4.995 [INFO] ruoyi-modules                                                      [pom]
+#12 4.995 [INFO] ruoyi-system                                                       [jar]
+#12 4.995 [INFO] ruoyi-gen                                                          [jar]
+#12 4.995 [INFO] ruoyi-admin                                                        [jar]
+#12 5.030 [INFO] 
+#12 5.030 [INFO] ---------------------< org.dromara:ruoyi-vue-plus >---------------------
+#12 5.030 [INFO] Building RuoYi-Vue-Plus 6.0.0                                     [1/25]
+#12 5.030 [INFO]   from pom.xml
+#12 5.030 [INFO] --------------------------------[ pom ]---------------------------------
+#12 5.177 [INFO] 
+#12 5.178 [INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-vue-plus ---
+#12 5.415 [INFO] Generating flattened POM of project org.dromara:ruoyi-vue-plus:pom:6.0.0...
+#12 5.676 [INFO] 
+#12 5.676 [INFO] ----------------------< org.dromara:ruoyi-common >----------------------
+#12 5.677 [INFO] Building ruoyi-common 6.0.0                                       [2/25]
+#12 5.677 [INFO]   from ruoyi-common/pom.xml
+#12 5.679 [INFO] --------------------------------[ pom ]---------------------------------
+#12 5.689 [INFO] 
+#12 5.690 [INFO] --- flatten:1.7.3:flatten (flatten) @ ruoyi-common ---
+#12 5.696 [INFO] Generating flattened POM of project org.dromara:ruoyi-common:pom:6.0.0...
+#12 5.891 [INFO] 
+#12 5.891 [INFO] -------------------< org.dromara:ruoyi-common-core >--------------------
+#12 5.891 [INFO] Building ruoyi-common-core 6.0.0                                  [3/25]
+#12 5.891 [INFO]   from ruoyi-common/ruoyi-common-core/pom.xml
+#12 5.891 [INFO] --------------------------------[ jar ]---------------------------------
+#12 110.8 [INFO] ------------------------------------------------------------------------
+#12 110.8 [INFO] Reactor Summary for RuoYi-Vue-Plus 6.0.0:
+#12 110.8 [INFO] 
+#12 110.8 [INFO] RuoYi-Vue-Plus ..................................... SUCCESS [  0.647 s]
+#12 110.8 [INFO] ruoyi-common ....................................... SUCCESS [  0.215 s]
+#12 110.8 [INFO] ruoyi-common-core .................................. FAILURE [01:44 min]
+#12 110.8 [INFO] ruoyi-common-doc ................................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-json .................................. SKIPPED
+#12 110.8 [INFO] ruoyi-common-redis ................................. SKIPPED
+#12 110.8 [INFO] ruoyi-common-social ................................ SKIPPED
+#12 110.8 [INFO] ruoyi-common-mail .................................. SKIPPED
+#12 110.8 [INFO] ruoyi-api .......................................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-satoken ............................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-mybatis ............................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-translation ........................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-oss ................................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-log ................................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-excel ................................. SKIPPED
+#12 110.8 [INFO] ruoyi-common-sms ................................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-security .............................. SKIPPED
+#12 110.8 [INFO] ruoyi-common-web ................................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-sensitive ............................. SKIPPED
+#12 110.8 [INFO] ruoyi-common-encrypt ............................... SKIPPED
+#12 110.8 [INFO] ruoyi-common-push .................................. SKIPPED
+#12 110.8 [INFO] ruoyi-modules ...................................... SKIPPED
+#12 110.8 [INFO] ruoyi-system ....................................... SKIPPED
+#12 110.8 [INFO] ruoyi-gen .......................................... SKIPPED
+#12 110.8 [INFO] ruoyi-admin ........................................ SKIPPED
+#12 110.8 [INFO] ------------------------------------------------------------------------
+#12 110.8 [INFO] BUILD FAILURE
+#12 110.8 [INFO] ------------------------------------------------------------------------
+#12 110.8 [INFO] Total time:  01:46 min
+#12 110.8 [INFO] Finished at: 2026-11-05T08:21:27Z
+#12 110.8 [INFO] ------------------------------------------------------------------------
+#12 110.8 [ERROR] Failed to execute goal on project ruoyi-common-core: Could not resolve dependencies for project org.dromara:ruoyi-common-core:jar:6.0.0
+#12 110.8 [ERROR] dependency: org.springframework.boot:spring-boot-starter-aspectj:jar:4.1.0 (compile)
+#12 110.8 [ERROR] 	Could not transfer artifact org.springframework.boot:spring-boot-starter-aspectj:jar:4.1.0 from/to daswork-central (https://repo.maven.apache.org/maven2/): Remote host terminated the handshake
+#12 110.8 [ERROR] dependency: org.projectlombok:lombok:jar:1.18.46 (compile)
+#12 110.8 [ERROR] 	Could not transfer artifact org.projectlombok:lombok:jar:1.18.46 from/to daswork-central (https://repo.maven.apache.org/maven2/): Remote host terminated the handshake
+#12 110.8 [ERROR] dependency: org.springframework.boot:spring-boot:jar:4.1.0 (compile)
+#12 110.8 [ERROR] 	Could not transfer artifact org.springframework.boot:spring-boot:jar:4.1.0 from/to daswork-central (https://repo.maven.apache.org/maven2/): Remote host terminated the handshake
+#12 110.8 [ERROR] -> [Help 1]
+#12 110.8 [ERROR] 
+#12 110.8 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+#12 110.8 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+#12 110.8 [ERROR] 
+#12 110.8 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+#12 110.8 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/DependencyResolutionException
+#12 110.8 [ERROR] 
+#12 110.8 [ERROR] After correcting the problems, you can resume the build with the command
+#12 110.8 [ERROR]   mvn <args> -rf :ruoyi-common-core
+#12 ERROR: process "/bin/sh -c mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package" did not complete successfully: exit code: 1
+------
+ > [build 3/4] RUN --mount=type=cache,id=daswork-management-maven,target=/root/.m2     mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package:
+110.8 [ERROR] -> [Help 1]
+110.8 [ERROR] 
+110.8 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+110.8 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+110.8 [ERROR] 
+110.8 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+110.8 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/DependencyResolutionException
+110.8 [ERROR] 
+110.8 [ERROR] After correcting the problems, you can resume the build with the command
+110.8 [ERROR]   mvn <args> -rf :ruoyi-common-core
+------
+Dockerfile.management:5
+--------------------
+   4 |     COPY . .
+   5 | >>> RUN --mount=type=cache,id=daswork-management-maven,target=/root/.m2 \
+   6 | >>>     mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
+   7 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c mvn -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package" did not complete successfully: exit code: 1
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/mbuv48q9dqoj48uv9rtzn3jox

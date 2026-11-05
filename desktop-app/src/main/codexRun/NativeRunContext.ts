@@ -2,10 +2,7 @@ import type { AppServerClient } from '@daswork/codex-app-server-client'
 import type { Turn } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/Turn'
 import type { CodexRunDriverInput } from './CodexRunDriver'
 import type { NativeCodexRunDriverInput } from './NativeCodexRunDriver'
-import type {
-  NativeClosedPosition,
-  NativeExecutionTerminal
-} from '../taskExecution/NativeActivityEvidence'
+import type { NativeTurnPosition } from '../taskExecution/NativeTurnPosition'
 import type {
   WorkbenchActivitySettings,
   WorkbenchActivityScope
@@ -20,7 +17,7 @@ export type NativeRunConnection = {
   readonly thread: {
     readonly method: 'thread/start' | 'thread/resume'
     readonly params: Readonly<Record<string, unknown>>
-    readonly closedPosition?: NativeClosedPosition
+    readonly previousTurn?: NativeTurnPosition
   }
   readonly settings: Pick<
     NativeCodexRunDriverInput,
@@ -31,13 +28,12 @@ export type NativeRunConnection = {
     | 'approvalsReviewer'
     | 'sandboxPolicy'
   >
-  readonly closure: {
+  readonly boundary: {
     settings: WorkbenchActivitySettings
     scope: WorkbenchActivityScope
   }
   requireConnection(): void
   bindThread(threadId: string): void
-  rememberTerminal(position: NativeClosedPosition): void
   release(): Promise<void>
 }
 
@@ -51,7 +47,6 @@ export type NativeRunContext = NativeRunConnection & {
   onThreadBound(threadId: string): Promise<void>
   beforeExecution(): Promise<void>
   recordTurn(turn: NativeTerminalTurn): Promise<void>
-  onTerminal(turn: NativeTerminalTurn, evidence?: NativeExecutionTerminal): Promise<void>
   onStop(): Promise<void>
   finish(error?: unknown): Promise<void>
   loadTask(threadId: string): Promise<{ thread: unknown }>

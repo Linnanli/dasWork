@@ -33,13 +33,17 @@ const alive = (pid) => {
     throw error
   }
 }
+const probeStarted = performance.now()
 const scratch = mkdtempSync(join(tmpdir(), 'daswork-current-session-task-'))
 const pidFile = join(scratch, 'native-pids')
 const readPids = () =>
   existsSync(pidFile)
     ? readFileSync(pidFile, 'utf8').trim().split('\n').filter(Boolean).map(Number)
     : []
+const selectedCase =
+  process.argv.length === 4 && process.argv[2] === '--case' ? process.argv[3] : 'all'
 const report = {
+  selectedCase,
   schemaVersion: 1,
   generatedAt: new Date().toISOString(),
   scope:
@@ -79,10 +83,17 @@ const report = {
     'Temporary native launcher trusts an ephemeral local CA. AES fixture storage is not OS secure storage. PID exit audit does not qualify packaged distribution, independent peer attestation or production TLS deployment.'
   ]
 }
+if (selectedCase === 'terminal-recovery')
+  report.limitations[1] =
+    'Selected case covers only local 422 failure, cold V2 UNKNOWN recovery and same-Key/thread next input. Stop, Goal, approvals, tools and UI are covered by separate scoped unit checks, not by this native probe.'
 let tasks, host, identity, server, restore
 const serviceInstances = []
 try {
-  assert.equal(process.argv.length, 2, 'Probe takes no credentials or endpoints')
+  assert(
+    process.argv.length === 2 ||
+      (process.argv.length === 4 && selectedCase === 'terminal-recovery'),
+    'Use no arguments or --case terminal-recovery; no credentials or endpoints'
+  )
   assert.notEqual(process.platform, 'win32', 'Probe requires a POSIX launcher')
   const native = binaryPath()
   report.runtimeVersion = execFileSync(native, ['--version'], {
@@ -100,6 +111,7 @@ try {
       contents: [
         "export { TaskService } from './src/main/taskExecution/TaskService'",
         "export { createNativeCodexRunDriver } from './src/main/codexRun/CodexRunDriver'",
+        "export { OwnerJournalFiles } from './src/main/taskExecution/OwnerJournalFiles'",
         "export { ThreadOwnerStore } from './src/main/taskExecution/ThreadOwnerStore'",
         "export { NativeThreadHost } from './src/main/taskExecution/NativeThreadHost'",
         "export { ExecutionIdentity } from './src/main/taskExecution/ExecutionIdentity'",
@@ -119,6 +131,7 @@ try {
     TaskService,
     createNativeCodexRunDriver,
     ThreadOwnerStore,
+    OwnerJournalFiles,
     NativeThreadHost,
     ExecutionIdentity,
     HostCodexConnection
@@ -278,39 +291,55 @@ try {
         const number = requests.length + 1
         requests.push({ model: body.model, keyFingerprint: sha(session.modelCredential.key) })
         report.fixtureModelRequests = requests.length
-        if (number === 2)
-          assert(
-            JSON.stringify(body).includes('answer-session-1'),
-            'Continuation lost original history'
-          )
-        if (number === 3) {
-          const event = (type, value) =>
-            `event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`
-          res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
-          res.write(
-            event('response.created', { response: { id: 'partial-response' } }) +
-              event('response.output_item.added', {
-                output_index: 0,
-                item: {
-                  id: 'partial-message',
-                  type: 'message',
-                  role: 'assistant',
-                  content: []
+        if (selectedCase === 'terminal-recovery') {
+          if (number === 1) {
+            res.writeHead(422, { 'content-type': 'application/json' }).end(
+              JSON.stringify({
+                error: {
+                  message: 'Local fixture budget exceeded',
+                  type: 'budget_exceeded',
+                  code: 'budget_exceeded'
                 }
-              }) +
-              event('response.output_text.delta', {
-                item_id: 'partial-message',
-                output_index: 0,
-                content_index: 0,
-                delta: 'fixture-partial-stop'
               })
-          )
-          enteredStop()
-          return
-        }
-        if (number === 4) {
-          enteredOther()
-          await otherReleased
+            )
+            return
+          }
+          assert.equal(number, 2, 'Uncertain input must not be replayed')
+        } else {
+          if (number === 2)
+            assert(
+              JSON.stringify(body).includes('answer-session-1'),
+              'Continuation lost original history'
+            )
+          if (number === 3) {
+            const event = (type, value) =>
+              `event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`
+            res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
+            res.write(
+              event('response.created', { response: { id: 'partial-response' } }) +
+                event('response.output_item.added', {
+                  output_index: 0,
+                  item: {
+                    id: 'partial-message',
+                    type: 'message',
+                    role: 'assistant',
+                    content: []
+                  }
+                }) +
+                event('response.output_text.delta', {
+                  item_id: 'partial-message',
+                  output_index: 0,
+                  content_index: 0,
+                  delta: 'fixture-partial-stop'
+                })
+            )
+            enteredStop()
+            return
+          }
+          if (number === 4) {
+            enteredOther()
+            await otherReleased
+          }
         }
         const answer =
           number === 6 ? 'Use the session Key for Git generation' : 'answer-session-' + number
@@ -356,6 +385,7 @@ try {
     capabilityDigest: 'a'.repeat(64)
   }
   let store = new ThreadOwnerStore(root, secrets)
+  report.productionOwnerJournalUsed = true
   const options = {
     allowLoopback: false,
     fetch: async (url, init) => {
@@ -481,7 +511,8 @@ try {
       })) {
         if (part.type === 'text-delta' && part.delta.includes('fixture-partial-stop'))
           enteredPartial()
-        assert.notEqual(part.type, 'error', 'Unified native stream failed')
+        if (!request.expectFailure)
+          assert.notEqual(part.type, 'error', 'Unified native stream failed')
       }
       return tasks.readNativeChat({ requestId: request.requestId })
     } finally {
@@ -489,137 +520,209 @@ try {
     }
   }
   const fresh = (text) => ({ requestId: randomUUID(), text })
-  const first = fresh('question-session-1')
-  const a = await bounded(executeChat(first), 'First production TaskService turn timeout', 45000)
-  assert.equal(a.closure?.state, 'CLOSED')
-  const layout = (await store.readSessions())[0].layout
-  const originalConfigPath = join(
-    root,
-    'enterprise/native-creations',
-    first.requestId,
-    'codex/config.toml'
-  )
-  const originalConfig = readFileSync(originalConfigPath)
-  const second = { ...fresh('question-session-2'), workflowRequestId: first.requestId }
-  const b = await bounded(executeChat(second), 'Production continuation timeout', 45000)
-  assert.equal(b.closure?.state, 'CLOSED')
-  assert.equal(b.clientTaskId, a.clientTaskId)
-  assert.deepEqual((await store.readSessions())[0].layout, layout)
-  assert(readFileSync(originalConfigPath).equals(originalConfig))
-  const effects = [report.bootstrapReads, report.nativeTurnStarts, requests.length]
-  assert.deepEqual(await tasks.readNativeChat(first), a)
-  assert.deepEqual([report.bootstrapReads, report.nativeTurnStarts, requests.length], effects)
-  report.checks.push(
-    'current_entry_real_turn_and_same_thread_continuation_without_legacy_signing_or_key_rotation'
-  )
-  const stopInput = fresh('question-session-stop')
-  const stopping = executeChat(stopInput)
-  await bounded(stopEntered, 'Stop target did not reach native model request', 45000)
-  await bounded(partialSeen, 'Original partial delta not observed', 15000)
-  selection = {
-    ...selection,
-    modelId: '2',
-    route: 'dw-model-2',
-    configurationCommandId: randomUUID(),
-    capabilityDigest: 'b'.repeat(64)
-  }
-  const otherInput = fresh('question-session-other')
-  const otherRunning = executeChat(otherInput)
-  await bounded(otherEntered, 'Parallel other dialog did not reach its native stream', 45000)
-  const stopId = randomUUID()
-  await tasks.stopNativeChat({ requestId: stopId, workflowRequestId: stopInput.requestId })
-  const stopped = await bounded(stopping, 'Stopped original did not settle', 15000)
-  assert.equal(stopped.phase, 'INTERRUPTED')
-  assert.equal(stopped.closure?.state, 'CLOSED')
-  const stoppedOwner = await store.readSessionOriginal(stopInput.requestId)
-  const stoppedTail = await tasks.withWorkbenchHistory(stoppedOwner.nativeThreadId, (client) =>
-    client.listTurns(stoppedOwner.nativeThreadId, { limit: 1, itemsView: 'full' })
-  )
-  const stoppedTurn = stoppedTail.data[0]
-  report.interruptedNativeHistory = {
-    status: stoppedTurn.status,
-    itemTypes: stoppedTurn.items.map((item) => item.type),
-    hasOriginalUser: stoppedTurn.items.some((item) => item.type === 'userMessage'),
-    uncommittedDeltaPersisted: stoppedTurn.items.some(
-      (item) => item.type === 'agentMessage' && item.text.includes('fixture-partial-stop')
+  if (selectedCase === 'terminal-recovery') {
+    const first = { ...fresh('original-input-rejected-by-local-budget'), expectFailure: true }
+    const failed = await bounded(executeChat(first), 'Local 422 turn timeout', 45000)
+    assert.equal(failed.phase, 'FAILED')
+    assert.equal(failed.closure, undefined)
+    const original = (await store.readSessions())[0]
+    const originalThread = original.nativeThreadId
+    const originalTurn = original.workflow.turn.nativeTurnId
+    assert(originalThread && originalTurn)
+    assert.equal(await tasks.readWorkbenchExecution(originalThread), undefined)
+    report.checks.push('native_failed_after_local_422_settles_without_closure_proof')
+    await tasks.shutdown()
+    await identity.shutdown()
+    // Recreate an authentic V2 UNKNOWN page: the original exact turn was persisted,
+    // but its native completion was not. Reads must not batch-rewrite old pages.
+    const files = new OwnerJournalFiles(join(root, 'enterprise'), secrets, process.platform)
+    const index = await files.read('thread-owners.json')
+    const entry = index.owners[0]
+    const page = `owner-journal/${entry.operationId}/active/${entry.revision}.json`
+    const old = {
+      ...original,
+      schemaVersion: 2,
+      source: 'MAIN_NATIVE_SESSION_THREAD_V1',
+      workflow: {
+        ...original.workflow,
+        schemaVersion: 2,
+        profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V1',
+        state: 'UNKNOWN',
+        turn: { ...original.workflow.turn, nativeResult: null }
+      }
+    }
+    delete old.environment
+    await files.write(page, old)
+    entry.format = 'SESSION_V2'
+    await files.write('thread-owners.json', index)
+    store = new ThreadOwnerStore(root, secrets)
+    make()
+    assert.equal(await tasks.readWorkbenchExecution(originalThread), undefined)
+    const recovered = await store.readSessionOriginal(first.requestId)
+    assert.equal(recovered.workflow.turn.nativeTurnId, originalTurn)
+    assert.equal(recovered.workflow.turn.nativeResult, 'FAILED')
+    assert.equal(recovered.workflow.state, undefined)
+    assert.equal(requests.length, 1, 'Recovery must not replay original input')
+    report.checks.push('cold_v2_unknown_exact_original_turn_recovers_without_replay')
+    const next = {
+      ...fresh('new-explicit-user-input-after-local-budget-restored'),
+      workflowRequestId: first.requestId
+    }
+    const completed = await bounded(
+      executeChat(next),
+      'Same Key/thread continuation timeout',
+      45000
     )
-  }
-  assert.equal(stoppedTurn.id, stopped.nativeTurnId)
-  assert.equal(stoppedTurn.status, 'interrupted')
-  assert.equal(report.interruptedNativeHistory.hasOriginalUser, true)
-  releaseOther()
-  const other = await bounded(otherRunning, 'Background completion timeout', 45000)
-  assert.equal(other.closure?.state, 'CLOSED')
-  for (let i = 0; i < 100; i++) {
-    if ((await store.readSessionOriginal(stopId)).workflow.stop.localCacheState === 'CLEARED') break
-    await pause(20)
-  }
-  assert.equal((await store.readSessionOriginal(stopId)).workflow.stop.localCacheState, 'CLEARED')
-  const afterStop = {
-    ...fresh('question-session-after-stop'),
-    workflowRequestId: otherInput.requestId
-  }
-  assert.equal(
-    (await bounded(executeChat(afterStop), 'Other continuation after Stop timeout', 45000)).closure
-      ?.state,
-    'CLOSED'
-  )
-  report.checks.push(
-    'native_stop_interrupts_original_turn_while_background_stream_completes_with_same_login_key'
-  )
-  const gitInput = fresh('Generate a concise Git subject for the session migration')
-  const ownersBeforeGit = await store.readSessions()
-  const methodsBeforeGit = report.observedNativeMethods.length
-  const gitText = await bounded(
-    tasks.generateTextOnce({ ...gitInput, signal: AbortSignal.timeout(30_000) }),
-    'Git native turn timeout',
-    35_000
-  )
-  assert(gitText.includes('Use the session Key for Git generation'))
-  assert.deepEqual(await store.readSessions(), ownersBeforeGit)
-  assert.equal(await store.readSessionOriginal(gitInput.requestId), undefined)
-  assert(
-    !report.observedNativeMethods
-      .slice(methodsBeforeGit)
-      .some((method) =>
-        ['thread/resume', 'thread/read', 'thread/turns/list', 'thread/archive'].includes(method)
+    assert.equal(completed.phase, 'COMPLETED')
+    const head = (await store.readSessions())[0]
+    assert.equal(head.nativeThreadId, originalThread)
+    assert.notEqual(head.workflow.turn.nativeTurnId, originalTurn)
+    assert.equal(requests.length, 2)
+    assert.equal(report.nativeTurnStarts, 2)
+    assert.equal(new Set(requests.map((request) => request.keyFingerprint)).size, 1)
+    assert.equal(report.legacyControlCalls, 0)
+    assert.deepEqual(fixtureFailures, [])
+    report.actualThreads = [originalThread]
+    report.actualTurns = [
+      { nativeThreadId: originalThread, nativeTurnId: originalTurn, nativeResult: 'FAILED' },
+      {
+        nativeThreadId: originalThread,
+        nativeTurnId: head.workflow.turn.nativeTurnId,
+        nativeResult: 'COMPLETED'
+      }
+    ]
+    report.checks.push('restored_local_fixture_accepts_next_input_on_same_key_and_thread')
+  } else {
+    const first = fresh('question-session-1')
+    const a = await bounded(executeChat(first), 'First production TaskService turn timeout', 45000)
+    assert.equal(a.phase, 'COMPLETED')
+    const layout = (await store.readSessions())[0].layout
+    const originalConfigPath = join(
+      root,
+      'enterprise/native-creations',
+      first.requestId,
+      'codex/config.toml'
+    )
+    const originalConfig = readFileSync(originalConfigPath)
+    const second = { ...fresh('question-session-2'), workflowRequestId: first.requestId }
+    const b = await bounded(executeChat(second), 'Production continuation timeout', 45000)
+    assert.equal(b.phase, 'COMPLETED')
+    assert.equal(b.clientTaskId, a.clientTaskId)
+    assert.deepEqual((await store.readSessions())[0].layout, layout)
+    assert(readFileSync(originalConfigPath).equals(originalConfig))
+    const effects = [report.bootstrapReads, report.nativeTurnStarts, requests.length]
+    assert.deepEqual(await tasks.readNativeChat(first), a)
+    assert.deepEqual([report.bootstrapReads, report.nativeTurnStarts, requests.length], effects)
+    report.checks.push(
+      'current_entry_real_turn_and_same_thread_continuation_without_legacy_signing_or_key_rotation'
+    )
+    const stopInput = fresh('question-session-stop')
+    const stopping = executeChat(stopInput)
+    await bounded(stopEntered, 'Stop target did not reach native model request', 45000)
+    await bounded(partialSeen, 'Original partial delta not observed', 15000)
+    selection = {
+      ...selection,
+      modelId: '2',
+      route: 'dw-model-2',
+      configurationCommandId: randomUUID(),
+      capabilityDigest: 'b'.repeat(64)
+    }
+    const otherInput = fresh('question-session-other')
+    const otherRunning = executeChat(otherInput)
+    await bounded(otherEntered, 'Parallel other dialog did not reach its native stream', 45000)
+    const stopId = randomUUID()
+    await tasks.stopNativeChat({ requestId: stopId, workflowRequestId: stopInput.requestId })
+    const stopped = await bounded(stopping, 'Stopped original did not settle', 15000)
+    assert.equal(stopped.phase, 'INTERRUPTED')
+    const stoppedOwner = await store.readSessionOriginal(stopInput.requestId)
+    const stoppedTail = await tasks.withWorkbenchHistory(stoppedOwner.nativeThreadId, (client) =>
+      client.listTurns(stoppedOwner.nativeThreadId, { limit: 1, itemsView: 'full' })
+    )
+    const stoppedTurn = stoppedTail.data[0]
+    report.interruptedNativeHistory = {
+      status: stoppedTurn.status,
+      itemTypes: stoppedTurn.items.map((item) => item.type),
+      hasOriginalUser: stoppedTurn.items.some((item) => item.type === 'userMessage'),
+      uncommittedDeltaPersisted: stoppedTurn.items.some(
+        (item) => item.type === 'agentMessage' && item.text.includes('fixture-partial-stop')
       )
-  )
-  report.checks.push(
-    'git_uses_ephemeral_thread_same_login_key_without_workflow_history_archive_or_shared_revoke'
-  )
-  assert.equal(requests.length, 6)
-  assert.equal(report.nativeTurnStarts, 6)
-  assert.equal(new Set(requests.map((value) => value.keyFingerprint)).size, 1)
-  assert.deepEqual(
-    requests.map((value) => value.model),
-    [1, 1, 1, 2, 2, 2].map((id) => 'dw-model-' + id)
-  )
-  assert.equal(report.legacyControlCalls, 0)
-  assert.deepEqual(fixtureFailures, [])
-  const heads = await store.readSessions()
-  report.actualThreads = [...new Set(heads.map((owner) => owner.nativeThreadId))]
-  for (const owner of heads) {
-    const page = await store.readSessionHistoryPage(owner.operationId)
-    for (const entry of page.entries)
-      if (entry.workflow.turn?.nativeTurnId)
-        report.actualTurns.push({
-          requestId: entry.workflow.intent.requestId,
-          nativeThreadId: entry.nativeThreadId,
-          nativeTurnId: entry.workflow.turn.nativeTurnId,
-          nativeResult: entry.workflow.turn.nativeResult,
-          state: entry.workflow.state
-        })
+    }
+    assert.equal(stoppedTurn.id, stopped.nativeTurnId)
+    assert.equal(stoppedTurn.status, 'interrupted')
+    assert.equal(report.interruptedNativeHistory.hasOriginalUser, true)
+    releaseOther()
+    const other = await bounded(otherRunning, 'Background completion timeout', 45000)
+    assert.equal(other.phase, 'COMPLETED')
+    for (let i = 0; i < 100; i++) {
+      if ((await store.readSessionOriginal(stopId)).workflow.stop.localCacheState === 'CLEARED')
+        break
+      await pause(20)
+    }
+    assert.equal((await store.readSessionOriginal(stopId)).workflow.stop.localCacheState, 'CLEARED')
+    const afterStop = {
+      ...fresh('question-session-after-stop'),
+      workflowRequestId: otherInput.requestId
+    }
+    assert.equal(
+      (await bounded(executeChat(afterStop), 'Other continuation after Stop timeout', 45000)).phase,
+      'COMPLETED'
+    )
+    report.checks.push(
+      'native_stop_interrupts_original_turn_while_background_stream_completes_with_same_login_key'
+    )
+    const gitInput = fresh('Generate a concise Git subject for the session migration')
+    const ownersBeforeGit = await store.readSessions()
+    const methodsBeforeGit = report.observedNativeMethods.length
+    const gitText = await bounded(
+      tasks.generateTextOnce({ ...gitInput, signal: AbortSignal.timeout(30_000) }),
+      'Git native turn timeout',
+      35_000
+    )
+    assert(gitText.includes('Use the session Key for Git generation'))
+    assert.deepEqual(await store.readSessions(), ownersBeforeGit)
+    assert.equal(await store.readSessionOriginal(gitInput.requestId), undefined)
+    assert(
+      !report.observedNativeMethods
+        .slice(methodsBeforeGit)
+        .some((method) =>
+          ['thread/resume', 'thread/read', 'thread/turns/list', 'thread/archive'].includes(method)
+        )
+    )
+    report.checks.push(
+      'git_uses_ephemeral_thread_same_login_key_without_workflow_history_archive_or_shared_revoke'
+    )
+    assert.equal(requests.length, 6)
+    assert.equal(report.nativeTurnStarts, 6)
+    assert.equal(new Set(requests.map((value) => value.keyFingerprint)).size, 1)
+    assert.deepEqual(
+      requests.map((value) => value.model),
+      [1, 1, 1, 2, 2, 2].map((id) => 'dw-model-' + id)
+    )
+    assert.equal(report.legacyControlCalls, 0)
+    assert.deepEqual(fixtureFailures, [])
+    const heads = await store.readSessions()
+    report.actualThreads = [...new Set(heads.map((owner) => owner.nativeThreadId))]
+    for (const owner of heads) {
+      const page = await store.readSessionHistoryPage(owner.operationId)
+      for (const entry of page.entries)
+        if (entry.workflow.turn?.nativeTurnId)
+          report.actualTurns.push({
+            requestId: entry.workflow.intent.requestId,
+            nativeThreadId: entry.nativeThreadId,
+            nativeTurnId: entry.workflow.turn.nativeTurnId,
+            nativeResult: entry.workflow.turn.nativeResult
+          })
+    }
+    await tasks.shutdown()
+    await identity.shutdown()
+    const beforeCold = [report.bootstrapReads, report.nativeTurnStarts, requests.length]
+    store = new ThreadOwnerStore(root, secrets)
+    make()
+    assert.equal((await tasks.readNativeChat(second)).phase, 'COMPLETED')
+    await tasks.listNativeChats()
+    assert.deepEqual([report.bootstrapReads, report.nativeTurnStarts, requests.length], beforeCold)
+    report.checks.push('cold_original_read_and_list_never_send_or_install_key_again')
   }
-  await tasks.shutdown()
-  await identity.shutdown()
-  const beforeCold = [report.bootstrapReads, report.nativeTurnStarts, requests.length]
-  store = new ThreadOwnerStore(root, secrets)
-  make()
-  assert.equal((await tasks.readNativeChat(second)).closure?.state, 'CLOSED')
-  await tasks.listNativeChats()
-  assert.deepEqual([report.bootstrapReads, report.nativeTurnStarts, requests.length], beforeCold)
-  report.checks.push('cold_original_read_and_list_never_send_or_install_key_again')
   const privateFiles = filesBelow(root)
   for (const file of privateFiles)
     for (const secret of [session.token, session.modelCredential.key])
@@ -661,5 +764,6 @@ report.ok =
   report.scratchRemoved &&
   report.processExitAudit.length > 0 &&
   report.processExitAudit.every((value) => value.exited)
+report.elapsedMs = Math.round(performance.now() - probeStarted)
 process.stdout.write(JSON.stringify(report, null, 2) + '\n')
 if (!report.ok) process.exitCode = 1

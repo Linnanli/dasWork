@@ -13,7 +13,7 @@ import {
 import type { NativeRunConnection } from '../codexRun/NativeRunContext'
 import type { NativeSessionModelSelection } from '../models/ModelCatalogContracts'
 import { ExecutionIdentity } from './ExecutionIdentity'
-import { nativeClosedPositionSchema, type NativeClosedPosition } from './NativeActivityEvidence'
+import type { NativeTurnPosition } from './NativeTurnPosition'
 import type { NativeCreationResume, NativeCreationStart } from './NativeCreation'
 import { NativeThreadHost } from './NativeThreadHost'
 import { TaskService } from './TaskService'
@@ -149,7 +149,7 @@ beforeEach(async () => {
     prepareResume: vi.fn(async (value: NativeCreationResume) => {
       const previous = resources.findLast((entry) => entry.id === value.nativeThreadId)
       await previous?.close()
-      const resource = makeResource(value, value.nativeThreadId, value.closedPosition)
+      const resource = makeResource(value, value.nativeThreadId, value.previousTurn)
       resources.push(resource)
       return resource
     }),
@@ -161,8 +161,10 @@ beforeEach(async () => {
       const resource = resources.findLast((entry) => entry.id === id)
       if (!resource) throw new Error('not found')
       return work({
-        readThread: async () => ({ id, turns: [resource.turn].filter(Boolean) }),
-        listTurns: async () => ({ data: resource.turn ? [resource.turn] : [], nextCursor: null })
+        readThread: async () =>
+          ((await resource.client.request('thread/read', {})) as { thread: unknown }).thread,
+        listTurns: async () => resource.client.request('thread/turns/list', {}),
+        getThreadGoal: async () => null
       })
     }),
     shutdown: vi.fn(async () => undefined)
@@ -196,15 +198,20 @@ type Resource = {
     ): () => void
     onTransportTermination(callback: (error: Error) => void): () => void
     onNotification(): () => void
-    onRequest(): () => void
+    onRequest(
+      method: string,
+      handler: (params: unknown, request: { id: number }) => Promise<unknown>
+    ): () => void
   }
   interruptTerminal: boolean
   historyFails: boolean
+  threadStatus: string
   readonly turn: ResourceTurn | undefined
   terminal(status: 'completed' | 'failed' | 'interrupted'): Promise<void>
   notify(method: string, params: unknown): Promise<void>
   terminate(): void
   close: Mock<() => Promise<void>>
+  serverRequest(method: string, params: unknown): Promise<unknown>
   setInterrupt(callback: () => Promise<void>): void
   consumeSession: Mock<(id: string, supplied: PrivateSession, signal: AbortSignal) => void>
   connection(model: string): NativeRunConnection
@@ -214,9 +221,13 @@ const runs: Promise<unknown>[] = []
 const makeResource = (
   value: NativeCreationStart,
   resumeId?: string,
-  position?: NativeClosedPosition
+  position?: NativeTurnPosition
 ): Resource => {
   const id = resumeId ?? randomUUID()
+  const serverRequests = new Map<
+    string,
+    (params: unknown, request: { id: number }) => Promise<unknown>
+  >()
   const handlers = new Set<(method: string, params: unknown) => void | Promise<void>>()
   const terminations = new Set<(error: Error) => void>()
   const policy = { type: 'readOnly', networkAccess: false } as const
@@ -278,7 +289,7 @@ const makeResource = (
             parentThreadId: null,
             forkedFromId: null,
             environments: [{ environmentId: 'local', cwd, runtimeWorkspaceRoots: roots }],
-            status: { type: 'idle' }
+            status: { type: resource.threadStatus }
           }
         }
       if (method === 'thread/turns/list') {
@@ -317,7 +328,15 @@ const makeResource = (
       }
     },
     onNotification: () => () => undefined,
-    onRequest: () => () => undefined
+    onRequest: (
+      method: string,
+      handler: (params: unknown, request: { id: number }) => Promise<unknown>
+    ) => {
+      serverRequests.set(method, handler)
+      return () => {
+        serverRequests.delete(method)
+      }
+    }
   }
   const resource = {
     id,
@@ -325,11 +344,14 @@ const makeResource = (
     value,
     interruptTerminal: true,
     historyFails: false,
+    threadStatus: 'idle',
     get turn() {
       return turn
     },
     terminal,
     notify,
+    serverRequest: (method: string, params: unknown) =>
+      serverRequests.get(method)!(params, { id: 1 }),
     terminate: () => {
       for (const handler of terminations) handler(new Error('transport lost'))
     },
@@ -350,7 +372,7 @@ const makeResource = (
       thread: {
         method: resumeId ? 'thread/resume' : 'thread/start',
         params: { model: 'enterprise-unqualified' },
-        ...(position ? { closedPosition: position } : {})
+        ...(position ? { previousTurn: position } : {})
       },
       settings: {
         modelId: model,
@@ -360,7 +382,7 @@ const makeResource = (
         approvalsReviewer: 'user',
         sandboxPolicy: policy
       },
-      closure: {
+      boundary: {
         settings: {
           cwd,
           model,
@@ -375,9 +397,6 @@ const makeResource = (
       },
       requireConnection: () => {
         if (closed) throw new Error('original connection closed')
-      },
-      rememberTerminal: (position) => {
-        nativeClosedPositionSchema.parse(position)
       },
       release: async () => {
         await resource.close()
@@ -441,17 +460,215 @@ const ownerFor = async (
 }
 
 describe('enterprise context on the unique native core', { timeout: 15_000 }, () => {
-  it('persists real identity and original credentials before one turn, then closes using bounded native evidence', async () => {
+  it('persists real identity and original credentials before one turn, then records the native result without a closure proof', async () => {
     const run = await start()
     const owner = await ownerFor(run.session.threadId)
     expect(owner.workflow.turn?.nativeTurnId).toBe(run.session.turnId)
     expect(owner.workflow.credentialInstalledAt).toBeTruthy()
     await run.resource.terminal('completed')
     await run.done
-    expect((await ownerFor(run.session.threadId)).workflow.state).toBe('CLOSED')
+    expect((await ownerFor(run.session.threadId)).workflow.turn?.nativeResult).toBe('COMPLETED')
     expect(run.resource.close).not.toHaveBeenCalled()
     expect(legacyTransport).not.toHaveBeenCalled()
   })
+  it.each(['completed', 'failed', 'interrupted'] as const)(
+    'continues the same thread after native %s with systemError metadata, without old writes',
+    async (status) => {
+      const run = await start()
+      run.resource.threadStatus = 'systemError'
+      await run.resource.terminal(status)
+      await run.resource.terminal(status) // Duplicate native delivery cannot finish twice.
+      await run.done
+      expect(await service.readWorkbenchExecution(run.session.threadId)).toBeUndefined()
+      const continued = await start(request(run.session.threadId))
+      expect(continued.session.threadId).toBe(run.session.threadId)
+      expect(continued.session.turnId).not.toBe(run.session.turnId)
+      await continued.resource.terminal('completed')
+      await continued.done
+      expect(legacyTransport).not.toHaveBeenCalled()
+      expect((await ownerFor(run.session.threadId)).workflow).not.toHaveProperty('terminal')
+    }
+  )
+  it('reconciles a disconnected exact original turn and sends only the next explicit input', async () => {
+    const run = await start()
+    const oldId = run.session.turnId
+    run.resource.terminate()
+    await run.done
+    expect(await service.readWorkbenchExecution(run.session.threadId)).toMatchObject({
+      source: 'native',
+      phase: 'UNKNOWN'
+    })
+    // Native history later establishes the original outcome, with no active event consumer.
+    await run.resource.terminal('failed')
+    run.resource.threadStatus = 'systemError'
+    service = makeService()
+    service.updateSession(session)
+    expect(await service.readWorkbenchExecution(run.session.threadId)).toBeUndefined()
+    expect((await ownerFor(run.session.threadId)).workflow.turn).toMatchObject({
+      nativeTurnId: oldId,
+      nativeResult: 'FAILED'
+    })
+    expect(resources).toHaveLength(1)
+    const continued = await start(request(run.session.threadId))
+    await continued.resource.terminal('completed')
+    await continued.done
+    expect(resources).toHaveLength(2)
+    expect(
+      resources
+        .flatMap((resource) => resource.client.request.mock.calls)
+        .filter(([method]) => method === 'turn/start')
+    ).toHaveLength(2)
+  })
+  it('does not treat systemError alone or an unrelated latest turn as original termination', async () => {
+    const run = await start()
+    run.resource.terminate()
+    await run.done
+    run.resource.threadStatus = 'systemError'
+    expect(await service.readWorkbenchExecution(run.session.threadId)).toMatchObject({
+      phase: 'UNKNOWN'
+    })
+    const original = run.resource.client.request.getMockImplementation()!
+    run.resource.client.request.mockImplementation(async (method, params) =>
+      method === 'thread/turns/list'
+        ? {
+            data: [{ id: 'foreign-turn', status: 'failed', itemsView: 'notLoaded' }],
+            nextCursor: null
+          }
+        : original(method, params)
+    )
+    expect(await service.readWorkbenchExecution(run.session.threadId)).toMatchObject({
+      phase: 'UNKNOWN'
+    })
+    await expect(service.prepareNativeRun(request(run.session.threadId))).rejects.toThrow()
+    expect(resources).toHaveLength(1)
+  })
+  it('keeps a terminal turn open until its in-flight approval response is resolved', async () => {
+    let resolve!: (decision: 'accept') => void
+    const decision = new Promise<'accept'>((done) => {
+      resolve = done
+    })
+    const command = vi.fn(async () => decision)
+    const run = await start({ ...request(), approvals: { command } })
+    let settled = false
+    void run.done.then(() => {
+      settled = true
+    })
+    const approval = run.resource.serverRequest('item/commandExecution/requestApproval', {
+      threadId: run.session.threadId,
+      turnId: run.session.turnId,
+      itemId: 'command'
+    })
+    await vi.waitFor(() => expect(command).toHaveBeenCalledOnce())
+    await run.resource.terminal('completed')
+    expect(settled).toBe(false)
+    resolve('accept')
+    await approval
+    await run.done
+    expect(settled).toBe(true)
+  })
+  it('does not finish an active Goal at its intermediate completed turn', async () => {
+    const run = await start({
+      ...request(),
+      goalContinuous: true,
+      onSessionCreated: async (session) => {
+        await session.setThreadGoal({ objective: 'fixture goal', status: 'active' })
+      }
+    })
+    let settled = false
+    void run.done.then(() => {
+      settled = true
+    })
+    await run.resource.terminal('completed')
+    expect(settled).toBe(false)
+    expect(await service.readWorkbenchExecution(run.session.threadId)).toBeUndefined()
+    await expect(service.prepareNativeRun(request(run.session.threadId))).rejects.toThrow()
+    await run.resource.notify('thread/goal/updated', {
+      threadId: run.session.threadId,
+      goal: { status: 'complete', objective: 'fixture goal' }
+    })
+    await run.done
+    expect(settled).toBe(true)
+  })
+  it('retains an uncertain attempt with no trustworthy turn ID without starting another input', async () => {
+    const context = await service.prepareNativeRun(request())
+    const id = resources[0].id
+    await context.onThreadBound(id)
+    await context.beforeExecution()
+    await context.finish(new Error('lost before turn ID'))
+    expect(await service.readWorkbenchExecution(id)).toMatchObject({
+      source: 'native',
+      phase: 'UNKNOWN'
+    })
+    await expect(service.prepareNativeRun(request(id))).rejects.toThrow()
+    expect(native.prepareResume).not.toHaveBeenCalled()
+  })
+  it('rejects continuation in a changed original environment before reserving it', async () => {
+    const run = await start()
+    await run.resource.terminal('completed')
+    await run.done
+    await expect(
+      service.prepareNativeRun({
+        ...request(run.session.threadId),
+        executionTarget: { cwd: '/different', runtimeWorkspaceRoots: ['/different'] } as never
+      })
+    ).rejects.toThrow()
+    expect(native.prepareResume).not.toHaveBeenCalled()
+    expect((await ownerFor(run.session.threadId)).workflow.turn?.nativeResult).toBe('COMPLETED')
+  })
+  it.each([
+    { cwd: '/different', runtimeWorkspaceRoots: ['/different'], unloaded: false },
+    { cwd: '/tmp/workbench', runtimeWorkspaceRoots: ['/different'], unloaded: false },
+    { cwd: '/different', runtimeWorkspaceRoots: ['/different'], unloaded: true }
+  ])(
+    'checks the native environment before resuming an owner without V2 environment facts: %j',
+    async (target) => {
+      const run = await start()
+      await run.resource.terminal('completed')
+      await run.done
+      // V2 decoding yields this same owner shape with no persisted environment fact.
+      const readSessions = store.readSessions.bind(store)
+      const readOriginal = store.readSessionOriginal.bind(store)
+      vi.spyOn(store, 'readSessions').mockImplementation(async () => {
+        const entries = await readSessions()
+        for (const entry of entries) delete entry.environment
+        return entries
+      })
+      vi.spyOn(store, 'readSessionOriginal').mockImplementation(async (id) => {
+        const entry = await readOriginal(id)
+        if (entry) delete entry.environment
+        return entry
+      })
+      if (target.unloaded) {
+        const original = run.resource.client.request.getMockImplementation()!
+        run.resource.client.request.mockImplementation(async (method, params) => {
+          const result = await original(method, params)
+          if (method !== 'thread/read') return result
+          const { thread } = result as { thread: Record<string, unknown> }
+          return {
+            thread: {
+              ...thread,
+              cwd: '/tmp/workbench',
+              environments: null,
+              status: { type: 'notLoaded' }
+            }
+          }
+        })
+      }
+      const before = (await ownerFor(run.session.threadId)).workflow.intent.requestId
+      await expect(
+        service.prepareNativeRun({
+          ...request(run.session.threadId),
+          executionTarget: {
+            cwd: target.cwd,
+            runtimeWorkspaceRoots: target.runtimeWorkspaceRoots
+          } as never
+        })
+      ).rejects.toThrow()
+      expect(native.prepareResume).not.toHaveBeenCalled()
+      expect((await ownerFor(run.session.threadId)).workflow.intent.requestId).toBe(before)
+      expect(resources).toHaveLength(1)
+    }
+  )
   it('interrupts exactly the target on its original connection while another live dialog finishes with the same Key', async () => {
     const foreground = await start(),
       background = await start()
@@ -473,7 +690,6 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     await background.done
     const stopped = await ownerFor(foreground.session.threadId)
     expect(stopped.workflow).toMatchObject({
-      state: 'CLOSED',
       turn: { nativeResult: 'INTERRUPTED' },
       stop: { localCacheState: 'CLEARED' }
     })
@@ -494,7 +710,6 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     await run.resource.terminal('completed')
     await run.done
     expect((await ownerFor(run.session.threadId)).workflow).toMatchObject({
-      state: 'CLOSED',
       turn: { nativeResult: 'COMPLETED' },
       stop: {}
     })
@@ -530,7 +745,7 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     ).toHaveLength(1)
     expect(run.resource.close).toHaveBeenCalledOnce()
     const saved = (await ownerFor(run.session.threadId)).workflow
-    expect(saved.state).toBe('OPEN')
+    expect(saved).not.toHaveProperty('state')
     expect(saved.stop).toBeUndefined()
     await expect(service.prepareNativeRun(request(run.session.threadId))).rejects.toThrow()
   })
@@ -547,13 +762,12 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     if (accepted.status === 'fulfilled') await accepted.value.finish()
     expect(native.prepareResume).toHaveBeenCalledOnce()
   })
-  it('does not convert a terminal without closure evidence into continuation rights', async () => {
+  it('blocks a new submission while the original native state cannot be read', async () => {
     const run = await start()
     run.resource.historyFails = true
     await run.resource.terminal('interrupted')
     await run.done
     expect((await ownerFor(run.session.threadId)).workflow).toMatchObject({
-      state: 'UNKNOWN',
       turn: { nativeResult: 'INTERRUPTED' }
     })
     await expect(service.prepareNativeRun(request(run.session.threadId))).rejects.toThrow()
@@ -563,7 +777,7 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     run.resource.terminate()
     await run.done
     const owner = await ownerFor(run.session.threadId)
-    expect(owner.workflow.state).toBe('UNKNOWN')
+    expect(owner.workflow.turn?.nativeResult).toBeNull()
     const reads = control.mock.calls.length
     service = makeService()
     service.updateSession(session)

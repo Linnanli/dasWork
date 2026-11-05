@@ -9,22 +9,13 @@ import {
   localReplacementKeyOperationSchema,
   requireCredentialRotationOwner,
   requireCredentialRotationSnapshot,
-  requireCredentialReplacementTransition,
   requireReplacementKeyTransition,
-  requireNewCredentialRotation,
-  credentialRotationSource,
-  type LocalCredentialReplacement,
   type LocalReplacementKeyOperation
 } from './CredentialRotationJournal'
-import {
-  desktopCredentialReplacementReceiptSchema,
-  type DesktopCredentialReplacementReceipt
-} from './DesktopCredentialReplacementProof'
 import {
   localGenerationClosureSchema,
   generationClosureReceiptSchema,
   requireGenerationClosureReceipt,
-  type LocalGenerationClosure,
   type GenerationClosureReceipt
 } from './GenerationClosure'
 import {
@@ -39,7 +30,6 @@ import {
   nativeChatContinuationSchema,
   nativeChatWorkflows,
   nativeChatWorkflowForPreparation,
-  type NativeChatContinuation,
   nativeChatStepIds,
   nativeChatStopIntentSchema,
   nativeChatStopIds,
@@ -55,6 +45,7 @@ import {
   nativeSessionWorkflowSchema,
   requireSessionOwnerTransition,
   sessionWorkflowIds,
+  sessionNativePosition,
   type LocalSessionThreadOwner,
   type NativeSessionWorkflow
 } from './NativeSessionWorkflow'
@@ -62,11 +53,7 @@ import { SessionStore, type SecretStorage } from '../auth/SessionStore'
 import { nativeChatContinuationSource } from './NativeChatContinuation'
 import { desktopTaskReceiptSchema } from './DesktopTaskProof'
 import { enterpriseCredentialDeliveryMetadataSchema } from './CredentialDelivery'
-import {
-  localNativeThreadBootstrapSchema,
-  nativeThreadBootstrapConfigSchema,
-  type NativeThreadBootstrapConfig
-} from './NativeThreadBootstrap'
+import { localNativeThreadBootstrapSchema } from './NativeThreadBootstrap'
 import {
   desktopGenerationIntentSchema,
   desktopGenerationReceiptSchema,
@@ -702,7 +689,7 @@ const manifestSchema = z
           .object({
             operationId: z.string().uuid(),
             revision: z.string().uuid(),
-            format: z.literal('SESSION_V2').optional(),
+            format: z.enum(['SESSION_V2', 'SESSION_V3']).optional(),
             legacyRevision: z.string().uuid().optional()
           })
           .strict()
@@ -716,7 +703,7 @@ const manifestSchema = z
       value.owners.every(
         (owner) =>
           !owner.legacyRevision ||
-          (owner.format === 'SESSION_V2' && owner.legacyRevision !== owner.revision)
+          (owner.format?.startsWith('SESSION_') && owner.legacyRevision !== owner.revision)
       )
   )
 const reservationSchema = z
@@ -772,7 +759,6 @@ export class ThreadOwnerStore {
         workflow = value.workflow
       if (
         this.manifest.owners.some((entry) => entry.operationId === value.operationId) ||
-        workflow.state !== 'OPEN' ||
         workflow.intent.predecessor ||
         workflow.bootstrap ||
         workflow.creation ||
@@ -799,7 +785,7 @@ export class ThreadOwnerStore {
       await this.publishSession(value, document)
     })
   }
-  /** A new explicit input can advance only the latest, durably closed actual native position. */
+  /** A new explicit input can advance only the latest, recorded actual native result. */
   appendSessionWorkflow(ownerOperationId: string, workflow: NativeSessionWorkflow): Promise<void> {
     z.string().uuid().parse(ownerOperationId)
     return this.serial(async () => {
@@ -808,11 +794,9 @@ export class ThreadOwnerStore {
       const nextWorkflow = nativeSessionWorkflowSchema.parse(workflow)
       if (
         !previous ||
-        previous.workflow.state !== 'CLOSED' ||
-        !previous.workflow.terminal ||
+        !sessionNativePosition(previous) ||
         !previous.nativeThreadId ||
         previous.workflow.intent.gitCommitMessage ||
-        nextWorkflow.state !== 'OPEN' ||
         nextWorkflow.bootstrap ||
         nextWorkflow.creation ||
         nextWorkflow.turn ||
@@ -822,12 +806,12 @@ export class ThreadOwnerStore {
         nextWorkflow.intent.requestId === previous.workflow.intent.requestId ||
         nextWorkflow.intent.predecessor?.requestId !== previous.workflow.intent.requestId ||
         !isDeepStrictEqual(nextWorkflow.intent.predecessor.position, {
-          nativeThreadId: previous.workflow.terminal.nativeThreadId,
-          nativeTurnId: previous.workflow.terminal.nativeTurnId,
-          nativeResult: previous.workflow.terminal.nativeResult
+          nativeThreadId: sessionNativePosition(previous)!.nativeThreadId,
+          nativeTurnId: sessionNativePosition(previous)!.nativeTurnId,
+          nativeResult: sessionNativePosition(previous)!.nativeResult
         })
       )
-        throw new Error('Continuation requires the latest original closed native position')
+        throw new Error('Continuation requires the latest original native result')
       if (
         (await (await this.files()).read(this.reservationPage(nextWorkflow.intent.requestId))) !==
         undefined
@@ -851,7 +835,6 @@ export class ThreadOwnerStore {
         !legacy ||
         this.sessionOwners.some((entry) => entry.operationId === ownerOperationId) ||
         legacy.chatWorkflow?.gitCommitMessage ||
-        next.state !== 'OPEN' ||
         next.bootstrap ||
         next.creation ||
         next.turn ||
@@ -875,8 +858,8 @@ export class ThreadOwnerStore {
         document = await this.load()
       }
       const owner = localSessionThreadOwnerSchema.parse({
-        schemaVersion: 2,
-        source: 'MAIN_NATIVE_SESSION_THREAD_V1',
+        schemaVersion: 3,
+        source: 'MAIN_NATIVE_SESSION_THREAD_V2',
         enterpriseId: legacy.enterpriseId,
         subjectId: legacy.subjectId,
         operationId: legacy.operationId,
@@ -957,44 +940,6 @@ export class ThreadOwnerStore {
             ? entries.at(-1)!.workflow.intent.requestId
             : null
       }
-    })
-  }
-  add(owner: LocalThreadOwner): Promise<void> {
-    return this.serial(async () => {
-      const document = await this.load()
-      if (owner.journal) throw new Error('New owner cannot contain archived execution state')
-      if (document.owners.some((entry) => entry.operationId === owner.operationId))
-        throw new Error('Original operation already exists')
-      if (
-        owner.bootstrap &&
-        (owner.nativeThreadId !== null ||
-          owner.receipt !== null ||
-          owner.bootstrap.receipt !== null)
-      )
-        throw new Error('New owner must retain only its original bootstrap intent first')
-      if (
-        owner.nativeTurns?.length ||
-        owner.generationLifecycles?.length ||
-        owner.generationClosures?.length ||
-        owner.credentialReplacements?.length ||
-        owner.replacementKeyOperations?.length
-      )
-        throw new Error('New owner cannot contain native effects')
-      if (owner.chatStop) throw new Error('Stop requires its existing original workflow')
-      if (owner.chatContinuations?.length)
-        throw new Error('Continuation requires its atomic append entry')
-      if (
-        owner.chatWorkflow &&
-        (owner.bootstrap ||
-          owner.nativeThreadId ||
-          owner.receipt ||
-          owner.generationOperations?.length ||
-          owner.credentialOperations?.length ||
-          owner.credentialCleanups?.length)
-      )
-        throw new Error('Workflow intent must be stored before any native or control effect')
-      document.owners.push(localThreadOwnerSchema.parse(owner))
-      await this.save(document)
     })
   }
   update(owner: LocalThreadOwner): Promise<void> {
@@ -1229,80 +1174,6 @@ export class ThreadOwnerStore {
       await this.save(document)
     })
   }
-  reserveCredentialReplacement(
-    ownerOperationId: string,
-    raw: LocalCredentialReplacement
-  ): Promise<{ entry: LocalCredentialReplacement; fresh: boolean }> {
-    const input = localCredentialReplacementSchema.parse(raw)
-    if (input.receipt) throw new Error('Renewal intent must precede its receipt')
-    return this.serial(async () => {
-      const document = await this.load()
-      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
-      if (!owner) throw new Error('Original rotation owner unavailable')
-      const original = owner.credentialReplacements?.find(
-        (entry) => entry.intent.operationId === input.intent.operationId
-      )
-      if (original) {
-        requireCredentialReplacementTransition(input, original)
-        return { entry: original, fresh: false }
-      }
-      requireNewCredentialRotation(owner, input.intent.preparationOperationId)
-      credentialRotationSource(owner, input.intent.preparationOperationId)
-      owner.credentialReplacements = [...(owner.credentialReplacements ?? []), input]
-      await this.save(document)
-      return { entry: input, fresh: true }
-    })
-  }
-  recordCredentialReplacementReceipt(
-    ownerOperationId: string,
-    raw: DesktopCredentialReplacementReceipt
-  ): Promise<void> {
-    const receipt = desktopCredentialReplacementReceiptSchema.parse(raw)
-    return this.serial(async () => {
-      const document = await this.load()
-      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
-      const original = owner?.credentialReplacements?.find(
-        (entry) => entry.intent.operationId === receipt.operationId
-      )
-      if (!owner || !original) throw new Error('Original renewal intent unavailable')
-      const next = localCredentialReplacementSchema.parse({ ...original, receipt })
-      requireCredentialReplacementTransition(original, next)
-      owner.credentialReplacements![owner.credentialReplacements!.indexOf(original)] = next
-      await this.save(document)
-    })
-  }
-  reserveReplacementKeyOperation(
-    ownerOperationId: string,
-    raw: LocalReplacementKeyOperation
-  ): Promise<{ entry: LocalReplacementKeyOperation; fresh: boolean }> {
-    const input = localReplacementKeyOperationSchema.parse(raw)
-    if (
-      input.receipt ||
-      input.delivery ||
-      (input.intent.action === 'CLAIM' && input.materialState !== 'UNCONFIRMED')
-    )
-      throw new Error('Replacement action must retain its unconfirmed original intent first')
-    return this.serial(async () => {
-      const document = await this.load()
-      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
-      if (!owner) throw new Error('Original rotation owner unavailable')
-      const original = owner.replacementKeyOperations?.find(
-        (entry) => entry.intent.operationId === input.intent.operationId
-      )
-      if (original) {
-        requireCredentialRotationSnapshot({ ...owner, replacementKeyOperations: [input] }, owner)
-        return { entry: original, fresh: false }
-      }
-      const source = owner.credentialReplacements?.find(
-        (entry) => entry.intent.operationId === input.intent.replacementOperationId
-      )
-      if (!source) throw new Error('Original renewal source unavailable')
-      requireNewCredentialRotation(owner, source.intent.preparationOperationId)
-      owner.replacementKeyOperations = [...(owner.replacementKeyOperations ?? []), input]
-      await this.save(document)
-      return { entry: input, fresh: true }
-    })
-  }
   updateReplacementKeyOperation(
     ownerOperationId: string,
     operationId: string,
@@ -1345,82 +1216,6 @@ export class ThreadOwnerStore {
       return { intent: input, fresh: true }
     })
   }
-  /** Atomic reservation only. No bootstrap read, native resume, signature or credential effect. */
-  async reserveNativeChatContinuation(
-    ownerOperationId: string,
-    raw: NativeChatContinuation
-  ): Promise<{ entry: NativeChatContinuation; fresh: boolean }> {
-    const input = nativeChatContinuationSchema.parse(raw)
-    if (input.bootstrap)
-      throw new Error('Continuation input must precede its bootstrap observation')
-    return this.serial(async () => {
-      const document = await this.load()
-      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
-      if (!owner?.chatWorkflow) throw new Error('Permanent original workflow unavailable')
-      const original = owner.chatContinuations?.find(
-        (entry) => entry.workflow.requestId === input.workflow.requestId
-      )
-      if (original) {
-        if (
-          JSON.stringify(original.workflow) !== JSON.stringify(input.workflow) ||
-          JSON.stringify(original.predecessor) !== JSON.stringify(input.predecessor)
-        )
-          throw new Error('Original continuation input cannot be changed')
-        return { entry: original, fresh: false }
-      }
-      if (owner.chatStop) throw new Error('Stopped task cannot accept a continuation')
-      owner.chatContinuations = [...(owner.chatContinuations ?? []), input]
-      // save validates the whole predecessor chain and all globally reserved operation IDs.
-      await this.save(document)
-      return { entry: input, fresh: true }
-    })
-  }
-  async reserveNativeChatContinuationBootstrap(
-    ownerOperationId: string,
-    workflowRequestId: string,
-    raw: z.infer<typeof localNativeThreadBootstrapSchema>
-  ): Promise<{ source: z.infer<typeof localNativeThreadBootstrapSchema>; fresh: boolean }> {
-    const input = localNativeThreadBootstrapSchema.parse(raw)
-    if (input.receipt) throw new Error('Bootstrap intent must precede its configuration')
-    return this.serial(async () => {
-      const document = await this.load()
-      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
-      const entry = owner?.chatContinuations?.find(
-        (value) => value.workflow.requestId === workflowRequestId
-      )
-      if (!entry || owner!.chatStop) throw new Error('Original continuation unavailable')
-      if (entry.bootstrap) {
-        if (JSON.stringify(entry.bootstrap.intent) !== JSON.stringify(input.intent))
-          throw new Error('Original continuation bootstrap cannot be reassigned')
-        return { source: entry.bootstrap, fresh: false }
-      }
-      entry.bootstrap = input
-      await this.save(document)
-      return { source: input, fresh: true }
-    })
-  }
-  async recordNativeChatContinuationBootstrap(
-    ownerOperationId: string,
-    workflowRequestId: string,
-    raw: NativeThreadBootstrapConfig
-  ): Promise<void> {
-    const receipt = nativeThreadBootstrapConfigSchema.parse(raw)
-    return this.serial(async () => {
-      const document = await this.load()
-      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
-      const entry = owner?.chatContinuations?.find(
-        (value) => value.workflow.requestId === workflowRequestId
-      )
-      if (!entry?.bootstrap) throw new Error('Original continuation bootstrap intent unavailable')
-      if (
-        entry.bootstrap.receipt &&
-        JSON.stringify(entry.bootstrap.receipt) !== JSON.stringify(receipt)
-      )
-        throw new Error('Original continuation configuration cannot be replaced')
-      entry.bootstrap.receipt = receipt
-      await this.save(document)
-    })
-  }
   reserveGenerationLifecycle(
     ownerOperationId: string,
     raw: LocalGenerationLifecycle
@@ -1460,25 +1255,6 @@ export class ThreadOwnerStore {
         throw new Error('Original lifecycle receipt cannot be replaced')
       entry.receipt = receipt
       await this.save(document)
-    })
-  }
-  reserveGenerationClosure(
-    ownerOperationId: string,
-    raw: LocalGenerationClosure
-  ): Promise<{ entry: LocalGenerationClosure; fresh: boolean }> {
-    const input = localGenerationClosureSchema.parse(raw)
-    if (input.receipt) throw new Error('Closure must retain its original unconfirmed intent first')
-    return this.serial(async () => {
-      const document = await this.load()
-      const owner = document.owners.find((entry) => entry.operationId === ownerOperationId)
-      if (!owner) throw new Error('Permanent closure owner unavailable')
-      const original = owner.generationClosures?.find(
-        (entry) => entry.intent.generation === input.intent.generation
-      )
-      if (original) return { entry: original, fresh: false }
-      owner.generationClosures = [...(owner.generationClosures ?? []), input]
-      await this.save(document)
-      return { entry: input, fresh: true }
     })
   }
   recordGenerationClosureReceipt(
@@ -1611,7 +1387,7 @@ export class ThreadOwnerStore {
     const entry = {
       operationId: owner.operationId,
       revision: randomUUID(),
-      format: 'SESSION_V2' as const,
+      format: 'SESSION_V3' as const,
       ...(owner.legacyBoundary
         ? { legacyRevision: previous?.legacyRevision ?? previous?.revision }
         : {})
@@ -1664,7 +1440,7 @@ export class ThreadOwnerStore {
       !isDeepStrictEqual(original.layout, head.layout) ||
       original.workflow.intent.requestId !== reference.workflowRequestId ||
       !sessionWorkflowIds(original).includes(id) ||
-      (original !== head && original.workflow.state !== 'CLOSED')
+      (original !== head && !sessionNativePosition(original))
     )
       throw new Error('Original session archive differs from its permanent owner')
     return localSessionThreadOwnerSchema.parse(original)
@@ -1737,13 +1513,12 @@ export class ThreadOwnerStore {
     try {
       for (const entry of manifest.data.owners) {
         const rawOwner = await files.read(this.activePage(entry))
-        const owner =
-          entry.format === 'SESSION_V2'
-            ? localSessionThreadOwnerSchema.parse(rawOwner)
-            : localThreadOwnerSchema.parse(rawOwner)
+        const owner = entry.format?.startsWith('SESSION_')
+          ? localSessionThreadOwnerSchema.parse(rawOwner)
+          : localThreadOwnerSchema.parse(rawOwner)
         if (owner.operationId !== entry.operationId)
           throw new Error('Owner journal page has a foreign owner')
-        if (owner.schemaVersion === 2) sessionOwners.push(owner)
+        if (owner.schemaVersion === 3) sessionOwners.push(owner)
         else owners.push(owner)
         if (entry.legacyRevision) {
           const legacy = localThreadOwnerSchema.parse(
@@ -1756,12 +1531,12 @@ export class ThreadOwnerStore {
           )
           if (
             legacy.operationId !== entry.operationId ||
-            owner.schemaVersion !== 2 ||
+            owner.schemaVersion !== 3 ||
             !owner.legacyBoundary
           )
             throw new Error('Retained legacy page has a foreign owner')
           owners.push(legacy)
-        } else if (owner.schemaVersion === 2 && owner.legacyBoundary)
+        } else if (owner.schemaVersion === 3 && owner.legacyBoundary)
           throw new Error('Retained legacy journal revision unavailable')
       }
     } catch (error) {
@@ -1798,7 +1573,7 @@ export class ThreadOwnerStore {
     const next: z.infer<typeof manifestSchema> = {
       schemaVersion: 2,
       owners: this.manifest.owners.filter(
-        (entry) => entry.format === 'SESSION_V2' && !entry.legacyRevision
+        (entry) => entry.format?.startsWith('SESSION_') && !entry.legacyRevision
       )
     }
     for (const original of validated.owners) {

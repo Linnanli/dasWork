@@ -1,0 +1,36 @@
+{
+  "node:22-bookworm-slim": {
+    "Id": "sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+    "RepoDigests": [
+      "node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392"
+    ],
+    "Created": "2026-10-06T01:45:41.041313292Z",
+    "Architecture": "amd64",
+    "Os": "linux",
+    "Size": 79817043
+  },
+  "nginx:stable-alpine": {
+    "Id": "sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94",
+    "RepoDigests": [
+      "nginx@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94"
+    ],
+    "Created": "2026-09-22T22:10:35.538281979Z",
+    "Architecture": "amd64",
+    "Os": "linux",
+    "Size": 26098628
+  },
+  "maven:3.9-eclipse-temurin-21": {
+    "exitCode": 1,
+    "error": "Error response from daemon: No such image: maven:3.9-eclipse-temurin-21"
+  },
+  "eclipse-temurin:21-jre": {
+    "Id": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+    "RepoDigests": [
+      "eclipse-temurin@sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5"
+    ],
+    "Created": "2026-10-02T01:19:10.702155939Z",
+    "Architecture": "amd64",
+    "Os": "linux",
+    "Size": 118062752
+  }
+}

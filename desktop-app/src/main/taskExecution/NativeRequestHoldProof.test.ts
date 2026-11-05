@@ -3,15 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   ExecutionIdentity,
   executionRegistrationBodyHash,
-  type NativeHoldConfirmationPersistence,
   type NativeDiagnosticCasePersistence
 } from './ExecutionIdentity'
 import {
   nativeRequestHoldOwnerHash,
   nativeRequestHoldConfirmationPayload,
   nativeRequestHoldSchema,
-  nativeRequestHoldDiscoveryPath,
-  type NativeRequestHoldDiscoveryInput,
   type NativeRequestHold,
   type NativeRequestHoldConfirmationInput
 } from './NativeRequestHoldProof'
@@ -26,11 +23,6 @@ import {
 } from './NativeDiagnosticCaseProof'
 import type { PrivateSession } from '../auth/SessionStore'
 
-const persistence = (): NativeHoldConfirmationPersistence => ({
-  requireCurrent: () => undefined,
-  beforeSign: async () => undefined,
-  beforePost: async () => undefined
-})
 const now = Date.parse('2026-10-16T05:00:00Z')
 const response = (data: unknown): Response =>
   new Response(JSON.stringify({ code: 200, msg: 'ok', data }))
@@ -301,68 +293,6 @@ async function fixture(
   }
 }
 describe('Main original native request hold control', () => {
-  it.each(['discovery', 'original', 'post'] as const)(
-    'cancels the pending %s with the original turn without cancelling the login or replaying a signed POST',
-    async (stage) => {
-      const stop = new AbortController()
-      let entered!: () => void
-      const pending = new Promise<void>((resolve) => {
-        entered = resolve
-      })
-      let blockOnce = true
-      const block = async (signal?: AbortSignal): Promise<void> => {
-        if (!blockOnce) return
-        blockOnce = false
-        expect(signal).toBeDefined()
-        entered()
-        await new Promise<void>((_resolve, reject) => {
-          const cancelled = (): void => reject(new Error('Original turn withdrawn'))
-          if (signal!.aborted) cancelled()
-          else signal!.addEventListener('abort', cancelled, { once: true })
-        })
-      }
-      const f = await fixture({
-        ...(stage === 'discovery' ? { beforeDiscovery: block } : {}),
-        ...(stage === 'original' ? { beforeObserved: block } : {}),
-        ...(stage === 'post' ? { beforeAck: block } : {})
-      })
-      try {
-        const operation =
-          stage === 'discovery'
-            ? f.identity.findNativeRequestHold(discoveryInput(f.original), stop.signal)
-            : f.identity.confirmNativeRequestHold(f.input, {
-                ...persistence(),
-                signal: stop.signal
-              })
-        const rejection = expect(operation).rejects.toThrow()
-        await pending
-        stop.abort()
-        await rejection
-        const atStop = [...f.calls]
-        expect(atStop.filter((call) => call.path.endsWith(':confirm'))).toHaveLength(
-          stage === 'post' ? 1 : 0
-        )
-        expect(
-          atStop.filter(
-            (call) => call.path === `/desktop/ai/native-request-holds/${f.input.holdId}`
-          )
-        ).toHaveLength(stage === 'discovery' ? 0 : 1)
-        const original = await f.identity.readNativeRequestHold(f.input.holdId)
-        expect(original.state).toBe(stage === 'post' ? 'CONFIRMED' : 'HELD')
-        expect(f.identity.currentProof).toBeDefined()
-        if (stage === 'post') {
-          await expect(
-            f.identity.confirmNativeRequestHold(f.input, persistence())
-          ).rejects.toThrow()
-          expect(f.calls.filter((call) => call.path.endsWith(':confirm'))).toHaveLength(1)
-        }
-      } finally {
-        stop.abort()
-        await f.identity.shutdown()
-      }
-    }
-  )
-
   it('matches the Java canonical JSON and original microsecond transcript vector', () => {
     const owner = JSON.parse(
       '{"enterpriseId":"11111111-1111-4111-8111-111111111111","credentialId":"11111111-1111-4111-8111-111111111111","logicalRequestId":"11111111-1111-4111-8111-111111111111","taskId":"11111111-1111-4111-8111-111111111111","generation":"1","taskVersion":"1","authVersion":"1","policyEpoch":"1","bindingId":"11111111-1111-4111-8111-111111111111","leaseId":"11111111-1111-4111-8111-111111111111","leaseSequence":"1","sessionRef":"11111111-1111-4111-8111-111111111111","executionInstanceId":"11111111-1111-4111-8111-111111111111","processGeneration":"1","nativeThreadId":"thread-vector","nativeKeyFingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","proofKeyFingerprint":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","publicKey":"MCowBQYDK2VwAyEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","expiresAt":"2026-10-16T06:00:00Z"}'
@@ -392,130 +322,6 @@ describe('Main original native request hold control', () => {
       '5193cbdabf03671e5d5a1e58861ceede4b9089eb81d18bdc2f946126fa4c09ea'
     )
   })
-
-  it('signs the exact microsecond transcript once and returns metadata without send capability', async () => {
-    const f = await fixture()
-    try {
-      const result = await f.identity.confirmNativeRequestHold(f.input, persistence())
-      expect(result.state).toBe('CONFIRMED')
-      expect(result).not.toHaveProperty('maySend')
-      expect(f.calls.slice(-2).map((x) => x.method)).toEqual(['GET', 'POST'])
-      expect(f.calls.some((x) => x.path.includes(':claim'))).toBe(false)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('recovers a lost committed acknowledgement by original GET without another signature', async () => {
-    const f = await fixture({ lost: true })
-    try {
-      expect((await f.identity.confirmNativeRequestHold(f.input, persistence())).state).toBe(
-        'CONFIRMED'
-      )
-      expect(f.calls.slice(-3).map((x) => x.method)).toEqual(['GET', 'POST', 'GET'])
-      expect(f.calls.filter((x) => x.path.endsWith(':confirm'))).toHaveLength(1)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('preserves a refused original after GET and never repeats its signed request', async () => {
-    const f = await fixture({ rejected: true })
-    try {
-      await expect(f.identity.confirmNativeRequestHold(f.input, persistence())).rejects.toThrow(
-        'outcome unavailable'
-      )
-      expect((await f.identity.readNativeRequestHold(f.input.holdId)).state).toBe('HELD')
-      expect(f.calls.filter((x) => x.path.endsWith(':confirm'))).toHaveLength(1)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('rejects changed turn, digest and every frozen owner field before signing', async () => {
-    const f = await fixture()
-    try {
-      const changed = [
-        { ...f.input, nativeTurnId: 'different-turn' },
-        { ...f.input, requestDigest: 'e'.repeat(64) }
-      ]
-      for (const [key, value] of Object.entries(f.input.owner)) {
-        const replacement =
-          key === 'publicKey'
-            ? Buffer.alloc(44, 1).toString('base64')
-            : key.endsWith('Fingerprint')
-              ? 'f'.repeat(64)
-              : key === 'expiresAt'
-                ? '2026-10-16T07:00:00Z'
-                : typeof value === 'string' && /^[1-9][0-9]*$/.test(value)
-                  ? '99'
-                  : key === 'nativeThreadId'
-                    ? 'different-thread'
-                    : randomUUID()
-        changed.push({ ...f.input, owner: { ...f.input.owner, [key]: replacement } })
-      }
-      for (const input of changed)
-        await expect(f.identity.confirmNativeRequestHold(input, persistence())).rejects.toThrow()
-      expect(f.calls.filter((x) => x.path.endsWith(':confirm'))).toHaveLength(0)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('rejects expired originals and forged server owner hashes without a signature', async () => {
-    const expired = await fixture()
-    try {
-      expired.setClock(now + 11000)
-      await expect(
-        expired.identity.confirmNativeRequestHold(expired.input, persistence())
-      ).rejects.toThrow()
-      expect(expired.calls.filter((x) => x.path.endsWith(':confirm'))).toHaveLength(0)
-    } finally {
-      await expired.identity.shutdown()
-    }
-    const forged = await fixture({ observed: (h) => ({ ...h, ownerHash: 'f'.repeat(64) }) })
-    try {
-      await expect(
-        forged.identity.confirmNativeRequestHold(forged.input, persistence())
-      ).rejects.toThrow()
-      expect(forged.calls.filter((x) => x.path.endsWith(':confirm'))).toHaveLength(0)
-    } finally {
-      await forged.identity.shutdown()
-    }
-  })
-  it('rejects retargeted or grant-shaped acknowledgements without retrying confirmation', async () => {
-    for (const outcome of [
-      (h: NativeRequestHold) => ({ ...h, nativeTurnId: 'other-turn' }),
-      (h: NativeRequestHold) => ({ ...h, confirmationHash: 'f'.repeat(64) }),
-      (h: NativeRequestHold) => ({ ...h, maySend: true })
-    ]) {
-      const f = await fixture({ outcome })
-      try {
-        await expect(f.identity.confirmNativeRequestHold(f.input, persistence())).rejects.toThrow()
-        expect(f.calls.filter((x) => x.path.endsWith(':confirm'))).toHaveLength(1)
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  })
-  it('discards a late acknowledgement after logout without querying or signing again', async () => {
-    let release!: () => void, entered!: () => void
-    const held = new Promise<void>((resolve) => {
-        release = resolve
-      }),
-      posted = new Promise<void>((resolve) => {
-        entered = resolve
-      })
-    const f = await fixture({
-      beforeAck: async () => {
-        entered()
-        await held
-      }
-    })
-    const pending = f.identity.confirmNativeRequestHold(f.input, persistence())
-    await posted
-    f.identity.updateSession(null)
-    release()
-    await expect(pending).rejects.toThrow('identity changed')
-    expect(f.calls.slice(-1)[0].method).toBe('POST')
-    await f.identity.shutdown()
-  })
   it('validates the terminal metadata shape without turning a stored send into permission', async () => {
     const f = await fixture()
     try {
@@ -543,20 +349,6 @@ describe('Main original native request hold control', () => {
 })
 
 describe('first-phase business provenance', () => {
-  it('signs and confirms an explicit null process generation without inventing proof', async () => {
-    const f = await fixture()
-    try {
-      f.input.owner.processGeneration = null
-      f.original.owner.processGeneration = null
-      f.original.ownerHash = nativeRequestHoldOwnerHash(f.original.owner)
-      const result = await f.identity.confirmNativeRequestHold(f.input, persistence())
-      expect(result.owner.processGeneration).toBeNull()
-      expect(result.confirmationHash).not.toBeNull()
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-
   it('can read a terminal rejected original without treating it as send permission', async () => {
     const f = await fixture()
     try {
@@ -565,241 +357,6 @@ describe('first-phase business provenance', () => {
     } finally {
       await f.identity.shutdown()
     }
-  })
-})
-
-const discoveryInput = (hold: NativeRequestHold): NativeRequestHoldDiscoveryInput => {
-  const {
-    taskId,
-    generation,
-    credentialId,
-    bindingId,
-    leaseId,
-    executionInstanceId,
-    nativeThreadId
-  } = hold.owner
-  return {
-    taskId,
-    generation,
-    credentialId,
-    bindingId,
-    leaseId,
-    executionInstanceId,
-    nativeThreadId,
-    nativeTurnId: hold.nativeTurnId
-  }
-}
-describe('Main exact-scope request hold discovery', () => {
-  it('looks up one real-turn scope using only the Main bearer and returns metadata without signing', async () => {
-    const f = await fixture()
-    try {
-      const input = discoveryInput(f.original)
-      expect(await f.identity.findNativeRequestHold(input)).toEqual(f.original)
-      const call = f.calls.at(-1)!
-      expect(call.path + call.search).toBe(nativeRequestHoldDiscoveryPath(input))
-      expect(call.method).toBe('GET')
-      expect(f.calls.some((c) => c.path.endsWith(':confirm') || c.path.endsWith(':claim'))).toBe(
-        false
-      )
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('returns no candidate when the first authenticated HTTP request has not arrived', async () => {
-    const f = await fixture({
-      discovery: () => ({
-        schemaVersion: 1,
-        profile: 'NATIVE_REQUEST_HOLD_DISCOVERY_V1',
-        holds: []
-      })
-    })
-    try {
-      expect(await f.identity.findNativeRequestHold(discoveryInput(f.original))).toBeUndefined()
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('rejects malformed or another-instance scopes before doing a lookup', async () => {
-    const f = await fixture()
-    try {
-      const input = discoveryInput(f.original),
-        before = f.calls.length
-      for (const bad of [
-        { ...input, executionInstanceId: randomUUID() },
-        { ...input, turn: 'extra' },
-        { ...input, generation: '0' },
-        { ...input, nativeTurnId: '' }
-      ])
-        await expect(f.identity.findNativeRequestHold(bad)).rejects.toThrow()
-      expect(f.calls).toHaveLength(before)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('checks every supplied scope field and the current Main session and signing identity', async () => {
-    for (const field of [
-      'taskId',
-      'generation',
-      'credentialId',
-      'bindingId',
-      'leaseId',
-      'executionInstanceId',
-      'nativeThreadId',
-      'enterpriseId',
-      'sessionRef',
-      'proofKeyFingerprint',
-      'publicKey',
-      'nativeTurnId'
-    ]) {
-      const f = await fixture({
-        discovery: (h) => {
-          const value =
-            field === 'generation'
-              ? '99'
-              : field.endsWith('Fingerprint')
-                ? 'f'.repeat(64)
-                : field === 'publicKey'
-                  ? Buffer.alloc(44, 1).toString('base64')
-                  : field.includes('Thread') || field.includes('Turn')
-                    ? 'foreign-native-id'
-                    : randomUUID()
-          const owner = field === 'nativeTurnId' ? h.owner : { ...h.owner, [field]: value }
-          return {
-            schemaVersion: 1,
-            profile: 'NATIVE_REQUEST_HOLD_DISCOVERY_V1',
-            holds: [
-              {
-                ...h,
-                owner,
-                ownerHash: nativeRequestHoldOwnerHash(owner),
-                ...(field === 'nativeTurnId' ? { nativeTurnId: value } : {})
-              }
-            ]
-          }
-        }
-      })
-      try {
-        await expect(f.identity.findNativeRequestHold(discoveryInput(f.original))).rejects.toThrow()
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  })
-  it('refuses ambiguous, expired, already-confirmed and send-grant-shaped discovery replies', async () => {
-    const variants = [
-      (h: NativeRequestHold) => [h, h],
-      (h: NativeRequestHold) => [
-        { ...h, issuedAt: '2026-10-16T04:59:00Z', expiresAt: '2026-10-16T04:59:10Z' }
-      ],
-      (h: NativeRequestHold) => [{ ...h, state: 'CONFIRMED', confirmationHash: 'e'.repeat(64) }],
-      (h: NativeRequestHold) => [{ ...h, maySend: true }]
-    ]
-    for (const variant of variants) {
-      const f = await fixture({
-        discovery: (h) => ({
-          schemaVersion: 1,
-          profile: 'NATIVE_REQUEST_HOLD_DISCOVERY_V1',
-          holds: variant(h)
-        })
-      })
-      try {
-        await expect(f.identity.findNativeRequestHold(discoveryInput(f.original))).rejects.toThrow()
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  })
-  it('rejects a reply if the session or proof deadline expires during the lookup', async () => {
-    let expire: () => void = () => {}
-    const f = await fixture({ beforeDiscovery: async () => expire() })
-    expire = () => f.setClock(now + 3_600_001)
-    try {
-      await expect(f.identity.findNativeRequestHold(discoveryInput(f.original))).rejects.toThrow(
-        'identity expired'
-      )
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('does not accept an in-flight lookup after logout', async () => {
-    let logout: () => void = () => {}
-    const f = await fixture({ beforeDiscovery: async () => logout() })
-    logout = () => f.identity.updateSession(null)
-    try {
-      await expect(f.identity.findNativeRequestHold(discoveryInput(f.original))).rejects.toThrow()
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-})
-
-describe('durable one-use hold signing boundary', () => {
-  it('awaits complete original intent and signature hash storage before POST', async () => {
-    const f = await fixture(),
-      intent = deferredForHold(),
-      hash = deferredForHold(),
-      entered = deferredForHold()
-    let original: NativeRequestHold | undefined, confirmationHash: string | undefined
-    const pending = f.identity.confirmNativeRequestHold(f.input, {
-      requireCurrent: () => undefined,
-      beforeSign: async (value) => {
-        original = value
-        entered.resolve()
-        await intent.promise
-      },
-      beforePost: async (value) => {
-        confirmationHash = value
-        await hash.promise
-      }
-    })
-    await entered.promise
-    expect(original).toEqual(f.original)
-    expect(f.calls.some((call) => call.path.endsWith(':confirm'))).toBe(false)
-    intent.resolve()
-    for (let i = 0; i < 20 && !confirmationHash; i++)
-      await new Promise<void>((resolve) => setImmediate(resolve))
-    expect(confirmationHash).toMatch(/^[0-9a-f]{64}$/)
-    expect(f.calls.some((call) => call.path.endsWith(':confirm'))).toBe(false)
-    hash.resolve()
-    expect((await pending).confirmationHash).toBe(confirmationHash)
-    await f.identity.shutdown()
-  })
-  it.each(['intent', 'hash', 'expiry', 'context'] as const)(
-    'never POSTs or re-signs after %s fails',
-    async (mode) => {
-      const f = await fixture()
-      let current = true
-      const hooks = {
-        requireCurrent: () => {
-          if (!current) throw new Error('Withdrawn')
-        },
-        beforeSign: async () => {
-          if (mode === 'intent') throw new Error('Disk')
-          if (mode === 'expiry') f.setClock(now + 11000)
-        },
-        beforePost: async () => {
-          if (mode === 'hash') throw new Error('Disk')
-          if (mode === 'context') current = false
-        }
-      }
-      await expect(f.identity.confirmNativeRequestHold(f.input, hooks)).rejects.toThrow()
-      f.setClock(now + 1000)
-      current = true
-      await expect(f.identity.confirmNativeRequestHold(f.input, persistence())).rejects.toThrow(
-        'already attempted'
-      )
-      expect(f.calls.some((call) => call.path.endsWith(':confirm'))).toBe(false)
-      await f.identity.shutdown()
-    }
-  )
-  it('never signs the same original hold twice after an unknown POST result', async () => {
-    const f = await fixture({ lost: true, rejected: true })
-    await expect(f.identity.confirmNativeRequestHold(f.input, persistence())).rejects.toThrow()
-    await expect(f.identity.confirmNativeRequestHold(f.input, persistence())).rejects.toThrow(
-      'already attempted'
-    )
-    expect(f.calls.filter((call) => call.path.endsWith(':confirm'))).toHaveLength(1)
-    await f.identity.shutdown()
   })
 })
 describe('Main diagnostic observation discovery', () => {
@@ -938,13 +495,3 @@ describe('Main diagnostic case signature', () => {
     }
   })
 })
-
-function deferredForHold(): { promise: Promise<void>; resolve(): void } {
-  let resolve!: () => void
-  return {
-    promise: new Promise<void>((done) => {
-      resolve = done
-    }),
-    resolve: () => resolve()
-  }
-}

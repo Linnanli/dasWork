@@ -1,0 +1,63 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 735B 0.0s done
+#1 DONE 0.1s
+
+#2 [context node:22-bookworm-slim] load metadata for public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [context node:22-bookworm-slim] public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
+#5 resolve public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392 0.1s done
+#5 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 672B done
+#4 DONE 0.0s
+
+#6 [stage-0 1/6] WORKDIR /workspace
+#6 CACHED
+
+#7 [stage-0 2/6] RUN npm install --global pnpm@10.34.5
+#7 CACHED
+
+#8 [stage-0 3/6] COPY package.json pnpm-lock.yaml ./
+#8 CACHED
+
+#9 [stage-0 4/6] RUN --network=none --mount=type=cache,id=daswork-owned-pnpm-cache-probe-0c657dae,target=/pnpm/store     pnpm install --frozen-lockfile --store-dir=/pnpm/store --offline &&     if [ "0" = 1 ]; then echo CACHE_PROBE_EXPECTED_FAILURE_AFTER_INSTALL; exit 83; fi
+#9 1.520 Lockfile is up to date, resolution step is skipped
+#9 1.533 Progress: resolved 1, reused 0, downloaded 0, added 0
+#9 1.544 Packages: +1
+#9 1.544 +
+#9 1.722 Progress: resolved 1, reused 1, downloaded 0, added 1, done
+#9 1.748 
+#9 1.748 dependencies:
+#9 1.748 + is-number 7.0.0
+#9 1.748 
+#9 1.772 Done in 1.3s using pnpm v10.34.5
+#9 DONE 1.8s
+
+#10 [stage-0 5/6] RUN --network=none node -e "const assert = require('node:assert/strict'); const isNumber = require('is-number'); assert.equal(isNumber('42'), true); assert.equal(isNumber('abc'), false); console.log('CACHE_PROBE_PACKAGE_WORKS_AFTER_STORE_UNMOUNT')"
+#10 0.197 CACHE_PROBE_PACKAGE_WORKS_AFTER_STORE_UNMOUNT
+#10 DONE 0.2s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 2.8s done
+#11 exporting manifest sha256:23e7e304261787ffdedcb275ae949354e01c09ab7084fac7777a2eb9c79f189a 0.0s done
+#11 exporting config sha256:dba543e6148567939f612475c219b568b45239c8e72adbd0325ff42f5c78c8d5 0.0s done
+#11 exporting attestation manifest sha256:636740a555a270464e360c6dd64bf290e07c2e7f42886bc7d36367be373c88e4 0.0s done
+#11 exporting manifest list sha256:9c5bc0fc7e1608fdfd2e81ac6b16741e024a2881da3e76c0e30bbda043a1439f 0.0s done
+#11 naming to docker.io/daswork/pnpm-cache-validation:20261105-0c657dae done
+#11 unpacking to docker.io/daswork/pnpm-cache-validation:20261105-0c657dae
+#11 unpacking to docker.io/daswork/pnpm-cache-validation:20261105-0c657dae 0.8s done
+#11 DONE 3.8s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/pq174uw8eplr5f1kmff93fzlq

@@ -1,7 +1,7 @@
 import type { NativeRunContext, NativeTerminalTurn } from './NativeRunContext'
 import {
   WorkbenchActivity,
-  verifyClosedWorkbenchPosition,
+  verifyNativeTurnPosition,
   matchesWorkbenchSandboxPolicy
 } from '../taskExecution/WorkbenchActivity'
 import { CodexSteerError } from './CodexSteerError'
@@ -231,23 +231,10 @@ export class NativeCodexRunDriver {
         !nativeSession?.stopRequested
       )
         return
+      if (pendingRequests !== 0) return
+      context?.requireConnection()
+      activity?.requireTerminal(latestTerminal)
       ending = true
-      // The terminal notification and native tail must agree. Stop intent is not a terminal fact.
-      const evidence = await activity?.collectTerminal(
-        (method, params) => client!.request(method, params, 5_000),
-        latestTerminal,
-        () => {
-          context!.requireConnection()
-          if (pendingRequests !== 0) throw new Error('server_requests_pending')
-        }
-      )
-      await context?.onTerminal(latestTerminal, evidence)
-      if (evidence)
-        context?.rememberTerminal({
-          nativeThreadId: evidence.nativeThreadId,
-          nativeTurnId: evidence.nativeTurnId,
-          nativeResult: evidence.nativeResult
-        })
       nativeSession?.complete()
       if (finalEvent) queue.push(finalEvent)
       queue.end()
@@ -384,6 +371,8 @@ export class NativeCodexRunDriver {
             return result
           } finally {
             pendingRequests--
+            if (pendingRequests === 0 && latestTerminal)
+              void enqueue(finish).catch((error) => queue.fail(error))
           }
         })
       )
@@ -395,12 +384,11 @@ export class NativeCodexRunDriver {
             : client!.request('thread/read', { threadId: id, includeTurns: true })
       })
       const thread = context?.thread
-      if (thread?.closedPosition) {
-        resumeFence = new WorkbenchActivity(
-          thread.closedPosition.nativeThreadId,
-          { ...context!.closure.settings, model: String(thread.params.model) },
-          context!.closure.scope
-        )
+      if (thread?.previousTurn) {
+        resumeFence = new WorkbenchActivity(thread.previousTurn.nativeThreadId, {
+          ...context!.boundary.settings,
+          model: String(thread.params.model)
+        })
       }
       current()
       const method = thread?.method ?? (input.resumeThreadId ? 'thread/resume' : 'thread/start')
@@ -422,10 +410,10 @@ export class NativeCodexRunDriver {
       // Save actual identity before checking cancellation; a late response is never replayable.
       await context?.onThreadBound(threadId)
       current()
-      if (thread?.closedPosition) {
-        const settings = context!.closure.settings
+      if (thread?.previousTurn) {
+        const settings = context!.boundary.settings
         if (
-          threadId !== thread.closedPosition.nativeThreadId ||
+          threadId !== thread.previousTurn.nativeThreadId ||
           response.model !== thread.params.model ||
           response.modelProvider !== settings.modelProvider ||
           response.cwd !== settings.cwd ||
@@ -433,15 +421,15 @@ export class NativeCodexRunDriver {
           !matchesWorkbenchSandboxPolicy(response.sandbox, settings.sandboxPolicy, settings.cwd)
         )
           throw new Error('resume_settings_changed')
-        await verifyClosedWorkbenchPosition(
+        await verifyNativeTurnPosition(
           (method, params) => client!.request(method, params, 5_000),
           threadId,
-          thread.closedPosition,
+          thread.previousTurn,
           () => {
             current()
             resumeFence!.requireQuiescent()
           },
-          context!.closure.scope
+          context!.boundary.scope
         )
       }
       normalizer.setThreadId(threadId)
@@ -457,8 +445,7 @@ export class NativeCodexRunDriver {
         context?.purpose === 'persistent-chat'
           ? new WorkbenchActivity(
               threadId,
-              context.closure.settings,
-              context.closure.scope,
+              context.boundary.settings,
               Boolean(input.goalContinuous)
             )
           : undefined

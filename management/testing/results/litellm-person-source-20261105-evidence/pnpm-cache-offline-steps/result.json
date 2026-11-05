@@ -1,0 +1,46 @@
+{
+  "scope": "OFFLINE_INSTALL_AND_EXECUTION_AFTER_INTERRUPTION",
+  "accepted": true,
+  "appBuildAccepted": false,
+  "modelCalls": 0,
+  "startedAtUtc": "2026-11-05T09:01:27.325453+00:00",
+  "fixtureSha256": {
+    "pnpm-lock.yaml": "853529c52650ed72a076609d46de548293a6d97a81073bc5778405d6cd1950c7",
+    "Dockerfile": "3690703afedb386ef5216f33f3ec51ca4673d863e794ee0b70ab095012b0a990",
+    "package.json": "e78455371fc6249cd86b51825b1491e6e2f16608a3bb5e030fc18e54ba9e5c1c"
+  },
+  "cacheId": "daswork-owned-pnpm-cache-probe-0c657dae",
+  "cacheContainsOnlyPublicTestPackage": true,
+  "originalControlledFailureProbeAccepted": false,
+  "steps": [
+    {
+      "name": "offline-recovery",
+      "command": [
+        "docker",
+        "build",
+        "--pull=false",
+        "--progress=plain",
+        "--build-context",
+        "node:22-bookworm-slim=docker-image://public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+        "--label",
+        "com.daswork.test-run=0c657dae",
+        "--tag",
+        "daswork/pnpm-cache-validation:20261105-0c657dae",
+        "--file",
+        "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-person-source-20261105-evidence/pnpm-cache-offline-fixture/Dockerfile",
+        "--build-arg",
+        "FAIL_AFTER_INSTALL=0",
+        "--build-arg",
+        "OFFLINE_FLAG=--offline",
+        "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-person-source-20261105-evidence/pnpm-cache-offline-fixture"
+      ],
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 7.47
+    }
+  ],
+  "imageId": "sha256:9c5bc0fc7e1608fdfd2e81ac6b16741e024a2881da3e76c0e30bbda043a1439f",
+  "ownedTestImageRemoved": true,
+  "elapsedSeconds": 7.86,
+  "buildKitTestCacheRetained": true
+}

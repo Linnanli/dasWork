@@ -119,7 +119,7 @@ export class NativeThreadHost {
           const previous = await this.creations.get(previousId)
           if (!previous || !previous.matchesLayout(input.layout))
             throw new Error('Original native layout unavailable')
-          await previous.retireForResume(input.nativeThreadId, input.closedPosition)
+          await previous.retireForResume(input.nativeThreadId)
         }
         for (const [key, metadata] of this.metadataLayouts) {
           if (metadata.intent.creationOperationId !== layoutId) continue

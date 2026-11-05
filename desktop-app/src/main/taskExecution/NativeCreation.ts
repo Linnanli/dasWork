@@ -20,7 +20,7 @@ import { createCodexClientInfo } from '../codexClientInfo'
 import type { CodexRunDriverInput } from '../codexRun/CodexRunDriver'
 import { HostCodexConnection } from '../codexRun/HostCodexConnection'
 import type { NativeRunConnection } from '../codexRun/NativeRunContext'
-import { nativeClosedPositionSchema, type NativeClosedPosition } from './NativeActivityEvidence'
+import { nativeTurnPositionSchema, type NativeTurnPosition } from './NativeTurnPosition'
 import {
   NativeCredentialChannel,
   nativeCredentialShellEnvironmentPolicy,
@@ -78,8 +78,8 @@ export type NativeCreationResume = NativeCreationStart & {
   /** Original immutable directory/configuration source; never current authorization. */
   layout: NativeConnectionSource
   nativeThreadId: string
-  /** Last accepted closure position, selected by Main from its original receipt. */
-  closedPosition: NativeClosedPosition
+  /** Last observed native turn, selected by Main from its original record. */
+  previousTurn: NativeTurnPosition
 }
 
 /** Validate/copy all input before retiring any existing native process. No effects. */
@@ -89,7 +89,7 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
   const receipt = configuration(bootstrap),
     original = configuration(layout)
   const id = threadId.parse(input.nativeThreadId)
-  const closedPosition = nativeClosedPositionSchema.parse(input.closedPosition)
+  const previousTurn = nativeTurnPositionSchema.parse(input.previousTurn)
   if (
     input.lifetime === 'ephemeral' ||
     bootstrap.intent.creationOperationId === layout.intent.creationOperationId ||
@@ -101,7 +101,7 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
     ['serviceId', 'gatewayId', 'inferenceBaseUrl', 'providerId', 'wireApi'].some(
       (key) => receipt[key as keyof typeof receipt] !== original[key as keyof typeof original]
     ) ||
-    closedPosition.nativeThreadId !== id ||
+    previousTurn.nativeThreadId !== id ||
     input.signal.aborted ||
     !Number.isFinite(Date.parse(input.authorityExpiresAt)) ||
     Date.parse(input.authorityExpiresAt) <= Date.now() ||
@@ -118,7 +118,7 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
     bootstrap,
     layout,
     nativeThreadId: id,
-    closedPosition,
+    previousTurn,
     requireCurrent: () => input.requireCurrent()
   }
 }
@@ -338,7 +338,6 @@ export class NativeCreation {
   private settings?: Omit<NativeRunConnection['settings'], 'modelId'>
   private providerId?: string
   private workspace?: string
-  private terminalPosition?: NativeClosedPosition
   private stopped = false
   private interrupt?: () => Promise<void>
   setInterrupt(handler: () => Promise<void>): void {
@@ -361,16 +360,8 @@ export class NativeCreation {
       JSON.stringify(localNativeConnectionBootstrapSchema.parse(layout))
     )
   }
-  async retireForResume(expected: string, position: NativeClosedPosition): Promise<void> {
-    if (
-      expected !== this.id ||
-      !this.terminalPosition ||
-      JSON.stringify(this.terminalPosition) !==
-        JSON.stringify(nativeClosedPositionSchema.parse(position))
-    ) {
-      console.warn('[workbench-native] RETIRE_VALIDATION_FAILED')
-      throw unavailable()
-    }
+  async retireForResume(expected: string): Promise<void> {
+    if (expected !== this.id) throw unavailable()
     await this.close()
   }
   matches(source: NativeConnectionSource): boolean {
@@ -545,7 +536,7 @@ export class NativeCreation {
             ? { developerInstructions: input.workbench.developerInstructions }
             : {})
         },
-        ...(resume ? { closedPosition: resume.closedPosition } : {})
+        ...(resume ? { previousTurn: resume.previousTurn } : {})
       }
       creation.settings = {
         cwd: creation.workspace!,
@@ -640,7 +631,7 @@ export class NativeCreation {
       generation: this.generation!,
       thread: this.thread,
       settings: { ...this.settings, modelId: model },
-      closure: {
+      boundary: {
         settings: {
           model,
           modelProvider: this.providerId,
@@ -659,9 +650,6 @@ export class NativeCreation {
         requireConnection()
         this.nativeThreadId = threadId.parse(id)
         this.channel!.attachThread(this.nativeThreadId)
-      },
-      rememberTerminal: (position) => {
-        this.terminalPosition = nativeClosedPositionSchema.parse(position)
       },
       release: () => this.close()
     }

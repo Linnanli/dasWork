@@ -1,0 +1,36 @@
+{
+  "host": "repo.maven.apache.org",
+  "hostAddresses": [
+    "104.18.18.12",
+    "104.18.19.12"
+  ],
+  "httpsDnsExitCode": 0,
+  "settingsChanged": false,
+  "httpsDnsStatus": 0,
+  "httpsDnsAnswers": [
+    {
+      "name": "repo.maven.apache.org.",
+      "type": 5,
+      "TTL": 21566,
+      "data": "repo.apache.maven.org."
+    },
+    {
+      "name": "repo.apache.maven.org.",
+      "type": 5,
+      "TTL": 195,
+      "data": "repo.apache.maven.org.cdn.cloudflare.net."
+    },
+    {
+      "name": "repo.apache.maven.org.cdn.cloudflare.net.",
+      "type": 1,
+      "TTL": 300,
+      "data": "104.18.19.12"
+    },
+    {
+      "name": "repo.apache.maven.org.cdn.cloudflare.net.",
+      "type": 1,
+      "TTL": 300,
+      "data": "104.18.18.12"
+    }
+  ]
+}

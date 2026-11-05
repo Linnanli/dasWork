@@ -1,10 +1,6 @@
 import {
   generationClosureIntentSchema,
-  generationClosureChallengeSchema,
   generationClosureReceiptSchema,
-  generationClosurePath,
-  generationClosureBodyHash,
-  generationClosurePayload,
   requireGenerationClosureReceipt,
   type GenerationClosureIntent,
   type GenerationClosureReceipt
@@ -20,54 +16,26 @@ import {
   type GenerationLifecycleIntent,
   type GenerationLifecycleReceipt
 } from './GenerationLifecycle'
-import {
-  createHash,
-  createPublicKey,
-  generateKeyPairSync,
-  randomUUID,
-  sign,
-  type KeyObject
-} from 'node:crypto'
+import { createHash, generateKeyPairSync, randomUUID, sign, type KeyObject } from 'node:crypto'
 import { z } from 'zod'
-import {
-  taskExecutionDeadlineSchema,
-  type LocalTaskExecutionDeadline
-} from './TaskExecutionDeadline'
 import type { PrivateSession } from '../auth/SessionStore'
 import { normalizeBackendBaseUrl } from '../auth/AuthService'
 import {
-  desktopTaskBodyHash,
-  desktopTaskChallengeSchema,
-  desktopTaskCreatePath,
   desktopTaskInputSchema,
-  desktopTaskPayload,
   desktopTaskReceiptSchema,
   type DesktopTaskInput,
-  type DesktopTaskIntent,
   type DesktopTaskReceipt
 } from './DesktopTaskProof'
 import {
-  desktopGenerationInputSchema,
-  desktopGenerationChallengeSchema,
   desktopGenerationReceiptSchema,
   desktopGenerationBodyHash,
-  desktopGenerationPath,
-  desktopGenerationPayload,
-  desktopCurrentTaskSchema,
-  type DesktopGenerationInput,
   type DesktopGenerationIntent,
-  type DesktopGenerationReceipt,
-  type DesktopCurrentTask
+  type DesktopGenerationReceipt
 } from './DesktopGenerationProof'
 import {
-  desktopCredentialInputSchema,
   desktopCredentialIntentSchema,
-  desktopCredentialChallengeSchema,
   desktopCredentialReceiptSchema,
   desktopCredentialBodyHash,
-  desktopCredentialPayload,
-  desktopCredentialPath,
-  type DesktopCredentialInput,
   type DesktopCredentialIntent,
   type DesktopCredentialReceipt
 } from './DesktopCredentialProof'
@@ -76,27 +44,14 @@ import {
   type CredentialDeliveryMetadata
 } from './CredentialDelivery'
 import {
-  desktopCredentialReplacementInputSchema,
   desktopCredentialReplacementIntentSchema,
-  desktopCredentialReplacementChallengeSchema,
   desktopCredentialReplacementReceiptSchema,
-  desktopCredentialReplacementBodyHash,
-  desktopCredentialReplacementPayload,
-  desktopCredentialReplacementPath,
   requireDesktopCredentialReplacementReceipt,
-  desktopReplacementKeyInputSchema,
   desktopReplacementKeyIntentSchema,
-  desktopReplacementKeyChallengeSchema,
   desktopReplacementKeyReceiptSchema,
-  desktopReplacementKeyBodyHash,
-  desktopReplacementKeyPayload,
-  desktopReplacementKeyPath,
-  desktopReplacementKeyChallengePath,
   requireDesktopReplacementKeyReceipt,
-  type DesktopCredentialReplacementInput,
   type DesktopCredentialReplacementIntent,
   type DesktopCredentialReplacementReceipt,
-  type DesktopReplacementKeyInput,
   type DesktopReplacementKeyIntent,
   type DesktopReplacementKeyReceipt
 } from './DesktopCredentialReplacementProof'
@@ -115,33 +70,14 @@ import {
 
 import {
   nativeRequestHoldSchema,
-  nativeRequestHoldDiscoveryInputSchema,
-  nativeRequestHoldDiscoverySchema,
-  nativeRequestHoldDiscoveryPath,
-  type NativeRequestHoldDiscoveryInput,
-  nativeRequestHoldConfirmationInputSchema,
-  nativeRequestHoldOwnerHash,
-  nativeRequestHoldConfirmationPayload,
   nativeRequestHoldPath,
-  type NativeRequestHold,
-  type NativeRequestHoldConfirmationInput
+  type NativeRequestHold
 } from './NativeRequestHoldProof'
 
 import {
-  nativeRequestRegistrationSchema,
-  nativeRequestRegistrationDiscoverySchema,
-  nativeRequestRegistrationDiscoveryInputSchema,
-  type NativeRequestRegistrationDiscoveryInput,
-  nativeRequestRegistrationDiscoveryPath,
-  nativeRequestRegistrationProofInputSchema,
-  nativeRequestRegistrationProofPayload,
   nativeRequestRegistrationPath,
   nativeRequestSnapshotSchema,
-  nativeRequestRegistrationProfile,
-  requireNativeRequestSnapshotTransition,
-  type NativeRequestRegistration,
-  type NativeRequestSnapshot,
-  type NativeRequestRegistrationProofInput
+  type NativeRequestSnapshot
 } from './NativeRequestRegistration'
 
 import {
@@ -179,17 +115,6 @@ import {
 } from './NativeDiagnosticKeyClaim'
 
 import {
-  nativeThreadBootstrapInputSchema,
-  nativeThreadBootstrapIntentSchema,
-  nativeThreadBootstrapQuerySchema,
-  nativeThreadBootstrapConfigSchema,
-  nativeThreadBootstrapConfigPath,
-  type NativeThreadBootstrapInput,
-  type NativeThreadBootstrapIntent,
-  type NativeThreadBootstrapConfig
-} from './NativeThreadBootstrap'
-
-import {
   nativeDiagnosticOutcome,
   nativeDiagnosticOutcomePayload,
   nativeDiagnosticResultPath,
@@ -198,28 +123,6 @@ import {
   type NativeDiagnosticResultReceipt
 } from './NativeDiagnosticOutcomeProof'
 import type { NativeDiagnosticSuiteRun } from './NativeDiagnosticSuiteState'
-import {
-  nativeDiagnosticReadinessPath,
-  nativeDiagnosticReadinessSchema,
-  nativeDiagnosticReadinessPayload,
-  nativeDiagnosticReadinessHash,
-  nativeDiagnosticReadinessReceiptSchema,
-  type NativeDiagnosticReadiness
-} from './NativeDiagnosticReadiness'
-
-export type NativeHoldConfirmationPersistence = {
-  signal?: AbortSignal
-  requireCurrent(): void
-  beforeSign(original: Readonly<NativeRequestHold>): Promise<void>
-  beforePost(confirmationHash: string): Promise<void>
-}
-
-export type NativeRegistrationProofPersistence = {
-  signal?: AbortSignal
-  requireCurrent(): void
-  beforeSign(original: Readonly<NativeRequestRegistration>): Promise<void>
-  beforePost(confirmationHash: string): Promise<void>
-}
 
 export type NativeDiagnosticCasePersistence = {
   signal?: AbortSignal
@@ -314,13 +217,10 @@ export class ExecutionIdentity {
   private generation = 0
   private disposed = false
   private proof?: ExecutionIdentityProof
-  private readonly attemptedHolds = new Set<string>()
-  private readonly attemptedRegistrations = new Set<string>()
   private readonly attemptedDiagnosticHolds = new Set<string>()
   private readonly attemptedDiagnosticKeys = new Set<string>()
   private readonly attemptedDiagnosticResults = new Set<string>()
   private readonly taskRequests = new Set<Promise<unknown>>()
-  private diagnosticReadinessSequence = 0
   constructor(
     private readonly options: {
       allowLoopback: boolean
@@ -350,156 +250,6 @@ export class ExecutionIdentity {
         })
     }
     await this.pending
-  }
-  /** Main supplies an actual local probe; this signs only its bounded readiness observation, never model success. */
-  async publishNativeDiagnosticReadiness(
-    state: NativeDiagnosticReadiness['state'],
-    observedAt: string,
-    caller: AbortSignal
-  ): Promise<void> {
-    const generation = this.generation
-    if (this.session?.user.role !== 'ENTERPRISE_ADMIN' || caller.aborted)
-      throw new Error('Current diagnostic administrator unavailable')
-    await this.establishForMaintenance()
-    const session = this.session,
-      signal = this.controller?.signal,
-      proof = this.proof,
-      key = this.privateKey
-    if (
-      !session ||
-      !signal ||
-      !proof ||
-      !key ||
-      session.user.role !== 'ENTERPRISE_ADMIN' ||
-      session.purpose !== 'NORMAL'
-    )
-      throw new Error('Current diagnostic administrator unavailable')
-    this.requireCurrent(generation, signal)
-    const observed = Date.parse(observedAt)
-    const expires = Math.min(
-      observed + 60_000,
-      Date.parse(session.expiresAt),
-      Date.parse(proof.expiresAt)
-    )
-    if (
-      !Number.isFinite(observed) ||
-      observed < this.now() - 10_000 ||
-      observed > this.now() + 5_000 ||
-      expires <= this.now()
-    )
-      throw new Error('Diagnostic readiness observation expired')
-    const observation = nativeDiagnosticReadinessSchema.parse({
-      schemaVersion: 1,
-      profile: 'NATIVE_DIAGNOSTIC_READINESS_V1',
-      id: randomUUID(),
-      executionInstanceId: proof.executionInstanceId,
-      sessionRef: session.sessionRef,
-      enterpriseId: session.enterpriseId,
-      sequence: String(++this.diagnosticReadinessSequence),
-      suiteId: 'main-client-appserver',
-      suiteVersion: '1',
-      state,
-      observedAt,
-      expiresAt: new Date(expires).toISOString()
-    })
-    const signature = sign(null, nativeDiagnosticReadinessPayload(observation), key).toString(
-      'base64'
-    )
-    const result = nativeDiagnosticReadinessReceiptSchema.parse(
-      await this.requestControl(
-        session,
-        nativeDiagnosticReadinessPath,
-        { observation, signature },
-        AbortSignal.any([caller, signal])
-      )
-    )
-    this.requireCurrent(generation, signal)
-    if (
-      result.id !== observation.id ||
-      result.executionInstanceId !== proof.executionInstanceId ||
-      result.sequence !== observation.sequence ||
-      result.payloadSha256 !== nativeDiagnosticReadinessHash(observation) ||
-      Date.parse(result.expiresAt) !== expires
-    )
-      throw new Error('Diagnostic readiness receipt changed')
-  }
-  /** Read-only trusted target. The caller persists this intent before any native thread or credential action. */
-  async prepareNativeThreadBootstrap(
-    raw: NativeThreadBootstrapInput,
-    persistIntent: (intent: NativeThreadBootstrapIntent) => Promise<void>
-  ): Promise<Readonly<NativeThreadBootstrapConfig>> {
-    const input = nativeThreadBootstrapInputSchema.parse(raw)
-    const operation = this.prepareNativeThreadBootstrapControl(input, persistIntent)
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
-  private async prepareNativeThreadBootstrapControl(
-    input: NativeThreadBootstrapInput,
-    persistIntent: (intent: NativeThreadBootstrapIntent) => Promise<void>
-  ): Promise<NativeThreadBootstrapConfig> {
-    const generation = this.generation
-    await this.pending
-    const session = this.session,
-      signal = this.controller?.signal,
-      proof = this.proof
-    if (
-      !session ||
-      !signal ||
-      !proof ||
-      !this.privateKey ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now()
-    )
-      throw new Error('Native bootstrap identity unavailable')
-    this.requireCurrent(generation, signal)
-    const intent = nativeThreadBootstrapIntentSchema.parse({
-      ...input,
-      schemaVersion: 2,
-      profile: 'NATIVE_THREAD_BOOTSTRAP_INTENT_V2',
-      executionInstanceId: proof.executionInstanceId,
-      enterpriseId: session.enterpriseId,
-      subjectId: session.user.id,
-      sessionRef: session.sessionRef,
-      proofKeyFingerprint: proof.keyFingerprint
-    })
-    await persistIntent(Object.freeze({ ...intent }))
-    this.requireCurrent(generation, signal)
-    if (Date.parse(session.expiresAt) <= this.now() || Date.parse(proof.expiresAt) <= this.now())
-      throw new Error('Native bootstrap identity expired')
-    const result = nativeThreadBootstrapConfigSchema.parse(
-      await this.requestControl(
-        session,
-        nativeThreadBootstrapConfigPath(
-          nativeThreadBootstrapQuerySchema.parse({
-            schemaVersion: intent.schemaVersion,
-            creationOperationId: intent.creationOperationId,
-            clientTaskId: intent.clientTaskId,
-            executionInstanceId: intent.executionInstanceId
-          })
-        ),
-        undefined,
-        signal
-      )
-    )
-    this.requireCurrent(generation, signal)
-    if (
-      Object.entries(intent).some(
-        ([field, value]) =>
-          field !== 'profile' && result[field as keyof NativeThreadBootstrapConfig] !== value
-      ) ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now() ||
-      Date.parse(result.issuedAt) > this.now() + 5000 ||
-      Date.parse(result.expiresAt) <= this.now() ||
-      Date.parse(result.expiresAt) >
-        Math.min(Date.parse(session.expiresAt), Date.parse(proof.expiresAt))
-    )
-      throw new Error('Native bootstrap does not match retained Main context')
-    return result
   }
   /** Current non-secret source for one original diagnostic operation; no Key or send authority. */
   async readNativeDiagnosticBootstrap(
@@ -778,124 +528,6 @@ export class ExecutionIdentity {
       return { delivery: 'UNCONFIRMED', receipt: await read(original) }
     }
   }
-  /** Main-only control transport. The caller must already own a trusted real turn; this method creates no runtime/logical provenance. */
-  async confirmNativeRequestHold(
-    raw: NativeRequestHoldConfirmationInput,
-    persistence: NativeHoldConfirmationPersistence
-  ): Promise<Readonly<NativeRequestHold>> {
-    const input = nativeRequestHoldConfirmationInputSchema.parse(raw)
-    const operation = this.confirmNativeRequestHoldControl(input, persistence)
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
-  /** Main-only, one bounded lookup. The caller retains real-turn context; metadata discovery grants no right to sign or send. */
-  async findNativeRequestHold(
-    raw: NativeRequestHoldDiscoveryInput,
-    caller?: AbortSignal
-  ): Promise<Readonly<NativeRequestHold> | undefined> {
-    const input = nativeRequestHoldDiscoveryInputSchema.parse(raw)
-    const generation = this.generation
-    await this.pending
-    const session = this.session,
-      signal = this.controlSignal(caller),
-      proof = this.proof,
-      key = this.privateKey
-    if (
-      !session ||
-      !signal ||
-      !proof ||
-      !key ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now() ||
-      input.executionInstanceId !== proof.executionInstanceId
-    )
-      throw new Error('Request hold discovery identity unavailable')
-    this.requireCurrent(generation, signal)
-    const result = nativeRequestHoldDiscoverySchema.parse(
-      await this.requestControl(session, nativeRequestHoldDiscoveryPath(input), undefined, signal)
-    )
-    this.requireCurrent(generation, signal)
-    if (Date.parse(session.expiresAt) <= this.now() || Date.parse(proof.expiresAt) <= this.now())
-      throw new Error('Request hold discovery identity expired')
-    const original = result.holds[0]
-    if (!original) return undefined
-    const { nativeTurnId, ...ownerScope } = input
-    if (
-      Object.entries(ownerScope).some(
-        ([field, value]) => original.owner[field as keyof typeof ownerScope] !== value
-      ) ||
-      original.nativeTurnId !== nativeTurnId ||
-      original.owner.enterpriseId !== session.enterpriseId ||
-      original.owner.sessionRef !== session.sessionRef ||
-      original.owner.proofKeyFingerprint !== proof.keyFingerprint ||
-      original.owner.publicKey !==
-        createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') ||
-      original.state !== 'HELD' ||
-      Date.parse(original.expiresAt) <= this.now() ||
-      Date.parse(original.issuedAt) > this.now()
-    )
-      throw new Error('Discovered request hold does not match retained Main scope')
-    return Object.freeze(original)
-  }
-  /** V2 discovery is metadata only; the real native turn and consumed credential remain Main-owned. */
-  async findNativeRequestRegistration(
-    raw: NativeRequestRegistrationDiscoveryInput,
-    caller?: AbortSignal
-  ): Promise<Readonly<NativeRequestRegistration> | undefined> {
-    const input = nativeRequestRegistrationDiscoveryInputSchema.parse(raw),
-      generation = this.generation
-    await this.pending
-    const session = this.session,
-      signal = this.controlSignal(caller),
-      proof = this.proof,
-      key = this.privateKey
-    if (
-      !session ||
-      !signal ||
-      !proof ||
-      !key ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now() ||
-      input.executionInstanceId !== proof.executionInstanceId
-    )
-      throw new Error('V2 request discovery identity unavailable')
-    this.requireCurrent(generation, signal)
-    const result = nativeRequestRegistrationDiscoverySchema.parse(
-      await this.requestControl(
-        session,
-        nativeRequestRegistrationDiscoveryPath(input),
-        undefined,
-        signal
-      )
-    )
-    this.requireCurrent(generation, signal)
-    if (Date.parse(session.expiresAt) <= this.now() || Date.parse(proof.expiresAt) <= this.now())
-      throw new Error('V2 request discovery identity expired')
-    const original = result.registrations[0]
-    if (!original) return undefined
-    const { nativeTurnId, credentialId, additionalCredentialIds, ...ownerScope } = input
-    if (
-      ![credentialId, ...(additionalCredentialIds ?? [])].includes(original.owner.credentialId) ||
-      Object.entries(ownerScope).some(
-        ([field, value]) => original.owner[field as keyof typeof ownerScope] !== value
-      ) ||
-      original.nativeTurnId !== nativeTurnId ||
-      original.owner.enterpriseId !== session.enterpriseId ||
-      original.owner.sessionRef !== session.sessionRef ||
-      original.owner.proofKeyFingerprint !== proof.keyFingerprint ||
-      original.owner.publicKey !==
-        createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') ||
-      original.state !== 'REGISTERED' ||
-      Date.parse(original.expiresAt) <= this.now() ||
-      Date.parse(original.issuedAt) > this.now()
-    )
-      throw new Error('V2 registration differs from retained Main scope')
-    return Object.freeze(original)
-  }
   /** Reads the original committed snapshot only, including after a new legal login. Never signs or admits. */
   async readNativeRequestRegistration(
     id: string,
@@ -920,118 +552,6 @@ export class ExecutionIdentity {
     )
       throw new Error('Original V2 request snapshot mismatch')
     return Object.freeze(result)
-  }
-  /** One persisted signature attempt. Proof grants no activation, count, adoption or send capability. */
-  async proveNativeRequestRegistration(
-    raw: NativeRequestRegistrationProofInput,
-    persistence: NativeRegistrationProofPersistence
-  ): Promise<Readonly<NativeRequestSnapshot>> {
-    const input = nativeRequestRegistrationProofInputSchema.parse(raw)
-    const operation = this.proveNativeRequestRegistrationControl(input, persistence)
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
-  private async proveNativeRequestRegistrationControl(
-    input: NativeRequestRegistrationProofInput,
-    persistence: NativeRegistrationProofPersistence
-  ): Promise<NativeRequestSnapshot> {
-    const generation = this.generation
-    await this.pending
-    const session = this.session,
-      signal = this.controlSignal(persistence.signal),
-      proof = this.proof,
-      key = this.privateKey
-    if (
-      !session ||
-      !signal ||
-      !proof ||
-      !key ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now()
-    )
-      throw new Error('V2 request signing identity unavailable')
-    this.requireCurrent(generation, signal)
-    const snapshot = await this.readNativeRequestRegistration(input.registrationId, signal)
-    const original = snapshot.registration
-    if (
-      snapshot.execution !== null ||
-      original.ownerHash !== nativeRequestHoldOwnerHash(input.owner) ||
-      original.nativeTurnId !== input.nativeTurnId ||
-      original.route !== input.route ||
-      original.requestDigest !== input.requestDigest ||
-      original.owner.sessionRef !== session.sessionRef ||
-      original.owner.executionInstanceId !== proof.executionInstanceId ||
-      original.owner.proofKeyFingerprint !== proof.keyFingerprint ||
-      original.owner.publicKey !==
-        createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') ||
-      original.state !== 'REGISTERED' ||
-      Date.parse(original.issuedAt) > this.now()
-    )
-      throw new Error('V2 request differs from retained Main context')
-    const current = (): void => {
-      this.requireCurrent(generation, signal)
-      persistence.requireCurrent()
-      if (
-        Date.parse(original.expiresAt) <= this.now() ||
-        Date.parse(proof.expiresAt) <= this.now() ||
-        Date.parse(session.expiresAt) <= this.now()
-      )
-        throw new Error('Original V2 request expired')
-    }
-    current()
-    if (this.attemptedRegistrations.has(original.id) || this.attemptedRegistrations.size >= 16384)
-      throw new Error('Original V2 request already attempted; metadata recovery only')
-    this.attemptedRegistrations.add(original.id)
-    await persistence.beforeSign(Object.freeze(structuredClone(original)))
-    current()
-    const signature = sign(null, nativeRequestRegistrationProofPayload(original), key).toString(
-      'base64'
-    )
-    const confirmationHash = createHash('sha256').update(signature, 'ascii').digest('hex')
-    await persistence.beforePost(confirmationHash)
-    current()
-    let receipt: NativeRequestRegistration | undefined
-    let raw: unknown
-    try {
-      raw = await this.requestControl(
-        session,
-        `${nativeRequestRegistrationPath(original.id)}:prove`,
-        { schemaVersion: 2, profile: nativeRequestRegistrationProfile, signature },
-        signal
-      )
-    } catch {
-      // A failed POST may already be committed. Only the same original GET can resolve it.
-      this.requireCurrent(generation, signal)
-    }
-    if (raw !== undefined) receipt = nativeRequestRegistrationSchema.parse(raw)
-    this.requireCurrent(generation, signal)
-    if (
-      receipt &&
-      (!nativeRequestRegistrationProofPayload(receipt).equals(
-        nativeRequestRegistrationProofPayload(original)
-      ) ||
-        receipt.state !== 'PROVED' ||
-        receipt.confirmationHash !== confirmationHash ||
-        BigInt(receipt.version) <= BigInt(original.version))
-    )
-      throw new Error('Original V2 proof receipt mismatch')
-    // Return an actual atomic snapshot, not a fabricated execution result from a proof acknowledgement.
-    const result = await this.readNativeRequestRegistration(original.id, signal)
-    this.requireCurrent(generation, signal)
-    requireNativeRequestSnapshotTransition(snapshot, result)
-    if (receipt)
-      requireNativeRequestSnapshotTransition({ ...snapshot, registration: receipt }, result)
-    if (
-      result.registration.confirmationHash !== confirmationHash ||
-      BigInt(result.registration.version) <= BigInt(original.version) ||
-      result.registration.state === 'REGISTERED'
-    )
-      throw new Error('Original V2 proof outcome unknown; query metadata')
-    return result
   }
   /** Main-only original diagnostic observation. The caller must independently retain a real case and turn. */
   async findNativeDiagnosticHold(
@@ -1318,101 +838,6 @@ export class ExecutionIdentity {
       throw new Error('Original request hold mismatch')
     return Object.freeze(original)
   }
-  private async confirmNativeRequestHoldControl(
-    input: NativeRequestHoldConfirmationInput,
-    persistence: NativeHoldConfirmationPersistence
-  ): Promise<NativeRequestHold> {
-    const generation = this.generation
-    await this.pending
-    const session = this.session,
-      signal = this.controlSignal(persistence.signal),
-      proof = this.proof,
-      key = this.privateKey
-    if (
-      !session ||
-      !signal ||
-      !proof ||
-      !key ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now()
-    )
-      throw new Error('Request hold signing identity unavailable')
-    this.requireCurrent(generation, signal)
-    const original = nativeRequestHoldSchema.parse(
-      await this.requestControl(session, nativeRequestHoldPath(input.holdId), undefined, signal)
-    )
-    this.requireCurrent(generation, signal)
-    if (
-      original.id !== input.holdId ||
-      original.ownerHash !== nativeRequestHoldOwnerHash(input.owner) ||
-      original.nativeTurnId !== input.nativeTurnId ||
-      original.requestDigest !== input.requestDigest ||
-      original.owner.enterpriseId !== session.enterpriseId ||
-      original.owner.sessionRef !== session.sessionRef ||
-      original.owner.executionInstanceId !== proof.executionInstanceId ||
-      original.owner.proofKeyFingerprint !== proof.keyFingerprint ||
-      original.owner.publicKey !==
-        createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') ||
-      original.state !== 'HELD' ||
-      Date.parse(original.expiresAt) <= this.now() ||
-      Date.parse(original.issuedAt) > this.now()
-    )
-      throw new Error('Request hold does not match retained Main context')
-    const current = (): void => {
-      this.requireCurrent(generation, signal)
-      persistence.requireCurrent()
-      if (
-        Date.parse(original.expiresAt) <= this.now() ||
-        Date.parse(proof.expiresAt) <= this.now() ||
-        Date.parse(session.expiresAt) <= this.now()
-      )
-        throw new Error('Original request hold expired')
-    }
-    current()
-    // Never re-sign an attempted hold, including disk failure or an unknown POST outcome.
-    if (this.attemptedHolds.has(original.id) || this.attemptedHolds.size >= 16384)
-      throw new Error(
-        'Original request hold already attempted or capacity exhausted; query its metadata'
-      )
-    this.attemptedHolds.add(original.id)
-    await persistence.beforeSign(Object.freeze(structuredClone(original)))
-    current()
-    const signature = sign(null, nativeRequestHoldConfirmationPayload(original), key).toString(
-      'base64'
-    )
-    const confirmationHash = createHash('sha256').update(signature, 'ascii').digest('hex')
-    await persistence.beforePost(confirmationHash)
-    current()
-    let raw: unknown
-    try {
-      raw = await this.requestControl(
-        session,
-        `${nativeRequestHoldPath(original.id)}:confirm`,
-        { schemaVersion: 1, signature },
-        signal
-      )
-    } catch {
-      this.requireCurrent(generation, signal)
-      raw = await this.requestControl(
-        session,
-        nativeRequestHoldPath(original.id),
-        undefined,
-        signal
-      )
-    }
-    this.requireCurrent(generation, signal)
-    const result = nativeRequestHoldSchema.parse(raw)
-    if (
-      nativeRequestHoldConfirmationPayload(result).compare(
-        nativeRequestHoldConfirmationPayload(original)
-      ) !== 0 ||
-      result.confirmationHash !== confirmationHash ||
-      BigInt(result.version) <= BigInt(original.version) ||
-      result.state === 'HELD'
-    )
-      throw new Error('Request hold confirmation outcome unavailable; query the original hold')
-    return result
-  }
   /** Reduces only the original credential operation's rights; it needs no new qualification or native history. */
   async cleanupCredential(
     raw: DesktopCredentialCleanupInput,
@@ -1569,98 +994,6 @@ export class ExecutionIdentity {
     requireGenerationLifecycleReceipt(receipt, intent, session.enterpriseId, sessionRef)
     return Object.freeze(receipt)
   }
-  /** Main-only original closure report. The durable reservation must succeed before a challenge exists. */
-  async recordGenerationClosure(
-    raw: GenerationClosureIntent,
-    sessionRef: string,
-    persist: (intent: GenerationClosureIntent) => Promise<void>
-  ): Promise<Readonly<GenerationClosureReceipt>> {
-    const operation = this.recordGenerationClosureControl(
-      generationClosureIntentSchema.parse(raw),
-      sessionRef,
-      persist
-    )
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
-  private async recordGenerationClosureControl(
-    intent: GenerationClosureIntent,
-    sessionRef: string,
-    persist: (intent: GenerationClosureIntent) => Promise<void>
-  ): Promise<GenerationClosureReceipt> {
-    const generation = this.generation
-    await this.pending
-    const session = this.session,
-      signal = this.controller?.signal,
-      proof = this.proof,
-      key = this.privateKey
-    if (
-      !session ||
-      !signal ||
-      !proof ||
-      !key ||
-      session.sessionRef !== sessionRef ||
-      proof.executionInstanceId !== intent.executionInstanceId ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now()
-    )
-      throw new Error('Closure identity unavailable')
-    this.requireCurrent(generation, signal)
-    await persist(intent)
-    this.requireCurrent(generation, signal)
-    const path = generationClosurePath(intent.taskId, intent.generation)
-    const challenge = generationClosureChallengeSchema.parse(
-      await this.requestControl(session, `${path}/challenges`, intent, signal)
-    )
-    this.requireCurrent(generation, signal)
-    const issued = Date.parse(challenge.issuedAt),
-      expires = Date.parse(challenge.expiresAt)
-    if (
-      challenge.enterpriseId !== session.enterpriseId ||
-      challenge.sessionRef !== sessionRef ||
-      challenge.executionInstanceId !== proof.executionInstanceId ||
-      challenge.keyFingerprint !== proof.keyFingerprint ||
-      challenge.operationId !== intent.operationId ||
-      challenge.taskId !== intent.taskId ||
-      challenge.generation !== intent.generation ||
-      challenge.bodyHash !== generationClosureBodyHash(intent) ||
-      issued > this.now() + 5000 ||
-      expires <= this.now() ||
-      expires <= issued ||
-      expires - issued > 60_000 ||
-      expires > Date.parse(session.expiresAt) ||
-      expires > Date.parse(proof.expiresAt)
-    )
-      throw new Error('Closure challenge differs from original Main identity')
-    const signature = sign(null, generationClosurePayload(challenge), key).toString('base64')
-    let raw: unknown
-    try {
-      raw = await this.requestControl(
-        session,
-        path,
-        { intent, challengeId: challenge.challengeId, signature },
-        signal
-      )
-    } catch {
-      this.requireCurrent(generation, signal)
-      raw = await this.requestControl(
-        session,
-        `/desktop/ai/generation-closure-operations/${intent.operationId}`,
-        undefined,
-        signal
-      )
-    }
-    this.requireCurrent(generation, signal)
-    const receipt = generationClosureReceiptSchema.parse(raw)
-    requireGenerationClosureReceipt(receipt, intent, session.enterpriseId, sessionRef)
-    if (Date.parse(receipt.createdAt) < issued)
-      throw new Error('Closure receipt predates original challenge')
-    return receipt
-  }
   /** Current legal owner may read original metadata after restart; no challenge or signature is recreated. */
   async readGenerationClosure(
     raw: GenerationClosureIntent,
@@ -1781,50 +1114,6 @@ export class ExecutionIdentity {
     )
       throw new Error('Credential cleanup receipt differs from permanent original intent')
   }
-  /** Main-only renewal/preparation. Persist before requesting a challenge; ambiguous POSTs only read their original receipt. */
-  async prepareCredentialReplacement(
-    raw: DesktopCredentialReplacementInput,
-    persistIntent: (intent: DesktopCredentialReplacementIntent) => Promise<void>,
-    caller?: AbortSignal
-  ): Promise<Readonly<DesktopCredentialReplacementReceipt>> {
-    const input = desktopCredentialReplacementInputSchema.parse(raw)
-    const operation = (async (): Promise<DesktopCredentialReplacementReceipt> => {
-      const p = await this.prepareReplacementControl(
-        { kind: 'RENEW', input, persistIntent },
-        caller
-      )
-      const intent = desktopCredentialReplacementIntentSchema.parse(p.intent)
-      let raw: unknown
-      try {
-        this.requireCurrent(p.generation, p.signal)
-        raw = await this.requestControl(
-          p.session,
-          desktopCredentialReplacementPath(input.taskId, input.generation),
-          { intent, challengeId: p.challenge.challengeId, signature: p.signature },
-          p.signal
-        )
-      } catch {
-        this.requireCurrent(p.generation, p.signal)
-        raw = await this.requestControl(
-          p.session,
-          `/desktop/ai/credential-replacements/${input.operationId}`,
-          undefined,
-          p.signal
-        )
-      }
-      this.requireCurrent(p.generation, p.signal)
-      const result = desktopCredentialReplacementReceiptSchema.parse(raw)
-      requireDesktopCredentialReplacementReceipt(result, intent, p.session.enterpriseId)
-      this.requireReplacementReceiptOrigin(result, p.session, p.issued)
-      return result
-    })()
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
   async readCredentialReplacement(
     raw: DesktopCredentialReplacementIntent,
     caller?: AbortSignal
@@ -1842,159 +1131,6 @@ export class ExecutionIdentity {
     this.requireCurrent(source.generation, source.signal)
     requireDesktopCredentialReplacementReceipt(result, intent, source.session.enterpriseId)
     return Object.freeze(result)
-  }
-  async issueReplacementKey(
-    raw: DesktopReplacementKeyInput,
-    source: DesktopCredentialReplacementReceipt,
-    persistIntent: (intent: DesktopReplacementKeyIntent) => Promise<void>,
-    caller?: AbortSignal
-  ): Promise<Readonly<DesktopReplacementKeyReceipt>> {
-    const input = desktopReplacementKeyInputSchema.parse(raw)
-    if (input.action !== 'ISSUE') throw new Error('Replacement ISSUE required')
-    source = this.requireReplacementActionSource(input, source)
-    const operation = (async (): Promise<DesktopReplacementKeyReceipt> => {
-      const p = await this.prepareReplacementControl(
-        { kind: 'KEY', input, persistIntent, source },
-        caller
-      )
-      const intent = desktopReplacementKeyIntentSchema.parse(p.intent)
-      let raw: unknown
-      try {
-        this.requireCurrent(p.generation, p.signal)
-        raw = await this.requestControl(
-          p.session,
-          desktopReplacementKeyPath(input.taskId, input.generation, 'ISSUE'),
-          { intent, challengeId: p.challenge.challengeId, signature: p.signature },
-          p.signal
-        )
-      } catch {
-        this.requireCurrent(p.generation, p.signal)
-        raw = await this.requestControl(
-          p.session,
-          `/desktop/ai/replacement-key-operations/${input.operationId}`,
-          undefined,
-          p.signal
-        )
-      }
-      this.requireCurrent(p.generation, p.signal)
-      return this.currentReplacementKeyReceipt(raw, intent, source, p.session, p.issued)
-    })()
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
-  /** One signed material POST. Neither a missing response nor a failed callback can repeat it. */
-  async claimReplacementKey(
-    raw: DesktopReplacementKeyInput,
-    source: DesktopCredentialReplacementReceipt,
-    persistIntent: (intent: DesktopReplacementKeyIntent) => Promise<void>,
-    consume: (
-      metadata: Readonly<CredentialDeliveryMetadata>,
-      material: Uint8Array,
-      signal: AbortSignal,
-      receipt: Readonly<DesktopReplacementKeyReceipt>
-    ) => Promise<void>,
-    caller?: AbortSignal
-  ): Promise<{
-    receipt: Readonly<DesktopReplacementKeyReceipt>
-    delivery: 'CONSUMED' | 'UNCONFIRMED'
-  }> {
-    const input = desktopReplacementKeyInputSchema.parse(raw)
-    if (input.action !== 'CLAIM') throw new Error('Replacement CLAIM required')
-    const accepted = this.requireReplacementActionSource(input, source)
-    if (accepted.state !== 'ACCEPTED') throw new Error('Accepted replacement source required')
-    const operation = (async () => {
-      const p = await this.prepareReplacementControl(
-        { kind: 'KEY', input, persistIntent, source: accepted },
-        caller
-      )
-      const intent = desktopReplacementKeyIntentSchema.parse(p.intent)
-      const signal = AbortSignal.any([p.signal, AbortSignal.timeout(20_000)])
-      const current = (): void => this.requireCurrent(p.generation, signal)
-      const authorityExpiresAt = Math.min(
-        Date.parse(accepted.lease.expiresAt),
-        Date.parse(p.session.expiresAt),
-        Date.parse(p.proof.expiresAt)
-      )
-      const receipt = async (): Promise<DesktopReplacementKeyReceipt> => {
-        current()
-        const raw = await this.requestControl(
-          p.session,
-          `/desktop/ai/replacement-key-operations/${input.operationId}`,
-          undefined,
-          signal
-        )
-        current()
-        return this.currentReplacementKeyReceipt(raw, intent, accepted, p.session, p.issued)
-      }
-      let result: DesktopReplacementKeyReceipt | undefined
-      try {
-        current()
-        if (authorityExpiresAt <= this.now()) throw new Error('Replacement source expired')
-        const base = normalizeBackendBaseUrl(p.session.baseUrl, this.options.allowLoopback)
-        const response = await (this.options.fetch ?? fetch)(
-          `${base}${desktopReplacementKeyPath(input.taskId, input.generation, 'CLAIM')}`,
-          {
-            method: 'POST',
-            redirect: 'error',
-            credentials: 'omit',
-            signal,
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${p.session.token}`,
-              'Cache-Control': 'no-store'
-            },
-            body: JSON.stringify({
-              intent,
-              challengeId: p.challenge.challengeId,
-              signature: p.signature
-            })
-          }
-        )
-        await consumeEnterpriseCredentialDelivery(
-          response,
-          {
-            operationId: input.operationId,
-            authorityExpiresAt,
-            signal,
-            now: () => this.now(),
-            requireCurrent: current
-          },
-          async (metadata, material, callbackSignal) => {
-            result = await receipt()
-            if (
-              result.state !== 'ACCEPTED' ||
-              result.credential.state !== 'ACTIVE' ||
-              result.credential.cleanupState !== 'NOT_REQUESTED'
-            )
-              throw new Error('Replacement claim unavailable')
-            current()
-            if (
-              callbackSignal.aborted ||
-              Date.parse(metadata.expiresAt) <= this.now() ||
-              authorityExpiresAt <= this.now()
-            )
-              throw new Error('Replacement source expired')
-            await consume(metadata, material, callbackSignal, Object.freeze(result))
-          }
-        )
-        current()
-        if (!result) throw new Error('Replacement claim unavailable')
-        return { receipt: Object.freeze(result), delivery: 'CONSUMED' as const }
-      } catch {
-        current()
-        return { receipt: Object.freeze(await receipt()), delivery: 'UNCONFIRMED' as const }
-      }
-    })()
-    this.taskRequests.add(operation)
-    try {
-      return await operation
-    } finally {
-      this.taskRequests.delete(operation)
-    }
   }
   async readReplacementKeyOperation(
     raw: DesktopReplacementKeyIntent,
@@ -2028,201 +1164,6 @@ export class ExecutionIdentity {
     this.requireCurrent(generation, signal)
     return { generation, signal, session }
   }
-  private async prepareReplacementControl(
-    control:
-      | {
-          kind: 'RENEW'
-          input: DesktopCredentialReplacementInput
-          persistIntent: (i: DesktopCredentialReplacementIntent) => Promise<void>
-        }
-      | {
-          kind: 'KEY'
-          input: DesktopReplacementKeyInput
-          persistIntent: (i: DesktopReplacementKeyIntent) => Promise<void>
-          source: DesktopCredentialReplacementReceipt
-        },
-    caller?: AbortSignal
-  ): Promise<{
-    generation: number
-    signal: AbortSignal
-    session: PrivateSession
-    proof: ExecutionIdentityProof
-    intent: DesktopCredentialReplacementIntent | DesktopReplacementKeyIntent
-    challenge:
-      | z.infer<typeof desktopCredentialReplacementChallengeSchema>
-      | z.infer<typeof desktopReplacementKeyChallengeSchema>
-    signature: string
-    issued: number
-  }> {
-    const source = await this.replacementReadContext(caller)
-    const { generation, signal, session } = source,
-      proof = this.proof,
-      key = this.privateKey
-    if (!proof || !key || Date.parse(proof.expiresAt) <= this.now())
-      throw new Error('Replacement identity unavailable')
-    if (
-      control.kind === 'KEY' &&
-      (control.source.state !== 'ACCEPTED' ||
-        control.source.sessionRef !== session.sessionRef ||
-        control.source.executionInstanceId !== proof.executionInstanceId ||
-        control.source.enterpriseId !== session.enterpriseId ||
-        Date.parse(control.source.lease.expiresAt) <= this.now())
-    )
-      throw new Error('Replacement source differs from current Main identity')
-    const input = control.input
-    let intent: DesktopCredentialReplacementIntent | DesktopReplacementKeyIntent
-    if (control.kind === 'RENEW') {
-      intent = Object.freeze({
-        schemaVersion: 1,
-        ...control.input,
-        executionInstanceId: proof.executionInstanceId
-      })
-      await control.persistIntent(intent)
-    } else {
-      intent = Object.freeze({
-        schemaVersion: 1,
-        ...control.input,
-        executionInstanceId: proof.executionInstanceId
-      })
-      await control.persistIntent(intent)
-    }
-    this.requireCurrent(generation, signal)
-    if (
-      Date.parse(session.expiresAt) <= this.now() ||
-      Date.parse(proof.expiresAt) <= this.now() ||
-      (control.kind === 'KEY' &&
-        control.source.state === 'ACCEPTED' &&
-        Date.parse(control.source.lease.expiresAt) <= this.now())
-    )
-      throw new Error('Replacement source expired')
-    const renewal = control.kind === 'RENEW'
-    const path = renewal
-      ? `${desktopCredentialReplacementPath(input.taskId, input.generation)}/challenges`
-      : desktopReplacementKeyChallengePath(input.taskId, input.generation)
-    const raw = await this.requestControl(session, path, intent, signal)
-    this.requireCurrent(generation, signal)
-    const challenge = renewal
-      ? desktopCredentialReplacementChallengeSchema.parse(raw)
-      : desktopReplacementKeyChallengeSchema.parse(raw)
-    const digest = renewal
-      ? desktopCredentialReplacementBodyHash(desktopCredentialReplacementIntentSchema.parse(intent))
-      : desktopReplacementKeyBodyHash(desktopReplacementKeyIntentSchema.parse(intent))
-    const issued = Date.parse(challenge.issuedAt),
-      expires = Date.parse(challenge.expiresAt)
-    if (
-      challenge.enterpriseId !== session.enterpriseId ||
-      challenge.sessionRef !== session.sessionRef ||
-      challenge.executionInstanceId !== proof.executionInstanceId ||
-      challenge.keyFingerprint !== proof.keyFingerprint ||
-      challenge.operationId !== input.operationId ||
-      challenge.taskId !== input.taskId ||
-      challenge.generation !== input.generation ||
-      (control.kind === 'KEY' &&
-        (!('action' in challenge) || challenge.action !== control.input.action)) ||
-      challenge.bodyHash !== digest ||
-      issued > this.now() + 5000 ||
-      expires <= this.now() ||
-      expires <= issued ||
-      expires - issued > 60_000 ||
-      expires > Date.parse(session.expiresAt) ||
-      expires > Date.parse(proof.expiresAt)
-    )
-      throw new Error('Replacement challenge differs from original Main identity')
-    const bytes = renewal
-      ? desktopCredentialReplacementPayload(
-          desktopCredentialReplacementChallengeSchema.parse(challenge)
-        )
-      : desktopReplacementKeyPayload(desktopReplacementKeyChallengeSchema.parse(challenge))
-    const signature = sign(null, bytes, key).toString('base64')
-    return { ...source, proof, intent, challenge, signature, issued }
-  }
-  private requireReplacementActionSource(
-    input: DesktopReplacementKeyInput,
-    raw: DesktopCredentialReplacementReceipt
-  ): DesktopCredentialReplacementReceipt {
-    const source = desktopCredentialReplacementReceiptSchema.parse(raw)
-    if (
-      source.state !== 'ACCEPTED' ||
-      source.operationId !== input.replacementOperationId ||
-      source.taskId !== input.taskId ||
-      source.generation !== input.generation ||
-      source.expectedVersion !== input.expectedVersion ||
-      source.lease.sequenceAfter !== input.expectedLeaseSequence
-    )
-      throw new Error('Replacement action differs from original renewal')
-    return source
-  }
-  private currentReplacementKeyReceipt(
-    raw: unknown,
-    intent: DesktopReplacementKeyIntent,
-    source: DesktopCredentialReplacementReceipt,
-    session: PrivateSession,
-    issued: number
-  ): DesktopReplacementKeyReceipt {
-    const result = desktopReplacementKeyReceiptSchema.parse(raw)
-    requireDesktopReplacementKeyReceipt(result, intent, session.enterpriseId)
-    this.requireReplacementReceiptOrigin(result, session, issued)
-    if (
-      result.state === 'ACCEPTED' &&
-      (source.state !== 'ACCEPTED' ||
-        result.credential.id !== source.credential.id ||
-        result.credential.deliveryId !== source.credential.deliveryId)
-    )
-      throw new Error('Replacement action retargeted the original candidate')
-    return result
-  }
-  private requireReplacementReceiptOrigin(
-    receipt: { sessionRef: string; createdAt: string },
-    session: PrivateSession,
-    issued: number
-  ): void {
-    if (receipt.sessionRef !== session.sessionRef || Date.parse(receipt.createdAt) < issued)
-      throw new Error('Replacement receipt differs from original source')
-  }
-  /** Original ISSUE control only. No Key material is requested or returned by this method. */
-  async issueCredential(
-    input: DesktopCredentialInput,
-    persistIntent: (intent: DesktopCredentialIntent) => Promise<void>
-  ): Promise<Readonly<DesktopCredentialReceipt>> {
-    const parsed = desktopCredentialInputSchema.parse(input)
-    if (parsed.action !== 'ISSUE') throw new Error('Credential issue action required')
-    const operation = this.issueCredentialControl(parsed, persistIntent)
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
-  /** Main-only receipt/material input. Caller must persist the original CLAIM and own adoption/cleanup.
-   * No Renderer route exposes this method until the native credential channel is available.
-   */
-  async claimCredential(
-    input: DesktopCredentialInput,
-    sourceExpiresAt: string,
-    persistIntent: (intent: DesktopCredentialIntent) => Promise<void>,
-    consume: (
-      metadata: Readonly<CredentialDeliveryMetadata>,
-      material: Uint8Array,
-      signal: AbortSignal,
-      receipt: Readonly<DesktopCredentialReceipt>
-    ) => Promise<void>
-  ): Promise<{
-    receipt: Readonly<DesktopCredentialReceipt>
-    delivery: 'CONSUMED' | 'UNCONFIRMED'
-  }> {
-    const parsed = desktopCredentialInputSchema.parse(input)
-    if (parsed.action !== 'CLAIM') throw new Error('Credential claim action required')
-    const deadline = Date.parse(z.string().datetime({ offset: true }).parse(sourceExpiresAt))
-    if (deadline <= this.now()) throw new Error('Original credential source expired')
-    const operation = this.claimCredentialControl(parsed, deadline, persistIntent, consume)
-    this.taskRequests.add(operation)
-    try {
-      return await operation
-    } finally {
-      this.taskRequests.delete(operation)
-    }
-  }
   /** Metadata recovery under a current owner session. It cannot repeat issue/claim or recover a Key. */
   async readCredentialOperation(
     raw: DesktopCredentialIntent,
@@ -2248,213 +1189,6 @@ export class ExecutionIdentity {
     this.requireCredentialReceipt(result, intent, session.enterpriseId)
     return Object.freeze(result)
   }
-  private async issueCredentialControl(
-    input: DesktopCredentialInput,
-    persistIntent: (intent: DesktopCredentialIntent) => Promise<void>
-  ): Promise<DesktopCredentialReceipt> {
-    const { generation, signal, session, intent, challenge, signature, issued } =
-      await this.prepareCredentialControl(input, persistIntent)
-    let raw: unknown
-    try {
-      raw = await this.requestControl(
-        session,
-        desktopCredentialPath(input.taskId, 'ISSUE'),
-        { ...intent, challengeId: challenge.challengeId, signature },
-        signal
-      )
-    } catch {
-      this.requireCurrent(generation, signal)
-      raw = await this.requestControl(
-        session,
-        `/desktop/ai/credential-operations/${input.operationId}`,
-        undefined,
-        signal
-      )
-    }
-    this.requireCurrent(generation, signal)
-    return this.currentCredentialReceipt(raw, intent, session, issued)
-  }
-  private async prepareCredentialControl(
-    input: DesktopCredentialInput,
-    persistIntent: (intent: DesktopCredentialIntent) => Promise<void>
-  ): Promise<{
-    generation: number
-    signal: AbortSignal
-    session: PrivateSession
-    intent: DesktopCredentialIntent
-    challenge: z.infer<typeof desktopCredentialChallengeSchema>
-    signature: string
-    issued: number
-    proof: ExecutionIdentityProof
-  }> {
-    const generation = this.generation
-    await this.pending
-    const signal = this.controller?.signal,
-      session = this.session,
-      proof = this.proof,
-      key = this.privateKey
-    if (
-      !signal ||
-      !session ||
-      !proof ||
-      !key ||
-      Date.parse(proof.expiresAt) <= this.now() ||
-      Date.parse(session.expiresAt) <= this.now()
-    )
-      throw new Error('Credential identity unavailable')
-    this.requireCurrent(generation, signal)
-    const intent: DesktopCredentialIntent = {
-      schemaVersion: 1,
-      ...input,
-      executionInstanceId: proof.executionInstanceId
-    }
-    await persistIntent(intent)
-    this.requireCurrent(generation, signal)
-    const challenge = desktopCredentialChallengeSchema.parse(
-      await this.requestControl(
-        session,
-        `/desktop/ai/tasks/${input.taskId}/credential-challenges`,
-        intent,
-        signal
-      )
-    )
-    this.requireCurrent(generation, signal)
-    const issued = Date.parse(challenge.issuedAt),
-      expires = Date.parse(challenge.expiresAt)
-    if (
-      challenge.enterpriseId !== session.enterpriseId ||
-      challenge.sessionRef !== session.sessionRef ||
-      challenge.executionInstanceId !== proof.executionInstanceId ||
-      challenge.keyFingerprint !== proof.keyFingerprint ||
-      challenge.operationId !== input.operationId ||
-      challenge.taskId !== input.taskId ||
-      challenge.action !== input.action ||
-      challenge.bodyHash !== desktopCredentialBodyHash(intent) ||
-      issued > this.now() + 5000 ||
-      expires <= this.now() ||
-      expires <= issued ||
-      expires - issued > 60_000 ||
-      expires > Date.parse(session.expiresAt) ||
-      expires > Date.parse(proof.expiresAt)
-    )
-      throw new Error('Credential challenge differs from original Main identity')
-    const signature = sign(null, desktopCredentialPayload(challenge), key).toString('base64')
-    return {
-      generation,
-      signal,
-      session,
-      intent,
-      challenge,
-      signature,
-      issued,
-      proof
-    }
-  }
-  private async claimCredentialControl(
-    input: DesktopCredentialInput,
-    sourceExpiresAt: number,
-    persistIntent: (intent: DesktopCredentialIntent) => Promise<void>,
-    consume: (
-      metadata: Readonly<CredentialDeliveryMetadata>,
-      material: Uint8Array,
-      signal: AbortSignal,
-      receipt: Readonly<DesktopCredentialReceipt>
-    ) => Promise<void>
-  ): Promise<{
-    receipt: Readonly<DesktopCredentialReceipt>
-    delivery: 'CONSUMED' | 'UNCONFIRMED'
-  }> {
-    const { generation, signal, session, intent, challenge, signature, issued, proof } =
-      await this.prepareCredentialControl(input, persistIntent)
-    const caller = AbortSignal.any([signal, AbortSignal.timeout(20_000)])
-    const current = (): void => this.requireCurrent(generation, caller)
-    const receipt = async (): Promise<DesktopCredentialReceipt> => {
-      current()
-      const raw = await this.requestControl(
-        session,
-        `/desktop/ai/credential-operations/${input.operationId}`,
-        undefined,
-        caller
-      )
-      current()
-      return this.currentCredentialReceipt(raw, intent, session, issued)
-    }
-    let result: DesktopCredentialReceipt | undefined
-    try {
-      current()
-      if (sourceExpiresAt <= this.now()) throw new Error('Original credential source expired')
-      const base = normalizeBackendBaseUrl(session.baseUrl, this.options.allowLoopback)
-      // Separate byte reader: the generic control JSON reader must never parse a material response.
-      const response = await (this.options.fetch ?? fetch)(
-        `${base}${desktopCredentialPath(input.taskId, 'CLAIM')}`,
-        {
-          method: 'POST',
-          redirect: 'error',
-          credentials: 'omit',
-          signal: caller,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session.token}`,
-            'Cache-Control': 'no-store'
-          },
-          body: JSON.stringify({
-            ...intent,
-            challengeId: challenge.challengeId,
-            signature
-          })
-        }
-      )
-      await consumeEnterpriseCredentialDelivery(
-        response,
-        {
-          operationId: input.operationId,
-          authorityExpiresAt: Math.min(
-            sourceExpiresAt,
-            Date.parse(session.expiresAt),
-            Date.parse(proof.expiresAt)
-          ),
-          signal: caller,
-          now: () => this.now(),
-          requireCurrent: current
-        },
-        async (metadata, material, callbackSignal) => {
-          result = await receipt()
-          if (result.state !== 'ACCEPTED' || result.credential.state !== 'ACTIVE')
-            throw new Error('Original claim metadata unavailable')
-          current()
-          if (
-            callbackSignal.aborted ||
-            Date.parse(metadata.expiresAt) <= this.now() ||
-            sourceExpiresAt <= this.now()
-          )
-            throw new Error('Original credential source expired')
-          await consume(metadata, material, callbackSignal, Object.freeze(result))
-        }
-      )
-      current()
-      if (!result) throw new Error('Original claim metadata unavailable')
-      return { receipt: Object.freeze(result), delivery: 'CONSUMED' }
-    } catch {
-      // The signed POST and material callback are never repeated. Recovery has no material rights.
-      current()
-      return {
-        receipt: Object.freeze(await receipt()),
-        delivery: 'UNCONFIRMED'
-      }
-    }
-  }
-  private currentCredentialReceipt(
-    raw: unknown,
-    intent: DesktopCredentialIntent,
-    session: PrivateSession,
-    issued: number
-  ): DesktopCredentialReceipt {
-    const result = desktopCredentialReceiptSchema.parse(raw)
-    this.requireCredentialReceipt(result, intent, session.enterpriseId)
-    if (result.sessionRef !== session.sessionRef || Date.parse(result.createdAt) < issued)
-      throw new Error('Credential receipt differs from original source')
-    return result
-  }
   private requireCredentialReceipt(
     result: DesktopCredentialReceipt,
     intent: DesktopCredentialIntent,
@@ -2471,109 +1205,6 @@ export class ExecutionIdentity {
       result.action !== intent.action
     )
       throw new Error('Credential receipt differs from permanent original intent')
-  }
-  async readCurrentTask(
-    original: DesktopTaskReceipt,
-    caller?: AbortSignal
-  ): Promise<Readonly<DesktopCurrentTask>> {
-    const generation = this.generation
-    await this.pending
-    const signal = this.controlSignal(caller),
-      session = this.session
-    if (!signal || !session || Date.parse(session.expiresAt) <= this.now())
-      throw new Error('Task identity unavailable')
-    this.requireCurrent(generation, signal)
-    const task = desktopCurrentTaskSchema.parse(
-      await this.requestControl(session, `/desktop/ai/tasks/${original.taskId}`, undefined, signal)
-    )
-    this.requireCurrent(generation, signal)
-    if (
-      task.enterpriseId !== session.enterpriseId ||
-      [
-        'taskId',
-        'operationId',
-        'clientTaskId',
-        'nativeThreadId',
-        'createdSessionRef',
-        'createdInstanceId'
-      ].some(
-        (field) =>
-          task[field as keyof DesktopCurrentTask] !== original[field as keyof DesktopTaskReceipt]
-      )
-    )
-      throw new Error('Current task differs from permanent owner receipt')
-    return Object.freeze(task)
-  }
-  /** Read the current original task clock; a fresh login cannot adopt an old generation. */
-  async readTaskExecutionDeadline(
-    original: DesktopTaskReceipt,
-    prepared: DesktopGenerationReceipt
-  ): Promise<LocalTaskExecutionDeadline> {
-    const generation = this.generation
-    await this.pending
-    const signal = this.controller?.signal,
-      session = this.session,
-      proof = this.currentProof
-    if (
-      !signal ||
-      !session ||
-      !proof ||
-      Date.parse(session.expiresAt) <= this.now() ||
-      prepared.state !== 'PREPARED'
-    )
-      throw new Error('Task deadline identity unavailable')
-    this.requireCurrent(generation, signal)
-    const startedAt = this.now()
-    const deadline = taskExecutionDeadlineSchema.parse(
-      await this.requestControl(
-        session,
-        `/desktop/ai/tasks/${original.taskId}/execution-deadline`,
-        undefined,
-        signal
-      )
-    )
-    this.requireCurrent(generation, signal)
-    if (
-      deadline.enterpriseId !== session.enterpriseId ||
-      deadline.enterpriseId !== original.enterpriseId ||
-      deadline.sessionRef !== session.sessionRef ||
-      deadline.sessionRef !== prepared.sessionRef ||
-      deadline.executionInstanceId !== proof.executionInstanceId ||
-      deadline.executionInstanceId !== prepared.executionInstanceId ||
-      deadline.taskId !== original.taskId ||
-      deadline.taskId !== prepared.taskId ||
-      deadline.nativeThreadId !== original.nativeThreadId ||
-      deadline.nativeThreadId !== prepared.nativeThreadId ||
-      deadline.preparationOperationId !== prepared.operationId ||
-      deadline.generation !== prepared.preparation.generation ||
-      deadline.taskVersion !== prepared.version
-    )
-      throw new Error('Task deadline differs from original preparation')
-    // Charge the entire round trip. A slow local wall clock cannot extend the server's remaining duration.
-    const localExpiresAt = new Date(
-      Math.min(
-        Date.parse(deadline.expiresAt),
-        startedAt + Date.parse(deadline.expiresAt) - Date.parse(deadline.observedAt)
-      )
-    ).toISOString()
-    if (Date.parse(localExpiresAt) <= this.now()) throw new Error('Task active time exhausted')
-    return Object.freeze({ original: Object.freeze(deadline), localExpiresAt })
-  }
-  /** Persist the fixed intent before obtaining a challenge. A lost acknowledgment is recovered by GET, never signed POST replay. */
-  async prepareGeneration(
-    input: DesktopGenerationInput,
-    persist: (intent: DesktopGenerationIntent) => Promise<void>
-  ): Promise<Readonly<DesktopGenerationReceipt>> {
-    const operation = this.prepareGenerationControl(
-      desktopGenerationInputSchema.parse(input),
-      persist
-    )
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
   }
   async readGenerationOperation(
     intent: DesktopGenerationIntent
@@ -2597,74 +1228,6 @@ export class ExecutionIdentity {
     this.requireGenerationReceipt(result, intent, session.enterpriseId)
     return Object.freeze(result)
   }
-  private async prepareGenerationControl(
-    input: DesktopGenerationInput,
-    persist: (intent: DesktopGenerationIntent) => Promise<void>
-  ): Promise<DesktopGenerationReceipt> {
-    const generation = this.generation
-    await this.pending
-    const signal = this.controller?.signal,
-      session = this.session,
-      proof = this.proof,
-      key = this.privateKey
-    if (!signal || !session || !proof || !key || Date.parse(proof.expiresAt) <= this.now())
-      throw new Error('Generation identity unavailable')
-    this.requireCurrent(generation, signal)
-    const intent: DesktopGenerationIntent = {
-      schemaVersion: 1,
-      ...input,
-      executionInstanceId: proof.executionInstanceId
-    }
-    await persist(intent)
-    this.requireCurrent(generation, signal)
-    const path = desktopGenerationPath(input.taskId)
-    const challenge = desktopGenerationChallengeSchema.parse(
-      await this.requestControl(session, `${path}/challenges`, intent, signal)
-    )
-    this.requireCurrent(generation, signal)
-    const issued = Date.parse(challenge.issuedAt),
-      expires = Date.parse(challenge.expiresAt)
-    if (
-      challenge.enterpriseId !== session.enterpriseId ||
-      challenge.sessionRef !== session.sessionRef ||
-      challenge.executionInstanceId !== proof.executionInstanceId ||
-      challenge.keyFingerprint !== proof.keyFingerprint ||
-      challenge.operationId !== input.operationId ||
-      challenge.taskId !== input.taskId ||
-      challenge.bodyHash !== desktopGenerationBodyHash(intent) ||
-      issued > this.now() + 5000 ||
-      expires <= this.now() ||
-      expires <= issued ||
-      expires - issued > 60_000 ||
-      expires > Date.parse(session.expiresAt) ||
-      expires > Date.parse(proof.expiresAt)
-    )
-      throw new Error('Generation challenge differs from original Main intent')
-    const signature = sign(null, desktopGenerationPayload(challenge), key).toString('base64')
-    let raw: unknown
-    try {
-      raw = await this.requestControl(
-        session,
-        path,
-        { ...intent, challengeId: challenge.challengeId, signature },
-        signal
-      )
-    } catch {
-      this.requireCurrent(generation, signal)
-      raw = await this.requestControl(
-        session,
-        `/desktop/ai/operations/${input.operationId}`,
-        undefined,
-        signal
-      )
-    }
-    this.requireCurrent(generation, signal)
-    const result = desktopGenerationReceiptSchema.parse(raw)
-    this.requireGenerationReceipt(result, intent, session.enterpriseId)
-    if (result.sessionRef !== session.sessionRef || Date.parse(result.createdAt) < issued)
-      throw new Error('Generation receipt differs from original source')
-    return result
-  }
   private requireGenerationReceipt(
     result: DesktopGenerationReceipt,
     intent: DesktopGenerationIntent,
@@ -2685,16 +1248,6 @@ export class ExecutionIdentity {
           intent.contextMode !== 'REUSE'))
     )
       throw new Error('Generation receipt differs from permanent original intent')
-  }
-  /** Main-only metadata registration. The caller must separately establish native-thread ownership and execution qualification. */
-  async createTask(input: DesktopTaskInput): Promise<Readonly<DesktopTaskReceipt>> {
-    const operation = this.createTaskMetadata(desktopTaskInputSchema.parse(input))
-    this.taskRequests.add(operation)
-    try {
-      return Object.freeze(await operation)
-    } finally {
-      this.taskRequests.delete(operation)
-    }
   }
   /** Recovery reads the original operation under the current permanent owner; it grants no execution permission. */
   async readTaskOperation(input: DesktopTaskInput): Promise<Readonly<DesktopTaskReceipt>> {
@@ -2723,73 +1276,6 @@ export class ExecutionIdentity {
     )
       throw new Error('Task operation does not match permanent owner association')
     return Object.freeze(receipt)
-  }
-  private async createTaskMetadata(input: DesktopTaskInput): Promise<DesktopTaskReceipt> {
-    const generation = this.generation
-    await this.pending
-    const signal = this.controller?.signal,
-      session = this.session,
-      proof = this.proof,
-      key = this.privateKey
-    if (!signal || !session || !proof || !key || Date.parse(proof.expiresAt) <= this.now())
-      throw new Error('Task identity unavailable')
-    this.requireCurrent(generation, signal)
-    const intent: DesktopTaskIntent = {
-      schemaVersion: 1,
-      ...input,
-      executionInstanceId: proof.executionInstanceId
-    }
-    const challenge = desktopTaskChallengeSchema.parse(
-      await this.requestControl(session, '/desktop/ai/tasks/challenges', intent, signal)
-    )
-    this.requireCurrent(generation, signal)
-    const issued = Date.parse(challenge.issuedAt),
-      expires = Date.parse(challenge.expiresAt)
-    if (
-      challenge.enterpriseId !== session.enterpriseId ||
-      challenge.sessionRef !== session.sessionRef ||
-      challenge.executionInstanceId !== proof.executionInstanceId ||
-      challenge.keyFingerprint !== proof.keyFingerprint ||
-      challenge.operationId !== input.operationId ||
-      challenge.bodyHash !== desktopTaskBodyHash(intent) ||
-      issued > this.now() + 5000 ||
-      expires <= this.now() ||
-      expires <= issued ||
-      expires - issued > 60_000 ||
-      expires > Date.parse(session.expiresAt)
-    )
-      throw new Error('Task challenge does not match original Main identity')
-    const signature = sign(null, desktopTaskPayload(challenge), key).toString('base64')
-    let raw: unknown
-    try {
-      raw = await this.requestControl(
-        session,
-        desktopTaskCreatePath,
-        { ...intent, challengeId: challenge.challengeId, signature },
-        signal
-      )
-    } catch {
-      this.requireCurrent(generation, signal)
-      raw = await this.requestControl(
-        session,
-        `/desktop/ai/operations/${input.operationId}`,
-        undefined,
-        signal
-      )
-    }
-    this.requireCurrent(generation, signal)
-    const receipt = desktopTaskReceiptSchema.parse(raw)
-    if (
-      receipt.taskId !== challenge.taskId ||
-      receipt.operationId !== input.operationId ||
-      receipt.clientTaskId !== input.clientTaskId ||
-      receipt.nativeThreadId !== input.nativeThreadId ||
-      receipt.enterpriseId !== session.enterpriseId ||
-      receipt.createdSessionRef !== session.sessionRef ||
-      receipt.createdInstanceId !== proof.executionInstanceId
-    )
-      throw new Error('Task receipt does not match original Main intent')
-    return receipt
   }
   /** Called only after Main has validated the original me and stored the current NORMAL session. */
   updateSession(session: PrivateSession | null): void {
@@ -2933,25 +1419,7 @@ export class ExecutionIdentity {
     body: Record<string, unknown> | undefined,
     caller: AbortSignal
   ): Promise<unknown> {
-    const post = [
-      '/desktop/ai/instances/challenges',
-      registrationPath,
-      nativeDiagnosticReadinessPath,
-      '/desktop/ai/tasks/challenges',
-      desktopTaskCreatePath
-    ]
-    const bootstrap = path.startsWith('/desktop/ai/native-bootstrap-config?')
-    if (bootstrap) {
-      const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
-      if (!['1', '2'].includes(params.get('schemaVersion') ?? ''))
-        throw new Error('Invalid Main bootstrap route')
-      const input = nativeThreadBootstrapQuerySchema.parse({
-        ...Object.fromEntries(params),
-        schemaVersion: Number(params.get('schemaVersion'))
-      })
-      if (body || nativeThreadBootstrapConfigPath(input) !== path)
-        throw new Error('Invalid Main bootstrap route')
-    }
+    const post = ['/desktop/ai/instances/challenges', registrationPath]
     const diagnosticBootstrap = path.startsWith('/desktop/ai/native-diagnostic-bootstrap?')
     if (diagnosticBootstrap) {
       const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
@@ -2981,26 +1449,6 @@ export class ExecutionIdentity {
       /^\/desktop\/ai\/native-diagnostic-results\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
         path
       )
-    const discovery = path.startsWith('/desktop/ai/native-request-holds?')
-    if (discovery) {
-      const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
-      const input = nativeRequestHoldDiscoveryInputSchema.parse(Object.fromEntries(params))
-      if (body || nativeRequestHoldDiscoveryPath(input) !== path)
-        throw new Error('Invalid Main discovery route')
-    }
-    const registrationDiscovery = path.startsWith('/desktop/ai/native-request-registrations?')
-    if (registrationDiscovery) {
-      const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
-      const { additionalCredentialIds, ...scope } = Object.fromEntries(params)
-      const input = nativeRequestRegistrationDiscoveryInputSchema.parse({
-        ...scope,
-        ...(additionalCredentialIds === undefined
-          ? {}
-          : { additionalCredentialIds: additionalCredentialIds.split(',') })
-      })
-      if (body || nativeRequestRegistrationDiscoveryPath(input) !== path)
-        throw new Error('Invalid Main registration discovery route')
-    }
     const diagnosticDiscovery = path.startsWith('/desktop/ai/native-diagnostic-holds?')
     if (diagnosticDiscovery) {
       const params = new URLSearchParams(path.slice(path.indexOf('?') + 1))
@@ -3012,32 +1460,19 @@ export class ExecutionIdentity {
       body
         ? !post.includes(path) &&
           !diagnosticResult &&
-          !/^\/desktop\/ai\/native-request-holds\/[0-9a-f-]{36}:confirm$/.test(path) &&
-          !/^\/desktop\/ai\/native-request-registrations\/[0-9a-f-]{36}:prove$/.test(path) &&
           !/^\/desktop\/ai\/native-diagnostic-holds\/[0-9a-f-]{36}:confirm$/.test(path) &&
-          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations\/[1-9][0-9]{0,18}\/(?:lifecycle|closure)(?:\/challenges)?$/.test(
+          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations\/[1-9][0-9]{0,18}\/lifecycle(?:\/challenges)?$/.test(
             path
           ) &&
-          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations\/[1-9][0-9]{0,18}\/credential-replacement(?:\/challenges)?$/.test(
-            path
-          ) &&
-          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations\/[1-9][0-9]{0,18}\/replacement-key(?:\/challenges|:issue)$/.test(
-            path
-          ) &&
-          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/generations(?:\/challenges)?$/.test(path) &&
-          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/(credential-challenges|credential-cleanup-challenges|credentials:(?:issue|revoke))$/.test(
+          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/(credential-cleanup-challenges|credentials:revoke)$/.test(
             path
           )
-        : !bootstrap &&
-          !diagnosticResult &&
+        : !diagnosticResult &&
           !diagnosticBootstrap &&
           !diagnosticKey &&
-          !discovery &&
-          !registrationDiscovery &&
           !diagnosticDiscovery &&
           !/^\/desktop\/ai\/native-diagnostic-holds\/[0-9a-f-]{36}\/confirmation$/.test(path) &&
-          !/^\/desktop\/ai\/tasks\/[0-9a-f-]{36}\/execution-deadline$/.test(path) &&
-          !/^\/desktop\/ai\/(instances|operations|tasks|credential-operations|credential-cleanups|credential-replacements|replacement-key-operations|native-request-holds|native-request-registrations|generation-lifecycle-operations|generation-closure-operations)\/[0-9a-f-]{36}$/.test(
+          !/^\/desktop\/ai\/(instances|operations|credential-operations|credential-cleanups|credential-replacements|replacement-key-operations|native-request-holds|native-request-registrations|generation-lifecycle-operations|generation-closure-operations)\/[0-9a-f-]{36}$/.test(
             path
           )
     )

@@ -40,7 +40,6 @@ export function createModelDiagnosticBridge(
       subscribe(modelDiagnosticLaunchChannels.available, (payload) => {
         if (payload === true) callback()
       }),
-    start: (input) => call('start', input),
     read: (input) => call('read', input),
     cancel: (input) => call('cancel', input)
   }

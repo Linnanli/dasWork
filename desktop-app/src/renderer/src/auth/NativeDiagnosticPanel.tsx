@@ -37,7 +37,7 @@ const caseStates: Record<string, string> = {
   NOT_RUN: '未执行'
 }
 
-/** Links open a confirmation panel. Only an explicit click may call start. */
+/** Links identify an existing check; this panel only queries historical results. */
 export function NativeDiagnosticPanel(): React.JSX.Element {
   const account = useAccountSession()
   const [open, setOpen] = useState(false)
@@ -49,7 +49,6 @@ export function NativeDiagnosticPanel(): React.JSX.Element {
   const alive = useRef(false),
     request = useRef(0),
     pending = useRef(false)
-  const [started, setStarted] = useState<ReadonlySet<string>>(() => new Set())
   const api = window.desktopApp.modelDiagnostics
 
   const takeLaunch = useEffectEvent(async () => {
@@ -89,17 +88,15 @@ export function NativeDiagnosticPanel(): React.JSX.Element {
   }, [busy, view?.state])
 
   const execute = useCallback(
-    async (action: 'start' | 'read' | 'cancel') => {
+    async (action: 'read' | 'cancel') => {
       const input = modelDiagnosticInputSchema.safeParse({ operationId })
       if (!input.success) {
         setError(modelDiagnosticMessages.INVALID_REQUEST)
         return
       }
-      if (pending.current || account?.busy || (action === 'start' && started.has(operationId)))
-        return
+      if (pending.current || account?.busy) return
       pending.current = true
       const attempt = ++request.current
-      if (action === 'start') setStarted(new Set(started).add(operationId))
       setBusy(true)
       setError(null)
       try {
@@ -126,7 +123,7 @@ export function NativeDiagnosticPanel(): React.JSX.Element {
         if (alive.current && attempt === request.current) setBusy(false)
       }
     },
-    [api, operationId, account, started]
+    [api, operationId, account]
   )
   const readCurrent = useEffectEvent(() => execute('read'))
   useEffect(() => {
@@ -152,7 +149,7 @@ export function NativeDiagnosticPanel(): React.JSX.Element {
         >
           <h2 className="text-lg font-semibold">受限模型检查</h2>
           <p className="text-sm text-muted-foreground">
-            使用管理端原检查编号。启动将执行固定八项检查，最多七次模型调用，受原定预算和期限限制。
+            使用管理端原检查编号查询历史结果。当前客户端不再启动新检查。
           </p>
           <label className="block space-y-1 text-sm">
             原检查操作编号
@@ -171,13 +168,6 @@ export function NativeDiagnosticPanel(): React.JSX.Element {
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button
-              className={buttonClass}
-              disabled={busy || !!account?.busy || started.has(operationId) || !!view}
-              onClick={() => void execute('start')}
-            >
-              启动原检查
-            </button>
             <button
               className={buttonClass}
               disabled={busy || !!account?.busy}

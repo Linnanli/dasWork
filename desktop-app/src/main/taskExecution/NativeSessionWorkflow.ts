@@ -1,76 +1,27 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import { desktopGenerationSelectionSchema } from './DesktopGenerationProof'
-import { nativeSessionModelSelectionSchema } from '../models/ModelCatalogContracts'
-import { gitCommitMessageBindingSchema } from './NativeChatWorkflow'
 import {
-  localNativeSessionThreadBootstrapSchema,
-  localNativeThreadBootstrapSchema
-} from './NativeThreadBootstrap'
-import { nativeClosedPositionSchema, nativeExecutionTerminalSchema } from './NativeActivityEvidence'
+  legacySessionWorkflowSchema,
+  legacySessionThreadOwnerSchema
+} from './LegacySessionWorkflow'
+import { nativeTurnPositionSchema, type NativeTurnPosition } from './NativeTurnPosition'
 
-const id = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
-const instant = z.iso.datetime({ offset: true })
-
-/** Immutable Main input metadata only. No text, Key, proof, registration or synthetic generation. */
-export const nativeSessionWorkflowIntentSchema = z
+const workflowFactSchema = z.object(legacySessionWorkflowSchema.shape).omit({
+  state: true,
+  terminal: true,
+  closedAt: true
+})
+const workflowFacts = workflowFactSchema.shape
+export const nativeSessionWorkflowIntentSchema = workflowFacts.intent
+const currentWorkflowSchema = z
   .object({
-    requestId: z.string().uuid(),
-    sessionRef: z.string().uuid(),
-    sessionExpiresAt: instant,
-    textHash: z.string().regex(/^[a-f0-9]{64}$/),
-    // Earlier V2 pages retain their original price identity for query/Stop only.
-    selection: z.union([nativeSessionModelSelectionSchema, desktopGenerationSelectionSchema]),
-    executionMode: z.enum(['TURN', 'GOAL']),
-    gitCommitMessage: gitCommitMessageBindingSchema.optional(),
-    predecessor: z
-      .object({ requestId: z.string().uuid(), position: nativeClosedPositionSchema })
-      .strict()
-      .nullable()
-  })
-  .strict()
-  .refine(
-    (value) =>
-      value.predecessor?.requestId !== value.requestId &&
-      (!value.gitCommitMessage ||
-        (value.executionMode === 'TURN' &&
-          !value.predecessor &&
-          isDeepStrictEqual(value.selection, value.gitCommitMessage.selection)))
-  )
-
-export const nativeSessionWorkflowSchema = z
-  .object({
-    schemaVersion: z.literal(2),
-    profile: z.literal('MAIN_NATIVE_SESSION_WORKFLOW_V1'),
-    intent: nativeSessionWorkflowIntentSchema,
-    state: z.enum(['OPEN', 'UNKNOWN', 'ABANDONED', 'CLOSED']),
-    bootstrap: localNativeSessionThreadBootstrapSchema.optional(),
-    creation: z.object({ attemptedAt: instant, nativeThreadId: id.nullable() }).strict().optional(),
-    credentialInstalledAt: instant.optional(),
-    turn: z
-      .object({
-        attemptedAt: instant,
-        firstNativeTurnId: id.nullable(),
-        nativeTurnId: id.nullable(),
-        nativeResult: z.enum(['COMPLETED', 'FAILED', 'INTERRUPTED']).nullable()
-      })
-      .strict()
-      .optional(),
-    terminal: nativeExecutionTerminalSchema.optional(),
-    closedAt: instant.optional(),
-    stop: z
-      .object({
-        requestId: z.string().uuid(),
-        requestedAt: instant,
-        // This is the connection's local copy, never a shared-Key revocation receipt.
-        localCacheState: z.enum(['UNCONFIRMED', 'CLEARED'])
-      })
-      .strict()
-      .optional()
+    ...workflowFacts,
+    schemaVersion: z.literal(3),
+    profile: z.literal('MAIN_NATIVE_SESSION_WORKFLOW_V2')
   })
   .strict()
   .superRefine((value, context) => {
-    const { intent, bootstrap, creation, turn, terminal, stop } = value
+    const { intent, bootstrap, creation, turn, stop } = value
     if (
       (bootstrap &&
         (bootstrap.intent.creationOperationId !== intent.requestId ||
@@ -83,13 +34,6 @@ export const nativeSessionWorkflowSchema = z
         ((turn.firstNativeTurnId === null) !== (turn.nativeTurnId === null) ||
           (turn.nativeResult !== null && turn.nativeTurnId === null))) ||
       (intent.executionMode === 'TURN' && turn?.firstNativeTurnId !== turn?.nativeTurnId) ||
-      (terminal &&
-        (terminal.nativeThreadId !== creation?.nativeThreadId ||
-          terminal.nativeTurnId !== turn?.nativeTurnId ||
-          terminal.nativeResult !== turn?.nativeResult)) ||
-      (value.state === 'CLOSED') !== !!terminal ||
-      (value.state === 'CLOSED') !== !!value.closedAt ||
-      (value.state === 'ABANDONED' && !!turn) ||
       (stop && [intent.requestId, intent.predecessor?.requestId].includes(stop.requestId))
     )
       context.addIssue({
@@ -97,27 +41,30 @@ export const nativeSessionWorkflowSchema = z
         message: 'Session workflow differs from its original effects'
       })
   })
+
+/** Decode old pages without rewriting them or retaining their business closure rules. */
+export const nativeSessionWorkflowSchema = z.union([
+  currentWorkflowSchema,
+  legacySessionWorkflowSchema.transform((value) =>
+    currentWorkflowSchema.parse({
+      ...workflowFactSchema.parse(value),
+      schemaVersion: 3,
+      profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V2'
+    })
+  )
+])
 export type NativeSessionWorkflow = z.infer<typeof nativeSessionWorkflowSchema>
 
-/** One active workflow per permanent account/thread. Closed predecessors use existing encrypted pages. */
-export const localSessionThreadOwnerSchema = z
+const currentOwnerSchema = z
   .object({
-    schemaVersion: z.literal(2),
-    source: z.literal('MAIN_NATIVE_SESSION_THREAD_V1'),
-    enterpriseId: z.string().uuid(),
-    subjectId: z.string().regex(/^[1-9][0-9]{0,19}$/),
-    operationId: z.string().uuid(),
-    clientTaskId: z.string().uuid(),
-    nativeThreadId: id.nullable(),
-    layout: z
-      .union([localNativeSessionThreadBootstrapSchema, localNativeThreadBootstrapSchema])
-      .optional(),
-    // Immutable boundary into retained V1 pages; it is never a V3 authority or a replay permission.
-    legacyBoundary: z
-      .object({ requestId: z.string().uuid(), position: nativeClosedPositionSchema })
+    ...legacySessionThreadOwnerSchema.shape,
+    schemaVersion: z.literal(3),
+    source: z.literal('MAIN_NATIVE_SESSION_THREAD_V2'),
+    workflow: currentWorkflowSchema,
+    environment: z
+      .object({ cwd: z.string().min(1), runtimeWorkspaceRoots: z.array(z.string()) })
       .strict()
-      .optional(),
-    workflow: nativeSessionWorkflowSchema
+      .optional()
   })
   .strict()
   .superRefine((owner, context) => {
@@ -155,7 +102,33 @@ export const localSessionThreadOwnerSchema = z
         message: 'Session workflow has a foreign permanent owner'
       })
   })
+
+export const localSessionThreadOwnerSchema = z.union([
+  currentOwnerSchema,
+  legacySessionThreadOwnerSchema.transform((owner) =>
+    currentOwnerSchema.parse({
+      ...owner,
+      schemaVersion: 3,
+      source: 'MAIN_NATIVE_SESSION_THREAD_V2',
+      workflow: nativeSessionWorkflowSchema.parse(owner.workflow)
+    })
+  )
+])
 export type LocalSessionThreadOwner = z.infer<typeof localSessionThreadOwnerSchema>
+
+/** The original native result, not a separately granted closure permission. */
+export function sessionNativePosition(
+  owner: LocalSessionThreadOwner
+): NativeTurnPosition | undefined {
+  const turn = owner.workflow.turn
+  return owner.nativeThreadId && turn?.nativeTurnId && turn.nativeResult
+    ? nativeTurnPositionSchema.parse({
+        nativeThreadId: owner.nativeThreadId,
+        nativeTurnId: turn.nativeTurnId,
+        nativeResult: turn.nativeResult
+      })
+    : undefined
+}
 
 export function sessionWorkflowIds(owner: LocalSessionThreadOwner): string[] {
   return [
@@ -180,17 +153,13 @@ export function requireSessionOwnerTransition(
   if (
     (previous.nativeThreadId !== null && previous.nativeThreadId !== next.nativeThreadId) ||
     (previous.layout && !isDeepStrictEqual(previous.layout, next.layout)) ||
-    !isDeepStrictEqual(previous.legacyBoundary, next.legacyBoundary)
+    !isDeepStrictEqual(previous.legacyBoundary, next.legacyBoundary) ||
+    (previous.environment && !isDeepStrictEqual(previous.environment, next.environment))
   )
     fail()
   const a = previous.workflow,
     b = next.workflow
   if (!isDeepStrictEqual(a.intent, b.intent)) fail()
-  if (a.state === 'CLOSED' || a.state === 'ABANDONED') {
-    // Stop can still close the original local cache after a known terminal.
-    if (!isDeepStrictEqual({ ...a, stop: undefined }, { ...b, stop: undefined })) fail()
-  }
-  if (a.state === 'UNKNOWN' && b.state !== 'UNKNOWN') fail()
   if (
     a.bootstrap &&
     (!b.bootstrap ||
@@ -198,12 +167,7 @@ export function requireSessionOwnerTransition(
       (a.bootstrap.receipt && !isDeepStrictEqual(a.bootstrap.receipt, b.bootstrap.receipt)))
   )
     fail()
-  if (
-    !a.bootstrap &&
-    b.bootstrap &&
-    (b.bootstrap.receipt || a.creation || a.state !== 'OPEN' || a.stop)
-  )
-    fail()
+  if (!a.bootstrap && b.bootstrap && (b.bootstrap.receipt || a.creation || a.stop)) fail()
   if (!a.bootstrap?.receipt && b.bootstrap?.receipt && b.creation) fail()
   if (
     a.creation &&
@@ -213,26 +177,15 @@ export function requireSessionOwnerTransition(
         a.creation.nativeThreadId !== b.creation.nativeThreadId))
   )
     fail()
-  if (
-    !a.creation &&
-    b.creation &&
-    (b.creation.nativeThreadId !== null || a.state !== 'OPEN' || a.stop)
-  )
-    fail()
+  if (!a.creation && b.creation && (b.creation.nativeThreadId !== null || a.stop)) fail()
   if (a.credentialInstalledAt && a.credentialInstalledAt !== b.credentialInstalledAt) fail()
-  if (
-    !a.credentialInstalledAt &&
-    b.credentialInstalledAt &&
-    (a.state !== 'OPEN' || a.stop || a.turn)
-  )
-    fail()
+  if (!a.credentialInstalledAt && b.credentialInstalledAt && (a.stop || a.turn)) fail()
   if (
     !a.turn &&
     b.turn &&
     (b.turn.nativeTurnId !== null ||
       b.turn.firstNativeTurnId !== null ||
       b.turn.nativeResult !== null ||
-      a.state !== 'OPEN' ||
       a.stop)
   )
     fail()
@@ -249,10 +202,7 @@ export function requireSessionOwnerTransition(
         b.turn!.nativeResult !== null ||
         (a.turn.nativeTurnId === null && b.turn!.firstNativeTurnId !== b.turn!.nativeTurnId) ||
         (a.turn.nativeTurnId !== null &&
-          (a.intent.executionMode !== 'GOAL' ||
-            a.turn.nativeResult !== 'COMPLETED' ||
-            a.state !== 'OPEN' ||
-            a.stop))
+          (a.intent.executionMode !== 'GOAL' || a.turn.nativeResult !== 'COMPLETED' || a.stop))
       )
         fail()
     } else if (a.turn.nativeResult !== null && a.turn.nativeResult !== b.turn!.nativeResult) fail()

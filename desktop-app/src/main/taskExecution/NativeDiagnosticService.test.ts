@@ -3,26 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { PrivateSession } from '../auth/SessionStore'
 import { NativeDiagnosticService } from './NativeDiagnosticService'
-import type { NativeDiagnosticSuiteRunner } from './NativeDiagnosticSuiteRunner'
 import {
   initialNativeDiagnosticCases,
   type NativeDiagnosticSuiteRun
 } from './NativeDiagnosticSuiteState'
 
-type Fixture = {
-  service: NativeDiagnosticService
-  run: NativeDiagnosticSuiteRun
-  runner: { run: ReturnType<typeof vi.fn<NativeDiagnosticSuiteRunner['run']>> }
-  readSuite: ReturnType<typeof vi.fn<() => Promise<NativeDiagnosticSuiteRun | null>>>
-  verifySession: ReturnType<typeof vi.fn<() => Promise<boolean>>>
-  reporter: { submit: ReturnType<typeof vi.fn>; recover: ReturnType<typeof vi.fn> }
-  original: PrivateSession
-  session(value: PrivateSession | null): void
-  stored(value: NativeDiagnosticSuiteRun | null): void
-  context(): { signal: AbortSignal; requireCurrent(): void } | undefined
-  finish(): void
-}
-function fixture(): Fixture {
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- Infer local mutable test fixtures.
+function fixture() {
   const now = Date.now()
   let session: PrivateSession | null = {
     baseUrl: 'https://management.example.test',
@@ -83,49 +70,18 @@ function fixture(): Fixture {
     cases: initialNativeDiagnosticCases()
   }
   let stored: NativeDiagnosticSuiteRun | null = null
-  let context: { signal: AbortSignal; requireCurrent(): void } | undefined
-  let finish: () => void = () => undefined
   const readSuite = vi.fn(async () => stored && structuredClone(stored))
-  const runner = {
-    run: vi.fn(
-      async (_operationId: string, next: { signal: AbortSignal; requireCurrent(): void }) => {
-        context = next
-        stored = structuredClone(run)
-        await new Promise<void>((resolve) => {
-          finish = resolve
-          if (next.signal.aborted) resolve()
-          else
-            next.signal.addEventListener(
-              'abort',
-              () => {
-                stored = {
-                  ...run,
-                  state: 'CANCELLED',
-                  completedAt: new Date().toISOString(),
-                  runtimeClosed: true
-                }
-                resolve()
-              },
-              { once: true }
-            )
-        })
-        return stored!
-      }
-    )
-  }
   const verifySession = vi.fn(async () => true)
   const reporter = { submit: vi.fn(), recover: vi.fn().mockResolvedValue(null) }
   const service = new NativeDiagnosticService({
     journal: { readSuite, readSuiteSubmission: vi.fn(async () => null) },
     reporter,
-    runner,
     session: () => session,
     verifySession
   })
   return {
     service,
     run,
-    runner,
     readSuite,
     verifySession,
     reporter,
@@ -135,31 +91,29 @@ function fixture(): Fixture {
     },
     stored: (value: NativeDiagnosticSuiteRun | null) => {
       stored = value
-    },
-    context: () => context,
-    finish: () => finish()
+    }
   }
 }
 
 describe('account-scoped native diagnostic service', () => {
-  it('submits once after suite completion and refresh only reads the original receipt', async () => {
+  it('reads the original completed result and recovers only its existing receipt', async () => {
     const f = fixture()
-    await f.service.execute('start', { operationId: f.run.config.operationId })
-    await vi.waitFor(() => expect(f.runner.run).toHaveBeenCalledTimes(1))
     f.stored({
       ...f.run,
       state: 'FAILED',
       completedAt: new Date().toISOString(),
       runtimeClosed: true
     })
-    f.finish()
-    await vi.waitFor(() => expect(f.reporter.submit).toHaveBeenCalledTimes(1))
-    await f.service.execute('read', { operationId: f.run.config.operationId })
-    await f.service.execute('start', { operationId: f.run.config.operationId })
-    expect(f.reporter.recover).toHaveBeenCalled()
-    expect(f.runner.run).toHaveBeenCalledTimes(1)
-    expect(f.reporter.submit).toHaveBeenCalledTimes(1)
-    await f.service.shutdown()
+    const input = { operationId: f.run.config.operationId }
+    expect(await f.service.execute('read', input)).toMatchObject({
+      ok: true,
+      view: { state: 'FAILED' }
+    })
+    expect(f.reporter.recover).toHaveBeenCalledExactlyOnceWith(
+      input.operationId,
+      expect.any(Function)
+    )
+    expect(f.reporter.submit).not.toHaveBeenCalled()
   })
   it('projects an unresolved original submission separately from functional success', async () => {
     const f = fixture()
@@ -183,44 +137,31 @@ describe('account-scoped native diagnostic service', () => {
       ok: true,
       view: { state: 'FAILED', resultSubmission: 'UNKNOWN', productionQualified: false }
     })
-    expect(f.runner.run).not.toHaveBeenCalled()
     expect(f.reporter.submit).not.toHaveBeenCalled()
     await f.service.shutdown()
   })
 
-  it('starts one original job under concurrent requests and reads without replay', async () => {
+  it('has no start entry point and cannot create work for missing history', async () => {
     const f = fixture(),
       input = { operationId: f.run.config.operationId }
-    const replies = await Promise.all([
-      f.service.execute('start', input),
-      f.service.execute('start', input)
-    ])
-    expect(replies.every((result) => result.ok)).toBe(true)
-    await vi.waitFor(() => expect(f.runner.run).toHaveBeenCalledOnce())
-    expect(await f.service.execute('read', input)).toMatchObject({
-      ok: true,
-      view: { state: 'RUNNING' }
+    expect(await f.service.execute('start' as never, input)).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_REQUEST' }
     })
-    expect(f.runner.run).toHaveBeenCalledOnce()
-    f.finish()
-    await f.service.shutdown()
+    expect(f.readSuite).not.toHaveBeenCalled()
+    expect(await f.service.execute('cancel', input)).toMatchObject({
+      ok: false,
+      error: { code: 'UNAVAILABLE' }
+    })
+    expect(f.reporter.submit).not.toHaveBeenCalled()
   })
-  it('cancel waits for the owned runtime and exposes only public status', async () => {
-    const f = fixture(),
-      input = { operationId: f.run.config.operationId }
-    await f.service.execute('start', input)
-    await vi.waitFor(() => expect(f.context()).toBeDefined())
-    const response = await f.service.execute('cancel', input)
-    expect(f.context()!.signal.aborted).toBe(true)
+  it('cancel preserves unconfirmed historical state and exposes only public status', async () => {
+    const f = fixture()
+    f.stored(f.run)
+    const response = await f.service.execute('cancel', { operationId: f.run.config.operationId })
     expect(response).toMatchObject({
       ok: true,
-      view: {
-        state: 'CANCELLED',
-        runtimeClosed: true,
-        productionQualified: false,
-        costState: 'NOT_EVALUATED',
-        providerStopped: 'UNKNOWN'
-      }
+      view: { state: 'UNKNOWN', runtimeClosed: false, recoveryRequired: true }
     })
     for (const privateValue of [
       f.original.token,
@@ -230,15 +171,14 @@ describe('account-scoped native diagnostic service', () => {
       f.original.sessionRef
     ])
       expect(JSON.stringify(response)).not.toContain(privateValue)
-    await f.service.execute('start', input)
-    expect(f.runner.run).toHaveBeenCalledOnce()
+    expect(f.reporter.submit).not.toHaveBeenCalled()
   })
   it('retained running state requires recovery and never creates a replacement run', async () => {
     const f = fixture(),
       input = { operationId: f.run.config.operationId }
     f.run.cases[0] = { ...f.run.cases[0], state: 'RUNNING', startedAt: f.run.startedAt }
     f.stored(f.run)
-    expect(await f.service.execute('start', input)).toMatchObject({
+    expect(await f.service.execute('read', input)).toMatchObject({
       ok: true,
       view: {
         state: 'UNKNOWN',
@@ -248,13 +188,12 @@ describe('account-scoped native diagnostic service', () => {
         ])
       }
     })
-    expect(f.runner.run).not.toHaveBeenCalled()
   })
   it('rejects another administrator or enterprise before reading, starting or cancelling a run', async () => {
     const f = fixture(),
       input = { operationId: f.run.config.operationId }
     f.stored({ ...f.run, config: { ...f.run.config, subjectId: '99' } })
-    for (const action of ['start', 'read', 'cancel'] as const)
+    for (const action of ['read', 'cancel'] as const)
       expect(await f.service.execute(action, input)).toMatchObject({
         ok: false,
         error: { code: 'FORBIDDEN' }
@@ -264,7 +203,6 @@ describe('account-scoped native diagnostic service', () => {
       ok: false,
       error: { code: 'FORBIDDEN' }
     })
-    expect(f.runner.run).not.toHaveBeenCalled()
   })
   it.each(['EMPLOYEE', 'DEPARTMENT_ADMIN'] as const)(
     'rejects the %s role before contacting identity',
@@ -272,7 +210,7 @@ describe('account-scoped native diagnostic service', () => {
       const f = fixture()
       f.session({ ...f.original, user: { ...f.original.user, role } })
       expect(
-        await f.service.execute('start', { operationId: f.run.config.operationId })
+        await f.service.execute('read', { operationId: f.run.config.operationId })
       ).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
       expect(f.verifySession).not.toHaveBeenCalled()
       expect(f.readSuite).not.toHaveBeenCalled()
@@ -285,30 +223,24 @@ describe('account-scoped native diagnostic service', () => {
       return true
     })
     expect(
-      await f.service.execute('start', { operationId: f.run.config.operationId })
+      await f.service.execute('read', { operationId: f.run.config.operationId })
     ).toMatchObject({ ok: false })
     expect(f.readSuite).not.toHaveBeenCalled()
-    expect(f.runner.run).not.toHaveBeenCalled()
   })
-  it('revokes owned jobs synchronously on disposal and blocks later starts', async () => {
-    const f = fixture(),
-      input = { operationId: f.run.config.operationId }
-    await f.service.execute('start', input)
-    await vi.waitFor(() => expect(f.context()).toBeDefined())
+  it('revokes historical access synchronously on disposal', async () => {
+    const f = fixture()
+    f.stored(f.run)
     f.service.revoke()
-    expect(f.context()!.signal.aborted).toBe(true)
-    expect(() => f.context()!.requireCurrent()).toThrow()
+    expect(
+      await f.service.execute('read', { operationId: f.run.config.operationId })
+    ).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+    expect(f.readSuite).not.toHaveBeenCalled()
     await f.service.shutdown()
-    expect(await f.service.execute('start', input)).toMatchObject({
-      ok: false,
-      error: { code: 'FORBIDDEN' }
-    })
-    expect(f.runner.run).toHaveBeenCalledOnce()
   })
   it('rejects renderer configuration and sanitizes failures without starting work', async () => {
     const f = fixture(),
       input = { operationId: f.run.config.operationId }
-    expect(await f.service.execute('start', { ...input, apiKey: 'sk-forged' })).toMatchObject({
+    expect(await f.service.execute('read', { ...input, apiKey: 'sk-forged' })).toMatchObject({
       ok: false,
       error: { code: 'INVALID_REQUEST' }
     })
@@ -317,6 +249,5 @@ describe('account-scoped native diagnostic service', () => {
     const response = await f.service.execute('read', input)
     expect(response).toMatchObject({ ok: false, error: { code: 'UNAVAILABLE' } })
     expect(JSON.stringify(response)).not.toContain('private-session-token')
-    expect(f.runner.run).not.toHaveBeenCalled()
   })
 })

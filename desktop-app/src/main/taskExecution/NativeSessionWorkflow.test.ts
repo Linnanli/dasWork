@@ -33,17 +33,16 @@ const now = (): string => new Date().toISOString()
 function fresh(): LocalSessionThreadOwner {
   const requestId = randomUUID()
   return localSessionThreadOwnerSchema.parse({
-    schemaVersion: 2,
-    source: 'MAIN_NATIVE_SESSION_THREAD_V1',
+    schemaVersion: 3,
+    source: 'MAIN_NATIVE_SESSION_THREAD_V2',
     enterpriseId: randomUUID(),
     subjectId: '42',
     operationId: requestId,
     clientTaskId: randomUUID(),
     nativeThreadId: null,
     workflow: {
-      schemaVersion: 2,
-      profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V1',
-      state: 'OPEN',
+      schemaVersion: 3,
+      profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V2',
       intent: {
         requestId,
         sessionRef: randomUUID(),
@@ -184,22 +183,9 @@ async function terminal(owner: LocalSessionThreadOwner): Promise<LocalSessionThr
     value.workflow.turn!.nativeResult = 'COMPLETED'
   })
 }
-async function close(owner: LocalSessionThreadOwner): Promise<LocalSessionThreadOwner> {
-  return edit(owner, (value) => {
-    value.workflow.state = 'CLOSED'
-    value.workflow.terminal = {
-      schemaVersion: 3,
-      profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3',
-      nativeThreadId: value.nativeThreadId!,
-      nativeTurnId: value.workflow.turn!.nativeTurnId!,
-      nativeResult: 'COMPLETED'
-    }
-    value.workflow.closedAt = now()
-  })
-}
 async function completed(owner = fresh()): Promise<LocalSessionThreadOwner> {
   await store.addSession(owner)
-  return close(await terminal(await known(await attempted(await ready(owner)))))
+  return terminal(await known(await attempted(await ready(owner))))
 }
 function successor(owner: LocalSessionThreadOwner): NativeSessionWorkflow {
   return nativeSessionWorkflowSchema.parse({
@@ -210,8 +196,8 @@ function successor(owner: LocalSessionThreadOwner): NativeSessionWorkflow {
         requestId: owner.workflow.intent.requestId,
         position: {
           nativeThreadId: owner.nativeThreadId!,
-          nativeTurnId: owner.workflow.terminal!.nativeTurnId,
-          nativeResult: owner.workflow.terminal!.nativeResult
+          nativeTurnId: owner.workflow.turn!.nativeTurnId!,
+          nativeResult: owner.workflow.turn!.nativeResult!
         }
       }
     }
@@ -221,15 +207,19 @@ const files = (): OwnerJournalFiles =>
   new OwnerJournalFiles(join(root, 'enterprise'), secrets, process.platform)
 
 describe('versioned session owner journal', () => {
-  it('preserves V1 and session heads through alternating writes and a cold reopen', async () => {
+  it('preserves V1 and session heads through historical updates and a cold reopen', async () => {
     const old = legacy(),
       first = fresh(),
       other = legacy()
-    await store.add(old)
+    await store.read()
+    await files().write('thread-owners.json', { schemaVersion: 1, owners: [old, other] })
     await store.addSession(first)
-    await store.add(other)
     const changed = await edit(first, (value) => {
-      value.workflow.state = 'ABANDONED'
+      value.workflow.stop = {
+        requestId: randomUUID(),
+        requestedAt: now(),
+        localCacheState: 'UNCONFIRMED'
+      }
     })
     await store.update({ ...old, nativeThreadId: 'legacy-thread' })
     const cold = new ThreadOwnerStore(root, secrets)
@@ -251,7 +241,54 @@ describe('versioned session owner journal', () => {
     const index = (await files().read('thread-owners.json')) as {
       owners: Array<{ format?: string }>
     }
-    expect(index.owners.map((entry) => entry.format)).toEqual([undefined, 'SESSION_V2'])
+    expect(index.owners.map((entry) => entry.format)).toEqual([undefined, 'SESSION_V3'])
+  })
+  it('strictly reads a V2 UNKNOWN page without rewriting it and publishes V3 on a normal update', async () => {
+    const owner = await completed()
+    const io = files()
+    const index = (await io.read('thread-owners.json')) as {
+      owners: Array<{ operationId: string; revision: string; format: string }>
+    }
+    const entry = index.owners[0]
+    const page = `owner-journal/${entry.operationId}/active/${entry.revision}.json`
+    const legacy = {
+      ...owner,
+      schemaVersion: 2,
+      source: 'MAIN_NATIVE_SESSION_THREAD_V1',
+      workflow: {
+        ...owner.workflow,
+        schemaVersion: 2,
+        profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V1',
+        state: 'UNKNOWN',
+        turn: { ...owner.workflow.turn!, nativeResult: null }
+      }
+    }
+    await io.write(page, legacy)
+    entry.format = 'SESSION_V2'
+    await io.write('thread-owners.json', index)
+    const before = await readFile(join(root, 'enterprise', page))
+    const cold = new ThreadOwnerStore(root, secrets)
+    const normalized = (await cold.readSessionOriginal(owner.operationId))!
+    expect(normalized.schemaVersion).toBe(3)
+    expect(normalized.workflow).not.toHaveProperty('state')
+    expect(normalized.workflow.turn?.nativeTurnId).toBe(owner.workflow.turn?.nativeTurnId)
+    expect(await readFile(join(root, 'enterprise', page))).toEqual(before)
+    await cold.updateSession({
+      ...normalized,
+      workflow: {
+        ...normalized.workflow,
+        turn: { ...normalized.workflow.turn!, nativeResult: 'COMPLETED' }
+      }
+    })
+    expect(((await io.read('thread-owners.json')) as typeof index).owners[0].format).toBe(
+      'SESSION_V3'
+    )
+    expect(
+      localSessionThreadOwnerSchema.safeParse({
+        ...legacy,
+        workflow: { ...legacy.workflow, state: 'CLOSED' }
+      }).success
+    ).toBe(false)
   })
   it('retains the original attempt across a cold reopen and never treats it as a new workflow', async () => {
     const original = fresh()
@@ -267,11 +304,10 @@ describe('versioned session owner journal', () => {
           ...current,
           workflow: {
             ...current.workflow,
-            terminal: {
-              schemaVersion: 3,
-              profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3',
-              nativeThreadId: current.nativeThreadId!,
+            turn: {
+              ...current.workflow.turn!,
               nativeTurnId: 'invented',
+              firstNativeTurnId: 'invented',
               nativeResult: 'COMPLETED'
             }
           }
@@ -373,24 +409,20 @@ describe('versioned session owner journal', () => {
     await expect(store.updateSession(prior)).rejects.toThrow()
     expect(await store.readSessions()).toEqual([configuredOwner])
   })
-  it('does not erase or revive an unknown turn, while retaining its late actual ID and terminal observation', async () => {
+  it('preserves an uncertain attempt and accepts its exact late result without a business closure', async () => {
     let original = fresh()
     await store.addSession(original)
     original = await attempted(await ready(original))
-    original = await edit(original, (value) => {
-      value.workflow.state = 'UNKNOWN'
-    })
     const withoutAttempt = structuredClone(original)
     delete withoutAttempt.workflow.turn
     await expect(store.updateSession(withoutAttempt)).rejects.toThrow()
-    await expect(
-      edit(original, (value) => {
-        value.workflow.state = 'OPEN'
-      })
-    ).rejects.toThrow()
     original = await terminal(await known(original))
-    await expect(close(original)).rejects.toThrow()
-    expect((await store.readSessionOriginal(original.operationId))!.workflow.state).toBe('UNKNOWN')
+    expect(original.workflow).not.toHaveProperty('state')
+    expect(original.workflow).not.toHaveProperty('terminal')
+    expect(original.workflow).not.toHaveProperty('closedAt')
+    const next = successor(original)
+    await store.appendSessionWorkflow(original.operationId, next)
+    expect((await store.readSessions())[0].workflow.intent.requestId).toBe(next.intent.requestId)
   })
   it('records a Stop before cleanup, accepts late IDs, and never grants a new turn afterward', async () => {
     let original = fresh()
@@ -441,11 +473,11 @@ describe('versioned session owner journal', () => {
     const firstTurn = original.workflow.turn!.firstNativeTurnId
     original = await terminal(await known(original))
     const secondTurn = original.workflow.turn!.nativeTurnId
-    original = await close(await terminal(await known(original)))
+    original = await terminal(await known(original))
     expect(original.workflow.turn!.firstNativeTurnId).toBe(firstTurn)
     expect(original.workflow.turn!.nativeTurnId).not.toBe(firstTurn)
     expect(original.workflow.turn!.nativeTurnId).not.toBe(secondTurn)
-    expect(original.workflow.terminal!.nativeTurnId).toBe(original.workflow.turn!.nativeTurnId)
+    expect(original.workflow.turn!.nativeResult).toBe('COMPLETED')
     expect(original.workflow).not.toHaveProperty('generation')
     expect(original.workflow).not.toHaveProperty('taskDeadline')
     expect((await new ThreadOwnerStore(root, secrets).readSessions())[0]).toEqual(original)
@@ -511,13 +543,13 @@ describe('versioned session owner journal', () => {
       expect(await store.readSessions()).toEqual([first])
     }
   )
-  it('shares permanent association and operation reservations across versions in both directions', async () => {
+  it('shares permanent association and operation reservations against historical versions', async () => {
     const old = legacy(),
       current = fresh()
-    await store.add(old)
+    await store.read()
+    await files().write('thread-owners.json', { schemaVersion: 1, owners: [old] })
     await expect(store.addSession({ ...current, clientTaskId: old.clientTaskId })).rejects.toThrow()
     await store.addSession(current)
-    await expect(store.add({ ...legacy(), clientTaskId: current.clientTaskId })).rejects.toThrow()
     await expect(
       edit(current, (value) => {
         value.workflow.stop = {
@@ -534,9 +566,6 @@ describe('versioned session owner journal', () => {
         localCacheState: 'UNCONFIRMED'
       }
     })
-    await expect(
-      store.add({ ...legacy(), operationId: stopped.workflow.stop!.requestId })
-    ).rejects.toThrow()
     expect(await store.readSessions()).toEqual([stopped])
     expect(await store.read()).toEqual([old])
   })
@@ -547,7 +576,7 @@ describe('versioned session owner journal', () => {
       const first = await completed()
       await store.appendSessionWorkflow(first.operationId, successor(first))
       let second = (await store.readSessions())[0]
-      second = await close(await terminal(await known(await attempted(await ready(second)))))
+      second = await terminal(await known(await attempted(await ready(second))))
       const next = successor(second)
       next.intent.requestId = first.operationId
       await expect(store.appendSessionWorkflow(first.operationId, next)).rejects.toThrow(
@@ -563,7 +592,7 @@ describe('versioned session owner journal', () => {
       const first = await completed()
       await store.appendSessionWorkflow(first.operationId, successor(first))
       let second = (await store.readSessions())[0]
-      second = await close(await terminal(await known(await attempted(await ready(second)))))
+      second = await terminal(await known(await attempted(await ready(second))))
       await store.appendSessionWorkflow(first.operationId, successor(second))
       const third = (await store.readSessions())[0]
       const page = await store.readSessionHistoryPage(first.operationId, undefined, 2)

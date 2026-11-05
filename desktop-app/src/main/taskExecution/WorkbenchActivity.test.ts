@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   WorkbenchActivity,
-  verifyClosedWorkbenchPosition,
+  verifyNativeTurnPosition,
   matchesWorkbenchSandboxPolicy
 } from './WorkbenchActivity'
-import { nativeExecutionTerminalSchema } from './NativeActivityEvidence'
+import { readNativeTurnPosition } from './WorkbenchActivity'
 import type { NativeActivityReader } from './NativeActivity'
 
 const scope = { cwd: '/work', runtimeWorkspaceRoots: ['/work', '/shared'] }
@@ -23,8 +23,8 @@ const settings = {
 }
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- Infer mutable native-response fixtures for rejection cases.
 function fixture(continuous = false) {
-  const activity = new WorkbenchActivity('thread', settings, scope, continuous)
-  const terminal = { id: 'turn', status: 'completed' as const }
+  const activity = new WorkbenchActivity('thread', settings, continuous)
+  const terminal = { id: 'turn', status: 'completed' as 'completed' | 'failed' | 'interrupted' }
   const position = {
     nativeThreadId: 'thread',
     nativeTurnId: 'turn',
@@ -64,13 +64,11 @@ function fixture(continuous = false) {
 describe('current execution terminal and accepted native position', () => {
   it('reads only the tail metadata and accepts older pages without item snapshots', async () => {
     const f = fixture()
-    const terminal = await f.activity.collectTerminal(f.read, f.terminal, () => undefined)
+    f.activity.requireTerminal(f.terminal)
+    const terminal = await readNativeTurnPosition(f.read, 'thread', 'turn', () => undefined, scope)
     expect(terminal).toEqual({
-      schemaVersion: 3,
-      profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3',
       ...f.position
     })
-    expect(nativeExecutionTerminalSchema.parse(terminal)).toEqual(terminal)
     expect(f.read.mock.calls).toEqual([
       ['thread/read', { threadId: 'thread', includeTurns: false }],
       [
@@ -99,10 +97,8 @@ describe('current execution terminal and accepted native position', () => {
     }
     const terminal = { id: 'goal-300', status: 'completed' as const }
     f.history.data = [{ ...terminal, itemsView: 'notLoaded' }]
-    expect(await f.activity.collectTerminal(f.read, terminal, () => undefined)).toMatchObject({
-      nativeTurnId: 'goal-300'
-    })
-    expect(f.read).toHaveBeenCalledTimes(3)
+    expect(() => f.activity.requireTerminal(terminal)).not.toThrow()
+    expect(f.read).not.toHaveBeenCalled()
   })
   it('matches the implicit cwd root but rejects extra writable roots and network access', () => {
     const expected = {
@@ -149,49 +145,84 @@ describe('current execution terminal and accepted native position', () => {
       f.metadata.thread.environments[0].runtimeWorkspaceRoots = ['/other']
     if (change === 'wrong-result') Object.assign(f.history.data[0], { status: 'failed' })
     await expect(
-      verifyClosedWorkbenchPosition(f.read, 'thread', f.position, () => undefined, scope)
+      verifyNativeTurnPosition(f.read, 'thread', f.position, () => undefined, scope)
     ).rejects.toThrow()
     expect(f.position.nativeTurnId).toBe('turn')
   })
-  it.each(['account', 'concurrent-turn', 'settings', 'auth', 'read-failure'])(
-    'keeps closure unavailable after %s changes',
-    async (change) => {
+  it.each(['settings', 'auth', 'concurrent-turn'])(
+    'rejects terminal observation after %s changes',
+    (change) => {
       const f = fixture()
-      const current = (): void => {
-        if (change === 'account') throw new Error('signed out')
-      }
-      f.read.mockImplementation(async (method) => {
-        if (change === 'read-failure') throw new Error('unavailable')
-        if (change === 'concurrent-turn')
-          f.activity.observe('turn/started', { threadId: 'thread', turn: { id: 'another' } })
-        if (change === 'settings')
-          f.activity.observe('thread/settings/updated', {
-            threadId: 'thread',
-            threadSettings: { ...settings, cwd: '/other' }
-          })
-        if (change === 'auth')
-          f.activity.observe('modelProvider/authRecoveryStarted', { threadId: 'thread' })
-        return structuredClone(method === 'thread/read' ? f.metadata : f.history)
-      })
-      expect(await f.activity.collectTerminal(f.read, f.terminal, current)).toBeUndefined()
+      if (change === 'settings')
+        f.activity.observe('thread/settings/updated', {
+          threadId: 'thread',
+          threadSettings: { ...settings, cwd: '/other' }
+        })
+      if (change === 'auth')
+        f.activity.observe('modelProvider/authRecoveryStarted', { threadId: 'thread' })
+      if (change === 'concurrent-turn')
+        f.activity.observe('turn/started', { threadId: 'thread', turn: { id: 'another' } })
+      expect(() => f.activity.requireTerminal(f.terminal)).toThrow()
     }
   )
+  it.each(['completed', 'failed', 'interrupted'] as const)(
+    'accepts the exact %s turn with systemError metadata',
+    async (status) => {
+      const f = fixture()
+      f.metadata.thread.status.type = 'systemError'
+      f.history.data[0].status = status
+      const position = await readNativeTurnPosition(
+        f.read,
+        'thread',
+        'turn',
+        () => undefined,
+        scope
+      )
+      expect(position.nativeResult).toBe(status.toUpperCase())
+    }
+  )
+  it('reads an unloaded original using persisted cwd, but still requires a live environment at resume', async () => {
+    const f = fixture()
+    const read: NativeActivityReader = async (method) =>
+      method === 'thread/read'
+        ? {
+            thread: {
+              ...f.metadata.thread,
+              status: { type: 'notLoaded' },
+              environments: null,
+              cwd: scope.cwd
+            }
+          }
+        : f.history
+    expect(await readNativeTurnPosition(read, 'thread', 'turn', () => undefined, scope)).toEqual(
+      f.position
+    )
+    await expect(
+      verifyNativeTurnPosition(read, 'thread', f.position, () => undefined, {
+        ...scope,
+        requireLocalEnvironment: true
+      })
+    ).rejects.toThrow('NATIVE_ENVIRONMENT_MISSING')
+    await expect(
+      readNativeTurnPosition(read, 'thread', 'turn', () => undefined, { ...scope, cwd: '/foreign' })
+    ).rejects.toThrow('NATIVE_ENVIRONMENT_CHANGED')
+  })
   it('ignores child notifications and old compaction metadata', async () => {
     const f = fixture()
     f.activity.observe('turn/started', { threadId: 'child', turn: { id: 'child-turn' } })
     f.activity.observe('thread/closed', { threadId: 'child' })
     f.activity.observe('thread/compacted', { threadId: 'thread' })
-    expect(await f.activity.collectTerminal(f.read, f.terminal, () => undefined)).toBeDefined()
+    expect(() => f.activity.requireTerminal(f.terminal)).not.toThrow()
   })
   it('requires the resumed local environment while fresh executions may be unassigned', async () => {
     const f = fixture()
     f.metadata.thread.environments = []
     await expect(
-      verifyClosedWorkbenchPosition(f.read, 'thread', f.position, () => undefined, {
+      verifyNativeTurnPosition(f.read, 'thread', f.position, () => undefined, {
         ...scope,
         requireLocalEnvironment: true
       })
-    ).rejects.toThrow('environment')
-    expect(await f.activity.collectTerminal(f.read, f.terminal, () => undefined)).toBeDefined()
+    ).rejects.toThrow('NATIVE_ENVIRONMENT_MISSING')
+    expect(() => f.activity.requireTerminal(f.terminal)).not.toThrow()
   })
 })

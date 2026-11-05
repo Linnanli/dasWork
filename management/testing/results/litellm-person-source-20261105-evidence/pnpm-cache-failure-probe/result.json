@@ -1,0 +1,41 @@
+{
+  "scope": "TARGETED_NATIVE_PNPM_BUILDKIT_CACHE_ONLY",
+  "accepted": false,
+  "appBuildAccepted": false,
+  "modelCalls": 0,
+  "startedAtUtc": "2026-11-05T08:51:39.919555+00:00",
+  "fixtureSha256": {
+    "pnpm-lock.yaml": "853529c52650ed72a076609d46de548293a6d97a81073bc5778405d6cd1950c7",
+    "Dockerfile": "cedb6c421a717c64f7425a70e4ad70de88ef0a31ffdd9e3e66be9630337d6338",
+    "package.json": "e78455371fc6249cd86b51825b1491e6e2f16608a3bb5e030fc18e54ba9e5c1c"
+  },
+  "cacheId": "daswork-owned-pnpm-cache-probe-0c657dae",
+  "cacheContainsOnlyPublicTestPackage": true,
+  "steps": [
+    {
+      "name": "controlled-failure",
+      "command": [
+        "docker",
+        "build",
+        "--pull=false",
+        "--progress=plain",
+        "--build-context",
+        "node:22-bookworm-slim=docker-image://public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+        "--label",
+        "com.daswork.test-run=0c657dae",
+        "--tag",
+        "daswork/pnpm-cache-validation:20261105-0c657dae",
+        "--file",
+        "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-person-source-20261105-evidence/pnpm-cache-fixture/Dockerfile",
+        "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-person-source-20261105-evidence/pnpm-cache-fixture"
+      ],
+      "state": "TIMED_OUT",
+      "exitCode": null,
+      "elapsedSeconds": 180.03
+    }
+  ],
+  "failureCategory": "AssertionError",
+  "ownedTestImageRemoved": true,
+  "elapsedSeconds": 180.09,
+  "buildKitTestCacheRetained": true
+}

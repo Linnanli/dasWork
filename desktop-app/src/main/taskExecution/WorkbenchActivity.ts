@@ -4,12 +4,7 @@ import type { ThreadSettings } from '@daswork/codex-app-server-client/protocol/a
 import type { Turn } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/Turn'
 import type { SandboxPolicy } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/SandboxPolicy'
 import type { NativeActivityReader } from './NativeActivity'
-import {
-  nativeClosedPositionSchema,
-  nativeExecutionTerminalSchema,
-  type NativeClosedPosition,
-  type NativeExecutionTerminal
-} from './NativeActivityEvidence'
+import { nativeTurnPositionSchema, type NativeTurnPosition } from './NativeTurnPosition'
 
 const nativeId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
 const latestPageSchema = z.object({
@@ -17,7 +12,7 @@ const latestPageSchema = z.object({
     .array(
       z.object({
         id: nativeId,
-        status: z.enum(['completed', 'failed', 'interrupted']),
+        status: z.enum(['inProgress', 'completed', 'failed', 'interrupted']),
         itemsView: z.literal('notLoaded')
       })
     )
@@ -54,22 +49,22 @@ export function matchesWorkbenchSandboxPolicy(
   return isDeepStrictEqual(normalize(actual), normalize(expected))
 }
 
-/** Read only the native tail. Old pages/items and their availability cannot affect this check. */
-export async function verifyClosedWorkbenchPosition(
+/** Read one native tail on the caller's original connection/layout. */
+export async function readNativeTurnPosition(
   read: NativeActivityReader,
   threadId: string,
-  raw: NativeClosedPosition,
+  turnId: string,
   requireCurrent: () => void,
-  scope: WorkbenchActivityScope
-): Promise<void> {
-  const expected = nativeClosedPositionSchema.parse(raw)
-  if (expected.nativeThreadId !== threadId) throw new Error('Closed position has a foreign thread')
+  scope?: WorkbenchActivityScope
+): Promise<NativeTurnPosition> {
   const checkedRead: NativeActivityReader = async (method, params) => {
     requireCurrent()
     const value = await read(method, params)
     requireCurrent()
     return value
   }
+  let environment: unknown
+  let originalCwd: string | undefined
   const requireMetadata = async (): Promise<void> => {
     const value = z
       .object({
@@ -84,25 +79,43 @@ export async function verifyClosedWorkbenchPosition(
               z
                 .object({
                   environmentId: z.literal('local'),
-                  cwd: z.literal(scope.cwd),
+                  cwd: z.string(),
                   runtimeWorkspaceRoots: z.array(z.string())
                 })
                 .strict()
             )
-            .max(1),
-          status: z.object({ type: z.literal('idle') })
+            .max(1)
+            .nullable(),
+          cwd: z.string().min(1).optional(),
+          status: z.object({ type: z.enum(['idle', 'systemError', 'notLoaded', 'active']) })
         })
       })
       .parse(await checkedRead('thread/read', { threadId, includeTurns: false }))
-    if (scope.requireLocalEnvironment && value.thread.environments.length !== 1)
-      throw new Error('Original local environment is missing')
-    if (
-      value.thread.environments.some(
-        (environment) =>
-          !isDeepStrictEqual(environment.runtimeWorkspaceRoots, scope.runtimeWorkspaceRoots)
+    const { environments: actual, status, cwd } = value.thread
+    if (status.type === 'active') throw new Error('NATIVE_THREAD_ACTIVE')
+    if (actual === null) {
+      // Unloaded stored threads expose persisted cwd, not a live environment selection.
+      // Resume must still verify the actual environment before the next turn/start.
+      if (status.type !== 'notLoaded' || scope?.requireLocalEnvironment || !cwd)
+        throw new Error('NATIVE_ENVIRONMENT_MISSING')
+      if ((scope && cwd !== scope.cwd) || (originalCwd && cwd !== originalCwd))
+        throw new Error('NATIVE_ENVIRONMENT_CHANGED')
+      originalCwd = cwd
+    } else {
+      if (actual.length !== 1) throw new Error('NATIVE_ENVIRONMENT_MISSING')
+      if (
+        scope &&
+        actual.some(
+          (entry) =>
+            entry.cwd !== scope.cwd ||
+            !isDeepStrictEqual(entry.runtimeWorkspaceRoots, scope.runtimeWorkspaceRoots)
+        )
       )
-    )
-      throw new Error('Original workspace roots changed')
+        throw new Error('NATIVE_ENVIRONMENT_CHANGED')
+    }
+    if (environment !== undefined && !isDeepStrictEqual(environment, actual))
+      throw new Error('NATIVE_ENVIRONMENT_CHANGED')
+    environment = actual
   }
   await requireMetadata()
   const page = latestPageSchema.parse(
@@ -114,21 +127,44 @@ export async function verifyClosedWorkbenchPosition(
       itemsView: 'notLoaded'
     })
   )
-  const actual = page.data[0]
-  if (actual.id !== expected.nativeTurnId || actual.status.toUpperCase() !== expected.nativeResult)
-    throw new Error('Native tail differs from the accepted closed position')
+  const turn = page.data[0]
+  if (turn.id !== turnId) throw new Error('NATIVE_TURN_IDENTITY_CHANGED')
+  if (turn.status === 'inProgress') throw new Error('NATIVE_TURN_NOT_TERMINAL')
   await requireMetadata()
+  return nativeTurnPositionSchema.parse({
+    nativeThreadId: threadId,
+    nativeTurnId: turnId,
+    nativeResult: turn.status.toUpperCase()
+  })
+}
+
+/** Recheck mutable native state immediately before a new explicit turn. */
+export async function verifyNativeTurnPosition(
+  read: NativeActivityReader,
+  threadId: string,
+  raw: NativeTurnPosition,
+  requireCurrent: () => void,
+  scope: WorkbenchActivityScope
+): Promise<void> {
+  const expected = nativeTurnPositionSchema.parse(raw)
+  if (expected.nativeThreadId !== threadId) throw new Error('NATIVE_THREAD_IDENTITY_CHANGED')
+  const actual = await readNativeTurnPosition(
+    read,
+    threadId,
+    expected.nativeTurnId,
+    requireCurrent,
+    scope
+  )
+  if (actual.nativeResult !== expected.nativeResult) throw new Error('NATIVE_RESULT_CHANGED')
 }
 
 /** Current execution observation; no historical item list or whole-Goal snapshot is retained. */
 export class WorkbenchActivity {
   private blocked = false
-  private revision = 0
   private current?: { id: string; terminal: boolean }
   constructor(
     private readonly threadId: string,
     private readonly settings: WorkbenchActivitySettings,
-    private readonly scope: WorkbenchActivityScope,
     private readonly continuous = false
   ) {}
 
@@ -141,7 +177,6 @@ export class WorkbenchActivity {
     }
     if (typeof value?.threadId === 'string' && value.threadId !== this.threadId) return
     if (method === 'thread/settings/updated') {
-      this.revision++
       try {
         const event = z
           .object({
@@ -179,7 +214,6 @@ export class WorkbenchActivity {
       return
     }
     if (!method.startsWith('item/') && !method.startsWith('turn/')) return
-    this.revision++
     try {
       if (value?.threadId !== this.threadId) throw new Error('Foreign activity')
       const id = nativeId.parse(
@@ -198,41 +232,8 @@ export class WorkbenchActivity {
     if (this.blocked || this.current) throw new Error('Unexpected activity while resuming')
   }
 
-  async collectTerminal(
-    read: NativeActivityReader,
-    terminal: Pick<Turn, 'id' | 'status'>,
-    requireCurrent: () => void
-  ): Promise<NativeExecutionTerminal | undefined> {
-    if (this.blocked || !this.current?.terminal || this.current.id !== terminal.id) return undefined
-    const revision = this.revision
-    const requireStable = (): void => {
-      requireCurrent()
-      if (this.blocked || revision !== this.revision)
-        throw new Error('Activity changed during read')
-    }
-    try {
-      const evidence = nativeExecutionTerminalSchema.parse({
-        schemaVersion: 3,
-        profile: 'MAIN_NATIVE_EXECUTION_TERMINAL_V3',
-        nativeThreadId: this.threadId,
-        nativeTurnId: terminal.id,
-        nativeResult: terminal.status.toUpperCase()
-      })
-      await verifyClosedWorkbenchPosition(
-        read,
-        this.threadId,
-        {
-          nativeThreadId: evidence.nativeThreadId,
-          nativeTurnId: evidence.nativeTurnId,
-          nativeResult: evidence.nativeResult
-        },
-        requireStable,
-        this.scope
-      )
-      return evidence
-    } catch {
-      console.warn('[workbench-activity] TERMINAL_UNAVAILABLE')
-      return undefined
-    }
+  requireTerminal(terminal: Pick<Turn, 'id' | 'status'>): void {
+    if (this.blocked || !this.current?.terminal || this.current.id !== terminal.id)
+      throw new Error('native_terminal_activity_changed')
   }
 }

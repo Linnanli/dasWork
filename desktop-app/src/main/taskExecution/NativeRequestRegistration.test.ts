@@ -1,10 +1,6 @@
 import { createHash, createPublicKey, randomUUID, verify } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import {
-  ExecutionIdentity,
-  executionRegistrationBodyHash,
-  type NativeRegistrationProofPersistence
-} from './ExecutionIdentity'
+import { ExecutionIdentity, executionRegistrationBodyHash } from './ExecutionIdentity'
 import {
   nativeRequestHoldOwnerHash,
   nativeRequestHoldConfirmationPayload,
@@ -13,8 +9,6 @@ import {
 import {
   nativeRequestRegistrationSchema,
   nativeRequestRegistrationProofPayload,
-  nativeRequestSnapshotSchema,
-  requireNativeRequestSnapshotTransition,
   type NativeRequestRegistration,
   type NativeRequestSnapshot
 } from './NativeRequestRegistration'
@@ -23,11 +17,7 @@ import type { PrivateSession } from '../auth/SessionStore'
 const now = Date.parse('2026-10-25T10:00:00Z')
 const reply = (data: unknown): Response =>
   new Response(JSON.stringify({ code: 200, msg: 'ok', data }))
-const persistence = (): NativeRegistrationProofPersistence => ({
-  requireCurrent: () => undefined,
-  beforeSign: async () => undefined,
-  beforePost: async () => undefined
-})
+
 async function fixture(
   options: {
     lost?: boolean
@@ -250,301 +240,13 @@ async function fixture(
     }
   }
 }
-function input(
-  r: NativeRequestRegistration
-): Parameters<ExecutionIdentity['proveNativeRequestRegistration']>[0] {
-  return {
-    registrationId: r.id,
-    owner: r.owner,
-    nativeTurnId: r.nativeTurnId,
-    route: r.route,
-    requestDigest: r.requestDigest
-  }
-}
-function scope(
-  r: NativeRequestRegistration
-): Parameters<ExecutionIdentity['findNativeRequestRegistration']>[0] {
-  const o = r.owner
-  return {
-    taskId: o.taskId,
-    generation: o.generation,
-    credentialId: o.credentialId,
-    bindingId: o.bindingId,
-    leaseId: o.leaseId,
-    executionInstanceId: o.executionInstanceId,
-    nativeThreadId: o.nativeThreadId,
-    nativeTurnId: r.nativeTurnId
-  }
-}
 
 describe('Main V2 registration proof over the original HTTP control route', () => {
-  it('uses the exact Java V2 transcript with route and microseconds, isolated from V1', async () => {
-    const f = await fixture()
-    try {
-      const r = f.original
-      expect(nativeRequestRegistrationProofPayload(r).toString()).toBe(
-        `NATIVE_REQUEST_REGISTRATION_V2\nPOST\n/desktop/ai/native-request-registrations/${r.id}:prove\n${r.id}\n${r.serviceId}\n${r.gatewayId}\n${r.ownerHash}\n${r.nativeTurnId}\n${r.route}\n${r.requestDigest}\n${r.nonce}\n${r.issuedAt}\n${r.expiresAt}\n`
-      )
-      const order: string[] = []
-      const result = await f.identity.proveNativeRequestRegistration(input(r), {
-        requireCurrent: () => undefined,
-        beforeSign: async (original) => {
-          expect(Object.isFrozen(original)).toBe(true)
-          expect(original).toEqual(r)
-          order.push('original')
-        },
-        beforePost: async (hash) => {
-          expect(hash).toMatch(/^[0-9a-f]{64}$/)
-          expect(f.calls.filter((c) => c.path.endsWith(':prove'))).toHaveLength(0)
-          order.push('hash')
-        }
-      })
-      expect(order).toEqual(['original', 'hash'])
-      expect(result.registration.state).toBe('PROVED')
-      expect(result.execution).toBeNull() // Proof never means task activation or permission to send.
-      expect(result).not.toHaveProperty('maySend')
-      expect(f.calls.slice(2).map((c) => c.method + ' ' + c.path)).toEqual([
-        `GET /desktop/ai/native-request-registrations/${r.id}`,
-        `POST /desktop/ai/native-request-registrations/${r.id}:prove`,
-        `GET /desktop/ai/native-request-registrations/${r.id}`
-      ])
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it.each([false, true])(
-    'resolves a lost acknowledgement by GET only, admitted=%s',
-    async (admitted) => {
-      const f = await fixture({ lost: true, admitted })
-      try {
-        const result = await f.identity.proveNativeRequestRegistration(
-          input(f.original),
-          persistence()
-        )
-        expect(result.registration.state).toBe('PROVED')
-        expect(result.execution?.state).toBe(admitted ? 'SEND_CLAIMED' : undefined)
-        await expect(
-          f.identity.proveNativeRequestRegistration(input(f.original), persistence())
-        ).rejects.toThrow()
-        await f.identity.readNativeRequestRegistration(f.original.id)
-        expect(
-          f.calls.filter((c) => c.method === 'POST' && c.path.endsWith(':prove'))
-        ).toHaveLength(1)
-        expect(
-          f.calls.some((c) => /:admit|:claim|:confirm|:finish|execution-deadline/.test(c.path))
-        ).toBe(false)
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  )
-  it('cannot sign a rejected proof twice or turn an unchanged snapshot into successful proof', async () => {
-    const f = await fixture({ reject: true })
-    try {
-      await expect(
-        f.identity.proveNativeRequestRegistration(input(f.original), persistence())
-      ).rejects.toThrow('outcome unknown')
-      await expect(
-        f.identity.proveNativeRequestRegistration(input(f.original), persistence())
-      ).rejects.toThrow('already attempted')
-      expect(f.calls.filter((c) => c.path.endsWith(':prove'))).toHaveLength(1)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it.each(['beforeSign', 'beforePost'] as const)(
-    'sends no proof after %s persistence failure and never retries the attempt',
-    async (stage) => {
-      const f = await fixture()
-      try {
-        const hooks = persistence()
-        hooks[stage] = async () => {
-          throw new Error('Journal write failed')
-        }
-        await expect(
-          f.identity.proveNativeRequestRegistration(input(f.original), hooks)
-        ).rejects.toThrow('Journal write failed')
-        await expect(
-          f.identity.proveNativeRequestRegistration(input(f.original), persistence())
-        ).rejects.toThrow('already attempted')
-        expect(f.calls.some((c) => c.path.endsWith(':prove'))).toBe(false)
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  )
-  it('allows one concurrent proof attempt only', async () => {
-    const f = await fixture()
-    try {
-      const results = await Promise.allSettled([
-        f.identity.proveNativeRequestRegistration(input(f.original), persistence()),
-        f.identity.proveNativeRequestRegistration(input(f.original), persistence())
-      ])
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
-      expect(f.calls.filter((c) => c.path.endsWith(':prove'))).toHaveLength(1)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it.each(['route', 'nativeTurnId', 'requestDigest', 'owner'] as const)(
-    'rejects mismatched retained %s before signing',
-    async (field) => {
-      const f = await fixture()
-      try {
-        const raw = input(f.original)
-        if (field === 'owner') raw.owner = { ...raw.owner, credentialId: randomUUID() }
-        else raw[field] = field === 'requestDigest' ? 'a'.repeat(64) : 'foreign'
-        await expect(f.identity.proveNativeRequestRegistration(raw, persistence())).rejects.toThrow(
-          'retained Main context'
-        )
-        expect(f.calls.some((c) => c.path.endsWith(':prove'))).toBe(false)
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  )
-  it.each(['abort', 'logout', 'expiry'] as const)(
-    'withdraws signing rights after persisted intent on %s',
-    async (cause) => {
-      const f = await fixture()
-      try {
-        const controller = new AbortController(),
-          hooks = persistence()
-        hooks.signal = controller.signal
-        hooks.beforeSign = async () => {
-          if (cause === 'abort') controller.abort()
-          if (cause === 'logout') f.identity.updateSession(null)
-          if (cause === 'expiry') f.setClock(now + 10000)
-        }
-        await expect(
-          f.identity.proveNativeRequestRegistration(input(f.original), hooks)
-        ).rejects.toThrow()
-        expect(f.calls.some((c) => c.path.endsWith(':prove'))).toBe(false)
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  )
-  it('discovers only the exact current real-turn scope and posts nothing', async () => {
-    const f = await fixture()
-    try {
-      expect(await f.identity.findNativeRequestRegistration(scope(f.original))).toEqual(f.original)
-      const call = f.calls.at(-1)!,
-        parameters = new URLSearchParams(call.search)
-      expect(Object.fromEntries(parameters)).toEqual(scope(f.original))
-      expect([...parameters]).toHaveLength(8)
-      expect(call.path).toBe('/desktop/ai/native-request-registrations')
-      expect(f.calls.filter((c) => c.method === 'POST')).toHaveLength(2) // Instance registration only.
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it('discovers a retained candidate with one GET and rejects credentials outside that batch', async () => {
-    const f = await fixture()
-    try {
-      const current = randomUUID()
-      const retained = {
-        ...scope(f.original),
-        credentialId: current,
-        additionalCredentialIds: [f.original.owner.credentialId]
-      }
-      const before = f.calls.length
-      expect(await f.identity.findNativeRequestRegistration(retained)).toEqual(f.original)
-      expect(f.calls).toHaveLength(before + 1)
-      expect(new URLSearchParams(f.calls.at(-1)!.search).get('additionalCredentialIds')).toBe(
-        f.original.owner.credentialId
-      )
-      await expect(
-        f.identity.findNativeRequestRegistration({
-          ...retained,
-          additionalCredentialIds: [randomUUID()]
-        })
-      ).rejects.toThrow('retained Main scope')
-      for (const ids of [
-        [],
-        [current],
-        [f.original.owner.credentialId, f.original.owner.credentialId],
-        Array.from({ length: 16 }, () => randomUUID())
-      ]) {
-        const sent = f.calls.length
-        await expect(
-          f.identity.findNativeRequestRegistration({ ...retained, additionalCredentialIds: ids })
-        ).rejects.toThrow()
-        expect(f.calls).toHaveLength(sent)
-      }
-      expect(f.calls.filter((c) => c.method === 'POST')).toHaveLength(2)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-  it.each(['scope', 'ambiguous', 'state', 'unknown'] as const)(
-    'rejects %s discovery rather than choosing a request or legacy protocol',
-    async (cause) => {
-      const f = await fixture({
-        discovery: (r) => ({
-          schemaVersion: 2,
-          profile: 'NATIVE_REQUEST_REGISTRATION_DISCOVERY_V2',
-          registrations:
-            cause === 'ambiguous'
-              ? [r, r]
-              : [
-                  {
-                    ...r,
-                    ...(cause === 'scope' ? { nativeTurnId: 'foreign' } : {}),
-                    ...(cause === 'state'
-                      ? { state: 'PROVED', version: '2', confirmationHash: 'a'.repeat(64) }
-                      : {})
-                  }
-                ],
-          ...(cause === 'unknown' ? { maySend: true } : {})
-        })
-      })
-      try {
-        await expect(f.identity.findNativeRequestRegistration(scope(f.original))).rejects.toThrow()
-      } finally {
-        await f.identity.shutdown()
-      }
-    }
-  )
   it('does not accept legacy or expanded send authority in a V2 snapshot', async () => {
     const f = await fixture({ observed: (s) => ({ ...s, maySend: true }) })
     try {
       await expect(f.identity.readNativeRequestRegistration(f.original.id)).rejects.toThrow()
       expect(f.calls.some((c) => c.path.includes('native-request-holds'))).toBe(false)
-    } finally {
-      await f.identity.shutdown()
-    }
-  })
-})
-
-describe('V2 snapshots preserve separate proof and execution facts', () => {
-  it('allows only monotonic original execution observations, including UNKNOWN to completed', async () => {
-    const f = await fixture({ admitted: true })
-    try {
-      const sent = await f.identity.proveNativeRequestRegistration(input(f.original), persistence())
-      const unknown: NativeRequestSnapshot = {
-        ...sent,
-        execution: { ...sent.execution!, state: 'UNKNOWN', version: '4' }
-      }
-      const finished: NativeRequestSnapshot = {
-        ...sent,
-        execution: { ...sent.execution!, state: 'UPSTREAM_FINISHED', version: '5' }
-      }
-      requireNativeRequestSnapshotTransition(sent, unknown)
-      requireNativeRequestSnapshotTransition(unknown, finished)
-      for (const changed of [
-        sent,
-        { ...unknown, execution: null },
-        { ...unknown, execution: { ...unknown.execution!, version: '3' } }
-      ])
-        expect(() => requireNativeRequestSnapshotTransition(unknown, changed)).toThrow()
-      expect(() => requireNativeRequestSnapshotTransition(finished, unknown)).toThrow()
-      expect(
-        nativeRequestSnapshotSchema.safeParse({
-          ...sent,
-          execution: { ...sent.execution!, registrationId: randomUUID() }
-        }).success
-      ).toBe(false)
     } finally {
       await f.identity.shutdown()
     }

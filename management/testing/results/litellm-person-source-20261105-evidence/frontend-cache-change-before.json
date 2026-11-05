@@ -1,0 +1,11 @@
+{
+  "path": "management/frontend/Dockerfile",
+  "sha256": "02c59e17ac7ff758a8e3ea64ca592e2ade9681b43092b1711f1f32a7cdbac80c",
+  "reason": "Failed pnpm install layer loses newly downloaded packages without a persistent native store mount",
+  "productionRuntimeStateAdded": false,
+  "cacheScope": "Project-specific mutually trusted BuildKit builds only",
+  "references": [
+    "https://pnpm.io/10.x/docker",
+    "https://docs.docker.com/build/cache/optimize/"
+  ]
+}

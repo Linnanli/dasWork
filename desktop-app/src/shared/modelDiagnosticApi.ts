@@ -1,7 +1,6 @@
 import { z } from 'zod'
 
 export const modelDiagnosticChannels = {
-  start: 'model-diagnostics:start',
   read: 'model-diagnostics:read',
   cancel: 'model-diagnostics:cancel'
 } as const
@@ -101,7 +100,6 @@ export type ModelDiagnosticResult = z.infer<typeof modelDiagnosticResultSchema>
 export type DesktopModelDiagnosticApi = {
   takeLaunch(): Promise<z.infer<typeof modelDiagnosticInputSchema> | null>
   onLaunch(callback: () => void): () => void
-  start(input: z.infer<typeof modelDiagnosticInputSchema>): Promise<ModelDiagnosticResult>
   read(input: z.infer<typeof modelDiagnosticInputSchema>): Promise<ModelDiagnosticResult>
   cancel(input: z.infer<typeof modelDiagnosticInputSchema>): Promise<ModelDiagnosticResult>
 }

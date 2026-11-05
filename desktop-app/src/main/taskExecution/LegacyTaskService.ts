@@ -41,7 +41,6 @@ import { NativeThreadHost } from './NativeThreadHost'
 
 import type { DesktopCredentialReceipt } from './DesktopCredentialProof'
 import type { DesktopCredentialCleanupReceipt } from './DesktopCredentialCleanupProof'
-import type { CredentialReplacementDelivery } from './CredentialReplacementDelivery'
 import type { CredentialDeliveryMetadata } from './CredentialDelivery'
 
 export type CredentialClaimScope = Readonly<{
@@ -68,12 +67,6 @@ export type CredentialRecipient = {
     material: Uint8Array,
     signal: AbortSignal
   ): Promise<void>
-  replace?(
-    original: CredentialClaimScope,
-    evidence: CredentialReplacementDelivery,
-    material: Uint8Array,
-    signal: AbortSignal
-  ): Promise<CredentialClaimScope>
   invalidate(scope: CredentialClaimScope): Promise<void>
 }
 class TaskError extends Error {

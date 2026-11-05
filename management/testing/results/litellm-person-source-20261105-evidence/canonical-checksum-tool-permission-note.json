@@ -1,0 +1,15 @@
+{
+  "action": "Read three public Maven Central SHA-512 values through canonical HTTPS endpoint",
+  "firstAttempt": "Automatic approval review timed out before process creation",
+  "unsafeJudgment": false,
+  "retryExplicitlyAllowedByTool": true,
+  "retryCount": 1,
+  "retryStartedSuccessfully": true,
+  "actualCurlExitCodes": [
+    56,
+    56,
+    56
+  ],
+  "appFailure": false,
+  "globalDnsOrTlsChanged": false
+}

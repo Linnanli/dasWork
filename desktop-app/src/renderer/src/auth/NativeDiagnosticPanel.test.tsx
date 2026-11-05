@@ -48,7 +48,6 @@ beforeEach(() => {
       listener = callback
       return unsubscribe
     }),
-    start: vi.fn().mockResolvedValue(passed),
     read: vi.fn().mockResolvedValue(passed),
     cancel: vi.fn().mockResolvedValue(passed)
   }
@@ -85,16 +84,14 @@ describe('administrator diagnostic confirmation', () => {
   it('survives StrictMode and opens the original ID without automatically calling the model', async () => {
     await mount(true)
     expect(container.querySelector('input')?.value).toBe(operationId)
-    expect(api.start).not.toHaveBeenCalled()
+    expect(container.textContent).not.toContain('启动原检查')
     expect(api.read).not.toHaveBeenCalled()
     expect(container.querySelector('[role="dialog"]')).not.toBeNull()
   })
-  it('starts once on explicit confirmation, displays only business results and uses read for refresh', async () => {
+  it('queries original business results without exposing a start button', async () => {
     await mount()
-    await click('启动原检查')
-    await click('启动原检查')
     await click('查询原结果')
-    expect(api.start).toHaveBeenCalledExactlyOnceWith({ operationId })
+    expect(api).not.toHaveProperty('start')
     expect(api.read).toHaveBeenCalledExactlyOnceWith({ operationId })
     expect(container.textContent).toContain('中文：通过')
     expect(container.textContent).toContain('服务端已接收')
@@ -102,28 +99,17 @@ describe('administrator diagnostic confirmation', () => {
     await click('关闭面板')
     expect(api.cancel).not.toHaveBeenCalled()
   })
-  it('does not repeat start after a lost response, and queries the original operation', async () => {
-    vi.mocked(api.start).mockRejectedValueOnce(new Error('private backend details'))
+  it('can retry an explicit history query after a lost response', async () => {
+    vi.mocked(api.read).mockRejectedValueOnce(new Error('private backend details'))
     await mount()
-    await click('启动原检查')
-    await click('启动原检查')
     await click('查询原结果')
-    expect(api.start).toHaveBeenCalledOnce()
-    expect(api.read).toHaveBeenCalledOnce()
     expect(container.textContent).not.toContain('private backend details')
+    await click('查询原结果')
+    expect(api.read).toHaveBeenCalledTimes(2)
   })
   it('polls by read and cancels the same running operation only after a click', async () => {
     vi.useFakeTimers()
-    vi.mocked(api.start).mockResolvedValue({
-      ok: true,
-      view: {
-        ...passed.view!,
-        state: 'RUNNING',
-        runtimeClosed: false,
-        resultSubmission: 'NOT_SUBMITTED'
-      }
-    } as ModelDiagnosticResult)
-    vi.mocked(api.read).mockResolvedValueOnce({
+    vi.mocked(api.read).mockResolvedValue({
       ok: true,
       view: {
         ...passed.view!,
@@ -133,12 +119,11 @@ describe('administrator diagnostic confirmation', () => {
       }
     } as ModelDiagnosticResult)
     await mount()
-    await click('启动原检查')
+    await click('查询原结果')
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500)
     })
-    expect(api.read).toHaveBeenCalledExactlyOnceWith({ operationId })
-    expect(api.start).toHaveBeenCalledOnce()
+    expect(api.read).toHaveBeenCalledTimes(2)
     expect(api.cancel).not.toHaveBeenCalled()
     await click('停止本机检查')
     expect(api.cancel).toHaveBeenCalledExactlyOnceWith({ operationId })
@@ -167,6 +152,6 @@ describe('administrator diagnostic confirmation', () => {
     launch = { operationId }
     await act(async () => listener!())
     expect(container.querySelector('input')?.value).toBe(operationId)
-    expect(api.start).not.toHaveBeenCalled()
+    expect(container.textContent).not.toContain('启动原检查')
   })
 })

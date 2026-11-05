@@ -34,12 +34,13 @@ describe('diagnostic IPC in the authenticated workbench', () => {
       ...Object.values(modelDiagnosticChannels),
       modelDiagnosticLaunchChannels.take
     ])
+    expect(handlers.has('model-diagnostics:start')).toBe(false)
     const event = { sender, senderFrame: frame } as unknown as IpcMainInvokeEvent,
       input = { operationId: randomUUID() }
     await handlers.get(modelDiagnosticChannels.read)!(event, input)
     expect(service.execute).toHaveBeenCalledExactlyOnceWith('read', input)
     expect(() =>
-      handlers.get(modelDiagnosticChannels.start)!(
+      handlers.get(modelDiagnosticChannels.cancel)!(
         { ...event, senderFrame: { url: 'https://foreign.example.test' } as never },
         input
       )

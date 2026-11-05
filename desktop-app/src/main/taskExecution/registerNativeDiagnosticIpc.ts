@@ -13,7 +13,7 @@ export function registerNativeDiagnosticIpc(
   service: Pick<NativeDiagnosticService, 'execute'>,
   takeLaunch?: () => { operationId: string } | null
 ): void {
-  for (const action of ['start', 'read', 'cancel'] as const)
+  for (const action of ['read', 'cancel'] as const)
     ipc.handle(modelDiagnosticChannels[action], async (_event, payload: unknown) =>
       modelDiagnosticResultSchema.parse(await service.execute(action, payload))
     )

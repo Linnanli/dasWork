@@ -1,0 +1,50 @@
+{
+  "scope": "EXISTING_LOCAL_BASE_CACHE_ORIGINAL_PROVENANCE",
+  "accepted": true,
+  "rows": [
+    {
+      "reference": "node:22-bookworm-slim",
+      "existingImageId": "sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+      "digest": "sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+      "accepted": true,
+      "imageDownloadedOrLoaded": false,
+      "originalExitCode": 0,
+      "originalDigest": "sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+      "mirrorExitCode": 0,
+      "mirrorDigest": "sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392",
+      "indexBytesEqual": true,
+      "verifiedContext": "docker-image://public.ecr.aws/docker/library/node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392"
+    },
+    {
+      "reference": "nginx:stable-alpine",
+      "existingImageId": "sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94",
+      "digest": "sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94",
+      "accepted": true,
+      "imageDownloadedOrLoaded": false,
+      "originalExitCode": 0,
+      "originalDigest": "sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94",
+      "mirrorExitCode": 0,
+      "mirrorDigest": "sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94",
+      "indexBytesEqual": true,
+      "verifiedContext": "docker-image://public.ecr.aws/docker/library/nginx@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94"
+    },
+    {
+      "reference": "eclipse-temurin:21-jre",
+      "existingImageId": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+      "digest": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+      "accepted": true,
+      "imageDownloadedOrLoaded": false,
+      "originalExitCode": 0,
+      "originalDigest": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+      "mirrorExitCode": 0,
+      "mirrorDigest": "sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5",
+      "indexBytesEqual": true,
+      "verifiedContext": "docker-image://public.ecr.aws/docker/library/eclipse-temurin@sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5"
+    }
+  ],
+  "tlsRelaxed": false,
+  "globalDnsOrDockerChanged": false,
+  "tokenSavedOrPrinted": false,
+  "modelCalls": 0,
+  "elapsedSeconds": 16.76
+}

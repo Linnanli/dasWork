@@ -80,3 +80,15 @@ it('shows a session Stop as local cache cleanup without claiming shared Key revo
   expect(container.textContent).not.toContain('原凭据清理已确认')
   expect(container.textContent).toContain('上游是否停止及最终费用尚未确认')
 })
+
+it('shows current native recovery without business closure or cost placeholders', async () => {
+  await render({
+    source: 'native',
+    phase: 'UNKNOWN',
+    observation: 'CURRENT',
+    localCacheState: null
+  })
+  expect(container.textContent).toContain('原回合')
+  expect(container.textContent).not.toContain('最终费用')
+  expect(container.textContent).not.toContain('原凭据清理')
+})

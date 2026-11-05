@@ -132,9 +132,7 @@ describe('session Key through the authenticated native helper', () => {
     expect(await runHelper(f.env)).toEqual({ code: 0, out: credential.key, error: '' })
     expect(f.invalidated).not.toHaveBeenCalled()
     expect(() => f.channel.consumeSession(f.session, f.source.signal)).toThrow()
-    await expect(
-      f.channel.replace({} as never, {} as never, Buffer.alloc(0), f.source.signal)
-    ).rejects.toThrow()
+    expect(f.channel).not.toHaveProperty('replace')
     expect((await runHelper(f.env)).out).toBe(credential.key)
   })
 

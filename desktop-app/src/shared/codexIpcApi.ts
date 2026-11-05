@@ -169,7 +169,7 @@ export type SidebarConversationOpenResult = {
 }
 
 /** Presentation only. Original execution identities and credentials stay in Main. */
-export const workbenchExecutionRecoverySchema = z
+const legacyWorkbenchExecutionRecoverySchema = z
   .object({
     phase: z.enum(['UNKNOWN', 'STOP_REQUESTED', 'COMPLETED', 'FAILED', 'INTERRUPTED']),
     observation: z.enum(['CURRENT', 'UNAVAILABLE']),
@@ -180,6 +180,17 @@ export const workbenchExecutionRecoverySchema = z
     costSettlementState: z.literal('UNKNOWN')
   })
   .strict()
+export const workbenchExecutionRecoverySchema = z.union([
+  z
+    .object({
+      source: z.literal('native'),
+      phase: z.enum(['UNKNOWN', 'STOP_REQUESTED']),
+      observation: z.enum(['CURRENT', 'UNAVAILABLE']),
+      localCacheState: z.enum(['UNCONFIRMED', 'CLEARED']).nullable()
+    })
+    .strict(),
+  legacyWorkbenchExecutionRecoverySchema.extend({ source: z.literal('legacy').optional() })
+])
 export type WorkbenchExecutionRecovery = z.infer<typeof workbenchExecutionRecoverySchema>
 
 export type CodexChatRequest = {

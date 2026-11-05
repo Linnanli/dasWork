@@ -94,16 +94,7 @@ beforeEach(async () => {
     expiresAt: session.expiresAt,
     runtimeQualified: false
   })
-  for (const name of [
-    'createTask',
-    'prepareGeneration',
-    'issueCredential',
-    'claimCredential',
-    'prepareNativeThreadBootstrap'
-  ] as const)
-    vi.spyOn(identity, name).mockRejectedValue(new Error('Retired write'))
   vi.spyOn(identity, 'readTaskOperation').mockRejectedValue(new Error('Original operation unknown'))
-  vi.spyOn(identity, 'readCurrentTask').mockImplementation(async (original) => original)
   vi.spyOn(identity, 'readCredentialOperation').mockRejectedValue(
     new Error('Original credential unknown')
   )
@@ -319,20 +310,34 @@ async function savedOwner(workflow = false): Promise<LocalThreadOwner> {
       }),
       { mode: 0o600 }
     )
-  } else await store.add(saved)
+  } else await seedLegacy(saved)
   return saved
 }
-function noNewExecution(): void {
-  for (const call of [
-    native.prepare,
-    identity.createTask,
-    identity.prepareNativeThreadBootstrap,
-    identity.prepareGeneration,
-    identity.issueCredential,
-    identity.claimCredential
-  ])
-    expect(call).not.toHaveBeenCalled()
+async function seedLegacy(value: LocalThreadOwner): Promise<void> {
+  await store.read()
+  await writeFile(
+    join(root, 'enterprise', 'thread-owners.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      encrypted: Buffer.from(JSON.stringify({ schemaVersion: 1, owners: [value] })).toString(
+        'base64'
+      )
+    }),
+    { mode: 0o600 }
+  )
 }
+function noNewExecution(): void {
+  expect(native.prepare).not.toHaveBeenCalled()
+  for (const method of [
+    'createTask',
+    'prepareNativeThreadBootstrap',
+    'prepareGeneration',
+    'issueCredential',
+    'claimCredential'
+  ])
+    expect(identity).not.toHaveProperty(method)
+}
+
 async function cleanupFixture(workflow = false): Promise<{
   original: LocalThreadOwner
   input: {
@@ -396,7 +401,6 @@ describe('retained original cleanup and ownership', () => {
   it('journals original cleanup before signing and queries it on retry without native history or new credential rights', async () => {
     const f = await cleanupFixture()
     vi.mocked(native.read).mockClear()
-    vi.mocked(identity.readCurrentTask).mockClear()
     const result = await service.execute('cleanupCredential', f.input)
     expect(result).toMatchObject({
       ok: true,
@@ -414,7 +418,6 @@ describe('retained original cleanup and ownership', () => {
     expect(identity.cleanupCredential).toHaveBeenCalledTimes(1)
     expect(identity.readCredentialCleanup).toHaveBeenCalledTimes(1)
     expect(native.read).not.toHaveBeenCalled()
-    expect(identity.readCurrentTask).not.toHaveBeenCalled()
     expect(JSON.stringify(result)).not.toContain('deliveryId')
     expect(JSON.stringify(result)).not.toContain('sessionRef')
   })
@@ -561,7 +564,7 @@ describe('retained original cleanup and ownership', () => {
   })
   it('cannot move a permanent native thread to another subject or native id', async () => {
     const original = { ...owner(), nativeThreadId: randomUUID() }
-    await store.add(original)
+    await seedLegacy(original)
     await expect(store.update({ ...original, subjectId: '8' })).rejects.toThrow(
       'cannot be reassigned'
     )
@@ -570,12 +573,9 @@ describe('retained original cleanup and ownership', () => {
     )
     expect(await store.read()).toEqual([original])
   })
-  it('rejects duplicate native associations and foreign receipts without losing the original', async () => {
+  it('rejects foreign receipts without losing the historical original', async () => {
     const original = { ...owner(), nativeThreadId: randomUUID() }
-    await store.add(original)
-    await expect(
-      store.add({ ...owner(), nativeThreadId: original.nativeThreadId })
-    ).rejects.toThrow()
+    await seedLegacy(original)
     await expect(
       store.update({
         ...original,
@@ -633,7 +633,7 @@ describe('retired entry and original observations', () => {
   })
   it('retains an UNKNOWN task and queries its original ID without recreating it', async () => {
     const saved = { ...owner(), nativeThreadId: randomUUID() }
-    await store.add(saved)
+    await seedLegacy(saved)
     expect(await service.execute('read', { clientTaskId: saved.clientTaskId })).toMatchObject({
       ok: true,
       tasks: [{ registration: 'UNCONFIRMED' }]

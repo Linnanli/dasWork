@@ -170,51 +170,6 @@ function adoptedReplacementClaim(
   )
   return adopted ? claim : undefined
 }
-
-/** Discovery only: actual adoption retires the predecessor, while original request scopes remain retained. */
-export function adoptedCredentialPredecessors(
-  owner: LocalThreadOwner,
-  preparationOperationId: string
-): ReadonlySet<string> {
-  return new Set(
-    (owner.credentialReplacements ?? []).flatMap((renewal) =>
-      renewal.intent.preparationOperationId === preparationOperationId &&
-      renewal.receipt?.state === 'ACCEPTED' &&
-      adoptedReplacementClaim(owner, renewal)
-        ? [renewal.receipt.credential.replacesCredentialId]
-        : []
-    )
-  )
-}
-
-/** Next source within the immutable preparation; UNKNOWN and unadopted candidates stop the chain. */
-export function credentialRotationSource(
-  owner: LocalThreadOwner,
-  preparationOperationId: string
-): { credentialId: string; deliveryId: string; leaseSequence: string } {
-  const prepared = owner.generationOperations?.find(
-    (entry) => entry.intent.operationId === preparationOperationId
-  )?.receipt
-  if (prepared?.state !== 'PREPARED') throw new Error('Original preparation unavailable')
-  const previous = owner.credentialReplacements?.findLast(
-    (entry) =>
-      entry.intent.preparationOperationId === preparationOperationId &&
-      entry.receipt?.state !== 'REJECTED'
-  )
-  if (!previous)
-    return {
-      credentialId: prepared.preparation.credentialId,
-      deliveryId: prepared.preparation.credentialDeliveryId,
-      leaseSequence: prepared.preparation.lease.sequence
-    }
-  if (previous.receipt?.state !== 'ACCEPTED' || !adoptedReplacementClaim(owner, previous, true))
-    throw new Error('Original unresolved or unadopted renewal already exists')
-  return {
-    credentialId: previous.receipt.credential.id,
-    deliveryId: previous.receipt.credential.deliveryId,
-    leaseSequence: previous.receipt.lease.sequenceAfter
-  }
-}
 /** Validate retained source relationships. This journal grants no execution or native adoption rights. */
 export function requireCredentialRotationOwner(owner: LocalThreadOwner): void {
   const renewals = owner.credentialReplacements ?? []
@@ -328,57 +283,6 @@ export function requireCredentialRotationOwner(owner: LocalThreadOwner): void {
     )
       throw new Error('Original unresolved or accepted replacement action already exists')
   }
-}
-
-export function requireNewCredentialRotation(
-  owner: LocalThreadOwner,
-  preparationOperationId: string
-): void {
-  const turn = owner.nativeTurns?.find(
-    (entry) => entry.intent.preparationOperationId === preparationOperationId
-  )
-  const installed = owner.replacementKeyOperations?.findLast(
-    (entry) =>
-      entry.intent.action === 'CLAIM' &&
-      entry.materialState === 'CONSUMED' &&
-      entry.delivery &&
-      owner.credentialReplacements?.some(
-        (renewal) =>
-          renewal.intent.operationId === entry.intent.replacementOperationId &&
-          renewal.intent.preparationOperationId === preparationOperationId &&
-          renewal.receipt?.state === 'ACCEPTED'
-      )
-  )
-  const deadline = Math.min(
-    Date.parse(turn?.intent.authorityExpiresAt ?? turn?.intent.expiresAt ?? ''),
-    Date.parse(installed?.delivery?.expiresAt ?? turn?.intent.expiresAt ?? ''),
-    ...((installed && owner.credentialReplacements) || []).flatMap((renewal) =>
-      renewal.intent.operationId === installed?.intent.replacementOperationId &&
-      renewal.receipt?.state === 'ACCEPTED'
-        ? [Date.parse(renewal.receipt.lease.expiresAt)]
-        : []
-    )
-  )
-  if (
-    owner.chatStop ||
-    turn?.state !== 'ACTIVE' ||
-    !turn.nativeTurnId ||
-    !Number.isFinite(deadline) ||
-    deadline <= Date.now() ||
-    !(
-      admittedV2Requests(turn).some(({ state }) =>
-        ['SEND_CLAIMED', 'UPSTREAM_FINISHED'].includes(state)
-      ) ||
-      turn.confirmations.some(
-        (entry) =>
-          entry.confirmationHash !== null &&
-          entry.outcome !== null &&
-          entry.outcome.confirmationHash === entry.confirmationHash &&
-          ['CONFIRMED', 'SEND_CLAIMED', 'UPSTREAM_FINISHED'].includes(entry.outcome.state)
-      )
-    )
-  )
-    throw new Error('New rotation action requires the original confirmed active native execution')
 }
 
 export function requireCredentialReplacementTransition(
