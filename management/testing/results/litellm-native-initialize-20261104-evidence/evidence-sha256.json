@@ -1,0 +1,840 @@
+{
+  "files": {
+    "desktop-app/src/main/taskExecution/NativeCreation.test.ts": {
+      "sha256": "69c091417aa808610a095bea127850837f3b4fc5f1f7d2b533d075bb2c761aee",
+      "bytes": 87030
+    },
+    "desktop-app/src/main/taskExecution/NativeCreation.ts": {
+      "sha256": "4a2247d18e80a895a5d2d964b39242349bde569381b7d9b529dd3ab3770e16e9",
+      "bytes": 50413
+    },
+    "docs/specs/litellm-a04-implementation-plan.md": {
+      "sha256": "3989cfa527f64e1b45e669bc35944543f257125a830b7912e70694acdbb7eae6",
+      "bytes": 86824
+    },
+    "docs/specs/litellm-native-current-scope.md": {
+      "sha256": "4825e16c1c826c2d680602a8a3448a921b325f7c94a95764e4185ec16ccc557b",
+      "bytes": 33383
+    },
+    "docs/specs/litellm-native-initialize-development-20261104.md": {
+      "sha256": "412d3569e9c2687bbed0d7f7f658f89d6e1b932bdbf6fcccc06e6c19f8fb627d",
+      "bytes": 7920
+    },
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts": {
+      "sha256": "4cd0bf4ad8b01b9ef07945d48dd67be23d07ed12f6b5716d33d4b812d20e9a7a",
+      "bytes": 133986
+    },
+    "management/frontend/tests/fixtures/native-auth-correlation.mjs": {
+      "sha256": "660baead592b1027d6d0ba0a27756219818a5cfbfb04fd28758fb2e2a30f7a35",
+      "bytes": 4784
+    },
+    "management/frontend/tests/fixtures/native-auth-correlation.node-test.mjs": {
+      "sha256": "e990c533ab3ada589d53981cc7c72044960c8dea4b176612dc094bbbcd04b3e2",
+      "bytes": 6879
+    },
+    "management/testing/README.md": {
+      "sha256": "db0151f976dbb1113e691cb79a25de75a3cbb74d8ac5d602aed3b82ee794878c",
+      "bytes": 321969
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/actual-round6-summary.json": {
+      "sha256": "136488b4f9005c9ca1c8fca3da5dc09c39f6def54e56c2b26c269725e4a0f09a",
+      "bytes": 5830
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/before-fix/NativeCreation.ts": {
+      "sha256": "543122bcd3c30eb4fed33c07a5138e54eabaf43e7a50989512d23f6dbfb5d40e",
+      "bytes": 50284
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/codex-contract-round1.log": {
+      "sha256": "8432464b2e389a1f7ad7a89960712787df1a3ccb3b73a6bc38d9b8bd8c93c8eb",
+      "bytes": 7611
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round1.json": {
+      "sha256": "6479a6432943a2c7c2b3398f870985af3d18c75117c65b1ad0744d21ad2e3cc9",
+      "bytes": 1070
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round1.log": {
+      "sha256": "233ba5abf7bb99246bbf775bf3f1d254527f6acbee8bdc3d3f20a5695be542df",
+      "bytes": 208
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round2-native-auth-correlation.jsonl": {
+      "sha256": "2d0b043a97f582fe32f361f3199286acf11c40d6a1829fa4456ea38f3400d4f8",
+      "bytes": 7021
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round2-native-auth-observations.jsonl": {
+      "sha256": "174f689b0d7c7f088fc0d53b15eb7e5544665712cb41774466cd207ec0a59cda",
+      "bytes": 2246
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round2.json": {
+      "sha256": "943ab852d08a788361aaaebf05fad876ce89ea1de6936a61a1e0ff05ddf2f5fa",
+      "bytes": 8507
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round2.log": {
+      "sha256": "4bd6dcef74f519fdc48525556e17f719a299b9b0726e244fec5185ee295109e5",
+      "bytes": 247
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round3-native-auth-correlation.jsonl": {
+      "sha256": "1d72fe26bd764c615e3ca2f0e471ddb82d3d5fb9dbd378e12ff7fa1204de0e16",
+      "bytes": 7020
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round3-native-auth-observations.jsonl": {
+      "sha256": "3789db4a7cbba3796055ea5b00a27aea0db9c5f6255a06b4b926509b2b6bc8a4",
+      "bytes": 2245
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round3.json": {
+      "sha256": "d50029e0ed23816c36a5a6353b531954ba6856a24ec0477dbef0fd6787a5ca3c",
+      "bytes": 8507
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round3.log": {
+      "sha256": "4bd6dcef74f519fdc48525556e17f719a299b9b0726e244fec5185ee295109e5",
+      "bytes": 247
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round4-native-auth-correlation.jsonl": {
+      "sha256": "a18a95dc7d51de0b00ba02a7626ee63f2a2fda187e6f7b3a7c4390ed3b7e82b5",
+      "bytes": 7020
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round4-native-auth-observations.jsonl": {
+      "sha256": "09e9fc36603ade1df42d3b7fbcf53c4cc4b8a8ffe768b1f1613e4f02b20064b6",
+      "bytes": 2245
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round4.json": {
+      "sha256": "c6d11f5641b65b3e491e85b30e252a34540c504294408a02ec89dda48eae584a",
+      "bytes": 8507
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round4.log": {
+      "sha256": "4bd6dcef74f519fdc48525556e17f719a299b9b0726e244fec5185ee295109e5",
+      "bytes": 247
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round5-native-auth-correlation.jsonl": {
+      "sha256": "506b43a2f3e4b30a9ed472210b26c7a4afba47fde12c2766bc9e05338ad172a8",
+      "bytes": 7941
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round5-native-auth-observations.jsonl": {
+      "sha256": "d2c85050c15d83ba7f1e7ef3de3bde1588bac5e9d93a69f9ebcb05e5b34d0a28",
+      "bytes": 2947
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round5.json": {
+      "sha256": "c55ca663d1b212807a0e6dfd602b8a459634077a50892f2546346d84c8dd437f",
+      "bytes": 9143
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round5.log": {
+      "sha256": "502a70d8ebea694ed6c6efc0b32884eee17dd04ef60841480d579cd4e0768453",
+      "bytes": 307
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round6-native-auth-correlation.jsonl": {
+      "sha256": "29b63de953b84943dc020b5311fe7253c863265f0de56114c0860a6fbee7ed4f",
+      "bytes": 7920
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round6-native-auth-observations.jsonl": {
+      "sha256": "15dbb883c0fd388d137ffdbbbf5cb00c597c56f70646ef2af5c21a8e2d83ac2f",
+      "bytes": 2925
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round6.json": {
+      "sha256": "c7cb034e504c1a732ca3ef842e0ba0c642e55cf1be633738cce8319eb31b2f0d",
+      "bytes": 9141
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round6.log": {
+      "sha256": "502a70d8ebea694ed6c6efc0b32884eee17dd04ef60841480d579cd4e0768453",
+      "bytes": 307
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-unit-red-round2.log": {
+      "sha256": "795ceb4b9837eb2aded2e67f03a607181931d2babb75d626f6149405be2f96c5",
+      "bytes": 1366
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-unit-red.log": {
+      "sha256": "ba43b9e89150e7a8046663858b2889ac1f3dec0238e5f5d89a1c46fa8bc81510",
+      "bytes": 1621
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/cold-model-auth-boundary-check.json": {
+      "sha256": "6452f5925dd1cbc283a2dac8aa106943035f9c2cec3ec77f2e84e39c50b1c864",
+      "bytes": 363
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/content-check.json": {
+      "sha256": "559be1e28e7f998ace6e6e39d3fc3312cbb93f4d176c80c5473e85ff9a9ad3d4",
+      "bytes": 284
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/current-build-seal.json": {
+      "sha256": "2cea03197ca080f4c02068965d7f430e79b566790d944c9be9855c4c047c8674",
+      "bytes": 367931
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/desktop-build-round1.log": {
+      "sha256": "a50476106b23392bc8d7491ccd9bba28ffc5fe781d04fa562ae1bcf5c5cd5229",
+      "bytes": 44643
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/desktop-lint-round1.log": {
+      "sha256": "4037d18c795b51fbaaff68b2c5d26344fe54e8c8c40ae88385d932e1996ec436",
+      "bytes": 168344
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/desktop-targeted-retest-round1.log": {
+      "sha256": "b7ba50280163cf938dafc62289544e9527dc1623abf082b56825c1cb4154758e",
+      "bytes": 347
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/desktop-test-round1.log": {
+      "sha256": "3f5f8095ddee57eda1bc6f81ecb6046a9e6d80b332a71dfd06a16b2742e05c9c",
+      "bytes": 7172
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/final-seal-check.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/full-test-process-observation.json": {
+      "sha256": "3160327087c478843f2d243add4b5ae57c9f6c9d475418cacabdaba5682f0d6f",
+      "bytes": 702
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/helper-mode-cleanup-check.json": {
+      "sha256": "f8d2051b284ccd4bc946d284b856aeaa098358b5ba14f48af3b5b4252c5dda9c",
+      "bytes": 249
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/helper-mode-round1.json": {
+      "sha256": "2925db6c7cc816dd3d32e30d2f66d14a6c871583af288458a3c546b55f158744",
+      "bytes": 995
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/helper-mode-round1.log": {
+      "sha256": "c9333d03a67f50afc9217d539e757e85d46b176c5a4916380f5e88ad49261321",
+      "bytes": 718
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/initial-git-status.z": {
+      "sha256": "3ef43884cf43ebba802b7f3ff7f2a5673f177e57a05bf7ec12c0649ae047f3fc",
+      "bytes": 31474
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/initial-worktree.json": {
+      "sha256": "e7be7158095f2d29f29c816d3210636812c3febd311ce4dca7fead797c83bf89",
+      "bytes": 1041632
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/lint-round1.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round1-native-auth-correlation.jsonl": {
+      "sha256": "311b71d4944d8458da856a00dc7532097f6b7e4ae560af9a5eeb22733eb46e7b",
+      "bytes": 6189
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round1-native-auth-observations.jsonl": {
+      "sha256": "e0424275ae9fc6b46af990d543db45638a6adc02ae56004dd46a7f773371a769",
+      "bytes": 2053
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round1.json": {
+      "sha256": "8ab6316d9c16fc4c50b94fac6e802625e56e5530d066c7ac0a7c32f6662010c2",
+      "bytes": 6839
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round1.log": {
+      "sha256": "244cceb99d70cf09c8c0ccc523af6c719e411271de29a771a552baf96631b85c",
+      "bytes": 402
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round2-native-auth-correlation.jsonl": {
+      "sha256": "48159c4def27f89f3435f82a9b5ba83836fb754b3012ad6b4d1076cfb22f768e",
+      "bytes": 6190
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round2-native-auth-observations.jsonl": {
+      "sha256": "bc41fcc39366c8efb5c139a5af0790c6c0ce7785867cee5728046f5ab850b67b",
+      "bytes": 2054
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round2.json": {
+      "sha256": "51728ca355f3c930b6cf1e1588c52324fed2212927d11493a998a1442feb607f",
+      "bytes": 8020
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round2.log": {
+      "sha256": "244cceb99d70cf09c8c0ccc523af6c719e411271de29a771a552baf96631b85c",
+      "bytes": 402
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round3-native-auth-correlation.jsonl": {
+      "sha256": "e3b0e30ed7cfd82d8dd3bb768e46d183601eb2149683e45f735ddfd0a54bd7ff",
+      "bytes": 7214
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round3-native-auth-observations.jsonl": {
+      "sha256": "125271d18adec06707fdec5d903196efc750de4ab9340af0c48ee8e95d1311b0",
+      "bytes": 2403
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round3.json": {
+      "sha256": "783b63df4a02773fccb66cee5c74944d74d3c5e51447bd16f14b4d58d2d36225",
+      "bytes": 9099
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round3.log": {
+      "sha256": "4bd6dcef74f519fdc48525556e17f719a299b9b0726e244fec5185ee295109e5",
+      "bytes": 247
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-backend-observations.json": {
+      "sha256": "3c0357091e6262b0303962f239f47a8901bc8a93634233edbbdfd56a4b028f0c",
+      "bytes": 766
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-docker-after.jsonl": {
+      "sha256": "99021032f86b2ea1a33e6b29f1dd5424447923f76b26d367b70f532da7ab8275",
+      "bytes": 46096
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-docker-before.jsonl": {
+      "sha256": "81f9368857dac0cca2e93fe8e0cf812378078bd1840f9564ed20ae528246310b",
+      "bytes": 46096
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-docker-original.json": {
+      "sha256": "1d6f4686f27ec4693f28c314e01b292c11bd22afc62f8c2710de4890ba0a45bd",
+      "bytes": 11491
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-docker-preservation-check.json": {
+      "sha256": "60ce1818b7e6ebb2f35bac36182410613f4436bc8f26908c9fd2e21f8177966d",
+      "bytes": 285
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-host-load.json": {
+      "sha256": "db1eb1d679f4d50506a5528041830928ed38b945e9a61589251aac074013fcf0",
+      "bytes": 18227
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-junit.xml": {
+      "sha256": "173c3d02f9e902097e3f62d5875a8cdbbb13e36f13863c793a867424f8c987b2",
+      "bytes": 4730
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/completion.json": {
+      "sha256": "590e4a1558c18fe013eae3a8ce3adddfffd264be7ea9524a8e6794381255809f",
+      "bytes": 698
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/container-observations.json": {
+      "sha256": "4174b93d9dbd39d0cc6715d78cebec3835dcc6e21bdf9a5006731e7160fe4227",
+      "bytes": 20626
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/native-multi-gateway-events.jsonl": {
+      "sha256": "4bcea3131e10853cfa006f6e814d8db145f70ab5f898975e8f7d346e4bd8c04e",
+      "bytes": 978
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/native-multi-route.json": {
+      "sha256": "747bba96fb426bb30551d797a5b4c39bff2045c86c6054de29d6925bdb8a8d14",
+      "bytes": 59
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/observer-errors.jsonl": {
+      "sha256": "82419b79fc70c92e18ea37a1bfeeae21ed205f024925612e8e26cce234f2db71",
+      "bytes": 116
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/peer-cache-events.jsonl": {
+      "sha256": "dc2bc71399c84f6395a1f5fde200e754e5d6f0d88e0b7694f8090d54bce8b2a4",
+      "bytes": 265
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/peer-cache-state.json": {
+      "sha256": "2a618f8f45b246918f14a92e5723a9dc0eef493f7bea69fca388d4c308cc1929",
+      "bytes": 265
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/primary-cache-events.jsonl": {
+      "sha256": "0b53646801cb7977c817290c769bb1ae82c3a7aeec721f31b9d9452c79afa098",
+      "bytes": 804
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-live/primary-cache-state.json": {
+      "sha256": "1e6a73bfb9c2653142630325e899158cc099a327caf69022f743d3c0a0d32e5e",
+      "bytes": 268
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-meta.json": {
+      "sha256": "aba0f5b0152a13e6b4a80693c1058f6e8f588f4eb7b0140fd50c4535bcb74043",
+      "bytes": 1464
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-native-health.json": {
+      "sha256": "5abbd36f01694d5e4ee0e8e65dadffbf371d08ba5bbc9bd9edfb3aeeb4a1bdd6",
+      "bytes": 297892
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-native-startup-sanitized.log": {
+      "sha256": "d1515edaeebca1f1a8688c796183412fb970477a4cba207113596de675a585d3",
+      "bytes": 902
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-observation-errors.jsonl": {
+      "sha256": "a0fa90ffce5fd6b99df2536b5ecef50487faedef1dda4285a5ca5464cb4ec1b9",
+      "bytes": 114
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-runtime-verification-meta.json": {
+      "sha256": "982b9e9bfb10ffe83cad665807abcfd3fa97b37822db5ab7831157a499548a9e",
+      "bytes": 16
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6-runtime-verification.log": {
+      "sha256": "27976f401a2c92004fffc2a76b8350320dfc2ea23dba61e2442d670f5256ba4b",
+      "bytes": 1089
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6.log": {
+      "sha256": "1b0f505a17c76022552d10b4f2ec0f8278c07e55867bfadb27c42f16ece43354",
+      "bytes": 4461
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6/.last-run.json": {
+      "sha256": "5cf23c65e9fb0e61e543840953054e7d9e2eeb433a5c04e8fede0510c733600f",
+      "bytes": 96
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6/e2e-desktop-native-session-5b511-he-original-Desktop-session-chromium/error-context.md": {
+      "sha256": "728d2b29e791a2b37ed2d2cf603c82e9f5d992c11e3f407e0ce41b269ecdc222",
+      "bytes": 19487
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/native-round6/e2e-desktop-native-session-5b511-he-original-Desktop-session-chromium/native-session-chain-proof.json": {
+      "sha256": "69c4a95e4f03ae8965af34a8e1713992079463e1cf40bb3df5c11b4a58054824",
+      "bytes": 50826
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/runtime-build-verification-native-round6.json": {
+      "sha256": "aea2f841efd69ee5dd9c8aeafec725a177ddbd02dbcb0892aa14534b4ab54f10",
+      "bytes": 8778
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/seal-before-native-round6.json": {
+      "sha256": "be54e45c7a9b53d8db47f4f30911ecc1784f58390b1fa21055ce6e219d5cdcb8",
+      "bytes": 368024
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-multi-gateway.py": {
+      "sha256": "4dd4a63a0b3b77a61a7754d0a948e53293d288422beda57fa8e177f830974db7",
+      "bytes": 3988
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-multi-observer.py": {
+      "sha256": "99caf154c189a2295cefed918a8ed5826b260a8c45256be3c6767fe9e680565d",
+      "bytes": 2860
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-provider-recovery-faults.py": {
+      "sha256": "ae8a5add3f72b8d635da8ddea9f9a675476f899f54c3243b684e662f143145b3",
+      "bytes": 2043
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": {
+      "sha256": "73c157536cea9c6a3b0642d55d3b0638c57ef9e92408920fe83743c1d76b8fe1",
+      "bytes": 15595
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py": {
+      "sha256": "1bfeb2c441c33f2028dbc779b7cb92353707fef93af194cf64a3605663337d47",
+      "bytes": 23321
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-command-recovery.spec.ts": {
+      "sha256": "32e48579355a16088fa7c1b04915a5aff771e7cc8504349b6c7a354375d5d216",
+      "bytes": 6809
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-default-model.spec.ts": {
+      "sha256": "dd9a7c45e73e5387c20041a7af514c41abffa6eb885090480fda964187338604",
+      "bytes": 11484
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-department-usage-native.spec.ts": {
+      "sha256": "81ff7fe12a0aa4316f53a4e76efdea4be03ab28fca43c1f4f9a1c8d3391e6069",
+      "bytes": 11004
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-diagnostic-retirement.spec.ts": {
+      "sha256": "6bb5f4668511629c690c7c0d2a8bdca484bc76e1444597aa4a9e9cb4a90c947f",
+      "bytes": 2059
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-models.spec.ts": {
+      "sha256": "471e33dd7880cb2b16e17a55ef91792fc11ce4dc5bf4da4ade3c28fbd6ccad99",
+      "bytes": 14882
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-activation.spec.ts": {
+      "sha256": "78941620119f10adfb2dcc69316317694006a4126268c81c7c8e750c119bc1b3",
+      "bytes": 7954
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-budget-adjustment.spec.ts": {
+      "sha256": "933ffb269bfb69871864bac2c81715127df9128fab79362da3de0346971b7c28",
+      "bytes": 16006
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-budget-crash.spec.ts": {
+      "sha256": "48028899142be7cde84b03cb3c40aae12d1725cbdd03045b168f9a04acbe830a",
+      "bytes": 13299
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-budget-late-ack.spec.ts": {
+      "sha256": "601ce3845e02af73ac9d2ba25c7514173f57eb246593f52f8de4ccb6c7aed3a3",
+      "bytes": 22962
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-budget-lease.spec.ts": {
+      "sha256": "48b0dc2f362443a7fb0c2f99ce425ebec62e2603cfdc08d8e61231547143516c",
+      "bytes": 17919
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-budget-read.spec.ts": {
+      "sha256": "f0a354fc0e4164696f8ecc294e68fa296ccc1ea7674a62892cfd220e3105b8a7",
+      "bytes": 14353
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-budget-recovery.spec.ts": {
+      "sha256": "73c685551d6829bcc47e4093ee62627d508d55255b54618c8473e4826caeb740",
+      "bytes": 16990
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-check-key-diagnostic.spec.ts": {
+      "sha256": "da3e3969ff3edbea24ea72fa86cb23fd4fec1658a74b789fe5a9cb95ca6c5e9a",
+      "bytes": 7356
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-credential-input.spec.ts": {
+      "sha256": "0b04cd445b7728f1d121f79965d47a298a2d6d654f434b61259af83973082b30",
+      "bytes": 5840
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-credential-read.spec.ts": {
+      "sha256": "1e94695a5cb7677dc5ef7022a821937f259ade696564bca541646f7e0c472d6d",
+      "bytes": 7553
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-current-enable-input.spec.ts": {
+      "sha256": "428dab2163dc1de29de40e80b3f5348f4bcd874b82527012ab881df23e21b453",
+      "bytes": 11910
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-deletion-concurrency.spec.ts": {
+      "sha256": "c020f1ae161909e9c8c1a5d9168c0ffcb0feca991119ccaa946a3253d1e19a2a",
+      "bytes": 15774
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-deletion-input.spec.ts": {
+      "sha256": "3dbee73181ab0866a7791d5eaf89d73ed2225c75ce44a97027682e816f5b2eae",
+      "bytes": 11470
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-deletion.spec.ts": {
+      "sha256": "55fa82a0cb59c506c1f06cbb2698068da37dae897aa8986cfafff34abe7800cd",
+      "bytes": 9635
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-diagnostic-launch.spec.ts": {
+      "sha256": "a5b17def43bff625cd104467526c0a3ce9f491a12e3cee9f3f151ec381414462",
+      "bytes": 9973
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-effective-cost-input.spec.ts": {
+      "sha256": "39abb7ed63b3018ccf12ccef1012467096d2e3ba8eaf09f18b031dac8ef08ef0",
+      "bytes": 3716
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-effective-cost.spec.ts": {
+      "sha256": "bac68601af2c0839124163c41a89d73c8e36f8b705728d6b667796b66c9f07a7",
+      "bytes": 6630
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-health-input.spec.ts": {
+      "sha256": "fd10eb2908a12ea2ba66774219b4a6f5adeaacde37cf2744d7f1fb2319637622",
+      "bytes": 4924
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-health.spec.ts": {
+      "sha256": "eed2245aa5b54d0470aa639414d894221eb71c25e55e97e153956ab07a973e34",
+      "bytes": 7331
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-logs.spec.ts": {
+      "sha256": "93cfa0df9355b1a0a01856c50be949965f7ab7dde5e723b14fdcbb80de0beda4",
+      "bytes": 17060
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-management-positive.spec.ts": {
+      "sha256": "43df7ff6fd724e3753703590cdad251dcd1edfc855381d4080ec7bec1bf6ac3e",
+      "bytes": 14530
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-model-input.spec.ts": {
+      "sha256": "ca0af910750e30dca80cac9701e8578ec936197e5cb69b46193ca271cfb30b52",
+      "bytes": 10605
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-model-read.spec.ts": {
+      "sha256": "2fe8514ed03dda3040ae712b978aeb3e4f0492b40d76b271cf88e7b3f1834063",
+      "bytes": 8480
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-permission-sync.spec.ts": {
+      "sha256": "52f1948e2f8a6bd062416f7a7582283f573500637c837b298b575002f10af12c",
+      "bytes": 10903
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-price-input.spec.ts": {
+      "sha256": "811b6d1ad3ff21b648f7600fd477eab5d40353e863d74897e831d50ae56b255e",
+      "bytes": 6348
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-qualification-input.spec.ts": {
+      "sha256": "6642e53fd7fdf019d32e9a9f22d7e713d59aa1fb1d9a50260d9ab8b1be1fc61c",
+      "bytes": 4144
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-subject-positive.spec.ts": {
+      "sha256": "75a99d1256ff0b98fa19346b2b1c871743847083205ac638dcf11c1e82c4e0a0",
+      "bytes": 6104
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-native-subjects.spec.ts": {
+      "sha256": "3c9485f924731fca5be5234d573bb6843b5d6e3089d1d37705468798ea1ec80f",
+      "bytes": 11748
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-scoped-log-history-native.spec.ts": {
+      "sha256": "c82827832869b8c60f71d9963b43fec654aece255efcf71fea5cdb2eac5b7c75",
+      "bytes": 12204
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-task-key-diagnostic.spec.ts": {
+      "sha256": "df0279b5ffe13196692bf91be5448b9d8ded2c07610df7f33717fc9c65c17810",
+      "bytes": 12944
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-task-trace.spec.ts": {
+      "sha256": "45f168083d4554d81ff71b98673aae9d54e618de17d32f1ad4179ed548631189",
+      "bytes": 12603
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-usage-groups-native.spec.ts": {
+      "sha256": "e3dae9001d21536c116cac6c0431a3779788d61f4c3e2e559dbe323f3ceceafa",
+      "bytes": 12040
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-usage-native-csv.spec.ts": {
+      "sha256": "5e79d002f19cba03b301430b5a361804a86dc37f55c0a3875e4d65c6cfbb3914",
+      "bytes": 12286
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/ai-usage-overview.spec.ts": {
+      "sha256": "ea3b8b505ca688e3debc502671e94c203407746739155d27545e75a93e810067",
+      "bytes": 16432
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/desktop-native-session.spec.ts": {
+      "sha256": "4cd0bf4ad8b01b9ef07945d48dd67be23d07ed12f6b5716d33d4b812d20e9a7a",
+      "bytes": 133986
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/enterprise-setup.spec.ts": {
+      "sha256": "7580f1288d3aecd20c70209a072096837234ec4b42ba84a2db1d076d5345e661",
+      "bytes": 3071
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/import-recovery.spec.ts": {
+      "sha256": "f140460d523b01030af72fb7085fcf9ff31c155ad2bd90e2dfe2d4a131d29b6e",
+      "bytes": 4353
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/native-log-history-entry.spec.ts": {
+      "sha256": "f8bc0b9b8d19425f7c9f379cca5ea103e3cdf046ac102627062c598d18a54602",
+      "bytes": 5685
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/person-ai-read.spec.ts": {
+      "sha256": "11beda1b700d101ce304a2c6a4ed1be016af434d25b36d75f07ef8fdc1315c21",
+      "bytes": 8395
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/person-native-logs.spec.ts": {
+      "sha256": "5fa588fbf871a9dfc777f57d900130c44dc6fb7f28bb512e9deb8d595db30fba",
+      "bytes": 5452
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/session-key-sync.spec.ts": {
+      "sha256": "06afdc807a7660ca53ef3b1d35e4034a4007ceb2d9dff78d8580a30ef1d2dbe4",
+      "bytes": 11300
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/e2e/user-management.spec.ts": {
+      "sha256": "ad3dbe4bc1555fd02e0f11870af8fbce338f789c3baea5fcefcaf5c944448a0d",
+      "bytes": 7703
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/cleanup.ts": {
+      "sha256": "8b4a39305ca20071e33790b2dc1d488f4ea8934796505f8798999c03b0124713",
+      "bytes": 1719
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/console.py": {
+      "sha256": "3fb12208e04d5a818afc0f7092f5bfd2d6bcc2a1f4d29b642eb218a66679c73b",
+      "bytes": 4010
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/credential-faults.ts": {
+      "sha256": "203fc009e6233efadbf069f1cf08ca11048c4b1133139373467f1f2846aeee35",
+      "bytes": 2431
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/enterprise.ts": {
+      "sha256": "9facea0f587566a52dfc0075dc76db5d01c02e7812a78b3a62a8b80136f79b6c",
+      "bytes": 12844
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-app-server-observer.mjs": {
+      "sha256": "51ebdbdbe8724bcf0301c62f6f96b90a39e9d136f452b9470d66c63f7ce5a21e",
+      "bytes": 1888
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-auth-correlation.mjs": {
+      "sha256": "660baead592b1027d6d0ba0a27756219818a5cfbfb04fd28758fb2e2a30f7a35",
+      "bytes": 4784
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-auth-correlation.node-test.mjs": {
+      "sha256": "e990c533ab3ada589d53981cc7c72044960c8dea4b176612dc094bbbcd04b3e2",
+      "bytes": 6879
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-auth-diagnostics.mjs": {
+      "sha256": "373f4c6d4bcfe16828c2ae620675f3c49b0c6112fbbc9badd50bee26459d00e0",
+      "bytes": 3415
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-auth-diagnostics.node-test.mjs": {
+      "sha256": "e4bb3a873e2f7160216ee0b253df13664af84410dc7d8841622d91fa230a52f7",
+      "bytes": 3470
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-budget-crash.ts": {
+      "sha256": "027e51becce6fbbedf812b72a36388d28b5e5b4a2c307c0e20c6758e195cbee8",
+      "bytes": 3425
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-budget-cycle.ts": {
+      "sha256": "7e7c5e985189fd08ab57aacaff4d481540873774e6d684a2fb8741bc80227900",
+      "bytes": 13984
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-budget-jdwp.ts": {
+      "sha256": "5e9da3c906dac644777011f4fd3f0cfd029d02141e1a5616d74c486c466f3ea6",
+      "bytes": 10296
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-budget-late-ack.ts": {
+      "sha256": "15dcdb656cd906c3d53e0db4a3882a127120f17ccc36c7806814ba1b36817e12",
+      "bytes": 1346
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-budget-lease.ts": {
+      "sha256": "a81721165deec8f977369516823a60a30afbc29b052974582ea27ac518710ea9",
+      "bytes": 7167
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-calendar-clock.ts": {
+      "sha256": "7d806918e477748667185d969d6604c320b836b94538501b86c6e6f7db306f4b",
+      "bytes": 3068
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-command-tools.ts": {
+      "sha256": "3d3d46feff75232bce36adc7b2792c0f0a8479acc58818b6d45362f20e910579",
+      "bytes": 9697
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-compaction.ts": {
+      "sha256": "e8813345cce1f6b6afa7e9dcfb924fcdea7c372921389bb0423c42735bd22ada",
+      "bytes": 7395
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-daily-writer.ts": {
+      "sha256": "e45e8307403ad1a0526675e1288d69eae9e6acc017483132898b8933f026f251",
+      "bytes": 17428
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-deletion.ts": {
+      "sha256": "dc9ff5c6b1bcbf26a30d247d2aef7020fae1c5881ab3be0653b86983483872ec",
+      "bytes": 2709
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-git-faults.ts": {
+      "sha256": "a034b6b55c92c995c2626316066fbffbe0cfee20cf50d9e1be376908011446f8",
+      "bytes": 7673
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-git-races.ts": {
+      "sha256": "d267bdecc8a21200aaaf64e52f41a7a9f52d1ea0aa37cc242560d80dd209a3c2",
+      "bytes": 7496
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-git-rpc-gate.mjs": {
+      "sha256": "4a3aa0dfaf45686c759f7aea874946f19da9830b7ce7fa1d20705daaaf31a72b",
+      "bytes": 4183
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-git-session.ts": {
+      "sha256": "acffad9bd17dabb57186db30ed55d1086a99cb9eac295def0ce8a61b2a5c175c",
+      "bytes": 11673
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-goal-steer.ts": {
+      "sha256": "559967b041f65c1c9f263c3910d4051b8edabd8fca696a65f8342ea11b217fd7",
+      "bytes": 14179
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-host-tools.ts": {
+      "sha256": "3c5b3cee2d34321a2c9a2e7d74b82c36c8c7f4065c173faecf4092ca9c7982fd",
+      "bytes": 12440
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-log-writer.ts": {
+      "sha256": "2470e1cd2d8c1a16428248e81009a767d8b05d0d6320368874955e792214ba63",
+      "bytes": 14987
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-long-queue.ts": {
+      "sha256": "2aee4dbc0a73ddfd334e31821abb1198418baac77b245f345c59a2fe34722617",
+      "bytes": 8366
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-management.ts": {
+      "sha256": "4d9349df173fe5c5495437e1611998a23a68efa9f9d103a27118fd485f107589",
+      "bytes": 11965
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-model-controls.ts": {
+      "sha256": "b351f75a4543a75c8eca51a12bd9bc9fd09b907f21c82a53b46509eff7fc943f",
+      "bytes": 16465
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-multi-cache.ts": {
+      "sha256": "cbc515f86d2d8f7ade8090e950df32fb6407f496e0b4ac58e4a245f9f4e53dbb",
+      "bytes": 9756
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-multi-deployment.ts": {
+      "sha256": "ad919d56c3d14ed5acc5334d256190f50ca9a2bf824dbe5fff7b3d60f90d623a",
+      "bytes": 4419
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-provider-recovery.ts": {
+      "sha256": "75427b5507007d3315b62ffb25695eb48616811e0dd7a65c295d32321780daf6",
+      "bytes": 18252
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-security-revocation.ts": {
+      "sha256": "2f1ccd68c78e26ff9484494dd51dbf13d6bfc66938723f8765dc5103d0bc3ffa",
+      "bytes": 19991
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-session.ts": {
+      "sha256": "b78ac709a0b115765563cd44793f4874577999f50a4666dc3b3bdfd1cf2df6c9",
+      "bytes": 25881
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/native-writer-csv.ts": {
+      "sha256": "8564d7b75ea39b15df039484b879becf2f40368047d98c11e7295945031c7fe7",
+      "bytes": 7299
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/frontend/tests/fixtures/recovery.ts": {
+      "sha256": "26ddf70b936443d3b74449a7abe3ab207dea8df22b91345f4151dab481414766",
+      "bytes": 3730
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/testing/compose.native-multi.yml": {
+      "sha256": "44927f4c0ad32e42a0e93930a5f5e10929dd2a7a9c385b3e5a6d7ecf2ac11cc5",
+      "bytes": 3920
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/management/testing/compose.native-session.yml": {
+      "sha256": "e1b13581794ff606e4384e6b4f0208d06e2c7a9cee8e6d4e4bfe1441537f14f4",
+      "bytes": 1842
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/runners/live-multi-evidence.py": {
+      "sha256": "dc7567e8cd14b69e3167216f05e6c467a01967e41c6be21f56799ccca637db8d",
+      "bytes": 3145
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/runners/runtime-check.py": {
+      "sha256": "7b4a242cdc557c2ab6c4acebc60067aa86de6917ac37e3e75712b129ba6943d9",
+      "bytes": 5291
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/runners/scenario.py": {
+      "sha256": "523ec9ef1530b0ed0a1dbd68724438162f050bdb21395f8037a50840f2ed20c5",
+      "bytes": 11167
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/multi_native/sources-native-round6/runners/seal.py": {
+      "sha256": "52d9f2abdf8ed5c823b5f88f032cf5e0112acf23e539a48669a18f8045d06671",
+      "bytes": 2262
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/native-creation-tests-round1.log": {
+      "sha256": "93c650dfcfacdb7d46039fac13de29d48ab92962338478b24e203fa7966dcaa8",
+      "bytes": 240
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/observer-native-round6.log": {
+      "sha256": "4cb914d6cd63fbfa3d5419d05aac5fdf664a4314ed57b7d77824d2da29df6c62",
+      "bytes": 163
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/observer-tests-round1.log": {
+      "sha256": "858aec17bd7d182e8e3c079b0b5fa11fce143f4f7cb1a2be73094bdfa6c4cf2e",
+      "bytes": 1647
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/observer-tests-round2.log": {
+      "sha256": "0fe62472399df34fbcbae5697d3e523445bdcdabb2960cef1415cc356b1b456e",
+      "bytes": 1646
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/reference-contract-round1.log": {
+      "sha256": "4653034dc48f3ae465aa4ef5ed43b8437057feaffc7f6d739b358cdf01f233f0",
+      "bytes": 2258
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/release-contract-round1.log": {
+      "sha256": "90540f133d97eda00be3830fdae0c98b2e3fab0b729dfafac4ee26f048d99694",
+      "bytes": 11177
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/cold-history.mjs": {
+      "sha256": "cb3bb6bcd83b5027ee5e1cba21c4e7cfd2096b73c408373ca4086a71190ea8b2",
+      "bytes": 14879
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/finish.py": {
+      "sha256": "b49bef0115fe0ad5977799fc3a8974adf788de0b45bcf9e23ee7dbd39314bc25",
+      "bytes": 4095
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/helper-mode.mjs": {
+      "sha256": "2dc6b8df63fd4479ac6010cd4c6cc88c91848d3ae419138ccb6e3135443826ca",
+      "bytes": 3161
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/live-multi-evidence.py": {
+      "sha256": "dc7567e8cd14b69e3167216f05e6c467a01967e41c6be21f56799ccca637db8d",
+      "bytes": 3145
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/main-creation.mjs": {
+      "sha256": "30a71b2caaf4900c75c790653d71ef151760a5db75726b0ef8714f0eddf82d09",
+      "bytes": 14220
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/runtime-check.py": {
+      "sha256": "7b4a242cdc557c2ab6c4acebc60067aa86de6917ac37e3e75712b129ba6943d9",
+      "bytes": 5291
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/scenario.py": {
+      "sha256": "523ec9ef1530b0ed0a1dbd68724438162f050bdb21395f8037a50840f2ed20c5",
+      "bytes": 11167
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/seal.py": {
+      "sha256": "52d9f2abdf8ed5c823b5f88f032cf5e0112acf23e539a48669a18f8045d06671",
+      "bytes": 2262
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/runners/summarize.py": {
+      "sha256": "c2124495f8836a6806d13bfa74e9f9c31901adae9f2a81a87f18eb9feb12b30f",
+      "bytes": 6187
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/scenario-native-round6.log": {
+      "sha256": "aedaa4c4f4a28fa3709dc3f164c0f765e480fbea24f0c84ded8d50175d535fdf",
+      "bytes": 1647
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/source-seal-before-cold-round6.json": {
+      "sha256": "e182aa4cc7b4a7da2ab486660185b2ff01a7f883bf0b6b9c38e6a4d85a591531",
+      "bytes": 182880
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/source-seal-before-main-round1.json": {
+      "sha256": "ca65506eae713040b5d15276393135e38ff43ba106d0d180173fda6e6ee35c8c",
+      "bytes": 182709
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/source-seal-before-main-round3.json": {
+      "sha256": "cc250cb2d543fe4671edffbc9feb2c7f9e7998f8ac3bdcbf6b6a2e5f5e890bdd",
+      "bytes": 182709
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/source-seal-round1.json": {
+      "sha256": "d1699ad7eab74c2efb7b3eac77310c9e0ab51572998998ab5b97f0d6924d9787",
+      "bytes": 182709
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/typecheck-round1.log": {
+      "sha256": "c6d78d06ac85127cf97e9a37f66cf94348c73ab874d232e3a0814a1bf94dc31a",
+      "bytes": 310
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/typecheck-round2.log": {
+      "sha256": "05f726f7354b2bcdbd406516f10465b94a0265ed73c83f61eb8c38b1db4d2b82",
+      "bytes": 77
+    },
+    "management/testing/results/litellm-native-initialize-20261104-evidence/worktree-preservation-check.json": {
+      "sha256": "e36243c13288855e155c9cabe75e943a12852f86ff4a5b6663a7a465ce86df00",
+      "bytes": 570
+    },
+    "management/testing/results/litellm-native-initialize-20261104.json": {
+      "sha256": "9a51e018094e930640954a9b3fe558db6f797da34930d3080bdc1dd23251e7b1",
+      "bytes": 16870
+    }
+  }
+}

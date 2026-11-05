@@ -1,0 +1,7 @@
+{
+  "management/frontend/tests/fixtures/native-auth-diagnostics.mjs": "6c72ffc2fd1897ad48ac3cb2a9111278d602e261b7c78166962999e991a8f866",
+  "management/frontend/tests/fixtures/native-auth-diagnostics.node-test.mjs": "e4bb3a873e2f7160216ee0b253df13664af84410dc7d8841622d91fa230a52f7",
+  "management/frontend/tests/fixtures/native-app-server-observer.mjs": "b20a0006cb09bf70d44bcab813012f2ba73c7f8c1595b8975618981a35a48fe6",
+  "management/frontend/tests/fixtures/native-git-rpc-gate.mjs": "4a3aa0dfaf45686c759f7aea874946f19da9830b7ce7fa1d20705daaaf31a72b",
+  "management/frontend/tests/e2e/desktop-native-session.spec.ts": "5dec7defe23b9e73aa3f6308c1fd484a34832b7557a73e226068a41bb6294dc0"
+}

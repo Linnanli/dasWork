@@ -1,0 +1,122 @@
+{
+  "pythonSyntax": {
+    "passed": true,
+    "files": [
+      "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-lease-faults.py",
+      "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/runners/preservation.py",
+      "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/runners/runtime-check.py",
+      "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/runners/scenario.py",
+      "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/runners/seal.py",
+      "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/runners/summarize.py"
+    ]
+  },
+  "newSourceWhitespace": {
+    "passed": true,
+    "files": [
+      "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-lease-faults.py",
+      "management/testing/compose.native-budget-lease.yml",
+      "management/frontend/tests/fixtures/native-budget-lease.ts",
+      "management/frontend/tests/e2e/ai-native-budget-lease.spec.ts"
+    ]
+  },
+  "batchGitDiffCheck": {
+    "exitCode": 0,
+    "paths": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-native-current-scope.md",
+      "management/testing/README.md"
+    ]
+  },
+  "documentationLinks": {
+    "passed": true,
+    "count": 18,
+    "targets": [
+      {
+        "from": "docs/specs/litellm-mig09-worker-lease-development-20261104.md",
+        "target": "litellm-mig09-native-crash-development-20261104.md"
+      },
+      {
+        "from": "docs/specs/litellm-mig09-worker-lease-development-20261104.md",
+        "target": "../../management/testing/results/litellm-mig09-worker-lease-20261104.json"
+      },
+      {
+        "from": "docs/specs/litellm-mig09-worker-lease-development-20261104.md",
+        "target": "../../management/testing/results/litellm-mig09-worker-lease-20261104-evidence/README.md"
+      },
+      {
+        "from": "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/README.md",
+        "target": "../../../../docs/specs/litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/README.md",
+        "target": "../litellm-mig09-worker-lease-20261104.json"
+      },
+      {
+        "from": "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/README.md",
+        "target": "round1-restart-endpoint-diagnosis.json"
+      },
+      {
+        "from": "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/README.md",
+        "target": "docker-final-preservation.json"
+      },
+      {
+        "from": "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/README.md",
+        "target": "final-preservation.json"
+      },
+      {
+        "from": "management/testing/results/litellm-mig09-worker-lease-20261104-evidence/README.md",
+        "target": "batch-final-checks.json"
+      },
+      {
+        "from": "docs/specs/litellm-a04-implementation-plan.md",
+        "target": "litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "docs/specs/litellm-a04-implementation-plan.md",
+        "target": "litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "docs/specs/litellm-a04-implementation-plan.md",
+        "target": "litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "docs/specs/litellm-a04-implementation-plan.md",
+        "target": "litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "docs/specs/litellm-native-current-scope.md",
+        "target": "litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "docs/specs/litellm-native-current-scope.md",
+        "target": "litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "management/testing/README.md",
+        "target": "../../docs/specs/litellm-mig09-worker-lease-development-20261104.md"
+      },
+      {
+        "from": "management/testing/README.md",
+        "target": "results/litellm-mig09-worker-lease-20261104.json"
+      },
+      {
+        "from": "management/testing/README.md",
+        "target": "results/litellm-mig09-worker-lease-20261104-evidence/README.md"
+      }
+    ],
+    "scope": "New development/evidence docs and new batch links in current indexes; local file existence, not fragment anchors"
+  },
+  "previousStaticChecks": {
+    "testTypecheckRounds": [
+      1,
+      2
+    ],
+    "targetedLintRounds": [
+      1,
+      2
+    ],
+    "typescriptFormattingFinal": "format-final-round2.log",
+    "scope": "Recorded prior completed commands, not rerun"
+  },
+  "globalDiffCheck": "Pre-existing raw goal_steer/native-round1.log trailing whitespace retained; see original-diff-failure-preservation.json"
+}

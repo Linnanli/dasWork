@@ -1,0 +1,19 @@
+{
+  "round": 1,
+  "result": "FAILED",
+  "failure": "AFTER_NATIVE lastCheck expected MATCHED, read UNKNOWN",
+  "nativeResult": {
+    "writeStatus": 200,
+    "databaseAmountWhileStopped": "30",
+    "ackPresent": false
+  },
+  "testBoundary": "Recovery HTTP 202 only queues work; command increments version without replacing prior UNKNOWN. Original test waited only UNKNOWN and did not wait completed worker version or a newer budget check.",
+  "productionChanged": false,
+  "correction": "Wait UNKNOWN with operation version beyond command acceptance and strictly newer budget-intent observation version. Preserve original failure; rerun full two-phase group.",
+  "sourceSha256": {
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationService.java": "94a52f0eed76d4c01793a09249d21ddf3b914dd15efa2969d08898c0cbe72857",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiOperationWorker.java": "1f0a0cd581f05489803d9553713152dc65a642a481168338bde7a19d4aaaa097",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetAdjustmentHandler.java": "95e7b4bb60dced5e68d7275d145c3fa723c29a20239ff61350ada6e39adedeed",
+    "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeBudgetIntentRepository.java": "3fc9a1886404172d7487c94b4a9948a2c8a7cc9c5c682970291b4ddd9005a7ae"
+  }
+}

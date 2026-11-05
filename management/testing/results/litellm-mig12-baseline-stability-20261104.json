@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-04",
+  "currentConclusion": "CURRENT_FULL_UNIT_BATCH_PASSED_3825_OPT_IN_SKIPPED_3_PRODUCTION_AND_FORMAL_NOT_COMPLETE",
+  "goalStatus": "active",
+  "previousGoalTurnClassification": "PROGRESS_ACTUAL_PRODUCTION_BUILD_CHECKPOINTS_AND_DISTINCT_NETWORK_ROUTE_EVIDENCE",
+  "developmentDelivery": {
+    "changedFiles": [
+      "desktop-app/src/renderer/src/components/images/ImagePreviewDialog.test.tsx",
+      "desktop-app/scripts/run-app-unit-stability.mjs"
+    ],
+    "productionBusinessCodeChanged": false,
+    "changes": [
+      "Replace fixed image FileReader sleep with explicit release and actual save observation; preserve MIME/data URI/file-name assertions and add no-save-before-read-completion",
+      "Allow explicit phase/repetition selection in existing stability runner; default 50/10/3 and all check/worker settings retained"
+    ],
+    "newBusinessRules": false,
+    "protectedAppServerChanged": false
+  },
+  "localAcceptance": {
+    "controlledReproduction": {
+      "result": "EXPECTED_FAILURE_1_SELECTED_TEST",
+      "condition": "Real FileReader delayed 100ms; original fixed20ms assertion fails with zero save calls",
+      "originalHistoricalUniqueCauseProven": false
+    },
+    "targetedRegression": {
+      "passed": 5,
+      "failed": 0,
+      "notSelected": 164,
+      "scope": "Original replay/image/long Goal and two Git file-read cases"
+    },
+    "fullUnitBatch": {
+      "state": "FINISHED",
+      "exitCode": 0,
+      "elapsedSeconds": 333.38,
+      "inputFileCount": 2775,
+      "changedInputs": [],
+      "addedInputs": [],
+      "command": [
+        "node",
+        "scripts/run-app-unit-stability.mjs",
+        "--check=full-unit",
+        "--repetitions=1"
+      ],
+      "scope": "ONE_BATCH_FULL_UNIT_PROJECT_AND_ALL_SEVEN_EXISTING_LOCAL_GIT_FILES",
+      "sections": [
+        {
+          "command": "unit project",
+          "repetition": 1,
+          "files": {
+            "passed": 319,
+            "failed": 0,
+            "skipped": 3
+          },
+          "tests": {
+            "passed": 3732,
+            "failed": 0,
+            "skipped": 3
+          }
+        },
+        {
+          "command": "local-Git integration: src/main/localGit/GitManager.integration.test.ts",
+          "repetition": 1,
+          "files": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "tests": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "command": "local-Git integration: src/main/localGit/LocalBranchService.test.ts",
+          "repetition": 1,
+          "files": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "tests": {
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "command": "local-Git integration: src/main/localGit/LocalCommitService.test.ts",
+          "repetition": 1,
+          "files": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "tests": {
+            "passed": 14,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "command": "local-Git integration: src/main/localGit/LocalPushService.test.ts",
+          "repetition": 1,
+          "files": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "tests": {
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "command": "local-Git integration: src/main/localGit/LocalGitService.integration.test.ts",
+          "repetition": 1,
+          "files": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "tests": {
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "command": "local-Git integration: src/main/localGit/LocalGitService.test.ts",
+          "repetition": 1,
+          "files": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "tests": {
+            "passed": 32,
+            "failed": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "command": "local-Git integration: src/main/localGit/reviewSnapshot.test.ts",
+          "repetition": 1,
+          "files": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          "tests": {
+            "passed": 15,
+            "failed": 0,
+            "skipped": 0
+          }
+        }
+      ],
+      "totals": {
+        "files": {
+          "passed": 326,
+          "failed": 0,
+          "skipped": 3
+        },
+        "tests": {
+          "passed": 3825,
+          "failed": 0,
+          "skipped": 3
+        }
+      },
+      "defaultNpmTestRun": false,
+      "optInSkippedFiles": [
+        "src/main/primaryRuntime/PrimaryRuntimeMigrationReal.test.ts",
+        "src/main/primaryRuntime/PrimaryRuntimeInstallStress.test.ts",
+        "src/main/primaryRuntime/PrimaryRuntimeRealSmoke.test.ts"
+      ]
+    },
+    "staticChecks": [
+      {
+        "name": "changed-files-lint-final",
+        "command": [
+          "node",
+          "node_modules/eslint/bin/eslint.js",
+          "src/renderer/src/components/images/ImagePreviewDialog.test.tsx",
+          "scripts/run-app-unit-stability.mjs"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 5.64
+      },
+      {
+        "name": "runner-node-check-final",
+        "command": [
+          "node",
+          "--check",
+          "scripts/run-app-unit-stability.mjs"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 0.19
+      },
+      {
+        "name": "renderer-typecheck-final",
+        "command": [
+          "npm",
+          "run",
+          "typecheck:web"
+        ],
+        "exitCode": 0,
+        "elapsedSeconds": 26.97
+      }
+    ],
+    "runnerInvariantReview": {
+      "targetFile": true,
+      "targetName": true,
+      "singleFileWorkerArgs": true,
+      "unitProjectWorkerArgs": true,
+      "localGitProjectWorkerArgs": true,
+      "localGitTestFiles": true,
+      "allCheckArgumentsDefaultRepetitionCountsAndWorkerReferencesUnchanged": true,
+      "productionFilesChanged": false
+    },
+    "releaseReferenceVerifierSuitesRepeated": false,
+    "completeDesktopPublicationBaselineClaimed": false
+  },
+  "formalAcceptance": {
+    "run": false,
+    "passed": false
+  },
+  "preservation": {
+    "originalFileCount": 20738,
+    "headOrIndexWrites": false,
+    "sourceAndDocumentationOriginalsArchived": true,
+    "worktreeEvidence": "litellm-mig12-baseline-stability-20261104-evidence/worktree-preservation-final.json",
+    "originalFailureLogsAndDatesPreserved": true
+  },
+  "safetyAndScope": {
+    "dockerOperations": 0,
+    "productRebuilds": 0,
+    "sharedDeploymentChanged": false,
+    "modelCalls": 0,
+    "paidModelCalls": 0,
+    "proxyOrTlsChanges": false
+  },
+  "remainingBlockersAndUnverifiedScope": [
+    "Actual persistent conversation Stop/native interrupt and trusted stopped-terminal wiring await user confirmation; prior actual round3 failed",
+    "Budget failed/systemError closure, managed credential DELETE allowlist and enterprise web_search remain awaiting original confirmation",
+    "Production Dockerfile images not built: previous distinct batch registry/dependency downloads failed; no retries in this batch",
+    "Effective enterprise license, real CNY/fee branches, production topology/cache, host/PID/ingress and migration/release gates remain open",
+    "Exact trigger of original historical first-chat no-Key400 remains unproven; no retroactive success claim"
+  ],
+  "nextAction": "Continue independent plan work; keep only related new business fixes paused for confirmation. Do not repeat this passed unit batch without a relevant change or new failure.",
+  "evidenceDirectory": "litellm-mig12-baseline-stability-20261104-evidence",
+  "developmentRecord": "../../../docs/specs/litellm-mig12-baseline-stability-development-20261104.md"
+}

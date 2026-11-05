@@ -1,0 +1,4 @@
+management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1.log:27: trailing whitespace.
++  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 
+management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1.log:58: trailing whitespace.
++    [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 

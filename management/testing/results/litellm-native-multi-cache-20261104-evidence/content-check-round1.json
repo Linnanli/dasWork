@@ -1,0 +1,12 @@
+{
+  "localLinksChecked": 629,
+  "missingLinks": [],
+  "pythonAstFiles": 9,
+  "scopedDiffExitCode": 0,
+  "newFileTrailingWhitespace": [],
+  "globalDiffExitCode": 2,
+  "globalExistingWhitespaceLocations": [
+    "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1.log:27",
+    "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1.log:58"
+  ]
+}

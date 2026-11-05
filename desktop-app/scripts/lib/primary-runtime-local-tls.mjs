@@ -7,6 +7,10 @@ import { promisify } from 'node:util'
 const executeFile = promisify(execFile)
 
 export async function createPrimaryRuntimeLocalTls(root) {
+  const openssl = process.env.DASWORK_TEST_OPENSSL_BIN?.trim() || 'openssl'
+  const { stdout } = await executeFile(openssl, ['version'], { timeout: 10_000 })
+  if (!/^OpenSSL 3\./u.test(stdout))
+    throw new Error('Isolated TLS requires OpenSSL 3; set DASWORK_TEST_OPENSSL_BIN')
   const directory = join(root, 'tls')
   const caKeyPath = join(directory, 'ca-key.pem')
   const caCertPath = join(directory, 'ca-cert.pem')
@@ -36,7 +40,7 @@ export async function createPrimaryRuntimeLocalTls(root) {
     ].join('\n') + '\n',
     { mode: 0o600 }
   )
-  await executeFile('openssl', [
+  await executeFile(openssl, [
     'req',
     '-x509',
     '-newkey',
@@ -52,7 +56,7 @@ export async function createPrimaryRuntimeLocalTls(root) {
     caConfigurationPath,
     '-sha256'
   ])
-  await executeFile('openssl', [
+  await executeFile(openssl, [
     'req',
     '-newkey',
     'rsa:2048',
@@ -77,7 +81,7 @@ export async function createPrimaryRuntimeLocalTls(root) {
     ].join('\n') + '\n',
     { mode: 0o600 }
   )
-  await executeFile('openssl', [
+  await executeFile(openssl, [
     'x509',
     '-req',
     '-in',
@@ -97,6 +101,16 @@ export async function createPrimaryRuntimeLocalTls(root) {
     '-extensions',
     'v3_leaf'
   ])
-  await executeFile('openssl', ['verify', '-CAfile', caCertPath, certPath])
+  await executeFile(openssl, [
+    'verify',
+    '-x509_strict',
+    '-CAfile',
+    caCertPath,
+    '-purpose',
+    'sslserver',
+    '-verify_ip',
+    '127.0.0.1',
+    certPath
+  ])
   return { keyPath, certPath, caPath: caCertPath }
 }

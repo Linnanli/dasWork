@@ -1,0 +1,243 @@
+{
+  "date": "2026-11-04",
+  "scope": "MIG-08 actual deletion concurrency and masked acknowledgements",
+  "phases": {
+    "development": "Test fixtures delivered; production unchanged. Managed credential DELETE ingress defect awaiting user approval.",
+    "localAcceptance": "Selected model-only group passed in round 2; full model/credential group failed in round 1; credential remainder paused.",
+    "formalAcceptance": "Not executed; complete integration, license/CNY, deployment and multi-instance gates remain open."
+  },
+  "currentFinding": {
+    "id": "MIG08_MANAGED_CREDENTIAL_DELETE_INGRESS",
+    "status": "AWAITING_USER_DECISION",
+    "productionChangeApplied": false,
+    "actualStatus": 404,
+    "actualBusinessState": "UNKNOWN",
+    "installedIngressProbeError": "NATIVE_INGRESS_NOT_ALLOWED",
+    "delegatedToNative": false,
+    "source": "management/litellm-runtime/native-policy-v1/daswork_native_policy/process.py:236",
+    "proposal": "Add managed name to the existing DELETE name allowlist; retain native auth/process protection and Java version/binding checks.",
+    "evidence": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/managed-credential-delete-ingress-finding.json"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "scope": "DELETION",
+      "runId": "c92d43ae",
+      "exitCode": 1,
+      "elapsedSeconds": 131.89,
+      "stage": "CREDENTIAL_HOLD",
+      "checks": [
+        {
+          "phase": "MODEL_HOLD",
+          "races": [
+            {
+              "status": 409,
+              "errorCode": "MODEL_DELETE_PENDING",
+              "correlationId": "9e22cc15-eda3-4088-b390-b33b46042afa"
+            },
+            {
+              "status": 409,
+              "errorCode": "MODEL_DELETE_PENDING",
+              "correlationId": "55d88497-290d-4e81-b888-3f43a4cb51da"
+            },
+            {
+              "replayState": "SENDING"
+            }
+          ],
+          "commandId": "034a1682-f3d6-416c-87e5-692fec6639a1",
+          "state": "DELETED"
+        }
+      ],
+      "proof": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/deletion/native-round1/e2e-ai-native-deletion-con-733ab--实际删除竞态及回执丢失保护配置、绑定与后来保存的凭据-chromium/native-deletion-concurrency-proof.json",
+      "proofSha256": "0023ab84206b176a28345e6224e1f22421f371ca64d6a9e64a2733cfa7ca4666",
+      "runtimeBuildVerification": {
+        "exitCode": 0
+      },
+      "resourcePreservation": {
+        "beforeCount": 28,
+        "afterCount": 28,
+        "runningBefore": 8,
+        "runningAfter": 8,
+        "baselineIdentityImageAndStateUnchanged": true,
+        "ownedResourcesRemaining": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "originalIdsImagesStatesAndPortsUnchanged": true
+      }
+    },
+    {
+      "round": 2,
+      "scope": "DELETION_MODEL",
+      "runId": "b52ea894",
+      "exitCode": 0,
+      "elapsedSeconds": 135.81,
+      "stage": "PASSED",
+      "checks": [
+        {
+          "phase": "MODEL_HOLD",
+          "races": [
+            {
+              "status": 409,
+              "errorCode": "MODEL_DELETE_PENDING",
+              "correlationId": "a3994268-e97d-4827-8005-1031995e0d7a"
+            },
+            {
+              "status": 409,
+              "errorCode": "MODEL_DELETE_PENDING",
+              "correlationId": "ed2f2d08-16d7-4faa-ac87-2b858b77cffa"
+            },
+            {
+              "replayState": "SENDING"
+            }
+          ],
+          "commandId": "d807ebf3-6ca1-4c2b-bad5-d818b09c9b2a",
+          "state": "DELETED"
+        },
+        {
+          "phase": "MODEL_MASK_ACK",
+          "id": "61afa2b3-1924-46c5-b208-92f0fd71a184",
+          "races": [
+            {
+              "status": 409,
+              "errorCode": "MODEL_DELETE_PENDING",
+              "correlationId": "31853225-6801-488e-9018-13a546837ef4"
+            },
+            {
+              "status": 409,
+              "errorCode": "MODEL_DELETE_PENDING",
+              "correlationId": "75b57f05-254e-40e5-8799-ea17c940e27b"
+            },
+            {
+              "status": 409,
+              "errorCode": "CREDENTIAL_HAS_CURRENT_BINDINGS",
+              "correlationId": "be27fed1-7324-4ef7-a503-6e0682c10c60"
+            }
+          ],
+          "state": "UNKNOWN",
+          "visibility": "NOT_VISIBLE",
+          "acknowledgedAt": null
+        },
+        {
+          "phase": "FINAL_READBACK",
+          "actualNativeDeletes": 2,
+          "inferenceRequests": 0,
+          "retainedConfigurations": 2,
+          "retainedMappings": 2,
+          "unresolvedCommands": 1,
+          "laterCredentialRetained": null,
+          "legacyWrites": 0
+        }
+      ],
+      "proof": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/deletion_model/native-round2/e2e-ai-native-deletion-con-733ab--实际删除竞态及回执丢失保护配置、绑定与后来保存的凭据-chromium/native-deletion-concurrency-proof.json",
+      "proofSha256": "beffcec49a39d79c78486894480106a7a735b6b11d0bb6bcc99dc7f57068424f",
+      "runtimeBuildVerification": {
+        "exitCode": 0
+      },
+      "resourcePreservation": {
+        "beforeCount": 28,
+        "afterCount": 28,
+        "runningBefore": 8,
+        "runningAfter": 8,
+        "baselineIdentityImageAndStateUnchanged": true,
+        "ownedResourcesRemaining": {
+          "containers": [],
+          "networks": [],
+          "volumes": []
+        },
+        "originalIdsImagesStatesAndPortsUnchanged": true
+      }
+    }
+  ],
+  "native": {
+    "imageId": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "strictTLS": true,
+    "openssl": "OpenSSL 3.6.2",
+    "businessResponseMocks": false,
+    "licenseMock": false,
+    "paidInferenceCalls": 0,
+    "inferenceRequests": 0
+  },
+  "boundaries": {
+    "wholeDeletionGroupPassed": false,
+    "modelOnlyPassed": true,
+    "credentialMaskedAckActuallyTested": false,
+    "laterSaveActuallyTestedThisBatch": false,
+    "initialHttp400OriginalHelperTriggerResolved": false,
+    "formalLicensedEnterpriseAcceptance": false
+  },
+  "preservedFailures": [
+    "Round 1: credential DELETE native ingress 404; group failed before credential later-save and masked-ACK scenarios.",
+    "Local macOS ingress probe: Linux /proc process identity unavailable before any route request; preserved separately from installed-image probe."
+  ],
+  "developmentChecks": {
+    "testTypecheckRound1": 0,
+    "testTypecheckRound2": 0,
+    "targetedLintRound1": 0,
+    "targetedLintRound2": 0,
+    "pythonSyntax": "PASS",
+    "fullDesktopBaselineRerun": false,
+    "applicationRebuildNeeded": false,
+    "finalFormat": 0,
+    "targetedDiffCheck": 0,
+    "globalDiffCheck": 2,
+    "globalDiffCheckBoundary": "Unchanged original goal_steer/native-round1.log trailing whitespace; no evidence rewrite"
+  },
+  "initialPreservation": {
+    "initialFiles": 2809,
+    "initialFilesRemoved": [],
+    "initialFilesChanged": [
+      "docs/specs/litellm-native-current-scope.md",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "management/testing/README.md"
+    ],
+    "unexpectedInitialChanges": [],
+    "headUnchanged": true,
+    "stagedEntriesUnchanged": true,
+    "sealedSourceFiles": 1829,
+    "sealedSourceChangesAfterLastActualRun": [],
+    "sealedArtifactFiles": 565,
+    "sealedArtifactChangesAfterLastActualRun": []
+  },
+  "evidenceRoot": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence",
+  "finalPreservation": {
+    "initialFiles": 2809,
+    "initialFilesRemoved": [],
+    "initialFilesChanged": [
+      "docs/specs/litellm-native-current-scope.md",
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "management/testing/README.md"
+    ],
+    "unexpectedInitialChanges": [],
+    "headUnchanged": true,
+    "stagedEntriesUnchanged": true,
+    "sealedSourceFiles": 1829,
+    "sealedSourceChangesAfterLastActualRun": [],
+    "sealedArtifactFiles": 565,
+    "sealedArtifactChangesAfterLastActualRun": []
+  },
+  "dockerPreservation": {
+    "originalContainerCount": 28,
+    "currentContainerCount": 28,
+    "running": 8,
+    "originalIdsImagesStatesAndPortsUnchanged": true,
+    "ownedResourcesRemaining": {
+      "c92d43ae": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "b52ea894": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "2ec17395": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    }
+  }
+}

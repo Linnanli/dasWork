@@ -1,0 +1,43 @@
+
+Running 2 tests using 1 worker
+
+(node:65898) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/e2e/chat.e2e.ts:34:5 › sends a real desktop chat turn through the locally configured model provider (13.7s)
+(node:66070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 tests/e2e/managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback (29.4s)
+
+
+  1) tests/e2e/managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '登录', exact: true })
+    Expected: visible
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 20000ms
+      - waiting for getByRole('button', { name: '登录', exact: true })
+
+
+      58 |       state: { status: 'signed-out' }
+      59 |     })
+    > 60 |     await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
+         |                                                                         ^
+      61 |     expect(backend.requests).toHaveLength(1)
+      62 |   } finally {
+      63 |     await attachDiagnostics(testInfo, logs, backend, app)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/managed-acceptance.e2e.ts:60:73
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-continuation-20261103-evidence/generic-round11/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/attachments/desktop-chat-diagnostics-json-770e9f9b76ada88cc628a14ea3ae196e5e145e9a.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-continuation-20261103-evidence/generic-round11/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/error-context.md
+
+  1 failed
+    tests/e2e/managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback 
+  1 passed (45.4s)

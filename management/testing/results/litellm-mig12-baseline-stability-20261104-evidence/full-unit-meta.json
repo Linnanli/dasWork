@@ -1,0 +1,27 @@
+{
+  "command": [
+    "node",
+    "scripts/run-app-unit-stability.mjs",
+    "--check=full-unit",
+    "--repetitions=1"
+  ],
+  "startedAtUtc": "2026-11-04T06:59:43.681452+00:00",
+  "state": "FINISHED",
+  "optInFlagsEnabled": {
+    "DASWORK_PRIMARY_RUNTIME_MIGRATION": false,
+    "DASWORK_PRIMARY_RUNTIME_STRESS": false,
+    "DASWORK_REAL_PRIMARY_RUNTIME_SMOKE": false
+  },
+  "scope": "ONE_BATCH_EXISTING_UNIT_PROJECT_PLUS_ALL_SEVEN_LOCAL_GIT_FILES",
+  "existingWorkerTopologyUnchanged": true,
+  "testAssertionsTimeoutsRetriesSkipsUnchanged": true,
+  "paidModelCalls": 0,
+  "sharedDeploymentChanged": false,
+  "inputFileCount": 2775,
+  "runnerPid": 34746,
+  "exitCode": 0,
+  "elapsedSeconds": 333.38,
+  "finishedAtUtc": "2026-11-04T07:05:16.982158+00:00",
+  "changedInputs": [],
+  "addedInputs": []
+}

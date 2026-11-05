@@ -1,0 +1,22 @@
+{
+  "5": {
+    "coldModelRequests": 2,
+    "statuses": [
+      400,
+      400
+    ],
+    "credentialNeverDelivered": true,
+    "nativeRemaining": 0,
+    "openChannelServers": 0
+  },
+  "6": {
+    "coldModelRequests": 2,
+    "statuses": [
+      400,
+      400
+    ],
+    "credentialNeverDelivered": true,
+    "nativeRemaining": 0,
+    "openChannelServers": 0
+  }
+}

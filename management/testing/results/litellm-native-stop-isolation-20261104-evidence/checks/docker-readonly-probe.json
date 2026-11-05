@@ -1,0 +1,17 @@
+{
+  "context": "desktop-linux",
+  "restrictedEnvironmentSocketAccess": "PERMISSION_DENIED",
+  "approvedReadonlyProbe": {
+    "command": [
+      "docker",
+      "ps",
+      "-a",
+      "--format",
+      "{{.ID}} {{.State}}"
+    ],
+    "state": "DOCKER_API_TIMEOUT",
+    "timeoutSeconds": 25
+  },
+  "dockerMutationStarted": false,
+  "existingResourceStateVerified": false
+}

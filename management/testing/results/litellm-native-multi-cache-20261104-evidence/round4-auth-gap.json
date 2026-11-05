@@ -1,0 +1,95 @@
+{
+  "round": 4,
+  "wholeGroupExitCode": 1,
+  "nativeBudgetWriteSucceeded": true,
+  "primaryBudgetRejected": true,
+  "primaryRejectionUpstreamDelta": 0,
+  "peerRequestAfterZeroBudgetObserved": false,
+  "restoreExecuted": false,
+  "authTimeouts": [
+    {
+      "schemaVersion": 1,
+      "nativePid": 32749,
+      "sequence": 2,
+      "observedAt": "2026-11-03T21:34:47.773Z",
+      "elapsedMs": 3186,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_TIMEOUT",
+      "commandExitCode": null
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 32749,
+      "sequence": 3,
+      "observedAt": "2026-11-03T21:34:50.788Z",
+      "elapsedMs": 6200,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_TIMEOUT",
+      "commandExitCode": null
+    }
+  ],
+  "affectedNativeProcessStages": [
+    {
+      "schemaVersion": 1,
+      "nativePid": 32749,
+      "sequence": 1,
+      "observedAt": "2026-11-03T21:34:44.588Z",
+      "elapsedMs": 1,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 32749,
+      "sequence": 2,
+      "observedAt": "2026-11-03T21:34:47.773Z",
+      "elapsedMs": 3186,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_TIMEOUT",
+      "commandExitCode": null
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 32749,
+      "sequence": 3,
+      "observedAt": "2026-11-03T21:34:50.788Z",
+      "elapsedMs": 6200,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_TIMEOUT",
+      "commandExitCode": null
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 32749,
+      "sequence": 4,
+      "observedAt": "2026-11-03T21:36:18.472Z",
+      "elapsedMs": 93882,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    }
+  ],
+  "inferenceGatewayStatuses": [
+    200,
+    200,
+    200,
+    422
+  ],
+  "historical400CauseEstablished": false,
+  "uniqueCurrentFailureCauseEstablished": false,
+  "productionChanged": false,
+  "timeoutsOrRetriesChanged": false,
+  "proof": "management/testing/results/litellm-native-multi-cache-20261104-evidence/multi_native/native-round4/e2e-desktop-native-session-5b511-he-original-Desktop-session-chromium/native-session-chain-proof.json",
+  "postCleanupLoadIsNotContemporaneousFailureProof": true
+}

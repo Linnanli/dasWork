@@ -1,0 +1,70 @@
+
+Running 1 test using 1 worker
+
+(node:98179) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":5532}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":12958}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":74974}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":76367}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":85688}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":100987}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call","elapsedMs":112223}
+NATIVE_SESSION_CHECKPOINT actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests","elapsedMs":114829}
+NATIVE_SESSION_CHECKPOINT actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests
+NATIVE_SESSION_TIMING {"checkpoint":"existing-thread-goal-starts-actual-native-turn-without-user-turn-or-key-replacement","elapsedMs":125716}
+NATIVE_SESSION_CHECKPOINT existing-thread-goal-starts-actual-native-turn-without-user-turn-or-key-replacement
+NATIVE_SESSION_TIMING {"checkpoint":"actual-goal-edit-stays-on-current-owner-without-new-user-or-model-request","elapsedMs":127494}
+NATIVE_SESSION_CHECKPOINT actual-goal-edit-stays-on-current-owner-without-new-user-or-model-request
+NATIVE_SESSION_TIMING {"checkpoint":"goal-edit-steering-finishes-in-current-native-turn-before-idle-continuation","elapsedMs":131388}
+NATIVE_SESSION_CHECKPOINT goal-edit-steering-finishes-in-current-native-turn-before-idle-continuation
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-goal-continues-across-two-native-turns-on-original-key-and-thread","elapsedMs":134640}
+NATIVE_SESSION_CHECKPOINT actual-goal-continues-across-two-native-turns-on-original-key-and-thread
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at verifyNativeGoalSteer (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:168:28)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:860:9"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:96:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key (2.9m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:96:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText('session-chain-ok', { exact: true })
+    Expected: 6
+    Received: 4
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText('session-chain-ok', { exact: true }) with timeout 30000ms
+      - waiting for getByText('session-chain-ok', { exact: true })
+        63 × locator resolved to 4 elements
+           - unexpected value "4"
+
+
+       at fixtures/native-goal-steer.ts:168
+
+      166 |     await deployment.releaseGoalStreamGate(secondGoalGate);
+      167 |     await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, { timeout: 90_000 });
+    > 168 |     await expect(answer()).toHaveCount(6, { timeout: 30_000 });
+          |                            ^
+      169 |     await expect.poll(() => count('turn/completed', 'inbound')).toBeGreaterThanOrEqual(goalTurns + 2);
+      170 |     await unchanged();
+      171 |     expect(await calls()).toBe(baselineCalls + 5);
+        at verifyNativeGoalSteer (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-goal-steer.ts:168:28)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:860:9
+
+    Error Context: ../testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round3/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:96:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 

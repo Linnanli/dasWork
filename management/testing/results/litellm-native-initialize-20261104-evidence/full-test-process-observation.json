@@ -1,0 +1,42 @@
+{
+  "logWriters": 4,
+  "hostLoad": [
+    5.822265625,
+    8.9716796875,
+    10.1982421875
+  ],
+  "processes": [
+    {
+      "pid": 51505,
+      "ppid": 1383,
+      "elapsed": "07:30",
+      "cpu": 0.0,
+      "state": "Ss",
+      "executable": "npm test"
+    },
+    {
+      "pid": 52211,
+      "ppid": 51505,
+      "elapsed": "07:19",
+      "cpu": 0.0,
+      "state": "S",
+      "executable": "sh"
+    },
+    {
+      "pid": 52213,
+      "ppid": 52211,
+      "elapsed": "07:19",
+      "cpu": 0.0,
+      "state": "S",
+      "executable": "node"
+    },
+    {
+      "pid": 52214,
+      "ppid": 52213,
+      "elapsed": "07:18",
+      "cpu": 0.0,
+      "state": "S",
+      "executable": "esbuild"
+    }
+  ]
+}

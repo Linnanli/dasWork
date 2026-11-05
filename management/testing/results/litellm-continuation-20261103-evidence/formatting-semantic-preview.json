@@ -1,0 +1,16 @@
+[
+  {
+    "file": "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "astIdentical": true,
+    "commentsIdentical": true,
+    "normalization": "ignore formatting parentheses and import declaration order",
+    "applied": false
+  },
+  {
+    "file": "management/frontend/tests/fixtures/native-session.ts",
+    "astIdentical": true,
+    "commentsIdentical": true,
+    "normalization": "ignore formatting parentheses and import declaration order",
+    "applied": false
+  }
+]

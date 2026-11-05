@@ -1,0 +1,10 @@
+{
+  "scope": "owned MCP stdio fixture protocol only; not app-server or LiteLLM acceptance",
+  "initialize": true,
+  "toolsList": true,
+  "echoTool": true,
+  "isErrorTool": true,
+  "closedOnStdinEnd": true,
+  "outageExitCode": 23,
+  "paidSupplierCalls": 0
+}

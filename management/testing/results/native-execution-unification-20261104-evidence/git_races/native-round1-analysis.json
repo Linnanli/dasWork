@@ -1,0 +1,11 @@
+{
+  "state": "FAILED_TEST_OBSERVATION_TEARDOWN",
+  "allBusinessCheckpointsAccepted": true,
+  "reason": "GIT_RACES used a distinct RPC gate launcher without the opt-in auth-correlation observer required by teardown",
+  "productionSourceChanged": false,
+  "fixtureCorrection": "Reuse existing opt-in observer, drain child streams before close; forwarding, barriers, assertions and deadlines unchanged",
+  "runtimeSealExitCode": 0,
+  "postRunSealCheckedAfterFixtureCorrection": true,
+  "postRunOnlyChangedSource": "management/frontend/tests/fixtures/native-git-rpc-gate.mjs",
+  "formalAcceptance": false
+}

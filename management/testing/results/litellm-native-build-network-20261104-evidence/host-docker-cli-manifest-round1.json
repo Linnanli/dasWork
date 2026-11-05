@@ -1,0 +1,7 @@
+{
+  "state": "FINISHED",
+  "exitCode": 1,
+  "resolverDiagnostics": "go package net: confVal.netCgo = false  netGo = true\ngo package net: GODEBUG setting forcing use of the Go resolver\ngo package net: hostLookupOrder(registry-1.docker.io) = files,dns\ngo package net: hostLookupOrder(registry-1.docker.io) = files,dns\nfailed to configure transport: error pinging v2 registry: Get \"https://registry-1.docker.io/v2/\": net/http: request canceled while waiting for connection (Client.Timeout exceeded while awaiting headers)\n",
+  "anonymousFreshConfig": true,
+  "elapsedSeconds": 30.15
+}

@@ -1,0 +1,38 @@
+{
+  "sampleTimeUnix": 1793765914.450233,
+  "cpuCount": 8,
+  "loadAverage": [
+    19.91796875,
+    12.77783203125,
+    21.4375
+  ],
+  "anonymousProcessAggregates": {
+    "other": {
+      "processes": 504,
+      "cpuPercentSum": 86.9,
+      "running": 2,
+      "uninterruptible": 0
+    },
+    "docker": {
+      "processes": 10,
+      "cpuPercentSum": 32.7,
+      "running": 1,
+      "uninterruptible": 0
+    },
+    "node": {
+      "processes": 41,
+      "cpuPercentSum": 0.0,
+      "running": 0,
+      "uninterruptible": 0
+    },
+    "python": {
+      "processes": 11,
+      "cpuPercentSum": 32.3,
+      "running": 0,
+      "uninterruptible": 0
+    }
+  },
+  "testRoundExited": true,
+  "sharedProcessesTerminated": false,
+  "causalConclusion": "RESOURCE_PRESSURE_OBSERVED_NOT_PROVEN_AS_UNIQUE_TIMEOUT_CAUSE"
+}

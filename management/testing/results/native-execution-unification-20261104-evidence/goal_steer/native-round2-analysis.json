@@ -1,0 +1,10 @@
+{
+  "state": "TEST_OBSERVER_SETUP_FAILED_BEFORE_LOGIN",
+  "primaryFailure": "Playwright Main evaluate does not provide dynamic import callback",
+  "productSourceChanged": false,
+  "productBuildChanged": false,
+  "testObserverFix": "Use process.getBuiltinModule; exact observer code verified in minimal Electron Main",
+  "helperObserverCheck": "../local/helper-observer-check.json",
+  "nativeGoalExecutionStarted": false,
+  "originalFailureFromRound1Resolved": false
+}

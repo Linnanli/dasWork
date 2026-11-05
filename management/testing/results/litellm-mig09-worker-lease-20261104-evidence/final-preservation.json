@@ -1,0 +1,16 @@
+{
+  "initialFiles": 3320,
+  "initialFilesRemoved": [],
+  "initialFilesChanged": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/testing/README.md"
+  ],
+  "unexpectedInitialChanges": [],
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true,
+  "sealedSourceFiles": 1836,
+  "sealedSourceChangesAfterLastActualRun": [],
+  "sealedArtifactFiles": 565,
+  "sealedArtifactChangesAfterLastActualRun": []
+}

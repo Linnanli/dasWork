@@ -1,0 +1,299 @@
+[
+  {
+    "elapsedSeconds": 111.66,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 128.06,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 145.9,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 164.28,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 182.09,
+    "backend": {
+      "status": 503
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 199.16,
+    "backend": {
+      "status": 503
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 216.87,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 234.14,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 251.58,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 268.75,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 286.96,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 302.85,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 320.48,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 338.18,
+    "backend": {
+      "errorClass": "RemoteDisconnected"
+    },
+    "frontend": {
+      "status": 502
+    }
+  },
+  {
+    "elapsedSeconds": 355.36,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 373.05,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 388.56,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 406.84,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 423.56,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 439.46,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 455.65,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 471.51,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 486.82,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 505.44,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 523.16,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 540.07,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 557.85,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 580.71,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 605.99,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 621.65,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 640.54,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 658.64,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  },
+  {
+    "elapsedSeconds": 676.42,
+    "backend": {
+      "status": 401
+    },
+    "frontend": {
+      "status": 200
+    }
+  }
+]

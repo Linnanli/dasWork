@@ -1,0 +1,66 @@
+# Explicit isolated development fixture. Created and removed by NativeDiagnosticWorkbenchIT.
+# Java controllers/workers and Electron run on the host; this project owns the data/native services and schema job.
+x-labels: &labels
+  com.daswork.test-run: ${NATIVE_WORKBENCH_RUN:?Managed by the native workbench test}
+services:
+  postgres:
+    image: postgres:17-alpine
+    pull_policy: never
+    labels: *labels
+    environment:
+      POSTGRES_DB: diagnostic_workbench
+      POSTGRES_USER: diagnostic_workbench
+      POSTGRES_PASSWORD: ${NATIVE_WORKBENCH_PASSWORD:?Managed by the native workbench test}
+    ports: ['127.0.0.1::5432']
+    tmpfs: [/var/lib/postgresql/data]
+    volumes:
+      - ${NATIVE_WORKBENCH_DATABASE_ROOT:?Managed by the native workbench test}:/opt/enterprise-database:ro
+      - ${NATIVE_WORKBENCH_DATABASE_ROOT}/bootstrap.sh:/docker-entrypoint-initdb.d/001-bootstrap.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U diagnostic_workbench -d diagnostic_workbench']
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  redis:
+    image: redis:7.4-alpine
+    pull_policy: never
+    labels: *labels
+    command: [redis-server, --appendonly, 'no', --save, '']
+    ports: ['127.0.0.1::6379']
+    tmpfs: [/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  native-postgres:
+    image: postgres:17-alpine
+    pull_policy: never
+    labels: *labels
+    environment:
+      POSTGRES_DB: native_keys
+      POSTGRES_USER: native_keys
+      POSTGRES_PASSWORD: ${NATIVE_WORKBENCH_PASSWORD}
+    tmpfs: [/var/lib/postgresql/data]
+    networks:
+      default:
+        aliases: [key-postgres]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U native_keys -d native_keys']
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  native-schema:
+    image: ${NATIVE_WORKBENCH_IMAGE:?Managed by the native workbench test}
+    pull_policy: never
+    labels: *labels
+    environment:
+      DATABASE_URL: postgresql://native_keys:${NATIVE_WORKBENCH_PASSWORD}@key-postgres:5432/native_keys
+    entrypoint: [prisma]
+    command: [db, push, --schema=/app/schema.prisma, --skip-generate]
+    depends_on:
+      native-postgres: {condition: service_healthy}
+networks:
+  default:
+    name: ${NATIVE_WORKBENCH_NETWORK:?Managed by the native workbench test}
+    labels: *labels

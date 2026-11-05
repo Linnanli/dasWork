@@ -38,6 +38,12 @@ test('opens the Plugin Center from the sidebar', async ({ browserName }, testInf
     await expect(page.getByRole('tab', { name: '插件', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: '技能', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: '刷新插件中心' })).toBeVisible()
+    const account = page
+      .locator('[data-slot="plugin-center-page"] header')
+      .getByRole('button', { name: '账户', exact: true })
+    await account.click()
+    await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible()
+    await account.click()
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)

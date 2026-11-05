@@ -328,18 +328,19 @@ describe('CodexChatRuntimeService', () => {
     nativeDriverState.shutdown.mockReset()
   })
 
-  it('uses only authorized models and requires a business execution driver', async () => {
+  it('uses only authorized models and requires enterprise native context', async () => {
     const authorizedModels = {
       listModels: vi.fn().mockResolvedValue({ models: [], unavailableReason: '模型目录不可用' }),
       setSelectedModel: vi.fn().mockResolvedValue({ selectedModelId: '42' }),
       requireSelectedModel: vi.fn().mockRejectedValue(new Error('当前模型授权已失效'))
     }
-    expect(() => new CodexChatRuntimeService({ authorizedModels })).toThrow('business task')
+    expect(() => new CodexChatRuntimeService({ authorizedModels })).toThrow('enterprise native')
     const driver = runDriverWithStartedThread()
     const localModels = { listModels: vi.fn(), resolveClientModel: vi.fn(), addModel: vi.fn() }
     const service = new CodexChatRuntimeService({
       authorizedModels,
       localModels,
+      prepareRunContext: vi.fn().mockRejectedValue(new Error('enterprise-preparation-failed')),
       runDriver: driver
     })
     expect(await service.listModels()).toEqual({
@@ -3883,58 +3884,75 @@ describe('CodexChatRuntimeService', () => {
     ])
   })
 
-  it('interrupts a stop requested before session and turn binding once the session becomes available', async () => {
-    const port = new FakePort()
-    const publishSession = deferred()
-    const completed = deferred()
-    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
-    const interrupt = vi.fn(async () => {
-      await lifecycle?.({
-        type: 'turn-completed',
-        sequence: 1,
-        threadId: 'thread-late',
-        turnId: 'turn-late',
-        outcome: 'interrupted'
+  it.each([false, true])(
+    'interrupts a stop before session binding without starting a fresh Goal (%s)',
+    async (freshGoal) => {
+      const port = new FakePort()
+      const publishSession = deferred()
+      const completed = deferred()
+      let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+      const interrupt = vi.fn(async () => {
+        await lifecycle?.({
+          type: 'turn-completed',
+          sequence: 1,
+          threadId: 'thread-late',
+          turnId: 'turn-late',
+          outcome: 'interrupted'
+        })
+        completed.resolve()
       })
-      completed.resolve()
-    })
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
-        lifecycle = onTurnLifecycle
-        await publishSession.promise
-        onSessionCreated?.(activeSession('thread-late', 'turn-late', interrupt))
-        return { toUIMessageStream: () => waitThenEnd(completed.promise) }
-      }
-    })
-    const run = service.startChatStream(
-      {
-        chatId: 'chat-late',
-        trigger: 'submit-message',
-        messages: [],
-        modelId: 'gpt-test',
-        body: { conversationId: 'conversation-late' }
-      },
-      port
-    )
+      const setThreadGoal = vi.fn()
+      const service = new CodexChatRuntimeService({
+        cwd: '/repo',
+        launch: {
+          command: '/bin/codex-app-server',
+          args: ['--listen', 'stdio://'],
+          displayBinary: '/bin/codex-app-server --listen stdio://'
+        },
+        runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
+          lifecycle = onTurnLifecycle
+          await publishSession.promise
+          await onSessionCreated?.({
+            ...activeSession('thread-late', 'turn-late', interrupt),
+            setThreadGoal
+          })
+          return { toUIMessageStream: () => waitThenEnd(completed.promise) }
+        }
+      })
+      const run = service.startChatStream(
+        {
+          chatId: 'chat-late',
+          trigger: 'submit-message',
+          messages: freshGoal
+            ? [{ id: 'goal-message', role: 'user', parts: [{ type: 'text', text: 'fresh Goal' }] }]
+            : [],
+          modelId: 'gpt-test',
+          body: {
+            conversationId: 'conversation-late',
+            ...(freshGoal
+              ? {
+                  threadGoalDraft: { objective: 'fresh Goal' }
+                }
+              : {})
+          }
+        },
+        port
+      )
 
-    await vi.waitFor(() => expect(service.isConversationRunning('conversation-late')).toBe(true))
-    service.interruptConversation('conversation-late')
-    expect(interrupt).not.toHaveBeenCalled()
+      await vi.waitFor(() => expect(service.isConversationRunning('conversation-late')).toBe(true))
+      service.interruptConversation('conversation-late')
+      expect(interrupt).not.toHaveBeenCalled()
 
-    publishSession.resolve()
-    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledTimes(1))
-    await run
+      publishSession.resolve()
+      await vi.waitFor(() => expect(interrupt).toHaveBeenCalledTimes(1))
+      await run
+      expect(setThreadGoal).not.toHaveBeenCalled()
 
-    expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
-      { type: 'aborted' }
-    ])
-  })
+      expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+        { type: 'aborted' }
+      ])
+    }
+  )
 
   it.each([
     ['completed', { type: 'finish', threadId: 'thread-race' }],

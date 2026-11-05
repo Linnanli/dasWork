@@ -1,0 +1,50 @@
+{
+  "scenario": "COMPACTION",
+  "round": 2,
+  "state": "PASSED",
+  "exitCode": 0,
+  "elapsedSeconds": 579.27,
+  "accepted": true,
+  "checkpointCount": 11,
+  "facts": {
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "originalNativeThreadPreserved": true,
+    "actualSyntheticModelCallIncrement": 4,
+    "legacyExecutionWrites": 0,
+    "formalAcceptance": false
+  },
+  "runtimeVerificationExitCode": 0,
+  "sealCheck": "seal-after-native-round2-check.json",
+  "dockerPreserved": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "originalIdsImagesStatesAndPortsUnchanged": true
+  },
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "helperProbeSummary": {
+    "count": 4,
+    "failures": 0,
+    "maxElapsedMs": 1234
+  },
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "proof": "management/testing/results/native-execution-unification-20261104-evidence/compaction/native-round2/e2e-desktop-native-session-f9c87--session-Key-across-restart-chromium/native-session-chain-proof.json",
+  "junit": {
+    "id": "",
+    "name": "",
+    "tests": "1",
+    "failures": "0",
+    "skipped": "0",
+    "errors": "0",
+    "time": "576.0712980000001"
+  }
+}

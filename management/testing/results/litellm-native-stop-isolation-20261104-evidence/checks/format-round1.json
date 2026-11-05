@@ -1,0 +1,9 @@
+{
+  "command": [
+    "./node_modules/.bin/oxfmt",
+    "--check",
+    "tests/fixtures/native-stop-isolation.ts"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.26
+}

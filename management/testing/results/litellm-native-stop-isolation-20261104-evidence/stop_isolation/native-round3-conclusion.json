@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-04",
+  "round": 3,
+  "runId": "5adc8721",
+  "state": "FAILED_AT_ACTUAL_SELECTED_STOP_MISSING_NATIVE_INTERRUPT",
+  "runnerExitCode": 1,
+  "elapsedSeconds": 722.03,
+  "testBodyStarted": true,
+  "desktopLoginStarted": true,
+  "actualChatPassed": true,
+  "stopClicked": true,
+  "actualStopEndToEndPassed": false,
+  "checkpointCount": 7,
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "two-actual-native-turns-stream-concurrently-on-one-original-session-key"
+  ],
+  "simultaneousNativeStreams": 2,
+  "selectedThread": "01a1a51d-b37f-7871-84f2-df9aaf272e89",
+  "selectedTurn": "01a1a51d-c031-7c61-87e3-180f41edea89",
+  "outboundNativeInterrupts": 0,
+  "selectedInterruptedTerminalObserved": false,
+  "backgroundCompletedObserved": true,
+  "failureAssertion": "native-stop-isolation.ts:147, expected selected interrupted terminal within 30000ms",
+  "desktopStopMessage": "停止结果无法确认，请重新打开任务检查状态",
+  "nativeFirstHealthyElapsedSeconds": 249.39,
+  "backendStartedObservations": [
+    {
+      "elapsedSeconds": 335.78,
+      "container": "e1e8b80bacf2",
+      "state": "running",
+      "classes": [
+        "Started DromaraApplication"
+      ]
+    },
+    {
+      "elapsedSeconds": 505.3,
+      "container": "04157dd7e4e0",
+      "state": "running",
+      "classes": [
+        "Started DromaraApplication"
+      ]
+    }
+  ],
+  "startupDiagnosis": {
+    "mainThreadAtDump": "RUNNABLE_CLASS_LOADING",
+    "mainCpuMs": 40416.57,
+    "mainElapsedSeconds": 51.05,
+    "postgresConnectionEstablished": true,
+    "priorRoundUniqueCauseProven": false,
+    "platform": {
+      "hostMachine": "x86_64",
+      "hostLoad": [
+        56.6318359375,
+        58.62744140625,
+        31.92138671875
+      ],
+      "backend": {
+        "architecture": "amd64",
+        "os": "linux",
+        "state": "running",
+        "memoryLimit": 0,
+        "nanoCpus": 0
+      },
+      "native-management": {
+        "architecture": "amd64",
+        "os": "linux",
+        "state": "running",
+        "memoryLimit": 0,
+        "nanoCpus": 0
+      }
+    },
+    "timeoutChanged": false,
+    "tlsWeakened": false,
+    "directProbeBoundary": "Direct backend probe used /api prefix; reverse proxy frontend status is the fixture readiness authority. Direct 401/503 is not interpreted as application readiness failure.",
+    "backendObservationBoundary": "Backend is recreated once by the existing synthetic price setup; 45s stack describes the first backend only. Later stage labels do not reset by container and must not be treated as age of the second process."
+  },
+  "productionCodeChanged": false,
+  "businessRulesChanged": false,
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "syntheticInferenceRequests": 3,
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": [],
+  "dockerPreservation": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "originalIdsImagesStatesAndPortsUnchanged": true
+  },
+  "proofPath": "management/testing/results/litellm-native-stop-isolation-20261104-evidence/stop_isolation/native-round3/e2e-desktop-native-session-f770e-ps-the-original-session-Key-chromium/native-session-chain-proof.json",
+  "noCrossRoundPassAssembly": true,
+  "relatedProductionFixAwaitingUserConfirmation": true
+}

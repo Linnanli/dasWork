@@ -1,0 +1,22 @@
+{
+  "scope": "post-round runtime dependency audit; supplements original 565-artifact seal, not a pre-round attestation",
+  "resolved": "desktop-app/vendors/codex-app-server-client/dist/index.cjs",
+  "cjs": {
+    "readMcpManagementSnapshot": "function",
+    "readConfigForManagement": "function",
+    "upsertMcpServer": "function",
+    "listMcpServerStatus": "function"
+  },
+  "esm": {
+    "readMcpManagementSnapshot": "function",
+    "readConfigForManagement": "function",
+    "upsertMcpServer": "function",
+    "listMcpServerStatus": "function"
+  },
+  "files": {
+    "desktop-app/vendors/codex-app-server-client/dist/index.cjs": "c56a9d25b0afb79868acd56bc7983d1f9c5677b495123e9d133d92cb872b4ca9",
+    "desktop-app/vendors/codex-app-server-client/dist/index.js": "0db3606dc2b0a4501a1c8135d3084de4f28aed956914d4b69f5461ee87f787a8",
+    "desktop-app/vendors/codex-app-server-client/package.json": "95475ef690daae3e293813dd74d40b2256e7f76abe3a4dbac70eee0f94116a4f",
+    "desktop-app/vendors/codex-app-server-client/protocol-manifest.json": "67520e247164dbc908bf347251e2b1ae5350f53e24ff4dd7424564c496154462"
+  }
+}

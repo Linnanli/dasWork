@@ -168,7 +168,21 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
       {showWorkbench && (
         <>
           <div key={state?.user?.id} className="min-h-0 flex-1">
-            <AccountSessionContext.Provider value={{ busy, invalidateSession }}>
+            <AccountSessionContext.Provider
+              value={{
+                busy,
+                invalidateSession,
+                accountControl: (
+                  <button
+                    className={`${buttonClass} shrink-0 bg-background [-webkit-app-region:no-drag]`}
+                    onClick={() => setAccountOpen((open) => !open)}
+                    aria-expanded={accountOpen}
+                  >
+                    账户
+                  </button>
+                )
+              }}
+            >
               {children}
               {state?.user?.role === 'ENTERPRISE_ADMIN' && state.user.state === 'ACTIVE' && (
                 <NativeDiagnosticPanel
@@ -177,20 +191,13 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
               )}
             </AccountSessionContext.Provider>
           </div>
-          <button
-            className={`${buttonClass} fixed right-40 top-3 z-50 bg-background [-webkit-app-region:no-drag]`}
-            onClick={() => setAccountOpen((open) => !open)}
-            aria-expanded={accountOpen}
-          >
-            账户
-          </button>
         </>
       )}
       {(!showWorkbench || accountOpen) && (
         <div
           className={
             showWorkbench
-              ? 'fixed right-40 top-12 z-50 w-80 rounded-xl border bg-background p-4 shadow-lg'
+              ? 'fixed right-2 top-12 z-50 w-80 rounded-xl border bg-background p-4 shadow-lg'
               : 'contents'
           }
         >

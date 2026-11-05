@@ -1,0 +1,19 @@
+{
+  "round": 2,
+  "state": "FAILED",
+  "failedAssertion": "Expected one enable 200 and one 409; actual one CONFIRMED 200 and one MODEL_ACTIVATION_NOT_READY 422.",
+  "originalBlockedReasonsRetained": false,
+  "inferenceBoundary": "Original response detail was not retained, so the exact reason for this historical 422 remains unproven. Existing prepareActivation maps a SUPERSEDED qualification snapshot to 422 with MODEL_QUALIFICATION_SOURCE_CHANGED. A new run will capture and strictly assert that reason; any other 422 remains a failure.",
+  "productionChanges": false,
+  "sourceEvidence": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java",
+      "line": 34
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeCurrentModelQualificationService.java",
+      "line": 89
+    }
+  ],
+  "action": "Retain round 2 independently; record public uppercase blockedReasons in future responses and rerun the whole selected group. Keep exactly one version increment and activation receipt assertions."
+}

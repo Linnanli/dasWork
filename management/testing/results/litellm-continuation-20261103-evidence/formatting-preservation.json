@@ -1,0 +1,17 @@
+[
+  {
+    "file": "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "substantiveTokensIdentical": false,
+    "formattingOnlyRestored": false
+  },
+  {
+    "file": "management/frontend/tests/fixtures/native-session.ts",
+    "substantiveTokensIdentical": false,
+    "formattingOnlyRestored": false
+  },
+  {
+    "file": "management/frontend/tests/fixtures/native-management.ts",
+    "substantiveTokensIdentical": true,
+    "formattingOnlyRestored": true
+  }
+]

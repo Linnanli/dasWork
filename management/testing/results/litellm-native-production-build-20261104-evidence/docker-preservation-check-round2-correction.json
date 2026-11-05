@@ -1,0 +1,15 @@
+{
+  "observedAtUtc": "2026-11-04T06:46:52.750952+00:00",
+  "originalContainerCount": 28,
+  "runningBefore": 8,
+  "runningAfter": 8,
+  "originalContainerIdsImagesStatesConfiguredPortsUnchanged": true,
+  "changes": [],
+  "additionalContainerIds": [],
+  "correction": {
+    "originalFailedComparison": "docker-preservation-check-round2.json",
+    "reason": "Round1 baseline ports are HostConfig.PortBindings; round2 initial collector used NetworkSettings.Ports. Stopped-container runtime ports are empty and cannot be compared as configured ports.",
+    "originalEvidencePreserved": true
+  },
+  "sharedDeploymentChanged": false
+}

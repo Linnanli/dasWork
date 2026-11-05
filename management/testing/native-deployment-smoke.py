@@ -215,7 +215,8 @@ def main():
                   "ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256": pin("native"), "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD": p12_password,
                   "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY": master, "ENTERPRISE_NATIVE_INFERENCE_BASE_URL": "https://127.0.0.1:4000/v1",
                   "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD": p12_password, "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD": p12_password,
-                  "ENTERPRISE_NATIVE_SERVICE_IDENTITIES": "smoke-worker:smoke-gateway:" + pin("worker"), "ENTERPRISE_NATIVE_CONTROL_PORT": "0"}
+                  "ENTERPRISE_NATIVE_SERVICE_IDENTITIES": "smoke-worker:smoke-gateway:" + pin("worker"),
+                  "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID": "smoke-worker", "ENTERPRISE_NATIVE_CONTROL_PORT": "0"}
         for name in ["FLEET_MANIFEST", "FLEET_TRUST", "DIRECT_ROUTE", "WORKER_CHANNELS"]:
             native["ENTERPRISE_NATIVE_" + name + "_SHA256"] = "0" * 64
         secret_values.extend([base[k] for k in ["ENTERPRISE_JWT_SECRET", "ENTERPRISE_DELIVERY_KEY", "ENTERPRISE_COMMAND_KEYS"]])

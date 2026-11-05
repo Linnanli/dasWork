@@ -1,0 +1,101 @@
+{
+  "stage": "PASSED",
+  "selectedGroup": "MODEL_ONLY",
+  "checks": [
+    {
+      "phase": "MODEL_HOLD",
+      "races": [
+        {
+          "status": 409,
+          "errorCode": "MODEL_DELETE_PENDING",
+          "correlationId": "a3994268-e97d-4827-8005-1031995e0d7a"
+        },
+        {
+          "status": 409,
+          "errorCode": "MODEL_DELETE_PENDING",
+          "correlationId": "ed2f2d08-16d7-4faa-ac87-2b858b77cffa"
+        },
+        {
+          "replayState": "SENDING"
+        }
+      ],
+      "commandId": "d807ebf3-6ca1-4c2b-bad5-d818b09c9b2a",
+      "state": "DELETED"
+    },
+    {
+      "phase": "MODEL_MASK_ACK",
+      "id": "61afa2b3-1924-46c5-b208-92f0fd71a184",
+      "races": [
+        {
+          "status": 409,
+          "errorCode": "MODEL_DELETE_PENDING",
+          "correlationId": "31853225-6801-488e-9018-13a546837ef4"
+        },
+        {
+          "status": 409,
+          "errorCode": "MODEL_DELETE_PENDING",
+          "correlationId": "75b57f05-254e-40e5-8799-ea17c940e27b"
+        },
+        {
+          "status": 409,
+          "errorCode": "CREDENTIAL_HAS_CURRENT_BINDINGS",
+          "correlationId": "be27fed1-7324-4ef7-a503-6e0682c10c60"
+        }
+      ],
+      "state": "UNKNOWN",
+      "visibility": "NOT_VISIBLE",
+      "acknowledgedAt": null
+    },
+    {
+      "phase": "FINAL_READBACK",
+      "actualNativeDeletes": 2,
+      "inferenceRequests": 0,
+      "retainedConfigurations": 2,
+      "retainedMappings": 2,
+      "unresolvedCommands": 1,
+      "laterCredentialRetained": null,
+      "legacyWrites": 0
+    }
+  ],
+  "nativeEvents": [
+    {
+      "kind": "MODEL",
+      "id": "b3b1eee9-3b69-409a-aaca-4c1d31ce37d3",
+      "mode": "HOLD",
+      "stage": "ENTERED"
+    },
+    {
+      "kind": "MODEL",
+      "id": "b3b1eee9-3b69-409a-aaca-4c1d31ce37d3",
+      "mode": "HOLD",
+      "stage": "RELEASED",
+      "elapsedMs": 373
+    },
+    {
+      "kind": "MODEL",
+      "id": "b3b1eee9-3b69-409a-aaca-4c1d31ce37d3",
+      "mode": "HOLD",
+      "stage": "COMPLETED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "kind": "MODEL",
+      "id": "61afa2b3-1924-46c5-b208-92f0fd71a184",
+      "mode": "MASK_ACK",
+      "stage": "ENTERED"
+    },
+    {
+      "kind": "MODEL",
+      "id": "61afa2b3-1924-46c5-b208-92f0fd71a184",
+      "mode": "MASK_ACK",
+      "stage": "COMPLETED",
+      "nativeStatus": 200,
+      "deliveredStatus": 503
+    }
+  ],
+  "scope": "MIG-08 isolated actual deletion concurrency and missing acknowledgements",
+  "businessResponsesMocked": false,
+  "licenseMock": false,
+  "formalLicensedEnterpriseAcceptance": false
+}

@@ -1,0 +1,7 @@
+{
+  "backendPeerSameEnvironmentBuildVolumesDependencies": true,
+  "debuggerEphemeralLoopbackOnly": true,
+  "peerDebuggerNotPublished": true,
+  "explicitPeerProfile": true,
+  "containersStarted": false
+}

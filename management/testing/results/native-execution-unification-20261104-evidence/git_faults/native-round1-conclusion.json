@@ -1,0 +1,44 @@
+{
+  "scenario": "GIT_FAULTS",
+  "round": 1,
+  "state": "FAILED",
+  "exitCode": 1,
+  "elapsedSeconds": 504.63,
+  "accepted": false,
+  "checkpointCount": 5,
+  "facts": {},
+  "runtimeVerificationExitCode": 0,
+  "sealCheck": "seal-after-native-round1-check.json",
+  "dockerPreserved": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "originalIdsImagesStatesAndPortsUnchanged": true
+  },
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "helperProbeSummary": {
+    "count": 1,
+    "failures": 0,
+    "maxElapsedMs": 802
+  },
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "proof": "management/testing/results/native-execution-unification-20261104-evidence/git_faults/native-round1/e2e-desktop-native-session-d9fc8-rash-never-commit-or-replay-chromium/native-session-chain-proof.json",
+  "junit": {
+    "id": "",
+    "name": "",
+    "tests": "1",
+    "failures": "1",
+    "skipped": "0",
+    "errors": "0",
+    "time": "501.61380600000007"
+  }
+}

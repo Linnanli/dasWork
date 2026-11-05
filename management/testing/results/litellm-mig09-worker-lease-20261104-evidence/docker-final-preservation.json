@@ -1,0 +1,18 @@
+{
+  "originalContainerCount": 28,
+  "originalRunningCount": 8,
+  "currentContainerCount": 28,
+  "originalIdsImagesStatesAndPortsUnchanged": true,
+  "ownedResourcesRemaining": {
+    "f0a862d4": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "ce4b198a": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  }
+}

@@ -1,0 +1,32 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="287.44375399999996">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T17:48:20.910Z" hostname="chromium" tests="1" failures="0" skipped="0" time="163.102" errors="0">
+<testcase name="actual credential update and explicit Provider recovery preserve selected model and session boundaries" classname="e2e/desktop-native-session.spec.ts" time="163.102">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2828}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6653}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":58186}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":60595}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":68493}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":83707}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"l16-shared-provider-secondary-model-explicitly-disabled","elapsedMs":85557}
+NATIVE_SESSION_CHECKPOINT l16-shared-provider-secondary-model-explicitly-disabled
+NATIVE_SESSION_TIMING {"checkpoint":"l16-overwrite-without-provider-toggle-and-actual-updated-credential","elapsedMs":104774}
+NATIVE_SESSION_CHECKPOINT l16-overwrite-without-provider-toggle-and-actual-updated-credential
+NATIVE_SESSION_TIMING {"checkpoint":"l16-lost-native-ack-remains-uncertain-after-present-read-without-retry","elapsedMs":109232}
+NATIVE_SESSION_CHECKPOINT l16-lost-native-ack-remains-uncertain-after-present-read-without-retry
+NATIVE_SESSION_TIMING {"checkpoint":"l16-provider-business-disable-rejects-received-request-zero-upstream","elapsedMs":134955}
+NATIVE_SESSION_CHECKPOINT l16-provider-business-disable-rejects-received-request-zero-upstream
+NATIVE_SESSION_TIMING {"checkpoint":"l16-selected-model-restored-without-key-change-old-enable-replay-no-effect","elapsedMs":154731}
+NATIVE_SESSION_CHECKPOINT l16-selected-model-restored-without-key-change-old-enable-replay-no-effect
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

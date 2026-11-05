@@ -1,0 +1,10 @@
+{
+  "targetFile": true,
+  "targetName": true,
+  "singleFileWorkerArgs": true,
+  "unitProjectWorkerArgs": true,
+  "localGitProjectWorkerArgs": true,
+  "localGitTestFiles": true,
+  "allCheckArgumentsDefaultRepetitionCountsAndWorkerReferencesUnchanged": true,
+  "productionFilesChanged": false
+}

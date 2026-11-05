@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import test from 'node:test'
+import {
+  readRealModelSmokeConfig,
+  withoutRealModelSmokeCredentials
+} from '../lib/real-model-smoke-config.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '../../..')
 const releaseWorkflowPath = resolve(repositoryRoot, '.github/workflows/desktop-release.yml')
@@ -166,10 +170,19 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   ])
 
   assert.match(testPlanWorkflow, /- "\.github\/workflows\/primary-runtime-build\.yml"/u)
-  assert.match(testPlanWorkflow, /- "\.github\/workflows\/primary-runtime-calibration-review\.yml"/u)
+  assert.match(
+    testPlanWorkflow,
+    /- "\.github\/workflows\/primary-runtime-calibration-review\.yml"/u
+  )
   assert.match(testPlanWorkflow, /- "\.github\/workflows\/primary-runtime-publish\.yml"/u)
-  assert.match(buildWorkflow, /review-calibration:[\s\S]*?inputs\.mode == 'review'[\s\S]*?uses: \.\/\.github\/workflows\/primary-runtime-calibration-review\.yml/u)
-  assert.match(buildWorkflow, /build-target:[\s\S]*?inputs\.mode == 'calibrate' \|\| inputs\.mode == 'final'/u)
+  assert.match(
+    buildWorkflow,
+    /review-calibration:[\s\S]*?inputs\.mode == 'review'[\s\S]*?uses: \.\/\.github\/workflows\/primary-runtime-calibration-review\.yml/u
+  )
+  assert.match(
+    buildWorkflow,
+    /build-target:[\s\S]*?inputs\.mode == 'calibrate' \|\| inputs\.mode == 'final'/u
+  )
   assert.match(reviewWorkflow, /workflow_call:[\s\S]*?calibration_run_id:/u)
   assert.match(reviewWorkflow, /run\.conclusion !== 'success'/u)
   assert.match(reviewWorkflow, /report\.evidence\.sourceCommit !== run\.head_sha/u)
@@ -371,7 +384,10 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /npm --prefix desktop-app run test:primary-runtime-real/u)
   assert.match(buildWorkflow, /P3a stress-install the downloaded archive/u)
   assert.match(buildWorkflow, /npm --prefix desktop-app run test:primary-runtime:stress/u)
-  assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="\$target_root\/install-stress-memory\.json"/u)
+  assert.match(
+    buildWorkflow,
+    /DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="\$target_root\/install-stress-memory\.json"/u
+  )
   assert.match(buildWorkflow, /cp "\$target_root\/install-stress-memory\.json" "\$staging_root\/"/u)
   assert.ok(
     buildWorkflow.indexOf('Produce five P1a build and unpack measurements') <
@@ -497,4 +513,97 @@ test('optional real-model smoke stays independent from deterministic Runtime pre
   assert.match(releaseRunner, /DASWORK_RELEASE_PACKAGED_APP_EXECUTABLE/u)
   assert.match(releaseRunner, /tests\/e2e\/release-llm\.e2e\.ts/u)
   assert.match(releaseRunner, /The release LLM gate always runs the complete R01-R06 suite/u)
+})
+
+test('real-model smoke requires an explicit enterprise identity and business model', () => {
+  const environment = {
+    DASWORK_RELEASE_LLM_SMOKE: '1',
+    DASWORK_RELEASE_ADMIN_BACKEND_URL: 'https://enterprise.test',
+    DASWORK_RELEASE_ADMIN_BACKEND_LOGIN: 'acceptance.member',
+    DASWORK_RELEASE_ADMIN_BACKEND_PASSWORD: ' login password with spaces ',
+    DASWORK_RELEASE_MODEL_ID: '42'
+  }
+  assert.deepEqual(readRealModelSmokeConfig(environment, 'release'), {
+    baseUrl: 'https://enterprise.test',
+    login: 'acceptance.member',
+    password: ' login password with spaces ',
+    modelId: '42'
+  })
+  for (const suffix of [
+    'LLM_SMOKE',
+    'ADMIN_BACKEND_URL',
+    'ADMIN_BACKEND_LOGIN',
+    'ADMIN_BACKEND_PASSWORD',
+    'MODEL_ID'
+  ]) {
+    const missing = { ...environment }
+    delete missing['DASWORK_RELEASE_' + suffix]
+    assert.throws(() => readRealModelSmokeConfig(missing, 'release'), new RegExp(suffix))
+  }
+  assert.throws(
+    () =>
+      readRealModelSmokeConfig(
+        { ...environment, DASWORK_RELEASE_MODEL_ID: 'provider/model' },
+        'release'
+      ),
+    /business model ID/u
+  )
+  for (const suffix of ['MODEL_BASE_URL', 'MODEL_API_KEY']) {
+    assert.throws(
+      () =>
+        readRealModelSmokeConfig(
+          { ...environment, ['DASWORK_RELEASE_' + suffix]: 'retired-value' },
+          'release'
+        ),
+      /is retired/u
+    )
+  }
+})
+
+test('real-model smoke rejects insecure or credential-bearing enterprise URLs', () => {
+  const environment = {
+    DASWORK_RELEASE_LLM_SMOKE: '1',
+    DASWORK_RELEASE_ADMIN_BACKEND_LOGIN: 'acceptance.member',
+    DASWORK_RELEASE_ADMIN_BACKEND_PASSWORD: 'fixture-only',
+    DASWORK_RELEASE_MODEL_ID: '42'
+  }
+  for (const baseUrl of [
+    'http://enterprise.test',
+    'http://localhost:8000',
+    'https://user:password@enterprise.test',
+    'https://enterprise.test?q=secret',
+    'https://enterprise.test/#secret'
+  ]) {
+    assert.throws(
+      () =>
+        readRealModelSmokeConfig(
+          { ...environment, DASWORK_RELEASE_ADMIN_BACKEND_URL: baseUrl },
+          'release'
+        ),
+      /trusted enterprise endpoint/u
+    )
+  }
+  const development = Object.fromEntries(
+    Object.entries(environment).map(([key, value]) => [
+      key.replace('DASWORK_RELEASE_', 'DASWORK_DEV_'),
+      value
+    ])
+  )
+  assert.equal(
+    readRealModelSmokeConfig(
+      { ...development, DASWORK_DEV_ADMIN_BACKEND_URL: 'http://127.0.0.1:8000' },
+      'development'
+    ).baseUrl,
+    'http://127.0.0.1:8000'
+  )
+})
+
+test('real-model login credentials are removed from the Electron environment', () => {
+  const removed = withoutRealModelSmokeCredentials()
+  for (const prefix of ['DASWORK_DEV_', 'DASWORK_RELEASE_']) {
+    for (const suffix of ['ADMIN_BACKEND_LOGIN', 'ADMIN_BACKEND_PASSWORD', 'MODEL_API_KEY']) {
+      assert.equal(Object.hasOwn(removed, prefix + suffix), true)
+      assert.equal(removed[prefix + suffix], undefined)
+    }
+  }
 })

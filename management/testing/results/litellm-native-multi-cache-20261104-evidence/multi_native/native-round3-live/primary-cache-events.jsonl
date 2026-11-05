@@ -1,0 +1,2 @@
+{"node": "primary", "pid": 1, "observedAt": "2026-11-03T21:25:38.848486+00:00", "coordinationRedisAttached": true, "authRedisAttached": true, "spendRedisAttached": true, "localAuthObjectCount": 2, "requestKeyPresentInLocalCache": true, "modelCount": 1, "status": 200}
+{"node": "primary", "pid": 1, "observedAt": "2026-11-03T21:26:22.909140+00:00", "coordinationRedisAttached": true, "authRedisAttached": true, "spendRedisAttached": true, "localAuthObjectCount": 2, "requestKeyPresentInLocalCache": true, "modelCount": 1, "status": 200}

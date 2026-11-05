@@ -1,0 +1,20 @@
+{
+  "initialFiles": 4010,
+  "initialFilesRemoved": [],
+  "initialFilesChanged": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/fixtures/native-session.ts",
+    "management/testing/README.md"
+  ],
+  "unexpectedInitialChanges": [],
+  "unexpectedNewDirtyFiles": [],
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true,
+  "sealedSourceFiles": 1834,
+  "sealedSourceChangesAfterActualRun": [],
+  "sealedArtifactFiles": 565,
+  "sealedArtifactChangesAfterActualRun": []
+}

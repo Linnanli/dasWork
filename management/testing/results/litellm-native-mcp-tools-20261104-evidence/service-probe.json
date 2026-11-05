@@ -1,0 +1,41 @@
+{
+  "scope": "actual unchanged Main PluginCenterService with real existing catalog and fixed app-server; no Electron or enterprise acceptance",
+  "paidSupplierCalls": 0,
+  "inferenceRequests": 0,
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "sourceSha256": {
+    "src/main/pluginCenter/PluginCenterService.ts": "cfc6f1e97790bc2721c4c2633d56e033d553876272198f504b87d7167c7dd0f5",
+    "src/shared/pluginCenterApi.ts": "180084b9d623bbbd91ef722e8a9de9bffecce65437b489c851bf3ceb42f5e323"
+  },
+  "trace": [
+    {
+      "method": "readMcpManagementSnapshot",
+      "stage": "START"
+    },
+    {
+      "method": "readMcpManagementSnapshot",
+      "stage": "DONE"
+    },
+    {
+      "method": "upsertMcpServer",
+      "stage": "START"
+    },
+    {
+      "method": "upsertMcpServer",
+      "stage": "DONE"
+    },
+    {
+      "method": "readMcpManagementSnapshot",
+      "stage": "START"
+    },
+    {
+      "method": "readMcpManagementSnapshot",
+      "stage": "DONE"
+    }
+  ],
+  "result": {
+    "status": "applied",
+    "changedItemId": "owned_mcp"
+  },
+  "cleanup": "existing client shutdown awaited; owned probe directory removed"
+}

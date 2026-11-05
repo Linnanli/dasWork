@@ -1,0 +1,1 @@
+{"status":"PASSED","exchanges":[{"turnNumber":1,"observedAt":"2026-11-03T20:48:02.410Z","authorizationPresent":false,"originalCredentialMatched":false,"status":400},{"turnNumber":2,"observedAt":"2026-11-03T20:48:02.655Z","authorizationPresent":true,"originalCredentialMatched":true,"status":200}],"nativeChildrenExited":true,"scratchRemoved":true}

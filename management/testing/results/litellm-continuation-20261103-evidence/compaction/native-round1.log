@@ -1,0 +1,63 @@
+
+Running 1 test using 1 worker
+
+(node:36223) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2555}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6601}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":55101}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":56575}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":67114}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":81500}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-turn-observes-owned-synthetic-usage-above-test-only-compaction-threshold","elapsedMs":91361}
+NATIVE_SESSION_CHECKPOINT actual-native-turn-observes-owned-synthetic-usage-above-test-only-compaction-threshold
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-app-server-compaction-summary-traverses-litellm-and-original-thread-continues","elapsedMs":101688}
+NATIVE_SESSION_CHECKPOINT actual-app-server-compaction-summary-traverses-litellm-and-original-thread-continues
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at showCompaction (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-compaction.ts:40:25)","    at inspect (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-compaction.ts:89:11)","    at verifyNativeCompaction (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-compaction.ts:98:3)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:810:9"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:96:1 › actual native auto-compaction and history retain original session Key across restart (2.1m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:96:1 › actual native auto-compaction and history retain original session Key across restart 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-slot="reasoning-group"]')
+    Expected: 1
+    Received: 0
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-slot="reasoning-group"]') with timeout 15000ms
+      - waiting for locator('[data-slot="reasoning-group"]')
+        34 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+       at fixtures/native-compaction.ts:40
+
+      38 |   const showCompaction = async () => {
+      39 |     const group = page.locator('[data-slot="reasoning-group"]');
+    > 40 |     await expect(group).toHaveCount(1);
+         |                         ^
+      41 |     const trigger = group.locator('[data-slot="reasoning-group-trigger"]');
+      42 |     await expect(trigger).toBeEnabled();
+      43 |     if (await trigger.getAttribute('aria-expanded') === 'false') await trigger.click();
+        at showCompaction (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-compaction.ts:40:25)
+        at inspect (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-compaction.ts:89:11)
+        at verifyNativeCompaction (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-compaction.ts:98:3)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:810:9
+
+    Error Context: ../testing/results/litellm-continuation-20261103-evidence/compaction/native-round1/e2e-desktop-native-session-f9c87--session-Key-across-restart-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:96:1 › actual native auto-compaction and history retain original session Key across restart 

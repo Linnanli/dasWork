@@ -1,0 +1,111 @@
+--- initial/management/frontend/tests/e2e/desktop-native-session.spec.ts
++++ current/management/frontend/tests/e2e/desktop-native-session.spec.ts
+@@ -17,6 +17,7 @@
+ import { verifyNativeHostTools } from '../fixtures/native-host-tools.js';
+ import { verifyNativeCompaction } from '../fixtures/native-compaction.js';
+ import { verifyNativeProviderRecovery } from '../fixtures/native-provider-recovery.js';
++import { verifyNativeModelControls } from '../fixtures/native-model-controls.js';
+ import { prepareNativeGitRepository, verifyNativeGitSession } from '../fixtures/native-git-session.js';
+ import { verifyNativeLogWriter } from '../fixtures/native-log-writer.js';
+ import { verifyNativeLongQueue } from '../fixtures/native-long-queue.js';
+@@ -33,7 +34,7 @@
+ const calendar = process.env.MANAGEMENT_NATIVE_CALENDAR === 'true';
+ const calendarScenario = process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO ?? 'BUDGET_CYCLE';
+ const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
+-if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION', 'PROVIDER_RECOVERY'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
++if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION', 'PROVIDER_RECOVERY', 'MODEL_CONTROLS'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
+ const securityRevocation = sessionScenario === 'SECURITY_REVOCATION';
+ const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
+ const gitFaults = sessionScenario === 'GIT_FAULTS';
+@@ -44,6 +45,9 @@
+ const hostTools = sessionScenario === 'HOST_TOOLS';
+ const compaction = sessionScenario === 'COMPACTION';
+ const providerRecovery = sessionScenario === 'PROVIDER_RECOVERY';
++const modelControls = sessionScenario === 'MODEL_CONTROLS';
++if (modelControls && (faults || access || budget || logWriter || budgetCycle || calendar))
++  throw new Error('Run the native model controls scenario independently');
+ if (providerRecovery && (faults || access || budget || logWriter || budgetCycle || calendar))
+   throw new Error('Run the native provider recovery scenario independently');
+ const gitScenario = gitCommitMessage || gitFaults || gitRaces;
+@@ -75,9 +79,11 @@
+ if (budget && (!access || faults))
+   throw new Error('Budget attribution requires the owned default-duration access mode');
+ // Apply the existing scenario budget before per-test enterprise setup starts.
+-test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || compaction || providerRecovery ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
++test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || compaction || providerRecovery || modelControls ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
+ test(
+-  providerRecovery
++  modelControls
++    ? 'actual default and current model enable races preserve grants and original session Key'
++    : providerRecovery
+     ? 'actual credential update and explicit Provider recovery preserve selected model and session boundaries'
+     : compaction
+     ? 'actual native auto-compaction and history retain original session Key across restart'
+@@ -284,7 +290,7 @@
+         return { model, path, saved, priceEntry };
+       };
+       const primary = await configureModel('本地会话整链模型');
+-      const secondary = access || providerRecovery ? await configureModel('本地会话保留模型') : null;
++      const secondary = access || providerRecovery || modelControls ? await configureModel('本地会话保留模型') : null;
+       const configurations = secondary ? [primary, secondary] : [primary];
+       const { model } = primary;
+       await deployment.pinSyntheticCurrentPrice(configurations.map(value => value.priceEntry));
+@@ -451,6 +457,21 @@
+           }
+         });
+         clients.push(client);
++        if (modelControls) await client.evaluate(() => {
++          const observed: { status: number; code?: string | number; modelIds?: string[]; defaultModelId?: string | null }[] = [];
++          (globalThis as any).nativeModelControlsCatalogObservations = observed;
++          const original = globalThis.fetch.bind(globalThis);
++          globalThis.fetch = async (...args) => {
++            const response = await original(...args);
++            if (new URL(response.url).pathname.endsWith('/desktop/ai/models')) {
++              const payload = await response.clone().json().catch(() => ({}));
++              observed.push({ status: response.status, code: payload.errorCode ?? payload.code,
++                modelIds: payload.data?.models?.map((model: { id: string }) => model.id),
++                defaultModelId: payload.data?.defaultModelId });
++            }
++            return response;
++          };
++        });
+         if (providerRecovery) await client.evaluate(() => {
+           const observed: { status: number; code?: string | number; modelIds?: string[] }[] = [];
+           (globalThis as any).providerRecoveryCatalogObservations = observed;
+@@ -690,6 +711,17 @@
+         expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
+       proof.positiveInferenceAccepted = true;
+       checkpoint('actual-renderer-native-response-and-zero-legacy-writes');
++      if (modelControls) {
++        proof.modelControls = { accepted: false };
++        await verifyNativeModelControls({
++          page, managementPage, deployment, admin, native, primary, secondary: secondary!, checkpoint,
++          proof: proof.modelControls,
++          catalog: async () => {
++            await page.evaluate(() => (window as any).desktopApp.codex.listModels());
++            return app!.evaluate(() => (globalThis as any).nativeModelControlsCatalogObservations.at(-1));
++          }
++        });
++      }
+       if (providerRecovery) {
+         proof.providerRecovery = { accepted: false };
+         await verifyNativeProviderRecovery({
+@@ -2270,6 +2302,10 @@
+           ? (error.stack ?? '').split('\n').filter(line => /\bat\b.*\/tests\/(?:e2e|fixtures)\/.*:\d+:\d+/.test(line)).slice(0, 8)
+           : []
+       };
++      if (modelControls) {
++        (proof.modelControls ??= { accepted: false }).catalogObservations = await app?.evaluate(() =>
++          (globalThis as any).nativeModelControlsCatalogObservations).catch(() => null);
++      }
+       if (providerRecovery) {
+         proof.providerRecovery.catalogObservations = await app?.evaluate(() =>
+           (globalThis as any).providerRecoveryCatalogObservations).catch(() => null);
+@@ -2312,6 +2348,7 @@
+         (hostTools && !proof.hostTools?.accepted) ||
+         (compaction && !proof.compaction?.accepted) ||
+         (providerRecovery && !proof.providerRecovery?.accepted) ||
++        (modelControls && !proof.modelControls?.accepted) ||
+         (commandTools && !proof.commandTools?.accepted) ||
+         (securityRevocation && !proof.securityRevocation?.accepted) ||
+         (budgetCycle && !proof.budgetCycle?.accepted) ||

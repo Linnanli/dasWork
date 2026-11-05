@@ -1,0 +1,55 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="526.2303959999999">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T15:30:17.268Z" hostname="chromium" tests="1" failures="0" skipped="0" time="333.83" errors="0">
+<testcase name="actual Desktop one-shot Git cancellation, lifecycle, timeout and app-server crash never commit or replay" classname="e2e/desktop-native-session.spec.ts" time="333.83">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_GIT_SETUP stop-backend-before-owned-reset
+NATIVE_GIT_SETUP owned-reset-complete
+NATIVE_GIT_SETUP backend-ready-after-owned-reset
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3189}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":9100}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":72736}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":74315}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":86974}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":110569}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"git-cancel-partial-actual-agent-delta-before-terminal","elapsedMs":128125}
+NATIVE_SESSION_CHECKPOINT git-cancel-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-cancel-partial-ends-without-staging-or-commit","elapsedMs":139708}
+NATIVE_SESSION_CHECKPOINT git-cancel-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-dismiss-partial-actual-agent-delta-before-terminal","elapsedMs":156689}
+NATIVE_SESSION_CHECKPOINT git-dismiss-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-dismiss-partial-ends-without-staging-or-commit","elapsedMs":163399}
+NATIVE_SESSION_CHECKPOINT git-dismiss-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-reload-partial-actual-agent-delta-before-terminal","elapsedMs":172921}
+NATIVE_SESSION_CHECKPOINT git-reload-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-reload-partial-ends-without-staging-or-commit","elapsedMs":182118}
+NATIVE_SESSION_CHECKPOINT git-reload-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-timeout-partial-actual-agent-delta-before-terminal","elapsedMs":190303}
+NATIVE_SESSION_CHECKPOINT git-timeout-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-timeout-partial-ends-without-staging-or-commit","elapsedMs":217020}
+NATIVE_SESSION_CHECKPOINT git-timeout-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-crash-partial-actual-agent-delta-before-terminal","elapsedMs":225285}
+NATIVE_SESSION_CHECKPOINT git-crash-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-crash-partial-ends-without-staging-or-commit","elapsedMs":229744}
+NATIVE_SESSION_CHECKPOINT git-crash-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-no-recovery-or-replay-live","elapsedMs":234567}
+NATIVE_SESSION_CHECKPOINT git-no-recovery-or-replay-live
+NATIVE_SESSION_TIMING {"checkpoint":"git-no-recovery-or-replay-renderer-reload","elapsedMs":243014}
+NATIVE_SESSION_CHECKPOINT git-no-recovery-or-replay-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"git-no-recovery-or-replay-cold-main-restart","elapsedMs":254594}
+NATIVE_SESSION_CHECKPOINT git-no-recovery-or-replay-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"git-faults-preserve-shared-key-for-actual-chat-after-cold-restart","elapsedMs":276744}
+NATIVE_SESSION_CHECKPOINT git-faults-preserve-shared-key-for-actual-chat-after-cold-restart
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

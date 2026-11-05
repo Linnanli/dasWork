@@ -1,0 +1,346 @@
+{
+  "date": "2026-11-04",
+  "scope": "MIG-09 actual native HTTP 200, natural two-Java-worker lease takeover, late ACK persistence and peer-only reconcile",
+  "development": "TEST_ONLY_DEBUGGER_FIXTURE_DELIVERED_NO_PRODUCTION_CHANGE",
+  "localAcceptance": "ROUND_2_SELECTED_GROUP_PASSED",
+  "formalAcceptance": "NOT_RUN",
+  "wholeMIG09Complete": false,
+  "mockEnterpriseLicense": true,
+  "modelCalls": 0,
+  "paidSupplierCalls": 0,
+  "round": {
+    "number": 2,
+    "label": "b604f22d",
+    "exitCode": 0,
+    "elapsedSeconds": 285.74,
+    "proof": "management/testing/results/litellm-mig09-late-ack-20261104-evidence/budget_late_ack/native-round2/e2e-ai-native-budget-late--86dac-er-接管后落库、只核对完成及旧-worker-不覆盖-chromium/native-budget-late-ack-proof.json"
+  },
+  "previousRound": {
+    "number": 1,
+    "label": "a604f11e",
+    "exitCode": 1,
+    "elapsedSeconds": 292.27,
+    "boundary": "Actual late ACK retained; completion poll timed out after whole-VM second stop; original failure preserved"
+  },
+  "processes": {
+    "original": {
+      "containerId": "06aeed5bbe0e5568528667aa39f961c243781e2bfe50da0f1b6d4e000f706089",
+      "running": true,
+      "paused": false,
+      "pid": 39391,
+      "startedAt": "2026-11-03T20:26:04.684389855Z"
+    },
+    "peer": {
+      "containerId": "c102e3fe8934b9f5839929fc1964ab96e353a4624ba4d92fc4704a1290081cd2",
+      "running": true,
+      "paused": false,
+      "pid": 44457,
+      "startedAt": "2026-11-03T20:27:14.1142116Z"
+    },
+    "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+    "environmentSha256": "c8afd0ae31a1bc02e7fed722a47961377fde7cd00be467d63c844e384ed1a1ab"
+  },
+  "runtime": {
+    "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+    "frontendFiles": 67,
+    "nativeImageId": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+    "jarMatchesSeal": true,
+    "frontendFilesMatchSeal": true,
+    "nativeInstalledSourcesAndMountedFixtureMatch": true
+  },
+  "stops": {
+    "beforeAckPersistence": {
+      "method": "NativeBudgetIntentRepository.acknowledge",
+      "suspendPolicy": "ALL",
+      "threadStatus": 1,
+      "suspendStatus": 1,
+      "atMillis": 1793737701660,
+      "locationIndex": "0"
+    },
+    "afterAckPersistenceBeforeOldLeaseCheck": {
+      "method": "NativeBudgetAdjustmentHandler.perform",
+      "sourceLine": 35,
+      "suspendPolicy": "EVENT_THREAD",
+      "threadStatus": 1,
+      "suspendStatus": 1,
+      "atMillis": 1793737742884,
+      "locationIndex": "271"
+    }
+  },
+  "original": {
+    "nativeId": "dw-department-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+    "before": {
+      "nativeId": "dw-department-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+      "budgetId": "dw-budget-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "100.000000000000000000"
+    },
+    "nativeCompleted": {
+      "id": "49c68548-e61d-429f-9d4b-67aa07953760",
+      "nativeId": "dw-department-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+      "phase": "BEFORE_COMMIT",
+      "stage": "NATIVE_COMPLETED",
+      "nativeStatus": 200,
+      "atMillis": 1793737701636
+    },
+    "claimed": {
+      "version": "2",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "79d1e36e-3b53-4666-9db6-3d511b1a0057",
+      "senderEvent": "6b9f92cc-e1d9-4d9b-8f12-c6b2c1638802",
+      "senderWorker": "fbcb7892-3335-43d8-9d40-2ac325b11a79",
+      "senderFence": 1,
+      "writeAckPresent": false,
+      "lastCheck": "UNKNOWN",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+        "duration": "1mo",
+        "observedAt": "2026-11-03T20:28:21.371494937Z",
+        "minimumSpend": null
+      }
+    },
+    "outboxBefore": {
+      "id": "6b9f92cc-e1d9-4d9b-8f12-c6b2c1638802",
+      "worker": "fbcb7892-3335-43d8-9d40-2ac325b11a79",
+      "fence": 1,
+      "attempts": 1,
+      "state": "CLAIMED",
+      "leaseUntil": "2026-11-03 20:28:50.927306+00",
+      "eventType": "EXECUTE"
+    },
+    "handoff": {
+      "id": "6b9f92cc-e1d9-4d9b-8f12-c6b2c1638802",
+      "worker": "e41efdf7-a95d-4df7-8dc9-d01ef1084a28",
+      "fence": 2,
+      "attempts": 2,
+      "state": "DONE",
+      "leaseUntil": null,
+      "eventType": "EXECUTE"
+    },
+    "afterHandoff": {
+      "version": "3",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "79d1e36e-3b53-4666-9db6-3d511b1a0057",
+      "senderEvent": "6b9f92cc-e1d9-4d9b-8f12-c6b2c1638802",
+      "senderWorker": "fbcb7892-3335-43d8-9d40-2ac325b11a79",
+      "senderFence": 1,
+      "writeAckPresent": false,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+        "duration": "1mo",
+        "observedAt": "2026-11-03T20:28:21.371494937Z",
+        "minimumSpend": null
+      }
+    },
+    "browserBeforeAck": {
+      "commandId": "a40dbbaf-fa25-4330-bb27-ba54d605e564",
+      "expectedVersion": "4",
+      "completedVersion": "7",
+      "intentVersionBefore": "3",
+      "intentVersionAfter": "4"
+    },
+    "withAck": {
+      "version": "5",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "79d1e36e-3b53-4666-9db6-3d511b1a0057",
+      "senderEvent": "6b9f92cc-e1d9-4d9b-8f12-c6b2c1638802",
+      "senderWorker": "fbcb7892-3335-43d8-9d40-2ac325b11a79",
+      "senderFence": 1,
+      "writeAckPresent": true,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+        "duration": "1mo",
+        "observedAt": "2026-11-03T20:28:21.371494937Z",
+        "minimumSpend": null
+      }
+    },
+    "ackTiming": {
+      "ackAt": "2026-11-03 20:29:02.855248+00",
+      "ackAfterLease": true
+    },
+    "finished": {
+      "id": "c276b110-db92-4c96-b49e-04bd45d17b5b",
+      "kind": "BUDGET_ADJUST",
+      "targetId": "2117715191944048640",
+      "version": "10",
+      "state": "SUCCEEDED",
+      "phase": "VERIFYING_NATIVE",
+      "desiredRevision": null,
+      "previousRevision": null,
+      "result": null,
+      "error": null,
+      "cleanupState": "NOT_REQUIRED",
+      "updatedAt": "2026-11-03T20:29:04.529678Z",
+      "retryAfterSeconds": 0,
+      "allowedActions": [],
+      "executionBackend": "LITELLM_DB_API",
+      "originCommandId": "4a8d0ccf-b575-4614-a616-c433aa5f2478",
+      "targetType": "DEPARTMENT"
+    },
+    "finishedIntent": {
+      "version": "6",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "79d1e36e-3b53-4666-9db6-3d511b1a0057",
+      "senderEvent": "6b9f92cc-e1d9-4d9b-8f12-c6b2c1638802",
+      "senderWorker": "fbcb7892-3335-43d8-9d40-2ac325b11a79",
+      "senderFence": 1,
+      "writeAckPresent": true,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+        "duration": "1mo",
+        "observedAt": "2026-11-03T20:28:21.371494937Z",
+        "minimumSpend": null
+      }
+    },
+    "wakeEvent": {
+      "id": "58e5151a-bb59-4c66-b25f-e9b3c2c1f283",
+      "worker": "e41efdf7-a95d-4df7-8dc9-d01ef1084a28",
+      "fence": 1,
+      "attempts": 1,
+      "state": "DONE",
+      "eventType": "RECONCILE",
+      "aggregateVersion": "8"
+    }
+  },
+  "witness": {
+    "receipt": {
+      "commandId": "76bba409-9ba3-46d0-a390-d96690248cbf",
+      "operationId": "a9aa7eb2-abc2-4c63-8131-9029fc880fdb",
+      "kind": "BUDGET_ADJUST",
+      "targetId": "2117715192313147392",
+      "state": "ACCEPTED",
+      "acceptedAt": "2026-11-03T20:29:14.622512Z",
+      "pollAfterSeconds": 2,
+      "targetType": "DEPARTMENT"
+    },
+    "intent": {
+      "version": "4",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "8e6aa12f-31f2-4ee5-bcb4-f5e7ea0e44c0",
+      "senderEvent": "be6a686e-c26f-4fb4-b3d6-0cc1352b6185",
+      "senderWorker": "fbcb7892-3335-43d8-9d40-2ac325b11a79",
+      "senderFence": 1,
+      "writeAckPresent": true,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-6d6349b8-7cea-4f2d-a870-a38c5ba5a7a4",
+        "duration": "1mo",
+        "observedAt": "2026-11-03T20:29:16.030217845Z",
+        "minimumSpend": null
+      }
+    },
+    "nativeId": "dw-department-6d6349b8-7cea-4f2d-a870-a38c5ba5a7a4",
+    "originalUnchanged": true
+  },
+  "followup": {
+    "receipt": {
+      "commandId": "8b81ceeb-5e51-4807-a211-34b7f1f630fe",
+      "operationId": "e2e303d8-54c0-45e4-bbd5-64856d3431ee",
+      "kind": "BUDGET_ADJUST",
+      "targetId": "2117715191944048640",
+      "state": "ACCEPTED",
+      "acceptedAt": "2026-11-03T20:29:26.277219Z",
+      "pollAfterSeconds": 2,
+      "targetType": "DEPARTMENT"
+    },
+    "intent": {
+      "version": "4",
+      "sendState": "SEND_CLAIMED",
+      "sendClaim": "cd0d2b4d-6d2e-4edf-81da-105f01b6662c",
+      "senderEvent": "8f0ab68c-4581-46bc-bf1b-70911702aca7",
+      "senderWorker": "e41efdf7-a95d-4df7-8dc9-d01ef1084a28",
+      "senderFence": 1,
+      "writeAckPresent": true,
+      "lastCheck": "MATCHED",
+      "baseline": {
+        "resetAt": "2026-11-30T16:00:00Z",
+        "budgetId": "dw-budget-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+        "duration": "1mo",
+        "observedAt": "2026-11-03T20:29:27.266311328Z",
+        "minimumSpend": null
+      }
+    },
+    "control": {
+      "contractVersion": "LITELLM_NATIVE_V1",
+      "executionBackend": "LITELLM_DB_API",
+      "subjectType": "DEPARTMENT",
+      "subjectId": "2117715191944048640",
+      "version": "3",
+      "subjectRef": "03b4698e-a675-40b0-b82b-edd0f7458bf2",
+      "mappingVersion": "2",
+      "operationId": "e2e303d8-54c0-45e4-bbd5-64856d3431ee",
+      "writeState": "VERIFIED",
+      "cacheState": "UNKNOWN",
+      "observedAt": "2026-11-03T20:29:27.473007Z",
+      "reasonCodes": [
+        "CACHE_ACK_UNAVAILABLE",
+        "NATIVE_CNY_SOURCE_UNVERIFIED"
+      ]
+    },
+    "facts": {
+      "nativeId": "dw-department-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+      "budgetId": "dw-budget-03b4698e-a675-40b0-b82b-edd0f7458bf2",
+      "duration": "1mo",
+      "resetAt": "2026-11-30 16:00:00",
+      "maxBudget": "70.000000000000000000"
+    },
+    "oldCommandReplayReadOnly": true
+  },
+  "nativeWriteEntries": 3,
+  "legacyTablesAndNativeKeySpendLogs": "All zero; assertions in original proof/spec",
+  "docker": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "originalIdsImagesStatesAndPortsUnchanged": true
+  },
+  "checks": {
+    "static": "static-checks.json",
+    "finalBatch": "final-batch-checks.json",
+    "formatting": "format-check-final.log",
+    "runtime": "Per-round runtime-build-verification and seal JSON",
+    "globalDiff": "Exit 2 remains only for two pre-existing raw log trailing-whitespace lines; original hash preserved"
+  },
+  "preservation": {
+    "initialExistingChangedOrUntrackedFiles": 3589,
+    "expectedCurrentIndexesUpdated": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-native-current-scope.md",
+      "management/testing/README.md"
+    ],
+    "report": "litellm-mig09-late-ack-20261104-evidence/final-preservation.json",
+    "dockerReport": "litellm-mig09-late-ack-20261104-evidence/docker-final-preservation.json",
+    "originalContainerCount": 28,
+    "originalRunning": 8,
+    "ownedLabelsRemainingResources": 0,
+    "sealedRuntimeSources": 1845,
+    "sealedBuildArtifacts": 565,
+    "manifest": "litellm-mig09-late-ack-20261104-evidence/sha256-manifest.json"
+  },
+  "open": [
+    "Native shared cache/multiple instances and Redis faults",
+    "Complete EB/MF, natural month, full history/writer",
+    "Formal license/CNY/deployment gates"
+  ],
+  "timing": {
+    "nativeHttpBarrierMillis": 47,
+    "observedBreakpointIntervalMillis": 41224,
+    "scope": "Breakpoint interval includes observation and resume; not a production timeout or lease override"
+  }
+}

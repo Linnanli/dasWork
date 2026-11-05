@@ -1,0 +1,614 @@
+{
+  "generatedAt": "2026-11-03T22:41:04.741482+00:00",
+  "currentConclusion": "RUNTIME_HELPER_MODE_FIXED_LOCAL_SCOPE_PASSED_FULL_BASELINE_FAILED_AND_BUSINESS_TERMINAL_FIX_PENDING",
+  "developmentDelivered": [
+    "Fixed non-secret Electron Node execution mode in nativeCreationLaunch",
+    "Initialize correlation with payload-free bounded observation",
+    "Existing redacted Main diagnostics for MULTI_NATIVE"
+  ],
+  "businessChangesImplemented": false,
+  "pendingBusinessDecision": {
+    "state": "AWAITING_USER_CONFIRMATION",
+    "rule": "Accept systemError only for an original verified FAILED native tail without in-flight activity",
+    "productionStateMachineChanged": false,
+    "permissionSource": "User explicitly requested pausing newly discovered business logic bugs"
+  },
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "strictTls": true,
+  "historicalInitialChat400RootCauseProven": false,
+  "actualDualNative": {
+    "round": 6,
+    "label": "d704c68e",
+    "state": "FAILED_BEFORE_PRODUCTION_FIX",
+    "elapsedSeconds": 444.06,
+    "checkpoints": 9,
+    "initializeSucceededBeforeAuthTimeout": true,
+    "peerZeroBudgetRequestExecuted": false,
+    "budgetRestoreExecuted": false,
+    "proof": "management/testing/results/litellm-native-initialize-20261104-evidence/actual-round6-summary.json",
+    "dockerPreservation": {
+      "beforeCount": 28,
+      "afterCount": 28,
+      "runningBefore": 8,
+      "runningAfter": 8,
+      "baselineIdentityImageAndStateUnchanged": true,
+      "ownedResourcesRemaining": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      },
+      "originalIdsImagesStatesAndPortsUnchanged": true
+    }
+  },
+  "controlledMainCreation": [
+    {
+      "round": 1,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round1.json",
+      "statusWithinDefinedScriptScope": "FAILED",
+      "failure": {
+        "phase": "REJECT",
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "The expression evaluated to a falsy value:\n\n  assert(result.activityEvidence)\n"
+      },
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 2922
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 1626
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        }
+      ],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    },
+    {
+      "round": 2,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round2.json",
+      "statusWithinDefinedScriptScope": "FAILED",
+      "failure": {
+        "phase": "REJECT",
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "The expression evaluated to a falsy value:\n\n  assert(result.activityEvidence)\n"
+      },
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 3075
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 1711
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        }
+      ],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    },
+    {
+      "round": 3,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/main-creation-round3.json",
+      "statusWithinDefinedScriptScope": "PASSED",
+      "failure": null,
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 3081
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 1945
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        },
+        {
+          "phase": "REJECT",
+          "kind": "FAILED_CREATION_CLOSED"
+        },
+        {
+          "phase": "POST_422_INITIALIZE",
+          "kind": "PRODUCTION_HELPER_PROBE_READY"
+        },
+        {
+          "phase": "POST_422_INITIALIZE",
+          "kind": "PRODUCTION_HOST_INITIALIZED"
+        },
+        {
+          "phase": "POST_422_INITIALIZE",
+          "kind": "EMPTY_CREDENTIAL_HELPER_EXITED",
+          "commandExitCode": 1,
+          "elapsedMs": 263
+        }
+      ],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    }
+  ],
+  "controlledColdHistory": [
+    {
+      "round": 1,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round1.json",
+      "statusWithinDefinedScriptScope": "FAILED",
+      "failure": {
+        "phase": "WARM",
+        "name": "Error",
+        "code": null,
+        "message": "Enterprise native creation unavailable"
+      },
+      "events": [],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    },
+    {
+      "round": 2,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round2.json",
+      "statusWithinDefinedScriptScope": "PASSED",
+      "failure": null,
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 3197
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 1835
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        },
+        {
+          "phase": "REJECT",
+          "kind": "FAILED_CREATION_CLOSED"
+        },
+        {
+          "phase": "POST_422_COLD_HISTORY",
+          "kind": "COLD_HISTORY_READ_COMPLETED",
+          "elapsedMs": 318
+        }
+      ],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    },
+    {
+      "round": 3,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round3.json",
+      "statusWithinDefinedScriptScope": "PASSED",
+      "failure": null,
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 2843
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 2110
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        },
+        {
+          "phase": "REJECT",
+          "kind": "FAILED_CREATION_CLOSED"
+        },
+        {
+          "phase": "POST_422_COLD_HISTORY",
+          "kind": "COLD_HISTORY_READ_COMPLETED",
+          "elapsedMs": 281
+        }
+      ],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    },
+    {
+      "round": 4,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round4.json",
+      "statusWithinDefinedScriptScope": "PASSED",
+      "failure": null,
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 3193
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 1886
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        },
+        {
+          "phase": "REJECT",
+          "kind": "FAILED_CREATION_CLOSED"
+        },
+        {
+          "phase": "POST_422_COLD_HISTORY",
+          "kind": "COLD_HISTORY_READ_COMPLETED",
+          "elapsedMs": 271
+        }
+      ],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    },
+    {
+      "round": 5,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round5.json",
+      "statusWithinDefinedScriptScope": "PASSED",
+      "failure": null,
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 2477
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 1687
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        },
+        {
+          "phase": "REJECT",
+          "kind": "FAILED_CREATION_CLOSED"
+        },
+        {
+          "phase": "POST_422_COLD_HISTORY",
+          "kind": "COLD_HISTORY_READ_COMPLETED",
+          "elapsedMs": 256
+        },
+        {
+          "phase": "POST_422_COLD_HISTORY",
+          "kind": "COLD_MODEL_DISCOVERY_COMPLETED",
+          "elapsedMs": 12032
+        }
+      ],
+      "helperTimeouts": 4,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    },
+    {
+      "round": 6,
+      "path": "management/testing/results/litellm-native-initialize-20261104-evidence/cold-history-round6.json",
+      "statusWithinDefinedScriptScope": "PASSED",
+      "failure": null,
+      "events": [
+        {
+          "phase": "WARM",
+          "kind": "CREATION_READY",
+          "elapsedMs": 2912
+        },
+        {
+          "phase": "WARM",
+          "kind": "TURN_TERMINAL",
+          "status": "completed",
+          "activityEvidencePresent": true
+        },
+        {
+          "phase": "WARM",
+          "kind": "CREATION_RETIRED"
+        },
+        {
+          "phase": "REJECT",
+          "kind": "CREATION_READY",
+          "elapsedMs": 1590
+        },
+        {
+          "phase": "REJECT",
+          "kind": "TURN_TERMINAL",
+          "status": "failed",
+          "activityEvidencePresent": false
+        },
+        {
+          "phase": "REJECT",
+          "kind": "FAILED_CREATION_CLOSED"
+        },
+        {
+          "phase": "POST_422_COLD_HISTORY",
+          "kind": "COLD_HISTORY_READ_COMPLETED",
+          "elapsedMs": 278
+        },
+        {
+          "phase": "POST_422_COLD_HISTORY",
+          "kind": "COLD_MODEL_DISCOVERY_COMPLETED",
+          "elapsedMs": 831
+        }
+      ],
+      "helperTimeouts": 0,
+      "nativeProcessesRemaining": 0,
+      "openChannelServers": 0
+    }
+  ],
+  "helperModeComparison": {
+    "scope": "original-electron-helper-without-credential-channel",
+    "paidSupplierCalls": 0,
+    "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+    "cpuCount": 8,
+    "loadBefore": [
+      24.67724609375,
+      16.39306640625,
+      13.021484375
+    ],
+    "cases": [
+      {
+        "nodeMode": false,
+        "credentialChannelPresent": false,
+        "pid": 31841,
+        "stdoutBytes": 0,
+        "stderrBytes": 30,
+        "timedOut": true,
+        "descendantPids": [
+          31847,
+          31848
+        ],
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "elapsedMs": 3089
+      },
+      {
+        "nodeMode": true,
+        "credentialChannelPresent": false,
+        "pid": 31864,
+        "stdoutBytes": 0,
+        "stderrBytes": 30,
+        "timedOut": false,
+        "descendantPids": [],
+        "exitCode": 1,
+        "signal": null,
+        "elapsedMs": 479
+      }
+    ],
+    "status": "MODE_DIFFERENCE_REPRODUCED",
+    "loadAfter": [
+      22.86083984375,
+      16.15380859375,
+      12.95654296875
+    ]
+  },
+  "coldModelComparison": {
+    "sameRunnerSha256": "cb3bb6bcd83b5027ee5e1cba21c4e7cfd2096b73c408373ca4086a71190ea8b2",
+    "sameNativeSha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+    "sameHelperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+    "separateTemporaryIdentityKeyAndCaPerRound": true,
+    "before": {
+      "round": 5,
+      "modelListMs": 12032,
+      "helperTimeouts": 4
+    },
+    "after": {
+      "round": 6,
+      "modelListMs": 831,
+      "helperTimeouts": 0
+    },
+    "authorizationBoundary": {
+      "5": {
+        "coldModelRequests": 2,
+        "statuses": [
+          400,
+          400
+        ],
+        "credentialNeverDelivered": true,
+        "nativeRemaining": 0,
+        "openChannelServers": 0
+      },
+      "6": {
+        "coldModelRequests": 2,
+        "statuses": [
+          400,
+          400
+        ],
+        "credentialNeverDelivered": true,
+        "nativeRemaining": 0,
+        "openChannelServers": 0
+      }
+    }
+  },
+  "checks": {
+    "observerUnitTests": {
+      "exitCode": 0,
+      "passed": 7,
+      "log": "observer-tests-round2.log"
+    },
+    "nativeCreationFile": {
+      "exitCode": 0,
+      "passed": 98,
+      "log": "native-creation-tests-round1.log"
+    },
+    "frontendTestTypecheck": {
+      "exitCode": 0,
+      "log": "typecheck-round2.log"
+    },
+    "scopedFrontendLint": {
+      "exitCode": 0,
+      "log": "lint-round1.log"
+    },
+    "observerFormat": {
+      "state": "PASSED"
+    },
+    "desktopLint": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 564,
+      "log": "desktop-lint-round1.log"
+    },
+    "desktopTypecheckAndBuild": {
+      "exitCode": 0,
+      "log": "desktop-build-round1.log"
+    },
+    "fullDesktopTest": {
+      "exitCode": 1,
+      "passed": 3823,
+      "failed": 2,
+      "skipped": 3,
+      "filesPassed": 324,
+      "filesFailed": 2,
+      "filesSkipped": 3,
+      "seconds": 438.89,
+      "failures": [
+        "reviewFileContent UTF-8 read exceeded 5000ms",
+        "TaskService cold Stop cleanup receipt not observed within vi.waitFor"
+      ],
+      "log": "desktop-test-round1.log"
+    },
+    "twoFailedFilesIndependentRetest": {
+      "exitCode": 0,
+      "passed": 31,
+      "codeOrTimeoutChanged": false,
+      "uniqueOriginalFailureCauseProven": false,
+      "log": "desktop-targeted-retest-round1.log"
+    },
+    "releaseContractSeparately": {
+      "exitCode": 0,
+      "passed": 47,
+      "log": "release-contract-round1.log"
+    },
+    "referenceContractSeparately": {
+      "exitCode": 0,
+      "passed": 10,
+      "log": "reference-contract-round1.log"
+    },
+    "codexVerifierContractSeparately": {
+      "exitCode": 0,
+      "passed": 35,
+      "log": "codex-contract-round1.log"
+    },
+    "fullBaselineReclassifiedGreen": false
+  },
+  "build": {
+    "sealedSources": 1834,
+    "sealedArtifacts": 565,
+    "changesSinceCurrentBuildSeal": {
+      "sources": [],
+      "artifacts": []
+    },
+    "seal": "management/testing/results/litellm-native-initialize-20261104-evidence/current-build-seal.json"
+  },
+  "remaining": [
+    "Original failed/systemError workflow terminal decision",
+    "Post-fix actual dual-Native whole group",
+    "Historical first chat POST /v1/responses 400 exact trigger",
+    "Shared Redis fault/concurrency and complete EB/MF",
+    "Original managed credential DELETE and enterprise web_search decisions",
+    "Formal acceptance and release gates"
+  ]
+}

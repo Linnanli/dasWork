@@ -1,0 +1,14 @@
+{
+  "docs/specs/litellm-l16-provider-recovery-development-20261104.md": "2a0da84fb5d3a712d0ae5ad4563035f9fad24388ab95a152c38e1ff910958002",
+  "docs/specs/litellm-a04-implementation-plan.md": "0afb34f77632b0b6070460d4398be854dc82ffdc6821eeef39981b479dab7c15",
+  "docs/specs/litellm-native-current-scope.md": "3374ed40988a4979a58e53b69d5b49d0494f0e910b95425e17cb56988e861839",
+  "management/frontend/tests/e2e/desktop-native-session.spec.ts": "301a869db8a25cc414231cee7c6758790785404d09917ff9456864ef8ecad877",
+  "management/frontend/tests/fixtures/native-provider-recovery.ts": "75427b5507007d3315b62ffb25695eb48616811e0dd7a65c295d32321780daf6",
+  "management/frontend/tests/fixtures/native-session.ts": "bf93e61dfa657b853f18e7ed5f18845305363bb30c92d7ebb0b45072c4110ad2",
+  "management/testing/compose.native-session.yml": "e1b13581794ff606e4384e6b4f0208d06e2c7a9cee8e6d4e4bfe1441537f14f4",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-provider-recovery-faults.py": "ae8a5add3f72b8d635da8ddea9f9a675476f899f54c3243b684e662f143145b3",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": "949e0be4e6d4aefaaab08048b02d5395ed0e0e0781751e3ce94025305d171d4d",
+  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py": "1bfeb2c441c33f2028dbc779b7cb92353707fef93af194cf64a3605663337d47",
+  "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java": "6ab8c6bf6545ed72e118b8aa09fc0da225ce178a2ee19409f94738cc56b721d4",
+  "management/testing/results/litellm-l16-provider-recovery-20261104.json": "b21f8c5058723a7164ac85cccb3f9c4df8faae698f55fa36c986f592d215bba9"
+}

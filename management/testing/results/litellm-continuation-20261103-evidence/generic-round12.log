@@ -1,0 +1,37 @@
+
+Running 2 tests using 1 worker
+
+(node:70857) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/e2e/chat.e2e.ts:34:5 › sends a real desktop chat turn through the locally configured model provider (12.9s)
+(node:71032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 tests/e2e/managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback (9.8s)
+
+
+  1) tests/e2e/managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [[Object], [Object]]
+
+      61 |       state: { status: 'signed-out' }
+      62 |     })
+    > 63 |     expect(backend.requests).toHaveLength(1)
+         |                              ^
+      64 |   } finally {
+      65 |     await attachDiagnostics(testInfo, logs, backend, app)
+      66 |     await closeApp(app)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/managed-acceptance.e2e.ts:63:30
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../management/testing/results/litellm-continuation-20261103-evidence/generic-round12/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/attachments/desktop-chat-diagnostics-json-43796cc6da45816f90617c8257faaaee45e22c95.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-continuation-20261103-evidence/generic-round12/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/error-context.md
+
+  1 failed
+    tests/e2e/managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback 
+  1 passed (24.7s)

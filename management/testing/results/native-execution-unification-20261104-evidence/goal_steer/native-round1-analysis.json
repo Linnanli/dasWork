@@ -1,0 +1,12 @@
+{
+  "state": "FAILED_BEFORE_RESUME",
+  "productSourceAndArtifactsUnchanged": true,
+  "changed": {
+    "sources": [],
+    "artifacts": []
+  },
+  "testOnlyHelperObservationAddedAfterRoundFinished": true,
+  "failureCheckpoint": "HELPER_PROBE",
+  "rootCause": "UNDETERMINED",
+  "inferenceAutomaticallyRetried": false
+}

@@ -1,16 +1,16 @@
 # MIG-03/12 原 turn 引导及 Goal 读取联验
 
-日期：2026-11-03。按[实施计划 AC-05](litellm-a04-implementation-plan.md)和[原生 Goal/steer 合同](../codex-app-server-official-notes.md)推进既有新会话链，接续[长执行及排队批次](litellm-mig12-long-queue-development-20261103.md)。**当前结论：Goal 读取已解除功能清单依赖，定向回归及相关工程检查通过；实际 Goal/steer 整组仍未验收通过。** 修复前三轮失败及旧提案作为历史证据保留；[Git 发送前取消查询缺口](litellm-mig12-git-races-development-20261103.md)仍单独待确认。
+日期：2026-11-03；当前状态更新于 2026-11-04。按[实施计划 AC-05](litellm-a04-implementation-plan.md)推进既有新会话链。**当前结论：Goal 直接读取修复已交付；严格 TLS 接续第 6 轮实际 Goal/steer 整组同次通过（16 检查点）。** 当前轮次、源码/构建边界、全部失败及资源记录见[最新接续记录](litellm-mig12-runtime-validation-development-20261103.md)。Git 旧查询已随[一次性工作流](git-one-shot-workflow-development-20261103.md)退出，不再待确认。下文前批失败、原日期、旧方案和工程检查作为历史证据保留。
 
 ## 三阶段结论
 
 | 阶段 | 当前结论 |
 | --- | --- |
 | 开发交付 | Goal 读取直接调用受权原生接口；删除 Goal 链路多余的功能清单转发和接口声明，保留其他业务的目录用途及原认证/归属检查。 |
-| 本机验收 | 定向 4 文件、122 项通过；lint、类型、构建、原生边界和协议检查通过，真实 app-server 合约单独复测通过。完整 Vitest 为 3808 通过、4 个 Git 超时、3 个既有跳过；两个失败 Git 文件独立复测各 11 项全通过，未宣称一次完整基线全绿。后续发布/参考分析/Codex 验证器合约分别 44/10/35 项通过。 实际 GOAL_STEER 第 1 轮初始聊天 HTTP 400，第 2、3 轮隔离服务启动健康检查失败；三轮均未进入 Goal 场景，未标为实际 Goal 整组通过（第 3 轮 0 个检查点）。 |
+| 本机验收 | 严格 TLS 接续第 6 轮 1 项、16 检查点同次通过原 turn 引导、Goal 创建/读取/运行中编辑、连续两轮执行、clear、刷新/Main 冷重启零重放及随后续聊；原 Key/thread/各自期限保持，六张旧表零写入。297.23 秒，exit 0，无付费调用。前批工程检查和失败见下文历史记录，不以新通过改写原失败。 |
 | 正式验收 | 未执行。模拟企业许可、合成上游/用量/价格，真实供应商 CNY、共享部署、多实例及完整故障矩阵未验。 |
 
-## 本次修复（2026-11-03）
+## 前批开发修复（历史，2026-11-03）
 
 `ConversationApiService` 的独立 Goal 查询和打开会话共用直接读取方法，不再查询 `experimentalFeature/list`。原生成功返回 Goal 或 `null`；缺少 Goal 方法、明确不支持或方法不存在返回“不支持任务目标”；原生固定错误 `goals feature is disabled` 返回“未启用任务目标”；其他失败返回读取错误，普通历史仍可打开。
 
@@ -28,7 +28,7 @@
 
 仅保留白名单方法、方向、公开 thread/turn 编号、终态枚举、固定错误码及包相对堆栈位置；不归档协议正文、提示词、凭据或原始错误消息。Key 与期限在内存比较，不落新业务数据库。
 
-## 分轮结果
+## 修复前三轮结果（历史，2026-11-03）
 
 | 轮次 | 终端退出码 | JUnit failure / error | 检查点 | 耗时（秒） |
 | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 [机器缺口](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/native-round3-business-gap.json)和[旧最小方案](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/proposed-goal-read-capability-fix.md)原样保留。本次授权不包含另一条 Git 原查询修复。
 
-## 历史证据及剩余范围
+## 前批历史证据及当时剩余范围
 
 [历史机器结果](../../management/testing/results/litellm-mig12-goal-steer-20261103.json)、[历史原始证据](../../management/testing/results/litellm-mig12-goal-steer-20261103-evidence/)，原目录 `SHA256SUMS.json` 封存修复前三轮源码、产物摘要和检查。工作区内容、链接及差异另行核对；保留原暂存、未暂存、未跟踪成果、已应用 SQL 及全部历史证据，无提交、重置或源码清理。
 
@@ -58,7 +58,9 @@
 
 本次[机器结果](../../management/testing/results/litellm-mig12-goal-read-fix-20261103.json)和[独立证据](../../management/testing/results/litellm-mig12-goal-read-fix-20261103-evidence/README.md)保留源码、构建摘要、全部失败与复测、实际进程和容器清理记录。修复前第二轮及修复后第一轮的初始 HTTP 400、Git 查询缺口、完整 AC-05 和正式条件继续单独跟踪。不能以 Goal 读取的局部修复代表完整 AC-05 或正式验收。
 
-## 本次验证边界（2026-11-03）
+## Goal 读取修复批次验证边界（历史，2026-11-03）
+
+本节记录修复当批的失败与检查，后续实际整组通过以页首链接的接续第 6 轮为准；旧 Git 查询退出，不能再列为当前待确认事项。
 
 定向 4 文件、122 项通过；lint、类型、构建、原生边界和协议检查通过，真实 app-server 合约单独复测通过。完整 Vitest 为 3808 通过、4 个 Git 超时、3 个既有跳过；两个失败 Git 文件独立复测各 11 项全通过，未宣称一次完整基线全绿。后续发布/参考分析/Codex 验证器合约分别 44/10/35 项通过。
 

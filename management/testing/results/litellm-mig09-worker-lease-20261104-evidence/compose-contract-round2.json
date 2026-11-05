@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "containersStarted": false,
+  "environmentEqual": true,
+  "volumesEqual": true,
+  "buildEqual": true,
+  "dependenciesEqual": true,
+  "peerExplicitProfile": true,
+  "peerLoopbackEphemeralPort": true
+}

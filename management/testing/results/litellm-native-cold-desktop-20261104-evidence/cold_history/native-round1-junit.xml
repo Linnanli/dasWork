@@ -1,0 +1,30 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="339.43719200000004">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T22:51:12.090Z" hostname="chromium" tests="1" failures="0" skipped="0" time="115.972" errors="0">
+<testcase name="actual cold Main history, Goal and enterprise catalog reads keep the original session and resume without replay" classname="e2e/desktop-native-session.spec.ts" time="115.972">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2747}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":8309}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":58205}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":59531}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":68802}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":87132}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-read-only-history-goal-and-enterprise-catalog-zero-replay-renderer-reload","elapsedMs":91530}
+NATIVE_SESSION_CHECKPOINT actual-read-only-history-goal-and-enterprise-catalog-zero-replay-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"actual-read-only-history-goal-and-enterprise-catalog-zero-replay-cold-main-restart","elapsedMs":97877}
+NATIVE_SESSION_CHECKPOINT actual-read-only-history-goal-and-enterprise-catalog-zero-replay-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-cold-main-resume-keeps-original-key-thread-and-zero-legacy-writes","elapsedMs":108467}
+NATIVE_SESSION_CHECKPOINT actual-cold-main-resume-keeps-original-key-thread-and-zero-legacy-writes
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

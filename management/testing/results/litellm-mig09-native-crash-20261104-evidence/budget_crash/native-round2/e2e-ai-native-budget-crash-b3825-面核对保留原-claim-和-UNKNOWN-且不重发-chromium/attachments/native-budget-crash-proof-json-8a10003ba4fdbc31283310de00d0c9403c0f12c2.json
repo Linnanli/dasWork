@@ -1,0 +1,199 @@
+{
+  "accepted": true,
+  "stage": "PASSED",
+  "scenarios": [
+    {
+      "phase": "BEFORE_NATIVE",
+      "holdId": "10425fc1-a309-4256-8656-a555c2323b07",
+      "receipt": {
+        "commandId": "a7b4db90-433b-455b-a1e9-942454de9b3c",
+        "operationId": "6fd956c1-87c7-41ad-9c48-47030061f849",
+        "kind": "BUDGET_ADJUST",
+        "targetId": "2117701304707620864",
+        "state": "ACCEPTED",
+        "acceptedAt": "2026-11-03T19:32:00.723865Z",
+        "pollAfterSeconds": 2,
+        "targetType": "DEPARTMENT"
+      },
+      "before": {
+        "nativeId": "dw-department-9257587b-1295-4d97-a29b-f4f1362f284d",
+        "budgetId": "dw-budget-9257587b-1295-4d97-a29b-f4f1362f284d",
+        "duration": "1mo",
+        "resetAt": "2026-11-30 16:00:00",
+        "maxBudget": "100.000000000000000000"
+      },
+      "claimed": {
+        "version": "2",
+        "sendState": "SEND_CLAIMED",
+        "sendClaim": "ab2f6d8c-f719-4256-89d8-0de57301a8e9",
+        "writeAckPresent": false,
+        "lastCheck": "UNKNOWN",
+        "baseline": {
+          "resetAt": "2026-11-30T16:00:00Z",
+          "budgetId": "dw-budget-9257587b-1295-4d97-a29b-f4f1362f284d",
+          "duration": "1mo",
+          "observedAt": "2026-11-03T19:32:01.832849179Z",
+          "minimumSpend": null
+        }
+      },
+      "oldProcess": {
+        "containerId": "0cfc753d4cb077429a6b8bfe47b7f8d92b57445b3c58a15716087bc9d9d8107c",
+        "running": true,
+        "pid": 6667,
+        "startedAt": "2026-11-03T19:30:10.299046281Z",
+        "health": "healthy"
+      },
+      "operationAfterCrash": "UNKNOWN",
+      "whileNativeDown": {
+        "nativeId": "dw-department-9257587b-1295-4d97-a29b-f4f1362f284d",
+        "budgetId": "dw-budget-9257587b-1295-4d97-a29b-f4f1362f284d",
+        "duration": "1mo",
+        "resetAt": "2026-11-30 16:00:00",
+        "maxBudget": "100.000000000000000000"
+      },
+      "newProcess": {
+        "containerId": "0cfc753d4cb077429a6b8bfe47b7f8d92b57445b3c58a15716087bc9d9d8107c",
+        "running": true,
+        "pid": 15264,
+        "startedAt": "2026-11-03T19:32:05.651657364Z",
+        "health": "healthy"
+      },
+      "browserReconcile": {
+        "commandId": "20fce8dd-a772-4870-8848-0dc936b93b12",
+        "expectedVersion": "3",
+        "completedVersion": "6",
+        "intentVersionBefore": "3",
+        "intentVersionAfter": "4"
+      },
+      "afterReconcile": {
+        "version": "4",
+        "sendState": "SEND_CLAIMED",
+        "sendClaim": "ab2f6d8c-f719-4256-89d8-0de57301a8e9",
+        "writeAckPresent": false,
+        "lastCheck": "UNKNOWN",
+        "baseline": {
+          "resetAt": "2026-11-30T16:00:00Z",
+          "budgetId": "dw-budget-9257587b-1295-4d97-a29b-f4f1362f284d",
+          "duration": "1mo",
+          "observedAt": "2026-11-03T19:32:01.832849179Z",
+          "minimumSpend": null
+        }
+      },
+      "passed": true
+    },
+    {
+      "phase": "AFTER_NATIVE",
+      "holdId": "60849060-3c03-4230-bea9-1bded1a2dd27",
+      "receipt": {
+        "commandId": "d059ce11-e174-4886-90c8-500844675a0a",
+        "operationId": "72031b3b-3507-427a-b25a-3b036acba29f",
+        "kind": "BUDGET_ADJUST",
+        "targetId": "2117701305114468352",
+        "state": "ACCEPTED",
+        "acceptedAt": "2026-11-03T19:32:44.463811Z",
+        "pollAfterSeconds": 2,
+        "targetType": "DEPARTMENT"
+      },
+      "before": {
+        "nativeId": "dw-department-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+        "budgetId": "dw-budget-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+        "duration": "1mo",
+        "resetAt": "2026-11-30 16:00:00",
+        "maxBudget": "100.000000000000000000"
+      },
+      "claimed": {
+        "version": "2",
+        "sendState": "SEND_CLAIMED",
+        "sendClaim": "6efd1029-e238-4e00-9ab9-9d34b20fa7fe",
+        "writeAckPresent": false,
+        "lastCheck": "UNKNOWN",
+        "baseline": {
+          "resetAt": "2026-11-30T16:00:00Z",
+          "budgetId": "dw-budget-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+          "duration": "1mo",
+          "observedAt": "2026-11-03T19:32:45.681565130Z",
+          "minimumSpend": null
+        }
+      },
+      "oldProcess": {
+        "containerId": "0cfc753d4cb077429a6b8bfe47b7f8d92b57445b3c58a15716087bc9d9d8107c",
+        "running": true,
+        "pid": 15264,
+        "startedAt": "2026-11-03T19:32:05.651657364Z",
+        "health": "healthy"
+      },
+      "operationAfterCrash": "UNKNOWN",
+      "whileNativeDown": {
+        "nativeId": "dw-department-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+        "budgetId": "dw-budget-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+        "duration": "1mo",
+        "resetAt": "2026-11-30 16:00:00",
+        "maxBudget": "30.000000000000000000"
+      },
+      "newProcess": {
+        "containerId": "0cfc753d4cb077429a6b8bfe47b7f8d92b57445b3c58a15716087bc9d9d8107c",
+        "running": true,
+        "pid": 18574,
+        "startedAt": "2026-11-03T19:32:49.653442975Z",
+        "health": "healthy"
+      },
+      "browserReconcile": {
+        "commandId": "d1d8be99-caf3-4745-a805-c20c6ec6585e",
+        "expectedVersion": "3",
+        "completedVersion": "6",
+        "intentVersionBefore": "3",
+        "intentVersionAfter": "4"
+      },
+      "afterReconcile": {
+        "version": "4",
+        "sendState": "SEND_CLAIMED",
+        "sendClaim": "6efd1029-e238-4e00-9ab9-9d34b20fa7fe",
+        "writeAckPresent": false,
+        "lastCheck": "MATCHED",
+        "baseline": {
+          "resetAt": "2026-11-30T16:00:00Z",
+          "budgetId": "dw-budget-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+          "duration": "1mo",
+          "observedAt": "2026-11-03T19:32:45.681565130Z",
+          "minimumSpend": null
+        }
+      },
+      "passed": true
+    }
+  ],
+  "scope": "Actual Java/native budget/PG/browser; kill exact owned native container",
+  "mockEnterpriseLicense": true,
+  "businessResponsesMocked": false,
+  "modelCalls": 0,
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "nativeEvents": [
+    {
+      "stage": "WRITE_ENTERED",
+      "nativeId": "dw-department-9257587b-1295-4d97-a29b-f4f1362f284d"
+    },
+    {
+      "id": "10425fc1-a309-4256-8656-a555c2323b07",
+      "nativeId": "dw-department-9257587b-1295-4d97-a29b-f4f1362f284d",
+      "phase": "BEFORE_NATIVE",
+      "stage": "HELD"
+    },
+    {
+      "stage": "WRITE_ENTERED",
+      "nativeId": "dw-department-a68ef4f3-21fc-464a-83e4-3737875b7b20"
+    },
+    {
+      "id": "60849060-3c03-4230-bea9-1bded1a2dd27",
+      "nativeId": "dw-department-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+      "phase": "AFTER_NATIVE",
+      "stage": "NATIVE_COMPLETED",
+      "nativeStatus": 200
+    },
+    {
+      "id": "60849060-3c03-4230-bea9-1bded1a2dd27",
+      "nativeId": "dw-department-a68ef4f3-21fc-464a-83e4-3737875b7b20",
+      "phase": "AFTER_NATIVE",
+      "stage": "HELD"
+    }
+  ]
+}

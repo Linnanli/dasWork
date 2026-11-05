@@ -22,6 +22,7 @@ enterprise:
       worker-channels-sha256: ${ENTERPRISE_NATIVE_WORKER_CHANNELS_SHA256}
     native-credential:
       enabled: true
+      gateway-service-id: ${ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID}
       admin-origin: ${ENTERPRISE_NATIVE_ADMIN_ORIGIN}
       admin-certificate-sha256: ${ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256}
       admin-trust-store: /run/daswork-native/admin-trust.p12

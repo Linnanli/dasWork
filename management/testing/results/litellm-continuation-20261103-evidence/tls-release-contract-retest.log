@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: P3b calibration feed runner is local-only, P1a-bound, and cannot use a test app-server
+ok 1 - P3b calibration feed runner is local-only, P1a-bound, and cannot use a test app-server
+  ---
+  duration_ms: 160.948902
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 440.525186

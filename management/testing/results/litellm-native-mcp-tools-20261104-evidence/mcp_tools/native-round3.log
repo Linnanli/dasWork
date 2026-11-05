@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+(node:55743) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2369}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7234}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":57169}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":58627}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":66927}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"manual-mcp-configured-through-existing-preload-main-api-before-thread-creation","elapsedMs":67114}
+NATIVE_SESSION_CHECKPOINT manual-mcp-configured-through-existing-preload-main-api-before-thread-creation
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":81664}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-manual-mcp-main-config-and-read-only-stdio-tool-complete-on-original-key","elapsedMs":91500}
+NATIVE_SESSION_CHECKPOINT actual-manual-mcp-main-config-and-read-only-stdio-tool-complete-on-original-key
+NATIVE_SESSION_TIMING {"checkpoint":"renderer-reload-keeps-mcp-result-with-zero-tool-or-inference-replay","elapsedMs":95207}
+NATIVE_SESSION_CHECKPOINT renderer-reload-keeps-mcp-result-with-zero-tool-or-inference-replay
+NATIVE_SESSION_TIMING {"checkpoint":"cold-main-mcp-history-read-retains-thread-and-key-with-zero-replay","elapsedMs":100471}
+NATIVE_SESSION_CHECKPOINT cold-main-mcp-history-read-retains-thread-and-key-with-zero-replay
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-mcp-controlled-tool-error-is-returned-through-native-continuation-without-key-change","elapsedMs":111200}
+NATIVE_SESSION_CHECKPOINT actual-mcp-controlled-tool-error-is-returned-through-native-continuation-without-key-change
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"unavailable-optional-mcp-keeps-original-thread-ordinary-chat-available","elapsedMs":119934}
+NATIVE_SESSION_CHECKPOINT unavailable-optional-mcp-keeps-original-thread-ordinary-chat-available
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"new-ordinary-thread-with-unavailable-mcp-keeps-original-key-and-zero-legacy-writes","elapsedMs":132217}
+NATIVE_SESSION_CHECKPOINT new-ordinary-thread-with-unavailable-mcp-keeps-original-key-and-zero-legacy-writes
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:99:1 › actual manual MCP tools and optional outage keep the original Desktop session and ordinary chat (2.3m)
+
+  1 passed (5.7m)

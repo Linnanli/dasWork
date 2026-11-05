@@ -1,0 +1,26 @@
+
+Running 1 test using 1 worker
+
+(node:68713) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual production Compose native profile supports original Desktop session inference and logout cleanup (116ms)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual production Compose native profile supports original Desktop session inference and logout cleanup 
+
+    Error: Isolated Docker operation timed out
+
+       at fixtures/enterprise.ts:48
+
+      46 |     const timer = setTimeout(() => {
+      47 |       child.kill('SIGTERM');
+    > 48 |       reject(new Error('Isolated Docker operation timed out'));
+         |              ^
+      49 |     }, timeout);
+      50 |     child.on('error', () => {
+      51 |       clearTimeout(timer);
+        at Timeout.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:48:14)
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual production Compose native profile supports original Desktop session inference and logout cleanup 

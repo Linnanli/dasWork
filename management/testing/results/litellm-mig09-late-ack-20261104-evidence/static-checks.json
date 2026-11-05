@@ -1,0 +1,37 @@
+{
+  "typecheckWrapper": {
+    "exitCode": 143,
+    "cancelled": "Owned idle pnpm wrapper with no tsc child; typecheck-wrapper-observation.json"
+  },
+  "typecheckDirectRound1": {
+    "exitCode": 2,
+    "reason": "New debugger socket data union required Buffer normalization"
+  },
+  "typecheckDirectRound2": {
+    "exitCode": 0,
+    "command": "./node_modules/.bin/tsc -p tests/tsconfig.json"
+  },
+  "targetedLintRound1": {
+    "exitCode": 0
+  },
+  "targetedLintRound2": {
+    "exitCode": 0
+  },
+  "formatCheckRound2": {
+    "exitCode": 0
+  },
+  "pythonSyntax": {
+    "passed": true,
+    "runnerCount": 5
+  },
+  "typecheckDirectRound3": {
+    "exitCode": 0
+  },
+  "targetedLintRound3": {
+    "exitCode": 0
+  },
+  "finalFormatting": {
+    "exitCode": 0,
+    "log": "format-check-final.log"
+  }
+}

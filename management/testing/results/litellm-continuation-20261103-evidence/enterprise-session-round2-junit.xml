@@ -1,0 +1,6 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="117.703928">
+<testsuite name="enterprise-session.e2e.ts" timestamp="2026-11-03T16:19:26.676Z" hostname="" tests="1" failures="0" skipped="0" time="115.891" errors="0">
+<testcase name="real enterprise login keeps the original 24-hour session across restart and fails closed without native Key service" classname="enterprise-session.e2e.ts" time="115.891">
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,36 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="400.322948">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T15:43:43.589Z" hostname="chromium" tests="1" failures="0" skipped="0" time="138.117" errors="0">
+<testcase name="actual native auto-compaction and history retain original session Key across restart" classname="e2e/desktop-native-session.spec.ts" time="138.117">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2820}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7418}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":63458}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":65256}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":74441}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":90746}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-turn-observes-owned-synthetic-usage-above-test-only-compaction-threshold","elapsedMs":100828}
+NATIVE_SESSION_CHECKPOINT actual-native-turn-observes-owned-synthetic-usage-above-test-only-compaction-threshold
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-app-server-compaction-summary-traverses-litellm-and-original-thread-continues","elapsedMs":110336}
+NATIVE_SESSION_CHECKPOINT actual-app-server-compaction-summary-traverses-litellm-and-original-thread-continues
+NATIVE_SESSION_TIMING {"checkpoint":"native-compaction-history-read-without-model-or-compaction-replay-renderer-reload","elapsedMs":113270}
+NATIVE_SESSION_CHECKPOINT native-compaction-history-read-without-model-or-compaction-replay-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"native-compaction-history-read-without-model-or-compaction-replay-cold-main-restart","elapsedMs":119423}
+NATIVE_SESSION_CHECKPOINT native-compaction-history-read-without-model-or-compaction-replay-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"ordinary-chat-after-compaction-and-restart-keeps-original-key-and-zero-legacy-writes","elapsedMs":131915}
+NATIVE_SESSION_CHECKPOINT ordinary-chat-after-compaction-and-restart-keeps-original-key-and-zero-legacy-writes
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

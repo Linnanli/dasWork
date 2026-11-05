@@ -1,0 +1,31 @@
+{
+  "runId": "5adc8721",
+  "readOnly": true,
+  "source": [
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/litellm/proxy/management_endpoints/internal_user_endpoints.py",
+      "sha256": "802e702b6f7dc5ed51d066170c87e6ed90fe94075b9f113ebf89decc81d946f3",
+      "startLine": 2902,
+      "endLine": 3018,
+      "source": "    users: Final = await _user_table(prisma_client).find_many(where={\"user_id\": {\"in\": list(user_ids)}})\n    return {user.user_id: {\"user_email\": user.user_email, \"user_alias\": user.user_alias} for user in users}\n\n\n@router.get(\n    \"/user/daily/activity\",\n    tags=[\"Budget & Spend Tracking\", \"Internal User management\"],\n    dependencies=[Depends(user_api_key_auth)],\n    response_model=SpendAnalyticsPaginatedResponse,\n)\n@management_endpoint_wrapper\nasync def get_user_daily_activity(\n    start_date: str | None = fastapi.Query(\n        default=None,\n        description=\"Start date in YYYY-MM-DD format\",\n    ),\n    end_date: str | None = fastapi.Query(\n        default=None,\n        description=\"End date in YYYY-MM-DD format\",\n    ),\n    model: str | None = fastapi.Query(\n        default=None,\n        description=\"Filter by specific model\",\n    ),\n    api_key: str | None = fastapi.Query(\n        default=None,\n        description=\"Filter by specific API key\",\n    ),\n    user_id: str | None = fastapi.Query(\n        default=None,\n        description=\"Filter by specific user ID. Admins can filter by any user or omit for global view. Non-admins must provide their own user_id.\",\n    ),\n    page: int = fastapi.Query(default=1, description=\"Page number for pagination\", ge=1),\n    page_size: int = fastapi.Query(default=50, description=\"Items per page\", ge=1, le=1000),\n    timezone: int | None = fastapi.Query(\n        default=None,\n        description=\"Timezone offset in minutes from UTC (e.g., 480 for PST). \"\n        \"Matches JavaScript's Date.getTimezoneOffset() convention.\",\n    ),\n    include_current_utc_day: bool = fastapi.Query(\n        default=False,\n        description=\"When the range ends on the caller's current local day, extend it to \"\n        \"today's UTC bucket so spend written after the caller's local midnight (in UTC \"\n        \"terms) is included. Requires the timezone parameter. Historical ranges are \"\n        \"never extended.\",\n    ),\n    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),\n) -> SpendAnalyticsPaginatedResponse:\n    \"\"\"\n    [BETA] This is a beta endpoint. It will change.\n\n    Meant to optimize querying spend data for analytics for a user.\n\n    Reads daily spend records that only ever accumulate and are never affected by budget\n    resets. Their total can legitimately exceed the `spend` field returned by\n    `/v2/user/info`, which is a running budget counter that every budget reset sets back\n    to zero (or to the overage above `max_budget` when `budget_rollover` is enabled).\n\n    Returns:\n    (by date)\n    - spend\n    - prompt_tokens\n    - completion_tokens\n    - cache_read_input_tokens\n    - cache_creation_input_tokens\n    - total_tokens\n    - api_requests\n    - breakdown by model, api_key, provider\n    \"\"\"\n    from litellm.proxy.proxy_server import prisma_client\n\n    if prisma_client is None:\n        raise HTTPException(\n            status_code=500,\n            detail={\"error\": CommonProxyErrors.db_not_connected_error.value},\n        )\n\n    if start_date is None or end_date is None:\n        raise HTTPException(\n            status_code=status.HTTP_400_BAD_REQUEST,\n            detail={\"error\": \"Please provide start_date and end_date\"},\n        )\n\n    try:\n        resolved_entity_ids: Final = resolve_user_daily_activity_entity_ids(\n            user_id=user_id,\n            user_api_key_dict=user_api_key_dict,\n        )\n        if isinstance(resolved_entity_ids, ScopeDenied):\n            raise_public(resolved_entity_ids)\n        entity_id: Final[str | None] = resolved_entity_ids[0] if resolved_entity_ids is not None else None\n\n        return await get_daily_activity(\n            prisma_client=prisma_client,\n            table_name=\"litellm_dailyuserspend\",\n            entity_id_field=\"user_id\",\n            entity_id=entity_id,\n            entity_metadata_field=None,\n            start_date=start_date,\n            end_date=end_date,\n            model=model,\n            api_key=api_key,\n            page=page,\n            page_size=page_size,\n            timezone_offset_minutes=timezone,\n            include_current_utc_day=include_current_utc_day,\n            resolve_entity_metadata=lambda records: _resolve_user_email_metadata(prisma_client, records),\n        )\n\n    except HTTPException:\n        raise\n    except Exception as e:\n        verbose_proxy_logger.exception(\"/spend/daily/analytics: Exception occured - %s\", e)\n        raise HTTPException(\n            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,\n            detail={\"error\": f\"Failed to fetch analytics: {e}\"},\n        )"
+    }
+  ],
+  "conclusion": {
+    "observedFilters": [
+      "user_id",
+      "api_key",
+      "model",
+      "start_date",
+      "end_date",
+      "page",
+      "page_size",
+      "timezone",
+      "include_current_utc_day"
+    ],
+    "userDailySchemaHasOrganizationTeamOrTag": false,
+    "currentMembershipIsHistoricalAuthorizationProof": false,
+    "completeAuthorizedPersonnelAggregateImplementedByThisAudit": false,
+    "result": "SOURCE_CAPABILITY_RECORDED_ONLY",
+    "remaining": "历史部门归属及企业边界仍需可信来源核对；不能据当前成员关系放行整段人员历史，也不能将受权日志子集宣称完整人员聚合。"
+  }
+}

@@ -166,7 +166,6 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
       userDataDir,
       codexHomeDir,
       preserveDataDirectories: true,
-      reuseExistingModel: true,
       environment: {
         CODEX_APP_SERVER_BIN: undefined,
         NODE_ENV: 'test',
@@ -184,8 +183,11 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
     const resumeParams = outboundRequestParams(logs, 'thread/resume').at(-1)
     expect(resumeParams).toBeDefined()
     expect(resumeParams).not.toHaveProperty('dynamicTools')
-    expect(resumeParams).not.toHaveProperty('developerInstructions')
-    expect(resumeParams?.config).not.toHaveProperty('mcp_servers')
+    // Enterprise resume restores Main-owned instructions and reconnects its
+    // bridge. Native tool publication remains the original thread snapshot.
+    const continuedRequests = providerResponseBodies(backend)
+    expect(continuedRequests).toHaveLength(2)
+    expect(continuedRequests[1].tools).toEqual(continuedRequests[0].tools)
 
     await page
       .locator('[data-slot="codex-sidebar"]')

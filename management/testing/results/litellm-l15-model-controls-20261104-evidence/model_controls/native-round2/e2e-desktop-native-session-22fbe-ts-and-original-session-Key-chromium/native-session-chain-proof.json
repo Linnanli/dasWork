@@ -1,0 +1,389 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-concurrent-default-one-winner-and-original-key-catalog",
+    "actual-default-form-and-replay-preserve-newer-default",
+    "actual-default-disable-clears-default-and-syncs-original-key"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 2538
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 6438
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 54350
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 56596
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 65820
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 78745
+    },
+    {
+      "checkpoint": "actual-concurrent-default-one-winner-and-original-key-catalog",
+      "elapsedMs": 82426
+    },
+    {
+      "checkpoint": "actual-default-form-and-replay-preserve-newer-default",
+      "elapsedMs": 87739
+    },
+    {
+      "checkpoint": "actual-default-disable-clears-default-and-syncs-original-key",
+      "elapsedMs": 93483
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117688533480243200",
+    "modelVersion": "3",
+    "configurationCommandId": "d41407e7-ae03-488f-84bd-f014a090eb27",
+    "mappingRevision": "1",
+    "healthCommandId": "844884dd-bc3a-4044-bef6-410386007b37",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-03T18:41:43.566090Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-03T18:41:53.206609260Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeAuthObserverSha256": "b20a0006cb09bf70d44bcab813012f2ba73c7f8c1595b8975618981a35a48fe6",
+  "nativeAuthClassifierSha256": "6c72ffc2fd1897ad48ac3cb2a9111278d602e261b7c78166962999e991a8f866",
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86397.793471,
+  "syntheticCalls": 3,
+  "modelControls": {
+    "accepted": false,
+    "defaultRace": [
+      {
+        "commandId": "5906e29c-8006-4a8d-b32a-aac43fabf8b0",
+        "modelId": "2117688528405135360",
+        "status": 200,
+        "code": 200
+      },
+      {
+        "commandId": "ff1b70bc-1d38-4d70-9641-b8371ba9f689",
+        "modelId": "2117688533480243200",
+        "status": 409,
+        "code": "VERSION_CONFLICT"
+      }
+    ],
+    "pendingSyncSourceReads": 4,
+    "synchronization": [
+      {
+        "phase": "concurrent-default-winner",
+        "batchId": "c1aac1a1-6bc2-4aad-b2b5-539f8fb841b5",
+        "nativeReadbackMatched": 1,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": "2117688528405135360",
+        "explicitAdministratorRetry": false
+      },
+      {
+        "phase": "actual-default-form-and-old-command-replay",
+        "batchId": "34fc9300-addd-45e7-b067-f28abdf32f2b",
+        "nativeReadbackMatched": 1,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": "2117688533480243200",
+        "explicitAdministratorRetry": false
+      },
+      {
+        "phase": "default-model-disabled",
+        "batchId": "3bd0d369-b3ea-49f7-bc52-7517ca0656b9",
+        "nativeReadbackMatched": 1,
+        "modelIds": [
+          "2117688528405135360"
+        ],
+        "defaultModelId": null,
+        "explicitAdministratorRetry": false
+      }
+    ],
+    "defaultUi": {
+      "status": 200,
+      "modelId": "2117688533480243200",
+      "version": "3"
+    },
+    "disabledDefault": {
+      "modelId": "2117688533480243200",
+      "version": "4",
+      "oldDefaultReplayChangedCurrent": false
+    },
+    "enableRace": [
+      {
+        "commandId": "a50d5833-1fc5-4b32-a535-3935101e8794",
+        "status": 422,
+        "code": "MODEL_ACTIVATION_NOT_READY"
+      },
+      {
+        "commandId": "b0201193-392d-4f6e-a294-9e52fe139ac2",
+        "status": 200,
+        "code": 200,
+        "state": "CONFIRMED"
+      }
+    ],
+    "catalogObservations": [
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": null
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": "2117688528405135360"
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360",
+          "2117688533480243200"
+        ],
+        "defaultModelId": "2117688533480243200"
+      },
+      {
+        "status": 200,
+        "code": 200,
+        "modelIds": [
+          "2117688528405135360"
+        ],
+        "defaultModelId": null
+      }
+    ]
+  },
+  "primaryFailure": {
+    "name": "Error",
+    "sourceFrames": [
+      "    at verifyNativeModelControls (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-model-controls.ts:256:59)",
+      "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:716:9"
+    ]
+  },
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "desktopFailureText": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/4 02:42:13\nQUICK CHATS\nNo quick chats\n账户\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型",
+  "desktopFailureTexts": [
+    {
+      "client": 1,
+      "text": "C\ndasWork\n新对话\n插件\nPROJECTS\n原生会话验收\nReply with session-chain-ok.\n2026/11/4 02:42:13\nQUICK CHATS\nNo quick chats\n账户\nReply with session-chain-ok.\nReply with session-chain-ok.\n\nsession-chain-ok\n\n\n\n\n输入消息（@ 提及工具，/ 输入命令）\n请求批准\n本地会话整链模型"
+    }
+  ],
+  "backendFailureFrames": [],
+  "nativeHttpStatuses": [
+    "\"POST /v1/responses HTTP/1.1\" 200"
+  ],
+  "nativeFailureClasses": [
+    "fastapi.exceptions.HTTPException"
+  ],
+  "inferenceAuthObservations": [
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": [],
+  "nativeAuthObservations": [
+    {
+      "schemaVersion": 1,
+      "nativePid": 58978,
+      "observedAt": "2026-11-03T18:42:08.002Z",
+      "elapsedMs": 531,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 58978,
+      "observedAt": "2026-11-03T18:42:08.271Z",
+      "elapsedMs": 799,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 58978,
+      "observedAt": "2026-11-03T18:42:08.673Z",
+      "elapsedMs": 1201,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 58978,
+      "observedAt": "2026-11-03T18:42:09.163Z",
+      "elapsedMs": 1691,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 58914,
+      "observedAt": "2026-11-03T18:42:33.315Z",
+      "elapsedMs": 30373,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 0,
+      "retainedFailures": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 58978,
+      "observedAt": "2026-11-03T18:42:33.324Z",
+      "elapsedMs": 25851,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 4,
+      "retainedFailures": 4,
+      "discardedLines": 0
+    }
+  ]
+}

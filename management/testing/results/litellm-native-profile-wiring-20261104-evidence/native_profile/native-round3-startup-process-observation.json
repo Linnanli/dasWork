@@ -1,0 +1,59 @@
+{
+  "ownedLabel": "c6f12a80",
+  "readOnly": true,
+  "observations": [
+    {
+      "command": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{index .Config.Labels \"com.daswork.test-run\"}}",
+        "6fe4cb108ee5"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 3.89,
+      "stdout": "\n",
+      "stderr": "error: no such object: 6fe4cb108ee5\n"
+    },
+    {
+      "command": [
+        "docker",
+        "top",
+        "6fe4cb108ee5",
+        "-eo",
+        "pid,comm,pcpu,pmem,etimes"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 1.61,
+      "stdout": "",
+      "stderr": "Error response from daemon: No such container: 6fe4cb108ee5\n"
+    },
+    {
+      "command": [
+        "docker",
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{.Name}} {{.CPUPerc}} {{.MemUsage}}",
+        "6fe4cb108ee5"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 3.02,
+      "stdout": "",
+      "stderr": "Error response from daemon: No such container: 6fe4cb108ee5\n"
+    },
+    {
+      "command": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .State}}",
+        "6fe4cb108ee5"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 2.58,
+      "stdout": "\n",
+      "stderr": "error: no such object: 6fe4cb108ee5\n"
+    }
+  ]
+}

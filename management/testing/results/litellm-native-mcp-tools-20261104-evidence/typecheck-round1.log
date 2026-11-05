@@ -1,0 +1,5 @@
+
+> daswork-management-web@6.0.0 test:typecheck
+> tsc -p tests/tsconfig.json
+
+tests/fixtures/native-mcp-tools.ts(61,40): error TS2339: Property 'TEST_NATIVE_TLS_ROOT' does not exist on type '{ TEST_SERVICE_PASSWORD: string; TEST_JWT_SECRET: string; TEST_DELIVERY_KEY: string; TEST_COMMAND_KEY: string; TEST_COMMAND_KEY_ID: string; TEST_COMMAND_KEYS: string; }'.

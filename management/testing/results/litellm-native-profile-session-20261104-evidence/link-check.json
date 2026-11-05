@@ -1,0 +1,134 @@
+{
+  "scope": "new record/index and changed current-entry links only",
+  "checked": [
+    {
+      "file": "docs/specs/litellm-mig11-profile-session-development-20261104.md",
+      "target": "litellm-mig11-native-deployment-start-development-20261103.md"
+    },
+    {
+      "file": "docs/specs/litellm-mig11-profile-session-development-20261104.md",
+      "target": "../../management/testing/results/litellm-native-profile-session-20261104.json"
+    },
+    {
+      "file": "docs/specs/litellm-mig11-profile-session-development-20261104.md",
+      "target": "../../management/testing/results/litellm-native-profile-session-20261104-evidence/README.md"
+    },
+    {
+      "file": "docs/specs/litellm-mig11-profile-session-development-20261104.md",
+      "target": "../../management/testing/results/litellm-native-profile-session-20261104-evidence/production-profile-contract-audit.json"
+    },
+    {
+      "file": "docs/specs/litellm-mig11-profile-session-development-20261104.md",
+      "target": "../../management/testing/results/litellm-native-profile-session-20261104-evidence/proposed-gateway-service-id-wiring.patch"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "../../../../docs/specs/litellm-mig11-profile-session-development-20261104.md"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "../litellm-native-profile-session-20261104.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round1.log"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round1-meta.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round1-docker-preservation-check.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round2.log"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round2-meta.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round2-docker-preservation-check.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round3.log"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round3-meta.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/native-round3-docker-preservation-check.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "native_profile/runtime-build-verification-native-round3.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "actual-build-preservation-check.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "packaged-production-profile-check.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "production-profile-contract-audit.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "proposed-gateway-service-id-wiring.patch"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "initial-worktree.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "worktree-preservation-check.json"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "typecheck-round3.log"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "typecheck-round3.exit"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "lint-round3.log"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "lint-round3.exit"
+    },
+    {
+      "file": "management/testing/results/litellm-native-profile-session-20261104-evidence/README.md",
+      "target": "diff-check.log"
+    },
+    {
+      "file": "docs/specs/litellm-native-current-scope.md",
+      "target": "litellm-mig11-profile-session-development-20261104.md"
+    },
+    {
+      "file": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig11-profile-session-development-20261104.md"
+    },
+    {
+      "file": "docs/specs/litellm-legacy-exit-plan-20261030.md",
+      "target": "litellm-mig11-profile-session-development-20261104.md"
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-mig11-profile-session-development-20261104.md"
+    }
+  ],
+  "missing": []
+}

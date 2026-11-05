@@ -340,22 +340,35 @@ describe('shared image preview', () => {
         revokeObjectURL: vi.fn()
       })
     )
-    const read = vi.spyOn(FileReader.prototype, 'readAsDataURL')
+    const originalRead = FileReader.prototype.readAsDataURL
+    let finishRead: (() => void) | undefined
+    const read = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (
+      this: FileReader,
+      blob: Blob
+    ) {
+      finishRead = () => originalRead.call(this, blob)
+    })
     const file = new File(['original pixels'], 'original.png', { type: 'image/png' })
     await open([descriptor({ source: 'owned file', file })])
     expect(read).not.toHaveBeenCalled()
     await act(async () => {
       button('保存图片').click()
-      await new Promise((resolve) => setTimeout(resolve, 20))
     })
     expect(read).toHaveBeenCalledExactlyOnceWith(file)
-    expect(saveImage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        source: 'data:image/png;base64,b3JpZ2luYWwgcGl4ZWxz',
-        sourceKind: 'media-url',
-        fileName: 'original.png'
-      })
-    )
+    expect(saveImage).not.toHaveBeenCalled()
+    expect(finishRead).toBeTypeOf('function')
+    await act(async () => {
+      finishRead?.()
+      await vi.waitFor(() =>
+        expect(saveImage).toHaveBeenCalledWith(
+          expect.objectContaining({
+            source: 'data:image/png;base64,b3JpZ2luYWwgcGl4ZWxz',
+            sourceKind: 'media-url',
+            fileName: 'original.png'
+          })
+        )
+      )
+    })
   })
 
   it('preserves close and gallery navigation when one image fails to decode', async () => {

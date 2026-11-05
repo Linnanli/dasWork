@@ -1,0 +1,74 @@
+# Owned EB03 topology only; never a production deployment or licence qualification.
+services:
+  native-redis:
+    image: redis:7-alpine
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+    environment:
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
+    command: [sh, -c, 'exec redis-server --requirepass "$$REDIS_PASSWORD" --save "" --appendonly no']
+    tmpfs: [/data]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  native-management:
+    environment:
+      REDIS_HOST: native-redis
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
+      DASWORK_NATIVE_MULTI_TEST: 'true'
+      DASWORK_NATIVE_MULTI_NODE: primary
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-multi-observer.py:/tests/native_multi_observer.py:ro
+    depends_on:
+      native-redis: {condition: service_healthy}
+  native-peer:
+    extends: {file: compose.native-management.yml, service: native-management}
+    environment:
+      CONFIG_FILE_PATH: /test-native/config.yaml
+      SSL_CERT_FILE: /test-native/ca.crt
+      DASWORK_NATIVE_CONTENT_PROOF_FILE: /test-native/content-proof.json
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9443
+      DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256: ${TEST_NATIVE_CERTIFICATE_SHA256:?Managed by Playwright}
+      DASWORK_NATIVE_CONTROL_CA_FILE: /test-native/ca.crt
+      DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE: /test-native/worker.crt
+      DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE: /test-native/worker.key
+      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
+      DASWORK_NATIVE_SESSION_CHAIN_TEST: '1'
+      DASWORK_NATIVE_CONTRACT_MOCK_LICENSE: '1'
+      DASWORK_NATIVE_SESSION_SCENARIO: MULTI_NATIVE
+      REDIS_HOST: native-redis
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
+      DASWORK_NATIVE_MULTI_TEST: 'true'
+      DASWORK_NATIVE_MULTI_NODE: peer
+    extra_hosts: ['api.provider.test:127.0.0.1']
+    volumes:
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.crt:/tests/upstream.crt:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.key:/tests/upstream.key:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/session-faults:/test-native-faults
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py:/tests/session-server.py:ro
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-provider-recovery-faults.py:/tests/provider_recovery_faults.py:ro
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-multi-observer.py:/tests/native_multi_observer.py:ro
+    # Primary has already installed the shared schema; do not race two prisma pushes.
+    entrypoint: [sh, -c, 'python /tests/session-upstream.py & exec python /tests/session-server.py']
+    depends_on:
+      native-management: {condition: service_healthy}
+  native-multi-gateway:
+    image: ${TEST_NATIVE_IMAGE:?Managed by Playwright}
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+    ports: ['127.0.0.1::4000']
+    environment:
+      DASWORK_NATIVE_MULTI_TEST: 'true'
+    volumes:
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}:/test-native:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/session-faults:/test-native-faults
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-multi-gateway.py:/tests/gateway.py:ro
+    entrypoint: [python, /tests/gateway.py]
+    depends_on:
+      native-management: {condition: service_healthy}
+      native-peer: {condition: service_healthy}

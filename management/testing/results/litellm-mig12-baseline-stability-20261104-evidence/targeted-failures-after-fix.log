@@ -1,0 +1,22 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+ ✓ |unit| src/renderer/src/components/images/ImagePreviewDialog.test.tsx (12 tests | 11 skipped) 680ms
+     ✓ converts an owned File to its original MIME data only when save is clicked  675ms
+ ✓ |unit| src/renderer/src/App.test.tsx (126 tests | 125 skipped) 1490ms
+     ✓ renders every completed command and wait item in a historical commentary replay  1486ms
+Switched to a new branch 'feature/preview'
+Switched to branch 'master'
+Switched to branch 'feature/preview'
+ ✓ |unit| src/main/localGit/reviewFileContent.test.ts (3 tests | 1 skipped) 777ms
+     ✓ reads complete UTF-8 source files for inline unchanged-context expansion  430ms
+     ✓ reads branch before content from the merge-base revision  336ms
+ ✓ |unit| src/main/taskExecution/NativeTurn.test.ts (28 tests | 27 skipped) 503ms
+     ✓ retains more than 64 actual Goal turns and 128 original requests without resetting unknown observations  501ms
+
+ Test Files  4 passed (4)
+      Tests  5 passed | 164 skipped (169)
+   Start at  14:56:08
+   Duration  17.79s (transform 4.31s, setup 0ms, import 9.05s, tests 3.45s, environment 3.94s)
+
+JSON report written to /Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-mig12-baseline-stability-20261104-evidence/targeted-failures-after-fix.json

@@ -1,0 +1,2 @@
+tests/e2e/chat.e2e.ts 478ms
+tests/e2e/support/mockSession.ts 54ms (unchanged)

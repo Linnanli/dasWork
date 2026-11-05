@@ -1,0 +1,8 @@
+Listing tests:
+  release-llm.e2e.ts:58:7 › real-model smoke gate › R01 normal text reaches the real model through the desktop chain
+  release-llm.e2e.ts:68:7 › real-model smoke gate › R02 visible output then steer is accepted by the real-model turn
+  release-llm.e2e.ts:92:7 › real-model smoke gate › R03 reads a disposable workspace file through a real approved command
+  release-llm.e2e.ts:119:7 › real-model smoke gate › R04 steers while a real approved read-only command is running
+  release-llm.e2e.ts:150:7 › real-model smoke gate › R05 user stop produces an interrupted terminal in the desktop app
+  release-llm.e2e.ts:182:7 › real-model smoke gate › R06 reload preserves real-model answer and steer history
+Total: 6 tests in 1 file

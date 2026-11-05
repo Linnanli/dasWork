@@ -57,12 +57,12 @@ test('sends a real desktop chat turn through the locally configured model provid
     expect(providerRequest).toBeDefined()
     if (!providerRequest) throw new Error('Expected provider responses request')
 
-    expect(providerRequest.headers.authorization).toBe('Bearer sk-e2e-test-key')
+    expect(providerRequest.headers.authorization).toMatch(/^Bearer sk-fixture-[a-f0-9-]+$/)
     const providerBody = JSON.parse(providerRequest.body) as {
       model?: string
       input?: unknown
     }
-    expect(providerBody.model).toBe('qwen3.7-plus')
+    expect(providerBody.model).toBe('dw-model-1')
     expect(JSON.stringify(providerBody.input)).toContain('你好')
     expect(
       backend.requests.some((request) => request.url === '/compatible-mode/v1/chat/completions')

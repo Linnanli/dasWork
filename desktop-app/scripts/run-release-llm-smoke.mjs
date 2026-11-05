@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { readRealModelSmokeConfig } from './lib/real-model-smoke-config.mjs'
 
 const appRoot = resolve(import.meta.dirname, '..')
 const playwrightArgs = process.argv.slice(2)
@@ -9,7 +10,7 @@ process.exitCode = await main()
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function main() {
-  requireReleaseEnvironment()
+  readRealModelSmokeConfig(process.env, 'release')
   if (playwrightArgs.length > 0) {
     throw new Error('The release LLM gate always runs the complete R01-R06 suite without filters.')
   }
@@ -37,16 +38,6 @@ async function main() {
     'Release LLM suite failed after an externally classified outage; rerunning the complete R01-R06 suite once.'
   )
   return runReleaseSuite(2, releaseEnvironment)
-}
-
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-function requireReleaseEnvironment() {
-  if (process.env.DASWORK_RELEASE_LLM_SMOKE !== '1') {
-    throw new Error('Set DASWORK_RELEASE_LLM_SMOKE=1 to run the release LLM smoke test.')
-  }
-  if (!process.env.DASWORK_RELEASE_ADMIN_BACKEND_URL?.trim()) {
-    throw new Error('DASWORK_RELEASE_ADMIN_BACKEND_URL is required.')
-  }
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type

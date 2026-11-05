@@ -1,0 +1,12 @@
+tests/e2e/support/app.ts(80,7): error TS2322: Type 'string | typeof CrossProcessExports' is not assignable to type 'string | undefined'.
+  Type 'typeof CrossProcessExports' is not assignable to type 'string'.
+tests/e2e/support/app.ts(94,9): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/e2e/support/app.ts(148,31): error TS2345: Argument of type '(probeTimeoutMs?: number) => Promise<AppReadinessSnapshot>' is not assignable to parameter of type 'PageFunction<void, AppReadinessSnapshot>'.
+  Type '(probeTimeoutMs?: number) => Promise<AppReadinessSnapshot>' is not assignable to type '(arg: void) => AppReadinessSnapshot | Promise<AppReadinessSnapshot>'.
+    Types of parameters 'probeTimeoutMs' and 'arg' are incompatible.
+      Type 'void' is not assignable to type 'number | undefined'.
+tests/e2e/support/app.ts(506,41): error TS2345: Argument of type '(probeTimeoutMs?: number) => Promise<AppReadinessSnapshot>' is not assignable to parameter of type 'PageFunction<void, AppReadinessSnapshot>'.
+  Type '(probeTimeoutMs?: number) => Promise<AppReadinessSnapshot>' is not assignable to type '(arg: void) => AppReadinessSnapshot | Promise<AppReadinessSnapshot>'.
+    Types of parameters 'probeTimeoutMs' and 'arg' are incompatible.
+      Type 'void' is not assignable to type 'number | undefined'.

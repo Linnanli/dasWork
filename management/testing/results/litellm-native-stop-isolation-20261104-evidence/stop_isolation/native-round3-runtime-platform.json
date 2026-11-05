@@ -1,0 +1,22 @@
+{
+  "hostMachine": "x86_64",
+  "hostLoad": [
+    56.6318359375,
+    58.62744140625,
+    31.92138671875
+  ],
+  "backend": {
+    "architecture": "amd64",
+    "os": "linux",
+    "state": "running",
+    "memoryLimit": 0,
+    "nanoCpus": 0
+  },
+  "native-management": {
+    "architecture": "amd64",
+    "os": "linux",
+    "state": "running",
+    "memoryLimit": 0,
+    "nanoCpus": 0
+  }
+}

@@ -1,8 +1,26 @@
 # LiteLLM 现行范围与文档入口
 
+2026-11-04 MIG-12 当前单元基线：[本批记录](litellm-mig12-baseline-stability-development-20261104.md)已修复图片测试固定 20ms 等待的竞态，并为既有稳定性入口补阶段/轮数参数；生产业务代码未改。第 1 轮同一输入完整 unit 项目及七个真实 Git 文件合计 3825 通过、3 项原 opt-in 跳过，2775 份运行输入保持，改动文件 lint 零错误/警告及渲染端类型检查通过。原 2026-11-03 各轮失败和日期保持；本批不是默认完整 npm test，也不替代实际 Stop、生产镜像或正式验收。整体目标未完成。
+
+2026-11-04 MIG-11 生产构建补验：[两轮记录](litellm-mig11-production-build-development-20261104.md)均未通过，后端停在 Docker Hub token 下载超时；前端首轮连接重置、第二轮到达原定 20 分钟截止时间，均未进入应用编译，未生成生产镜像。短连通性 200 不能替代完整构建，也不能将其写成 Docker 全局不可用。9 份部署输入、原 28/8 容器与 Git 暂存区保持；两项诊断字段错误及原结果保留并明确修正。Stop 相关修复继续待确认，原 profile 聊天/注销通过结论保持，整体与正式验收未完成。
+
+2026-11-04 当前接续：[双对话 Stop 测试记录](litellm-native-stop-isolation-development-20261104.md)第 3 轮已越过启动、原 Key 登录和正常聊天，7 检查点同次通过至双原生流并发；界面 Stop 后未发出 `turn/interrupt`，未获得目标 interrupted，显示停止结果未知，整组失败。源码定位持久对话取消只释放本地连接，相关生产修复按用户原要求待确认，未擅自实现。原第 1/2 轮失败分别保留；本轮运行中构建及原 28/8 容器身份/状态/端口保持，专属资源已清理。生产 profile 聊天/注销第 4 轮独立通过，整体及正式验收未完成。
+
+2026-11-04 MIG-11 当前配置修复：[网关身份接线记录](litellm-mig11-profile-wiring-development-20261104.md)已按用户授权补齐必填 `ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID`、生产 Compose/profile、环境示例和测试入口，保留原注册及 LIVE 归属校验，不选择列表首项。6 项 Spring 测试、4 项 Compose 配置检查及后端打包通过；最新第 4 轮生产 profile 实际正常聊天、页面注销和原 Key 清理的 8 个检查点同次通过，运行中构建与源码封存匹配，原 28/8 容器身份、状态及端口保持，本轮专属资源已清理。第 1/2 轮 Docker 预检查超时及第 3 轮服务启动超时保留，旧超时原因未追认。严格 OpenSSL 3/TLS、模拟许可/本地合成上游、零付费；共享切换和正式验收未完成，原三个业务待确认项继续暂停。
+
+2026-11-04 MIG-03/12 当前手动 MCP 联验：[手动 MCP 三阶段记录](litellm-mig12-mcp-tools-development-20261104.md)第 3 轮 1 项、13 检查点同次通过：现有 Main/preload 配置、实际只读回显及受控错误、刷新/Main 冷重启读取零重放、MCP 不可用时原线程和新对话普通聊天均完成，原 Key/两端期限保持，旧执行表零写入。前两轮配置失败及原日期保留，下层原因仍未完全解释，不追认修复。测试类型/定向 lint 通过，严格 OpenSSL 3/TLS、当前构建及原 28/8 容器保持；仅测试增量、零生产改动、零付费，完整链路和正式验收未完成。生产 profile 接线已获授权，后续进展以上方最新记录为准；原三个待确认事项继续暂停。
+
+2026-11-04 MIG-11 前批正常会话联验（授权接线前）：[生产 Compose/profile 会话记录](litellm-mig11-profile-session-development-20261104.md)第 3 轮整组失败，已通过实际员工、原生预算主体、Provider/模型资格与授权及 Desktop 登录 Key 就绪的 5 检查点；聊天停在 Bootstrap 配置读取。该批定位了生产 profile 漏接既有 gateway-service-id 的配置缺口；当时未应用提案，后续授权和接线进展以上方最新记录为准。前两轮数据库引导竞态失败保留并修正测试夹具；严格 OpenSSL 3/TLS、构建及原 28/8 容器保持。正常聊天/注销、共享切换及正式验收未通过；原三个待确认事项继续暂停。
+
 2026-11-03 L11 当前决定及实现：已恢复 Git 一次性工作流，新方案选定正向、故障及竞态实际联验通过，最终保护修正后 86 项 Git 回归和实际故障组复验通过；完整单元集合尚未同轮全过，详见[实施记录](git-one-shot-workflow-development-20261103.md)。旧生成历史、原结果查询及回填入口已退出；以下 Git 批次保留原日期与范围，旧查询缺口不再等待旧方案修复，也不转记旧失败为通过。
 
-更新：2026-11-03（含 MIG-03/12 宿主终端归属缺口待确认、原生命令审批/拒绝选定联验、Goal 读取缺口待确认、长执行及排队选定联验、MIG-12 Git 一次性工作流恢复实施、当前会话 Git 选定正向及流式取消/进程中断联验、MIG-11 原生部署实际启动、可选接线及旧准入准备退出增量；受权直属部门历史日志选定增量交付及本机分轮通过；统计金额只读兼容及统一展示已实现、选定本机同次联验通过；调额对象合同修复、原生故障/重启/并发联验、人员日志及实际 writer；调额缓存说明仍延期，普通调岗及原 Key 规则保持）。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)。本文和下列现行文档描述交付目标；运行时代码正在分批迁移，实际已接通能力、三个阶段结论及剩余工作统一见[执行计划](litellm-a04-implementation-plan.md)，不能将文档统一记为功能实现或验收完成。
+更新：2026-11-04。当前结论：新链已分批接通，整体及正式验收未完成。终端归属、创建/关闭竞态和前批鼠标布局已修复并取得对应验证，见[宿主工具当前记录](litellm-mig12-host-tools-development-20261103.md)；Git 已按授权恢复[一次性工作流](git-one-shot-workflow-development-20261103.md)，旧查询不再待确认。最新[严格 TLS 与运行时接续](litellm-mig12-runtime-validation-development-20261103.md)中 Goal/steer 第 6 轮及压缩第 2 轮分别整组同次通过；通用夹具已迁移企业登录/V2/V3，恢复项、插件页、工作区菜单及宽度切换分别定向通过，完整集合仍有企业网页搜索边界。发布 smoke 已迁移企业受权入口，真实 R01–R06 未验。最新 [L16 更新/恢复](litellm-l16-provider-recovery-development-20261104.md)第 4 轮选定本机整组通过，覆盖实际新凭据、未知回执、原 Key 同步后停用拒绝及所选恢复；前三轮原失败保留，完整故障矩阵和正式部署未验。前批[认证诊断](litellm-native-auth-diagnostics-development-20261104.md)补脱敏分类；最新[请求阶段关联](litellm-native-auth-correlation-development-20261104.md)中实际最小桌面第 1 轮同次通过，4 次助手退出全部早于建线程返回，后续聊天 Bearer/200。受控安装时序第 2 轮独立通过首 turn 未装 Key/400、安装原 Key 后下一 turn 200，首轮错误阶段断言失败保留；生产零改动。初始 HTTP 400 已定位为无 Key 请求，原助手具体触发仍缺证，不追认修复。最新 [L15 默认/启用并发](litellm-l15-default-concurrency-development-20261104.md)第 3 轮选定实际整组通过：默认竞争、真实页面、停用清默认、并发显式恢复及默认不授予权限，原 Key/双方原期限保持；前两轮失败独立保留，完整启停/故障矩阵未全验。最新 [MIG-08 实际竞态/未知](litellm-mig08-deletion-concurrency-development-20261104.md)第 2 轮独立模型组通过；第 1 轮模型/凭据整组失败，受控 Runtime 的 managed 凭据 DELETE 白名单遗漏待用户确认后修复，相关凭据后续暂停；前批旧镜像正向通过保留原范围，不能标整包完成。业务依据是[已确认决定](litellm-integration-business-logic-review-20261028.md)；三个阶段及其余任务见[执行计划](litellm-a04-implementation-plan.md)。各原失败和证据日期保持，完整 AC-05、CNY、多实例、部署及正式条件继续开放。
+
+2026-11-04 MIG-03 当前接续：[冷重启历史与续聊](litellm-native-cold-desktop-development-20261104.md)在助手 Node 模式修复后的当前构建上，第 1 轮 9 检查点同次通过：刷新/冷重启只读零推理、原线程续聊及原 Key/各自期限保持，0 次助手超时，零旧表写入。企业目录与原生 model/list 明确分开；不覆盖历史首聊天 400、双 Native 整组、前批完整基线失败或正式验收。预算 failed/systemError、managed 凭据 DELETE 及企业 web_search 原确认事项继续暂停。
+
+2026-11-04 MIG-03/09 前批接续：[初始化及助手执行模式](litellm-native-initialize-development-20261104.md)已补 initialize 观测并修复无凭据冷读的 Electron Node 模式；相同局部 model/list 从约 12 秒/4 次助手超时降至约 831 毫秒/0 次超时，98 项创建/恢复测试通过。实际双 Native 第 6 轮在修复前仍失败：握手已成功，随后认证超时；预算 failed/systemError 无法生成关闭凭证的业务收口修复已暂停待确认。未宣称修复后整组、历史首聊天 400 或正式验收通过；前批证据与通过范围保持。
+
+以下 2026-11-03 前批摘要保留当时的失败和验证范围；其中“待确认”不覆盖上方当前结论。Git 旧查询路径已退出，终端和 Goal 读取已获授权修复，不能将原提案继续列为当前待确认项。
 
 2026-11-03 MIG-03/12 宿主工具增量待确认：独立 `HOST_TOOLS` 三轮整组失败，第三轮正常按钮键盘激活创建终端、action 成功且原生 `read_thread_terminal` 成功执行，却返回无终端；已定位原始会话/原生 thread 的终端归属不一致，Main 最小修复待用户确认；第二轮鼠标入口被账户按钮遮挡，布局修复也待确认。无生产改动；附着读取成功、刷新/重启和后续场景未验，前批通过结论保持，Goal/Git 继续待确认，完整 AC-05/CNY/多实例/正式验收仍开放，见[本批记录](litellm-mig12-host-tools-development-20261103.md)。
 
@@ -36,6 +54,14 @@
 
 前批 [MIG-04 授权页面刷新](litellm-mig04-grant-refresh-development-20261102.md)修复已实现，静态及构建通过，第 1 轮 7 项响应夹具通过，实际双客户端第 5 轮 1 项选定整组同次通过，前四轮失败保留、启动及调用未完成原因待核实，正式未验。沿用现有读取接口，业务授权和会话同步同轮更新，旧响应不回填；同步来源故障仍可管理当前业务授权。
 
+2026-11-04 MIG-09 前批缓存增量：[双 Native/共享 Redis](litellm-native-multi-cache-development-20261104.md)隔离测试已接，五轮整组均失败。第 4/5 轮首节点预算 422/零上游后，下次新进程两次认证命令超时，第二节点该步无 HTTP、恢复未执行；双节点预热及原 Key/thread/期限、原 Budget/周期保持仅是各原轮已完成部分。CREATED 无 thread/turn RPC 不证明 initialize 未发生，具体卡点仍缺证。严格 TLS、生产零改动、模拟许可及零付费；本机整组、Redis 故障/并发与正式均未通过，不拼成完整链。
+
+2026-11-04 MIG-09 前批迟到 ACK 增量：[跨 Java worker 真实迟到 ACK](litellm-mig09-late-ack-development-20261104.md)第二轮所选整组同次通过：真实成功响应返回后暂停原 sender，peer 自然接管；ACK 落库后由 peer 新 RECONCILE 完成，旧线程恢复未覆盖，同主体再次明确调额通过。原 claim／Budget／周期保持、零自动重发，首轮完成观察超时独立保留且不认定唯一根因。仅测试／文档变化，模拟许可、严格 TLS、零模型／付费调用；原生多实例、完整 EB/MF 及正式仍开放。
+
+2026-11-04 MIG-09 前批无 ACK 租约增量：[双 Java worker 在途租约](litellm-mig09-worker-lease-development-20261104.md)第二轮两阶段及旧 scheduler 恢复证明同次通过；真实租约自然到期，同一 outbox 的 worker 更换、fence／attempts 从 1 到 2，迟到提交和旧进程暂停／恢复均不重发或覆盖新结果。原 claim／基线／周期保持、无 ACK 均 UNKNOWN，独立调额由恢复的原 worker 成功完成。首轮重启端口等待失败与准备失败保留，生产零改动、模拟许可、零模型／付费调用。真实迟到成功 ACK、原生共享缓存／多实例、完整 EB/MF 及正式继续开放。
+
+2026-11-04 MIG-09 前批原生进程崩溃增量：[原生预算进程崩溃联验](litellm-mig09-native-crash-development-20261104.md)第二轮两阶段组同次通过，分别在真实提交前及提交后回执前终止自有 Native 容器；重启并经真实页面完成新的核对后，原 claim／基线／周期保持、无 ACK 均 UNKNOWN，每笔一次进入写入且零重发，新调额继续受阻。首轮等待不足的失败及原证据保留，仅测试和文档变化。跨 Java worker 在途租约、共享缓存／多实例、完整 EB/MF 和正式仍未关闭。
+
 ## 1 文档职责与当前结论
 
 | 文档 | 唯一维护内容 |
@@ -67,7 +93,7 @@
 - 原生多层预算、零预算与不限额区分；基础统计、常用图表、独立原生日志及原生 CSV 导出，组织权限由 Java 管理。
 - 2026-11-02 金额决定：Java 在统计 JSON 读取边界直接按 `BigDecimal` 有界解析，兼容科学计数法及原生浮点尾数，以原值字符串返回，不新增统计落库；前端统一最多 8 位小数 HALF_UP、小额非零不显示零，完整返回值可查看，排序/合计/均值使用未舍入值。预算输入/写入及必要观测记录、权限/版本/并发保护和原生 CSV 不变；原生累计精度仍由 LiteLLM 负责。具体职责见[业务审查第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)，只读适配和展示已交付，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，正式验收未执行。
 - 企业缓存 token 和模型名/模型组/Provider 分组、排行及日明细已复用同次受权聚合接线，见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)。部署分组已使用独立原生日志的 `model_id` 接线，覆盖业务分页前全部受权匹配记录，并明确为当前日志筛选参考，开发/本机/正式阶段见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；不将日志条数与日聚合混算。企业管理员的人员详情已复用该接口并固定员工，见[人员日志增量](litellm-mig09-person-logs-development-20261102.md)；部门管理员受权直属部门日志子集已接，独立历史入口见[入口增量](litellm-mig09-history-entry-development-20261102.md)；完整人员日期聚合仍未接通。[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)第一轮已在真实 Desktop/app-server 推理后核对原生记录、Java 与人员页面，未插入日志；使用合成上游/价格和模拟许可，仅覆盖选定正向路径。真实供应商 CNY、完整 writer 分支、组织聚合上海日界及完整新链继续核实和验收；缓存 token 不等于调额缓存传播，不恢复延期的页面说明。
-- 调额原生写入成功回执已确认、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本轮运行时及页面已接线，选定实际下调/恢复整组通过；开发、本机及正式边界见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)，最新[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验企业/员工/三级部门及正消费下零值/REMOVE 和恢复；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)第三轮修复实际回执的对象类型绑定后，分别通过页面夹具及实际原生回读/ACK 故障、Java 重建、页面核对和并发；已知 ACK 可完成，丢 ACK 保持未知且不重发。后续[受控月界联验](litellm-mig09-budget-cycle-development-20261102.md)第三轮复验实际注册重置任务、关联消费清零、周期推进及实际 app-server 迟到 writer，原 Key/期限保持；只控制任务时钟，第一轮夹具失败独立保留。最新[整体服务日历受控跨月](litellm-mig09-calendar-development-20261102.md)第三轮同次补验原生消费/重置/迟到 writer、Java 当前周期切换及管理页面调额，原 Key/期限保持；服务时钟持续走时并统一前拨，Main Date.now 仅测试注入，前两轮失败保留。完整新链、原 ACK 缺失的完成、自然月、原生崩溃/在途租约、共享缓存/多实例及正式条件仍未验完。
+- 调额原生写入成功回执已确认、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本轮运行时及页面已接线，选定实际下调/恢复整组通过；开发、本机及正式边界见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)，最新[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验企业/员工/三级部门及正消费下零值/REMOVE 和恢复；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)第三轮修复实际回执的对象类型绑定后，分别通过页面夹具及实际原生回读/ACK 故障、Java 重建、页面核对和并发；已知 ACK 可完成，丢 ACK 保持未知且不重发。后续[受控月界联验](litellm-mig09-budget-cycle-development-20261102.md)第三轮复验实际注册重置任务、关联消费清零、周期推进及实际 app-server 迟到 writer，原 Key/期限保持；只控制任务时钟，第一轮夹具失败独立保留。最新[整体服务日历受控跨月](litellm-mig09-calendar-development-20261102.md)第三轮同次补验原生消费/重置/迟到 writer、Java 当前周期切换及管理页面调额，原 Key/期限保持；服务时钟持续走时并统一前拨，Main Date.now 仅测试注入，前两轮失败保留。后续[原生进程崩溃联验](litellm-mig09-native-crash-development-20261104.md)第二轮同次补验提交前／实际提交后无回执的重启及页面核对，均保留 UNKNOWN／原 claim 且零重发。后续[双 Java worker 租约联验](litellm-mig09-worker-lease-development-20261104.md)第二轮选定自然接管、迟到提交及旧进程恢复同次通过。后续[真实迟到 ACK 联验](litellm-mig09-late-ack-development-20261104.md)第二轮所选完成、旧线程恢复及再次调额同次通过；丢 ACK 仍按既定规则保持 UNKNOWN。完整新链、自然月、原生共享缓存/多实例及正式条件仍未验完。
 
 ## 3 取消、合并与延期
 

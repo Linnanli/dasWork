@@ -1,0 +1,14 @@
+{
+  "initialPreservedFileCount": 6124,
+  "declaredInitialFilesChanged": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-mig11-profile-session-development-20261104.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/frontend/tests/fixtures/native-profile-deployment.ts",
+    "management/testing/README.md"
+  ],
+  "undeclaredInitialFilesChanged": [],
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true,
+  "noCommitOrResetOrClean": true
+}

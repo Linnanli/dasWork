@@ -1,8 +1,9 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 
 export type AccountSessionState = {
   busy: boolean
   invalidateSession(): void
+  accountControl?: ReactNode
 }
 
 export const AccountSessionContext = createContext<AccountSessionState | null>(null)

@@ -1,0 +1,16 @@
+{
+  "initialFiles": 4651,
+  "initialFilesRemoved": [],
+  "initialFilesChanged": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "management/frontend/tests/fixtures/native-auth-correlation.mjs",
+    "management/frontend/tests/fixtures/native-auth-correlation.node-test.mjs",
+    "management/testing/README.md"
+  ],
+  "unexpectedInitialChanges": [],
+  "unexpectedNewDirtyFiles": [],
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true
+}

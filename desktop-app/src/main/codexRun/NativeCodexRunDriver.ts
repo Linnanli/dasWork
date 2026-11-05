@@ -1,3 +1,10 @@
+import type { NativeRunContext, NativeTerminalTurn } from './NativeRunContext'
+import {
+  WorkbenchActivity,
+  verifyClosedWorkbenchPosition,
+  matchesWorkbenchSandboxPolicy
+} from '../taskExecution/WorkbenchActivity'
+import { CodexSteerError } from './CodexSteerError'
 import {
   registerNativeServerRequestHandlers,
   routeNativeServerRequest
@@ -10,9 +17,9 @@ import {
   type CodexExistingTurnRecoveryState,
   CodexRunEventNormalizer,
   type CodexRunEvent,
-  type ServerRequest,
   type ThreadGoalSetResponse,
-  TurnLifecycleNormalizer
+  TurnLifecycleNormalizer,
+  JsonRpcError
 } from '@daswork/codex-app-server-client'
 
 import type { LocalClientModel } from '../localModels/LocalClientModel'
@@ -35,6 +42,7 @@ export type NativeApprovalKind =
   | 'permission-request'
 
 export type NativeCodexRunDriverInput = {
+  context?: NativeRunContext
   messages: readonly UIMessage[]
   modelId: string
   clientUserMessageId?: string
@@ -89,21 +97,46 @@ export type NativeCodexRun = {
 
 /** Direct app-server driver. It never imports AI SDK model/provider interfaces. */
 export class NativeCodexRunDriver {
-  private readonly host: HostCodexConnection
+  private host?: HostCodexConnection
 
-  constructor(launch: CodexAppServerLaunchOptions, host?: HostCodexConnection) {
-    this.host = host ?? new HostCodexConnection(launch)
+  constructor(
+    private readonly launch: CodexAppServerLaunchOptions,
+    host?: HostCodexConnection
+  ) {
+    this.host = host
+  }
+
+  private getHost(): HostCodexConnection {
+    return (this.host ??= new HostCodexConnection(this.launch))
   }
 
   start(input: NativeCodexRunDriverInput): NativeCodexRun {
     const queue = new AsyncEventQueue<CodexRunEvent>()
     const session = deferred<NativeCodexRunSession>()
-    void this.run(input, queue, session.resolve, session.reject)
-    return { events: queue, session: session.promise }
+    const operation = this.run(input, queue, session.resolve, session.reject)
+    let completed = false
+    return {
+      events: {
+        async *[Symbol.asyncIterator]() {
+          try {
+            yield* queue
+            completed = true
+          } finally {
+            if (!completed) {
+              const control = await session.promise.catch(() => undefined)
+              void control?.interrupt().catch(() => undefined)
+              queue.end()
+            }
+            await operation
+          }
+        }
+      },
+      session: session.promise
+    }
   }
 
   shutdown(): Promise<void> {
-    return this.host.shutdown()
+    return this.host?.shutdown() ?? Promise.resolve()
   }
 
   async listModels(): Promise<
@@ -116,7 +149,7 @@ export class NativeCodexRunDriver {
       isDefault?: boolean
     }>
   > {
-    const client = await this.host.acquire()
+    const client = await this.getHost().acquire()
     try {
       const models: Array<{
         id: string
@@ -154,169 +187,345 @@ export class NativeCodexRunDriver {
     resolveSession: (session: NativeCodexRunSession) => void,
     rejectSession: (error: unknown) => void
   ): Promise<void> {
+    const context = input.context
     let client: AppServerClient | undefined
     let inputAdapter: CodexRunInputAdapter | undefined
     let nativeSession: NativeCodexRunSession | undefined
-    let abortHandler: (() => void) | undefined
-    let completed = false
-    try {
-      client = await this.host.acquire(input.resumeThreadId)
-      const normalizer = new CodexRunEventNormalizer()
-      normalizer.restoreExistingTurnRecoveryState(input.existingTurnRecoveryState)
-      const lifecycleNormalizer = new TurnLifecycleNormalizer()
-      let lifecycleSequence = 0
-      let threadId = input.resumeThreadId
-      let turnId: string | undefined
-      let goalControlReady = !input.goalControl
-
-      const publishExistingTurnRecoveryState = (): void => {
-        input.onExistingTurnRecoveryState?.(normalizer.snapshotExistingTurnRecoveryState())
+    let failure: unknown
+    const removers: Array<() => void> = []
+    let observations = Promise.resolve()
+    let pendingRequests = 0
+    let pendingEvents = 0
+    let pendingBytes = 0
+    let latestTerminal: NativeTerminalTurn | undefined
+    let goalEnded = false
+    let goalReady = false
+    let ending = false
+    let activity: WorkbenchActivity | undefined
+    let resumeFence: WorkbenchActivity | undefined
+    let threadId = input.resumeThreadId
+    const normalizer = new CodexRunEventNormalizer()
+    const lifecycleNormalizer = new TurnLifecycleNormalizer()
+    let sequence = 0
+    let finalEvent: CodexRunEvent | undefined
+    const publishRecovery = (): void =>
+      input.onExistingTurnRecoveryState?.(normalizer.snapshotExistingTurnRecoveryState())
+    const current = (): void => {
+      context?.requireConnection()
+      context?.requireCurrent()
+      if (input.signal.aborted || nativeSession?.stopRequested) throw new Error('session_stopped')
+    }
+    const emit = (method: string, params: unknown): void => {
+      for (const event of normalizer.map({ method, params })) {
+        if (input.goalContinuous && event.type === 'finish') finalEvent = event
+        else queue.push(event)
       }
-
-      const emit = (method: string, params: unknown): void => {
-        for (const event of normalizer.map({ method, params })) queue.push(event)
-        publishExistingTurnRecoveryState()
-      }
-      client.onAnyNotification(async (method, params) => {
-        const lifecycle = lifecycleNormalizer.normalize(method, params)
-        if (lifecycle) {
-          lifecycleSequence += 1
-          await input.onLifecycle?.({ ...lifecycle, sequence: lifecycleSequence })
-          if (lifecycle.type === 'turn-started') {
-            turnId = lifecycle.turnId
-            normalizer.setTurnId(turnId)
-            nativeSession?.setTurnId(turnId)
-          }
-          if (lifecycle.type === 'turn-completed' && !input.goalContinuous) completed = true
+      publishRecovery()
+    }
+    const finish = async (): Promise<void> => {
+      if (ending || !latestTerminal) return
+      if (
+        input.goalContinuous &&
+        latestTerminal.status === 'completed' &&
+        !goalEnded &&
+        !nativeSession?.stopRequested
+      )
+        return
+      ending = true
+      // The terminal notification and native tail must agree. Stop intent is not a terminal fact.
+      const evidence = await activity?.collectTerminal(
+        (method, params) => client!.request(method, params, 5_000),
+        latestTerminal,
+        () => {
+          context!.requireConnection()
+          if (pendingRequests !== 0) throw new Error('server_requests_pending')
         }
-        const activity = codexTurnActivityFromNotification(method, params)
-        if (activity) await input.onTurnActivity?.(activity)
-        for (const event of agentLifecycleEvents(method, params))
-          await input.onAgentLifecycle?.(event)
-        if (method === 'turn/diff/updated' && isRecord(params)) {
-          const diff = params.diff
-          const eventThreadId = params.threadId
-          const eventTurnId = params.turnId
-          if (
-            typeof diff === 'string' &&
-            typeof eventThreadId === 'string' &&
-            typeof eventTurnId === 'string'
-          ) {
-            await input.onTurnDiffUpdated?.({ threadId: eventThreadId, turnId: eventTurnId, diff })
-          }
-        }
-        if (method === 'thread/settings/updated' && isRecord(params)) {
-          const eventThreadId = params.threadId
-          const settings = params.settings
-          if (typeof eventThreadId === 'string' && isRecord(settings)) {
-            const mode = isRecord(settings.collaborationMode)
-              ? settings.collaborationMode.mode
-              : undefined
-            await input.onThreadSettingsUpdated?.({
-              threadId: eventThreadId,
-              modeKind: mode === 'plan' ? 'plan' : 'default'
-            })
-          }
-        }
-        if (
-          (method === 'thread/goal/updated' || method === 'thread/goal/cleared') &&
-          isRecord(params)
-        ) {
-          const eventThreadId = params.threadId
-          if (typeof eventThreadId === 'string') {
-            const goal =
-              method === 'thread/goal/cleared' ? null : (params.goal as ThreadGoalSummary | null)
-            await input.onThreadGoalUpdated?.({ threadId: eventThreadId, goal })
-            if (input.goalContinuous && goalControlReady && isTerminalGoal(goal)) completed = true
-          }
-        }
-        emit(method, params)
-        if (completed) {
-          nativeSession?.complete()
-          queue.end()
-        }
-      })
-      this.registerServerRequestHandlers(client, input)
-      client.onTransportTermination((error) => queue.fail(error))
-
-      inputAdapter = new CodexRunInputAdapter({
-        loadTask: async (referencedThreadId) =>
-          client!.request('thread/read', { threadId: referencedThreadId, includeTurns: true })
-      })
-
-      if (input.resumeThreadId) {
-        const resumed = await client.request<{
-          thread: {
-            id: string
-            path?: string
-            cwd?: string
-            turns?: Array<Record<string, unknown>>
-          }
-          cwd?: string
-        }>('thread/resume', threadResumeParams(input))
-        threadId = resumed.thread.id
-        normalizer.setThreadId(threadId)
-        normalizer.setThreadPath(resumed.thread.path)
-        normalizer.setThreadCwd(resumed.cwd ?? resumed.thread.cwd)
-        if (input.resumeActiveTurn) {
-          const activeTurns = (resumed.thread.turns ?? []).filter(
-            (turn) => turn.status === 'inProgress'
-          )
-          const expectedTurnId = input.existingTurnRecoveryState?.turnId
-          const activeTurn = expectedTurnId
-            ? activeTurns.find((turn) => turn.id === expectedTurnId)
-            : activeTurns.length === 1
-              ? activeTurns[0]
-              : undefined
-          if (!activeTurn || typeof activeTurn.id !== 'string') {
-            throw new Error('active_turn_unavailable')
-          }
-          turnId = activeTurn.id
-          normalizer.setTurnId(turnId)
-          for (const event of normalizer.mapExistingTurnSnapshot(activeTurn as never))
-            queue.push(event)
-          publishExistingTurnRecoveryState()
-        }
-      } else {
-        const started = await client.request<{
-          threadId?: string
-          thread?: { id?: string; path?: string; cwd?: string }
-          cwd?: string
-        }>('thread/start', threadStartParams(input))
-        threadId = started.threadId ?? started.thread?.id
-        if (!threadId) throw new Error('thread/start response does not include a thread id')
-        normalizer.setThreadId(threadId)
-        normalizer.setThreadPath(started.thread?.path)
-        normalizer.setThreadCwd(started.cwd ?? started.thread?.cwd ?? input.cwd)
-        await input.onThreadStarted?.({
-          threadId,
-          ...(started.thread?.path ? { threadPath: started.thread.path } : {})
+      )
+      await context?.onTerminal(latestTerminal, evidence)
+      if (evidence)
+        context?.rememberTerminal({
+          nativeThreadId: evidence.nativeThreadId,
+          nativeTurnId: evidence.nativeTurnId,
+          nativeResult: evidence.nativeResult
         })
+      nativeSession?.complete()
+      if (finalEvent) queue.push(finalEvent)
+      queue.end()
+    }
+    const observeTurn = async (turn: NativeTerminalTurn, fromStart = false): Promise<void> => {
+      if (!turn.id || !['inProgress', 'completed', 'failed', 'interrupted'].includes(turn.status))
+        throw new Error('invalid_native_turn')
+      // A late start response must not roll the current or already completed Goal turn backwards.
+      if (fromStart && latestTerminal?.id === turn.id) return
+      if (fromStart && nativeSession?.turnId && nativeSession.turnId !== turn.id) return
+      if (latestTerminal?.id === turn.id && turn.status === 'inProgress') return
+      const previous = nativeSession?.turnId
+      if (
+        previous &&
+        previous !== turn.id &&
+        (!input.goalContinuous || latestTerminal?.id !== previous)
+      )
+        throw new Error('unexpected_native_turn')
+      if (previous !== turn.id) latestTerminal = undefined
+      await context?.recordTurn(turn)
+      normalizer.setTurnId(turn.id)
+      nativeSession?.setTurnId(turn.id)
+      activity?.observe(turn.status === 'inProgress' ? 'turn/started' : 'turn/completed', {
+        threadId,
+        turn
+      })
+      const lifecycle = lifecycleNormalizer.normalize(
+        turn.status === 'inProgress' ? 'turn/started' : 'turn/completed',
+        { threadId, turn }
+      )
+      if (lifecycle) await input.onLifecycle?.({ ...lifecycle, sequence: ++sequence })
+      emit(turn.status === 'inProgress' ? 'turn/started' : 'turn/completed', { threadId, turn })
+      if (turn.status !== 'inProgress') {
+        latestTerminal = turn
+        await finish()
       }
-
+    }
+    try {
+      current()
+      client = context?.client ?? (await this.getHost().acquire(input.resumeThreadId))
+      normalizer.restoreExistingTurnRecoveryState(input.existingTurnRecoveryState)
+      const enqueue = (work: () => Promise<void>): Promise<void> => {
+        observations = observations.then(work)
+        void observations.catch((error) => queue.fail(error))
+        return observations
+      }
+      removers.push(
+        client.onAnyNotification((method, params) => {
+          const scope = isRecord(params) ? params : undefined
+          if (threadId && typeof scope?.threadId === 'string' && scope.threadId !== threadId) return
+          resumeFence?.observe(method, params)
+          // Bound queued packets while durable observation is serialized.
+          const bytes = Buffer.byteLength(JSON.stringify(params) ?? '')
+          if (++pendingEvents > 512 || (pendingBytes += bytes) > 4 * 1024 * 1024) {
+            queue.fail(new Error('native_observation_capacity_exceeded'))
+            return
+          }
+          return enqueue(async () => {
+            if (method === 'turn/started' || method === 'turn/completed') {
+              if (!threadId || scope?.threadId !== threadId || !isRecord(scope.turn)) return
+              await observeTurn(scope.turn as NativeTerminalTurn)
+              return
+            }
+            activity?.observe(method, params)
+            if (context && /^(modelProvider\/authRecovery|thread\/realtime\/)/.test(method))
+              throw new Error('native_authority_changed')
+            const lifecycle = lifecycleNormalizer.normalize(method, params)
+            if (lifecycle) await input.onLifecycle?.({ ...lifecycle, sequence: ++sequence })
+            const event = codexTurnActivityFromNotification(method, params)
+            if (event) await input.onTurnActivity?.(event)
+            for (const agent of agentLifecycleEvents(method, params))
+              await input.onAgentLifecycle?.(agent)
+            if (
+              method === 'turn/diff/updated' &&
+              typeof scope?.diff === 'string' &&
+              typeof scope.turnId === 'string' &&
+              typeof scope.threadId === 'string'
+            )
+              await input.onTurnDiffUpdated?.({
+                threadId: scope.threadId,
+                turnId: scope.turnId,
+                diff: scope.diff
+              })
+            if (method === 'thread/settings/updated' && typeof scope?.threadId === 'string') {
+              const settings = scope.threadSettings ?? scope.settings
+              const mode =
+                isRecord(settings) && isRecord(settings.collaborationMode)
+                  ? settings.collaborationMode.mode
+                  : undefined
+              await input.onThreadSettingsUpdated?.({
+                threadId: scope.threadId,
+                modeKind: mode === 'plan' ? 'plan' : 'default'
+              })
+            }
+            if (
+              (method === 'thread/goal/updated' || method === 'thread/goal/cleared') &&
+              typeof scope?.threadId === 'string'
+            ) {
+              const goal =
+                method === 'thread/goal/cleared' ? null : (scope.goal as ThreadGoalSummary | null)
+              await input.onThreadGoalUpdated?.({ threadId: scope.threadId, goal })
+              if (goalReady) {
+                goalEnded = isTerminalGoal(goal)
+                if (input.goalContinuous && goalEnded) {
+                  if (!context && !latestTerminal) queue.end()
+                  else await finish()
+                }
+              }
+            }
+            emit(method, params)
+          }).finally(() => {
+            pendingEvents--
+            pendingBytes -= bytes
+          })
+        })
+      )
+      removers.push(
+        registerNativeServerRequestHandlers(client, async (request, batches) => {
+          pendingRequests++
+          try {
+            current()
+            await observations
+            const scope = request.params as { threadId?: unknown; turnId?: unknown }
+            if (
+              context &&
+              (scope.threadId !== threadId ||
+                !nativeSession?.turnId ||
+                (scope.turnId !== nativeSession.turnId &&
+                  !(request.method === 'mcpServer/elicitation/request' && scope.turnId === null)))
+            )
+              throw new Error('foreign_server_request')
+            const result = await routeNativeServerRequest(request, input, batches)
+            current()
+            return result
+          } finally {
+            pendingRequests--
+          }
+        })
+      )
+      removers.push(client.onTransportTermination((error) => queue.fail(error)))
+      inputAdapter = new CodexRunInputAdapter({
+        loadTask: (id) =>
+          context
+            ? context.loadTask(id)
+            : client!.request('thread/read', { threadId: id, includeTurns: true })
+      })
+      const thread = context?.thread
+      if (thread?.closedPosition) {
+        resumeFence = new WorkbenchActivity(
+          thread.closedPosition.nativeThreadId,
+          { ...context!.closure.settings, model: String(thread.params.model) },
+          context!.closure.scope
+        )
+      }
+      current()
+      const method = thread?.method ?? (input.resumeThreadId ? 'thread/resume' : 'thread/start')
+      const params =
+        thread?.params ??
+        (input.resumeThreadId ? threadResumeParams(input) : threadStartParams(input))
+      const response =
+        thread?.method === 'thread/resume'
+          ? await client.request<Record<string, unknown>>(method, params, 30_000)
+          : await client.request<Record<string, unknown>>(method, params)
+      const nativeThread = isRecord(response.thread) ? response.thread : undefined
+      threadId =
+        typeof response.threadId === 'string'
+          ? response.threadId
+          : typeof nativeThread?.id === 'string'
+            ? nativeThread.id
+            : undefined
+      if (!threadId) throw new Error('native_thread_id_missing')
+      // Save actual identity before checking cancellation; a late response is never replayable.
+      await context?.onThreadBound(threadId)
+      current()
+      if (thread?.closedPosition) {
+        const settings = context!.closure.settings
+        if (
+          threadId !== thread.closedPosition.nativeThreadId ||
+          response.model !== thread.params.model ||
+          response.modelProvider !== settings.modelProvider ||
+          response.cwd !== settings.cwd ||
+          response.approvalPolicy !== settings.approvalPolicy ||
+          !matchesWorkbenchSandboxPolicy(response.sandbox, settings.sandboxPolicy, settings.cwd)
+        )
+          throw new Error('resume_settings_changed')
+        await verifyClosedWorkbenchPosition(
+          (method, params) => client!.request(method, params, 5_000),
+          threadId,
+          thread.closedPosition,
+          () => {
+            current()
+            resumeFence!.requireQuiescent()
+          },
+          context!.closure.scope
+        )
+      }
+      normalizer.setThreadId(threadId)
+      normalizer.setThreadPath(
+        typeof nativeThread?.path === 'string' ? nativeThread.path : undefined
+      )
+      normalizer.setThreadCwd(input.cwd)
+      await input.onThreadStarted?.({
+        threadId,
+        ...(typeof nativeThread?.path === 'string' ? { threadPath: nativeThread.path } : {})
+      })
+      activity =
+        context?.purpose === 'persistent-chat'
+          ? new WorkbenchActivity(
+              threadId,
+              context.closure.settings,
+              context.closure.scope,
+              Boolean(input.goalContinuous)
+            )
+          : undefined
       nativeSession = new NativeCodexRunSession({
         client,
-        threadId: threadId!,
-        turnId,
+        threadId,
         inputAdapter,
         runInput: input,
-        onTurnId: (nextTurnId) => {
-          turnId = nextTurnId
-          normalizer.setTurnId(nextTurnId)
-          publishExistingTurnRecoveryState()
+        requireCurrent: async () => {
+          current()
+          await context?.requireModelCurrent()
+          current()
+        },
+        beforeExecution: async () => {
+          current()
+          await context?.beforeExecution()
+          current()
+        },
+        onTurnId: (id) => {
+          normalizer.setTurnId(id)
+          publishRecovery()
         },
         onThreadGoalSet: () => {
-          goalControlReady = true
-        }
+          goalReady = true
+        },
+        beforeGoal: async () => {
+          if (input.goalFirstTurnObjective && !input.goalControl) await ensureInitialTurn()
+        },
+        onStop: () => context?.onStop() ?? Promise.resolve()
       })
-
-      if (!input.resumeActiveTurn && !input.goalControl) {
-        const resolved = await inputAdapter.resolve(input.messages, {
+      context?.onSessionCreated(nativeSession)
+      const abort = (): void => {
+        void nativeSession!.interrupt().catch(() => undefined)
+        queue.end()
+      }
+      input.signal.addEventListener('abort', abort, { once: true })
+      removers.push(() => input.signal.removeEventListener('abort', abort))
+      const authorityAbort = (): void => {
+        void nativeSession!.interrupt().catch(() => undefined)
+      }
+      context?.authoritySignal.addEventListener('abort', authorityAbort, { once: true })
+      removers.push(() => context?.authoritySignal.removeEventListener('abort', authorityAbort))
+      resumeFence?.requireQuiescent()
+      resumeFence = undefined
+      if (context && input.goalContinuous) {
+        await nativeSession.requireCurrent()
+        await client.request('thread/settings/update', {
+          threadId,
+          model: input.modelId,
+          cwd: input.cwd,
+          approvalPolicy: input.approvalPolicy,
+          approvalsReviewer: input.approvalsReviewer,
+          sandboxPolicy: input.sandboxPolicy,
+          collaborationMode: input.collaborationMode
+        })
+      }
+      // Fresh Goals submit their framed first turn before enabling automatic Goal execution.
+      const startTurn = async (): Promise<void> => {
+        await nativeSession!.requireCurrent()
+        const resolved = await inputAdapter!.resolve(input.messages, {
           developerInstructions: input.developerInstructions,
           activeThreadId: threadId,
           goalFirstTurnObjective: input.goalFirstTurnObjective
         })
-        const startedTurn = await client.request<{ turnId?: string; turn?: { id?: string } }>(
+        await nativeSession!.beforeExecution()
+        nativeSession!.markSubmitted()
+        const result = await client!.request<{ turnId?: string; turn?: NativeTerminalTurn }>(
           'turn/start',
           {
             threadId,
@@ -329,118 +538,163 @@ export class NativeCodexRunDriver {
             sandboxPolicy: input.sandboxPolicy,
             model: input.modelId,
             summary: 'auto',
-            collaborationMode: input.collaborationMode
+            collaborationMode: input.collaborationMode,
+            ...(context?.purpose === 'ephemeral-generation' ? { environments: [] } : {})
           }
         )
-        turnId = startedTurn.turnId ?? startedTurn.turn?.id
-        if (turnId) normalizer.setTurnId(turnId)
-        nativeSession.setTurnId(turnId)
-        publishExistingTurnRecoveryState()
+        const turn =
+          result.turn ??
+          (result.turnId ? { id: result.turnId, status: 'inProgress' as const } : undefined)
+        if (!turn) throw new Error('native_turn_id_missing')
+        await enqueue(() => observeTurn(turn, true))
       }
-
-      await input.onSessionCreated?.(nativeSession)
+      if (input.resumeActiveTurn) {
+        const turns = (nativeThread?.turns ?? []) as Array<NativeTerminalTurn>
+        const active = turns.filter((turn) => turn.status === 'inProgress')
+        const turn = input.existingTurnRecoveryState?.turnId
+          ? active.find((turn) => turn.id === input.existingTurnRecoveryState!.turnId)
+          : active.length === 1
+            ? active[0]
+            : undefined
+        if (!turn) throw new Error('active_turn_unavailable')
+        nativeSession.setTurnId(turn.id)
+        normalizer.setTurnId(turn.id)
+        for (const event of normalizer.mapExistingTurnSnapshot(turn as never)) queue.push(event)
+      }
+      let startingTurn: Promise<void> | undefined
+      const ensureInitialTurn = (): Promise<void> => (startingTurn ??= startTurn())
+      // Publish control even while a fresh Goal's framed turn awaits its native ID.
+      // setThreadGoal waits for that same first turn; Stop never starts a replacement.
+      await Promise.race([
+        (async () => {
+          try {
+            await input.onSessionCreated?.(nativeSession!)
+          } catch (error) {
+            if (!nativeSession!.stopRequested) throw error
+          }
+          if (!input.resumeActiveTurn && !input.goalControl && !nativeSession!.stopRequested)
+            await ensureInitialTurn()
+        })(),
+        queue.waitForEnd()
+      ])
       resolveSession(nativeSession)
-
-      abortHandler = () => {
+      if (input.signal.aborted) abort()
+      if (nativeSession.stopRequested && !nativeSession.submitted && !nativeSession.turnId)
         queue.end()
-        void nativeSession?.interrupt().catch(() => undefined)
-      }
-      if (input.signal.aborted) abortHandler()
-      else input.signal.addEventListener('abort', abortHandler, { once: true })
-
       await queue.waitForEnd()
+      await observations
     } catch (error) {
+      failure = error
       rejectSession(error)
       queue.fail(error)
     } finally {
-      if (abortHandler) input.signal.removeEventListener('abort', abortHandler)
-      if (completed) queue.end()
+      for (const remove of removers.reverse()) remove()
+      await nativeSession?.settleStop()
       nativeSession?.complete()
       try {
-        if (client) await client.disconnect()
+        await context?.finish(failure)
+      } catch (error) {
+        queue.fail(error)
       } finally {
-        if (inputAdapter) await inputAdapter.cleanup()
+        if (!context) await client?.disconnect()
+        await inputAdapter?.cleanup()
       }
     }
-  }
-
-  private registerServerRequestHandlers(
-    client: AppServerClient,
-    input: NativeCodexRunDriverInput
-  ): void {
-    registerNativeServerRequestHandlers(client, (request, batches) =>
-      this.routeServerRequest(request, input, batches)
-    )
-  }
-
-  private routeServerRequest(
-    request: ServerRequest,
-    input: NativeCodexRunDriverInput,
-    batches = new Map<string, unknown[]>()
-  ): Promise<unknown> {
-    return routeNativeServerRequest(request, input, batches)
   }
 }
 
 export class NativeCodexRunSession {
+  readonly canInterruptBeforeTurn = true
   private active = true
   private currentTurnId: string | undefined
-  private interruptPromise: Promise<void> | undefined
-
+  private interruptPromise?: Promise<void>
+  private stopPromise?: Promise<void>
+  private readonly steerAttempts = new Set<string>()
+  stopRequested = false
+  submitted = false
   constructor(
     private readonly options: {
       client: AppServerClient
       threadId: string
-      turnId?: string
       inputAdapter: CodexRunInputAdapter
       runInput: NativeCodexRunDriverInput
-      onTurnId(turnId: string): void
+      requireCurrent(): Promise<void>
+      beforeExecution(): Promise<void>
+      onStop(): Promise<void>
+      onTurnId(id: string): void
       onThreadGoalSet(): void
+      beforeGoal?(): Promise<void>
     }
-  ) {
-    this.currentTurnId = options.turnId
-  }
-
+  ) {}
   get threadId(): string {
     return this.options.threadId
   }
-
   get turnId(): string | undefined {
     return this.currentTurnId
   }
-
   isActive(): boolean {
-    return this.active
+    return this.active && !this.stopRequested
   }
-
-  setTurnId(turnId: string | undefined): void {
-    this.currentTurnId = turnId
+  requireCurrent(): Promise<void> {
+    return this.options.requireCurrent()
   }
-
+  beforeExecution(): Promise<void> {
+    return this.options.beforeExecution()
+  }
+  markSubmitted(): void {
+    this.submitted = true
+  }
+  setTurnId(id: string | undefined): void {
+    this.currentTurnId = id
+    if (this.stopRequested) void this.sendInterrupt().catch(() => undefined)
+  }
   complete(): void {
     this.active = false
   }
-
   async steerMessage(message: UIMessage, clientUserMessageId: string): Promise<{ turnId: string }> {
-    if (!this.active) throw new Error('session_inactive')
-    const expectedTurnId = this.currentTurnId
-    if (!expectedTurnId) throw new Error('steer_requires_active_turn')
-    const resolved = await this.options.inputAdapter.resolve([message], {
-      activeThreadId: this.threadId
-    })
-    const result = await this.options.client.request<{ turnId: string }>('turn/steer', {
-      threadId: this.threadId,
-      clientUserMessageId,
-      input: resolved.input,
-      expectedTurnId
-    })
-    const turnId = result.turnId
-    this.currentTurnId = turnId
-    this.options.onTurnId(turnId)
-    return { turnId }
+    if (!this.isActive() || !this.turnId)
+      throw new CodexSteerError('session_inactive', '当前调用已结束。')
+    await this.requireCurrent()
+    const expectedTurnId = this.turnId
+    if (this.steerAttempts.has(clientUserMessageId) || this.steerAttempts.size >= 1024)
+      throw new CodexSteerError('steer_result_unknown', '该输入已提交，请先核对原结果。')
+    let resolved: Awaited<ReturnType<CodexRunInputAdapter['resolve']>>
+    try {
+      resolved = await this.options.inputAdapter.resolve([message], {
+        activeThreadId: this.threadId
+      })
+    } catch {
+      throw new CodexSteerError('attachment_resolution_failed', '追加输入的附件读取失败。')
+    }
+    await this.requireCurrent()
+    if (this.turnId !== expectedTurnId)
+      throw new CodexSteerError('expected_turn_mismatch', '当前调用已变化。')
+    this.steerAttempts.add(clientUserMessageId)
+    try {
+      const result = await this.options.client.request<{ turnId: string }>('turn/steer', {
+        threadId: this.threadId,
+        clientUserMessageId,
+        input: resolved.input,
+        expectedTurnId
+      })
+      await this.requireCurrent()
+      if (result.turnId !== expectedTurnId || this.turnId !== expectedTurnId)
+        throw new Error('steer_result_unknown')
+      return result
+    } catch (error) {
+      if (error instanceof JsonRpcError)
+        throw new CodexSteerError('app_server_rejected', '原生运行时拒绝了本次追加输入。')
+      throw new CodexSteerError('steer_result_unknown', '追加输入的结果尚未确认，请先核对原结果。')
+    }
   }
 
   async setThreadGoal(params: { objective: string; status: 'active' }): Promise<ThreadGoalSummary> {
+    await this.options.beforeGoal?.()
+    await this.requireCurrent()
+    if (!this.submitted) {
+      await this.beforeExecution()
+      this.markSubmitted()
+    }
     const response = await this.options.client.request<ThreadGoalSetResponse>('thread/goal/set', {
       threadId: this.threadId,
       ...params
@@ -448,26 +702,42 @@ export class NativeCodexRunSession {
     this.options.onThreadGoalSet()
     return response.goal
   }
-
   async clearThreadGoal(): Promise<boolean> {
+    await this.requireCurrent()
     const result = await this.options.client.request<{ cleared?: boolean }>('thread/goal/clear', {
       threadId: this.threadId
     })
     return result.cleared ?? true
   }
-
   interrupt(): Promise<void> {
-    if (this.interruptPromise) return this.interruptPromise
     if (!this.active) return Promise.resolve()
-    const turnId = this.currentTurnId
-    if (!turnId) return Promise.resolve()
-    this.active = false
-    this.interruptPromise = (async () => {
-      try {
-        await this.options.client.request('turn/interrupt', { threadId: this.threadId, turnId })
-      } finally {
-        await this.options.inputAdapter.cleanup()
+    this.stopRequested = true
+    this.stopPromise ??= this.options.onStop()
+    return this.stopPromise.then(
+      () => this.sendInterrupt(),
+      async (error) => {
+        await this.sendInterrupt()
+        throw error
       }
+    )
+  }
+  async settleStop(): Promise<void> {
+    if (!this.stopRequested) return
+    await this.stopPromise?.catch(() => undefined)
+    void this.sendInterrupt().catch(() => undefined)
+  }
+  private sendInterrupt(): Promise<void> {
+    if (this.interruptPromise) return this.interruptPromise
+    if (!this.currentTurnId || !this.active) return Promise.resolve()
+    // Keep observing the original connection. An interrupt ACK is not a terminal outcome.
+    this.interruptPromise = (async () => {
+      // Authority can expire while Stop is needed; only the original connection may carry it.
+      this.options.runInput.context?.requireConnection()
+      await this.options.client.request(
+        'turn/interrupt',
+        { threadId: this.threadId, turnId: this.currentTurnId },
+        1_000
+      )
     })()
     return this.interruptPromise
   }
@@ -555,6 +825,7 @@ class AsyncEventQueue<T> implements AsyncIterable<T> {
   private readonly values: T[] = []
   private readonly waiters: Array<(result: IteratorResult<T>) => void> = []
   private done = false
+  private bytes = 0
   private failure: unknown
   private resolveCompletion!: () => void
   private readonly completion = new Promise<void>((resolve) => {
@@ -565,7 +836,17 @@ class AsyncEventQueue<T> implements AsyncIterable<T> {
     if (this.done) return
     const waiter = this.waiters.shift()
     if (waiter) waiter({ value, done: false })
-    else this.values.push(value)
+    else {
+      if (
+        this.values.length >= 65_536 ||
+        this.bytes + Buffer.byteLength(JSON.stringify(value)) > 16 * 1024 * 1024
+      ) {
+        this.fail(new Error('native_stream_capacity_exceeded'))
+        return
+      }
+      this.values.push(value)
+      this.bytes += Buffer.byteLength(JSON.stringify(value))
+    }
   }
 
   end(): void {
@@ -586,8 +867,11 @@ class AsyncEventQueue<T> implements AsyncIterable<T> {
 
   async *[Symbol.asyncIterator](): AsyncIterator<T> {
     while (true) {
-      if (this.values.length > 0) yield this.values.shift()!
-      else if (this.done) {
+      if (this.values.length > 0) {
+        const value = this.values.shift()!
+        this.bytes -= Buffer.byteLength(JSON.stringify(value))
+        yield value
+      } else if (this.done) {
         if (this.failure) throw this.failure
         return
       } else {

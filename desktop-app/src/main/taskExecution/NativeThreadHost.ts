@@ -1,25 +1,23 @@
+import { createCodexHistoryClient, type CodexHistoryClient } from '@daswork/codex-app-server-client'
 import { constants } from 'node:fs'
 import { lstat, mkdir, open, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
-import { HostCodexConnection } from '../codexRun/HostCodexConnection'
+import type { PrivateSession } from '../auth/SessionStore'
 import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
+import { createCodexClientInfo } from '../codexClientInfo'
+import { HostCodexConnection } from '../codexRun/HostCodexConnection'
 import {
   NativeCreation,
   nativeCreationLaunch,
   nativeCreationResumeInput,
-  type NativeCreationResume,
-  type NativeCreationStart,
-  type NativeCreationTurn,
   type NativeConnectionSource,
   type NativeCreationPaths,
-  type NativeWorkbenchSteer
+  type NativeCreationResume,
+  type NativeCreationStart
 } from './NativeCreation'
 import { verifyNativeCredentialHelper } from './NativeCredentialChannel'
 import { localNativeConnectionBootstrapSchema } from './NativeThreadBootstrap'
 import type { CredentialRecipient } from './TaskService'
-import type { PrivateSession } from '../auth/SessionStore'
-import { createCodexHistoryClient, type CodexHistoryClient } from '@daswork/codex-app-server-client'
-import { createCodexClientInfo } from '../codexClientInfo'
 
 const config = [
   'model = "enterprise-unqualified"',
@@ -52,7 +50,7 @@ export class NativeThreadHost {
     private readonly paths?: NativeCreationPaths
   ) {}
 
-  async start(input: NativeCreationStart): Promise<string> {
+  async prepare(input: NativeCreationStart): Promise<NativeCreation> {
     if (this.closed || !this.paths) throw new Error('Enterprise native creation unavailable')
     const original = input
     input = {
@@ -75,7 +73,7 @@ export class NativeThreadHost {
       }
     })
     this.creations.set(id, pending)
-    return (await pending).id
+    return pending
   }
   /** Release only a temporary creation; persistent layout ownership remains untouched. */
   async releaseEphemeral(source: NativeConnectionSource): Promise<void> {
@@ -95,7 +93,7 @@ export class NativeThreadHost {
     }
   }
   /** Explicit new business workflow only; metadata reads never call this entry. */
-  async resume(raw: NativeCreationResume): Promise<string> {
+  async prepareResume(raw: NativeCreationResume): Promise<NativeCreation> {
     if (this.closed || !this.paths) throw new Error('Enterprise native host closed')
     const input = nativeCreationResumeInput(raw)
     const id = input.bootstrap.intent.creationOperationId,
@@ -144,7 +142,7 @@ export class NativeThreadHost {
     })()
     // Retain rejected attempts as tombstones. An ambiguous resume cannot get another native process.
     this.creations.set(id, pending)
-    return (await pending).id
+    return pending
   }
   async abortCreation(source: NativeConnectionSource): Promise<void> {
     const original = await this.creations
@@ -171,42 +169,6 @@ export class NativeThreadHost {
     if (!creation || !creation.matches(source))
       throw new Error('Original live native configuration unavailable')
     creation.consumeSession(threadId, session, signal)
-  }
-  async turn(
-    threadId: string,
-    source: NativeConnectionSource,
-    input: NativeCreationTurn
-  ): ReturnType<NativeCreation['turn']> {
-    if (this.closed) throw new Error('Enterprise native host closed')
-    const creation = await this.creations.get(source.intent.creationOperationId)
-    if (!creation || !creation.matches(source))
-      throw new Error('Original live native creation unavailable')
-    return creation.turn(threadId, input)
-  }
-  async steer(
-    threadId: string,
-    source: NativeConnectionSource,
-    input: NativeWorkbenchSteer
-  ): ReturnType<NativeCreation['steer']> {
-    if (this.closed) throw new Error('Native host closed')
-    const creation = await this.creations.get(source.intent.creationOperationId)
-    if (!creation || !creation.matches(source))
-      throw new Error('Original live native creation unavailable')
-    return creation.steer(threadId, input)
-  }
-  async setGoal(
-    threadId: string,
-    source: NativeConnectionSource,
-    params: Parameters<NativeCreation['setGoal']>[1]
-  ): ReturnType<NativeCreation['setGoal']> {
-    const creation = await this.creations.get(source.intent.creationOperationId)
-    if (this.closed || !creation?.matches(source)) throw new Error('Original live goal unavailable')
-    return creation.setGoal(threadId, params)
-  }
-  async clearGoal(threadId: string, source: NativeConnectionSource): Promise<boolean> {
-    const creation = await this.creations.get(source.intent.creationOperationId)
-    if (this.closed || !creation?.matches(source)) throw new Error('Original live goal unavailable')
-    return creation.clearGoal(threadId)
   }
   read(threadId: string, source?: NativeConnectionSource): Promise<void> {
     const pending = this.readCurrent(threadId, source)
@@ -314,13 +276,13 @@ export class NativeThreadHost {
   }
   private async ensureReady(): Promise<void> {
     if (this.closed) throw new Error('Enterprise native host closed')
-    this.ready ??= this.prepare().catch((error) => {
+    this.ready ??= this.prepareMetadata().catch((error) => {
       this.ready = undefined
       throw error
     })
     await this.ready
   }
-  private async prepare(): Promise<void> {
+  private async prepareMetadata(): Promise<void> {
     const root = await realpath(this.root),
       directory = join(root, 'enterprise')
     const home = join(directory, 'native'),

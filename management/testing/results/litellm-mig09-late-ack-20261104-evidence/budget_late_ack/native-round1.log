@@ -1,0 +1,30 @@
+
+Running 1 test using 1 worker
+
+(node:77745) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+  ✘  1 [chromium] › tests/e2e/ai-native-budget-late-ack.spec.ts:10:1 › 真实成功回执在双 Java worker 接管后落库、只核对完成及旧 worker 不覆盖 (2.7m)
+
+
+  1) [chromium] › tests/e2e/ai-native-budget-late-ack.spec.ts:10:1 › 真实成功回执在双 Java worker 接管后落库、只核对完成及旧 worker 不覆盖 
+
+    Error: Timeout 45000ms exceeded while waiting on the predicate
+
+      342 |     await expect
+      343 |       .poll(async () => (await operation(command.receipt.operationId)).state, { timeout: 45_000 })
+    > 344 |       .toBe('SUCCEEDED');
+          |        ^
+      345 |     const finished = await operation(command.receipt.operationId);
+      346 |     expect(BigInt(finished.version)).toBeGreaterThan(BigInt(operationBeforeAck.version));
+      347 |     expect(finished.allowedActions).toEqual([]);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-budget-late-ack.spec.ts:344:8
+
+    attachment #1: native-budget-late-ack-proof.json (application/json) ────────────────────────────
+    ../testing/results/litellm-mig09-late-ack-20261104-evidence/budget_late_ack/native-round1/e2e-ai-native-budget-late--86dac-er-接管后落库、只核对完成及旧-worker-不覆盖-chromium/attachments/native-budget-late-ack-proof-json-13a0bf7d9fd1435c60d4eef3d974813849949574.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../testing/results/litellm-mig09-late-ack-20261104-evidence/budget_late_ack/native-round1/e2e-ai-native-budget-late--86dac-er-接管后落库、只核对完成及旧-worker-不覆盖-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/ai-native-budget-late-ack.spec.ts:10:1 › 真实成功回执在双 Java worker 接管后落库、只核对完成及旧 worker 不覆盖 

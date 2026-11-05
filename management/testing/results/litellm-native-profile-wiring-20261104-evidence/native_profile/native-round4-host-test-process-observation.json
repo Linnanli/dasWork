@@ -1,0 +1,37 @@
+[
+  {
+    "pid": "82123",
+    "ppid": "81281",
+    "elapsed": "06:22",
+    "cpu": "1.2",
+    "command": "/Users/nallylin/.nvm/versions/node/v22.23.2/bin/node"
+  },
+  {
+    "pid": "90291",
+    "ppid": "82123",
+    "elapsed": "01:11",
+    "cpu": "0.1",
+    "command": "/Users/nallylin/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-x64/chrome-headless-shell"
+  },
+  {
+    "pid": "90292",
+    "ppid": "90291",
+    "elapsed": "01:11",
+    "cpu": "0.0",
+    "command": "/Users/nallylin/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-x64/chrome-headless-shell"
+  },
+  {
+    "pid": "90293",
+    "ppid": "90291",
+    "elapsed": "01:10",
+    "cpu": "0.0",
+    "command": "/Users/nallylin/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-x64/chrome-headless-shell"
+  },
+  {
+    "pid": "90294",
+    "ppid": "90291",
+    "elapsed": "01:10",
+    "cpu": "0.0",
+    "command": "/Users/nallylin/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-x64/chrome-headless-shell"
+  }
+]

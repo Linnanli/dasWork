@@ -1,0 +1,33 @@
+
+Running 1 test using 1 worker
+
+(node:2254) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+  ✘  1 [chromium] › tests/e2e/ai-native-deletion-concurrency.spec.ts:10:1 › 实际删除竞态及回执丢失保护配置、绑定与后来保存的凭据 (15.0s)
+
+
+  1) [chromium] › tests/e2e/ai-native-deletion-concurrency.spec.ts:10:1 › 实际删除竞态及回执丢失保护配置、绑定与后来保存的凭据 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "DELETED"
+    Received: "UNKNOWN"
+
+      199 |     const deletedCredential = (await credentialResponse.json()).data;
+      200 |     const originalCredentialInput = credentialResponse.request().postDataJSON();
+    > 201 |     expect(deletedCredential.state).toBe('DELETED');
+          |                                     ^
+      202 |     expect(deletedCredential.acknowledgedAt).toBeTruthy();
+      203 |     await expect(heldUi.card.getByText('原删除已确认，历史记录保留', { exact: true })).toBeVisible();
+      204 |     await api('PUT', credentialPath(sourceA.id), credentialInput());
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/ai-native-deletion-concurrency.spec.ts:201:37
+
+    attachment #1: native-deletion-concurrency-proof.json (application/json) ───────────────────────
+    ../testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/deletion/native-round1/e2e-ai-native-deletion-con-733ab--实际删除竞态及回执丢失保护配置、绑定与后来保存的凭据-chromium/attachments/native-deletion-concurrency-proof-json-5dcf1c541a64556ecd32860afc729d1ccfd4ff8f.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/deletion/native-round1/e2e-ai-native-deletion-con-733ab--实际删除竞态及回执丢失保护配置、绑定与后来保存的凭据-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/ai-native-deletion-concurrency.spec.ts:10:1 › 实际删除竞态及回执丢失保护配置、绑定与后来保存的凭据 

@@ -1,0 +1,19 @@
+{
+  "fixtureChecks": [
+    {
+      "check": "fixture-typecheck-round6",
+      "exitCode": 0
+    },
+    {
+      "check": "fixture-lint-round6",
+      "exitCode": 0
+    }
+  ],
+  "pythonSyntax": true,
+  "newFixtureFormatCheckExitCode": 0,
+  "scopedDiffCheckExitCode": 0,
+  "actualRound": 4,
+  "actualRoundExitCode": 0,
+  "formalAcceptance": false,
+  "unaffectedFullBaselinesRepeated": false
+}

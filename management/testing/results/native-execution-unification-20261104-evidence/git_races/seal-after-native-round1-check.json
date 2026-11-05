@@ -1,0 +1,11 @@
+{
+  "sourcesChecked": 1907,
+  "artifactsChecked": 569,
+  "changed": {
+    "sources": [
+      "management/frontend/tests/fixtures/native-git-rpc-gate.mjs"
+    ],
+    "artifacts": []
+  },
+  "stagedEntriesUnchanged": true
+}

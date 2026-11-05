@@ -1,0 +1,28 @@
+{
+  "round": 1,
+  "state": "FAILED",
+  "failedRequest": {
+    "method": "PUT",
+    "path": "/enterprise/ai/grants/ENTERPRISE/1",
+    "status": 400,
+    "errorCode": "VALIDATION_ERROR"
+  },
+  "fixtureError": "Preview-only subjectType and subjectId were also submitted to SaveGrant, whose strict DTO rejects unknown fields. Match the existing common setup: include subject fields only in preview, not in PUT.",
+  "productionChanges": false,
+  "evidence": [
+    "model_controls/native-round1.log",
+    "model_controls/native-round1-junit.xml",
+    "model_controls/sources-native-round1/management/frontend/tests/fixtures/native-model-controls.ts"
+  ],
+  "sourceEvidence": [
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/AiGrantContracts.java",
+      "line": 21
+    },
+    {
+      "path": "management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/integration/AiJson.java",
+      "line": 23
+    }
+  ],
+  "action": "Preserve round 1; fix fixture payload and run a new complete selected group. Do not combine rounds."
+}

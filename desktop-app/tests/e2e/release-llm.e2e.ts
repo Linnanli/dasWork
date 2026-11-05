@@ -6,10 +6,15 @@ import { promisify } from 'node:util'
 
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
+import {
+  readRealModelSmokeConfig,
+  withoutRealModelSmokeCredentials
+} from '../../scripts/lib/real-model-smoke-config.mjs'
 
 import {
   appRoot,
   attachReleaseDiagnostics,
+  cleanupTempDirs,
   closeApp,
   collectRendererLogs,
   launchApp
@@ -21,19 +26,13 @@ const isReleaseRuntime = realModelRuntime === 'release'
 const realModelSmokeEnabled = isReleaseRuntime
   ? process.env['DASWORK_RELEASE_LLM_SMOKE'] === '1'
   : process.env['DASWORK_DEV_LLM_SMOKE'] === '1'
-const modelBaseUrl = isReleaseRuntime
-  ? process.env['DASWORK_RELEASE_MODEL_BASE_URL']?.trim()
-  : process.env['DASWORK_DEV_MODEL_BASE_URL']?.trim()
-const modelApiKey = isReleaseRuntime
-  ? process.env['DASWORK_RELEASE_MODEL_API_KEY']?.trim()
-  : process.env['DASWORK_DEV_MODEL_API_KEY']?.trim()
-const modelId = isReleaseRuntime
-  ? process.env['DASWORK_RELEASE_MODEL_ID']?.trim()
-  : process.env['DASWORK_DEV_MODEL_ID']?.trim()
 const packagedExecutable = process.env['DASWORK_RELEASE_PACKAGED_APP_EXECUTABLE']
 const realModelAssertionTimeoutMs = 120_000
 const realModelTestTimeoutMs = 180_000
 const execFile = promisify(execFileCallback)
+
+// Login inputs must never enter a retained trace or screenshot.
+test.use({ trace: 'off', screenshot: 'off' })
 
 type RuntimeExpectation = { expectedBinary: string }
 
@@ -218,47 +217,48 @@ async function withReleaseApp(
   workspaceRoot = appRoot,
   options: ReleaseAppOptions = {}
 ): Promise<void> {
-  if (!modelBaseUrl || !modelApiKey || !modelId) {
-    throw new Error(
-      isReleaseRuntime
-        ? 'DASWORK_RELEASE_MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID are required'
-        : 'DASWORK_DEV_MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID are required'
-    )
-  }
+  const enterprise = readRealModelSmokeConfig(process.env, realModelRuntime)
   if (isReleaseRuntime && !packagedExecutable) throw new Error('A packaged executable is required')
   if (isReleaseRuntime && process.env['CODEX_APP_SERVER_BIN']) {
     throw new Error('CODEX_APP_SERVER_BIN is forbidden in the packaged release gate')
   }
   const logs: string[] = []
+  const root = await mkdtemp(join(tmpdir(), 'daswork-real-model-'))
+  const profile = join(root, 'profile')
+  const codexHome = join(root, 'codex')
+  await Promise.all([profile, codexHome].map((path) => mkdir(path)))
   let app: ElectronApplication | undefined
+  let acceptanceError: unknown
+  let cleanupError: unknown
+  let cleanupCode: string | null = null
+  let logoutConfirmed = false
   try {
-    app = await launchApp(
-      { baseUrl: modelBaseUrl },
-      logs,
-      {
-        cwd: appRoot,
-        configureCodexHome: options.configureCodexHome,
-        initialModel: {
-          platform: 'custom',
-          baseUrl: modelBaseUrl,
-          fullUrl: false,
-          apiKey: modelApiKey,
-          modelId,
-          imageInput: 'auto',
-          apiMode: 'responses'
-        },
-        environment: {
-          CODEX_APP_SERVER_BIN: undefined,
-          ...withoutDirectPrimaryRuntimeOverrides(),
-          CODEX_ASP_DEBUG_PACKETS: process.env.DASWORK_RELEASE_LLM_DEBUG === '1' ? '1' : undefined
-        },
-        executablePath: isReleaseRuntime ? packagedExecutable : undefined,
-        args: isReleaseRuntime ? [] : undefined
-      }
-    )
+    app = await launchApp({ baseUrl: enterprise.baseUrl }, logs, {
+      cwd: appRoot,
+      userDataDir: profile,
+      codexHomeDir: codexHome,
+      preserveDataDirectories: true,
+      configureCodexHome: options.configureCodexHome,
+      enterprise,
+      environment: {
+        CODEX_APP_SERVER_BIN: undefined,
+        CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: undefined,
+        ...withoutDirectPrimaryRuntimeOverrides(),
+        ...withoutRealModelSmokeCredentials(),
+        CODEX_ASP_DEBUG_PACKETS: undefined
+      },
+      executablePath: isReleaseRuntime ? packagedExecutable : undefined,
+      args: isReleaseRuntime ? [] : undefined
+    })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
-    await selectReleaseModel(page)
+    const catalog = await page.evaluate(() => window.desktopApp.codex.listModels())
+    expect(catalog.selectedModelId).toBe(enterprise.modelId)
+    const selected = catalog.models.find((model) => model.id === enterprise.modelId)
+    expect(selected).toBeDefined()
+    await expect(page.locator('[data-slot="model-selector-trigger"]')).toContainText(
+      selected!.displayName
+    )
     await createLocalProject(page, 'Release LLM smoke project', workspaceRoot)
     const runtimeInfo = await app.evaluate(({ app: electronApp }) => ({
       isPackaged: electronApp.isPackaged,
@@ -272,10 +272,48 @@ async function withReleaseApp(
       expectedBinary: 'codex app-server --listen stdio://'
     }
     await run({ app, page, logs, runtime })
+  } catch (error) {
+    acceptanceError = error
   } finally {
-    await attachReleaseDiagnostics(testInfo, logs, app)
-    await closeApp(app)
+    try {
+      if (app) {
+        const result = await (
+          await app.firstWindow()
+        ).evaluate(() => window.desktopApp.enterprise.logout())
+        logoutConfirmed = result.ok && result.state.status === 'signed-out'
+        cleanupCode = result.ok ? null : result.error.code
+      }
+      if (!logoutConfirmed) {
+        cleanupCode ??= app ? 'LOGOUT_NOT_CONFIRMED' : 'LAUNCH_NOT_COMPLETED'
+        cleanupError = new Error(
+          'Enterprise logout was not confirmed; encrypted profile retained for cleanup.'
+        )
+      }
+    } catch {
+      cleanupCode = 'LOGOUT_CALL_FAILED'
+      cleanupError = new Error('Enterprise logout failed; encrypted profile retained for cleanup.')
+    }
+    try {
+      await attachReleaseDiagnostics(testInfo, logs, app)
+    } finally {
+      await closeApp(app)
+      if (logoutConfirmed) await cleanupTempDirs([root])
+      await testInfo.attach('real-model-session-cleanup.json', {
+        contentType: 'application/json',
+        body: Buffer.from(
+          JSON.stringify({
+            checkpoint: 'enterprise-session-cleanup',
+            logoutConfirmed,
+            failureCode: cleanupCode,
+            retainedRoot: logoutConfirmed ? null : root
+          })
+        )
+      })
+    }
   }
+  if (acceptanceError && cleanupError) throw new AggregateError([acceptanceError, cleanupError])
+  if (acceptanceError) throw acceptanceError
+  if (cleanupError) throw cleanupError
 }
 
 async function configureReadCommandApprovalPolicy(codexHomeDir: string): Promise<void> {
@@ -313,25 +351,6 @@ async function withDisposableReadOnlyWorkspace(
   } finally {
     await rm(root, { recursive: true, force: true })
   }
-}
-
-async function selectReleaseModel(page: Page): Promise<void> {
-  const trigger = page.locator('[data-slot="model-selector-trigger"]')
-  await expect(trigger).toBeVisible()
-
-  const catalog = await page.evaluate(() => window.desktopApp.codex.listModels())
-  expect(catalog.models).not.toHaveLength(0)
-  const selectedModel = catalog.models.find((model) => model.id === catalog.selectedModelId)
-  if (selectedModel) {
-    await expect(trigger).toContainText(selectedModel.displayName)
-    return
-  }
-
-  await trigger.click()
-  const availableModels = page.locator('[data-slot="model-selector-item"]')
-  await expect(availableModels.first()).toBeVisible()
-  await availableModels.first().click()
-  await expect(trigger).not.toContainText('Select model')
 }
 
 async function queueAndSteer(page: Page, text: string): Promise<void> {

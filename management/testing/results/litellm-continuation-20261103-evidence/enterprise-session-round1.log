@@ -1,0 +1,33 @@
+
+Running 1 test using 1 worker
+
+(node:37227) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 tests/e2e/enterprise-session.e2e.ts:14:5 › real enterprise login keeps the original 24-hour session across restart and fails closed without native Key service (1.2m)
+
+
+  1) tests/e2e/enterprise-session.e2e.ts:14:5 › real enterprise login keeps the original 24-hour session across restart and fails closed without native Key service 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      118 |         () => !('addLocalModel' in window.desktopApp.codex)
+      119 |       )
+    > 120 |       expect(retiredApiAbsent).toBe(true)
+          |                                ^
+      121 |       await page
+      122 |         .locator('.aui-composer-input [contenteditable="true"]')
+      123 |         .fill('没有会话 Key 时不能发送')
+        at assertNoModelFallback (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/enterprise-session.e2e.ts:120:32)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/enterprise-session.e2e.ts:127:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../management/testing/results/litellm-continuation-20261103-evidence/enterprise-session-round1/enterprise-session.e2e.ts--c5a04--without-native-Key-service/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../management/testing/results/litellm-continuation-20261103-evidence/enterprise-session-round1/enterprise-session.e2e.ts--c5a04--without-native-Key-service/error-context.md
+
+  1 failed
+    tests/e2e/enterprise-session.e2e.ts:14:5 › real enterprise login keeps the original 24-hour session across restart and fails closed without native Key service 

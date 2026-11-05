@@ -1,6 +1,12 @@
 # LiteLLM 旧链路退出方案与代码依赖清单
 
-2026-11-03 当前部署进度：[实际启动增量](litellm-mig11-native-deployment-start-development-20261103.md)复用[前批可选接线](litellm-mig11-native-deployment-wiring-development-20261103.md)，第三轮在独立项目同次完成真实 Java/原生启动、凭据及 mTLS/未知会话拒绝，前两轮失败保留；没有模拟许可或模型调用，共享部署未切换。测试声明文件未替代当前 host/PID/入口采集证明，不证明存量退出、SQL 依赖解除、正常推理或协调切换完成，原结果查询、UNKNOWN 和安全清理继续保留。
+2026-11-04 MIG-11 生产构建补验：[两轮记录](litellm-mig11-production-build-development-20261104.md)均未通过，后端停在 Docker Hub token 下载超时；前端首轮连接重置、第二轮到达原定 20 分钟截止时间，均未进入应用编译，未生成生产镜像。短连通性 200 不能替代完整构建，也不能将其写成 Docker 全局不可用。9 份部署输入、原 28/8 容器与 Git 暂存区保持；两项诊断字段错误及原结果保留并明确修正。Stop 相关修复继续待确认，原 profile 聊天/注销通过结论保持，整体与正式验收未完成。
+
+2026-11-04 MIG-11 当前配置修复：[网关身份接线记录](litellm-mig11-profile-wiring-development-20261104.md)已按用户授权补齐必填 `ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID`、生产 Compose/profile、环境示例和测试入口，保留原注册及 LIVE 归属校验，不选择列表首项。6 项 Spring 测试、4 项 Compose 配置检查及后端打包通过；最新第 4 轮生产 profile 实际正常聊天、页面注销和原 Key 清理的 8 个检查点同次通过，运行中构建与源码封存匹配，原 28/8 容器身份、状态及端口保持，本轮专属资源已清理。第 1/2 轮 Docker 预检查超时及第 3 轮服务启动超时保留，旧超时原因未追认。严格 OpenSSL 3/TLS、模拟许可/本地合成上游、零付费；共享切换和正式验收未完成，原三个业务待确认项继续暂停。
+
+2026-11-04 MIG-11 授权接线前的历史范围：[生产 Compose/profile 会话记录](litellm-mig11-profile-session-development-20261104.md)第 3 轮整组失败，完成前 5 检查点，聊天停在 Bootstrap 配置读取。确定存在 gateway-service-id 配置遗漏，实际失败阶段与该路径一致；原轮次未捕获具体后端抛出点，不能视为唯一根因已验证。前两轮数据库引导竞态失败保留；该三轮的严格 OpenSSL 3/TLS、构建及原 28/8 容器核对保持原日期与范围。
+
+前批部署进度（2026-11-03，启动及拒绝场景）：[实际启动增量](litellm-mig11-native-deployment-start-development-20261103.md)复用[前批可选接线](litellm-mig11-native-deployment-wiring-development-20261103.md)，第三轮在独立项目同次完成真实 Java/原生启动、凭据及 mTLS/未知会话拒绝，前两轮失败保留；没有模拟许可或模型调用，共享部署未切换。测试声明文件未替代当前 host/PID/入口采集证明，不证明存量退出、SQL 依赖解除、正常推理或协调切换完成，原结果查询、UNKNOWN 和安全清理继续保留。
 
 日期：2026-10-30；更新：2026-11-01（公开旧员工执行及延期诊断入口退出增量；补充普通调岗认证版本与 Team 成员清理调整；L07 原地更新、默认 24 小时及同一时长分别计时不变）。依据[业务审查](litellm-integration-business-logic-review-20261028.md)，初始代码核对提交 `73b32fef87ffe5b9c0bf03e9db499f3f0d8fb8eb`。本文维护退出对象和责任；代码已按实施包部分调整，实际退出及验证范围以开发记录为准，历史文件/记录和必要清理责任保留。当前任务状态与实施包统一见[执行计划](litellm-a04-implementation-plan.md#4-可执行实施包)。
 

@@ -1,0 +1,6 @@
+tests/e2e/desktop-native-session.spec.ts(678,11): error TS2322: Type '{ model: Data; path: string; saved: any; priceEntry: { modelId: any; providerId: any; providerConfigVersion: string; upstreamModel: string; priceSource: string; pricingDigest: string; sourceDigests: string[]; currency: string; coverage: string; }; }' is not assignable to type 'Configuration'.
+  Types of property 'model' are incompatible.
+    Type 'Data' is missing the following properties from type '{ id: string; displayName: string; }': id, displayName
+tests/e2e/desktop-native-session.spec.ts(678,20): error TS2322: Type '{ model: Data; path: string; saved: any; priceEntry: { modelId: any; providerId: any; providerConfigVersion: string; upstreamModel: string; priceSource: string; pricingDigest: string; sourceDigests: string[]; currency: string; coverage: string; }; }' is not assignable to type 'Configuration'.
+  Types of property 'model' are incompatible.
+    Type 'Data' is missing the following properties from type '{ id: string; displayName: string; }': id, displayName

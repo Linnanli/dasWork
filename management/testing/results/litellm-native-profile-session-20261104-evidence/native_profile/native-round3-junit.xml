@@ -1,0 +1,50 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="316.734886">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T23:17:16.913Z" hostname="chromium" tests="1" failures="1" skipped="0" time="173.095" errors="0">
+<testcase name="actual production Compose native profile supports original Desktop session inference and logout cleanup" classname="e2e/desktop-native-session.spec.ts" time="173.095">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2826}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":8075}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":63007}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":64417}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":74080}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:726:80"]}
+
+[[ATTACHMENT|../../testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round3/e2e-desktop-native-session-be20b-nference-and-logout-cleanup-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toBeVisible() failed" type="expect.toBeVisible">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:95:1 › actual production Compose native profile supports original Desktop session inference and logout cleanup 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('session-chain-ok', { exact: true }).last()
+    Expected: visible
+    Timeout: 90000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('session-chain-ok', { exact: true }).last() with timeout 90000ms
+      - waiting for getByText('session-chain-ok', { exact: true }).last()
+
+
+      724 |       await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
+      725 |       await page.getByRole('button', { name: '发送消息', exact: true }).click();
+    > 726 |       await expect(page.getByText('session-chain-ok', { exact: true }).last()).toBeVisible({ timeout: 90_000 });
+          |                                                                                ^
+      727 |       expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe(beforeKeys);
+      728 |       const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+      729 |       proof.syntheticCalls = (logs.match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:726:80
+
+    Error Context: ../../testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round3/e2e-desktop-native-session-be20b-nference-and-logout-cleanup-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

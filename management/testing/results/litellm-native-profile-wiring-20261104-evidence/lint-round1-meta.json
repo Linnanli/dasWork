@@ -1,0 +1,8 @@
+{
+  "command": [
+    "./node_modules/.bin/oxlint",
+    "tests/fixtures/native-profile-deployment.ts"
+  ],
+  "exitCode": 0,
+  "seconds": 0.39
+}

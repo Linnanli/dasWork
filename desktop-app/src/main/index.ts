@@ -61,7 +61,6 @@ import {
 import { AccountIpcScope } from './auth/AccountIpcScope'
 import { workbenchMetadataLaunch, workbenchProfilePath } from './auth/workbenchProfile'
 import { workbenchCapabilitiesReader } from './taskExecution/WorkbenchCapabilities'
-import { WorkbenchTaskRunDriver } from './taskExecution/WorkbenchTaskRunDriver'
 import { workbenchHistory } from './taskExecution/workbenchHistory'
 import { AuthService } from './auth/AuthService'
 import { ExecutionIdentity } from './taskExecution/ExecutionIdentity'
@@ -592,20 +591,16 @@ async function createCodexRuntime(
     })
   if (primaryRuntimeReleaseProvider) void primaryRuntimeUpdates?.start()
 
-  const taskDriver = new WorkbenchTaskRunDriver(
-    taskService!,
-    modelCatalog!,
-    workbenchCapabilitiesReader(codexHome, composerContextClient)
-  )
+  const readNativeCapabilities = workbenchCapabilitiesReader(codexHome, composerContextClient)
   return new CodexChatRuntimeService({
     launch,
     hostConnection,
     authorizedModels: modelCatalog!,
-    runDriver: taskDriver.start.bind(taskDriver),
+    prepareRunContext: (input) => taskService!.prepareNativeRun(input, readNativeCapabilities),
     readCanonicalTurnOutcome: (threadId, turnId) =>
       taskService!.withWorkbenchHistory(threadId, async (client) => {
-        const thread = await client.readThread(threadId, { includeTurns: true })
-        const status = thread.turns.find((turn) => turn.id === turnId)?.status
+        const page = await client.listTurns(threadId, { limit: 1, itemsView: 'summary' })
+        const status = page.data.find((turn) => turn.id === turnId)?.status
         return status === 'completed' || status === 'failed' || status === 'interrupted'
           ? status
           : undefined

@@ -1,0 +1,49 @@
+# Owned EB03 topology only; never a production deployment or licence qualification.
+services:
+  native-redis:
+    image: redis:7-alpine
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+    environment:
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
+    command: [sh, -c, 'exec redis-server --requirepass "$$REDIS_PASSWORD" --save "" --appendonly no']
+    tmpfs: [/data]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  native-management:
+    environment:
+      REDIS_HOST: native-redis
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
+      DASWORK_NATIVE_MULTI_TEST: 'true'
+      DASWORK_NATIVE_MULTI_NODE: primary
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-multi-observer.py:/tests/native_multi_observer.py:ro
+    depends_on:
+      native-redis: {condition: service_healthy}
+  native-peer:
+    extends: {service: native-management}
+    environment:
+      DASWORK_NATIVE_MULTI_NODE: peer
+    # Primary has already installed the shared schema; do not race two prisma pushes.
+    entrypoint: [sh, -c, 'python /tests/session-upstream.py & exec python /tests/session-server.py']
+    depends_on:
+      native-management: {condition: service_healthy}
+  native-multi-gateway:
+    image: ${TEST_NATIVE_IMAGE:?Managed by Playwright}
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+    ports: ['127.0.0.1::4000']
+    environment:
+      DASWORK_NATIVE_MULTI_TEST: 'true'
+    volumes:
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}:/test-native:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/session-faults:/test-native-faults
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-native-multi-gateway.py:/tests/gateway.py:ro
+    entrypoint: [python, /tests/gateway.py]
+    depends_on:
+      native-management: {condition: service_healthy}
+      native-peer: {condition: service_healthy}

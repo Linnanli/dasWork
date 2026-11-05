@@ -1,0 +1,73 @@
+{
+  "stage": "CREDENTIAL_HOLD",
+  "checks": [
+    {
+      "phase": "MODEL_HOLD",
+      "races": [
+        {
+          "status": 409,
+          "errorCode": "MODEL_DELETE_PENDING",
+          "correlationId": "9e22cc15-eda3-4088-b390-b33b46042afa"
+        },
+        {
+          "status": 409,
+          "errorCode": "MODEL_DELETE_PENDING",
+          "correlationId": "55d88497-290d-4e81-b888-3f43a4cb51da"
+        },
+        {
+          "replayState": "SENDING"
+        }
+      ],
+      "commandId": "034a1682-f3d6-416c-87e5-692fec6639a1",
+      "state": "DELETED"
+    }
+  ],
+  "nativeEvents": [
+    {
+      "kind": "MODEL",
+      "id": "bc406d49-5bb2-424f-9b30-f31aedfeba8b",
+      "mode": "HOLD",
+      "stage": "ENTERED"
+    },
+    {
+      "kind": "MODEL",
+      "id": "bc406d49-5bb2-424f-9b30-f31aedfeba8b",
+      "mode": "HOLD",
+      "stage": "RELEASED",
+      "elapsedMs": 401
+    },
+    {
+      "kind": "MODEL",
+      "id": "bc406d49-5bb2-424f-9b30-f31aedfeba8b",
+      "mode": "HOLD",
+      "stage": "COMPLETED",
+      "nativeStatus": 200,
+      "deliveredStatus": 200
+    },
+    {
+      "kind": "CREDENTIAL",
+      "id": "aa2355b1-b5f5-42a8-9c09-3b7daf5841da",
+      "mode": "HOLD",
+      "stage": "ENTERED"
+    },
+    {
+      "kind": "CREDENTIAL",
+      "id": "aa2355b1-b5f5-42a8-9c09-3b7daf5841da",
+      "mode": "HOLD",
+      "stage": "RELEASED",
+      "elapsedMs": 252
+    },
+    {
+      "kind": "CREDENTIAL",
+      "id": "aa2355b1-b5f5-42a8-9c09-3b7daf5841da",
+      "mode": "HOLD",
+      "stage": "COMPLETED",
+      "nativeStatus": 404,
+      "deliveredStatus": 404
+    }
+  ],
+  "scope": "MIG-08 isolated actual deletion concurrency and missing acknowledgements",
+  "businessResponsesMocked": false,
+  "licenseMock": false,
+  "formalLicensedEnterpriseAcceptance": false
+}

@@ -1,0 +1,11 @@
+
+Running 1 test using 1 worker
+
+(node:31212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_BUDGET_WORKER_LEASE BEFORE_COMMIT natural-handoff-original-claim-zero-resend
+NATIVE_BUDGET_WORKER_LEASE AFTER_COMMIT natural-handoff-original-claim-zero-resend
+  ✓  1 [chromium] › tests/e2e/ai-native-budget-lease.spec.ts:9:1 › 两个实际 Java worker 自然租约接管、在途迟到提交及旧进程恢复均不重发 (3.2m)
+
+  1 passed (5.1m)

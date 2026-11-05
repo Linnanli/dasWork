@@ -1,0 +1,19 @@
+# Opt-in current-health browser chain. All provider responses are local synthetic HTTPS, never paid suppliers.
+services:
+  native-management:
+    environment:
+      CONFIG_FILE_PATH: /test-native/config.yaml
+      SSL_CERT_FILE: /test-native/ca.crt
+      DASWORK_NATIVE_CONTENT_PROOF_FILE: /test-native/content-proof.json
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://native-management:4000
+      DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256: ${TEST_NATIVE_CERTIFICATE_SHA256:?Managed by Playwright}
+      DASWORK_NATIVE_CONTROL_CA_FILE: /test-native/ca.crt
+      DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE: /test-native/worker.crt
+      DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE: /test-native/worker.key
+    extra_hosts: ['api.provider.test:127.0.0.1']
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-pricing-upstream.py:/tests/upstream.py:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.crt:/tests/upstream.crt:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.key:/tests/upstream.key:ro
+    entrypoint: [sh, -c, 'python /tests/upstream.py & prisma db push --schema=/app/schema.prisma --skip-generate && exec /app/.venv/bin/python -m uvicorn daswork_native_policy.app:create_app --factory "$@"', '--']
+    command: [--host, 0.0.0.0, --port, '4000', --lifespan, 'on', --ssl-keyfile, /test-native/server.key, --ssl-certfile, /test-native/server.crt]

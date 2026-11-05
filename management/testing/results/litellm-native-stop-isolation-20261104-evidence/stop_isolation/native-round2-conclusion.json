@@ -1,0 +1,22 @@
+{
+  "round": 2,
+  "state": "BACKEND_READINESS_FAILED_BEFORE_TEST_BODY",
+  "exitCode": 1,
+  "elapsedSeconds": 351.84,
+  "playwrightStarted": true,
+  "testBodyStarted": false,
+  "desktopLoginStarted": false,
+  "stopBehaviorExecuted": false,
+  "nativeFirstHealthyElapsedSeconds": 139.99,
+  "runtimeBuildVerificationExitCode": 0,
+  "backendReadinessExpected": 200,
+  "backendReadinessObserved": 502,
+  "backendReadinessTimeoutSeconds": 120,
+  "oneMinuteHostLoadMaximum": 369.76318359375,
+  "cpuCount": 8,
+  "hostLoadCausalBoundary": "OBSERVED_NOT_PROVEN_UNIQUE_CAUSE",
+  "original28Containers8RunningIdentityImageStatePortsPreserved": true,
+  "ownedResourcesRemaining": false,
+  "paidCalls": 0,
+  "noCrossRoundPassAssembly": true
+}

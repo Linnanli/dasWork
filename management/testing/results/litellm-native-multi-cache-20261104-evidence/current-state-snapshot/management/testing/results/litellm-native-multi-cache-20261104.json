@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-04",
+  "developmentDelivery": "TEST_ONLY_TWO_NATIVE_SHARED_REDIS_FIXTURE_DELIVERED",
+  "localAcceptance": "WHOLE_GROUP_FAILED",
+  "formalAcceptance": "NOT_EXECUTED",
+  "rounds": [
+    {
+      "round": 1,
+      "exitCode": 1,
+      "elapsedSeconds": 9.18,
+      "reason": "Compose extends fragment lacked image; before business/model calls",
+      "dockerPreserved": true,
+      "ownedResourcesRemaining": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    {
+      "round": 2,
+      "exitCode": 1,
+      "elapsedSeconds": 394.47,
+      "reason": "Nonexistent message-input test selector; no peer warm-up or budget changes",
+      "dockerPreserved": true,
+      "ownedResourcesRemaining": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    {
+      "round": 3,
+      "exitCode": 1,
+      "elapsedSeconds": 469.45,
+      "reason": "Budget read test path lacked /control; warm-up passed, no budget mutation submitted",
+      "dockerPreserved": true,
+      "ownedResourcesRemaining": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    {
+      "round": 4,
+      "exitCode": 1,
+      "elapsedSeconds": 456.45,
+      "reason": "Primary budget rejection observed; next process had two CREATED auth-command timeouts, no peer HTTP request",
+      "dockerPreserved": true,
+      "ownedResourcesRemaining": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    },
+    {
+      "round": 5,
+      "exitCode": 1,
+      "elapsedSeconds": 452.23,
+      "reason": "Same failure repeated without timeout/retry changes; peer zero-budget and restore unexecuted",
+      "dockerPreserved": true,
+      "ownedResourcesRemaining": {
+        "containers": [],
+        "networks": [],
+        "volumes": []
+      }
+    }
+  ],
+  "latestRoundObserved": {
+    "round": 5,
+    "checkpoints": [
+      "real-business-employee-active",
+      "actual-native-budget-subjects-verified",
+      "actual-management-provider-enable-without-model-activation",
+      "current-model-qualified-enabled-and-granted",
+      "actual-desktop-login-native-key-ready",
+      "actual-renderer-native-response-and-zero-legacy-writes",
+      "two-native-processes-attach-shared-coordination-and-auth-redis",
+      "same-original-thread-and-key-warm-both-real-native-local-auth-caches",
+      "confirmed-native-budget-write-preserves-original-budget-and-period"
+    ],
+    "gatewayStatuses": [
+      200,
+      200,
+      200,
+      422
+    ],
+    "nativeBudgetOperationState": "SUCCEEDED",
+    "primaryBudgetRejectUpstreamDelta": 0,
+    "sameOriginalThreadKeyAndExpiriesInObservedSteps": true,
+    "budgetAndPeriodPreservedInObservedWrite": true,
+    "bothLocalAuthCachesWarm": true,
+    "redisAfterWarm": {
+      "commandsProcessed": 771,
+      "connectedClients": 13,
+      "databaseSize": 32,
+      "commandNames": [
+        "cmdstat_expire",
+        "cmdstat_incrbyfloat",
+        "cmdstat_client|setinfo",
+        "cmdstat_mget",
+        "cmdstat_script|load",
+        "cmdstat_get",
+        "cmdstat_set",
+        "cmdstat_evalsha",
+        "cmdstat_del",
+        "cmdstat_info",
+        "cmdstat_ttl",
+        "cmdstat_publish",
+        "cmdstat_subscribe",
+        "cmdstat_ping",
+        "cmdstat_auth"
+      ]
+    },
+    "runtimeVerificationExitCode": 0,
+    "peerZeroBudgetRequestObserved": false,
+    "budgetRestoreExecuted": false
+  },
+  "validation": {
+    "testTypecheckRound3ExitCode": 0,
+    "testLintRound4ExitCode": 0,
+    "testFormatRound6ExitCode": 0
+  },
+  "productionChanged": false,
+  "protectedAppServerChanged": false,
+  "newProductionModelClient": false,
+  "strictTls": true,
+  "paidSupplierCalls": 0,
+  "timeoutsOrRetriesChanged": false,
+  "instantFleetPropagationClaimed": false,
+  "representativeTestTopologyOnly": true,
+  "historical400SpecificHelperTriggerProven": false,
+  "currentAuthTimeoutUniqueCauseProven": false,
+  "observerStageBoundary": "CREATED only proves absence of observed thread/turn RPC; initialize not observed",
+  "sourceAndBuild": {
+    "sealedSources": 1834,
+    "sealedArtifacts": 565,
+    "changes": {
+      "sources": [],
+      "artifacts": []
+    }
+  },
+  "proof": "management/testing/results/litellm-native-multi-cache-20261104-evidence/multi_native/native-round5/e2e-desktop-native-session-5b511-he-original-Desktop-session-chromium/native-session-chain-proof.json",
+  "remaining": [
+    "Narrow initialization/authentication diagnostics after native budget 422",
+    "Second worker zero-budget refusal and both-worker restore; this whole group remains failed",
+    "Redis outage/recovery and concurrent paths on applicable deployment; full EB/MF/AC-05",
+    "Original HTTP400 helper trigger lacks historical evidence",
+    "Managed credential DELETE policy fix and enterprise web-search scope await prior user decisions",
+    "Formal enterprise license/CNY/deployment/R01-R06 acceptance"
+  ]
+}

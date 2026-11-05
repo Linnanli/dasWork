@@ -1,0 +1,22 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/renderer/src/components/images/ImagePreviewDialog.test.tsx",
+    "--project=unit",
+    "--pool=forks",
+    "--maxWorkers=1",
+    "--testNamePattern",
+    "converts an owned File to its original MIME data only when save is clicked",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-mig12-baseline-stability-20261104-evidence/image-save-delayed-read-before-fix.json"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 5.71,
+  "testSourceSha256": "873f388c7d45e3b9a2bc7d66c1996b74c728dc8ecbe374053b46448e365080aa",
+  "controlledCondition": "Same real FileReader deferred by 100ms; existing assertion still waits fixed 20ms",
+  "productionCodeChanged": false,
+  "paidModelCalls": 0
+}

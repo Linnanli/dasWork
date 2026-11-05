@@ -1,0 +1,36 @@
+{
+  "observations": [
+    {
+      "mode": "daswork-native-session-desktop-packaged-helper-missing-channel",
+      "observations": [
+        {
+          "schemaVersion": 1,
+          "nativePid": 86374,
+          "observedAt": "2026-11-03T18:09:14.620Z",
+          "elapsedMs": 1939,
+          "kind": "OBSERVER_CLOSED",
+          "observedFailures": 0,
+          "retainedFailures": 0,
+          "discardedLines": 0
+        }
+      ]
+    },
+    {
+      "mode": "daswork-native-session-desktop-valid",
+      "observations": [
+        {
+          "schemaVersion": 1,
+          "nativePid": 86344,
+          "observedAt": "2026-11-03T18:09:12.553Z",
+          "elapsedMs": 479,
+          "kind": "OBSERVER_CLOSED",
+          "observedFailures": 0,
+          "retainedFailures": 0,
+          "discardedLines": 0
+        }
+      ]
+    }
+  ],
+  "nativeChildrenExited": true,
+  "scratchRemoved": true
+}

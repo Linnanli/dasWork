@@ -1,0 +1,12 @@
+{
+  "observedAtUtc": "2026-11-03T17:08:37.533737+00:00",
+  "head": "e273de1e27b48962ae3c41bb7a1b823f42bb8a40",
+  "statusRecords": 1935,
+  "statusSha256": "0662928fdc15a3ceef0799ab0cd7b87032021c824e7ff598adee256c9ccdb6bf",
+  "logicalIndexSha256": "41a6250e2e376063c448b11182f51d0a48f0c3737c33bfc583610d2af64780e9",
+  "sourceAndDocumentDiffCheckExitCode": 0,
+  "rawDiffCheckExitCode": 2,
+  "preservedRawLogTrailingWhitespace": 2,
+  "taskIssuedStageCommitResetOrOriginalCleanupCommands": false,
+  "externalCommitObserved": "e273de1e27b48962ae3c41bb7a1b823f42bb8a40"
+}

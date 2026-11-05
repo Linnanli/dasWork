@@ -1,0 +1,80 @@
+{
+  "exitCode": 0,
+  "elapsedSeconds": 16.66,
+  "probe": {
+    "tlsVerification": "default-enabled",
+    "responseBodiesSaved": false,
+    "proxyChanged": false,
+    "dnsChanged": false,
+    "dns": [
+      {
+        "hostname": "auth.docker.io",
+        "systemLookup": [
+          {
+            "address": "128.121.146.101",
+            "family": 4
+          }
+        ],
+        "configuredResolverA": [
+          "199.16.156.40"
+        ]
+      },
+      {
+        "hostname": "registry-1.docker.io",
+        "systemLookup": [
+          {
+            "address": "108.160.165.9",
+            "family": 4
+          }
+        ],
+        "configuredResolverA": [
+          "128.242.245.125"
+        ]
+      },
+      {
+        "hostname": "registry.npmjs.org",
+        "systemLookup": [
+          {
+            "address": "104.16.3.34",
+            "family": 4
+          },
+          {
+            "address": "104.16.0.34",
+            "family": 4
+          },
+          {
+            "address": "104.16.2.34",
+            "family": 4
+          }
+        ],
+        "configuredResolverA": [
+          "104.16.5.34",
+          "104.16.2.34",
+          "104.16.9.34"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "label": "dockerfile-anonymous-auth",
+        "errorName": "TypeError",
+        "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+        "completeBodyRead": false,
+        "elapsedMs": 10652
+      },
+      {
+        "label": "original-failing-lodash-tarball-complete",
+        "httpStatus": 200,
+        "bytes": 315640,
+        "contentType": "application/octet-stream",
+        "contentDigest": null,
+        "sha256": "696942c2a488c9d7428e9ca5f12ccf03b52de01dcdbfe4d4751d392f0491ae16",
+        "completeBodyRead": true,
+        "elapsedMs": 5574
+      }
+    ],
+    "configuredDnsServers": [
+      "10.20.120.150"
+    ]
+  }
+}

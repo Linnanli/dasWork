@@ -1,9 +1,10 @@
+import { routeNativeServerRequest } from './NativeServerRequestRouter'
 import { access } from 'node:fs/promises'
 
 import type { UIMessage } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 
-import { NativeCodexRunDriver } from './NativeCodexRunDriver'
+import { NativeCodexRunDriver, NativeCodexRunSession } from './NativeCodexRunDriver'
 
 type ServerRequestRouter = {
   routeServerRequest(
@@ -18,11 +19,7 @@ type ServerRequestRouter = {
 }
 
 function router(): ServerRequestRouter {
-  return new NativeCodexRunDriver({
-    command: '/test/codex',
-    args: ['app-server', '--listen', 'stdio://'],
-    displayBinary: '/test/codex app-server --listen stdio://'
-  }) as unknown as ServerRequestRouter
+  return { routeServerRequest: routeNativeServerRequest } as ServerRequestRouter
 }
 
 function request(method: string): { method: string; id: number; params: { marker: string } } {
@@ -539,6 +536,44 @@ describe('NativeCodexRunDriver Goal lifecycle', () => {
     client.terminate(new Error('test complete'))
     await drained
   })
+  it('publishes fresh Goal control before a late first-turn ID and interrupts only that turn', async () => {
+    const firstTurn = deferred<{ turnId: string }>()
+    const methods: string[] = []
+    const client = new FakeAppServerClient(async (method, params) => {
+      methods.push(method)
+      if (method === 'thread/start') return { thread: { id: 'thread-1' } }
+      if (method === 'turn/start') return firstTurn.promise
+      if (method === 'turn/interrupt') {
+        expect(params).toEqual({ threadId: 'thread-1', turnId: 'late-goal-turn' })
+        return {}
+      }
+      throw new Error(`Unexpected request: ${method}`)
+    })
+    let control: NativeCodexRunSession | undefined
+    const run = driverWithClient(client).start({
+      messages: [userMessage([{ type: 'text', text: 'fresh Goal' }])],
+      modelId: 'test-model',
+      goalFirstTurnObjective: 'fresh Goal',
+      goalContinuous: true,
+      signal: new AbortController().signal,
+      onSessionCreated: async (session) => {
+        control = session
+        await session.setThreadGoal({ objective: 'fresh Goal', status: 'active' })
+      }
+    })
+    const drained = drain(run.events)
+    await vi.waitFor(() => expect(methods).toContain('turn/start'))
+    expect(control!.turnId).toBeUndefined()
+    await control!.interrupt()
+    firstTurn.resolve({ turnId: 'late-goal-turn' })
+    await run.session
+    expect(methods).toEqual(['thread/start', 'turn/start', 'turn/interrupt'])
+    await client.emitNotification('turn/completed', {
+      threadId: 'thread-1',
+      turn: { id: 'late-goal-turn', status: 'interrupted' }
+    })
+    await drained
+  })
 })
 
 describe('NativeCodexRunDriver input cleanup', () => {
@@ -586,3 +621,137 @@ async function fileExists(path: string): Promise<boolean> {
     return false
   }
 }
+
+describe('native Stop before a trustworthy turn ID', () => {
+  it.each([0, 1])(
+    'pins Stop to connection generation 0 when the current generation is %i',
+    async (generation) => {
+      let currentGeneration = 0
+      const requireConnection = vi.fn(() => {
+        if (currentGeneration !== 0) throw new Error('original connection lost')
+      })
+      const client = new FakeAppServerClient(async () => ({}))
+      const onStop = vi.fn(async () => undefined)
+      const session = new NativeCodexRunSession({
+        client: client as never,
+        threadId: 'original-thread',
+        inputAdapter: {} as never,
+        runInput: { context: { requireConnection } } as never,
+        requireCurrent: async () => {
+          throw new Error('authority expired')
+        },
+        beforeExecution: async () => undefined,
+        onStop,
+        onTurnId: () => undefined,
+        onThreadGoalSet: () => undefined
+      })
+      session.setTurnId('original-turn')
+      currentGeneration = generation
+      const results = await Promise.allSettled([session.interrupt(), session.interrupt()])
+      expect(onStop).toHaveBeenCalledOnce()
+      expect(requireConnection).toHaveBeenCalledOnce()
+      expect(session.stopRequested).toBe(true)
+      expect(results.map((result) => result.status)).toEqual(
+        generation === 0 ? ['fulfilled', 'fulfilled'] : ['rejected', 'rejected']
+      )
+      if (generation === 0)
+        expect(client.request.mock.calls).toEqual([
+          ['turn/interrupt', { threadId: 'original-thread', turnId: 'original-turn' }, 1_000]
+        ])
+      else expect(client.request).not.toHaveBeenCalled()
+    }
+  )
+
+  it('sends no model request when Stop arrives before submission', async () => {
+    const client = new FakeAppServerClient(async (method) => {
+      if (method === 'thread/start') return { thread: { id: 'early-thread' } }
+      throw new Error(`Unexpected model request: ${method}`)
+    })
+    const run = driverWithClient(client).start({
+      messages: [userMessage([{ type: 'text', text: 'wait' }])],
+      modelId: 'test',
+      signal: new AbortController().signal,
+      onSessionCreated: async (session) => {
+        await session.interrupt()
+        await session.interrupt()
+      }
+    })
+    await drain(run.events)
+    expect(client.request.mock.calls.map(([method]) => method)).toEqual(['thread/start'])
+  })
+
+  it('retains a late original turn/start reply and interrupts its exact turn once', async () => {
+    const reply = deferred<unknown>()
+    let session: Awaited<ReturnType<NativeCodexRunDriver['start']>['session']> | undefined
+    const client = new FakeAppServerClient(async (method) => {
+      if (method === 'thread/start') return { thread: { id: 'late-thread' } }
+      if (method === 'turn/start') return reply.promise
+      if (method === 'turn/interrupt') return {}
+      throw new Error(method)
+    })
+    const run = driverWithClient(client).start({
+      messages: [userMessage([{ type: 'text', text: 'wait' }])],
+      modelId: 'test',
+      signal: new AbortController().signal,
+      onSessionCreated: (value) => {
+        session = value
+      }
+    })
+    let ended = false
+    const done = drain(run.events).then(() => {
+      ended = true
+    })
+    await vi.waitFor(() =>
+      expect(client.request.mock.calls.some(([method]) => method === 'turn/start')).toBe(true)
+    )
+    await session!.interrupt()
+    await session!.interrupt()
+    expect(ended).toBe(false)
+    expect(
+      client.request.mock.calls.filter(([method]) => method === 'turn/interrupt')
+    ).toHaveLength(0)
+    reply.resolve({ turn: { id: 'late-turn', status: 'inProgress' } })
+    await run.session
+    await vi.waitFor(() =>
+      expect(
+        client.request.mock.calls.filter(([method]) => method === 'turn/interrupt')
+      ).toHaveLength(1)
+    )
+    expect(client.request).toHaveBeenCalledWith(
+      'turn/interrupt',
+      { threadId: 'late-thread', turnId: 'late-turn' },
+      1_000
+    )
+    expect(ended).toBe(false)
+    await client.emitNotification('turn/completed', {
+      threadId: 'late-thread',
+      turn: { id: 'late-turn', status: 'interrupted', items: [] }
+    })
+    await done
+    expect(client.request.mock.calls.filter(([method]) => method === 'turn/start')).toHaveLength(1)
+  })
+
+  it('releases an unknown start at the caller reconciliation deadline without a second submission', async () => {
+    const reply = deferred<unknown>(),
+      controller = new AbortController()
+    const client = new FakeAppServerClient(async (method) => {
+      if (method === 'thread/start') return { thread: { id: 'unknown-thread' } }
+      if (method === 'turn/start') return reply.promise
+      throw new Error(method)
+    })
+    const run = driverWithClient(client).start({
+      messages: [userMessage([{ type: 'text', text: 'wait' }])],
+      modelId: 'test',
+      signal: controller.signal
+    })
+    const done = drain(run.events)
+    await vi.waitFor(() =>
+      expect(client.request.mock.calls.some(([method]) => method === 'turn/start')).toBe(true)
+    )
+    controller.abort()
+    await done
+    expect(client.disconnect).toHaveBeenCalledOnce()
+    expect(client.request.mock.calls.filter(([method]) => method === 'turn/start')).toHaveLength(1)
+    reply.resolve({ turn: { id: 'too-late', status: 'inProgress' } })
+  })
+})

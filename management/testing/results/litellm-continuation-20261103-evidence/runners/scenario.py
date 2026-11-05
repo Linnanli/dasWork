@@ -8,6 +8,7 @@ os.environ['PATH'] = os.environ.get('PATH', '') + ':/usr/local/bin'
 kind, number, label, scenario = sys.argv[1:]
 assert scenario in ('GOAL_STEER', 'COMPACTION')
 assert kind == 'native' and number.isdigit()
+assert re.fullmatch(r'[a-f0-9]{8}', label), 'Use the existing cleanup ownership identity contract'
 prefix = f'{kind}-round{number}'
 settings = {
     'MANAGEMENT_NATIVE_BROWSER': 'true', 'MANAGEMENT_NATIVE_HEALTH': 'true',
@@ -18,7 +19,7 @@ settings = {
     'MANAGEMENT_NATIVE_SESSION_FAULTS': 'false', 'MANAGEMENT_NATIVE_TAG_USAGE': 'false',
     'MANAGEMENT_TEST_RUN_ID': label,
     'MANAGEMENT_NATIVE_SESSION_SCENARIO': scenario,
-    'MANAGEMENT_TEST_OPENSSL_BIN': '/usr/local/opt/openssl@3/bin/openssl',
+    'DASWORK_TEST_OPENSSL_BIN': '/usr/local/opt/openssl@3/bin/openssl',
     'MANAGEMENT_NATIVE_IMAGE': 'daswork/litellm-native-policy:mig09-private-statistics-20261102',
     'MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID': 'sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53'
 }
@@ -48,11 +49,30 @@ with (out/f'{prefix}.log').open('wb') as log:
     runtime_attempted = False
     seen_health = None
     captured_log_stages = set()
+    backend_observations = []
+    backend_signatures = set()
     while child.poll() is None:
         try:
             raw = docker(['ps', '-a', '--filter', 'label=com.daswork.test-run='+label,
                           '--format', '{{.ID}} {{.Label "com.docker.compose.service"}} {{.State}}'])
             own = {line.split()[1]:(line.split()[0], line.split()[2]) for line in raw.splitlines() if line}
+            backend = own.get('backend')
+            if backend:
+                # Persist fixed classifications only, never Redis endpoints, credentials or raw business logs.
+                backend_log = subprocess.check_output(['docker','logs','--tail','350',backend[0]],
+                                                      text=True,stderr=subprocess.STDOUT)
+                markers = ['Unable to connect to Redis server', 'Connection refused', 'Connection timed out',
+                           'ConnectTimeoutException', 'RedisConnectionException', 'RedisTimeoutException',
+                           'Command execution timeout', 'NativeCredentialConfiguration',
+                           'Application run failed', 'Started DromaraApplication', 'OutOfMemoryError',
+                           'unable to create native thread', 'Failed to create a child event loop']
+                classes = sorted(marker for marker in markers if marker in backend_log)
+                signature = (backend[0], backend[1], tuple(classes))
+                if signature not in backend_signatures:
+                    backend_signatures.add(signature)
+                    backend_observations.append({'elapsedSeconds':round(time.monotonic()-started,2),
+                                                 'container':backend[0], 'state':backend[1], 'classes':classes})
+                    (out/f'{prefix}-backend-observations.json').write_text(json.dumps(backend_observations,indent=2)+'\n')
             native = own.get('native-management')
             if native:
                 # Inspect State only. Never archive Config.Env or raw application logs.

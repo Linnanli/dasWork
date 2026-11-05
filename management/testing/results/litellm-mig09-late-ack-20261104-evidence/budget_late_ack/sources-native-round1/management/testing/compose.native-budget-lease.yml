@@ -1,0 +1,19 @@
+# Explicit isolated two-Java-process lease handoff. The peer shares the original DB, Redis and immutable config.
+services:
+  native-management:
+    environment:
+      DASWORK_NATIVE_BUDGET_LEASE_TEST: 'true'
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-lease-faults.py:/tests/budget_recovery_faults.py:ro
+  backend-peer:
+    extends:
+      file: compose.yml
+      service: backend
+    profiles: [budget-worker-peer]
+    environment:
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: CNY
+      SPRING_APPLICATION_JSON: ${TEST_NATIVE_MANAGEMENT_JSON:?Managed by Playwright}
+    volumes:
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}:/test-native:ro
+    depends_on:
+      native-management: {condition: service_healthy}

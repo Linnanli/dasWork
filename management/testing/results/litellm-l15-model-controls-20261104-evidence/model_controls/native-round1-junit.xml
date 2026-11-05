@@ -1,0 +1,59 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="234.704984">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T18:34:18.615Z" hostname="chromium" tests="1" failures="1" skipped="0" time="119.037" errors="0">
+<testcase name="actual default and current model enable races preserve grants and original session Key" classname="e2e/desktop-native-session.spec.ts" time="119.037">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2622}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6906}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":60597}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":63011}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":69909}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":85605}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-concurrent-default-one-winner-and-original-key-catalog","elapsedMs":90055}
+NATIVE_SESSION_CHECKPOINT actual-concurrent-default-one-winner-and-original-key-catalog
+NATIVE_SESSION_TIMING {"checkpoint":"actual-default-form-and-replay-preserve-newer-default","elapsedMs":95581}
+NATIVE_SESSION_CHECKPOINT actual-default-form-and-replay-preserve-newer-default
+NATIVE_SESSION_TIMING {"checkpoint":"actual-default-disable-clears-default-and-syncs-original-key","elapsedMs":99628}
+NATIVE_SESSION_CHECKPOINT actual-default-disable-clears-default-and-syncs-original-key
+NATIVE_SESSION_TIMING {"checkpoint":"actual-concurrent-current-enable-one-receipt-without-default-restoration","elapsedMs":103678}
+NATIVE_SESSION_CHECKPOINT actual-concurrent-current-enable-one-receipt-without-default-restoration
+NATIVE_SESSION_TIMING {"checkpoint":"actual-restored-model-chat-retains-original-key-and-deadlines","elapsedMs":111893}
+NATIVE_SESSION_CHECKPOINT actual-restored-model-chat-retains-original-key-and-deadlines
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at native (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:157:93)","    at verifyNativeModelControls (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-model-controls.ts:310:3)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:716:9"]}
+
+[[ATTACHMENT|../../testing/results/litellm-l15-model-controls-20261104-evidence/model_controls/native-round1/e2e-desktop-native-session-22fbe-ts-and-original-session-Key-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="PUT /grants/ENTERPRISE/1: VALIDATION_ERROR" type="expect.toBe">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:83:1 › actual default and current model enable races preserve grants and original session Key 
+
+    Error: PUT /grants/ENTERPRISE/1: VALIDATION_ERROR
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 400
+
+      155 |       });
+      156 |       const value = await response.json();
+    > 157 |       expect(response.status, method + ' ' + path + ': ' + (value.errorCode ?? value.code)).toBe(expected);
+          |                                                                                             ^
+      158 |       return value.data;
+      159 |     };
+      160 |     let app: ElectronApplication | undefined;
+        at native (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:157:93)
+        at verifyNativeModelControls (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-model-controls.ts:310:3)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:716:9
+
+    Error Context: ../../testing/results/litellm-l15-model-controls-20261104-evidence/model_controls/native-round1/e2e-desktop-native-session-22fbe-ts-and-original-session-Key-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

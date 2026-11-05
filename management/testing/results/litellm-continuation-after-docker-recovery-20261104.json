@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-04",
+  "recordedAt": "2026-11-04T04:20:58.191014+00:00",
+  "goalComplete": false,
+  "dockerAccess": {
+    "defaultRestricted": "SOCKET_PERMISSION_DENIED",
+    "approved": "PASSED_0.24_SECONDS",
+    "sameContextAndSocket": true,
+    "historicalApprovedTimeoutRootCause": "UNPROVEN",
+    "currentlyAnAccessBlocker": false
+  },
+  "development": "AUTHORIZED_GATEWAY_PROFILE_WIRING_DELIVERED_TEST_ONLY_STARTUP_DIAGNOSTICS_ADDED",
+  "localAcceptance": {
+    "nativeProfileRound4": "PASSED_1_TEST_8_CHECKPOINTS_SAME_ROUND",
+    "normalChatAndLogoutOriginalKeyCleanup": true,
+    "stopRound2": "BACKEND_READINESS_502_TIMEOUT_BEFORE_TEST_BODY",
+    "stopPassed": false,
+    "allTestProcessesExited": true,
+    "allOwnedDockerResourcesRemoved": true,
+    "original28Containers8RunningIdentityImageStatePortsPreservedInBothRounds": true
+  },
+  "formalAcceptance": "NOT_RUN",
+  "remaining": [
+    "Stop backend readiness root cause unproven; no timeout relaxation or unchanged whole-group retry",
+    "managed credential DELETE allowlist pending human approval",
+    "enterprise web_search product scope pending human approval",
+    "budget failed/systemError closure pending human approval",
+    "formal licence/CNY, production Dockerfile/signed serving-set, shared cutover and complete migration remain unaccepted"
+  ],
+  "verification": {
+    "headUnchanged": true,
+    "indexUnchanged": true,
+    "initialFilesPreserved": 6371,
+    "unexpectedOriginalFileChanges": 0,
+    "linksChecked": 726,
+    "missingLinks": 0,
+    "changedPythonAst": "PASSED",
+    "protectedAppServerOrModelClientChanged": false,
+    "paidCalls": 0
+  }
+}

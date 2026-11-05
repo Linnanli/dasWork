@@ -1,0 +1,28 @@
+{
+  "state": "FAILED_AFTER_GIT_FAULTS_BEFORE_EXPLICIT_CONTINUATION",
+  "passedCheckpoints": [
+    "cancel-partial",
+    "dismiss-partial",
+    "reload-partial",
+    "timeout-partial",
+    "crash-partial",
+    "live-no-replay",
+    "renderer-reload-no-replay",
+    "cold-main-no-replay"
+  ],
+  "failedCheckpoint": "HELPER_PROBE",
+  "probe": {
+    "elapsedMs": 3176,
+    "signal": "SIGTERM",
+    "killed": true,
+    "readyOutput": false,
+    "stderrEmpty": true
+  },
+  "originalOuterDeadlineMs": 3000,
+  "earlierSuccessfulProbeCount": 6,
+  "noThreadResumeOrNewTurnAfterFailure": true,
+  "rootCauseOfSlowHelper": "UNDETERMINED",
+  "productSourceChanged": false,
+  "deadlinesChanged": false,
+  "formalAcceptance": false
+}

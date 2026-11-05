@@ -113,6 +113,7 @@ export type PluginCenterSurface =
     }
 
 export type PluginCenterPageProps = {
+  headerActions?: React.ReactNode
   surface: PluginCenterSurface
   onSurfaceChange: (surface: PluginCenterSurface) => void
   cwd?: string
@@ -638,6 +639,7 @@ function isInitialResourceLoading<T>(state: PluginCenterResourceSnapshot<T>): bo
 }
 
 export function PluginCenterPage({
+  headerActions,
   surface,
   onSurfaceChange,
   cwd,
@@ -1532,22 +1534,25 @@ export function PluginCenterPage({
                 surface.pluginRef.id}
             </span>
           </nav>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            aria-label="刷新插件详情"
-            title="刷新插件详情"
-            disabled={loading || Boolean(mutation)}
-            onClick={() =>
-              void Promise.all([
-                refresh(true),
-                primaryRuntimeVisible ? refreshPrimaryRuntime() : undefined
-              ])
-            }
-          >
-            <RefreshCwIcon className={cn('size-4', (loading || refreshing) && 'animate-spin')} />
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {headerActions}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              type="button"
+              aria-label="刷新插件详情"
+              title="刷新插件详情"
+              disabled={loading || Boolean(mutation)}
+              onClick={() =>
+                void Promise.all([
+                  refresh(true),
+                  primaryRuntimeVisible ? refreshPrimaryRuntime() : undefined
+                ])
+              }
+            >
+              <RefreshCwIcon className={cn('size-4', (loading || refreshing) && 'animate-spin')} />
+            </Button>
+          </div>
         </header>
         <ScrollArea className="min-h-0 flex-1">
           <div className="mx-auto w-full max-w-3xl px-6">
@@ -1698,6 +1703,7 @@ export function PluginCenterPage({
       <header className="flex h-14 shrink-0 items-center justify-between px-5">
         {headerNavigation}
         <div className="ml-auto flex items-center gap-2">
+          {headerActions}
           <Button
             variant="ghost"
             size="icon-sm"

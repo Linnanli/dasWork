@@ -1,0 +1,12 @@
+{
+  "elapsedSeconds": 451.29,
+  "capturedFiles": {
+    "native-multi-route.json": "277483c87a003a980149baae066bdf1220bb66f225dcce7b05c4d768683df740",
+    "primary-cache-state.json": "a989067b22b8470e8011d5e09cc1b02f980e9e84c4baabf7085670c66c741680",
+    "peer-cache-state.json": "966330750d14e5ba402585d84eb62c36d13f7ef0d1cf1f421959a0e57a74d0e6",
+    "native-multi-gateway-events.jsonl": "582d4d3772f99538b7a7a2940ff00482c9a45a2ae79a6471f49c8cfa613bb589",
+    "primary-cache-events.jsonl": "6d3bd7994a6602d884e69176079eacd1d7e1aecf1a822b12f484e2ec913af563",
+    "peer-cache-events.jsonl": "1da5d6ff3c2b5eded1324b1448a552092dbf4ef523d1746b23a252b7f82921af"
+  },
+  "terminalMetadataObserved": true
+}

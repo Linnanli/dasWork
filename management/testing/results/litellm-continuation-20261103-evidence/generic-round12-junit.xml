@@ -1,0 +1,47 @@
+<testsuites id="" name="" tests="2" failures="1" skipped="0" errors="0" time="24.722576999999998">
+<testsuite name="chat.e2e.ts" timestamp="2026-11-03T16:59:55.302Z" hostname="" tests="1" failures="0" skipped="0" time="12.941" errors="0">
+<testcase name="sends a real desktop chat turn through the locally configured model provider" classname="chat.e2e.ts" time="12.941">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|generic-round12/chat.e2e.ts-sends-a-real-d-bd33e-y-configured-model-provider/attachments/desktop-chat-diagnostics-json-4fd40154d310c089905bf7a7ce8f454bed737f81.json]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="managed-acceptance.e2e.ts" timestamp="2026-11-03T16:59:55.302Z" hostname="" tests="1" failures="1" skipped="0" time="9.811" errors="0">
+<testcase name="authenticates and selects a managed model without a direct-provider fallback" classname="managed-acceptance.e2e.ts" time="9.811">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|generic-round12/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/attachments/desktop-chat-diagnostics-json-43796cc6da45816f90617c8257faaaee45e22c95.json]]
+
+[[ATTACHMENT|generic-round12/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toHaveLength(expected)" type="expect.toHaveLength">
+<![CDATA[  managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [[Object], [Object]]
+
+      61 |       state: { status: 'signed-out' }
+      62 |     })
+    > 63 |     expect(backend.requests).toHaveLength(1)
+         |                              ^
+      64 |   } finally {
+      65 |     await attachDiagnostics(testInfo, logs, backend, app)
+      66 |     await closeApp(app)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/managed-acceptance.e2e.ts:63:30
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round12/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/attachments/desktop-chat-diagnostics-json-43796cc6da45816f90617c8257faaaee45e22c95.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round12/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

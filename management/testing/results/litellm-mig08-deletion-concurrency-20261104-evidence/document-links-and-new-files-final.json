@@ -1,0 +1,56 @@
+{
+  "checkedLinks": [
+    {
+      "from": "docs/specs/litellm-mig08-deletion-concurrency-development-20261104.md",
+      "to": "litellm-mig08-deletion-ui-development-20261101.md",
+      "exists": true
+    },
+    {
+      "from": "docs/specs/litellm-mig08-deletion-concurrency-development-20261104.md",
+      "to": "../../management/testing/results/litellm-mig08-deletion-concurrency-20261104.json",
+      "exists": true
+    },
+    {
+      "from": "docs/specs/litellm-mig08-deletion-concurrency-development-20261104.md",
+      "to": "../../management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/README.md",
+      "exists": true
+    },
+    {
+      "from": "docs/specs/litellm-mig08-deletion-concurrency-development-20261104.md",
+      "to": "../../management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/managed-credential-delete-ingress-finding.json",
+      "exists": true
+    },
+    {
+      "from": "docs/specs/litellm-mig08-deletion-concurrency-development-20261104.md",
+      "to": "../../management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/managed-credential-ingress-probe.json",
+      "exists": true
+    },
+    {
+      "from": "management/testing/README.md",
+      "to": "results/litellm-mig08-deletion-concurrency-20261104.json",
+      "exists": true
+    },
+    {
+      "from": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/README.md",
+      "to": "../../../../docs/specs/litellm-mig08-deletion-concurrency-development-20261104.md",
+      "exists": true
+    },
+    {
+      "from": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/README.md",
+      "to": "../litellm-mig08-deletion-concurrency-20261104.json",
+      "exists": true
+    },
+    {
+      "from": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/README.md",
+      "to": "managed-credential-delete-ingress-finding.json",
+      "exists": true
+    },
+    {
+      "from": "management/testing/results/litellm-mig08-deletion-concurrency-20261104-evidence/README.md",
+      "to": "managed-credential-ingress-probe.json",
+      "exists": true
+    }
+  ],
+  "missing": [],
+  "newFilesTrailingWhitespace": []
+}

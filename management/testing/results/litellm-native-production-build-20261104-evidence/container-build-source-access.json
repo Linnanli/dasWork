@@ -1,0 +1,40 @@
+{
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--pull=never",
+    "--network",
+    "bridge",
+    "--label",
+    "com.daswork.test-run=094b1e72",
+    "--label",
+    "com.daswork.purpose=production-build-network-diagnostic",
+    "node:22-bookworm-slim",
+    "node",
+    "--input-type=module",
+    "-e",
+    "const result={tlsVerification:'default-enabled',responseBodiesSaved:false,checks:[]}; for(const [label,url] of [['docker-hub-anonymous-auth','https://auth.docker.io/token?service=registry.docker.io&scope=repository:docker/dockerfile:pull'],['npm-failing-tarball','https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz']]) {const start=Date.now();try{const r=await fetch(url,{signal:AbortSignal.timeout(20000)}); result.checks.push({label,httpStatus:r.status,elapsedMs:Date.now()-start}); await r.body?.cancel();}catch(e){result.checks.push({label,errorName:e.name,errorCode:e.cause?.code??null,errorMessage:e.message,elapsedMs:Date.now()-start});}} console.log(JSON.stringify(result));"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 8.74,
+  "imageAlreadyCached": true,
+  "productionBuildRepeated": false,
+  "proxyOrTlsSettingsChanged": false,
+  "probe": {
+    "tlsVerification": "default-enabled",
+    "responseBodiesSaved": false,
+    "checks": [
+      {
+        "label": "docker-hub-anonymous-auth",
+        "httpStatus": 200,
+        "elapsedMs": 2685
+      },
+      {
+        "label": "npm-failing-tarball",
+        "httpStatus": 200,
+        "elapsedMs": 1244
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+Listing tests:
+  [chromium] › e2e/desktop-native-session.spec.ts:103:1 › actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key
+Total: 1 test in 1 file

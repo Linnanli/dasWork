@@ -1,0 +1,1622 @@
+[
+  {
+    "elapsedSeconds": 0.0,
+    "cpuCount": 8,
+    "loadAverage": [
+      31.1416015625,
+      72.49755859375,
+      74.9462890625
+    ]
+  },
+  {
+    "elapsedSeconds": 3.06,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.8076171875,
+      71.3271484375,
+      74.5185546875
+    ]
+  },
+  {
+    "elapsedSeconds": 6.35,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.8076171875,
+      71.3271484375,
+      74.5185546875
+    ]
+  },
+  {
+    "elapsedSeconds": 9.43,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.30126953125,
+      70.30859375,
+      74.14013671875
+    ]
+  },
+  {
+    "elapsedSeconds": 12.52,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.30126953125,
+      70.30859375,
+      74.14013671875
+    ]
+  },
+  {
+    "elapsedSeconds": 15.67,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.51513671875,
+      69.22412109375,
+      73.73486328125
+    ]
+  },
+  {
+    "elapsedSeconds": 19.08,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.7919921875,
+      68.14111328125,
+      73.326171875
+    ]
+  },
+  {
+    "elapsedSeconds": 22.25,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.7919921875,
+      68.14111328125,
+      73.326171875
+    ]
+  },
+  {
+    "elapsedSeconds": 25.57,
+    "cpuCount": 8,
+    "loadAverage": [
+      22.84765625,
+      67.208984375,
+      72.966796875
+    ]
+  },
+  {
+    "elapsedSeconds": 29.12,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.947265625,
+      68.1513671875,
+      73.265625
+    ]
+  },
+  {
+    "elapsedSeconds": 32.36,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.947265625,
+      68.1513671875,
+      73.265625
+    ]
+  },
+  {
+    "elapsedSeconds": 35.76,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.072265625,
+      67.7666015625,
+      73.099609375
+    ]
+  },
+  {
+    "elapsedSeconds": 41.22,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.544921875,
+      66.85693359375,
+      72.7470703125
+    ]
+  },
+  {
+    "elapsedSeconds": 45.67,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.4677734375,
+      67.68896484375,
+      73.00634765625
+    ]
+  },
+  {
+    "elapsedSeconds": 49.92,
+    "cpuCount": 8,
+    "loadAverage": [
+      47.35986328125,
+      69.23779296875,
+      73.521484375
+    ]
+  },
+  {
+    "elapsedSeconds": 53.8,
+    "cpuCount": 8,
+    "loadAverage": [
+      48.29150390625,
+      69.0673828125,
+      73.43603515625
+    ]
+  },
+  {
+    "elapsedSeconds": 57.4,
+    "cpuCount": 8,
+    "loadAverage": [
+      48.29150390625,
+      69.0673828125,
+      73.43603515625
+    ]
+  },
+  {
+    "elapsedSeconds": 60.77,
+    "cpuCount": 8,
+    "loadAverage": [
+      45.46533203125,
+      68.13623046875,
+      73.08154296875
+    ]
+  },
+  {
+    "elapsedSeconds": 64.15,
+    "cpuCount": 8,
+    "loadAverage": [
+      45.02734375,
+      67.6689453125,
+      72.8876953125
+    ]
+  },
+  {
+    "elapsedSeconds": 67.53,
+    "cpuCount": 8,
+    "loadAverage": [
+      45.02734375,
+      67.6689453125,
+      72.8876953125
+    ]
+  },
+  {
+    "elapsedSeconds": 71.09,
+    "cpuCount": 8,
+    "loadAverage": [
+      43.58349609375,
+      66.99365234375,
+      72.61865234375
+    ]
+  },
+  {
+    "elapsedSeconds": 74.41,
+    "cpuCount": 8,
+    "loadAverage": [
+      40.97412109375,
+      66.06396484375,
+      72.25732421875
+    ]
+  },
+  {
+    "elapsedSeconds": 77.75,
+    "cpuCount": 8,
+    "loadAverage": [
+      40.97412109375,
+      66.06396484375,
+      72.25732421875
+    ]
+  },
+  {
+    "elapsedSeconds": 81.12,
+    "cpuCount": 8,
+    "loadAverage": [
+      38.25341796875,
+      65.0830078125,
+      71.87451171875
+    ]
+  },
+  {
+    "elapsedSeconds": 84.45,
+    "cpuCount": 8,
+    "loadAverage": [
+      39.59423828125,
+      64.91552734375,
+      71.775390625
+    ]
+  },
+  {
+    "elapsedSeconds": 87.86,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.74365234375,
+      63.90380859375,
+      71.3779296875
+    ]
+  },
+  {
+    "elapsedSeconds": 91.18,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.74365234375,
+      63.90380859375,
+      71.3779296875
+    ]
+  },
+  {
+    "elapsedSeconds": 94.56,
+    "cpuCount": 8,
+    "loadAverage": [
+      34.20166015625,
+      62.92578125,
+      70.98876953125
+    ]
+  },
+  {
+    "elapsedSeconds": 97.9,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.50341796875,
+      62.0966796875,
+      70.64892578125
+    ]
+  },
+  {
+    "elapsedSeconds": 101.22,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.50341796875,
+      62.0966796875,
+      70.64892578125
+    ]
+  },
+  {
+    "elapsedSeconds": 104.51,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.861328125,
+      61.2646484375,
+      70.30517578125
+    ]
+  },
+  {
+    "elapsedSeconds": 107.77,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.861328125,
+      61.2646484375,
+      70.30517578125
+    ]
+  },
+  {
+    "elapsedSeconds": 111.02,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.5498046875,
+      60.28076171875,
+      69.90478515625
+    ]
+  },
+  {
+    "elapsedSeconds": 116.65,
+    "cpuCount": 8,
+    "loadAverage": [
+      26.74365234375,
+      59.37939453125,
+      69.5302734375
+    ]
+  },
+  {
+    "elapsedSeconds": 120.09,
+    "cpuCount": 8,
+    "loadAverage": [
+      26.20361328125,
+      58.7255859375,
+      69.23974609375
+    ]
+  },
+  {
+    "elapsedSeconds": 123.99,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.14599609375,
+      57.96630859375,
+      68.91015625
+    ]
+  },
+  {
+    "elapsedSeconds": 127.67,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.14599609375,
+      57.96630859375,
+      68.91015625
+    ]
+  },
+  {
+    "elapsedSeconds": 131.34,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.57763671875,
+      58.1328125,
+      68.90478515625
+    ]
+  },
+  {
+    "elapsedSeconds": 135.04,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.330078125,
+      57.38330078125,
+      68.5771484375
+    ]
+  },
+  {
+    "elapsedSeconds": 138.36,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.78173828125,
+      56.56298828125,
+      68.22216796875
+    ]
+  },
+  {
+    "elapsedSeconds": 141.85,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.78173828125,
+      56.56298828125,
+      68.22216796875
+    ]
+  },
+  {
+    "elapsedSeconds": 145.38,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.322265625,
+      56.78564453125,
+      68.232421875
+    ]
+  },
+  {
+    "elapsedSeconds": 149.31,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.26318359375,
+      57.7685546875,
+      68.51220703125
+    ]
+  },
+  {
+    "elapsedSeconds": 152.66,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.26318359375,
+      57.7685546875,
+      68.51220703125
+    ]
+  },
+  {
+    "elapsedSeconds": 156.29,
+    "cpuCount": 8,
+    "loadAverage": [
+      35.92138671875,
+      57.34033203125,
+      68.2978515625
+    ]
+  },
+  {
+    "elapsedSeconds": 160.37,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.96826171875,
+      57.20166015625,
+      68.1845703125
+    ]
+  },
+  {
+    "elapsedSeconds": 163.98,
+    "cpuCount": 8,
+    "loadAverage": [
+      35.9296875,
+      56.650390625,
+      67.92529296875
+    ]
+  },
+  {
+    "elapsedSeconds": 167.65,
+    "cpuCount": 8,
+    "loadAverage": [
+      35.9296875,
+      56.650390625,
+      67.92529296875
+    ]
+  },
+  {
+    "elapsedSeconds": 171.11,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.17529296875,
+      56.35693359375,
+      67.75537109375
+    ]
+  },
+  {
+    "elapsedSeconds": 174.42,
+    "cpuCount": 8,
+    "loadAverage": [
+      33.5185546875,
+      55.470703125,
+      67.37548828125
+    ]
+  },
+  {
+    "elapsedSeconds": 177.87,
+    "cpuCount": 8,
+    "loadAverage": [
+      31.314453125,
+      54.64892578125,
+      67.015625
+    ]
+  },
+  {
+    "elapsedSeconds": 181.87,
+    "cpuCount": 8,
+    "loadAverage": [
+      31.314453125,
+      54.64892578125,
+      67.015625
+    ]
+  },
+  {
+    "elapsedSeconds": 185.38,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.16796875,
+      54.0234375,
+      66.72216796875
+    ]
+  },
+  {
+    "elapsedSeconds": 188.69,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.9921875,
+      53.17626953125,
+      66.3486328125
+    ]
+  },
+  {
+    "elapsedSeconds": 192.02,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.9921875,
+      53.17626953125,
+      66.3486328125
+    ]
+  },
+  {
+    "elapsedSeconds": 195.47,
+    "cpuCount": 8,
+    "loadAverage": [
+      26.23095703125,
+      52.39306640625,
+      65.99462890625
+    ]
+  },
+  {
+    "elapsedSeconds": 198.86,
+    "cpuCount": 8,
+    "loadAverage": [
+      24.85107421875,
+      51.67236328125,
+      65.66064453125
+    ]
+  },
+  {
+    "elapsedSeconds": 202.54,
+    "cpuCount": 8,
+    "loadAverage": [
+      24.85107421875,
+      51.67236328125,
+      65.66064453125
+    ]
+  },
+  {
+    "elapsedSeconds": 205.85,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.50146484375,
+      50.947265625,
+      65.32275390625
+    ]
+  },
+  {
+    "elapsedSeconds": 209.28,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.666015625,
+      51.56201171875,
+      65.45556640625
+    ]
+  },
+  {
+    "elapsedSeconds": 212.98,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.0107421875,
+      50.83837890625,
+      65.11865234375
+    ]
+  },
+  {
+    "elapsedSeconds": 216.39,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.0107421875,
+      50.83837890625,
+      65.11865234375
+    ]
+  },
+  {
+    "elapsedSeconds": 220.19,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.458984375,
+      52.4013671875,
+      65.58642578125
+    ]
+  },
+  {
+    "elapsedSeconds": 223.58,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.703125,
+      52.39453125,
+      65.50634765625
+    ]
+  },
+  {
+    "elapsedSeconds": 227.01,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.703125,
+      52.39453125,
+      65.50634765625
+    ]
+  },
+  {
+    "elapsedSeconds": 230.37,
+    "cpuCount": 8,
+    "loadAverage": [
+      36.205078125,
+      51.83984375,
+      65.2333984375
+    ]
+  },
+  {
+    "elapsedSeconds": 233.85,
+    "cpuCount": 8,
+    "loadAverage": [
+      34.8271484375,
+      51.29443359375,
+      64.96240234375
+    ]
+  },
+  {
+    "elapsedSeconds": 237.4,
+    "cpuCount": 8,
+    "loadAverage": [
+      34.8271484375,
+      51.29443359375,
+      64.96240234375
+    ]
+  },
+  {
+    "elapsedSeconds": 240.87,
+    "cpuCount": 8,
+    "loadAverage": [
+      34.3603515625,
+      50.923828125,
+      64.75146484375
+    ]
+  },
+  {
+    "elapsedSeconds": 244.33,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.3291015625,
+      50.2275390625,
+      64.42431640625
+    ]
+  },
+  {
+    "elapsedSeconds": 247.72,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.3291015625,
+      50.2275390625,
+      64.42431640625
+    ]
+  },
+  {
+    "elapsedSeconds": 251.23,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.4609375,
+      49.54296875,
+      64.09912109375
+    ]
+  },
+  {
+    "elapsedSeconds": 254.85,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.142578125,
+      48.95263671875,
+      63.80517578125
+    ]
+  },
+  {
+    "elapsedSeconds": 258.26,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.208984375,
+      48.22265625,
+      63.46044921875
+    ]
+  },
+  {
+    "elapsedSeconds": 261.68,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.208984375,
+      48.22265625,
+      63.46044921875
+    ]
+  },
+  {
+    "elapsedSeconds": 265.11,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.91064453125,
+      47.6044921875,
+      63.15283203125
+    ]
+  },
+  {
+    "elapsedSeconds": 268.47,
+    "cpuCount": 8,
+    "loadAverage": [
+      24.47607421875,
+      46.94677734375,
+      62.82958984375
+    ]
+  },
+  {
+    "elapsedSeconds": 272.18,
+    "cpuCount": 8,
+    "loadAverage": [
+      24.47607421875,
+      46.94677734375,
+      62.82958984375
+    ]
+  },
+  {
+    "elapsedSeconds": 275.68,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.638671875,
+      46.814453125,
+      62.68994140625
+    ]
+  },
+  {
+    "elapsedSeconds": 279.09,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.90576171875,
+      46.103515625,
+      62.345703125
+    ]
+  },
+  {
+    "elapsedSeconds": 282.41,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.90576171875,
+      46.103515625,
+      62.345703125
+    ]
+  },
+  {
+    "elapsedSeconds": 285.72,
+    "cpuCount": 8,
+    "loadAverage": [
+      22.3115234375,
+      45.404296875,
+      62.00341796875
+    ]
+  },
+  {
+    "elapsedSeconds": 291.28,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.6123046875,
+      46.3271484375,
+      62.2314453125
+    ]
+  },
+  {
+    "elapsedSeconds": 295.17,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.64306640625,
+      46.0390625,
+      62.03662109375
+    ]
+  },
+  {
+    "elapsedSeconds": 299.04,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.79248046875,
+      45.98828125,
+      61.9248046875
+    ]
+  },
+  {
+    "elapsedSeconds": 302.49,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.79248046875,
+      45.98828125,
+      61.9248046875
+    ]
+  },
+  {
+    "elapsedSeconds": 306.12,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.20947265625,
+      45.8056640625,
+      61.7666015625
+    ]
+  },
+  {
+    "elapsedSeconds": 309.71,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.5908203125,
+      45.2109375,
+      61.462890625
+    ]
+  },
+  {
+    "elapsedSeconds": 313.24,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.50439453125,
+      45.1240234375,
+      61.3369140625
+    ]
+  },
+  {
+    "elapsedSeconds": 316.69,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.50439453125,
+      45.1240234375,
+      61.3369140625
+    ]
+  },
+  {
+    "elapsedSeconds": 320.23,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.3037109375,
+      44.82275390625,
+      61.13525390625
+    ]
+  },
+  {
+    "elapsedSeconds": 323.73,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.51953125,
+      44.60986328125,
+      60.96435546875
+    ]
+  },
+  {
+    "elapsedSeconds": 327.13,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.51953125,
+      44.60986328125,
+      60.96435546875
+    ]
+  },
+  {
+    "elapsedSeconds": 330.83,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.6806640625,
+      45.0146484375,
+      61.01123046875
+    ]
+  },
+  {
+    "elapsedSeconds": 334.2,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.7841796875,
+      44.41650390625,
+      60.7060546875
+    ]
+  },
+  {
+    "elapsedSeconds": 337.8,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.7841796875,
+      44.41650390625,
+      60.7060546875
+    ]
+  },
+  {
+    "elapsedSeconds": 341.45,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.03955078125,
+      43.828125,
+      60.40283203125
+    ]
+  },
+  {
+    "elapsedSeconds": 344.8,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.0341796875,
+      43.16650390625,
+      60.072265625
+    ]
+  },
+  {
+    "elapsedSeconds": 348.37,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.26953125,
+      42.53271484375,
+      59.74951171875
+    ]
+  },
+  {
+    "elapsedSeconds": 351.8,
+    "cpuCount": 8,
+    "loadAverage": [
+      25.26953125,
+      42.53271484375,
+      59.74951171875
+    ]
+  },
+  {
+    "elapsedSeconds": 355.11,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.88623046875,
+      41.958984375,
+      59.4462890625
+    ]
+  },
+  {
+    "elapsedSeconds": 358.61,
+    "cpuCount": 8,
+    "loadAverage": [
+      22.61376953125,
+      41.39501953125,
+      59.14453125
+    ]
+  },
+  {
+    "elapsedSeconds": 361.95,
+    "cpuCount": 8,
+    "loadAverage": [
+      22.61376953125,
+      41.39501953125,
+      59.14453125
+    ]
+  },
+  {
+    "elapsedSeconds": 365.42,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.60546875,
+      41.28857421875,
+      59.0029296875
+    ]
+  },
+  {
+    "elapsedSeconds": 368.9,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.396484375,
+      40.95166015625,
+      58.77978515625
+    ]
+  },
+  {
+    "elapsedSeconds": 372.37,
+    "cpuCount": 8,
+    "loadAverage": [
+      23.396484375,
+      40.95166015625,
+      58.77978515625
+    ]
+  },
+  {
+    "elapsedSeconds": 376.94,
+    "cpuCount": 8,
+    "loadAverage": [
+      22.4833984375,
+      40.470703125,
+      58.50537109375
+    ]
+  },
+  {
+    "elapsedSeconds": 381.07,
+    "cpuCount": 8,
+    "loadAverage": [
+      27.2490234375,
+      41.15966796875,
+      58.642578125
+    ]
+  },
+  {
+    "elapsedSeconds": 384.73,
+    "cpuCount": 8,
+    "loadAverage": [
+      26.26806640625,
+      40.72509765625,
+      58.38671875
+    ]
+  },
+  {
+    "elapsedSeconds": 388.21,
+    "cpuCount": 8,
+    "loadAverage": [
+      24.64501953125,
+      40.1484375,
+      58.07958984375
+    ]
+  },
+  {
+    "elapsedSeconds": 391.97,
+    "cpuCount": 8,
+    "loadAverage": [
+      24.64501953125,
+      40.1484375,
+      58.07958984375
+    ]
+  },
+  {
+    "elapsedSeconds": 397.52,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.99951171875,
+      41.2080078125,
+      58.3486328125
+    ]
+  },
+  {
+    "elapsedSeconds": 401.8,
+    "cpuCount": 8,
+    "loadAverage": [
+      34.20263671875,
+      41.7021484375,
+      58.42236328125
+    ]
+  },
+  {
+    "elapsedSeconds": 405.84,
+    "cpuCount": 8,
+    "loadAverage": [
+      41.95361328125,
+      43.1845703125,
+      58.84716796875
+    ]
+  },
+  {
+    "elapsedSeconds": 410.84,
+    "cpuCount": 8,
+    "loadAverage": [
+      52.046875,
+      45.25634765625,
+      59.486328125
+    ]
+  },
+  {
+    "elapsedSeconds": 414.78,
+    "cpuCount": 8,
+    "loadAverage": [
+      56.52734375,
+      46.2978515625,
+      59.7705078125
+    ]
+  },
+  {
+    "elapsedSeconds": 419.68,
+    "cpuCount": 8,
+    "loadAverage": [
+      52.56103515625,
+      45.64501953125,
+      59.4609375
+    ]
+  },
+  {
+    "elapsedSeconds": 423.14,
+    "cpuCount": 8,
+    "loadAverage": [
+      48.591796875,
+      44.93701171875,
+      59.1298828125
+    ]
+  },
+  {
+    "elapsedSeconds": 427.14,
+    "cpuCount": 8,
+    "loadAverage": [
+      48.591796875,
+      44.93701171875,
+      59.1298828125
+    ]
+  },
+  {
+    "elapsedSeconds": 431.52,
+    "cpuCount": 8,
+    "loadAverage": [
+      45.7412109375,
+      44.40673828125,
+      58.859375
+    ]
+  },
+  {
+    "elapsedSeconds": 435.18,
+    "cpuCount": 8,
+    "loadAverage": [
+      43.359375,
+      43.93505859375,
+      58.60791015625
+    ]
+  },
+  {
+    "elapsedSeconds": 438.82,
+    "cpuCount": 8,
+    "loadAverage": [
+      40.28759765625,
+      43.28857421875,
+      58.29345703125
+    ]
+  },
+  {
+    "elapsedSeconds": 443.34,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.46142578125,
+      42.65283203125,
+      57.98095703125
+    ]
+  },
+  {
+    "elapsedSeconds": 447.05,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.46142578125,
+      42.65283203125,
+      57.98095703125
+    ]
+  },
+  {
+    "elapsedSeconds": 450.9,
+    "cpuCount": 8,
+    "loadAverage": [
+      35.74267578125,
+      42.2099609375,
+      57.73486328125
+    ]
+  },
+  {
+    "elapsedSeconds": 454.79,
+    "cpuCount": 8,
+    "loadAverage": [
+      33.68115234375,
+      41.6748046875,
+      57.455078125
+    ]
+  },
+  {
+    "elapsedSeconds": 459.49,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.90576171875,
+      41.38134765625,
+      57.2587890625
+    ]
+  },
+  {
+    "elapsedSeconds": 463.05,
+    "cpuCount": 8,
+    "loadAverage": [
+      35.3955078125,
+      41.7568359375,
+      57.2978515625
+    ]
+  },
+  {
+    "elapsedSeconds": 466.54,
+    "cpuCount": 8,
+    "loadAverage": [
+      35.3955078125,
+      41.7568359375,
+      57.2978515625
+    ]
+  },
+  {
+    "elapsedSeconds": 470.9,
+    "cpuCount": 8,
+    "loadAverage": [
+      35.76416015625,
+      41.7275390625,
+      57.1962890625
+    ]
+  },
+  {
+    "elapsedSeconds": 475.12,
+    "cpuCount": 8,
+    "loadAverage": [
+      34.34130859375,
+      41.33349609375,
+      56.96630859375
+    ]
+  },
+  {
+    "elapsedSeconds": 478.64,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.07177734375,
+      40.74658203125,
+      56.66748046875
+    ]
+  },
+  {
+    "elapsedSeconds": 482.5,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.07177734375,
+      40.74658203125,
+      56.66748046875
+    ]
+  },
+  {
+    "elapsedSeconds": 486.21,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.38623046875,
+      40.66748046875,
+      56.5458984375
+    ]
+  },
+  {
+    "elapsedSeconds": 490.22,
+    "cpuCount": 8,
+    "loadAverage": [
+      34.19677734375,
+      40.9052734375,
+      56.53662109375
+    ]
+  },
+  {
+    "elapsedSeconds": 493.94,
+    "cpuCount": 8,
+    "loadAverage": [
+      31.7783203125,
+      40.29248046875,
+      56.228515625
+    ]
+  },
+  {
+    "elapsedSeconds": 497.62,
+    "cpuCount": 8,
+    "loadAverage": [
+      31.7783203125,
+      40.29248046875,
+      56.228515625
+    ]
+  },
+  {
+    "elapsedSeconds": 501.07,
+    "cpuCount": 8,
+    "loadAverage": [
+      29.7138671875,
+      39.72314453125,
+      55.93408203125
+    ]
+  },
+  {
+    "elapsedSeconds": 505.0,
+    "cpuCount": 8,
+    "loadAverage": [
+      30.056640625,
+      39.6279296875,
+      55.80517578125
+    ]
+  },
+  {
+    "elapsedSeconds": 508.8,
+    "cpuCount": 8,
+    "loadAverage": [
+      28.5302734375,
+      39.15234375,
+      55.54248046875
+    ]
+  },
+  {
+    "elapsedSeconds": 513.98,
+    "cpuCount": 8,
+    "loadAverage": [
+      32.73193359375,
+      39.8466796875,
+      55.69140625
+    ]
+  },
+  {
+    "elapsedSeconds": 519.02,
+    "cpuCount": 8,
+    "loadAverage": [
+      41.2412109375,
+      41.49267578125,
+      56.17919921875
+    ]
+  },
+  {
+    "elapsedSeconds": 522.57,
+    "cpuCount": 8,
+    "loadAverage": [
+      41.2412109375,
+      41.49267578125,
+      56.17919921875
+    ]
+  },
+  {
+    "elapsedSeconds": 526.6,
+    "cpuCount": 8,
+    "loadAverage": [
+      38.6591796875,
+      40.953125,
+      55.90234375
+    ]
+  },
+  {
+    "elapsedSeconds": 531.64,
+    "cpuCount": 8,
+    "loadAverage": [
+      41.72900390625,
+      41.55126953125,
+      56.02587890625
+    ]
+  },
+  {
+    "elapsedSeconds": 535.61,
+    "cpuCount": 8,
+    "loadAverage": [
+      39.02783203125,
+      40.994140625,
+      55.744140625
+    ]
+  },
+  {
+    "elapsedSeconds": 539.71,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.82421875,
+      40.7119140625,
+      55.55810546875
+    ]
+  },
+  {
+    "elapsedSeconds": 543.46,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.998046875,
+      40.69970703125,
+      55.466796875
+    ]
+  },
+  {
+    "elapsedSeconds": 547.57,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.998046875,
+      40.69970703125,
+      55.466796875
+    ]
+  },
+  {
+    "elapsedSeconds": 551.05,
+    "cpuCount": 8,
+    "loadAverage": [
+      37.998046875,
+      40.65478515625,
+      55.3642578125
+    ]
+  },
+  {
+    "elapsedSeconds": 556.41,
+    "cpuCount": 8,
+    "loadAverage": [
+      44.1640625,
+      41.888671875,
+      55.71337890625
+    ]
+  },
+  {
+    "elapsedSeconds": 561.39,
+    "cpuCount": 8,
+    "loadAverage": [
+      54.64111328125,
+      44.09814453125,
+      56.412109375
+    ]
+  },
+  {
+    "elapsedSeconds": 565.72,
+    "cpuCount": 8,
+    "loadAverage": [
+      67.40185546875,
+      46.91845703125,
+      57.33544921875
+    ]
+  },
+  {
+    "elapsedSeconds": 570.45,
+    "cpuCount": 8,
+    "loadAverage": [
+      71.37353515625,
+      48.08154296875,
+      57.6845703125
+    ]
+  },
+  {
+    "elapsedSeconds": 574.65,
+    "cpuCount": 8,
+    "loadAverage": [
+      78.63037109375,
+      49.97265625,
+      58.29541015625
+    ]
+  },
+  {
+    "elapsedSeconds": 584.6,
+    "cpuCount": 8,
+    "loadAverage": [
+      106.5625,
+      56.90283203125,
+      60.6572265625
+    ]
+  },
+  {
+    "elapsedSeconds": 598.35,
+    "cpuCount": 8,
+    "loadAverage": [
+      127.4267578125,
+      64.16796875,
+      63.19580078125
+    ]
+  },
+  {
+    "elapsedSeconds": 610.32,
+    "cpuCount": 8,
+    "loadAverage": [
+      145.48046875,
+      70.08154296875,
+      65.30322265625
+    ]
+  },
+  {
+    "elapsedSeconds": 616.49,
+    "cpuCount": 8,
+    "loadAverage": [
+      159.45556640625,
+      74.23046875,
+      66.79541015625
+    ]
+  },
+  {
+    "elapsedSeconds": 625.4,
+    "cpuCount": 8,
+    "loadAverage": [
+      188.138671875,
+      83.166015625,
+      70.0517578125
+    ]
+  },
+  {
+    "elapsedSeconds": 629.52,
+    "cpuCount": 8,
+    "loadAverage": [
+      179.31884765625,
+      83.080078125,
+      70.09814453125
+    ]
+  },
+  {
+    "elapsedSeconds": 633.36,
+    "cpuCount": 8,
+    "loadAverage": [
+      188.1015625,
+      86.49853515625,
+      71.38037109375
+    ]
+  },
+  {
+    "elapsedSeconds": 639.19,
+    "cpuCount": 8,
+    "loadAverage": [
+      203.38818359375,
+      91.3544921875,
+      73.1826171875
+    ]
+  },
+  {
+    "elapsedSeconds": 644.53,
+    "cpuCount": 8,
+    "loadAverage": [
+      217.45068359375,
+      96.12939453125,
+      74.97412109375
+    ]
+  },
+  {
+    "elapsedSeconds": 648.26,
+    "cpuCount": 8,
+    "loadAverage": [
+      231.42822265625,
+      101.041015625,
+      76.83154296875
+    ]
+  },
+  {
+    "elapsedSeconds": 654.1,
+    "cpuCount": 8,
+    "loadAverage": [
+      245.9677734375,
+      106.2197265625,
+      78.80126953125
+    ]
+  },
+  {
+    "elapsedSeconds": 658.24,
+    "cpuCount": 8,
+    "loadAverage": [
+      255.57958984375,
+      110.5322265625,
+      80.48388671875
+    ]
+  },
+  {
+    "elapsedSeconds": 662.59,
+    "cpuCount": 8,
+    "loadAverage": [
+      255.57958984375,
+      110.5322265625,
+      80.48388671875
+    ]
+  },
+  {
+    "elapsedSeconds": 668.09,
+    "cpuCount": 8,
+    "loadAverage": [
+      235.91357421875,
+      108.86279296875,
+      80.07080078125
+    ]
+  },
+  {
+    "elapsedSeconds": 676.04,
+    "cpuCount": 8,
+    "loadAverage": [
+      260.67919921875,
+      118.3759765625,
+      83.78466796875
+    ]
+  },
+  {
+    "elapsedSeconds": 679.78,
+    "cpuCount": 8,
+    "loadAverage": [
+      271.03466796875,
+      122.88525390625,
+      85.57861328125
+    ]
+  },
+  {
+    "elapsedSeconds": 684.64,
+    "cpuCount": 8,
+    "loadAverage": [
+      282.16259765625,
+      127.6513671875,
+      87.4794921875
+    ]
+  },
+  {
+    "elapsedSeconds": 693.81,
+    "cpuCount": 8,
+    "loadAverage": [
+      306.0732421875,
+      137.880859375,
+      91.580078125
+    ]
+  },
+  {
+    "elapsedSeconds": 703.71,
+    "cpuCount": 8,
+    "loadAverage": [
+      317.65625,
+      145.888671875,
+      94.9619140625
+    ]
+  },
+  {
+    "elapsedSeconds": 709.2,
+    "cpuCount": 8,
+    "loadAverage": [
+      324.5703125,
+      150.17333984375,
+      96.7724609375
+    ]
+  },
+  {
+    "elapsedSeconds": 716.55,
+    "cpuCount": 8,
+    "loadAverage": [
+      331.0107421875,
+      154.40380859375,
+      98.578125
+    ]
+  },
+  {
+    "elapsedSeconds": 724.94,
+    "cpuCount": 8,
+    "loadAverage": [
+      348.875,
+      164.0390625,
+      102.64892578125
+    ]
+  },
+  {
+    "elapsedSeconds": 728.22,
+    "cpuCount": 8,
+    "loadAverage": [
+      357.693359375,
+      168.935546875,
+      104.73681640625
+    ]
+  },
+  {
+    "elapsedSeconds": 731.46,
+    "cpuCount": 8,
+    "loadAverage": [
+      357.693359375,
+      168.935546875,
+      104.73681640625
+    ]
+  },
+  {
+    "elapsedSeconds": 734.58,
+    "cpuCount": 8,
+    "loadAverage": [
+      363.4833984375,
+      173.26953125,
+      106.642578125
+    ]
+  }
+]

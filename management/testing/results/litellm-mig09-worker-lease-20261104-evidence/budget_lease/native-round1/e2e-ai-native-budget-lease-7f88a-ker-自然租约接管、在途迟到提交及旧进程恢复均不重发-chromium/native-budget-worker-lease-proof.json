@@ -1,0 +1,179 @@
+{
+  "accepted": false,
+  "stage": "AFTER_COMMIT",
+  "scenarios": [
+    {
+      "phase": "BEFORE_COMMIT",
+      "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+      "holdId": "70390156-4b31-4773-bc81-2b6e571b14e1",
+      "before": {
+        "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+        "budgetId": "dw-budget-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+        "duration": "1mo",
+        "resetAt": "2026-11-30 16:00:00",
+        "maxBudget": "100.000000000000000000"
+      },
+      "receipt": {
+        "commandId": "45109ab5-b6c7-4903-a320-a5ebfd18c935",
+        "operationId": "29579aa9-2ad1-442d-85b7-4de2686765b6",
+        "kind": "BUDGET_ADJUST",
+        "targetId": "2117705223530090496",
+        "state": "ACCEPTED",
+        "acceptedAt": "2026-11-03T19:48:38.148993Z",
+        "pollAfterSeconds": 2,
+        "targetType": "DEPARTMENT"
+      },
+      "oldProcess": {
+        "containerId": "6ad4cd990cf0a349ea8ad48aa6c08c61202f267e77a5afcb7e36a1b01dcb32eb",
+        "running": true,
+        "paused": false,
+        "pid": 40810,
+        "startedAt": "2026-11-03T19:46:31.113707499Z"
+      },
+      "claimed": {
+        "version": "2",
+        "sendState": "SEND_CLAIMED",
+        "sendClaim": "30e6587c-6b43-42e4-b437-cf2bac11eb92",
+        "senderEvent": "1604a08f-7aa2-445e-bf71-44d78e0cefe5",
+        "senderWorker": "4afbefb6-b30e-4f72-809f-3ef41b8732bd",
+        "senderFence": 1,
+        "writeAckPresent": false,
+        "lastCheck": "UNKNOWN",
+        "baseline": {
+          "resetAt": "2026-11-30T16:00:00Z",
+          "budgetId": "dw-budget-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+          "duration": "1mo",
+          "observedAt": "2026-11-03T19:48:38.554039384Z",
+          "minimumSpend": null
+        }
+      },
+      "outboxBefore": {
+        "id": "1604a08f-7aa2-445e-bf71-44d78e0cefe5",
+        "worker": "4afbefb6-b30e-4f72-809f-3ef41b8732bd",
+        "fence": 1,
+        "attempts": 1,
+        "state": "CLAIMED",
+        "leaseUntil": "2026-11-03 19:49:08.196568+00",
+        "eventType": "EXECUTE"
+      },
+      "handoff": {
+        "id": "1604a08f-7aa2-445e-bf71-44d78e0cefe5",
+        "worker": "b60ecf98-ff28-4e73-a745-fe004edb056c",
+        "fence": 2,
+        "attempts": 2,
+        "state": "DONE",
+        "leaseUntil": null,
+        "eventType": "EXECUTE"
+      },
+      "afterHandoff": {
+        "version": "3",
+        "sendState": "SEND_CLAIMED",
+        "sendClaim": "30e6587c-6b43-42e4-b437-cf2bac11eb92",
+        "senderEvent": "1604a08f-7aa2-445e-bf71-44d78e0cefe5",
+        "senderWorker": "4afbefb6-b30e-4f72-809f-3ef41b8732bd",
+        "senderFence": 1,
+        "writeAckPresent": false,
+        "lastCheck": "UNKNOWN",
+        "baseline": {
+          "resetAt": "2026-11-30T16:00:00Z",
+          "budgetId": "dw-budget-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+          "duration": "1mo",
+          "observedAt": "2026-11-03T19:48:38.554039384Z",
+          "minimumSpend": null
+        }
+      },
+      "nativeAtHandoff": {
+        "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+        "budgetId": "dw-budget-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+        "duration": "1mo",
+        "resetAt": "2026-11-30 16:00:00",
+        "maxBudget": "100.000000000000000000"
+      },
+      "browserReconcile": {
+        "commandId": "765744a6-6cdb-4850-9baa-a70807f967e3",
+        "expectedVersion": "4",
+        "completedVersion": "7",
+        "intentVersionBefore": "3",
+        "intentVersionAfter": "4"
+      },
+      "afterReconcile": {
+        "version": "4",
+        "sendState": "SEND_CLAIMED",
+        "sendClaim": "30e6587c-6b43-42e4-b437-cf2bac11eb92",
+        "senderEvent": "1604a08f-7aa2-445e-bf71-44d78e0cefe5",
+        "senderWorker": "4afbefb6-b30e-4f72-809f-3ef41b8732bd",
+        "senderFence": 1,
+        "writeAckPresent": false,
+        "lastCheck": "MATCHED",
+        "baseline": {
+          "resetAt": "2026-11-30T16:00:00Z",
+          "budgetId": "dw-budget-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+          "duration": "1mo",
+          "observedAt": "2026-11-03T19:48:38.554039384Z",
+          "minimumSpend": null
+        }
+      },
+      "passed": true
+    }
+  ],
+  "scope": "Two actual Java containers, natural 30-second lease handoff, real native budget and browser",
+  "mockEnterpriseLicense": true,
+  "businessResponsesMocked": false,
+  "modelCalls": 0,
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "processes": {
+    "original": {
+      "containerId": "6ad4cd990cf0a349ea8ad48aa6c08c61202f267e77a5afcb7e36a1b01dcb32eb",
+      "running": true,
+      "paused": false,
+      "pid": 40810,
+      "startedAt": "2026-11-03T19:46:31.113707499Z"
+    },
+    "peer": {
+      "containerId": "d464e95324f3717a372774e29b17f1a0838211b39c41d8983ce4188643cc2bb6",
+      "running": true,
+      "paused": false,
+      "pid": 45726,
+      "startedAt": "2026-11-03T19:47:38.649824395Z"
+    },
+    "jarSha256": "c101c277e78f2bd408ebced345fd53a518451b748bee933bd14ba00ebb4824c1",
+    "environmentSha256": "c694e07607dfeaae40ef979c1408ca44917f05276427147e7afb4508726afeaa"
+  },
+  "nativeEvents": [
+    {
+      "stage": "WRITE_ENTERED",
+      "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+      "atMillis": 1793735318672
+    },
+    {
+      "id": "70390156-4b31-4773-bc81-2b6e571b14e1",
+      "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+      "phase": "BEFORE_COMMIT",
+      "stage": "HELD",
+      "atMillis": 1793735318681
+    },
+    {
+      "id": "70390156-4b31-4773-bc81-2b6e571b14e1",
+      "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+      "phase": "BEFORE_COMMIT",
+      "stage": "RELEASED",
+      "atMillis": 1793735351266
+    },
+    {
+      "id": "70390156-4b31-4773-bc81-2b6e571b14e1",
+      "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+      "phase": "BEFORE_COMMIT",
+      "stage": "NATIVE_COMPLETED",
+      "nativeStatus": 200,
+      "atMillis": 1793735351308
+    },
+    {
+      "id": "70390156-4b31-4773-bc81-2b6e571b14e1",
+      "nativeId": "dw-department-fd34bc27-bc66-4ef9-9de6-d583c7f065c3",
+      "phase": "BEFORE_COMMIT",
+      "stage": "RESPONSE_FORWARDED",
+      "atMillis": 1793735351310
+    }
+  ]
+}

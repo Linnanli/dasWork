@@ -1,0 +1,30 @@
+{
+  "recordedAtUtc": "2026-11-03T17:02:13.868903+00:00",
+  "formalAcceptance": false,
+  "records": [
+    {
+      "command": [
+        "node",
+        "scripts/run-dev-llm-smoke.mjs"
+      ],
+      "case": "explicit opt-out",
+      "exitCode": 1,
+      "buildStarted": false,
+      "electronStarted": false,
+      "networkOrModelCalls": 0,
+      "assertionPassed": true
+    },
+    {
+      "command": [
+        "node",
+        "scripts/run-release-llm-smoke.mjs"
+      ],
+      "case": "explicit opt-out",
+      "exitCode": 1,
+      "buildStarted": false,
+      "electronStarted": false,
+      "networkOrModelCalls": 0,
+      "assertionPassed": true
+    }
+  ]
+}

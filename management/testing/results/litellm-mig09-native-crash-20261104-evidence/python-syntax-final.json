@@ -1,0 +1,11 @@
+{
+  "exitCode": 0,
+  "files": [
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-crash-faults.py",
+    "management/testing/results/litellm-mig09-native-crash-20261104-evidence/runners/preservation.py",
+    "management/testing/results/litellm-mig09-native-crash-20261104-evidence/runners/runtime-check.py",
+    "management/testing/results/litellm-mig09-native-crash-20261104-evidence/runners/scenario.py",
+    "management/testing/results/litellm-mig09-native-crash-20261104-evidence/runners/seal.py",
+    "management/testing/results/litellm-mig09-native-crash-20261104-evidence/runners/summarize.py"
+  ]
+}

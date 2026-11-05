@@ -1,0 +1,14 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="306.003483">
+<testsuite name="e2e/ai-native-budget-lease.spec.ts" timestamp="2026-11-03T19:52:55.576Z" hostname="chromium" tests="1" failures="0" skipped="0" time="192.564" errors="0">
+<testcase name="两个实际 Java worker 自然租约接管、在途迟到提交及旧进程恢复均不重发" classname="e2e/ai-native-budget-lease.spec.ts" time="192.564">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_BUDGET_WORKER_LEASE BEFORE_COMMIT natural-handoff-original-claim-zero-resend
+NATIVE_BUDGET_WORKER_LEASE AFTER_COMMIT natural-handoff-original-claim-zero-resend
+
+[[ATTACHMENT|../../testing/results/litellm-mig09-worker-lease-20261104-evidence/budget_lease/native-round2/e2e-ai-native-budget-lease-7f88a-ker-自然租约接管、在途迟到提交及旧进程恢复均不重发-chromium/attachments/native-budget-worker-lease-proof-json-36e3bd724628dc8eae3757bad66ee1d0540b6a78.json]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

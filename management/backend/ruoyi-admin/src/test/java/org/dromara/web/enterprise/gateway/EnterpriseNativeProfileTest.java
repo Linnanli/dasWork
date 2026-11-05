@@ -45,6 +45,7 @@ class EnterpriseNativeProfileTest {
                 assertEquals("sk-test-only",env.getRequiredProperty(prefix+"admin-master-key"));
             }
             assertEquals("LITELLM_SESSION_ADMISSION_V1",env.getRequiredProperty("enterprise.ai.native-credential.request-admission-profile"));
+            assertEquals("worker",env.getRequiredProperty("enterprise.ai.native-credential.gateway-service-id"));
             assertEquals("https://192.0.2.1:4000/v1",env.getRequiredProperty("enterprise.ai.native-credential.inference-base-url"));
             assertEquals("redis://delivery-redis:6379",env.getRequiredProperty("enterprise.ai.native-credential.delivery.redis-address"));
             assertEquals(1,env.getRequiredProperty("enterprise.ai.native-credential.delivery.redis-database",Integer.class));
@@ -71,7 +72,8 @@ class EnterpriseNativeProfileTest {
     @Test void nativeProfileDoesNotInventMissingSecretsOrPins() {
         runner("management,enterprise,enterprise-native").run(context -> {
             for(String name:new String[]{"enterprise.ai.native-management.admin-master-key",
-                "enterprise.ai.gateway.service-identities","enterprise.ai.native-fleet.manifest-sha256"}) {
+                "enterprise.ai.gateway.service-identities","enterprise.ai.native-credential.gateway-service-id",
+                "enterprise.ai.native-fleet.manifest-sha256"}) {
                 assertThrows(IllegalArgumentException.class,()->context.getEnvironment().getRequiredProperty(name));
             }
         });
@@ -80,6 +82,22 @@ class EnterpriseNativeProfileTest {
     @Test void configuredDurationUsesTheExistingServerSetting() {
         configured().withPropertyValues("ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS=3600").run(context ->
             assertEquals(3600,context.getEnvironment().getRequiredProperty("enterprise.desktop-session-duration-seconds",Integer.class)));
+    }
+
+    @Test void registeredIdentitiesDoNotSupplyMissingGatewaySelection() {
+        runner("management,enterprise,enterprise-native")
+            .withPropertyValues("ENTERPRISE_NATIVE_SERVICE_IDENTITIES=worker:gateway:"+"b".repeat(64))
+            .run(context -> assertThrows(IllegalArgumentException.class, () ->
+                context.getEnvironment().getRequiredProperty("enterprise.ai.native-credential.gateway-service-id")));
+    }
+
+    @Test void gatewaySelectionCanExplicitlyChooseANonFirstRegisteredIdentity() {
+        configured().withPropertyValues("ENTERPRISE_NATIVE_SERVICE_IDENTITIES=other:other-gateway:"+"d".repeat(64)
+            +",worker:gateway:"+"b".repeat(64)).run(context -> {
+                assertNull(context.getStartupFailure());
+                assertTrue(context.getEnvironment().getRequiredProperty("enterprise.ai.gateway.service-identities").startsWith("other:"));
+                assertEquals("worker",context.getEnvironment().getRequiredProperty("enterprise.ai.native-credential.gateway-service-id"));
+            });
     }
 
     private ApplicationContextRunner configured() {
@@ -92,6 +110,7 @@ class EnterpriseNativeProfileTest {
             "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD=test-control-key",
             "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD=test-control-trust",
             "ENTERPRISE_NATIVE_SERVICE_IDENTITIES=worker:gateway:"+"b".repeat(64),
+            "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID=worker",
             "ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256="+"c".repeat(64),
             "ENTERPRISE_NATIVE_FLEET_TRUST_SHA256="+"c".repeat(64),
             "ENTERPRISE_NATIVE_DIRECT_ROUTE_SHA256="+"c".repeat(64),

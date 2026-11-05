@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-11-03T22:59:23.772528+00:00",
+  "scope": "actual-current-Electron-Main-cold-history-Goal-enterprise-catalog-and-original-thread-resume",
+  "state": "PASSED",
+  "exitCode": 0,
+  "elapsedSeconds": 340.97,
+  "proof": "management/testing/results/litellm-native-cold-desktop-20261104-evidence/cold_history/native-round1/e2e-desktop-native-session-13fd7-n-and-resume-without-replay-chromium/native-session-chain-proof.json",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-read-only-history-goal-and-enterprise-catalog-zero-replay-renderer-reload",
+    "actual-read-only-history-goal-and-enterprise-catalog-zero-replay-cold-main-restart",
+    "actual-cold-main-resume-keeps-original-key-thread-and-zero-legacy-writes"
+  ],
+  "coldHistory": {
+    "accepted": true,
+    "readStages": [
+      {
+        "stage": "renderer-reload",
+        "elapsedMs": 2415,
+        "goalLoaded": true,
+        "enterpriseCatalogLoaded": true,
+        "modelCallIncrement": 0
+      },
+      {
+        "stage": "cold-main-restart",
+        "elapsedMs": 1882,
+        "goalLoaded": true,
+        "enterpriseCatalogLoaded": true,
+        "modelCallIncrement": 0
+      }
+    ],
+    "actualSyntheticModelCallIncrement": 1,
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "originalNativeThreadPreserved": true,
+    "rawModelListRpcTested": false,
+    "legacyExecutionWrites": 0,
+    "formalAcceptance": false,
+    "authCommandTimeouts": 0
+  },
+  "primaryFailure": null,
+  "authFailureClassifications": {
+    "COMMAND_EXITED": 12
+  },
+  "inferenceAuthObservations": [
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    }
+  ],
+  "appServerProcessesRemaining": [],
+  "strictTls": true,
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false,
+  "historicalFirstChat400Resolved": false,
+  "multiNativeAcceptance": false,
+  "newBusinessRulesOrProductionSourceChanges": false
+}

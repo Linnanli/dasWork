@@ -4,3 +4,56 @@ Running 1 test using 1 worker
 (node:41718) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":5012}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":11793}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at NativeSessionDeployment.waitReady (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:126:8)","    at NativeSessionDeployment.restartBackend (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:111:16)","    at NativeSessionDeployment.pinSyntheticCurrentPrice (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-session.ts:157:5)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:284:7"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key (2.7m)
+Error: Missing test run identity for cleanup
+
+   at fixtures/cleanup.ts:6
+
+  4 | export default async function cleanup() {
+  5 |   const runId = process.env.MANAGEMENT_TEST_RUN_ID;
+> 6 |   if (!runId || !/^[a-f0-9]{8}$/.test(runId)) throw new Error('Missing test run identity for cleanup');
+    |                                                     ^
+  7 |   // Parse every required Compose variable even when cleaning resources left by an interrupted worker.
+  8 |   const env = new Deployment().env;
+  9 |   const projects = new Set<string>();
+    at cleanup (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/cleanup.ts:6:53)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 
+
+    Error: Isolated enterprise backend becomes ready
+
+    Isolated enterprise backend becomes ready
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 0
+
+    Call Log:
+    - Timeout 120000ms exceeded while waiting on the predicate
+
+       at fixtures/enterprise.ts:126
+
+      124 |         { timeout: 120_000, message: 'Isolated enterprise backend becomes ready' }
+      125 |       )
+    > 126 |       .toBe(200);
+          |        ^
+      127 |   }
+      128 |   async stop() {
+      129 |     await this.compose(['down', '--volumes', '--remove-orphans', '--rmi', 'local']);
+        at NativeSessionDeployment.waitReady (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:126:8)
+        at NativeSessionDeployment.restartBackend (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:111:16)
+        at NativeSessionDeployment.pinSyntheticCurrentPrice (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-session.ts:157:5)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:284:7
+
+    Error Context: ../testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:75:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 
+  1 error was not a part of any test, see above for details

@@ -127,14 +127,42 @@ export async function verifyNativeSecurityRevocation({
   const success = async (page: Page) => {
     await conversation(page);
     await send(page);
-    await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
+    try {
+      await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, { timeout: 30_000 });
+    } catch (error) {
+      // Observe this exact client's public state only, after the original assertion fails.
+      proof.failedChatObservation = {
+        observedAt: Date.now(),
+        auth: await state(page).catch(() => null),
+        responseCount: await page.getByText('session-chain-ok', { exact: true }).count(),
+        stopping: await page.getByRole('button', { name: '停止', exact: true }).isVisible(),
+        executionErrorVisible: await page.getByText('企业模型调用未完成，请核对本次调用状态。', { exact: true }).isVisible()
+      };
+      throw error;
+    }
   };
   const arm = async (page: Page) => {
     await conversation(page);
     const id = await deployment.armInferenceGate();
     onGate(id);
-    await send(page);
-    await expect.poll(() => deployment.gateArrived(id), { timeout: 20_000 }).toBe(true);
+    const observation = { gateId: id, armedAt: Date.now(), sendReturnedAt: null as number | null,
+      arrivedObservedAt: null as number | null, pollFinishedAt: null as number | null,
+      polls: 0, maxReadDurationMs: 0 };
+    (proof.gateAttempts ??= []).push(observation);
+    try {
+      await send(page);
+      observation.sendReturnedAt = Date.now();
+      await expect.poll(async () => {
+        const startedAt = Date.now();
+        const arrived = await deployment.gateArrived(id);
+        observation.polls++;
+        observation.maxReadDurationMs = Math.max(observation.maxReadDurationMs, Date.now() - startedAt);
+        if (arrived) observation.arrivedObservedAt ??= Date.now();
+        return arrived;
+      }, { timeout: 20_000 }).toBe(true);
+    } finally {
+      observation.pollFinishedAt = Date.now();
+    }
     return { id, calls: await calls() };
   };
   const rejectGate = async (gate: { id: string; calls: number }) => {

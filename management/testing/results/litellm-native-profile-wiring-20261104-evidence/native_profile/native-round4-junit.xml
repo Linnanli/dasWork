@@ -1,0 +1,27 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="539.9245010000001">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T03:31:34.222Z" hostname="chromium" tests="1" failures="0" skipped="0" time="210.117" errors="0">
+<testcase name="actual production Compose native profile supports original Desktop session inference and logout cleanup" classname="e2e/desktop-native-session.spec.ts" time="210.117">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":6024}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":15754}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":119509}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":121711}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":156309}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":195704}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-production-compose-profile-normal-login-key-and-desktop-chat","elapsedMs":196450}
+NATIVE_SESSION_CHECKPOINT actual-production-compose-profile-normal-login-key-and-desktop-chat
+NATIVE_SESSION_TIMING {"checkpoint":"actual-production-profile-desktop-logout-revokes-original-key-without-inference","elapsedMs":198370}
+NATIVE_SESSION_CHECKPOINT actual-production-profile-desktop-logout-revokes-original-key-without-inference
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

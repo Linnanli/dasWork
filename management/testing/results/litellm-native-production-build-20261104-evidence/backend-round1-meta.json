@@ -1,0 +1,27 @@
+{
+  "role": "backend",
+  "round": 1,
+  "command": [
+    "docker",
+    "build",
+    "--pull=false",
+    "--progress=plain",
+    "--label",
+    "com.daswork.test-run=094b1e72",
+    "--label",
+    "com.daswork.purpose=production-dockerfile-validation",
+    "--file",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/Dockerfile.management",
+    "--tag",
+    "daswork/enterprise-backend-validation:20261104-094b1e72",
+    "--iidfile",
+    "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-production-build-20261104-evidence/backend-round1.iid",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend"
+  ],
+  "startedAtUtc": "2026-11-04T06:05:57.068701+00:00",
+  "state": "FINISHED",
+  "paidModelCalls": 0,
+  "sharedDeploymentChanged": false,
+  "exitCode": 1,
+  "elapsedSeconds": 36.61
+}

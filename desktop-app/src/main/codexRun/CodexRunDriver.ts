@@ -1,3 +1,4 @@
+import type { PrepareNativeRunContext } from './NativeRunContext'
 import type { UIMessage, UIMessageChunk } from 'ai'
 import type {
   CollaborationMode,
@@ -117,24 +118,37 @@ export interface CodexRunDriver {
 
 export function createNativeCodexRunDriver(
   launch: CodexAppServerLaunchOptions,
-  host?: HostCodexConnection
+  host?: HostCodexConnection,
+  prepareContext?: PrepareNativeRunContext
 ): CodexRunDriver {
   const native = new NativeCodexRunDriver(launch, host)
   return {
     async start(input) {
+      const context = await prepareContext?.(input)
       const nativeRun = native.start({
+        context,
         messages: input.request.messages,
-        modelId: input.modelId,
-        clientUserMessageId: input.request.messageId,
+        modelId: context?.settings.modelId ?? input.modelId,
+        clientUserMessageId:
+          input.request.messageId ??
+          input.request.messages.findLast((message) => message.role === 'user')?.id,
         clientModel: input.clientModel,
-        cwd: input.executionTarget?.cwd,
-        runtimeWorkspaceRoots: input.executionTarget?.runtimeWorkspaceRoots,
-        approvalPolicy: input.approvalSettings?.approvalPolicy,
-        approvalsReviewer: input.approvalSettings?.approvalsReviewer,
+        cwd: context?.settings.cwd ?? input.executionTarget?.cwd,
+        runtimeWorkspaceRoots:
+          context?.settings.runtimeWorkspaceRoots ?? input.executionTarget?.runtimeWorkspaceRoots,
+        approvalPolicy: context?.settings.approvalPolicy ?? input.approvalSettings?.approvalPolicy,
+        approvalsReviewer:
+          context?.settings.approvalsReviewer ?? input.approvalSettings?.approvalsReviewer,
         sandbox: input.approvalSettings?.sandbox,
-        sandboxPolicy: input.approvalSettings?.sandboxPolicy,
+        sandboxPolicy: context?.settings.sandboxPolicy ?? input.approvalSettings?.sandboxPolicy,
         developerInstructions: input.request.body?.system,
-        collaborationMode: input.collaborationMode,
+        collaborationMode:
+          context && input.collaborationMode
+            ? {
+                ...input.collaborationMode,
+                settings: { ...input.collaborationMode.settings, model: context.settings.modelId }
+              }
+            : input.collaborationMode,
         resumeThreadId: input.startFreshTerminalRetry ? undefined : input.resumeThreadId,
         resumeActiveTurn: input.resumeActiveTurn,
         existingTurnRecoveryState: input.existingTurnRecoveryState,
@@ -177,7 +191,8 @@ export function createNativeCodexRunDriver(
       })
       void nativeRun.session.catch(() => undefined)
       return {
-        toUIMessageStream: (options) => mapNativeEventsToUiChunks(nativeRun.events, options)
+        toUIMessageStream: (options) =>
+          mapNativeEventsToUiChunks(nativeRun.events, options, Boolean(context))
       }
     },
     listModels: () => native.listModels(),
@@ -187,18 +202,52 @@ export function createNativeCodexRunDriver(
 
 async function* mapNativeEventsToUiChunks(
   events: AsyncIterable<Parameters<CodexUiMessageAdapter['map']>[0]>,
-  options?: Parameters<CodexRunDriverResult['toUIMessageStream']>[0]
+  options?: Parameters<CodexRunDriverResult['toUIMessageStream']>[0],
+  enterprise = false
 ): AsyncGenerator<UIMessageChunk> {
   const adapter = new CodexUiMessageAdapter()
   try {
     for await (const event of events) {
-      for (const chunk of adapter.map(event)) yield chunk
+      const projected = enterprise
+        ? {
+            ...event,
+            metadata: Object.fromEntries(
+              Object.entries(event.metadata ?? {}).filter(([key]) =>
+                ['threadId', 'turnId', 'messagePhase'].includes(key)
+              )
+            ),
+            ...(event.type === 'error' ? { error: '企业模型调用未完成，请核对本次调用状态。' } : {})
+          }
+        : event
+      for (const chunk of adapter.map(projected)) yield chunk
     }
   } catch (error) {
+    if (enterprise)
+      console.warn('[native-run] STREAM_FAILED', {
+        category: error instanceof Error ? error.name : 'UNKNOWN',
+        checkpoint:
+          error instanceof Error && /^[a-z_]{1,64}$/.test(error.message)
+            ? error.message
+            : 'UNCONFIRMED',
+        frames:
+          error instanceof Error
+            ? error.stack
+                ?.split('\n')
+                .filter((line) => /^\s+at /.test(line))
+                .slice(0, 3)
+            : undefined
+      })
     yield {
       type: 'error',
       errorText:
-        options?.onError?.(error) ?? (error instanceof Error ? error.message : String(error))
+        options?.onError?.(
+          enterprise ? new Error('企业模型调用未完成，请核对本次调用状态。') : error
+        ) ??
+        (enterprise
+          ? '企业模型调用未完成，请核对本次调用状态。'
+          : error instanceof Error
+            ? error.message
+            : String(error))
     }
   }
 }

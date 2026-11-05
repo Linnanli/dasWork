@@ -15,10 +15,17 @@ import { verifyNativeGitFaults } from '../fixtures/native-git-faults.js';
 import { verifyNativeGoalSteer } from '../fixtures/native-goal-steer.js';
 import { verifyNativeCommandTools } from '../fixtures/native-command-tools.js';
 import { verifyNativeHostTools } from '../fixtures/native-host-tools.js';
+import { prepareNativeMcpTools, verifyNativeMcpTools, collectNativeMcpCleanup } from '../fixtures/native-mcp-tools.js';
 import { verifyNativeCompaction } from '../fixtures/native-compaction.js';
+import { verifyNativeColdHistory } from '../fixtures/native-cold-history.js';
+import { verifyNativeProfileSession, type NativeProfileDeployment } from '../fixtures/native-profile-deployment.js';
+import { verifyNativeProviderRecovery } from '../fixtures/native-provider-recovery.js';
+import { verifyNativeModelControls } from '../fixtures/native-model-controls.js';
+import { verifyNativeMultiCache } from '../fixtures/native-multi-cache.js';
 import { prepareNativeGitRepository, verifyNativeGitSession } from '../fixtures/native-git-session.js';
 import { verifyNativeLogWriter } from '../fixtures/native-log-writer.js';
 import { verifyNativeLongQueue } from '../fixtures/native-long-queue.js';
+import { verifyNativeStopIsolation } from '../fixtures/native-stop-isolation.js';
 import { verifyNativeSecurityRevocation } from '../fixtures/native-security-revocation.js';
 import { test, expect } from '../fixtures/native-session.js';
 
@@ -32,7 +39,7 @@ const budgetCycle = process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE === 'true';
 const calendar = process.env.MANAGEMENT_NATIVE_CALENDAR === 'true';
 const calendarScenario = process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO ?? 'BUDGET_CYCLE';
 const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
-if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
+if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION', 'PROVIDER_RECOVERY', 'MODEL_CONTROLS', 'MULTI_NATIVE', 'COLD_HISTORY', 'NATIVE_PROFILE', 'MCP_TOOLS', 'STOP_ISOLATION'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
 const securityRevocation = sessionScenario === 'SECURITY_REVOCATION';
 const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
 const gitFaults = sessionScenario === 'GIT_FAULTS';
@@ -42,6 +49,27 @@ const goalSteer = sessionScenario === 'GOAL_STEER';
 const commandTools = sessionScenario === 'COMMAND_TOOLS';
 const hostTools = sessionScenario === 'HOST_TOOLS';
 const compaction = sessionScenario === 'COMPACTION';
+const providerRecovery = sessionScenario === 'PROVIDER_RECOVERY';
+const modelControls = sessionScenario === 'MODEL_CONTROLS';
+const nativeMulti = sessionScenario === 'MULTI_NATIVE';
+const coldHistory = sessionScenario === 'COLD_HISTORY';
+const nativeProfile = sessionScenario === 'NATIVE_PROFILE';
+const mcpTools = sessionScenario === 'MCP_TOOLS';
+const stopIsolation = sessionScenario === 'STOP_ISOLATION';
+if (stopIsolation && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || nativeMulti || faults || access || budget || logWriter || budgetCycle || calendar))
+  throw new Error('Stop isolation requires an independent owned normal-duration session scenario');
+if (mcpTools && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || nativeMulti || faults || access || budget || logWriter || budgetCycle || calendar))
+  throw new Error('MCP tools require an independent owned normal-duration session scenario');
+if (nativeProfile && (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' || nativeMulti || faults || access || budget || logWriter || budgetCycle || calendar))
+  throw new Error('Run the production native profile independently');
+if (coldHistory && (faults || access || budget || logWriter || budgetCycle || calendar))
+  throw new Error('Run the native cold history scenario independently');
+if (nativeMulti && (process.env.MANAGEMENT_NATIVE_MULTI !== 'true' || faults || access || budget || logWriter || budgetCycle || calendar))
+  throw new Error('Run the multi-Native topology independently');
+if (modelControls && (faults || access || budget || logWriter || budgetCycle || calendar))
+  throw new Error('Run the native model controls scenario independently');
+if (providerRecovery && (faults || access || budget || logWriter || budgetCycle || calendar))
+  throw new Error('Run the native provider recovery scenario independently');
 const gitScenario = gitCommitMessage || gitFaults || gitRaces;
 if (gitScenario && (faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('Run the default-duration Git session scenario independently');
@@ -71,9 +99,23 @@ if (faults && access) throw new Error('Run session expiry faults and authorizati
 if (budget && (!access || faults))
   throw new Error('Budget attribution requires the owned default-duration access mode');
 // Apply the existing scenario budget before per-test enterprise setup starts.
-test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || compaction ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
+test.describe.configure({ timeout: nativeMulti || securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || mcpTools || stopIsolation || compaction || providerRecovery || modelControls ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
 test(
-  compaction
+  stopIsolation
+    ? 'actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key'
+    : mcpTools
+    ? 'actual manual MCP tools and optional outage keep the original Desktop session and ordinary chat'
+    : nativeProfile
+    ? 'actual production Compose native profile supports original Desktop session inference and logout cleanup'
+    : coldHistory
+    ? 'actual cold Main history, Goal and enterprise catalog reads keep the original session and resume without replay'
+    : nativeMulti
+    ? 'actual dual Native shared Redis caches enforce and recover budget on the original Desktop session'
+    : modelControls
+    ? 'actual default and current model enable races preserve grants and original session Key'
+    : providerRecovery
+    ? 'actual credential update and explicit Provider recovery preserve selected model and session boundaries'
+    : compaction
     ? 'actual native auto-compaction and history retain original session Key across restart'
     : hostTools
     ? 'actual native host tools read owned terminal output and retain original session Key across restart'
@@ -278,7 +320,7 @@ test(
         return { model, path, saved, priceEntry };
       };
       const primary = await configureModel('本地会话整链模型');
-      const secondary = access ? await configureModel('本地会话保留模型') : null;
+      const secondary = access || providerRecovery || modelControls ? await configureModel('本地会话保留模型') : null;
       const configurations = secondary ? [primary, secondary] : [primary];
       const { model } = primary;
       await deployment.pinSyntheticCurrentPrice(configurations.map(value => value.priceEntry));
@@ -385,6 +427,13 @@ test(
       const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
       const launcher = join(root, 'native-app-server');
       const rpcGateScript = fileURLToPath(new URL('../fixtures/native-git-rpc-gate.mjs', import.meta.url));
+      const observerScript = fileURLToPath(new URL('../fixtures/native-app-server-observer.mjs', import.meta.url));
+      proof.nativeAuthObserverSha256 = createHash('sha256').update(await readFile(observerScript)).digest('hex');
+      proof.nativeAuthClassifierSha256 = createHash('sha256').update(await readFile(
+        fileURLToPath(new URL('../fixtures/native-auth-diagnostics.mjs', import.meta.url)))).digest('hex');
+      if (process.env.MANAGEMENT_NATIVE_AUTH_CORRELATION === 'true')
+        proof.nativeAuthCorrelationSha256 = createHash('sha256').update(await readFile(
+          fileURLToPath(new URL('../fixtures/native-auth-correlation.mjs', import.meta.url)))).digest('hex');
       if (gitRaces) {
         await mkdir(join(root, 'rpc-gates'), { mode: 0o700 });
         proof.gitRpcGateScriptSha256 = createHash('sha256').update(await readFile(rpcGateScript)).digest('hex');
@@ -398,9 +447,11 @@ test(
           quote(join(root, 'native-pids')) +
           '\nSSL_CERT_FILE=' +
           quote(ca) +
-          (gitRaces ? ' MANAGEMENT_NATIVE_SESSION=true MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_RACES' : '') +
+          ' MANAGEMENT_NATIVE_SESSION=true' +
+          (process.env.MANAGEMENT_NATIVE_AUTH_CORRELATION === 'true' ? ' MANAGEMENT_NATIVE_AUTH_CORRELATION=true' : '') +
+          (gitRaces ? ' MANAGEMENT_NATIVE_SESSION_SCENARIO=GIT_RACES' : '') +
           ' exec ' +
-          (gitRaces ? [process.execPath, rpcGateScript, root, nativeBinary].map(quote).join(' ') : quote(nativeBinary) + ' app-server') +
+          [process.execPath, gitRaces ? rpcGateScript : observerScript, root, nativeBinary].map(quote).join(' ') +
           (compaction ? ' -c model_auto_compact_token_limit=100000' : '') +
           ' "$@"\n',
         { mode: 0o700 }
@@ -418,7 +469,7 @@ test(
           DASWORK_ENTERPRISE_API_BASE_URL: deployment.backendURL,
           DASWORK_E2E_USER_DATA_DIR: join(root, 'profile'),
           DASWORK_E2E_DOCUMENTS_DIR: join(root, 'documents'),
-          ...(access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
+          ...(access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction || nativeMulti || coldHistory || nativeProfile || mcpTools || stopIsolation ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
           SSL_CERT_FILE: join((deployment.env as NodeJS.ProcessEnv).TEST_NATIVE_TLS_ROOT!, 'ca.crt')
         }).filter((entry): entry is [string, string] =>
           typeof entry[1] === 'string' && !(gitScenario && entry[0].startsWith('GIT_')))
@@ -440,7 +491,36 @@ test(
           }
         });
         clients.push(client);
-        if (access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction) {
+        if (modelControls) await client.evaluate(() => {
+          const observed: { status: number; code?: string | number; modelIds?: string[]; defaultModelId?: string | null }[] = [];
+          (globalThis as any).nativeModelControlsCatalogObservations = observed;
+          const original = globalThis.fetch.bind(globalThis);
+          globalThis.fetch = async (...args) => {
+            const response = await original(...args);
+            if (new URL(response.url).pathname.endsWith('/desktop/ai/models')) {
+              const payload = await response.clone().json().catch(() => ({}));
+              observed.push({ status: response.status, code: payload.errorCode ?? payload.code,
+                modelIds: payload.data?.models?.map((model: { id: string }) => model.id),
+                defaultModelId: payload.data?.defaultModelId });
+            }
+            return response;
+          };
+        });
+        if (providerRecovery) await client.evaluate(() => {
+          const observed: { status: number; code?: string | number; modelIds?: string[] }[] = [];
+          (globalThis as any).providerRecoveryCatalogObservations = observed;
+          const original = globalThis.fetch.bind(globalThis);
+          globalThis.fetch = async (...args) => {
+            const response = await original(...args);
+            if (new URL(response.url).pathname.endsWith('/desktop/ai/models')) {
+              const payload = await response.clone().json().catch(() => ({}));
+              observed.push({ status: response.status, code: payload.errorCode ?? payload.code,
+                modelIds: payload.data?.models?.map((model: { id: string }) => model.id) });
+            }
+            return response;
+          };
+        });
+        if (access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction || nativeMulti || coldHistory || nativeProfile || mcpTools || stopIsolation) {
           // Reuse Main's existing redacted packet logger. Keep public metadata only.
           const diagnostics = {
             client: clients.length,
@@ -450,16 +530,22 @@ test(
             hostToolEvents: [] as Record<string, unknown>[],
             hostThreadEvents: [] as Record<string, unknown>[],
             hostApprovalRequests: 0,
+            mcpToolEvents: [] as { method: string; server: string | null; tool: string | null; status: string | null }[],
+            mcpManagementEvents: [] as Record<string, string | number | boolean | null>[],
             compactionEvents: [] as Record<string, unknown>[],
             agentDeltaCount: 0,
             workflowFailures: [] as Record<string, string>[],
+            nativeStartupFailures: [] as { checkpoint: string; observedAt: string }[],
+            helperProbes: [] as Record<string, string | number | boolean | null>[],
             droppedLongLines: 0,
             malformedPacketLines: 0
           };
           (proof.nativeDesktopDiagnostics ??= []).push(diagnostics);
+          const mcpManagementRequests = new Map<string | number, string>();
           for (const stream of [client.process().stdout, client.process().stderr]) {
             let buffered = '';
             let warning = '';
+            let mcpWarning = '';
             stream?.on('data', (chunk: Buffer) => {
               buffered += chunk.toString('utf8');
               let boundary: number;
@@ -471,11 +557,52 @@ test(
                   diagnostics.droppedLongLines++;
                   continue;
                 }
+                const probeMarker = 'DASWORK_TEST_HELPER_PROBE ';
+                const mcpMarker = 'DASWORK_TEST_MCP_CONFIG ';
+                if (mcpTools && line.startsWith(mcpMarker)) {
+                  try {
+                    diagnostics.mcpManagementEvents.push(JSON.parse(line.slice(mcpMarker.length)));
+                    diagnostics.mcpManagementEvents = diagnostics.mcpManagementEvents.slice(-100);
+                  } catch {
+                    diagnostics.malformedPacketLines++;
+                  }
+                  continue;
+                }
+                if (line.startsWith(probeMarker)) {
+                  try {
+                    diagnostics.helperProbes.push(JSON.parse(line.slice(probeMarker.length)));
+                    diagnostics.helperProbes = diagnostics.helperProbes.slice(-100);
+                  } catch {
+                    diagnostics.malformedPacketLines++;
+                  }
+                  continue;
+                }
                 const marker = line.indexOf('[codex packet]');
                 if (marker >= 0) {
                   try {
                     const packet = JSON.parse(line.slice(marker + '[codex packet]'.length).trim());
                     const message = packet.message;
+                    if (mcpTools) {
+                      if (packet.direction === 'outbound' && ['initialize', 'config/read', 'config/batchWrite',
+                        'config/mcpServer/reload', 'mcpServerStatus/list'].includes(message?.method)) {
+                        mcpManagementRequests.set(message.id, message.method);
+                        diagnostics.mcpManagementEvents.push({ method: message.method, stage: 'REQUEST' });
+                      } else if (packet.direction === 'inbound' && mcpManagementRequests.has(message?.id)) {
+                        const method = mcpManagementRequests.get(message.id)!;
+                        mcpManagementRequests.delete(message.id);
+                        const errorText = typeof message.error?.message === 'string' ? message.error.message : '';
+                        const classes = Object.entries({ ALREADY_INITIALIZED: /already initialized/i,
+                          NOT_INITIALIZED: /not initialized/i, TIMEOUT: /timed? out|timeout/i,
+                          INVALID_CONFIGURATION: /invalid config|toml|parse.*config/i,
+                          VERSION_CONFLICT: /version.*(?:conflict|mismatch)/i,
+                          MISSING_PATH: /no such file|does not exist/i })
+                          .filter(([, pattern]) => pattern.test(errorText)).map(([name]) => name);
+                        diagnostics.mcpManagementEvents.push({ method, stage: message.error ? 'ERROR' : 'RESULT',
+                          code: typeof message.error?.code === 'number' ? message.error.code : null,
+                          classification: message.error ? classes.join(',') || 'OTHER_PROTOCOL_ERROR' : null });
+                      }
+                      diagnostics.mcpManagementEvents = diagnostics.mcpManagementEvents.slice(-100);
+                    }
                     if (hostTools && packet.direction === 'outbound' && ['thread/start', 'thread/resume'].includes(message?.method)) {
                       const tools = message.params?.dynamicTools;
                       diagnostics.hostThreadEvents.push({
@@ -517,15 +644,17 @@ test(
                         diagnostics.hostToolEvents = diagnostics.hostToolEvents.slice(-100);
                       }
                     }
-                    if ((goalSteer || commandTools || hostTools || compaction) && ['inbound', 'outbound'].includes(packet.direction) && [
-                      'turn/start', 'turn/steer', 'turn/started', 'turn/completed',
+                    if ((goalSteer || commandTools || hostTools || compaction || nativeMulti || coldHistory || nativeProfile || mcpTools || stopIsolation || securityRevocation) && ['inbound', 'outbound'].includes(packet.direction) && [
+                      'initialize', 'thread/start', 'thread/resume', 'turn/start', 'turn/steer', 'turn/started', 'turn/completed',
+                      ...(stopIsolation || securityRevocation ? ['turn/interrupt'] : []),
                       'thread/goal/set', 'thread/goal/clear', 'thread/goal/updated', 'thread/goal/cleared'
                     ].includes(message?.method)) {
                       const publicId = (value: unknown) => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value) ? value : null;
                       diagnostics.protocolEvents.push({
+                        ...(securityRevocation ? { observedAt: Date.now() } : {}),
                         direction: packet.direction, method: message.method,
                         threadId: publicId(message.params?.threadId ?? message.params?.goal?.threadId),
-                        turnId: publicId(message.params?.turn?.id ?? message.params?.expectedTurnId)
+                        turnId: publicId(message.params?.turn?.id ?? message.params?.expectedTurnId ?? (stopIsolation || securityRevocation ? message.params?.turnId : null))
                       });
                       diagnostics.protocolEvents = diagnostics.protocolEvents.slice(-200);
                     }
@@ -543,12 +672,26 @@ test(
                         diagnostics.commandEvents = diagnostics.commandEvents.slice(-100);
                       }
                     }
+                    if (mcpTools && packet.direction === 'inbound' &&
+                      ['item/started', 'item/completed'].includes(message?.method) && message.params?.item?.type === 'mcpToolCall') {
+                      const item = message.params.item;
+                      diagnostics.mcpToolEvents.push({ method: message.method,
+                        server: item.server === 'owned_mcp' ? item.server : null,
+                        tool: ['echo_marker', 'fail_marker'].includes(item.tool) ? item.tool : null,
+                        status: ['inProgress', 'completed', 'failed'].includes(item.status) ? item.status : null });
+                      diagnostics.mcpToolEvents = diagnostics.mcpToolEvents.slice(-100);
+                    }
                     if (message?.method === 'item/agentMessage/delta') diagnostics.agentDeltaCount++;
                     if (message?.method === 'turn/completed') {
                       const turn = message.params?.turn;
                       const info = turn?.error?.codexErrorInfo;
                       diagnostics.terminalEvents.push({
                         method: message.method,
+                        ...(stopIsolation ? {
+                          threadId: typeof message.params?.threadId === 'string' && /^[a-f0-9-]{36}$/.test(message.params.threadId)
+                            ? message.params.threadId : null,
+                          turnId: typeof turn?.id === 'string' && /^[a-f0-9-]{36}$/.test(turn.id) ? turn.id : null
+                        } : {}),
                         status: ['completed', 'failed', 'interrupted'].includes(turn?.status) ? turn.status : 'UNKNOWN',
                         errorInfo:
                           typeof info === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,80}$/.test(info)
@@ -572,6 +715,21 @@ test(
                     diagnostics.malformedPacketLines++;
                   }
                 }
+                const startupFailure = line.match(/\[workbench-native\] (SOURCE_VALIDATION|HELPER_VERIFICATION|PRIVATE_LAYOUT|CREDENTIAL_CHANNEL|HELPER_PROBE|NATIVE_CONNECTION|SKILL_ROOTS|THREAD_RESUME|RESUME_SETTINGS|CLOSED_POSITION|THREAD_START)_FAILED\b/);
+                if (startupFailure) {
+                  diagnostics.nativeStartupFailures.push({ checkpoint: startupFailure[1], observedAt: new Date().toISOString() });
+                  diagnostics.nativeStartupFailures = diagnostics.nativeStartupFailures.slice(-100);
+                }
+                if (mcpTools && line.includes('[plugin-center] IPC operation failed')) mcpWarning = line;
+                else if (mcpWarning) mcpWarning += '\n' + line;
+                if (mcpWarning && mcpWarning.includes('}')) {
+                  const errorName = mcpWarning.match(/errorName: ['"](Error|TypeError|ZodError|JsonRpcError|CodexAppServerVersionUnsupportedError)['"]/)?.[1];
+                  diagnostics.mcpManagementEvents.push({ method: 'plugin-center', stage: 'MAIN_ERROR',
+                    errorName: errorName ?? 'OTHER_ERROR' });
+                  diagnostics.mcpManagementEvents = diagnostics.mcpManagementEvents.slice(-100);
+                  mcpWarning = '';
+                }
+                if (mcpWarning.length > 4096) mcpWarning = '';
                 if (line.includes('[workbench-session]')) warning = line;
                 else if (warning) warning += '\n' + line;
                 if (warning && line.trim() === '}') {
@@ -592,6 +750,69 @@ test(
               }
             });
           }
+          // Observe the existing helper call without changing its environment, deadline,
+          // arguments or result. No path, channel descriptor, output or Key is retained.
+          await client.evaluate(() => {
+            const { syncBuiltinESMExports } = process.getBuiltinModule('node:module')!;
+            const childProcess = process.getBuiltinModule('node:child_process')!;
+            const original = childProcess.execFile;
+            const observed = function (this: unknown, ...args: any[]) {
+              const parameters = args[1];
+              const callbackIndex = args.length - 1;
+              if (Array.isArray(parameters) && parameters.length === 2 &&
+                /(?:^|[/\\])credential-helper\.mjs$/.test(parameters[0]) && parameters[1] === '--probe' &&
+                typeof args[callbackIndex] === 'function') {
+                const callback = args[callbackIndex];
+                const started = performance.now();
+                args[callbackIndex] = (error: any, stdout: unknown, stderr: unknown) => {
+                  console.info('DASWORK_TEST_HELPER_PROBE ' + JSON.stringify({
+                    elapsedMs: Math.round(performance.now() - started),
+                    success: !error && stdout === 'READY\n' && stderr === '',
+                    errorCode: typeof error?.code === 'number' ? error.code :
+                      typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,50}$/.test(error.code) ? error.code : null,
+                    signal: ['SIGTERM', 'SIGKILL'].includes(error?.signal) ? error.signal : null,
+                    killed: error?.killed === true,
+                    readyOutput: stdout === 'READY\n',
+                    stderrEmpty: stderr === ''
+                  }));
+                  return callback(error, stdout, stderr);
+                };
+              }
+              return Reflect.apply(original, this, args);
+            };
+            for (const symbol of Object.getOwnPropertySymbols(original))
+              Object.defineProperty(observed, symbol, Object.getOwnPropertyDescriptor(original, symbol)!);
+            childProcess.execFile = observed as typeof original;
+            syncBuiltinESMExports();
+          });
+          if (mcpTools) await client.evaluate((_, packageFile) => {
+            const { createRequire } = process.getBuiltinModule('node:module')!;
+            const { AppServerClient } = createRequire(packageFile)('@daswork/codex-app-server-client');
+            const original = AppServerClient.prototype.request;
+            AppServerClient.prototype.request = async function (this: unknown, ...args: any[]) {
+              const method = args[0];
+              if (!['config/read', 'config/batchWrite', 'config/mcpServer/reload'].includes(method))
+                return Reflect.apply(original, this, args);
+              try {
+                const result = await Reflect.apply(original, this, args);
+                console.info('DASWORK_TEST_MCP_CONFIG ' + JSON.stringify({ method, stage: 'RESULT' }));
+                return result;
+              } catch (error: any) {
+                const text = typeof error?.message === 'string' ? error.message : '';
+                const classes = Object.entries({
+                  VERSION_CONFLICT: /version.*(?:conflict|mismatch|changed)|expected.*version/i,
+                  INVALID_CONFIGURATION: /invalid config|toml|parse.*config/i,
+                  MISSING_PATH: /no such file|does not exist/i,
+                  PERMISSION_DENIED: /permission denied|read.only/i,
+                  TIMEOUT: /timed? out|timeout/i
+                }).filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
+                console.info('DASWORK_TEST_MCP_CONFIG ' + JSON.stringify({ method, stage: 'ERROR',
+                  code: typeof error?.code === 'number' ? error.code : null,
+                  classification: classes.join(',') || 'OTHER_PROTOCOL_ERROR' }));
+                throw error;
+              }
+            };
+          }, join(desktop, 'package.json'));
         }
         return client;
       };
@@ -634,6 +855,10 @@ test(
       expect(nativeLifetime).toBeLessThanOrEqual(faults ? 90 : 86400);
       proof.nativeKeyRemainingSeconds = nativeLifetime;
       checkpoint('actual-desktop-login-native-key-ready');
+      if (mcpTools) {
+        proof.mcpTools = { accepted: false, ...await prepareNativeMcpTools(page, root) };
+        checkpoint('manual-mcp-configured-through-existing-preload-main-api-before-thread-creation');
+      }
       const beforeKeys = await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"');
       await page.evaluate(
         async sourceRoot => {
@@ -665,6 +890,66 @@ test(
         expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
       proof.positiveInferenceAccepted = true;
       checkpoint('actual-renderer-native-response-and-zero-legacy-writes');
+      if (stopIsolation) {
+        proof.stopIsolation = { accepted: false };
+        await verifyNativeStopIsolation({ page, deployment, checkpoint, proof: proof.stopIsolation,
+          diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
+          restart: async () => {
+            await app!.close();
+            clients.splice(clients.indexOf(app!), 1);
+            app = await launchClient('');
+            return app.firstWindow();
+          } });
+      }
+      if (mcpTools) {
+        await verifyNativeMcpTools({ page, root, deployment, checkpoint, proof: proof.mcpTools,
+          diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
+          restart: async () => {
+            await app!.close();
+            clients.splice(clients.indexOf(app!), 1);
+            app = await launchClient('');
+            return app.firstWindow();
+          } });
+      }
+      if (nativeProfile) {
+        proof.nativeProfile = { accepted: false };
+        await verifyNativeProfileSession({ page, deployment: deployment as NativeProfileDeployment,
+          checkpoint, proof: proof.nativeProfile });
+      }
+      if (coldHistory) {
+        proof.coldHistory = { accepted: false };
+        await verifyNativeColdHistory({ page, deployment, checkpoint, proof: proof.coldHistory,
+          restart: async () => {
+            await app!.close();
+            clients.splice(clients.indexOf(app!), 1);
+            app = await launchClient('');
+            return app.firstWindow();
+          }
+        });
+      }
+      if (nativeMulti) {
+        proof.nativeMulti = { accepted: false };
+        await verifyNativeMultiCache({ page, deployment, native, departmentId: department.id, checkpoint, proof: proof.nativeMulti });
+      }
+      if (modelControls) {
+        proof.modelControls = { accepted: false };
+        await verifyNativeModelControls({
+          page, managementPage, deployment, admin, native, primary, secondary: secondary!, checkpoint,
+          proof: proof.modelControls,
+          catalog: async () => {
+            await page.evaluate(() => (window as any).desktopApp.codex.listModels());
+            return app!.evaluate(() => (globalThis as any).nativeModelControlsCatalogObservations.at(-1));
+          }
+        });
+      }
+      if (providerRecovery) {
+        proof.providerRecovery = { accepted: false };
+        await verifyNativeProviderRecovery({
+          page, managementPage, deployment, admin, native, providerId: provider.id,
+          primary, secondary: secondary!, checkpoint, proof: proof.providerRecovery,
+          onGate: id => { activeGate = id; }
+        });
+      }
       if (compaction) {
         proof.compaction = { accepted: false, testOnlyAutoCompactTokenLimit: 100000 };
         await verifyNativeCompaction({
@@ -2237,6 +2522,29 @@ test(
           ? (error.stack ?? '').split('\n').filter(line => /\bat\b.*\/tests\/(?:e2e|fixtures)\/.*:\d+:\d+/.test(line)).slice(0, 8)
           : []
       };
+      if (modelControls) {
+        (proof.modelControls ??= { accepted: false }).catalogObservations = await app?.evaluate(() =>
+          (globalThis as any).nativeModelControlsCatalogObservations).catch(() => null);
+      }
+      if (providerRecovery) {
+        proof.providerRecovery.catalogObservations = await app?.evaluate(() =>
+          (globalThis as any).providerRecoveryCatalogObservations).catch(() => null);
+        proof.providerRecovery.permissionHead = await deployment.sql(`select row_to_json(x) from
+          (select c.version as current_version,c.policy_epoch as current_policy_epoch,
+          b.control_version as calculated_version,b.policy_epoch as calculated_policy_epoch
+          from enterprise_ai_control_state c join enterprise_ai_native_permission_head h on h.instance_id=c.instance_id
+          join enterprise_ai_native_permission_batch b on b.id=h.batch_id where c.instance_id=1) x`)
+          .then(value => JSON.parse(value)).catch(() => null);
+        proof.providerRecovery.sessionSync = await fetch(deployment.baseURL + '/api/enterprise/ai/grants/USER/'
+          + (await deployment.sql('select actor_id::text from enterprise_ai_desktop_session limit 1')) + '/session-sync', {
+          headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' },
+          signal: AbortSignal.timeout(30_000)
+        }).then(response => response.json()).then(value => value.data).catch(() => null);
+        const log = await deployment.compose(['logs', '--no-color', 'backend']).catch(() => '');
+        proof.providerRecovery.permissionFailures = [...log.matchAll(
+          /(?:Native permission|Session access) checkpoint=([A-Z_]+)[^\n]* code=([A-Z_]+)/g
+        )].map(match => ({ checkpoint: match[1], code: match[2] }));
+      }
       console.log('NATIVE_SESSION_PRIMARY_FAILURE ' + JSON.stringify(proof.primaryFailure));
       await writeFile(testInfo.outputPath('native-session-chain-proof.json'), JSON.stringify(proof, null, 2) + '\n');
       throw error;
@@ -2252,6 +2560,11 @@ test(
       if (access) await deployment.setKeyResultUnavailable(null).catch(() => undefined);
       if (
         !proof.positiveInferenceAccepted ||
+        (nativeMulti && !proof.nativeMulti?.accepted) ||
+        (coldHistory && !proof.coldHistory?.accepted) ||
+        (nativeProfile && !proof.nativeProfile?.accepted) ||
+        (mcpTools && !proof.mcpTools?.accepted) ||
+        (stopIsolation && !proof.stopIsolation?.accepted) ||
         (gitCommitMessage && !proof.gitSession?.accepted) ||
         (gitFaults && !proof.gitFaults?.accepted) ||
         (gitRaces && !proof.gitRaces?.accepted) ||
@@ -2259,6 +2572,8 @@ test(
         (goalSteer && !proof.goalSteer?.accepted) ||
         (hostTools && !proof.hostTools?.accepted) ||
         (compaction && !proof.compaction?.accepted) ||
+        (providerRecovery && !proof.providerRecovery?.accepted) ||
+        (modelControls && !proof.modelControls?.accepted) ||
         (commandTools && !proof.commandTools?.accepted) ||
         (securityRevocation && !proof.securityRevocation?.accepted) ||
         (budgetCycle && !proof.budgetCycle?.accepted) ||
@@ -2325,10 +2640,15 @@ test(
         proof.keyUpdateObservations = await deployment.keyUpdateObservations().catch(() => null);
         proof.keyResultObservations = await deployment.keyResultObservations().catch(() => null);
       }
+      if (providerRecovery) proof.providerRecovery.catalogObservations = await app?.evaluate(() =>
+        (globalThis as any).providerRecoveryCatalogObservations).catch(() => null);
       proof.cleanupCheckpoint = 'DIAGNOSTICS_CAPTURED';
       const inferenceLog = await deployment.compose(['logs', '--no-color', 'native-management']).catch(() => '');
       proof.inferenceAuthObservations = [...inferenceLog.matchAll(/DASWORK_SESSION_INFERENCE_AUTH (\{[^\n]+\})/g)]
         .map(match => JSON.parse(match[1]));
+      if (securityRevocation)
+        proof.sessionGateObservations = [...inferenceLog.matchAll(/DASWORK_TEST_SESSION_GATE (\{[^\n]+\})/g)]
+          .map(match => JSON.parse(match[1]));
       await writeFile(testInfo.outputPath('native-session-chain-proof.json'), JSON.stringify(proof, null, 2) + '\n');
       const closed = await Promise.allSettled(clients.map(client => client.close()));
       proof.desktopClientsClosed = closed.every(result => result.status === 'fulfilled');
@@ -2368,10 +2688,36 @@ test(
         });
       }
       proof.cleanupCheckpoint = 'PROCESS_EXIT_OBSERVED';
+      proof.nativeAuthObservations = await readFile(join(root, 'native-auth-observations.jsonl'), 'utf8')
+        .then(value => value.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)))
+        .catch(error => {
+          if (error.code === 'ENOENT') return [];
+          proof.nativeAuthObservationReadFailure = 'OBSERVATION_READ_FAILED';
+          return null;
+        });
+      if (coldHistory) {
+        const helperTimeouts = proof.nativeAuthObservations?.filter((entry: any) =>
+          entry.kind === 'AUTH_FAILURE' && entry.classification === 'COMMAND_TIMEOUT') ?? [];
+        (proof.coldHistory ??= { accepted: false }).authCommandTimeouts = helperTimeouts.length;
+        expect.soft(helperTimeouts).toHaveLength(0);
+        for (const entry of proof.nativeAuthObservations ?? [])
+          if (entry.kind === 'OBSERVER_CLOSED') expect.soft(entry.discardedLines).toBe(0);
+      }
+      if (process.env.MANAGEMENT_NATIVE_AUTH_CORRELATION === 'true') {
+        proof.nativeAuthCorrelation = await readFile(join(root, 'native-auth-correlation.jsonl'), 'utf8')
+          .then(value => value.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)))
+          .catch(() => null);
+        expect.soft(proof.nativeAuthCorrelation).not.toBeNull();
+        expect.soft(proof.nativeAuthCorrelation?.some((entry: any) => entry.kind === 'CORRELATION_CLOSED')).toBe(true);
+      }
+      if (mcpTools) proof.mcpProcessCleanup = await collectNativeMcpCleanup(root);
       await writeFile(testInfo.outputPath('native-session-chain-proof.json'), JSON.stringify(proof, null, 2) + '\n');
-      if (!exitFailure) await rm(root, { recursive: true, force: true });
+      if (!exitFailure && (!mcpTools || proof.mcpProcessCleanup.processesRemaining.length === 0)) await rm(root, { recursive: true, force: true });
       // A teardown failure must not replace the already recorded business failure.
       expect.soft(proof.appServerProcessesExited).not.toBe(false);
+      expect.soft(proof.nativeAuthObservations).not.toBeNull();
+      if (pids.length && !exitFailure)
+        expect.soft(proof.nativeAuthObservations?.some((entry: any) => entry.kind === 'OBSERVER_CLOSED')).toBe(true);
     }
   }
 );

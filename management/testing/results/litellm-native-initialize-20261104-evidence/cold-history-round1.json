@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-11-03T22:17:42.577Z",
+  "scope": "controlled-production-cold-history-after-http422",
+  "electronUiUsed": false,
+  "javaOrLiteLlmUsed": false,
+  "paidProviderCalls": 0,
+  "strictTls": true,
+  "historicalTimeoutCauseProven": false,
+  "failedPositionAcceptanceTested": false,
+  "events": [],
+  "exchanges": [],
+  "channelConnections": [],
+  "activityReads": [],
+  "runnerSha256": "b421b5fe9f4b6bc6d788f2f8f64861a371cfa84d67c7c6f03d7ef687c6cfc99e",
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+  "mainBundleSha256": "dd7ec94d39056301f3a4d2c3912b39d2885836096fc39a4eb7df56479de53859",
+  "nativeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "status": "FAILED",
+  "failure": {
+    "phase": "WARM",
+    "name": "Error",
+    "code": null,
+    "message": "Enterprise native creation unavailable"
+  },
+  "nativeProcesses": 0,
+  "nativeProcessesRemaining": 0,
+  "openChannelServers": 0,
+  "completedAt": "2026-11-03T22:18:02.676Z"
+}

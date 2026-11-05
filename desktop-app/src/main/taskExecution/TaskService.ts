@@ -1,56 +1,45 @@
+import type { CodexHistoryClient } from '@daswork/codex-app-server-client'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import type { UIMessageChunk } from 'ai'
-import type { CodexHistoryClient } from '@daswork/codex-app-server-client'
+import {
+  workbenchExecutionRecoverySchema,
+  type WorkbenchExecutionRecovery
+} from '../../shared/codexIpcApi'
+import { mergeDesktopThreadConfig } from '../appTools/DesktopThreadConfigSource'
 import { privateSessionSchema, type PrivateSession } from '../auth/SessionStore'
-import type { ModelCatalogService } from '../models/ModelCatalogService'
+import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
+import type { CodexRunDriverInput, CodexRunSession } from '../codexRun/CodexRunDriver'
+import { createNativeCodexRunDriver } from '../codexRun/CodexRunDriver'
+import type { NativeRunConnection, NativeRunContext } from '../codexRun/NativeRunContext'
 import { nativeSessionModelSelectionSchema } from '../models/ModelCatalogContracts'
+import type { ModelCatalogService } from '../models/ModelCatalogService'
 import type { ExecutionIdentity } from './ExecutionIdentity'
 import { LegacyTaskService } from './LegacyTaskService'
-import { ThreadOwnerStore, type LocalThreadOwner } from './ThreadOwnerStore'
-import { NativeThreadHost } from './NativeThreadHost'
-import type {
-  NativeCreationStart,
-  NativeWorkbenchSteer,
-  NativeConnectionSource
-} from './NativeCreation'
-import { NativeMessageStream } from './NativeMessageStream'
 import { nativeChatContinuationSource } from './NativeChatContinuation'
-import { NativeChatJournal } from './NativeChatJournal'
+import { enterpriseChatSnapshotSchema } from './NativeChatContracts'
 import {
-  readNativeSessionBootstrap,
-  NativeSessionBootstrapError
+  nativeChatStartSchema,
+  nativeChatTextHash,
+  type NativeChatSnapshot
+} from './NativeChatWorkflow'
+import type { NativeConnectionSource, NativeCreationStart } from './NativeCreation'
+import { NativeCreation } from './NativeCreation'
+import {
+  NativeSessionBootstrapError,
+  readNativeSessionBootstrap
 } from './NativeSessionBootstrapReader'
 import {
   localSessionThreadOwnerSchema,
   nativeSessionWorkflowSchema,
   type LocalSessionThreadOwner
 } from './NativeSessionWorkflow'
-import {
-  enterpriseChatAttachSchema,
-  enterpriseChatSnapshotSchema,
-  type EnterpriseChatRecoveryResult,
-  type EnterpriseChatSubscriber
-} from './NativeChatContracts'
-import {
-  nativeChatStartSchema,
-  nativeChatTextHash,
-  type NativeChatSnapshot
-} from './NativeChatWorkflow'
-import { CodexSteerError } from '../codexRun/CodexSteerError'
-import {
-  workbenchExecutionRecoverySchema,
-  type WorkbenchExecutionRecovery
-} from '../../shared/codexIpcApi'
+import { NativeThreadHost } from './NativeThreadHost'
 import type { EnterpriseTaskResult } from './TaskControlContracts'
+import { ThreadOwnerStore, type LocalThreadOwner } from './ThreadOwnerStore'
+import type { WorkbenchCapabilities } from './WorkbenchCapabilities'
 
 export type { CredentialClaimScope, CredentialRecipient } from './LegacyTaskService'
-export type WorkbenchChatOptions = {
-  context: NonNullable<NativeCreationStart['workbench']>
-  requireModelCurrent(): Promise<void>
-  onThreadStarted(thread: { threadId: string }): Promise<void>
-}
 type Context = {
   session: PrivateSession
   controller: AbortController
@@ -61,7 +50,8 @@ type Active = {
   context: Context
   controller: AbortController
   phase: 'CREATING' | 'STARTING'
-  done: Promise<NativeChatSnapshot>
+  stopRequestId?: string
+  session?: CodexRunSession
 }
 type TaskAction = Parameters<LegacyTaskService['execute']>[0]
 const failure = (code: string): Error => new Error(code)
@@ -75,7 +65,6 @@ export class TaskService {
   private queue: Promise<unknown> = Promise.resolve()
   private readonly active = new Map<string, Active>()
   private readonly operations = new Set<Promise<unknown>>()
-  private readonly journals = new Map<string, { context: Context; journal: NativeChatJournal }>()
   private readonly legacy: LegacyTaskService
   constructor(
     private readonly store: ThreadOwnerStore,
@@ -112,8 +101,6 @@ export class TaskService {
         !isDeepStrictEqual(previous.session.modelCredential, session.modelCredential)
       ) {
         previous.controller.abort()
-        for (const entry of this.journals.values()) entry.journal.invalidate()
-        this.journals.clear()
         return // Same-session redelivery cannot replace or renew an already delivered Key.
       }
       // AuthService may finish redelivery after login. Refresh the private copy without restarting work.
@@ -121,8 +108,6 @@ export class TaskService {
       return
     }
     previous?.controller.abort()
-    for (const entry of this.journals.values()) entry.journal.invalidate()
-    this.journals.clear()
     this.context =
       !this.closed &&
       session?.purpose === 'NORMAL' &&
@@ -196,16 +181,17 @@ export class TaskService {
   private snapshot(owner: LocalSessionThreadOwner): NativeChatSnapshot {
     const workflow = owner.workflow
     const live = this.active.get(workflow.intent.requestId)
-    const phase: NativeChatSnapshot['phase'] = workflow.stop
-      ? 'STOP_REQUESTED'
-      : (workflow.turn?.nativeResult ??
-        (workflow.state === 'ABANDONED'
+    const phase: NativeChatSnapshot['phase'] =
+      workflow.turn?.nativeResult ??
+      (workflow.stop
+        ? 'STOP_REQUESTED'
+        : workflow.state === 'ABANDONED'
           ? 'FAILED'
           : workflow.state === 'OPEN' && live?.context === this.context
             ? workflow.turn?.nativeTurnId
               ? 'ACTIVE'
               : live!.phase
-            : 'UNKNOWN'))
+            : 'UNKNOWN')
     return enterpriseChatSnapshotSchema.parse({
       requestId: workflow.intent.requestId,
       clientTaskId: owner.clientTaskId,
@@ -213,15 +199,14 @@ export class TaskService {
       nativeTurnId: workflow.turn?.nativeTurnId ?? null,
       runtimeQualified: false,
       rejection: null,
-      closure:
-        !workflow.stop && workflow.turn?.nativeResult
-          ? {
-              state: workflow.state === 'CLOSED' ? 'CLOSED' : 'UNCONFIRMED',
-              closedAt: workflow.closedAt ?? null,
-              upstreamStopState: 'UNKNOWN',
-              costSettlementState: 'UNKNOWN'
-            }
-          : null,
+      closure: workflow.turn?.nativeResult
+        ? {
+            state: workflow.state === 'CLOSED' ? 'CLOSED' : 'UNCONFIRMED',
+            closedAt: workflow.closedAt ?? null,
+            upstreamStopState: 'UNKNOWN',
+            costSettlementState: 'UNKNOWN'
+          }
+        : null,
       stop: workflow.stop
         ? {
             profile: 'SESSION_LOCAL_STOP_V1',
@@ -286,494 +271,401 @@ export class TaskService {
       return { owner, unavailable: true }
     }
   }
-  startNativeChat(
-    raw: { requestId: string; text: string },
-    onChunk?: (chunk: UIMessageChunk) => void,
-    onReserved?: (snapshot: NativeChatSnapshot) => void,
-    workbench?: WorkbenchChatOptions
-  ): Promise<NativeChatSnapshot> {
-    return this.run(raw, undefined, onChunk, onReserved, workbench)
-  }
-  continueNativeChat(
-    raw: { requestId: string; workflowRequestId: string; text: string },
-    onChunk?: (chunk: UIMessageChunk) => void,
-    onReserved?: (snapshot: NativeChatSnapshot) => void,
-    workbench?: WorkbenchChatOptions
-  ): Promise<NativeChatSnapshot> {
-    const { workflowRequestId, ...input } = z
-      .object({
-        requestId: z.string().uuid(),
-        workflowRequestId: z.string().uuid(),
-        text: nativeChatStartSchema.shape.text
+  /** Main enterprise boundary. No stream, RPC loop or alternate execution implementation. */
+  async prepareNativeRun(
+    input: CodexRunDriverInput,
+    readCapabilities?: (cwd: string, signal: AbortSignal) => Promise<WorkbenchCapabilities>
+  ): Promise<NativeRunContext> {
+    if (
+      input.resumeActiveTurn ||
+      input.startFreshTerminalRetry ||
+      input.request.body?.retryTerminalTurn
+    )
+      throw failure('请先核对原任务状态；不能自动重发结果未知的调用。')
+    const ephemeral = Boolean(input.ephemeral)
+    if (ephemeral && input.resumeThreadId) throw failure('INVALID_REQUEST')
+    const user = input.request.messages.findLast((message) => message.role === 'user')
+    if (!user || user.parts.some((part) => part.type !== 'text' && part.type !== 'file'))
+      throw failure('INVALID_REQUEST')
+    const text =
+      user.parts.map((part) => (part.type === 'text' ? part.text : '')).join('\n') || '[附件]'
+    nativeChatStartSchema.shape.text.parse(text)
+    const context = await this.authenticated()
+    const selection = nativeSessionModelSelectionSchema.parse(
+      await this.catalog?.currentGenerationSelection()
+    )
+    if (selection.modelId !== input.modelId) throw failure('MODEL_CHANGED')
+    const requestId = randomUUID()
+    const stopRequestId = randomUUID()
+    let owner: LocalSessionThreadOwner | undefined
+    let bootstrap: NativeConnectionSource | undefined
+    let resource: NativeCreation | undefined
+    let connection: NativeRunConnection | undefined
+    let finished = false
+    let checkpoint = 'RESERVATION'
+    const controller = new AbortController()
+    const authority = (): void => this.current(context)
+    const current = (): void => {
+      authority()
+      if (input.abortSignal.aborted || controller.signal.aborted || owner?.workflow.stop)
+        throw failure('NATIVE_UNAVAILABLE')
+    }
+    const requireModel = async (): Promise<void> => {
+      current()
+      const selected = await this.catalog?.currentGenerationSelection()
+      current()
+      if (!isDeepStrictEqual(selected, selection)) throw failure('MODEL_CHANGED')
+    }
+    const finish = async (error?: unknown): Promise<void> => {
+      if (finished) return
+      finished = true
+      try {
+        if (owner) {
+          owner = await this.edit(requestId, (value) => {
+            if (value.workflow.state === 'OPEN')
+              value.workflow.state =
+                value.workflow.turn ||
+                (value.workflow.creation && !value.workflow.creation.nativeThreadId)
+                  ? 'UNKNOWN'
+                  : 'ABANDONED'
+          })
+        }
+      } finally {
+        // Persistence failure cannot retain a stopped execution's local connection.
+        // An ordinary completed connection remains anchored until its next explicit resume.
+        try {
+          if (
+            ephemeral ||
+            error ||
+            controller.signal.aborted ||
+            owner?.workflow.stop ||
+            owner?.workflow.state !== 'CLOSED'
+          ) {
+            if (ephemeral && bootstrap) await this.native.releaseEphemeral(bootstrap)
+            else await resource?.close()
+            if (owner?.workflow.stop)
+              owner = await this.edit(requestId, (value) => {
+                value.workflow.stop!.localCacheState = 'CLEARED'
+              })
+          }
+        } finally {
+          this.active.delete(requestId)
+        }
+      }
+    }
+    try {
+      current()
+      const cwd = input.executionTarget?.cwd
+      if (!ephemeral && !cwd) throw failure('WORKSPACE_UNAVAILABLE')
+      const capabilities =
+        cwd && !ephemeral ? await readCapabilities?.(cwd, input.abortSignal) : undefined
+      current()
+      if (!ephemeral) {
+        owner = await this.serial(async () => {
+          current()
+          if (this.active.size >= 16) throw failure('OWNER_UNAVAILABLE')
+          const previous = input.resumeThreadId
+            ? (await this.listWorkbenchThreads()).find(
+                (entry) => entry.threadId === input.resumeThreadId
+              )
+            : undefined
+          if (input.resumeThreadId && !previous?.workflowRequestId) throw failure('NOT_FOUND')
+          const predecessor = previous?.workflowRequestId
+          const prior = predecessor ? await this.original(context, predecessor) : undefined
+          const old = predecessor && !prior ? await this.store.readOriginal(predecessor) : undefined
+          const legacySource =
+            old && this.belongs(context, old) && !old.chatWorkflow?.gitCommitMessage
+              ? nativeChatContinuationSource(old)
+              : undefined
+          current()
+          if (
+            predecessor &&
+            (this.active.has(predecessor) ||
+              (prior
+                ? prior.workflow.state !== 'CLOSED' ||
+                  !prior.workflow.terminal ||
+                  prior.workflow.intent.gitCommitMessage
+                : legacySource?.predecessor.workflowRequestId !== predecessor))
+          )
+            throw failure('NATIVE_UNAVAILABLE')
+          const workflow = nativeSessionWorkflowSchema.parse({
+            schemaVersion: 2,
+            profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V1',
+            state: 'OPEN',
+            intent: {
+              requestId,
+              sessionRef: context.session.sessionRef,
+              sessionExpiresAt: context.session.expiresAt,
+              textHash: nativeChatTextHash(text),
+              selection,
+              executionMode: input.goalContinuous ? 'GOAL' : 'TURN',
+              predecessor: prior
+                ? {
+                    requestId: predecessor,
+                    position: {
+                      nativeThreadId: prior.workflow.terminal!.nativeThreadId,
+                      nativeTurnId: prior.workflow.terminal!.nativeTurnId,
+                      nativeResult: prior.workflow.terminal!.nativeResult
+                    }
+                  }
+                : legacySource
+                  ? { requestId: predecessor, position: legacySource.position }
+                  : null
+            }
+          })
+          const value =
+            old && legacySource
+              ? await this.store.adoptSessionWorkflow(old.operationId, workflow)
+              : localSessionThreadOwnerSchema.parse(
+                  prior
+                    ? { ...prior, workflow }
+                    : {
+                        schemaVersion: 2,
+                        source: 'MAIN_NATIVE_SESSION_THREAD_V1',
+                        enterpriseId: context.session.enterpriseId,
+                        subjectId: context.session.user.id,
+                        operationId: requestId,
+                        clientTaskId: randomUUID(),
+                        nativeThreadId: null,
+                        workflow
+                      }
+                )
+          if (prior) await this.store.appendSessionWorkflow(prior.operationId, workflow)
+          else if (!legacySource) await this.store.addSession(value)
+          this.active.set(requestId, { context, controller, phase: 'CREATING' })
+          return value
+        })
+      }
+      const credential = context.session.modelCredential
+      if (credential?.state !== 'READY' || Date.parse(credential.expiresAt) <= Date.now())
+        throw failure('NATIVE_UNAVAILABLE')
+      checkpoint = 'BOOTSTRAP_READ'
+      const receipt = await readNativeSessionBootstrap(
+        { creationOperationId: requestId, clientTaskId: owner?.clientTaskId ?? randomUUID() },
+        {
+          ...this.options,
+          session: context.session,
+          signal: AbortSignal.any([
+            input.abortSignal,
+            context.controller.signal,
+            controller.signal
+          ]),
+          requireCurrent: current,
+          persistIntent: async (intent) => {
+            current()
+            bootstrap = { intent: { ...intent }, receipt: null }
+            if (owner)
+              owner = await this.edit(requestId, (value) => {
+                value.workflow.bootstrap = { intent: { ...intent }, receipt: null }
+              })
+          }
+        }
+      )
+      bootstrap!.receipt = receipt
+      if (owner)
+        owner = await this.edit(requestId, (value) => {
+          value.workflow.bootstrap!.receipt = receipt
+          value.layout ??= value.workflow.bootstrap
+        })
+      await requireModel()
+      if (owner)
+        owner = await this.edit(requestId, (value) => {
+          current()
+          value.workflow.creation = { attemptedAt: now(), nativeThreadId: null }
+        })
+      checkpoint = 'CONNECTION_PREPARATION'
+      const creation: NativeCreationStart = {
+        bootstrap: bootstrap!,
+        lifetime: ephemeral ? 'ephemeral' : 'persistent',
+        authorityExpiresAt: context.session.expiresAt,
+        // User Stop withdraws execution, not the credential channel needed to observe its outcome.
+        signal: context.controller.signal,
+        requireCurrent: authority,
+        ...(!ephemeral
+          ? {
+              workbench: {
+                cwd: cwd!,
+                runtimeWorkspaceRoots: input.executionTarget?.runtimeWorkspaceRoots ?? [cwd!],
+                developerInstructions: input.request.body?.system,
+                clientUserMessageId: input.request.messageId ?? user.id,
+                skills: capabilities?.skills,
+                plugins: capabilities?.plugins,
+                approvalSettings: input.approvalSettings,
+                dynamicTools: input.dynamicTools,
+                threadConfig: mergeDesktopThreadConfig(
+                  capabilities ? { mcp_servers: capabilities.mcpServers } : undefined,
+                  input.threadConfig
+                )
+              }
+            }
+          : {})
+      }
+      resource = owner?.workflow.intent.predecessor
+        ? await this.native.prepareResume({
+            ...creation,
+            layout: owner.layout!,
+            nativeThreadId: owner.nativeThreadId!,
+            closedPosition: owner.workflow.intent.predecessor.position
+          })
+        : await this.native.prepare(creation)
+      connection = resource.connection(selection.route)
+      current()
+      return {
+        ...connection,
+        purpose: ephemeral ? 'ephemeral-generation' : 'persistent-chat',
+        authoritySignal: context.controller.signal,
+        requireCurrent: current,
+        requireModelCurrent: requireModel,
+        loadTask: async (id) => ({
+          thread: await this.withWorkbenchHistory(id, (client) => client.readThread(id))
+        }),
+        onSessionCreated: (session) => {
+          const active = this.active.get(requestId)
+          if (active) active.session = session
+          resource!.setInterrupt(() => session.interrupt())
+        },
+        onThreadBound: async (threadId) => {
+          if (owner)
+            owner = await this.edit(requestId, (value) => {
+              value.nativeThreadId ??= threadId
+              value.workflow.creation!.nativeThreadId = threadId
+            })
+          current()
+          connection!.bindThread(threadId)
+          resource!.consumeSession(threadId, context.session, context.controller.signal)
+          if (owner)
+            owner = await this.edit(requestId, (value) => {
+              value.workflow.credentialInstalledAt = now()
+            })
+          current()
+        },
+        beforeExecution: async () => {
+          await requireModel()
+          if (owner && !owner.workflow.turn)
+            owner = await this.edit(requestId, (value) => {
+              current()
+              value.workflow.turn = {
+                attemptedAt: now(),
+                firstNativeTurnId: null,
+                nativeTurnId: null,
+                nativeResult: null
+              }
+            })
+          current()
+          const active = this.active.get(requestId)
+          if (active) active.phase = 'STARTING'
+        },
+        recordTurn: async (turn) => {
+          if (!owner) return
+          if (owner.workflow.turn?.nativeTurnId !== turn.id)
+            owner = await this.edit(requestId, (value) => {
+              const previous = value.workflow.turn
+              if (!previous) throw failure('NATIVE_UNAVAILABLE')
+              previous.firstNativeTurnId ??= turn.id
+              previous.nativeTurnId = turn.id
+              previous.nativeResult = null
+            })
+          if (turn.status !== 'inProgress')
+            owner = await this.edit(requestId, (value) => {
+              value.workflow.turn!.nativeResult = turn.status.toUpperCase() as
+                | 'COMPLETED'
+                | 'FAILED'
+                | 'INTERRUPTED'
+            })
+        },
+        onTerminal: async (_turn, evidence) => {
+          if (!owner || !evidence) return
+          owner = await this.edit(requestId, (value) => {
+            if (value.workflow.state !== 'OPEN') return
+            value.workflow.state = 'CLOSED'
+            value.workflow.terminal = evidence
+            value.workflow.closedAt = now()
+          })
+        },
+        onStop: async () => {
+          controller.abort()
+          if (owner)
+            owner = await this.edit(requestId, (value) => {
+              value.workflow.stop ??= {
+                requestId: this.active.get(requestId)?.stopRequestId ?? stopRequestId,
+                requestedAt: now(),
+                localCacheState: 'UNCONFIRMED'
+              }
+            })
+        },
+        finish
+      }
+    } catch (error) {
+      console.warn('[workbench-session]', {
+        requestId,
+        checkpoint,
+        category:
+          error instanceof NativeSessionBootstrapError ? error.code : 'OPERATION_UNCONFIRMED'
       })
-      .strict()
-      .parse(raw)
-    if (input.requestId === workflowRequestId) throw failure('INVALID_REQUEST')
-    return this.run(input, workflowRequestId, onChunk, onReserved, workbench)
+      await finish(error)
+      throw failure('企业执行准备未完成，请核对原任务状态。')
+    }
   }
-  /** One live session-bound execution; no owner, workflow, journal, history or retry. */
+
+  /** Ephemeral Git utility, using the same native core; never persists a chat/workflow. */
   generateTextOnce(input: {
     requestId: string
     text: string
     signal: AbortSignal
   }): Promise<string> {
-    const context = this.context
     if (this.singleShots >= 16) return Promise.reject(failure('提交信息生成繁忙，请稍后重试。'))
     this.singleShots++
-    const operation = (async (): Promise<string> => {
-      if (!context) throw failure('AUTH_UNAVAILABLE')
-      const signal = AbortSignal.any([input.signal, context.controller.signal])
-      const current = (): void => {
-        this.current(context)
-        if (signal.aborted) throw failure('GENERATION_CANCELLED')
-      }
-      current()
+    const operation = (async () => {
       const request = nativeChatStartSchema.parse({ requestId: input.requestId, text: input.text })
-      if ((await this.authenticated()) !== context) throw failure('AUTH_CHANGED')
       const selected = await this.catalog?.currentGenerationSelection()
-      current()
-      if (!selected) throw failure('请先选择当前账户获准使用的模型。')
-      const selection = nativeSessionModelSelectionSchema.parse(selected)
-      current()
-      const requireModel = async (): Promise<void> => {
-        current()
-        const selected = await this.catalog?.currentGenerationSelection()
-        current()
-        if (!isDeepStrictEqual(selected, selection)) throw failure('MODEL_CHANGED')
-      }
-      let bootstrap: NativeConnectionSource | undefined
-      let checkpoint = 'BOOTSTRAP_READ'
-      let output = '',
-        generationError: Error | undefined
+      if (!selected) throw failure('MODEL_CHANGED')
+      const driver = createNativeCodexRunDriver(
+        resolveCodexAppServerLaunchOptions(),
+        undefined,
+        (value) => this.prepareNativeRun(value)
+      )
+      let text = '',
+        failed = false
       try {
-        const receipt = await readNativeSessionBootstrap(
-          { creationOperationId: request.requestId, clientTaskId: randomUUID() },
-          {
-            ...this.options,
-            session: context.session,
-            signal,
-            requireCurrent: current,
-            persistIntent: async (intent) => {
-              current()
-              bootstrap = { intent: { ...intent }, receipt: null }
-            }
+        const result = await driver.start({
+          request: {
+            chatId: request.requestId,
+            trigger: 'submit-message',
+            messages: [
+              { id: request.requestId, role: 'user', parts: [{ type: 'text', text: request.text }] }
+            ]
+          },
+          modelId: selected.modelId,
+          abortSignal: input.signal,
+          ephemeral: true,
+          onSessionCreated: (session) => {
+            if (input.signal.aborted) void session.interrupt().catch(() => undefined)
+          },
+          onTurnLifecycle: (event) => {
+            if (event.type === 'turn-completed' && event.outcome !== 'completed') failed = true
           }
-        )
-        bootstrap!.receipt = receipt
-        await requireModel()
-        checkpoint = 'NATIVE_CREATION'
-        const threadId = await this.native.start({
-          bootstrap: bootstrap!,
-          lifetime: 'ephemeral',
-          authorityExpiresAt: context.session.expiresAt,
-          signal,
-          requireCurrent: current
         })
-        current()
-        checkpoint = 'SESSION_KEY_INSTALLATION'
-        await this.native.consumeSession(threadId, bootstrap!, context.session, signal)
-        await requireModel()
-        checkpoint = 'NATIVE_TURN'
-        let text = '',
-          streamFailed = false
-        const stream = new NativeMessageStream((chunk) => {
-          current()
-          if (chunk.type === 'error') streamFailed = true
+        for await (const chunk of result.toUIMessageStream()) {
+          input.signal.throwIfAborted()
+          if (chunk.type === 'error') failed = true
           if (chunk.type === 'text-delta') {
             text += chunk.delta
             if (text.length > 16_000) throw failure('OUTPUT_TOO_LARGE')
           }
-        })
-        const result = await this.native.turn(threadId, bootstrap!, {
-          text: request.text,
-          model: selection.route,
-          signal,
-          requireCurrent: current,
-          onKnownTurn: async () => undefined,
-          onTerminal: () => undefined,
-          onEvent: (event) => stream.write(event)
-        })
-        current()
-        if (result.status !== 'completed' || streamFailed) throw failure('GENERATION_FAILED')
-        output = text
-      } catch (error) {
-        const category =
-          error instanceof NativeSessionBootstrapError ? error.code : 'GENERATION_FAILED'
-        console.warn(
-          `[git-commit-message] ${category} at ${checkpoint} request=${request.requestId}`
-        )
-        generationError = failure('提交信息生成未完成，请重试。')
+        }
+        if (failed || !text) throw failure('GENERATION_FAILED')
+        input.signal.throwIfAborted()
+        return text
       } finally {
-        if (bootstrap) {
-          try {
-            await this.native.releaseEphemeral(bootstrap)
-          } catch {
-            console.warn(`[git-commit-message] CLEANUP_FAILED request=${request.requestId}`)
-            generationError ??= failure('提交信息生成收尾未完成，未执行提交。')
-          }
-        }
+        await driver.shutdown()
       }
-      if (generationError) throw generationError
-      return output
     })()
-    return this.track(
-      operation
-        .then((text) => {
-          this.current(context!)
-          input.signal.throwIfAborted()
-          return text
-        })
-        .finally(() => {
-          this.singleShots--
-        })
-    )
-  }
-  private run(
-    raw: { requestId: string; text: string },
-    predecessor: string | undefined,
-    onChunk?: (chunk: UIMessageChunk) => void,
-    onReserved?: (snapshot: NativeChatSnapshot, fresh: boolean) => void,
-    workbench?: WorkbenchChatOptions
-  ): Promise<NativeChatSnapshot> {
-    const input = nativeChatStartSchema.parse(raw)
-    const preflight = (async () => {
-      const context = await this.authenticated()
-      const original = await this.original(context, input.requestId)
-      const selection = original
-        ? undefined
-        : nativeSessionModelSelectionSchema.parse(await this.catalog?.currentGenerationSelection())
-      this.current(context)
-      return { context, selection }
-    })()
-    // Remote account/catalog checks must not hold the journal queue or delay another dialog's Stop.
-    const reserved = preflight.then(({ context, selection }) =>
-      this.serial(async () => {
-        this.current(context)
-        // A concurrent submission may have reserved this ID while preflight was awaiting the catalog.
-        const original = await this.original(context, input.requestId)
-        if (original) {
-          const intent = original.workflow.intent
-          if (
-            intent.textHash !== nativeChatTextHash(input.text) ||
-            intent.executionMode !== (workbench?.context.goalContinuous ? 'GOAL' : 'TURN') ||
-            Boolean(intent.gitCommitMessage) ||
-            intent.predecessor?.requestId !== predecessor
-          )
-            throw failure('INVALID_REQUEST')
-          onReserved?.(this.snapshot(original), false)
-          return { owner: original, context, fresh: false }
-        }
-        // An old original is observation-only. Never reinterpret its ID or replay its effects.
-        if (await this.store.readOriginal(input.requestId)) throw failure('INVALID_REQUEST')
-        if (this.active.size >= 16) throw failure('OWNER_UNAVAILABLE')
-        if (this.journals.size >= 16) {
-          const previous = [...this.journals].find(([, entry]) => entry.journal.settled)
-          if (!previous) throw failure('OWNER_UNAVAILABLE')
-          previous[1].journal.invalidate('STREAM_UNAVAILABLE')
-          this.journals.delete(previous[0])
-        }
-        this.current(context)
-        if (!selection) throw failure('NATIVE_UNAVAILABLE')
-        const credential = context.session.modelCredential
-        if (credential?.state !== 'READY' || Date.parse(credential.expiresAt) <= Date.now())
-          throw failure('NATIVE_UNAVAILABLE')
-        const prior = predecessor ? await this.original(context, predecessor) : undefined
-        const old = predecessor && !prior ? await this.store.readOriginal(predecessor) : undefined
-        this.current(context)
-        const legacySource =
-          old && this.belongs(context, old) && !old.chatWorkflow?.gitCommitMessage
-            ? nativeChatContinuationSource(old)
-            : undefined
-        if (
-          predecessor &&
-          (this.active.has(predecessor) ||
-            (prior
-              ? prior.workflow.state !== 'CLOSED' ||
-                !prior.workflow.terminal ||
-                prior.workflow.intent.gitCommitMessage
-              : legacySource?.predecessor.workflowRequestId !== predecessor))
-        )
-          throw failure('NATIVE_UNAVAILABLE')
-        const workflow = nativeSessionWorkflowSchema.parse({
-          schemaVersion: 2,
-          profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V1',
-          state: 'OPEN',
-          intent: {
-            requestId: input.requestId,
-            sessionRef: context.session.sessionRef,
-            sessionExpiresAt: context.session.expiresAt,
-            textHash: nativeChatTextHash(input.text),
-            selection,
-            executionMode: workbench?.context.goalContinuous ? 'GOAL' : 'TURN',
-            predecessor: prior
-              ? {
-                  requestId: predecessor,
-                  position: {
-                    nativeThreadId: prior.workflow.terminal!.nativeThreadId,
-                    nativeTurnId: prior.workflow.terminal!.nativeTurnId,
-                    nativeResult: prior.workflow.terminal!.nativeResult
-                  }
-                }
-              : legacySource
-                ? { requestId: predecessor, position: legacySource.position }
-                : null
-          }
-        })
-        const owner =
-          old && legacySource
-            ? await this.store.adoptSessionWorkflow(old.operationId, workflow)
-            : localSessionThreadOwnerSchema.parse(
-                prior
-                  ? { ...prior, workflow }
-                  : {
-                      schemaVersion: 2,
-                      source: 'MAIN_NATIVE_SESSION_THREAD_V1',
-                      enterpriseId: context.session.enterpriseId,
-                      subjectId: context.session.user.id,
-                      operationId: input.requestId,
-                      clientTaskId: randomUUID(),
-                      nativeThreadId: null,
-                      workflow
-                    }
-              )
-        if (prior) await this.store.appendSessionWorkflow(prior.operationId, workflow)
-        else if (!legacySource) await this.store.addSession(owner)
-        this.current(context)
-        const journal = new NativeChatJournal(
-          input.requestId,
-          (bytes) =>
-            [...this.journals.values()].reduce((total, entry) => total + entry.journal.bytes, 0) +
-              bytes <=
-            64 * 1024 * 1024,
-          input.text
-        )
-        this.active.set(input.requestId, {
-          context,
-          controller: new AbortController(),
-          phase: 'CREATING',
-          done: operation
-        })
-        this.journals.set(input.requestId, { context, journal })
-        try {
-          onReserved?.(this.snapshot(owner), true)
-        } catch (error) {
-          this.active.delete(input.requestId)
-          journal.invalidate()
-          this.journals.delete(input.requestId)
-          await this.store.updateSession(
-            localSessionThreadOwnerSchema.parse({
-              ...owner,
-              workflow: { ...owner.workflow, state: 'ABANDONED' }
-            })
-          )
-          throw error
-        }
-        return { owner, context, fresh: true }
+      .catch(() => {
+        throw failure('提交信息生成未完成，请核对原结果。')
       })
-    )
-    const operation = reserved.then(async ({ owner: initial, context, fresh }) => {
-      if (!fresh) return this.snapshot(initial)
-      let owner = initial
-      const active = this.active.get(input.requestId)!
-      const signal = AbortSignal.any([context.controller.signal, active.controller.signal])
-      const current = (): void => {
-        this.current(context)
-        if (
-          signal.aborted ||
-          owner.workflow.stop ||
-          owner.workflow.state !== 'OPEN' ||
-          owner.workflow.intent.sessionRef !== context.session.sessionRef
-        )
-          throw failure('NATIVE_UNAVAILABLE')
-      }
-      const requireModel = async (): Promise<void> => {
-        current()
-        await workbench?.requireModelCurrent()
-        const selected = await this.catalog?.currentGenerationSelection()
-        current()
-        if (!isDeepStrictEqual(selected, owner.workflow.intent.selection))
-          throw failure('NATIVE_UNAVAILABLE')
-      }
-      let checkpoint = 'MODEL_SELECTION'
-      try {
-        await requireModel()
-        checkpoint = 'BOOTSTRAP_READ'
-        const receipt = await readNativeSessionBootstrap(
-          {
-            creationOperationId: input.requestId,
-            clientTaskId: owner.clientTaskId
-          },
-          {
-            ...this.options,
-            session: context.session,
-            signal,
-            requireCurrent: current,
-            persistIntent: async (intent) => {
-              current()
-              owner = await this.edit(input.requestId, (value) => {
-                value.workflow.bootstrap = { intent: { ...intent }, receipt: null }
-              })
-            }
-          }
-        )
-        owner = await this.edit(input.requestId, (value) => {
-          value.workflow.bootstrap!.receipt = receipt
-          value.layout ??= value.workflow.bootstrap
-        })
-        await requireModel()
-        owner = await this.edit(input.requestId, (value) => {
-          value.workflow.creation = { attemptedAt: now(), nativeThreadId: null }
-        })
-        current()
-        checkpoint = 'NATIVE_CREATION'
-        const bootstrap = owner.workflow.bootstrap!
-        const creation: NativeCreationStart = {
-          bootstrap,
-          signal,
-          requireCurrent: current,
-          authorityExpiresAt: owner.workflow.intent.sessionExpiresAt,
-          ...(workbench
-            ? {
-                workbench: {
-                  ...workbench.context,
-                  onReady: () => workbench.onThreadStarted({ threadId: owner.nativeThreadId! })
-                }
-              }
-            : {})
-        }
-        const nativeThreadId = owner.workflow.intent.predecessor
-          ? await this.native.resume({
-              ...creation,
-              layout: owner.layout!,
-              nativeThreadId: owner.nativeThreadId!,
-              closedPosition: owner.workflow.intent.predecessor.position
-            })
-          : await this.native.start(creation)
-        owner = await this.edit(input.requestId, (value) => {
-          value.nativeThreadId ??= nativeThreadId
-          value.workflow.creation!.nativeThreadId = nativeThreadId
-        })
-        current()
-        checkpoint = 'SESSION_KEY_INSTALLATION'
-        await this.native.consumeSession(nativeThreadId, bootstrap, context.session, signal)
-        owner = await this.edit(input.requestId, (value) => {
-          value.workflow.credentialInstalledAt = now()
-        })
-        current()
-        checkpoint = 'NATIVE_TURN'
-        if (workbench && !workbench.context.goalContinuous)
-          await workbench.onThreadStarted({ threadId: nativeThreadId })
-        await requireModel()
-        active.phase = 'STARTING'
-        owner = await this.edit(input.requestId, (value) => {
-          value.workflow.turn = {
-            attemptedAt: now(),
-            firstNativeTurnId: null,
-            nativeTurnId: null,
-            nativeResult: null
-          }
-        })
-        current()
-        const stream = new NativeMessageStream((chunk) => {
-          current()
-          const entry = this.journals.get(input.requestId)
-          if (!entry || entry.context !== context) throw failure('STREAM_UNAVAILABLE')
-          entry.journal.append({ type: 'chunk', chunk })
-          onChunk?.(chunk)
-        })
-        const selection = nativeSessionModelSelectionSchema.parse(owner.workflow.intent.selection)
-        const result = await this.native.turn(nativeThreadId, bootstrap, {
-          text: input.text,
-          model: selection.route,
-          signal,
-          requireCurrent: current,
-          requireActivityCurrent: current,
-          onKnownTurn: async (id) => {
-            owner = await this.edit(input.requestId, (value) => {
-              value.workflow.turn!.firstNativeTurnId ??= id
-              value.workflow.turn!.nativeTurnId = id
-              value.workflow.turn!.nativeResult = null
-            })
-          },
-          onTurnTerminal: async (turn) => {
-            const state = {
-              completed: 'COMPLETED',
-              failed: 'FAILED',
-              interrupted: 'INTERRUPTED'
-            } as const
-            if (!(turn.status in state)) throw failure('NATIVE_UNAVAILABLE')
-            owner = await this.edit(input.requestId, (value) => {
-              if (value.workflow.turn!.nativeTurnId !== turn.id) throw failure('NATIVE_UNAVAILABLE')
-              value.workflow.turn!.nativeResult = state[turn.status as keyof typeof state]
-            })
-          },
-          onTerminal: () => undefined,
-          onEvent: (event) => stream.write(event)
-        })
-        current()
-        // Only the original live connection's bounded terminal check can close a workflow.
-        if (result.activityEvidence?.schemaVersion !== 3) throw failure('NATIVE_UNAVAILABLE')
-        checkpoint = 'NATIVE_TERMINAL_COMMIT'
-        owner = await this.edit(input.requestId, (value) => {
-          if (value.workflow.stop) throw failure('NATIVE_UNAVAILABLE')
-          value.workflow.state = 'CLOSED'
-          value.workflow.terminal = result.activityEvidence as NonNullable<
-            typeof value.workflow.terminal
-          >
-          value.workflow.closedAt = now()
-        })
-      } catch (error) {
-        const category =
-          error instanceof NativeSessionBootstrapError
-            ? error.code
-            : error instanceof z.ZodError
-              ? 'CONTRACT_INVALID'
-              : error instanceof Error &&
-                  /^(AUTH_CHANGED|NATIVE_UNAVAILABLE|OWNER_UNAVAILABLE|STREAM_UNAVAILABLE)$/.test(
-                    error.message
-                  )
-                ? error.message
-                : 'OPERATION_UNCONFIRMED'
-        console.warn('[workbench-session]', {
-          requestId: input.requestId,
-          checkpoint,
-          category,
-          ...(error instanceof NativeSessionBootstrapError
-            ? { bootstrapCheckpoint: error.checkpoint }
-            : {})
-        })
-        try {
-          owner = await this.edit(input.requestId, (value) => {
-            if (value.workflow.state !== 'OPEN') return
-            value.workflow.state =
-              value.workflow.turn ||
-              (value.workflow.creation && !value.workflow.creation.nativeThreadId)
-                ? 'UNKNOWN'
-                : 'ABANDONED'
-          })
-        } catch {
-          console.warn('[workbench-session] JOURNAL_FINALIZATION_UNCONFIRMED')
-        }
-        if (owner.workflow.bootstrap)
-          await this.native
-            .abortCreation(owner.workflow.bootstrap)
-            .catch(() => console.warn('[workbench-session] LOCAL_CACHE_CLEANUP_UNCONFIRMED'))
-      } finally {
-        this.active.delete(input.requestId)
-      }
-      this.current(context)
-      const latest = await this.original(context, input.requestId)
-      if (!latest) throw failure('OWNER_UNAVAILABLE')
-      return this.snapshot(latest)
-    })
-    void operation.then(
-      (snapshot) => {
-        this.journals.get(input.requestId)?.journal.complete(snapshot.phase)
-      },
-      () => {
-        this.journals.get(input.requestId)?.journal.complete('UNKNOWN')
-      }
-    )
+      .finally(() => {
+        this.singleShots--
+      })
     return this.track(operation)
   }
 
@@ -797,50 +689,6 @@ export class TaskService {
       ? this.snapshot((await this.observe(context, owner)).owner)
       : this.legacy.readNativeChat(raw)
   }
-  launchNativeChat(raw: { requestId: string; text: string }): Promise<NativeChatSnapshot> {
-    return new Promise((resolve, reject) => {
-      void this.startNativeChat(raw, undefined, resolve).catch(reject)
-    })
-  }
-  launchNativeChatContinuation(raw: {
-    requestId: string
-    workflowRequestId: string
-    text: string
-  }): Promise<NativeChatSnapshot> {
-    return new Promise((resolve, reject) => {
-      void this.continueNativeChat(raw, undefined, resolve).catch(reject)
-    })
-  }
-  async recoverNativeChat(raw: {
-    requestId: string
-  }): Promise<Extract<EnterpriseChatRecoveryResult, { ok: true }>> {
-    const snapshot = await this.readNativeChat(raw)
-    const context = this.context!
-    const entry = this.journals.get(snapshot.requestId)
-    const text = entry?.context === context ? entry.journal.readOriginalText() : null
-    return {
-      ok: true,
-      snapshot,
-      replay: text === null ? { state: 'UNAVAILABLE' } : { state: 'AVAILABLE', originalText: text }
-    }
-  }
-  async attachNativeChat(
-    raw: { requestId: string; streamId: string; afterSequence: number },
-    subscriber: EnterpriseChatSubscriber
-  ): Promise<() => void> {
-    const input = enterpriseChatAttachSchema.parse(raw)
-    await this.readNativeChat({ requestId: input.requestId })
-    const context = this.context!
-    const entry = this.journals.get(input.requestId)
-    if (!entry || entry.context !== context) throw failure('STREAM_UNAVAILABLE')
-    return entry.journal.attach(input.afterSequence, {
-      send: (message) => {
-        this.current(context)
-        subscriber.send(message)
-      },
-      close: () => subscriber.close()
-    })
-  }
   async stopNativeChat(raw: {
     requestId: string
     workflowRequestId: string
@@ -852,38 +700,27 @@ export class TaskService {
     const context = await this.authenticated()
     const original = await this.original(context, input.workflowRequestId)
     if (!original) return this.legacy.stopNativeChat(raw)
-    let owner: LocalSessionThreadOwner
-    try {
-      owner = await this.edit(input.workflowRequestId, (value) => {
-        this.current(context)
-        if (value.workflow.stop && value.workflow.stop.requestId !== input.requestId)
-          throw failure('INVALID_REQUEST')
-        value.workflow.stop ??= {
-          requestId: input.requestId,
-          requestedAt: now(),
-          localCacheState: 'UNCONFIRMED'
-        }
-      })
-    } catch (error) {
-      this.active.get(input.workflowRequestId)?.controller.abort()
-      if (original.workflow.bootstrap)
-        this.track(
-          this.native
-            .abortCreation(original.workflow.bootstrap)
-            .catch(() => console.warn('[workbench-session] STOP_CACHE_CLEANUP_UNCONFIRMED'))
-        )
-      throw error
+    const active = this.active.get(input.workflowRequestId)
+    if (active?.context === context && active.session) {
+      active.stopRequestId ??= input.requestId
+      await active.session.interrupt()
+      return this.snapshot((await this.original(context, input.workflowRequestId))!)
     }
-    this.active.get(input.workflowRequestId)?.controller.abort()
-    const cleanup = (async (): Promise<void> => {
-      if (owner.workflow.bootstrap) await this.native.abortCreation(owner.workflow.bootstrap)
-      await this.edit(input.workflowRequestId, (value) => {
-        value.workflow.stop!.localCacheState = 'CLEARED'
-      })
-    })().catch(() => console.warn('[workbench-session] STOP_CACHE_CLEANUP_UNCONFIRMED'))
-    this.track(cleanup)
+    const owner = await this.edit(input.workflowRequestId, (value) => {
+      this.current(context)
+      value.workflow.stop ??= {
+        requestId: input.requestId,
+        requestedAt: now(),
+        localCacheState: 'UNCONFIRMED'
+      }
+    })
+    active?.controller.abort()
+    // No live original session: metadata cleanup never impersonates an upstream interrupt.
+    if (owner.workflow.bootstrap && !active)
+      await this.native.abortCreation(owner.workflow.bootstrap)
     return this.snapshot(owner)
   }
+
   async listWorkbenchThreads(): Promise<Array<{ threadId: string; workflowRequestId?: string }>> {
     const context = await this.authenticated()
     const current = (await this.store.readSessions())
@@ -935,16 +772,16 @@ export class TaskService {
     if (!owner) return this.legacy.readWorkbenchExecution(threadId)
     if (
       this.active.get(owner.workflow.intent.requestId)?.context === context ||
-      (owner.workflow.state === 'CLOSED' && !owner.workflow.stop)
+      owner.workflow.state === 'CLOSED'
     )
       return undefined
     const observed = await this.observe(context, owner)
     const snapshot = this.snapshot(observed.owner)
     return workbenchExecutionRecoverySchema.parse({
-      phase: snapshot.stop
-        ? 'STOP_REQUESTED'
-        : ['COMPLETED', 'FAILED', 'INTERRUPTED'].includes(snapshot.phase)
-          ? snapshot.phase
+      phase: ['COMPLETED', 'FAILED', 'INTERRUPTED'].includes(snapshot.phase)
+        ? snapshot.phase
+        : snapshot.stop
+          ? 'STOP_REQUESTED'
           : 'UNKNOWN',
       observation: observed.unavailable ? 'UNAVAILABLE' : 'CURRENT',
       closure: snapshot.closure?.state === 'UNCONFIRMED' ? 'UNCONFIRMED' : null,
@@ -961,67 +798,6 @@ export class TaskService {
       requestId: owner.workflow.stop?.requestId ?? randomUUID(),
       workflowRequestId: owner.workflow.intent.requestId
     })
-  }
-  private async liveWorkbench(threadId: string): Promise<{
-    owner: LocalSessionThreadOwner
-    current(): void
-  }> {
-    const { context, owner } = await this.threadOwner(threadId)
-    if (
-      !owner?.workflow.bootstrap ||
-      owner.workflow.state !== 'OPEN' ||
-      owner.workflow.stop ||
-      owner.workflow.intent.sessionRef !== context.session.sessionRef
-    )
-      throw failure('NATIVE_UNAVAILABLE')
-    const active = this.active.get(owner.workflow.intent.requestId)
-    const current = (): void => {
-      this.current(context)
-      if (
-        !active ||
-        active.controller.signal.aborted ||
-        this.active.get(owner.workflow.intent.requestId) !== active
-      )
-        throw failure('NATIVE_UNAVAILABLE')
-    }
-    current()
-    return { owner, current }
-  }
-  async steerWorkbench(
-    threadId: string,
-    input: NativeWorkbenchSteer
-  ): ReturnType<NativeThreadHost['steer']> {
-    const { owner, current } = await this.liveWorkbench(threadId)
-    if (
-      !owner.workflow.turn ||
-      owner.workflow.turn.nativeTurnId !== input.expectedTurnId ||
-      owner.workflow.turn.nativeResult
-    )
-      throw failure('NATIVE_UNAVAILABLE')
-    const result = await this.native.steer(threadId, owner.workflow.bootstrap!, input)
-    try {
-      current()
-    } catch {
-      throw new CodexSteerError('steer_result_unknown', '追加输入的原结果尚未确认。')
-    }
-    return result
-  }
-  async setWorkbenchGoal(
-    threadId: string,
-    params: Parameters<NativeThreadHost['setGoal']>[2]
-  ): ReturnType<NativeThreadHost['setGoal']> {
-    const { owner, current } = await this.liveWorkbench(threadId)
-    if (owner.workflow.intent.executionMode !== 'GOAL') throw failure('NATIVE_UNAVAILABLE')
-    const result = await this.native.setGoal(threadId, owner.workflow.bootstrap!, params)
-    current()
-    return result
-  }
-  async clearWorkbenchGoal(threadId: string): Promise<boolean> {
-    const { owner, current } = await this.liveWorkbench(threadId)
-    if (owner.workflow.intent.executionMode !== 'GOAL') throw failure('NATIVE_UNAVAILABLE')
-    const result = await this.native.clearGoal(threadId, owner.workflow.bootstrap!)
-    current()
-    return result
   }
   async readNativeChatHistory(raw: {
     requestId: string

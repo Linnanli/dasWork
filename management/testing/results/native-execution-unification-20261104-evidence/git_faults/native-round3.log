@@ -1,0 +1,70 @@
+
+Running 1 test using 1 worker
+
+(node:85196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_GIT_SETUP stop-backend-before-owned-reset
+NATIVE_GIT_SETUP owned-reset-complete
+NATIVE_GIT_SETUP backend-ready-after-owned-reset
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3024}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":12219}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":77993}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":81655}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":97662}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":130043}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"git-cancel-partial-actual-agent-delta-before-terminal","elapsedMs":158948}
+NATIVE_SESSION_CHECKPOINT git-cancel-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-cancel-partial-ends-without-staging-or-commit","elapsedMs":164619}
+NATIVE_SESSION_CHECKPOINT git-cancel-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-dismiss-partial-actual-agent-delta-before-terminal","elapsedMs":179054}
+NATIVE_SESSION_CHECKPOINT git-dismiss-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-dismiss-partial-ends-without-staging-or-commit","elapsedMs":184195}
+NATIVE_SESSION_CHECKPOINT git-dismiss-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-reload-partial-actual-agent-delta-before-terminal","elapsedMs":201710}
+NATIVE_SESSION_CHECKPOINT git-reload-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-reload-partial-ends-without-staging-or-commit","elapsedMs":211183}
+NATIVE_SESSION_CHECKPOINT git-reload-partial-ends-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-timeout-partial-actual-agent-delta-before-terminal","elapsedMs":225355}
+NATIVE_SESSION_CHECKPOINT git-timeout-partial-actual-agent-delta-before-terminal
+NATIVE_SESSION_TIMING {"checkpoint":"git-timeout-partial-ends-without-staging-or-commit","elapsedMs":248483}
+NATIVE_SESSION_CHECKPOINT git-timeout-partial-ends-without-staging-or-commit
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at verifyNativeGitFaults (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-faults.ts:56:94)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:1031:9"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop one-shot Git cancellation, lifecycle, timeout and app-server crash never commit or replay (6.1m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop one-shot Git cancellation, lifecycle, timeout and app-server crash never commit or replay 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 45000ms exceeded while waiting on the predicate
+
+       at fixtures/native-git-faults.ts:56
+
+      54 |       await expect(dialog.getByLabel('提交信息', { exact: true })).toHaveValue('');
+      55 |       await dialog.locator('[data-action="commit"]').click();
+    > 56 |       await expect.poll(() => deployment.gitPartialStreamArrived(gate), { timeout: 45_000 }).toBe(true);
+         |                                                                                              ^
+      57 |       await expect.poll(agentDeltaCount, { timeout: 45_000 }).toBeGreaterThan(beforeDeltas);
+      58 |       checkpoint('git-' + mode + '-actual-agent-delta-before-terminal');
+      59 |       if (mode === 'cancel-partial') {
+        at verifyNativeGitFaults (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-git-faults.ts:56:94)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:1031:9
+
+    Error Context: ../testing/results/native-execution-unification-20261104-evidence/git_faults/native-round3/e2e-desktop-native-session-d9fc8-rash-never-commit-or-replay-chromium/error-context.md
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (6.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop one-shot Git cancellation, lifecycle, timeout and app-server crash never commit or replay 

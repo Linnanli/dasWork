@@ -1,0 +1,9 @@
+{
+  "trackedScopedDiffCheckExitCode": 0,
+  "newFilesTrailingWhitespace": false,
+  "newFilesChecked": [
+    "docs/specs/litellm-l16-provider-recovery-development-20261104.md",
+    "management/frontend/tests/fixtures/native-provider-recovery.ts",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-provider-recovery-faults.py"
+  ]
+}

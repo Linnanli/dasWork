@@ -216,7 +216,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
       (process.env.MANAGEMENT_NATIVE_SESSION_FAULTS !== 'true' &&
         process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true' &&
         process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' &&
-        !['SECURITY_REVOCATION', 'GIT_FAULTS', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
+        !['SECURITY_REVOCATION', 'PROVIDER_RECOVERY', 'GIT_FAULTS', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
     )
       throw new Error('Explicit owned session fault fixture required');
     return join(this.tlsRoot, 'session-faults', name);
@@ -225,6 +225,20 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     const id = randomUUID();
     await writeFile(this.faultPath('arm.json'), JSON.stringify({ id }), { mode: 0o600 });
     return id;
+  }
+  async maskProviderCredentialAcknowledgement() {
+    if (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'PROVIDER_RECOVERY')
+      throw new Error('Explicit owned provider recovery fixture required');
+    await writeFile(this.faultPath('provider-credential-mask-ack'), '', { mode: 0o600 });
+  }
+  async providerRecoveryObservations(name: 'upstream-auth' | 'credential-writes') {
+    if (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'PROVIDER_RECOVERY')
+      throw new Error('Explicit owned provider recovery fixture required');
+    const raw = await readFile(this.faultPath('provider-' + name + '.jsonl'), 'utf8').catch(error => {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+      throw error;
+    });
+    return raw.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   }
   async gateArrived(id: string) {
     return readFile(this.faultPath(id + '.arrived')).then(
@@ -535,7 +549,11 @@ export const test = base.extend<{}, { deployment: NativeSessionDeployment }>({
   deployment: [
     // oxlint-disable-next-line no-empty-pattern
     async ({}, use, workerInfo) => {
-      const deployment = new NativeSessionDeployment();
+      const deployment = process.env.MANAGEMENT_NATIVE_MULTI === 'true'
+        ? new (await import('./native-multi-deployment.js')).NativeMultiDeployment()
+        : process.env.MANAGEMENT_NATIVE_PROFILE === 'true'
+          ? new (await import('./native-profile-deployment.js')).NativeProfileDeployment()
+          : new NativeSessionDeployment();
       let ready = false;
       try {
         await deployment.start();
@@ -543,9 +561,10 @@ export const test = base.extend<{}, { deployment: NativeSessionDeployment }>({
         await use(deployment);
       } catch (failure) {
         const gitScenario = !ready && (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? '').startsWith('GIT_');
-        if (calendarEnabled() || gitScenario) {
+        const multiScenario = process.env.MANAGEMENT_NATIVE_MULTI === 'true';
+        if (calendarEnabled() || gitScenario || multiScenario) {
           let logs = await deployment
-            .compose(['logs', '--no-color', '--tail', '250', 'backend', 'redis', 'delivery-redis', ...(gitScenario ? ['native-management'] : [])])
+            .compose(['logs', '--no-color', '--tail', '250', 'backend', 'redis', 'delivery-redis', ...(gitScenario ? ['native-management'] : []), ...(multiScenario ? ['native-management', 'native-peer', 'native-redis', 'native-multi-gateway'] : [])])
             .catch(() => 'Owned startup logs unavailable');
           if (gitScenario) {
             const id = await deployment.compose(['ps', '-q', 'native-management']).catch(() => '');
@@ -561,7 +580,8 @@ export const test = base.extend<{}, { deployment: NativeSessionDeployment }>({
             if (secret && secret.length >= 8) logs = logs.replaceAll(secret, '[REDACTED]');
           }
           await mkdir(workerInfo.project.outputDir, { recursive: true });
-          await writeFile(join(workerInfo.project.outputDir, gitScenario ? 'owned-git-startup-failure-logs.txt' : 'owned-calendar-failure-logs.txt'), logs);
+          if (multiScenario) logs = logs.replace(/sk-[A-Za-z0-9_-]+/g, '<redacted>').replace(/Bearer\s+[^\s"']+/gi, 'Bearer <redacted>');
+          await writeFile(join(workerInfo.project.outputDir, multiScenario ? 'owned-multi-native-failure-logs.txt' : gitScenario ? 'owned-git-startup-failure-logs.txt' : 'owned-calendar-failure-logs.txt'), logs);
         }
         throw failure;
       } finally {

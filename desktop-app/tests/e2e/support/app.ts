@@ -1,6 +1,6 @@
 import { access, chmod, lstat, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import type { Readable } from 'node:stream'
 import {
   _electron as electron,
@@ -10,7 +10,6 @@ import {
   type TestInfo
 } from '@playwright/test'
 import electronExecutable from 'electron'
-import type { AddLocalModelInput } from '../../../src/shared/codexIpcApi'
 import type { MockBackend } from './mockBackend'
 
 export const appRoot = resolve(__dirname, '..', '..', '..')
@@ -23,9 +22,8 @@ export function e2eTempRoot(): string {
 }
 
 export type LaunchAppOptions = {
-  initialModel?: AddLocalModelInput
-  /** Relaunch an existing profile without creating the same local model twice. */
-  reuseExistingModel?: boolean
+  /** Explicit real enterprise acceptance; no synthetic identity or model gateway. */
+  enterprise?: { login: string; password: string; modelId: string }
   configureCodexHome?: (codexHomeDir: string) => Promise<void>
   userDataDir?: string
   codexHomeDir?: string
@@ -60,7 +58,7 @@ export type AppReadinessSnapshot = {
 
 export async function launchApp(
   backend: Pick<MockBackend, 'baseUrl'> &
-    Partial<Pick<MockBackend, 'modelApiBasePath' | 'capabilities'>>,
+    Partial<Pick<MockBackend, 'modelApiBasePath' | 'capabilities' | 'openSession'>>,
   logs: string[],
   options: LaunchAppOptions = {}
 ): Promise<ElectronApplication> {
@@ -75,44 +73,62 @@ export async function launchApp(
     await waitForE2eLaunchCooldown()
     await mkdir(documentsDir, { recursive: true })
     await options.configureCodexHome?.(codexHomeDir)
+    if (!backend.openSession && !options.enterprise)
+      throw new Error('Use an authenticated enterprise fixture for external model acceptance')
+    const session = backend.openSession ? await backend.openSession(userDataDir) : undefined
+    const executablePath: unknown = options.executablePath ?? electronExecutable
+    if (typeof executablePath !== 'string') throw new Error('Real Electron executable unavailable')
     app = await electron.launch({
-      executablePath: options.executablePath ?? electronExecutable,
+      executablePath,
       args: options.args ?? ['.'],
       cwd: options.cwd ?? appRoot,
-      env: {
-        ...process.env,
-        CODEX_ASP_DEBUG_PACKETS: '1',
-        CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1',
-        CODEX_HOME: codexHomeDir,
-        DASWORK_E2E_DOCUMENTS_DIR: documentsDir,
-        DASWORK_E2E_USER_DATA_DIR: userDataDir,
-        ELECTRON_ENABLE_LOGGING: '1',
-        TEMP: e2eTempRoot(),
-        TMP: e2eTempRoot(),
-        ...options.environment
-      },
+      env: Object.fromEntries(
+        Object.entries({
+          ...process.env,
+          CODEX_ASP_DEBUG_PACKETS: '1',
+          CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1',
+          CODEX_HOME: codexHomeDir,
+          DASWORK_E2E_DOCUMENTS_DIR: documentsDir,
+          DASWORK_E2E_USER_DATA_DIR: userDataDir,
+          ELECTRON_ENABLE_LOGGING: '1',
+          TEMP: e2eTempRoot(),
+          TMP: e2eTempRoot(),
+          DASWORK_ENTERPRISE_API_BASE_URL: session?.baseUrl ?? backend.baseUrl,
+          CODEX_APP_SERVER_BIN: session?.nativeLauncher,
+          ...options.environment,
+          PATH:
+            (session ? session.nativeCommandPath + delimiter : '') +
+            (options.environment?.PATH ?? process.env.PATH ?? '')
+        }).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      ),
       timeout: options.launchTimeoutMs ?? 30_000
     })
     appTempDirs.set(app, options.preserveDataDirectories ? [] : dataDirectories)
     collectMainProcessLogs(app.process().stdout, 'stdout', logs)
     collectMainProcessLogs(app.process().stderr, 'stderr', logs)
     const page = await app.firstWindow()
-    await page.waitForFunction(() => Boolean(window.desktopApp?.codex?.addLocalModel))
-    const initialModel: AddLocalModelInput = options.initialModel ?? {
-      platform: 'custom',
-      baseUrl: `${backend.baseUrl}${backend.modelApiBasePath ?? ''}`,
-      fullUrl: false,
-      apiKey: 'sk-e2e-test-key',
-      modelId: 'qwen3.7-plus',
-      imageInput: backend.capabilities?.includes('image') ? 'supported' : 'unsupported',
-      apiMode: 'responses'
+    await page.waitForFunction(() => Boolean(window.desktopApp?.enterprise))
+    const state = await page.evaluate(() => window.desktopApp.enterprise.getState())
+    if (state.state.status !== 'authenticated') {
+      await page.getByLabel('账号', { exact: true }).fill(options.enterprise?.login ?? 'e2e.member')
+      await page
+        .getByLabel('密码', { exact: true })
+        .fill(options.enterprise?.password ?? 'fixture-login-only')
+      await page.getByRole('button', { name: '登录', exact: true }).click()
     }
-    if (!options.reuseExistingModel) {
-      await page.evaluate(
-        async (input) => window.desktopApp.codex.addLocalModel(input),
-        initialModel
-      )
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+    if (options.enterprise) {
+      await expect
+        .poll(async () => {
+          const current = await page.evaluate(() => window.desktopApp.enterprise.getState())
+          return current.state.modelCredential?.state
+        })
+        .toBe('READY')
     }
+    await page.evaluate(async (modelId) => {
+      await window.desktopApp.codex.listModels()
+      await window.desktopApp.codex.setSelectedModel(modelId)
+    }, options.enterprise?.modelId ?? '1')
     await page.reload()
     await expectAppReady(page)
   } catch (error) {
@@ -133,7 +149,7 @@ export async function launchApp(
 export async function expectAppReady(page: Page): Promise<void> {
   await page.waitForLoadState('domcontentloaded')
   await expect
-    .poll(() => page.evaluate(collectAppReadinessSnapshot), { timeout: 20_000 })
+    .poll(() => page.evaluate(collectAppReadinessSnapshot, 3_000), { timeout: 20_000 })
     .toEqual({
       bridgeReady: true,
       modelCatalogReady: true,
@@ -491,7 +507,7 @@ export async function attachReleaseDiagnostics(
  * attach for every test without a production-only diagnostics bridge.
  */
 async function captureVisibleState(page: Page): Promise<unknown> {
-  const readiness = await page.evaluate(collectAppReadinessSnapshot).catch(
+  const readiness = await page.evaluate(collectAppReadinessSnapshot, 3_000).catch(
     (error: unknown): AppReadinessSnapshot => ({
       bridgeReady: false,
       modelCatalogReady: false,

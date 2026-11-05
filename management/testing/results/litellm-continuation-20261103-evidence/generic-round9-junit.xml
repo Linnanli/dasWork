@@ -1,0 +1,25 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="23.273097">
+<testsuite name="right-workspace.e2e.ts" timestamp="2026-11-03T16:49:21.806Z" hostname="" tests="1" failures="0" skipped="0" time="21.888" errors="0">
+<testcase name="RW-E2E-01 opens the four workspace surfaces from a real local conversation" classname="right-workspace.e2e.ts" time="21.888">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-01-launcher-54b5ff4bbaaa1341c08ab89c45298853a58b2c03.png]]
+
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-03-files-36ba8e2d9b5a52028fcbf8d868e02a6987d7f27a.png]]
+
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-04-browser-empty-4f0184532566383693a5b1ce87c07e48c43ae8c1.png]]
+
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-02-terminal-40006edf6bb16988f6de7d412bbe98a1d1c17e78.png]]
+
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-05-review-9aae95104832ed67282bb073a6ba1cf2d6850cb1.png]]
+
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-06-narrow-files-00f8e189dba5efb3273a45e7930a43f474d2f253.png]]
+
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-07-maximized-review-9c4648af88a49a629954673f14ab1bfe30866bee.png]]
+
+[[ATTACHMENT|generic-round9/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/desktop-chat-diagnostics-json-f21a0aab8144d733674ee6cb5230d6a65f491134.json]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,14 @@
+{
+  "initialFiles": 2487,
+  "initialFilesRemoved": [],
+  "initialFilesChanged": [
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts"
+  ],
+  "unexpectedInitialChanges": [],
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true,
+  "sealedSourceFiles": 1818,
+  "sealedSourceChangesAfterLastActualRun": [],
+  "sealedArtifactFiles": 565,
+  "sealedArtifactChangesAfterLastActualRun": []
+}

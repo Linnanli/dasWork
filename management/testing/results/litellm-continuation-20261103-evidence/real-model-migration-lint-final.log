@@ -1,0 +1,7 @@
+
+/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/managed-acceptance.e2e.ts
+  64:31  warning  Replace `(request)·=>·request.method·===·'POST'·&&·request.url·===·'/responses'` with `⏎········(request)·=>·request.method·===·'POST'·&&·request.url·===·'/responses'⏎······`  prettier/prettier
+
+✖ 1 problem (0 errors, 1 warning)
+  0 errors and 1 warning potentially fixable with the `--fix` option.
+

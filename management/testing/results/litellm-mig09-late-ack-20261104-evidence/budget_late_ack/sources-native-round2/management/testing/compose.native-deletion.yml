@@ -1,0 +1,10 @@
+# Explicit owned deletion transport fixture. No license patch, supplier call or production policy override.
+services:
+  native-management:
+    environment:
+      DASWORK_NATIVE_DELETION_CHAIN_TEST: '1'
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-deletion-chain-server.py:/tests/deletion_server.py:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/deletion-faults:/test-native-deletion-faults
+    entrypoint: [sh, -c, 'prisma db push --schema=/app/schema.prisma --skip-generate && exec /app/.venv/bin/python -m uvicorn deletion_server:app "$@"', '--']
+    command: [--app-dir, /tests, --host, 0.0.0.0, --port, '4000', --lifespan, 'on', --ssl-keyfile, /test-native/server.key, --ssl-certfile, /test-native/server.crt]

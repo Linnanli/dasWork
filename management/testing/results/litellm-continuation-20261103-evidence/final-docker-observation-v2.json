@@ -1,0 +1,433 @@
+{
+  "recordedAtUtc": "2026-11-03T17:06:47.852004+00:00",
+  "beforeCount": 28,
+  "afterCount": 28,
+  "runningAfter": 8,
+  "baselineIdsImagesStatesAndPortsUnchanged": true,
+  "additionalContainers": [],
+  "inventory": {
+    "7d0c6f79e18737cfb0d84011135a4d1663bfa4162a75461a5cffceab0e0a07d1": {
+      "name": "/unruffled_wilbur",
+      "image": "sha256:bc11cb8603f2d464deee2efb37259cb778e328f88a3403a8eb30ebdccac98882",
+      "state": "created",
+      "running": false,
+      "ports": {}
+    },
+    "2a1c48c52a9f3a72932e632a21de26a259204f250cfedf681b78350572486b8e": {
+      "name": "/litellm-enterprise-validation-20261015-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16379"
+          }
+        ]
+      }
+    },
+    "fdfad9351760715b7c77a5500ee4bccebbfd85436f7dce9f797d878bf55aa037": {
+      "name": "/litellm-enterprise-validation-20261015-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16432"
+          }
+        ]
+      }
+    },
+    "6d1810df5f1bac983bcde738600ea943571d1cad9097d6dff40ac87075d9dc8f": {
+      "name": "/dascowork-ai-gateway-validation-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "15434"
+          }
+        ]
+      }
+    },
+    "1ac486e7a031946c470986a0ef827f1ffc4149cf8011f6e9c57abc337fab01e9": {
+      "name": "/dascowork-enterprise-frontend-1",
+      "image": "sha256:c65b8ab20f86b64183d5b7a0e0b537768ae0c96f87457d2a86b46392c2e80f70",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8002"
+          }
+        ]
+      }
+    },
+    "17a1943ac2bfba01dbf1e9dc8a3a6c961550c92ff5de3529531b47b1855ed3ff": {
+      "name": "/dascowork-enterprise-backend-1",
+      "image": "sha256:14f4367897433503d7935de6e04d0cf91ef1fdacd483c1f6cc5e55b3a04e18bf",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18081"
+          }
+        ]
+      }
+    },
+    "f16817f13435074164b9c58bb1afb1e1da2ecfb21476fb4ffbcaa578965873aa": {
+      "name": "/dascowork-management-frontend-1",
+      "image": "sha256:49a516e1ee78d5ff599f2ca1f546621fae027a5d2da31c7076478c71a821c4e4",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "80/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8000"
+          }
+        ]
+      }
+    },
+    "e81d9eb92c5da6c42e421e80eeee9292d9d4a728c03cf6d95f298862fd0fb992": {
+      "name": "/dascowork-management-backend-1",
+      "image": "sha256:4aac4e6c43488928ecee21272cb0b803086f59d61a5673759920fe2d06ff8eb3",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18080"
+          }
+        ]
+      }
+    },
+    "47adef9ea7e5a2e018d6a236fa68dfaa2dac9a903fbc0471bada9b7331c44e5f": {
+      "name": "/dascowork-enterprise-delivery-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16381"
+          }
+        ]
+      }
+    },
+    "bc8116eb9e9253f465e6e1d6be9e1bc284904ae06658c029fb0c5dbcabd3c741": {
+      "name": "/dascowork-enterprise-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "15433"
+          }
+        ]
+      }
+    },
+    "519977f3ee0b5ab0a869788eb7f81e6da86abe6125fae08c6dced9da7325d65b": {
+      "name": "/dascowork-enterprise-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16380"
+          }
+        ]
+      }
+    },
+    "5e5f7f6815255fcff108251d2390f0fb5d450cad1c929dcbde94a4e5fd85ed82": {
+      "name": "/dascowork-management-postgres-1",
+      "image": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "5432/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "15432"
+          }
+        ]
+      }
+    },
+    "d2f65f809b0e115a62a0fb05631727425bc0eef4a4e1950da143db3591f7be7c": {
+      "name": "/dascowork-management-redis-1",
+      "image": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "16379"
+          }
+        ]
+      }
+    },
+    "94bd97fee635fbbdd6f95041818f0fdc187d3934a7c25022db1f77b86032b604": {
+      "name": "/k3d-amp-local-tools",
+      "image": "sha256:c5ceb2b9e8ff2cf55917b0bee8bc9c54fe1483a16366b734117e2cfac1417bed",
+      "state": "exited",
+      "running": false,
+      "ports": {}
+    },
+    "0651cd1d2ad3a451698259163721680cf5fb4f9032fc5c2da4c8ed66078a8446": {
+      "name": "/k3d-amp-local-serverlb",
+      "image": "sha256:d43e6ffd27c216d0b21815c1226c8aeac2e07086ac5a988eb39bd7e308f6e370",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "10082/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "10082"
+          }
+        ],
+        "11080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "11080"
+          }
+        ],
+        "11085/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "11085"
+          }
+        ],
+        "19080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "19080"
+          }
+        ],
+        "19443/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "19443"
+          }
+        ],
+        "6443/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "6550"
+          }
+        ],
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8080"
+          }
+        ],
+        "8443/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8443"
+          }
+        ],
+        "9200/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "11082"
+          }
+        ]
+      }
+    },
+    "b33b1ff363b5c8afd73b230de15bdee37e75a0fe4bce8c65979c0888ec29e778": {
+      "name": "/k3d-amp-local-server-0",
+      "image": "sha256:af1f66e58580ea4027eeef9a65ef95cc29554ff96c8eddb4fc1267c71fe15328",
+      "state": "exited",
+      "running": false,
+      "ports": {}
+    },
+    "eb38454368e08b8cab68bcc3f01c76b6251d83469cb95a5d4b20234a91d965f7": {
+      "name": "/dascowork-wso2-tools",
+      "image": "sha256:ea1d84a6cd307a89062ae30420ebc96a43aa679a257209c26c4994a3b907187d",
+      "state": "exited",
+      "running": false,
+      "ports": {}
+    },
+    "6de634d2350db0788ba864ac267fbb76e3f91ef5bca67819d85660151975ad20": {
+      "name": "/dascowork-himarket-himarket-frontend-1",
+      "image": "sha256:d0c4fe4180cb5f98eee713e901ead55181b67965ec215f4e84a96b12872cfa89",
+      "state": "running",
+      "running": true,
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "5173"
+          }
+        ]
+      }
+    },
+    "b96871b3337f52158e5caa14eb5fcb3cdf04dfe451bfccd6d036bbff8c825556": {
+      "name": "/dascowork-himarket-himarket-admin-1",
+      "image": "sha256:1cef7bcd40e224d919c003efd4e7b9d7845156066ab4d592b6ade5b5818c367f",
+      "state": "running",
+      "running": true,
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "5174"
+          }
+        ]
+      }
+    },
+    "149aff1844035ff01c1b84316d5d04ae9e9783de5a93bf26c378195e632dfddc": {
+      "name": "/dascowork-himarket-higress",
+      "image": "sha256:55f5fa3ec77d5c00c5622c05019e6deb030b195bb0efa7212eff3555c071bed0",
+      "state": "running",
+      "running": true,
+      "ports": {
+        "8001/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8001"
+          }
+        ],
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8082"
+          }
+        ],
+        "8443/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8443"
+          }
+        ]
+      }
+    },
+    "58cd7f18ed9ddeb82f116f7b1573b7ebd4c7621346ada7defb2cacdc85ebb811": {
+      "name": "/dascowork-himarket-himarket-server-1",
+      "image": "sha256:a537fd89789af00084cac0db390798dbfeeb0d2e141c84d442ffb23851feb8e2",
+      "state": "running",
+      "running": true,
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8081"
+          }
+        ]
+      }
+    },
+    "e7434cbc88c003fda64251a783c5441be5293f33bec35cba809fc8c353aa4ace": {
+      "name": "/dascowork-himarket-sandbox",
+      "image": "sha256:935ab90b53bae47da70b29ba486b07a7092b7aa767f6d3dfcc06cf886f9a685d",
+      "state": "running",
+      "running": true,
+      "ports": {}
+    },
+    "012f5fc1d29a6dcc815b14176fda777c243d872b84d976f73574543d9b6d76bb": {
+      "name": "/dascowork-himarket-nacos",
+      "image": "sha256:b2e024a8e7a05a1e5ab7f787bdc25c0b2b3bcf30a10119cd5f685b8daebf4330",
+      "state": "running",
+      "running": true,
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8080"
+          }
+        ],
+        "8848/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8848"
+          }
+        ],
+        "9848/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "9848"
+          }
+        ]
+      }
+    },
+    "13bb63e98d571582051513127eecc8f110f899ed413f7bbf36eb40257c7783a8": {
+      "name": "/dascowork-himarket-mysql",
+      "image": "sha256:a627110b770e4d0228361fc0159ef0b82333b1fc9f0c7e44ff848f5b7687ca1a",
+      "state": "running",
+      "running": true,
+      "ports": {
+        "3306/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "3306"
+          }
+        ]
+      }
+    },
+    "7be777615e74774d79279724c04df58d10239b40bb4936b4edaf93ee6c8cbce9": {
+      "name": "/dascowork-himarket-redis",
+      "image": "sha256:a8d64e9f5bc99dc83f2a807a93f44d59efab0d2c4f09cff03f01b8753842e0cc",
+      "state": "running",
+      "running": true,
+      "ports": {
+        "6379/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "6379"
+          }
+        ]
+      }
+    },
+    "82febde9c74357eb448cac7a44370e1f04e468c8b3fee424ad244091df9bfe48": {
+      "name": "/dsc-officecli-linux-control",
+      "image": "sha256:2e4200d46878d8de764d0a85df17090bff2a4479afd13bd555d174973a95e88f",
+      "state": "exited",
+      "running": false,
+      "ports": {}
+    },
+    "1e60ebcd086fce39a8aac7b15dc24ba3f3a89a978ace280ea2ef821668306213": {
+      "name": "/admin-backend-skill-scanner",
+      "image": "sha256:2e4200d46878d8de764d0a85df17090bff2a4479afd13bd555d174973a95e88f",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "",
+            "HostPort": "8000"
+          }
+        ]
+      }
+    },
+    "c2a4a107b4eb335ca523de09b64ba961a6e27d14b1fd4152a7456265d3b65726": {
+      "name": "/admin-backend-postgres",
+      "image": "sha256:fceb6f86328c36f2438fae3b851b0cc57c4a7e69a58c866d9ce24281f2cf0c9c",
+      "state": "exited",
+      "running": false,
+      "ports": {
+        "5432/tcp": [
+          {
+            "HostIp": "",
+            "HostPort": "5432"
+          }
+        ]
+      }
+    }
+  },
+  "priorObservationCorrection": "first observer stripped the leading slash from Name while baseline retained it; no container change or cleanup action"
+}

@@ -1,0 +1,5 @@
+{
+  "error": "AssertionError",
+  "checkpoint": "initial-dirty-snapshot expected change list",
+  "reason": "Expected list included a previously clean tracked document absent from the dirty snapshot; must intersect with original snapshot"
+}

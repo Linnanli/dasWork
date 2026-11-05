@@ -3,8 +3,10 @@ import {
   createServer,
   type IncomingHttpHeaders,
   type IncomingMessage,
+  type RequestListener,
   type ServerResponse
 } from 'node:http'
+import { startMockSession, type MockSession } from './mockSession'
 
 export type MockRequest = {
   method: string
@@ -18,6 +20,7 @@ export type MockBackend = {
   modelApiBasePath: string
   capabilities: string[]
   requests: MockRequest[]
+  openSession(profile: string): Promise<MockSession>
   close(): Promise<void>
 }
 
@@ -64,7 +67,8 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
   const responses = [...options.responses]
   const searchResponses = [...(options.searchResponses ?? [])]
   const activeResponses = new Set<ServerResponse>()
-  const server = createServer(async (request, response) => {
+  const sessions = new Map<string, MockSession>()
+  const handler: RequestListener = async (request, response) => {
     activeResponses.add(response)
     response.once('close', () => activeResponses.delete(response))
     const capturedRequest: MockRequest = {
@@ -117,7 +121,8 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
 
     response.writeHead(404, { 'content-type': 'application/json' })
     response.end(JSON.stringify({ error: `Unhandled ${request.method} ${request.url}` }))
-  })
+  }
+  const server = createServer(handler)
 
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -127,11 +132,24 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
     modelApiBasePath: options.modelApiBasePath ?? '',
     capabilities: options.capabilities ?? ['text'],
     requests,
-    close: () =>
-      new Promise((resolveClose, rejectClose) => {
+    openSession: async (profile) => {
+      const existing = sessions.get(profile)
+      if (existing) return existing
+      const session = await startMockSession(
+        handler,
+        options.capabilities ?? ['text'],
+        options.modelApiBasePath ?? ''
+      )
+      sessions.set(profile, session)
+      return session
+    },
+    close: async () => {
+      await new Promise<void>((resolveClose, rejectClose) => {
         for (const response of activeResponses) response.destroy()
         server.close((error) => (error ? rejectClose(error) : resolveClose()))
       })
+      for (const session of sessions.values()) await session.close()
+    }
   }
 }
 

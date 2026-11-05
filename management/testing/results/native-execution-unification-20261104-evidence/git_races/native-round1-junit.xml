@@ -1,0 +1,78 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="557.37999">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T10:57:13.902Z" hostname="chromium" tests="1" failures="1" skipped="0" time="310.651" errors="0">
+<testcase name="actual Desktop Git before-send and completed-native cancellation never commit or replay" classname="e2e/desktop-native-session.spec.ts" time="310.651">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_GIT_SETUP stop-backend-before-owned-reset
+NATIVE_GIT_SETUP owned-reset-complete
+NATIVE_GIT_SETUP backend-ready-after-owned-reset
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3561}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":10896}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":82855}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":84531}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":98609}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":127488}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"git-before-turn-actual-rpc-held-before-main-completion","elapsedMs":136209}
+NATIVE_SESSION_CHECKPOINT git-before-turn-actual-rpc-held-before-main-completion
+NATIVE_SESSION_TIMING {"checkpoint":"git-before-turn-cancelled-without-staging-or-commit","elapsedMs":141098}
+NATIVE_SESSION_CHECKPOINT git-before-turn-cancelled-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-terminal-actual-rpc-held-before-main-completion","elapsedMs":154312}
+NATIVE_SESSION_CHECKPOINT git-terminal-actual-rpc-held-before-main-completion
+NATIVE_SESSION_TIMING {"checkpoint":"git-terminal-cancelled-without-staging-or-commit","elapsedMs":160339}
+NATIVE_SESSION_CHECKPOINT git-terminal-cancelled-without-staging-or-commit
+NATIVE_SESSION_TIMING {"checkpoint":"git-no-recovery-or-replay-live","elapsedMs":165687}
+NATIVE_SESSION_CHECKPOINT git-no-recovery-or-replay-live
+NATIVE_SESSION_TIMING {"checkpoint":"git-no-recovery-or-replay-renderer-reload","elapsedMs":191379}
+NATIVE_SESSION_CHECKPOINT git-no-recovery-or-replay-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"git-no-recovery-or-replay-cold-main-restart","elapsedMs":217010}
+NATIVE_SESSION_CHECKPOINT git-no-recovery-or-replay-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null}
+NATIVE_SESSION_TIMING {"checkpoint":"git-races-preserve-shared-key-for-actual-chat-after-cold-restart","elapsedMs":244649}
+NATIVE_SESSION_CHECKPOINT git-races-preserve-shared-key-for-actual-chat-after-cold-restart
+
+[[ATTACHMENT|../../testing/results/native-execution-unification-20261104-evidence/git_races/native-round1/e2e-desktop-native-session-de255-tion-never-commit-or-replay-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).not.toBeNull()" type="expect.not.toBeNull">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:103:1 › actual Desktop Git before-send and completed-native cancellation never commit or replay 
+
+    Error: expect(received).not.toBeNull()
+
+    Received: null
+
+      2666 |           .then(value => value.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)))
+      2667 |           .catch(() => null);
+    > 2668 |         expect.soft(proof.nativeAuthCorrelation).not.toBeNull();
+           |                                                      ^
+      2669 |         expect.soft(proof.nativeAuthCorrelation?.some((entry: any) => entry.kind === 'CORRELATION_CLOSED')).toBe(true);
+      2670 |       }
+      2671 |       if (mcpTools) proof.mcpProcessCleanup = await collectNativeMcpCleanup(root);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:2668:54
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: undefined
+
+      2667 |           .catch(() => null);
+      2668 |         expect.soft(proof.nativeAuthCorrelation).not.toBeNull();
+    > 2669 |         expect.soft(proof.nativeAuthCorrelation?.some((entry: any) => entry.kind === 'CORRELATION_CLOSED')).toBe(true);
+           |                                                                                                             ^
+      2670 |       }
+      2671 |       if (mcpTools) proof.mcpProcessCleanup = await collectNativeMcpCleanup(root);
+      2672 |       await writeFile(testInfo.outputPath('native-session-chain-proof.json'), JSON.stringify(proof, null, 2) + '\n');
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:2669:109
+
+    Error Context: ../../testing/results/native-execution-unification-20261104-evidence/git_races/native-round1/e2e-desktop-native-session-de255-tion-never-commit-or-replay-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

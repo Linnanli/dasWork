@@ -26,6 +26,8 @@
 
 `ENTERPRISE_NATIVE_SERVICE_IDENTITIES` 使用既有 `id:gateway-id:客户端证书DER-SHA256` 格式。原生 Hook 的 `DASWORK_NATIVE_CONTROL_ORIGIN` 指向本入口的 Java mTLS 监听器，并配置该监听器的服务端 pin、CA 和客户端证书/私钥；这些保留在原生侧。Java 容器监听 `0.0.0.0:9443`，主机默认只发布到 `127.0.0.1:19443`。跨主机部署时由运维配置受信绑定地址、网络访问规则和正确证书 SAN；不要用代理传入的证书头替代物理 mTLS。服务身份继续按既有不可变注册规则处理，不能覆盖已有身份。
 
+`ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID` 必须显式填写上述注册列表中用于 Desktop Bootstrap 归属的身份 `id`，该身份须已注册且为 LIVE。它不是 `gateway-id` 或完整注册项；系统不自动选择列表首项。Compose 拒绝缺值或空值，Bootstrap 继续由既有归属服务核对配置身份及当前注册状态。
+
 会话 Key 交付复用既有无持久化 `delivery-redis` 的 DB 1 和交付加密配置，不新增 Redis 或消费镜像库。正常 Desktop 时长沿用现有 `ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS`，默认 86400 秒；Java 与 Key 分别计时，重试、核对及授权更新不续期。
 
 ## 检查和显式启用

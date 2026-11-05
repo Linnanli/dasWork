@@ -1,0 +1,8 @@
+
+/Users/nallylin/Documents/code/dasCowork/desktop-app/scripts/lib/real-model-smoke-config.mjs
+   2:8   error  Missing return type on function  @typescript-eslint/explicit-function-return-type
+  14:42  error  Missing return type on function  @typescript-eslint/explicit-function-return-type
+  47:8   error  Missing return type on function  @typescript-eslint/explicit-function-return-type
+
+✖ 3 problems (3 errors, 0 warnings)
+

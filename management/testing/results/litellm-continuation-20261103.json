@@ -1,0 +1,273 @@
+{
+  "date": "2026-11-03",
+  "continuedOn": "2026-11-04",
+  "recordedAtUtc": "2026-11-03T17:09:44.796465+00:00",
+  "status": "SELECTED_LOCAL_ACCEPTANCE_PASSED_WITH_OPEN_SCOPE",
+  "developmentDelivered": true,
+  "wholeIntegrationAccepted": false,
+  "wholeGenericSuitePassedInOneRound": false,
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "selectedNativePasses": [
+    {
+      "scenario": "goal_steer",
+      "round": 6,
+      "proof": "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round6/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/native-session-chain-proof.json",
+      "proofSha256": "bcf920dfa9ddf780d5b5e253777d9aaeeed5596be0963d0b1c30410b22277bc8",
+      "checkpointCount": 16,
+      "desktopClientsClosed": true,
+      "appServerProcessesExited": true,
+      "appServerProcessesRemaining": [],
+      "paidSupplierCalls": 0,
+      "formalAcceptance": false
+    },
+    {
+      "scenario": "compaction",
+      "round": 2,
+      "proof": "management/testing/results/litellm-continuation-20261103-evidence/compaction/native-round2/e2e-desktop-native-session-f9c87--session-Key-across-restart-chromium/native-session-chain-proof.json",
+      "proofSha256": "4a2f104065f7835c67b8b8464abe37dc944bff49d6cb62d3036b695a57757886",
+      "checkpointCount": 11,
+      "desktopClientsClosed": true,
+      "appServerProcessesExited": true,
+      "appServerProcessesRemaining": [],
+      "paidSupplierCalls": 0,
+      "formalAcceptance": false
+    }
+  ],
+  "otherIndependentLocalPasses": {
+    "recoveredToolsSnapshot": 5,
+    "pluginAccountMouse": 6,
+    "workspaceWidthTransition": 8,
+    "workspaceSurfacesNarrowMaximizedMouse": 9,
+    "postMigrationSyntheticChatBranch": 12,
+    "explicitEnterpriseLauncherUsingOwnedSyntheticServices": 13,
+    "realEnterpriseWithoutNativeKey": 2
+  },
+  "rounds": [
+    {
+      "kind": "goal_steer",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 397.45,
+      "metadataSha256": "8a89b7938983439a34c52eea873aa54a560ec21688bccc876ff03ad0fca53f47"
+    },
+    {
+      "kind": "goal_steer",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round2-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 321.24,
+      "metadataSha256": "d46daa1be32e35fe2d8249316cb3fa023ec4d843f9d079ae8d9754561043410c"
+    },
+    {
+      "kind": "goal_steer",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round3-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 314.77,
+      "metadataSha256": "a36e7d1b86d1b39fa62a55c46db186c5a8b8a01cd884405cdbc581c1d87e9689"
+    },
+    {
+      "kind": "goal_steer",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round4-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 298.87,
+      "metadataSha256": "bfc3e4a387cb23fae7096e4ae9450ccd286c248523dee274f7dd573d3d5da608"
+    },
+    {
+      "kind": "goal_steer",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round5-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 304.65,
+      "metadataSha256": "1ce9c1d640873a1038b255a535487c9141d84915e3bbe81a665f38972520d111"
+    },
+    {
+      "kind": "goal_steer",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round6-meta.json",
+      "exitCode": 0,
+      "state": "FINISHED",
+      "elapsedSeconds": 297.23,
+      "metadataSha256": "6139ba7be42e7b7f408bd9f53e563cc76275e31872ec6633c75695cecb815d36"
+    },
+    {
+      "kind": "compaction",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/compaction/native-round1-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 241.4,
+      "metadataSha256": "ff25e5ccfa658e4b530031239ff47b279874ba8137e9e419364d3a0634cea681"
+    },
+    {
+      "kind": "compaction",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/compaction/native-round2-meta.json",
+      "exitCode": 0,
+      "state": "FINISHED",
+      "elapsedSeconds": 404.11,
+      "metadataSha256": "c5240cc7748e5ef133884e4494fd424736b35b5bb1739bc626a7c0f8d0888ec4"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round10-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 1.72,
+      "metadataSha256": "1c02dd63c425ff0a2b7f3a6ffb4ac43d7d7ae179e4701af518bed1421e4eeda8"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round11-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 46.73,
+      "metadataSha256": "768a539c2347a9c83ed67fac4c4bd5710d56931bb5f1945e7e2c1f60a784277b"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round12-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 26.25,
+      "metadataSha256": "5498f8b88848f5351ac92b333d6e42455cbd2c43e199718ceaf3f479675176b5"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round13-meta.json",
+      "exitCode": 0,
+      "state": "FINISHED",
+      "elapsedSeconds": 15.88,
+      "metadataSha256": "21f604c61e43b429e1308803e784ac56c2776b8327479bcb44cbb3b5faa91b5d"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round3-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 1.19,
+      "metadataSha256": "f41f2b846ab767a493df6263525451950391015b11b879636fb621eb241755a6"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round4-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 233.62,
+      "metadataSha256": "133b67521049b4e3cec9d6ba6f79d9ca3fea4fc8b1d20cd217c31b20dca8b365"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round5-meta.json",
+      "exitCode": 0,
+      "state": "FINISHED",
+      "elapsedSeconds": 40.31,
+      "metadataSha256": "66c63605c61175e1110d1a43a3479298adce7011303adefbf64c057993253c31"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round6-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 60.87,
+      "metadataSha256": "cec303ade0a41a522eebd8b05b71813617316d0c6a239955bfb48494415a6c7c"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round7-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 48.58,
+      "metadataSha256": "49f7a7f38b417cf653f4537029d940da240990e026d5124fcecc12fdfe029b41"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round8-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 62.62,
+      "metadataSha256": "7909c3353316ce446e73fef04f5190d238ee9677e75d2da0ec4b58a458778c08"
+    },
+    {
+      "kind": "generic",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/generic-round9-meta.json",
+      "exitCode": 0,
+      "state": "FINISHED",
+      "elapsedSeconds": 24.29,
+      "metadataSha256": "e86db40e67e19efed1441bc190f159907d561b03dbf53d44bf0293de5327e3dd"
+    },
+    {
+      "kind": "enterprise-without-native-key",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/enterprise-session-round1-meta.json",
+      "exitCode": 1,
+      "state": "FINISHED",
+      "elapsedSeconds": 72.75,
+      "metadataSha256": "36de01b1539f82458713effa6bd2137ee339a8a66b00c90ec8bd1f3be1bb8fc1"
+    },
+    {
+      "kind": "enterprise-without-native-key",
+      "metadata": "management/testing/results/litellm-continuation-20261103-evidence/enterprise-session-round2-meta.json",
+      "exitCode": 0,
+      "state": "FINISHED",
+      "elapsedSeconds": 119.87,
+      "metadataSha256": "ec158c72682815a218a3e8f55e019607f5b2003e3c63809c8da100c057479d7f"
+    }
+  ],
+  "builds": {
+    "nativeChain": "current-build-baseline.json",
+    "firstUi": "header-layout-build-manifest.json",
+    "finalUi": "header-tabs-build-manifest.json",
+    "nativePassesReattributedToNewRenderer": false
+  },
+  "baseline": {
+    "firstUiFullNpmTestExitCode": 1,
+    "vitestPassed": 3825,
+    "vitestSkipped": 3,
+    "releaseContractsPassed": 43,
+    "releaseContractsFailed": 1,
+    "failedTlsContractRetestPassed": 1,
+    "referenceContractsPassedSeparately": 10,
+    "codexVerifierContractsPassedSeparately": 35,
+    "finalUiAppTargetedPassed": 126,
+    "finalUiFullTypesAndBuildPassed": true,
+    "fullLintErrors": 0,
+    "fullLintWarnings": 588,
+    "realModelWorkflowAndConfigContractsPassed": 9,
+    "realModelNewConfigContracts": 3,
+    "realModelE2eStrictTypecheckPassed": true,
+    "realModelOptOutPreflightRejectedBeforeBuild": true,
+    "realR01R06Collected": 6,
+    "realR01R06Executed": false,
+    "sourceDocumentDiffCheckPassed": true,
+    "relativeLinksChecked": 610,
+    "missingRelativeLinks": 0,
+    "documentLinkCheck": "document-links-final-v2.json"
+  },
+  "http400": {
+    "originalClassification": "MISSING_API_KEY_AT_NATIVE_AUTH",
+    "mechanismReproduced": "auth-command failure or timeout can produce an unauthenticated request",
+    "originalExitVsTimeoutTriggerProven": false,
+    "productionTimeoutOrRetryChanged": false,
+    "controlledProbe": "auth-failure-probe.json"
+  },
+  "openItems": [
+    "original HTTP400 helper exit versus timeout lacks historical evidence",
+    "enterprise web_search scope confirmation pending; related implementation stopped",
+    "actual authorized R01-R06 and complete AC-05/fault matrix not accepted",
+    "real license/CNY/multi-instance/Windows/release gates not accepted",
+    "shared deployment transition and remaining implementation packages open"
+  ],
+  "preservation": {
+    "originalFailuresAndDatesPreserved": true,
+    "worktree": "final-worktree-observation.json",
+    "externalCommitObserved": "e273de1e27b48962ae3c41bb7a1b823f42bb8a40",
+    "taskIssuedStageCommitResetOrOriginalCleanupCommands": false,
+    "finalDockerObservation": "final-docker-observation-v2.json",
+    "invalidFirstDockerObservationRetained": "final-docker-observation.json",
+    "originalContainerCount": 28,
+    "originalRunningCount": 8
+  },
+  "developmentRecord": "docs/specs/litellm-mig12-runtime-validation-development-20261103.md",
+  "evidenceDirectory": "management/testing/results/litellm-continuation-20261103-evidence"
+}

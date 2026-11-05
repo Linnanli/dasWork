@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-11-03T15:27:35.850Z",
+  "scope": "pinned-native-command-auth-controlled-failure-only",
+  "originalIncidentRootCauseProven": false,
+  "mainOrJavaUsed": false,
+  "paidProviderCalls": 0,
+  "strictTls": true,
+  "cases": [
+    {
+      "mode": "valid",
+      "exchanges": [
+        {
+          "authorizationPresent": true,
+          "bearerPresent": true
+        }
+      ],
+      "helperStarted": true,
+      "nativeClosed": true,
+      "terminalStatus": "completed",
+      "errorInfo": null,
+      "errorClass": null
+    },
+    {
+      "mode": "exit-failure",
+      "exchanges": [
+        {
+          "authorizationPresent": false,
+          "bearerPresent": false
+        }
+      ],
+      "helperStarted": true,
+      "nativeClosed": true,
+      "terminalStatus": "failed",
+      "errorInfo": "other",
+      "errorClass": null
+    },
+    {
+      "mode": "timeout",
+      "exchanges": [
+        {
+          "authorizationPresent": false,
+          "bearerPresent": false
+        }
+      ],
+      "helperStarted": true,
+      "nativeClosed": true,
+      "terminalStatus": "failed",
+      "errorInfo": "other",
+      "errorClass": null
+    }
+  ],
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "status": "PASSED_CONTROLLED_REPRODUCTION",
+  "scratchRemoved": true
+}

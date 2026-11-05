@@ -1,0 +1,1 @@
+{"node": "peer", "pid": 1, "observedAt": "2026-11-03T21:16:21.655526+00:00", "coordinationRedisAttached": true, "authRedisAttached": true, "spendRedisAttached": true, "localAuthObjectCount": 0, "requestKeyPresentInLocalCache": null, "modelCount": 1, "status": 200}

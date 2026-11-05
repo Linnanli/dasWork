@@ -1,0 +1,19 @@
+{
+  "originalContainers": 28,
+  "originalRunning": 8,
+  "containersNow": 28,
+  "runningNow": 8,
+  "idsImagesStatesAndPortsUnchanged": true,
+  "ownedLabelsRemaining": {
+    "d93b10c7": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "a5d91c72": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    }
+  }
+}

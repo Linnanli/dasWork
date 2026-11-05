@@ -3,6 +3,8 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { observeNativeAuthCorrelation } from './native-auth-correlation.mjs';
+import { observeNativeAuth } from './native-auth-diagnostics.mjs';
 
 const [rootArgument, binary, ...args] = process.argv.slice(2);
 const root = realpathSync(rootArgument);
@@ -14,6 +16,10 @@ const directory = join(root, 'rpc-gates');
 const child = spawn(binary, ['app-server', ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
 if (!Number.isSafeInteger(child.pid) || child.pid <= 1) throw new Error('OWNED_NATIVE_CHILD_UNAVAILABLE');
 appendFileSync(join(root, 'native-pids'), child.pid + '\n');
+const correlation = process.env.MANAGEMENT_NATIVE_AUTH_CORRELATION === 'true'
+  ? observeNativeAuthCorrelation(process.stdin, child.stdout, root, child.pid)
+  : undefined;
+observeNativeAuth(child.stderr, root, child.pid, correlation?.authFailure);
 child.stderr.pipe(process.stderr);
 let held;
 let closing = false;
@@ -85,10 +91,11 @@ incoming.on('close', stop);
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
 child.on('error', () => { process.exitCode = 1; stop(); });
-child.on('exit', () => {
+child.on('close', () => {
   settle('NATIVE_EXIT_WITHOUT_FORWARDING');
   clearInterval(timer);
   incoming.close();
   outgoing.close();
+  correlation?.close();
   process.exit(process.exitCode || 0);
 });

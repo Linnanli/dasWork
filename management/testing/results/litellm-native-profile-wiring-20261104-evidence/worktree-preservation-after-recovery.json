@@ -1,0 +1,23 @@
+{
+  "initialFiles": 6371,
+  "changedInitialFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-legacy-exit-plan-20261030.md",
+    "docs/specs/litellm-mig11-profile-wiring-development-20261104.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "docs/specs/litellm-native-stop-isolation-development-20261104.md",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+    "management/testing/README.md",
+    "management/testing/results/litellm-native-profile-wiring-20261104-evidence/README.md",
+    "management/testing/results/litellm-native-profile-wiring-20261104-evidence/runners/scenario.py",
+    "management/testing/results/litellm-native-profile-wiring-20261104.json",
+    "management/testing/results/litellm-native-stop-isolation-20261104-evidence/README.md",
+    "management/testing/results/litellm-native-stop-isolation-20261104.json"
+  ],
+  "missingInitialFiles": [],
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true,
+  "stagedEntriesSha256": "49557653f94af1430d260f15c2a4bb62d0241f85fc2166c1cd7832b7d0bb5a3b",
+  "noCommitResetOrClean": true,
+  "undeclaredInitialFilesChanged": []
+}

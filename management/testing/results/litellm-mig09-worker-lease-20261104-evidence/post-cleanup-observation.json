@@ -1,0 +1,6 @@
+{
+  "operation": "Read owned Java states and public setup status",
+  "result": "No owned container IDs returned; diagnostic attempted docker inspect without IDs and failed before any HTTP request",
+  "terminalRevalidatedBy": "native-round1-meta.json FINISHED exit 1 and Docker preservation check",
+  "restartTriggered": false
+}

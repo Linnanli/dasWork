@@ -1,0 +1,95 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="47.382264000000006">
+<testsuite name="right-workspace.e2e.ts" timestamp="2026-11-03T16:38:15.660Z" hostname="" tests="1" failures="0" skipped="0" time="46.265" errors="1">
+<testcase name="RW-E2E-01 opens the four workspace surfaces from a real local conversation" classname="right-workspace.e2e.ts" time="46.265">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-01-launcher-13ffcb855aeda3349f4a9ac68ccd9391f5520179.png]]
+
+[[ATTACHMENT|generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-03-files-7ae280b74069da211454cc2edaeb1661cb13ed79.png]]
+
+[[ATTACHMENT|generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-04-browser-empty-1f355b64c94db38f39149a9ba7ce2d358f88a143.png]]
+
+[[ATTACHMENT|generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/desktop-chat-diagnostics-json-2522bd27677d160e596ef73152ae903375fff844.json]]
+
+[[ATTACHMENT|generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/test-failed-1.png]]
+
+[[ATTACHMENT|generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/error-context.md]]
+
+[[ATTACHMENT|generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/trace.zip]]
+]]>
+</system-out>
+<error message="locator.click: Timeout 30000ms exceeded." type="TimeoutError">
+<![CDATA[  right-workspace.e2e.ts:22:5 › RW-E2E-01 opens the four workspace surfaces from a real local conversation 
+
+    TimeoutError: locator.click: Timeout 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Open workspace tab', exact: true })
+        - locator resolved to <button type="button" data-size="icon-xs" data-state="closed" data-variant="ghost" aria-haspopup="menu" aria-expanded="false" data-slot="popover-trigger" aria-label="Open workspace tab" class="inline-flex items-center justify-center gap-2 text-sm font-normal whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria…>…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <button aria-expanded="false" class="rounded-md border px-3 py-2 text-sm disabled:opacity-50 shrink-0 bg-background [-webkit-app-region:no-drag]">账户</button> from <div data-slot="workspace-header-actions" class="absolute top-2 right-2 z-50 flex items-center">…</div> subtree intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <button aria-expanded="false" class="rounded-md border px-3 py-2 text-sm disabled:opacity-50 shrink-0 bg-background [-webkit-app-region:no-drag]">账户</button> from <div data-slot="workspace-header-actions" class="absolute top-2 right-2 z-50 flex items-center">…</div> subtree intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        56 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <button aria-expanded="false" class="rounded-md border px-3 py-2 text-sm disabled:opacity-50 shrink-0 bg-background [-webkit-app-region:no-drag]">账户</button> from <div data-slot="workspace-header-actions" class="absolute top-2 right-2 z-50 flex items-center">…</div> subtree intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+
+
+      784 |   const menuTrigger = page.getByRole('button', { name: 'Open workspace tab', exact: true })
+      785 |   if (await menuTrigger.isVisible().catch(() => false)) {
+    > 786 |     await menuTrigger.click()
+          |                       ^
+      787 |     await page.getByRole('menuitem', { name: new RegExp(`^${label}`) }).click()
+      788 |     return
+      789 |   }
+        at openWorkspaceMenuItem (/Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:786:23)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/right-workspace.e2e.ts:73:5
+
+    attachment #1: RW-01-launcher (image/png) ──────────────────────────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-01-launcher-13ffcb855aeda3349f4a9ac68ccd9391f5520179.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: RW-03-files (image/png) ─────────────────────────────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-03-files-7ae280b74069da211454cc2edaeb1661cb13ed79.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: RW-04-browser-empty (image/png) ─────────────────────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/RW-04-browser-empty-1f355b64c94db38f39149a9ba7ce2d358f88a143.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/attachments/desktop-chat-diagnostics-json-2522bd27677d160e596ef73152ae903375fff844.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #5: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/error-context.md
+
+    attachment #7: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round7/right-workspace.e2e.ts-RW--d781e-m-a-real-local-conversation/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

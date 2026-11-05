@@ -1,0 +1,7 @@
+{
+  "scope": "test-only-early-failure-teardown-guard",
+  "reason": "Preserve the primary failure if setup fails before coldHistory is created",
+  "successfulPathUnchanged": true,
+  "actualRound1Rerun": false,
+  "productionSourceOrBuildChanged": false
+}

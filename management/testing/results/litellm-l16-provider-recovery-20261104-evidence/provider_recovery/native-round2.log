@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+(node:27928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2231}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6234}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":54582}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":56974}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":65231}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":79523}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"l16-shared-provider-secondary-model-explicitly-disabled","elapsedMs":80371}
+NATIVE_SESSION_CHECKPOINT l16-shared-provider-secondary-model-explicitly-disabled
+NATIVE_SESSION_TIMING {"checkpoint":"l16-overwrite-without-provider-toggle-and-actual-updated-credential","elapsedMs":97380}
+NATIVE_SESSION_CHECKPOINT l16-overwrite-without-provider-toggle-and-actual-updated-credential
+NATIVE_SESSION_TIMING {"checkpoint":"l16-lost-native-ack-remains-uncertain-after-present-read-without-retry","elapsedMs":101559}
+NATIVE_SESSION_CHECKPOINT l16-lost-native-ack-remains-uncertain-after-present-read-without-retry
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at verifyNativeProviderRecovery (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:219:40)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:690:9"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:79:1 › actual credential update and explicit Provider recovery preserve selected model and session boundaries (2.3m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:79:1 › actual credential update and explicit Provider recovery preserve selected model and session boundaries 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 400
+    Received:    200
+
+       at fixtures/native-provider-recovery.ts:219
+
+      217 |   await expect.poll(() => deployment.gateResult(gate), { timeout: 30_000 }).not.toBeNull();
+      218 |   proof.disabledRequest = await deployment.gateResult(gate);
+    > 219 |   expect(proof.disabledRequest.status).toBeGreaterThanOrEqual(400);
+          |                                        ^
+      220 |   expect(await calls()).toBe(beforeDisableCalls);
+      221 |   onGate(undefined);
+      222 |   checkpoint('l16-provider-business-disable-rejects-received-request-zero-upstream');
+        at verifyNativeProviderRecovery (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:219:40)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:690:9
+
+    Error Context: ../testing/results/litellm-l16-provider-recovery-20261104-evidence/provider_recovery/native-round2/e2e-desktop-native-session-26e61-odel-and-session-boundaries-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:79:1 › actual credential update and explicit Provider recovery preserve selected model and session boundaries 

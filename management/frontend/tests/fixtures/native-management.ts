@@ -12,7 +12,7 @@ const run = promisify(execFile);
 /** One isolated positive browser chain, real pinned TLS/runtime and separate native DB; no transport fixtures. */
 export class NativeManagementDeployment extends Deployment {
   protected tlsRoot?: string;
-  protected openssl = process.env.MANAGEMENT_TEST_OPENSSL_BIN?.trim() || 'openssl';
+  protected openssl = process.env.DASWORK_TEST_OPENSSL_BIN?.trim() || process.env.MANAGEMENT_TEST_OPENSSL_BIN?.trim() || 'openssl';
   private configured = false;
   override compose(args: string[], input?: string, timeout?: number) {
     return execute(
@@ -46,8 +46,8 @@ export class NativeManagementDeployment extends Deployment {
     if (!imageId || !/^sha256:[a-f0-9]{64}$/.test(imageId))
       throw new Error('Explicit immutable native runtime image identity is required');
     const { stdout: opensslVersion } = await run(this.openssl, ['version'], { env: this.env, timeout: 10_000 });
-    if (!/^OpenSSL 3\./.test(opensslVersion))
-      throw new Error('Isolated native TLS requires OpenSSL 3; set MANAGEMENT_TEST_OPENSSL_BIN to its executable');
+    if (!opensslVersion.startsWith('OpenSSL 3.'))
+      throw new Error('Isolated native TLS requires OpenSSL 3; set DASWORK_TEST_OPENSSL_BIN to its executable');
     console.log('NATIVE_TEST_TLS ' + JSON.stringify({ opensslVersion: opensslVersion.trim(), strictVerification: true }));
     this.tlsRoot = await mkdtemp(join(tmpdir(), 'daswork-native-browser-'));
     await chmod(this.tlsRoot, 0o700);
@@ -97,7 +97,7 @@ export class NativeManagementDeployment extends Deployment {
     ]);
     await writeFile(
       join(this.tlsRoot, 'server.ext'),
-      'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\nsubjectAltName=DNS:localhost,DNS:native-management,DNS:backend,DNS:api.provider.test\n',
+      'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\nsubjectAltName=DNS:localhost,IP:127.0.0.1,DNS:native-management,DNS:backend,DNS:api.provider.test\n',
       { mode: 0o600 }
     );
     await this.certificateCommand('openssl', [

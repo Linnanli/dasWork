@@ -1,0 +1,6 @@
+{
+  "referenceSeal": "management/testing/results/litellm-native-profile-wiring-20261104-evidence/native_profile/seal-before-native-round1.json",
+  "artifactCount": 569,
+  "changedArtifacts": [],
+  "desktopProductionSourceChanges": []
+}

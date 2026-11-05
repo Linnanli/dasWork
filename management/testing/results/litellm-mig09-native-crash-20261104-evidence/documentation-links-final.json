@@ -1,0 +1,91 @@
+{
+  "checked": 17,
+  "allExist": true,
+  "checks": [
+    {
+      "file": "docs/specs/litellm-mig09-native-crash-development-20261104.md",
+      "target": "litellm-mig09-budget-recovery-development-20261102.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-mig09-native-crash-development-20261104.md",
+      "target": "litellm-mig09-calendar-development-20261102.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-mig09-native-crash-development-20261104.md",
+      "target": "../../management/testing/results/litellm-mig09-native-crash-20261104.json",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-mig09-native-crash-development-20261104.md",
+      "target": "../../management/testing/results/litellm-mig09-native-crash-20261104-evidence/README.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-mig09-native-crash-development-20261104.md",
+      "target": "litellm-mig08-deletion-concurrency-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "management/testing/results/litellm-mig09-native-crash-20261104-evidence/README.md",
+      "target": "../../../../docs/specs/litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "management/testing/results/litellm-mig09-native-crash-20261104-evidence/README.md",
+      "target": "../litellm-mig09-native-crash-20261104.json",
+      "exists": true
+    },
+    {
+      "file": "management/testing/results/litellm-mig09-native-crash-20261104-evidence/README.md",
+      "target": "round1-test-wait-diagnosis.json",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-a04-implementation-plan.md",
+      "target": "litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-native-current-scope.md",
+      "target": "litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "docs/specs/litellm-native-current-scope.md",
+      "target": "litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "../../docs/specs/litellm-mig09-native-crash-development-20261104.md",
+      "exists": true
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "results/litellm-mig09-native-crash-20261104.json",
+      "exists": true
+    },
+    {
+      "file": "management/testing/README.md",
+      "target": "results/litellm-mig09-native-crash-20261104-evidence/README.md",
+      "exists": true
+    }
+  ]
+}

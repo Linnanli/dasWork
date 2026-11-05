@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: locked Codex CLI verification executes the installed package entrypoint directly
+ok 1 - locked Codex CLI verification executes the installed package entrypoint directly
+  ---
+  duration_ms: 9.612281
+  type: 'test'
+  ...
+# Subtest: release workflows use the locked Codex CLI without remote script execution
+ok 2 - release workflows use the locked Codex CLI without remote script execution
+  ---
+  duration_ms: 16.418925
+  type: 'test'
+  ...
+# Subtest: Linux desktop gates provision and preflight the supported Codex sandbox
+ok 3 - Linux desktop gates provision and preflight the supported Codex sandbox
+  ---
+  duration_ms: 3.283741
+  type: 'test'
+  ...
+# Subtest: internal build workflow smoke-tests built installers without publishing them
+ok 4 - internal build workflow smoke-tests built installers without publishing them
+  ---
+  duration_ms: 2.076898
+  type: 'test'
+  ...
+# Subtest: Primary Runtime CI has only the reviewed engineering artifact path
+ok 5 - Primary Runtime CI has only the reviewed engineering artifact path
+  ---
+  duration_ms: 6.553047
+  type: 'test'
+  ...
+# Subtest: optional real-model smoke stays independent from deterministic Runtime presentation gates
+ok 6 - optional real-model smoke stays independent from deterministic Runtime presentation gates
+  ---
+  duration_ms: 1.771759
+  type: 'test'
+  ...
+# Subtest: real-model smoke requires an explicit enterprise identity and business model
+ok 7 - real-model smoke requires an explicit enterprise identity and business model
+  ---
+  duration_ms: 2.861003
+  type: 'test'
+  ...
+# Subtest: real-model smoke rejects insecure or credential-bearing enterprise URLs
+ok 8 - real-model smoke rejects insecure or credential-bearing enterprise URLs
+  ---
+  duration_ms: 0.644992
+  type: 'test'
+  ...
+# Subtest: real-model login credentials are removed from the Electron environment
+ok 9 - real-model login credentials are removed from the Electron environment
+  ---
+  duration_ms: 0.589644
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 212.306392

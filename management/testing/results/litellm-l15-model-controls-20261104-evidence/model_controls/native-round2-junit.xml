@@ -1,0 +1,60 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="203.04007099999998">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T18:39:20.663Z" hostname="chromium" tests="1" failures="1" skipped="0" time="101.283" errors="0">
+<testcase name="actual default and current model enable races preserve grants and original session Key" classname="e2e/desktop-native-session.spec.ts" time="101.283">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2538}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":6438}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":54350}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":56596}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":65820}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":78745}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-concurrent-default-one-winner-and-original-key-catalog","elapsedMs":82426}
+NATIVE_SESSION_CHECKPOINT actual-concurrent-default-one-winner-and-original-key-catalog
+NATIVE_SESSION_TIMING {"checkpoint":"actual-default-form-and-replay-preserve-newer-default","elapsedMs":87739}
+NATIVE_SESSION_CHECKPOINT actual-default-form-and-replay-preserve-newer-default
+NATIVE_SESSION_TIMING {"checkpoint":"actual-default-disable-clears-default-and-syncs-original-key","elapsedMs":93483}
+NATIVE_SESSION_CHECKPOINT actual-default-disable-clears-default-and-syncs-original-key
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at verifyNativeModelControls (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-model-controls.ts:256:59)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:716:9"]}
+
+[[ATTACHMENT|../../testing/results/litellm-l15-model-controls-20261104-evidence/model_controls/native-round2/e2e-desktop-native-session-22fbe-ts-and-original-session-Key-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(received).toEqual(expected) // deep equality" type="expect.toEqual">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:83:1 › actual default and current model enable races preserve grants and original session Key 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        200,
+    -   409,
+    +   422,
+      ]
+
+       at fixtures/native-model-controls.ts:256
+
+      254 |     state: value.data?.state
+      255 |   }));
+    > 256 |   expect(enableResults.map(value => value.status).sort()).toEqual([200, 409]);
+          |                                                           ^
+      257 |   expect(['VERSION_CONFLICT', 'MODEL_QUALIFICATION_SOURCE_CHANGED']).toContain(
+      258 |     enableResults.find(value => value.status === 409)!.code
+      259 |   );
+        at verifyNativeModelControls (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-model-controls.ts:256:59)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:716:9
+
+    Error Context: ../../testing/results/litellm-l15-model-controls-20261104-evidence/model_controls/native-round2/e2e-desktop-native-session-22fbe-ts-and-original-session-Key-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

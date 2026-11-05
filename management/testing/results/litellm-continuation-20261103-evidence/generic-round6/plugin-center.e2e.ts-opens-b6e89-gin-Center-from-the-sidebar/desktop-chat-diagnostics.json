@@ -1,0 +1,27 @@
+{
+  "status": {
+    "state": "stopped",
+    "binary": "/var/folders/wd/cvfh5tnd4ds4027l2dhdhzbr0000gn/T/daswork-e2e-session-X3bntx/native-app-server --listen stdio://"
+  },
+  "visibleState": {
+    "bridgeReady": true,
+    "modelCatalogReady": true,
+    "composerMounted": false,
+    "composerEditable": false,
+    "sendButtonPresent": false,
+    "stopButtonPresent": false,
+    "probeError": null,
+    "queueStates": [],
+    "queueDelivery": {
+      "leasedItemCount": 0,
+      "inFlightItemCount": 0
+    },
+    "errorCardCount": 0,
+    "cancelledCardCount": 0,
+    "pendingApprovalCount": 0,
+    "pendingApprovalRequestIds": []
+  },
+  "renderedMessages": [],
+  "backendRequests": [],
+  "logs": []
+}

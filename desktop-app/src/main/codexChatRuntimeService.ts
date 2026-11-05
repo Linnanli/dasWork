@@ -1,3 +1,4 @@
+import type { PrepareNativeRunContext } from './codexRun/NativeRunContext'
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -198,6 +199,7 @@ export type CodexChatRuntimeServiceOptions = {
   }
   projectService?: ProjectServiceLike
   projectStore?: ProjectStoreLike
+  prepareRunContext?: PrepareNativeRunContext
   runDriver?: RunDriverLike
   onAgentLifecycle?: (event: CodexAgentLifecycleEvent) => void | Promise<void>
   onThreadBound?: (conversationId: string, threadId: string) => void | Promise<void>
@@ -296,12 +298,18 @@ export class CodexChatRuntimeService {
   private status: CodexStatus
 
   constructor(options: CodexChatRuntimeServiceOptions = {}) {
-    if (options.authorizedModels && !options.runDriver)
-      throw new Error('Authorized models require the business task execution driver')
+    if (options.authorizedModels && !options.prepareRunContext)
+      throw new Error('Authorized models require enterprise native execution context')
     this.cwd = options.cwd ?? app.getAppPath()
     this.launch = options.launch ?? resolveCodexAppServerLaunchOptions({ env: process.env })
-    this.nativeDriver = createNativeCodexRunDriver(this.launch, options.hostConnection)
-    this.runDriver = options.runDriver ?? this.nativeDriver.start.bind(this.nativeDriver)
+    this.nativeDriver = createNativeCodexRunDriver(
+      this.launch,
+      options.hostConnection,
+      options.prepareRunContext
+    )
+    this.runDriver = options.prepareRunContext
+      ? this.nativeDriver.start.bind(this.nativeDriver)
+      : (options.runDriver ?? this.nativeDriver.start.bind(this.nativeDriver))
     this.onAgentLifecycle = options.onAgentLifecycle
     this.onThreadBound = options.onThreadBound
     this.onTurnCompleted = options.onTurnCompleted
@@ -823,6 +831,10 @@ export class CodexChatRuntimeService {
             activeRun.session = session
             activeRun.turnId = session.turnId ?? activeRun.turnId
             this.bindActiveConversationRunAlias(activeRun, session.threadId)
+            if (activeRun.interruptReason) {
+              await this.requestRunInterrupt(activeRun, activeRun.interruptReason)
+              return
+            }
             const goalObjective = threadGoalDraft?.objective ?? threadGoalControl?.objective
             if (goalObjective && !activeRun.initialThreadGoalApplied) {
               const goal = await session.setThreadGoal({
@@ -831,9 +843,6 @@ export class CodexChatRuntimeService {
               })
               activeRun.initialThreadGoalApplied = true
               onThreadGoalUpdated({ threadId: session.threadId, goal })
-            }
-            if (activeRun.interruptReason) {
-              void this.requestRunInterrupt(activeRun, activeRun.interruptReason)
             }
           }
         })
@@ -1241,7 +1250,7 @@ export class CodexChatRuntimeService {
       run.terminalDelivered ||
       run.canonicalOutcomeTimer !== undefined ||
       !run.threadId ||
-      !run.turnId
+      !run.session
     ) {
       return
     }
@@ -1258,11 +1267,11 @@ export class CodexChatRuntimeService {
   }
 
   private async reconcileCanonicalOutcome(run: ActiveConversationRun): Promise<void> {
-    if (run.turnOutcome || run.terminalDelivered || !run.threadId || !run.turnId) return
+    if (run.turnOutcome || run.terminalDelivered || !run.threadId) return
 
     let outcome: ActiveConversationRun['turnOutcome']
     try {
-      outcome = await this.readCanonicalTurnOutcome(run.threadId, run.turnId)
+      if (run.turnId) outcome = await this.readCanonicalTurnOutcome(run.threadId, run.turnId)
     } catch (error) {
       console.warn('failed to reconcile stopped turn outcome', error)
     }

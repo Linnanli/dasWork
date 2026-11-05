@@ -1,0 +1,206 @@
+{
+  "generatedAt": "2026-11-03T22:59:23.772528+00:00",
+  "developmentDelivery": "TEST_FIXTURE_DELIVERED_PRODUCTION_UNCHANGED",
+  "localAcceptance": "SELECTED_ROUND1_PASSED",
+  "formalAcceptance": "NOT_EXECUTED",
+  "newChainComplete": false,
+  "currentDesktopFullBaseline": "PREVIOUS_ROUND_FAILED_2_TARGETED_RECHECK_PASSED_NOT_REWRITTEN",
+  "actualRound": {
+    "generatedAt": "2026-11-03T22:59:23.772528+00:00",
+    "scope": "actual-current-Electron-Main-cold-history-Goal-enterprise-catalog-and-original-thread-resume",
+    "state": "PASSED",
+    "exitCode": 0,
+    "elapsedSeconds": 340.97,
+    "proof": "management/testing/results/litellm-native-cold-desktop-20261104-evidence/cold_history/native-round1/e2e-desktop-native-session-13fd7-n-and-resume-without-replay-chromium/native-session-chain-proof.json",
+    "checkpoints": [
+      "real-business-employee-active",
+      "actual-native-budget-subjects-verified",
+      "actual-management-provider-enable-without-model-activation",
+      "current-model-qualified-enabled-and-granted",
+      "actual-desktop-login-native-key-ready",
+      "actual-renderer-native-response-and-zero-legacy-writes",
+      "actual-read-only-history-goal-and-enterprise-catalog-zero-replay-renderer-reload",
+      "actual-read-only-history-goal-and-enterprise-catalog-zero-replay-cold-main-restart",
+      "actual-cold-main-resume-keeps-original-key-thread-and-zero-legacy-writes"
+    ],
+    "coldHistory": {
+      "accepted": true,
+      "readStages": [
+        {
+          "stage": "renderer-reload",
+          "elapsedMs": 2415,
+          "goalLoaded": true,
+          "enterpriseCatalogLoaded": true,
+          "modelCallIncrement": 0
+        },
+        {
+          "stage": "cold-main-restart",
+          "elapsedMs": 1882,
+          "goalLoaded": true,
+          "enterpriseCatalogLoaded": true,
+          "modelCallIncrement": 0
+        }
+      ],
+      "actualSyntheticModelCallIncrement": 1,
+      "originalSessionKeyAndBothDeadlinesPreserved": true,
+      "originalNativeThreadPreserved": true,
+      "rawModelListRpcTested": false,
+      "legacyExecutionWrites": 0,
+      "formalAcceptance": false,
+      "authCommandTimeouts": 0
+    },
+    "primaryFailure": null,
+    "authFailureClassifications": {
+      "COMMAND_EXITED": 12
+    },
+    "inferenceAuthObservations": [
+      {
+        "authorizationPresent": true,
+        "bearerPresent": true,
+        "status": 200,
+        "failureClasses": []
+      },
+      {
+        "authorizationPresent": true,
+        "bearerPresent": true,
+        "status": 200,
+        "failureClasses": []
+      }
+    ],
+    "appServerProcessesRemaining": [],
+    "strictTls": true,
+    "paidSupplierCalls": 0,
+    "formalAcceptance": false,
+    "historicalFirstChat400Resolved": false,
+    "multiNativeAcceptance": false,
+    "newBusinessRulesOrProductionSourceChanges": false
+  },
+  "run": {
+    "command": [
+      "./node_modules/.bin/playwright",
+      "test",
+      "tests/e2e/desktop-native-session.spec.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--retries=0",
+      "--output=/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-cold-desktop-20261104-evidence/cold_history/native-round1"
+    ],
+    "environment": {
+      "MANAGEMENT_NATIVE_BROWSER": "true",
+      "MANAGEMENT_NATIVE_HEALTH": "true",
+      "MANAGEMENT_NATIVE_CALENDAR": "false",
+      "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+      "MANAGEMENT_NATIVE_SESSION": "true",
+      "MANAGEMENT_NATIVE_AUTH_CORRELATION": "true",
+      "MANAGEMENT_NATIVE_MULTI": "false",
+      "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+      "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+      "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+      "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+      "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+      "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+      "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+      "MANAGEMENT_TEST_RUN_ID": "7ee26a40",
+      "MANAGEMENT_NATIVE_SESSION_SCENARIO": "COLD_HISTORY",
+      "DASWORK_TEST_OPENSSL_BIN": "/usr/local/opt/openssl@3/bin/openssl",
+      "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+      "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53"
+    },
+    "state": "FINISHED",
+    "exitCode": 0,
+    "elapsedSeconds": 340.97
+  },
+  "checks": {
+    "managementTestTypecheck": {
+      "exitCode": 0,
+      "log": "management/testing/results/litellm-native-cold-desktop-20261104-evidence/typecheck-final.log"
+    },
+    "scopedLint": {
+      "exitCode": 0,
+      "log": "management/testing/results/litellm-native-cold-desktop-20261104-evidence/lint-final.log"
+    },
+    "links": {
+      "links": 19,
+      "missing": [],
+      "previousDraftFailure": "document-link-check-round1.json",
+      "draftFailureFixed": "runtime evidence filename corrected"
+    },
+    "diff": {
+      "exitCode": 0,
+      "output": "",
+      "newFilesTrailingWhitespace": []
+    }
+  },
+  "postRunTestOnlyFailureGuard": {
+    "scope": "test-only-early-failure-teardown-guard",
+    "reason": "Preserve the primary failure if setup fails before coldHistory is created",
+    "successfulPathUnchanged": true,
+    "actualRound1Rerun": false,
+    "productionSourceOrBuildChanged": false
+  },
+  "dockerPreservation": {
+    "beforeCount": 28,
+    "afterCount": 28,
+    "runningBefore": 8,
+    "runningAfter": 8,
+    "baselineIdentityImageAndStateUnchanged": true,
+    "ownedResourcesRemaining": {
+      "containers": [],
+      "networks": [],
+      "volumes": []
+    },
+    "originalIdsImagesStatesAndPortsUnchanged": true
+  },
+  "worktreePreservation": {
+    "initialFiles": 4859,
+    "missing": [],
+    "changed": [
+      "docs/specs/litellm-a04-implementation-plan.md",
+      "docs/specs/litellm-native-current-scope.md",
+      "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+      "management/testing/README.md"
+    ],
+    "unexpectedChanges": [],
+    "headUnchanged": true,
+    "indexUnchanged": true
+  },
+  "remaining": [
+    "historical-first-chat-HTTP400-original-trigger",
+    "budget-failed-systemError-business-closure-awaiting-human",
+    "managed-credential-DELETE-whitelist-awaiting-human",
+    "enterprise-web-search-scope-awaiting-human",
+    "multi-Native-whole-sequence-and-shared-Redis-fault-concurrency",
+    "formal-licence-CNY-production-AT-gates"
+  ],
+  "paidSupplierCalls": 0,
+  "buildPreservation": {
+    "sourceCount": 1835,
+    "artifactCount": 565,
+    "changed": {
+      "sources": [
+        "management/frontend/tests/e2e/desktop-native-session.spec.ts"
+      ],
+      "artifacts": []
+    },
+    "allUnchanged": false,
+    "productionSourcesAndArtifactsUnchanged": true,
+    "onlySourceChange": "documented-test-only-early-failure-guard"
+  },
+  "previousManifestPreservation": {
+    "path": "management/testing/results/litellm-native-initialize-20261104-evidence/evidence-sha256-final.json",
+    "sha256": "bf15bf910ddd23d61f756c6c2ba5a45d7b2752bf4367c52c72787eb618b1c30c",
+    "unchanged": true,
+    "otherPriorFileHashesCheckedInInitialWorktree": true
+  },
+  "actualEvidenceManifest": "management/testing/results/litellm-native-cold-desktop-20261104-evidence/evidence-sha256.json",
+  "sealedSources": 1835,
+  "sealedArtifacts": 565,
+  "observationErrors": [
+    {
+      "elapsedSeconds": 334.89,
+      "type": "CalledProcessError",
+      "scope": "own container already removed during cleanup",
+      "scenarioRetried": false
+    }
+  ]
+}

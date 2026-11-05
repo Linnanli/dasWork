@@ -1,0 +1,2156 @@
+{
+  "scope": "actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider",
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "manual-mcp-configured-through-existing-preload-main-api-before-thread-creation",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-manual-mcp-main-config-and-read-only-stdio-tool-complete-on-original-key",
+    "renderer-reload-keeps-mcp-result-with-zero-tool-or-inference-replay",
+    "cold-main-mcp-history-read-retains-thread-and-key-with-zero-replay",
+    "actual-mcp-controlled-tool-error-is-returned-through-native-continuation-without-key-change",
+    "unavailable-optional-mcp-keeps-original-thread-ordinary-chat-available",
+    "new-ordinary-thread-with-unavailable-mcp-keeps-original-key-and-zero-legacy-writes"
+  ],
+  "positiveInferenceAccepted": true,
+  "faultMatrixAccepted": false,
+  "accessUpdatesAccepted": false,
+  "budgetAttributionAccepted": false,
+  "budgetMatrixAccepted": false,
+  "configuredDurationSeconds": 86400,
+  "checkpointTimings": [
+    {
+      "checkpoint": "real-business-employee-active",
+      "elapsedMs": 2369
+    },
+    {
+      "checkpoint": "actual-native-budget-subjects-verified",
+      "elapsedMs": 7234
+    },
+    {
+      "checkpoint": "actual-management-provider-enable-without-model-activation",
+      "elapsedMs": 57169
+    },
+    {
+      "checkpoint": "current-model-qualified-enabled-and-granted",
+      "elapsedMs": 58627
+    },
+    {
+      "checkpoint": "actual-desktop-login-native-key-ready",
+      "elapsedMs": 66927
+    },
+    {
+      "checkpoint": "manual-mcp-configured-through-existing-preload-main-api-before-thread-creation",
+      "elapsedMs": 67114
+    },
+    {
+      "checkpoint": "actual-renderer-native-response-and-zero-legacy-writes",
+      "elapsedMs": 81664
+    },
+    {
+      "checkpoint": "actual-manual-mcp-main-config-and-read-only-stdio-tool-complete-on-original-key",
+      "elapsedMs": 91500
+    },
+    {
+      "checkpoint": "renderer-reload-keeps-mcp-result-with-zero-tool-or-inference-replay",
+      "elapsedMs": 95207
+    },
+    {
+      "checkpoint": "cold-main-mcp-history-read-retains-thread-and-key-with-zero-replay",
+      "elapsedMs": 100471
+    },
+    {
+      "checkpoint": "actual-mcp-controlled-tool-error-is-returned-through-native-continuation-without-key-change",
+      "elapsedMs": 111200
+    },
+    {
+      "checkpoint": "unavailable-optional-mcp-keeps-original-thread-ordinary-chat-available",
+      "elapsedMs": 119934
+    },
+    {
+      "checkpoint": "new-ordinary-thread-with-unavailable-mcp-keeps-original-key-and-zero-legacy-writes",
+      "elapsedMs": 132217
+    }
+  ],
+  "providerEnable": {
+    "status": 200,
+    "code": 200,
+    "message": "操作成功"
+  },
+  "qualification": {
+    "contractVersion": "LITELLM_NATIVE_V1",
+    "executionBackend": "LITELLM_DB_API",
+    "modelId": "2117769642575372288",
+    "modelVersion": "3",
+    "configurationCommandId": "1112a39b-c9a4-4551-ab7b-65ce4ccc8912",
+    "mappingRevision": "1",
+    "healthCommandId": "8d2e2a3a-62d8-4d09-9420-9f728fd48584",
+    "healthState": "PASSED",
+    "healthObservedAt": "2026-11-04T00:04:04.083270Z",
+    "state": "CONFIGURATION_READY",
+    "blockedReasons": [],
+    "priceEvidence": "REVIEWED_CNY",
+    "observedAt": "2026-11-04T00:04:13.388388714Z",
+    "scope": "MANAGEMENT_CHANNEL_CONFIGURATION"
+  },
+  "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+  "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "nativeAuthObserverSha256": "51ebdbdbe8724bcf0301c62f6f96b90a39e9d136f452b9470d66c63f7ce5a21e",
+  "nativeAuthClassifierSha256": "373f4c6d4bcfe16828c2ae620675f3c49b0c6112fbbc9badd50bee26459d00e0",
+  "nativeAuthCorrelationSha256": "660baead592b1027d6d0ba0a27756219818a5cfbfb04fd28758fb2e2a30f7a35",
+  "nativeDesktopDiagnostics": [
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "protocolEvents": [
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "thread/start",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-1fcf-7303-ab5d-9cc1bae64a44"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-1fcf-7303-ab5d-9cc1bae64a44"
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "thread/resume",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-53a2-7582-95f8-c369b5063bdd"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-53a2-7582-95f8-c369b5063bdd"
+        }
+      ],
+      "commandEvents": [],
+      "hostToolEvents": [],
+      "hostThreadEvents": [],
+      "hostApprovalRequests": 0,
+      "mcpToolEvents": [
+        {
+          "method": "item/started",
+          "server": "owned_mcp",
+          "tool": "echo_marker",
+          "status": "inProgress"
+        },
+        {
+          "method": "item/completed",
+          "server": "owned_mcp",
+          "tool": "echo_marker",
+          "status": "completed"
+        }
+      ],
+      "mcpManagementEvents": [
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/batchWrite",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "mcpServerStatus/list",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/batchWrite",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/mcpServer/reload",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "mcpServerStatus/list",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        }
+      ],
+      "compactionEvents": [],
+      "agentDeltaCount": 2,
+      "workflowFailures": [],
+      "nativeStartupFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    },
+    {
+      "client": 1,
+      "terminalEvents": [
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        },
+        {
+          "method": "turn/completed",
+          "status": "completed",
+          "errorInfo": null
+        }
+      ],
+      "protocolEvents": [
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "thread/resume",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-9e1f-7a40-94b3-462f2c60810c"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-9e1f-7a40-94b3-462f2c60810c"
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "thread/resume",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "thread/goal/cleared",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-c61b-7ab0-9305-c91cf7747bf4"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a1a3df-18e3-73d2-b702-9a88a35792b7",
+          "turnId": "01a1a3df-c61b-7ab0-9305-c91cf7747bf4"
+        },
+        {
+          "direction": "outbound",
+          "method": "initialize",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "thread/start",
+          "threadId": null,
+          "turnId": null
+        },
+        {
+          "direction": "outbound",
+          "method": "turn/start",
+          "threadId": "01a1a3df-e281-7e13-ad21-8c08088bb621",
+          "turnId": null
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/started",
+          "threadId": "01a1a3df-e281-7e13-ad21-8c08088bb621",
+          "turnId": "01a1a3df-e67d-7a82-98c1-ef53e7975d21"
+        },
+        {
+          "direction": "inbound",
+          "method": "turn/completed",
+          "threadId": "01a1a3df-e281-7e13-ad21-8c08088bb621",
+          "turnId": "01a1a3df-e67d-7a82-98c1-ef53e7975d21"
+        }
+      ],
+      "commandEvents": [],
+      "hostToolEvents": [],
+      "hostThreadEvents": [],
+      "hostApprovalRequests": 0,
+      "mcpToolEvents": [
+        {
+          "method": "item/started",
+          "server": "owned_mcp",
+          "tool": "fail_marker",
+          "status": "inProgress"
+        },
+        {
+          "method": "item/completed",
+          "server": "owned_mcp",
+          "tool": "fail_marker",
+          "status": "failed"
+        }
+      ],
+      "mcpManagementEvents": [
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/batchWrite",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "config/read",
+          "stage": "REQUEST"
+        },
+        {
+          "method": "initialize",
+          "stage": "REQUEST"
+        }
+      ],
+      "compactionEvents": [],
+      "agentDeltaCount": 3,
+      "workflowFailures": [],
+      "nativeStartupFailures": [],
+      "droppedLongLines": 0,
+      "malformedPacketLines": 0
+    }
+  ],
+  "credential": {
+    "state": "READY",
+    "reasonCode": null
+  },
+  "sessionKey": {
+    "count": 1,
+    "duration": 86400
+  },
+  "nativeKeyRemainingSeconds": 86398.215805,
+  "mcpTools": {
+    "accepted": true,
+    "configuredThroughPreloadAndMain": true,
+    "serverId": "owned_mcp",
+    "configMutationStatus": "applied",
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "actualSyntheticModelCallIncrement": 6,
+    "actualMcpToolExecutions": 2,
+    "optionalMcpOutageKeepsOriginalAndNewOrdinaryChatsAvailable": true,
+    "originalThreadHistoryPreserved": true,
+    "legacyExecutionWrites": 0,
+    "formalAcceptance": false
+  },
+  "syntheticCalls": 2,
+  "cleanupCheckpoint": "PROCESS_EXIT_OBSERVED",
+  "inferenceAuthObservations": [
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    }
+  ],
+  "desktopClientsClosed": true,
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": [],
+  "nativeAuthObservations": [
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "observedAt": "2026-11-04T00:04:28.314Z",
+      "elapsedMs": 669,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "observedAt": "2026-11-04T00:04:28.687Z",
+      "elapsedMs": 1042,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "observedAt": "2026-11-04T00:04:29.050Z",
+      "elapsedMs": 1405,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "observedAt": "2026-11-04T00:04:29.512Z",
+      "elapsedMs": 1867,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "observedAt": "2026-11-04T00:04:41.143Z",
+      "elapsedMs": 13498,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 4,
+      "retainedFailures": 4,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "observedAt": "2026-11-04T00:04:42.152Z",
+      "elapsedMs": 381,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "observedAt": "2026-11-04T00:04:42.473Z",
+      "elapsedMs": 702,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "observedAt": "2026-11-04T00:04:42.837Z",
+      "elapsedMs": 1066,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "observedAt": "2026-11-04T00:04:43.205Z",
+      "elapsedMs": 1434,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "observedAt": "2026-11-04T00:04:43.773Z",
+      "elapsedMs": 2002,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "observedAt": "2026-11-04T00:04:43.808Z",
+      "elapsedMs": 2037,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63917,
+      "observedAt": "2026-11-04T00:04:51.153Z",
+      "elapsedMs": 28730,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 0,
+      "retainedFailures": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "observedAt": "2026-11-04T00:04:51.192Z",
+      "elapsedMs": 9420,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 6,
+      "retainedFailures": 6,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "observedAt": "2026-11-04T00:04:54.985Z",
+      "elapsedMs": 349,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "observedAt": "2026-11-04T00:04:55.277Z",
+      "elapsedMs": 641,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "observedAt": "2026-11-04T00:04:59.294Z",
+      "elapsedMs": 4659,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 2,
+      "retainedFailures": 2,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "observedAt": "2026-11-04T00:05:01.209Z",
+      "elapsedMs": 751,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "observedAt": "2026-11-04T00:05:01.553Z",
+      "elapsedMs": 1096,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "observedAt": "2026-11-04T00:05:01.867Z",
+      "elapsedMs": 1409,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "observedAt": "2026-11-04T00:05:02.210Z",
+      "elapsedMs": 1752,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "observedAt": "2026-11-04T00:05:02.766Z",
+      "elapsedMs": 2308,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "observedAt": "2026-11-04T00:05:02.767Z",
+      "elapsedMs": 2309,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "observedAt": "2026-11-04T00:05:10.726Z",
+      "elapsedMs": 10268,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 6,
+      "retainedFailures": 6,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "observedAt": "2026-11-04T00:05:11.763Z",
+      "elapsedMs": 376,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "observedAt": "2026-11-04T00:05:12.041Z",
+      "elapsedMs": 654,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "observedAt": "2026-11-04T00:05:12.294Z",
+      "elapsedMs": 907,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "observedAt": "2026-11-04T00:05:12.767Z",
+      "elapsedMs": 1380,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "observedAt": "2026-11-04T00:05:13.168Z",
+      "elapsedMs": 1781,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "observedAt": "2026-11-04T00:05:13.174Z",
+      "elapsedMs": 1787,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "observedAt": "2026-11-04T00:05:19.035Z",
+      "elapsedMs": 506,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "observedAt": "2026-11-04T00:05:19.900Z",
+      "elapsedMs": 1371,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "observedAt": "2026-11-04T00:05:20.612Z",
+      "elapsedMs": 2083,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "observedAt": "2026-11-04T00:05:21.139Z",
+      "elapsedMs": 2610,
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64835,
+      "observedAt": "2026-11-04T00:05:28.474Z",
+      "elapsedMs": 34087,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 0,
+      "retainedFailures": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "observedAt": "2026-11-04T00:05:28.496Z",
+      "elapsedMs": 17110,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 6,
+      "retainedFailures": 6,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "observedAt": "2026-11-04T00:05:28.496Z",
+      "elapsedMs": 9967,
+      "kind": "OBSERVER_CLOSED",
+      "observedFailures": 4,
+      "retainedFailures": 4,
+      "discardedLines": 0
+    }
+  ],
+  "nativeAuthCorrelation": [
+    {
+      "schemaVersion": 1,
+      "nativePid": 63917,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:04:22.420Z",
+      "elapsedMs": 2,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63917,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:04:22.426Z",
+      "elapsedMs": 7,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63917,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:04:22.690Z",
+      "elapsedMs": 271,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:04:27.641Z",
+      "elapsedMs": 2,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:04:27.651Z",
+      "elapsedMs": 10,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:04:27.939Z",
+      "elapsedMs": 299,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:04:27.952Z",
+      "elapsedMs": 312,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "thread/start"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 5,
+      "observedAt": "2026-11-04T00:04:28.316Z",
+      "elapsedMs": 676,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 6,
+      "observedAt": "2026-11-04T00:04:28.688Z",
+      "elapsedMs": 1047,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 7,
+      "observedAt": "2026-11-04T00:04:29.051Z",
+      "elapsedMs": 1410,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 8,
+      "observedAt": "2026-11-04T00:04:29.513Z",
+      "elapsedMs": 1872,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 9,
+      "observedAt": "2026-11-04T00:04:29.618Z",
+      "elapsedMs": 1978,
+      "phase": "THREAD_READY",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "thread/start",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 10,
+      "observedAt": "2026-11-04T00:04:31.305Z",
+      "elapsedMs": 3665,
+      "phase": "TURN_START_PENDING",
+      "pendingMethods": [
+        "turn/start"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "turn/start"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 11,
+      "observedAt": "2026-11-04T00:04:31.729Z",
+      "elapsedMs": 4089,
+      "phase": "TURN_ACTIVE",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "turn/start",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 12,
+      "observedAt": "2026-11-04T00:04:34.347Z",
+      "elapsedMs": 6707,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "TURN_COMPLETED",
+      "status": "completed"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63968,
+      "sequence": 13,
+      "observedAt": "2026-11-04T00:04:41.144Z",
+      "elapsedMs": 13504,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:04:41.769Z",
+      "elapsedMs": 2,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:04:41.774Z",
+      "elapsedMs": 5,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:04:41.859Z",
+      "elapsedMs": 90,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:04:41.873Z",
+      "elapsedMs": 104,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "thread/resume"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 5,
+      "observedAt": "2026-11-04T00:04:42.152Z",
+      "elapsedMs": 384,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 6,
+      "observedAt": "2026-11-04T00:04:42.474Z",
+      "elapsedMs": 705,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 7,
+      "observedAt": "2026-11-04T00:04:42.838Z",
+      "elapsedMs": 1069,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 8,
+      "observedAt": "2026-11-04T00:04:43.206Z",
+      "elapsedMs": 1437,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 9,
+      "observedAt": "2026-11-04T00:04:43.774Z",
+      "elapsedMs": 2005,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 10,
+      "observedAt": "2026-11-04T00:04:43.808Z",
+      "elapsedMs": 2039,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 11,
+      "observedAt": "2026-11-04T00:04:43.845Z",
+      "elapsedMs": 2076,
+      "phase": "THREAD_READY",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "thread/resume",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 12,
+      "observedAt": "2026-11-04T00:04:44.576Z",
+      "elapsedMs": 2807,
+      "phase": "TURN_START_PENDING",
+      "pendingMethods": [
+        "turn/start"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "turn/start"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 13,
+      "observedAt": "2026-11-04T00:04:44.860Z",
+      "elapsedMs": 3091,
+      "phase": "TURN_ACTIVE",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "turn/start",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 14,
+      "observedAt": "2026-11-04T00:04:45.873Z",
+      "elapsedMs": 4104,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "TURN_COMPLETED",
+      "status": "completed"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 63917,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:04:51.190Z",
+      "elapsedMs": 28770,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64501,
+      "sequence": 15,
+      "observedAt": "2026-11-04T00:04:51.193Z",
+      "elapsedMs": 9424,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64835,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:04:54.352Z",
+      "elapsedMs": 2,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64835,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:04:54.393Z",
+      "elapsedMs": 42,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64835,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:04:54.475Z",
+      "elapsedMs": 123,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:04:54.634Z",
+      "elapsedMs": 1,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:04:54.637Z",
+      "elapsedMs": 4,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:04:54.699Z",
+      "elapsedMs": 66,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:04:54.996Z",
+      "elapsedMs": 362,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "sequence": 5,
+      "observedAt": "2026-11-04T00:04:55.277Z",
+      "elapsedMs": 644,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64841,
+      "sequence": 6,
+      "observedAt": "2026-11-04T00:04:59.298Z",
+      "elapsedMs": 4665,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:05:00.455Z",
+      "elapsedMs": 3,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:05:00.461Z",
+      "elapsedMs": 7,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:05:00.628Z",
+      "elapsedMs": 175,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:05:00.640Z",
+      "elapsedMs": 187,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "thread/resume"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 5,
+      "observedAt": "2026-11-04T00:05:01.209Z",
+      "elapsedMs": 756,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 6,
+      "observedAt": "2026-11-04T00:05:01.554Z",
+      "elapsedMs": 1100,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 7,
+      "observedAt": "2026-11-04T00:05:01.867Z",
+      "elapsedMs": 1414,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 8,
+      "observedAt": "2026-11-04T00:05:02.210Z",
+      "elapsedMs": 1757,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 9,
+      "observedAt": "2026-11-04T00:05:02.766Z",
+      "elapsedMs": 2313,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 10,
+      "observedAt": "2026-11-04T00:05:02.767Z",
+      "elapsedMs": 2314,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 11,
+      "observedAt": "2026-11-04T00:05:02.803Z",
+      "elapsedMs": 2350,
+      "phase": "THREAD_READY",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "thread/resume",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 12,
+      "observedAt": "2026-11-04T00:05:03.630Z",
+      "elapsedMs": 3177,
+      "phase": "TURN_START_PENDING",
+      "pendingMethods": [
+        "turn/start"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "turn/start"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 13,
+      "observedAt": "2026-11-04T00:05:04.186Z",
+      "elapsedMs": 3732,
+      "phase": "TURN_ACTIVE",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "turn/start",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 14,
+      "observedAt": "2026-11-04T00:05:05.481Z",
+      "elapsedMs": 5028,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "TURN_COMPLETED",
+      "status": "completed"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64896,
+      "sequence": 15,
+      "observedAt": "2026-11-04T00:05:10.727Z",
+      "elapsedMs": 10274,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:05:11.385Z",
+      "elapsedMs": 2,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:05:11.390Z",
+      "elapsedMs": 6,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:05:11.483Z",
+      "elapsedMs": 99,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:05:11.494Z",
+      "elapsedMs": 110,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "thread/resume"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 5,
+      "observedAt": "2026-11-04T00:05:11.765Z",
+      "elapsedMs": 380,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 6,
+      "observedAt": "2026-11-04T00:05:12.041Z",
+      "elapsedMs": 657,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 7,
+      "observedAt": "2026-11-04T00:05:12.294Z",
+      "elapsedMs": 910,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 8,
+      "observedAt": "2026-11-04T00:05:12.767Z",
+      "elapsedMs": 1383,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 9,
+      "observedAt": "2026-11-04T00:05:13.168Z",
+      "elapsedMs": 1784,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 10,
+      "observedAt": "2026-11-04T00:05:13.175Z",
+      "elapsedMs": 1791,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/resume"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 11,
+      "observedAt": "2026-11-04T00:05:13.206Z",
+      "elapsedMs": 1822,
+      "phase": "THREAD_READY",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "thread/resume",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 12,
+      "observedAt": "2026-11-04T00:05:13.880Z",
+      "elapsedMs": 2495,
+      "phase": "TURN_START_PENDING",
+      "pendingMethods": [
+        "turn/start"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "turn/start"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 13,
+      "observedAt": "2026-11-04T00:05:14.240Z",
+      "elapsedMs": 2856,
+      "phase": "TURN_ACTIVE",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "turn/start",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 14,
+      "observedAt": "2026-11-04T00:05:14.611Z",
+      "elapsedMs": 3226,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "TURN_COMPLETED",
+      "status": "completed"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 1,
+      "observedAt": "2026-11-04T00:05:18.527Z",
+      "elapsedMs": 1,
+      "phase": "CREATED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_OPENED"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 2,
+      "observedAt": "2026-11-04T00:05:18.531Z",
+      "elapsedMs": 4,
+      "phase": "INITIALIZE_PENDING",
+      "pendingMethods": [
+        "initialize"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "initialize"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 3,
+      "observedAt": "2026-11-04T00:05:18.739Z",
+      "elapsedMs": 212,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "initialize",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:05:18.750Z",
+      "elapsedMs": 223,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "thread/start"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 5,
+      "observedAt": "2026-11-04T00:05:19.035Z",
+      "elapsedMs": 508,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 6,
+      "observedAt": "2026-11-04T00:05:19.901Z",
+      "elapsedMs": 1374,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 7,
+      "observedAt": "2026-11-04T00:05:20.613Z",
+      "elapsedMs": 2086,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 8,
+      "observedAt": "2026-11-04T00:05:21.139Z",
+      "elapsedMs": 2612,
+      "phase": "THREAD_START_PENDING",
+      "pendingMethods": [
+        "thread/start"
+      ],
+      "kind": "AUTH_FAILURE",
+      "classification": "COMMAND_EXITED",
+      "commandExitCode": 1
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 9,
+      "observedAt": "2026-11-04T00:05:21.181Z",
+      "elapsedMs": 2654,
+      "phase": "THREAD_READY",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "thread/start",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 10,
+      "observedAt": "2026-11-04T00:05:22.169Z",
+      "elapsedMs": 3643,
+      "phase": "TURN_START_PENDING",
+      "pendingMethods": [
+        "turn/start"
+      ],
+      "kind": "RPC_REQUEST",
+      "method": "turn/start"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 11,
+      "observedAt": "2026-11-04T00:05:22.591Z",
+      "elapsedMs": 4064,
+      "phase": "TURN_ACTIVE",
+      "pendingMethods": [],
+      "kind": "RPC_RESPONSE",
+      "method": "turn/start",
+      "succeeded": true
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 12,
+      "observedAt": "2026-11-04T00:05:23.784Z",
+      "elapsedMs": 5257,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "TURN_COMPLETED",
+      "status": "completed"
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 64835,
+      "sequence": 4,
+      "observedAt": "2026-11-04T00:05:28.477Z",
+      "elapsedMs": 34125,
+      "phase": "INITIALIZED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65098,
+      "sequence": 13,
+      "observedAt": "2026-11-04T00:05:28.498Z",
+      "elapsedMs": 9971,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    },
+    {
+      "schemaVersion": 1,
+      "nativePid": 65026,
+      "sequence": 15,
+      "observedAt": "2026-11-04T00:05:28.498Z",
+      "elapsedMs": 17114,
+      "phase": "TURN_COMPLETED",
+      "pendingMethods": [],
+      "kind": "CORRELATION_CLOSED",
+      "droppedEvents": 0,
+      "discardedLines": 0
+    }
+  ],
+  "mcpProcessCleanup": {
+    "observations": [
+      {
+        "pid": 63926,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 63926,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 63926,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 63983,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 63983,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 63983,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 64690,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 64690,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 64690,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 64690,
+        "kind": "CALLED",
+        "tool": "echo_marker",
+        "marker": "ed86db767db04bc3bbf9fef901b23ba4"
+      },
+      {
+        "pid": 64908,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 64908,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 64908,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 64908,
+        "kind": "CALLED",
+        "tool": "fail_marker",
+        "marker": "64acaf3249b74037a177c25fac355293"
+      },
+      {
+        "pid": 65037,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65037,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65066,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65066,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65434,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65434,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65514,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65514,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65551,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65551,
+        "kind": "UNAVAILABLE"
+      }
+    ],
+    "processesRemaining": [],
+    "observedProcessCount": 9
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "linksChecked": 18,
+  "missingLinks": [],
+  "pythonSyntaxPassed": true,
+  "diffCheckExitCode": 0,
+  "diffCheckOutput": "",
+  "protectedAppServerUnchanged": true,
+  "finalChecksMatchCurrentSources": [
+    {
+      "result": "typecheck-round3.json",
+      "matchesCurrentSources": true
+    },
+    {
+      "result": "lint-round2.json",
+      "matchesCurrentSources": true
+    },
+    {
+      "result": "format-round2.json",
+      "matchesCurrentSources": true
+    }
+  ]
+}

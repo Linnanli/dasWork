@@ -1,0 +1,12 @@
+{"schemaVersion":1,"nativePid":1228,"observedAt":"2026-11-03T22:03:39.112Z","elapsedMs":422,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1228,"observedAt":"2026-11-03T22:03:39.321Z","elapsedMs":631,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1228,"observedAt":"2026-11-03T22:03:39.538Z","elapsedMs":848,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1228,"observedAt":"2026-11-03T22:03:39.767Z","elapsedMs":1077,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1228,"observedAt":"2026-11-03T22:03:40.180Z","elapsedMs":1490,"kind":"OBSERVER_CLOSED","observedFailures":4,"retainedFailures":4,"discardedLines":0}
+{"schemaVersion":1,"nativePid":1239,"observedAt":"2026-11-03T22:03:40.886Z","elapsedMs":274,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1239,"observedAt":"2026-11-03T22:03:41.096Z","elapsedMs":483,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1239,"observedAt":"2026-11-03T22:03:41.302Z","elapsedMs":689,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1239,"observedAt":"2026-11-03T22:03:41.513Z","elapsedMs":900,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1239,"observedAt":"2026-11-03T22:03:41.759Z","elapsedMs":1146,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1239,"observedAt":"2026-11-03T22:03:41.762Z","elapsedMs":1150,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":1239,"observedAt":"2026-11-03T22:03:42.127Z","elapsedMs":1514,"kind":"OBSERVER_CLOSED","observedFailures":6,"retainedFailures":6,"discardedLines":0}

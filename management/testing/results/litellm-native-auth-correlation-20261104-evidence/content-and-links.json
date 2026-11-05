@@ -1,0 +1,9 @@
+{
+  "batchTrackedDiffCheckExitCode": 0,
+  "newFileTrailingWhitespace": [],
+  "newMarkdownLocalLinks": 8,
+  "missingLocalLinks": [],
+  "pythonRunnersParsed": 5,
+  "globalDiffCheckExitCode": 2,
+  "globalDiffCheckScope": "Two pre-existing trailing-whitespace lines in preserved historical raw goal_steer/native-round1.log; initial file hash unchanged."
+}

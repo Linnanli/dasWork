@@ -123,3 +123,30 @@ The desktop host uses the AI-free
 [`@daswork/codex-app-server-client` API](../docs/codex-app-server-client-api.md)
 for request lifecycle and transport handling. Architecture and validation commands
 are documented in the [development guide](../docs/agent-development-guide.md).
+
+
+### Optional managed real-model smoke
+
+The development and packaged R01–R06 smoke gates use normal enterprise login,
+the authorized V2 model catalog, and Main's private session Key. They do not
+accept a provider URL or API Key. Supply the matching `DASWORK_DEV_` or
+`DASWORK_RELEASE_` variables:
+
+- `LLM_SMOKE=1`: explicit operator opt-in; running a real gate may incur charges.
+- `ADMIN_BACKEND_URL`: the trusted enterprise endpoint; release requires HTTPS.
+- `ADMIN_BACKEND_LOGIN` and `ADMIN_BACKEND_PASSWORD`: an authorized acceptance account.
+- `MODEL_ID`: the numeric **business** model ID from the authorized catalog.
+
+`MODEL_BASE_URL` and `MODEL_API_KEY` are rejected before building. Login inputs
+are removed from Electron's environment; this suite disables traces, screenshots,
+and raw native packet logging. Each test confirms enterprise logout before
+removing its profile. If logout is unconfirmed, the gate fails and attaches the
+retained encrypted profile path and failure code for cleanup of that original
+session. Do not replace it with another session or treat a synthetic gate as
+formal acceptance. The packaged runner still executes all R01–R06 together,
+without per-test retries; it does not bundle or override the Codex CLI.
+
+The 2026-11-04 migration has local synthetic launcher coverage, strict E2E type
+checks, and offline configuration contracts. Real R01–R06, enterprise licensing,
+CNY cost, and platform release acceptance remain unverified; see the
+[current development record](../docs/specs/litellm-mig12-runtime-validation-development-20261103.md).

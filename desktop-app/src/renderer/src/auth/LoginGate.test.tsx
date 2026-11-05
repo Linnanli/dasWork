@@ -39,6 +39,7 @@ function Workbench(): React.JSX.Element {
   return (
     <>
       <p>原工作台</p>
+      {session?.accountControl}
       <button onClick={session?.invalidateSession}>模拟会话失效</button>
     </>
   )

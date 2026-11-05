@@ -1,0 +1,13 @@
+{
+  "beforeCount": 28,
+  "afterCount": 28,
+  "runningBefore": 8,
+  "runningAfter": 8,
+  "baselineIdentityImageAndStateUnchanged": true,
+  "ownedResourcesRemaining": {
+    "containers": [],
+    "networks": [],
+    "volumes": []
+  },
+  "originalIdsImagesStatesAndPortsUnchanged": true
+}

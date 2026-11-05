@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "files": [
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-provider-recovery-faults.py",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
+    "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py"
+  ]
+}

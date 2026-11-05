@@ -16,6 +16,8 @@ const realGitTestFiles = [
 
 export default defineConfig({
   test: {
+    // Limit worker contention for native IPC and filesystem checks.
+    maxWorkers: 2,
     projects: [
       {
         extends: true,

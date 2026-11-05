@@ -1,0 +1,17 @@
+{"schemaVersion":1,"nativePid":45268,"observedAt":"2026-11-03T22:26:33.888Z","elapsedMs":362,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45268,"observedAt":"2026-11-03T22:26:34.114Z","elapsedMs":587,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45268,"observedAt":"2026-11-03T22:26:34.318Z","elapsedMs":792,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45268,"observedAt":"2026-11-03T22:26:34.530Z","elapsedMs":1003,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45268,"observedAt":"2026-11-03T22:26:35.004Z","elapsedMs":1478,"kind":"OBSERVER_CLOSED","observedFailures":4,"retainedFailures":4,"discardedLines":0}
+{"schemaVersion":1,"nativePid":45284,"observedAt":"2026-11-03T22:26:35.689Z","elapsedMs":264,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45284,"observedAt":"2026-11-03T22:26:35.906Z","elapsedMs":481,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45284,"observedAt":"2026-11-03T22:26:36.118Z","elapsedMs":693,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45284,"observedAt":"2026-11-03T22:26:36.320Z","elapsedMs":895,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45284,"observedAt":"2026-11-03T22:26:36.566Z","elapsedMs":1140,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45284,"observedAt":"2026-11-03T22:26:36.566Z","elapsedMs":1141,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45284,"observedAt":"2026-11-03T22:26:36.876Z","elapsedMs":1451,"kind":"OBSERVER_CLOSED","observedFailures":6,"retainedFailures":6,"discardedLines":0}
+{"schemaVersion":1,"nativePid":45312,"observedAt":"2026-11-03T22:26:37.354Z","elapsedMs":260,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45312,"observedAt":"2026-11-03T22:26:37.561Z","elapsedMs":467,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45312,"observedAt":"2026-11-03T22:26:37.770Z","elapsedMs":675,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45312,"observedAt":"2026-11-03T22:26:37.986Z","elapsedMs":892,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":45312,"observedAt":"2026-11-03T22:26:37.999Z","elapsedMs":905,"kind":"OBSERVER_CLOSED","observedFailures":4,"retainedFailures":4,"discardedLines":0}

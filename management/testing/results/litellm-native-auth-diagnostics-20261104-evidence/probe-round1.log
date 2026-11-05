@@ -1,0 +1,9 @@
+file:///Users/nallylin/Documents/code/dasCowork/desktop-app/scripts/verify-native-provider-key-refresh.mjs:76
+  server.closeAllConnections()
+         ^
+
+TypeError: server.closeAllConnections is not a function
+    at close (file:///Users/nallylin/Documents/code/dasCowork/desktop-app/scripts/verify-native-provider-key-refresh.mjs:76:10)
+    at file:///Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-auth-diagnostics-20261104-evidence/runners/probe.mjs:126:18
+
+Node.js v22.23.2

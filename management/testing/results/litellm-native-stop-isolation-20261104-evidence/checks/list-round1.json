@@ -1,0 +1,29 @@
+{
+  "command": [
+    "./node_modules/.bin/playwright",
+    "test",
+    "tests/e2e/desktop-native-session.spec.ts",
+    "--project=chromium",
+    "--list"
+  ],
+  "environment": {
+    "MANAGEMENT_NATIVE_SESSION_SCENARIO": "STOP_ISOLATION",
+    "MANAGEMENT_NATIVE_SESSION": "true",
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "true",
+    "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+    "MANAGEMENT_NATIVE_PROFILE": "false",
+    "MANAGEMENT_NATIVE_MULTI": "false",
+    "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+    "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+    "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+    "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+    "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+    "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+    "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+    "MANAGEMENT_NATIVE_CALENDAR": "false"
+  },
+  "exitCode": 0,
+  "elapsedSeconds": 3.2,
+  "dockerStarted": false
+}

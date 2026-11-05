@@ -1,0 +1,10 @@
+{
+  "processes": {
+    "exitCode": 0,
+    "output": "PID                 PPID                COMMAND             ELAPSED             %CPU                %MEM\n35804               35780               python              03:18               61.1                7.3\n35856               35804               python              03:18               0.3                 0.3\n43072               35804               query-engine-de     00:49               1.9                 0.3\n"
+  },
+  "resources": {
+    "exitCode": 0,
+    "output": "{\"BlockIO\":\"4.73MB / 24.8MB\",\"CPUPerc\":\"0.54%\",\"Container\":\"31f7e25bdc0c\",\"ID\":\"31f7e25bdc0c\",\"MemPerc\":\"7.30%\",\"MemUsage\":\"572.3MiB / 7.655GiB\",\"Name\":\"daswork-test-ac9c0103-native-management-1\",\"NetIO\":\"81.6kB / 190kB\",\"PIDs\":\"17\"}\n"
+  }
+}

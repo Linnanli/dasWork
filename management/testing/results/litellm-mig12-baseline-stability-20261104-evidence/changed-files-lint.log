@@ -1,0 +1,12 @@
+
+/Users/nallylin/Documents/code/dasCowork/desktop-app/scripts/run-app-unit-stability.mjs
+  76:9  warning  Replace `!/^\d+$/.test(value)·||·!Number.isSafeInteger(selectedRepetitions)·||·selectedRepetitions·<·1` with `⏎······!/^\d+$/.test(value)·||⏎······!Number.isSafeInteger(selectedRepetitions)·||⏎······selectedRepetitions·<·1⏎····`  prettier/prettier
+
+/Users/nallylin/Documents/code/dasCowork/desktop-app/src/renderer/src/components/images/ImagePreviewDialog.test.tsx
+  345:20  warning  Replace `⏎······.spyOn(FileReader.prototype,·'readAsDataURL')⏎······.mockImplementation(function·(this:·FileReader,·blob:·Blob` with `.spyOn(FileReader.prototype,·'readAsDataURL').mockImplementation(function·(⏎······this:·FileReader,⏎······blob:·Blob⏎····`  prettier/prettier
+  348:1   warning  Delete `··`                                                                                                                                                                                                                                                       prettier/prettier
+  349:1   warning  Delete `··`                                                                                                                                                                                                                                                       prettier/prettier
+
+✖ 4 problems (0 errors, 4 warnings)
+  0 errors and 4 warnings potentially fixable with the `--fix` option.
+

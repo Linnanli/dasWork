@@ -17,8 +17,17 @@ if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
         or database.hostname != "native-postgres" or database.path != "/native_keys"):
     raise SystemExit("Mock licence requires the owned session-chain test database")
 
+_profile_startup_trace = os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
+if _profile_startup_trace:
+    # Stack names only, before heavyweight imports; never locals, credentials or request data.
+    faulthandler.dump_traceback_later(75, repeat=False)
+    print('DASWORK_PROFILE_STARTUP LICENSE_IMPORT', flush=True)
 from litellm.proxy.auth.litellm_license import LicenseCheck
+if _profile_startup_trace:
+    print('DASWORK_PROFILE_STARTUP APP_IMPORT', flush=True)
 from daswork_native_policy.app import create_app
+if _profile_startup_trace:
+    print('DASWORK_PROFILE_STARTUP APP_IMPORTED', flush=True)
 
 
 _write_session = ContextVar("owned_write_session", default=None)
@@ -178,6 +187,13 @@ class SessionFaultBoundary:
         if scope['type'] != 'http' or scope['method'] != 'POST':
             return await self.app(scope, receive, send)
         path = scope['path']
+        if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION':
+            print('DASWORK_TEST_SESSION_GATE ' + json.dumps({
+                'phase': 'REQUEST',
+                'observedAt': int(__import__('time').time() * 1000),
+                'route': 'responses' if path in ('/responses', '/v1/responses') else 'other',
+                'armed': (self.root / 'arm.json').exists()
+            }), flush=True)
         if path == '/key/generate' and os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true':
             # Both original durations stay equal. Actual native issuance happens later than Java issuance.
             await asyncio.sleep(8)
@@ -222,6 +238,11 @@ class SessionFaultBoundary:
         if os.environ.get('DASWORK_NATIVE_SESSION_BUDGET_TEST') == 'true':
             result['nativeBudgetRejected'] = False
         (self.root / (identity + '.arrived')).write_text('{}')
+        if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION':
+            print('DASWORK_TEST_SESSION_GATE ' + json.dumps({
+                'phase': 'ARRIVED', 'gateId': identity,
+                'observedAt': int(__import__('time').time() * 1000)
+            }), flush=True)
         deadline = asyncio.get_running_loop().time() + 110
         while not (self.root / (identity + '.release')).exists():
             if asyncio.get_running_loop().time() >= deadline:
@@ -288,6 +309,9 @@ if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'COMPACTION':
     faulthandler.dump_traceback_later(75, repeat=False)
 with patch.object(LicenseCheck, "is_premium", return_value=True):
     app = create_app()
+    if _profile_startup_trace:
+        faulthandler.cancel_dump_traceback_later()
+        print('DASWORK_PROFILE_STARTUP APP_CREATED', flush=True)
     if os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true':
         writer = app._ingress._key_permission
         if writer is None:
@@ -296,8 +320,15 @@ with patch.object(LicenseCheck, "is_premium", return_value=True):
         app = SessionKeyResultFaultBoundary(app)
     if (os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true'
             or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true'
-            or os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION'):
+            or os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') in ('SECURITY_REVOCATION', 'PROVIDER_RECOVERY')):
         app = SessionFaultBoundary(app)
+    if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION':
+        print('DASWORK_TEST_SESSION_GATE ' + json.dumps({
+            'phase': 'SETUP', 'enabled': isinstance(app, SessionFaultBoundary)
+        }), flush=True)
+    if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'PROVIDER_RECOVERY':
+        from provider_recovery_faults import ProviderRecoveryFaultBoundary
+        app = ProviderRecoveryFaultBoundary(app)
     if os.environ.get('DASWORK_NATIVE_BUDGET_RECOVERY_TEST') == 'true':
         from budget_recovery_faults import BudgetRecoveryFaultBoundary
         app = BudgetRecoveryFaultBoundary(app)
@@ -305,6 +336,9 @@ with patch.object(LicenseCheck, "is_premium", return_value=True):
         from budget_cycle_clock import BudgetCycleClockBoundary
         app = BudgetCycleClockBoundary(app)
     app = SessionInferenceObservation(app)
+    if os.environ.get('DASWORK_NATIVE_MULTI_TEST') == 'true':
+        from native_multi_observer import NativeMultiObservation
+        app = NativeMultiObservation(app)
     uvicorn.run(app, host="0.0.0.0", port=4000, lifespan="on",
                 ssl_keyfile="/test-native/server.key", ssl_certfile="/test-native/server.crt")
 if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'COMPACTION':

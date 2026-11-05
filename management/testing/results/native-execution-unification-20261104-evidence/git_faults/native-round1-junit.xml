@@ -1,0 +1,54 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="501.61380600000007">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T10:33:23.248Z" hostname="chromium" tests="1" failures="1" skipped="0" time="274.362" errors="0">
+<testcase name="actual Desktop one-shot Git cancellation, lifecycle, timeout and app-server crash never commit or replay" classname="e2e/desktop-native-session.spec.ts" time="274.362">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_GIT_SETUP stop-backend-before-owned-reset
+NATIVE_GIT_SETUP owned-reset-complete
+NATIVE_GIT_SETUP backend-ready-after-owned-reset
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":5364}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":10854}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":86762}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":89211}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":102481}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"failed","errorInfo":"other"}
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:838:80"]}
+
+[[ATTACHMENT|../../testing/results/native-execution-unification-20261104-evidence/git_faults/native-round1/e2e-desktop-native-session-d9fc8-rash-never-commit-or-replay-chromium/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toBeVisible() failed" type="expect.toBeVisible">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:103:1 › actual Desktop one-shot Git cancellation, lifecycle, timeout and app-server crash never commit or replay 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('session-chain-ok', { exact: true }).last()
+    Expected: visible
+    Timeout: 90000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('session-chain-ok', { exact: true }).last() with timeout 90000ms
+      - waiting for getByText('session-chain-ok', { exact: true }).last()
+
+
+      836 |       await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
+      837 |       await page.getByRole('button', { name: '发送消息', exact: true }).click();
+    > 838 |       await expect(page.getByText('session-chain-ok', { exact: true }).last()).toBeVisible({ timeout: 90_000 });
+          |                                                                                ^
+      839 |       expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe(beforeKeys);
+      840 |       const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+      841 |       proof.syntheticCalls = (logs.match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:838:80
+
+    Error Context: ../../testing/results/native-execution-unification-20261104-evidence/git_faults/native-round1/e2e-desktop-native-session-d9fc8-rash-never-commit-or-replay-chromium/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

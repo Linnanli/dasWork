@@ -1,0 +1,94 @@
+{
+  "exitCode": 0,
+  "elapsedSeconds": 10.27,
+  "probe": {
+    "tlsVerification": "default-enabled",
+    "responseBodiesSaved": false,
+    "proxyChanged": false,
+    "dnsChanged": false,
+    "dns": [
+      {
+        "hostname": "auth.docker.io",
+        "systemLookup": [
+          {
+            "address": "128.121.146.101",
+            "family": 4
+          }
+        ],
+        "configuredResolverA": [
+          "128.121.146.101"
+        ]
+      },
+      {
+        "hostname": "registry-1.docker.io",
+        "systemLookup": [
+          {
+            "address": "108.160.165.9",
+            "family": 4
+          }
+        ],
+        "configuredResolverA": [
+          "108.160.165.9"
+        ]
+      },
+      {
+        "hostname": "registry.npmjs.org",
+        "systemLookup": [
+          {
+            "address": "104.16.3.34",
+            "family": 4
+          },
+          {
+            "address": "104.16.0.34",
+            "family": 4
+          },
+          {
+            "address": "104.16.2.34",
+            "family": 4
+          }
+        ],
+        "configuredResolverA": [
+          "104.16.3.34",
+          "104.16.0.34",
+          "104.16.2.34"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "label": "dockerfile-anonymous-auth",
+        "httpStatus": 200,
+        "bytes": 5497,
+        "contentType": "application/json",
+        "contentDigest": null,
+        "sha256": "885eeb23cc05280f7d8106ea9c2dc1fb9fb81d286ed6ec912d84a24526de799f",
+        "completeBodyRead": true,
+        "elapsedMs": 1396
+      },
+      {
+        "label": "dockerfile-registry-manifest",
+        "httpStatus": 200,
+        "bytes": 9078,
+        "contentType": "application/vnd.oci.image.index.v1+json",
+        "contentDigest": "sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e",
+        "sha256": "4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e",
+        "completeBodyRead": true,
+        "elapsedMs": 1610,
+        "platformManifestCount": 22
+      },
+      {
+        "label": "original-failing-lodash-tarball-complete",
+        "httpStatus": 200,
+        "bytes": 315640,
+        "contentType": "application/octet-stream",
+        "contentDigest": null,
+        "sha256": "696942c2a488c9d7428e9ca5f12ccf03b52de01dcdbfe4d4751d392f0491ae16",
+        "completeBodyRead": true,
+        "elapsedMs": 5602
+      }
+    ],
+    "configuredDnsServers": [
+      "192.168.65.7"
+    ]
+  }
+}

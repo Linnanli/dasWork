@@ -1,0 +1,296 @@
+
+> daswork@1.0.0 test:release-contract
+> node --test scripts/tests/release-workflow.node-test.mjs scripts/tests/release-artifacts.node-test.mjs scripts/tests/dev-local-feed.node-test.mjs scripts/tests/dev-with-primary-runtime-feed.node-test.mjs scripts/tests/primary-runtime-feed-e2e.node-test.mjs scripts/tests/primary-runtime-calibration-feed-e2e.node-test.mjs scripts/tests/primary-runtime-synthetic-feed-e2e.node-test.mjs scripts/tests/primary-runtime-performance.node-test.mjs scripts/tests/primary-runtime-real-smoke.node-test.mjs scripts/tests/primary-runtime-legacy-surface.node-test.mjs scripts/tests/verify-live-presentation-artifact.node-test.mjs scripts/tests/write-primary-runtime-product-config.node-test.mjs scripts/tests/primary-runtime-migration.node-test.mjs
+
+TAP version 13
+# Subtest: local Feed launcher is the only public desktop development feed command
+ok 1 - local Feed launcher is the only public desktop development feed command
+  ---
+  duration_ms: 19.886574
+  type: 'test'
+  ...
+# Subtest: local Feed launcher reads the public client profile from the Feed development var directory
+ok 2 - local Feed launcher reads the public client profile from the Feed development var directory
+  ---
+  duration_ms: 2.113133
+  type: 'test'
+  ...
+# Subtest: local Feed client profile schema accepts only public connection material
+ok 3 - local Feed client profile schema accepts only public connection material
+  ---
+  duration_ms: 12.346499
+  type: 'test'
+  ...
+# Subtest: local Feed launcher verifies CA file and Feed reachability before starting Electron
+ok 4 - local Feed launcher verifies CA file and Feed reachability before starting Electron
+  ---
+  duration_ms: 9.188731
+  type: 'test'
+  ...
+# Subtest: local Feed child environment strips direct Runtime overrides and isolates only its cache
+ok 5 - local Feed child environment strips direct Runtime overrides and isolates only its cache
+  ---
+  duration_ms: 1.326675
+  type: 'test'
+  ...
+# Subtest: local Feed launcher creates the dedicated Runtime cache directory on cold start
+ok 6 - local Feed launcher creates the dedicated Runtime cache directory on cold start
+  ---
+  duration_ms: 3.295985
+  type: 'test'
+  ...
+# Subtest: local Feed launcher rejects a non-directory Runtime cache path
+ok 7 - local Feed launcher rejects a non-directory Runtime cache path
+  ---
+  duration_ms: 4.902728
+  type: 'test'
+  ...
+# Subtest: development feed config requires local TLS and signed product-config inputs
+ok 8 - development feed config requires local TLS and signed product-config inputs
+  ---
+  duration_ms: 77.886612
+  type: 'test'
+  ...
+# Subtest: development feed child receives product config only and never direct Runtime overrides
+ok 9 - development feed child receives product config only and never direct Runtime overrides
+  ---
+  duration_ms: 0.621817
+  type: 'test'
+  ...
+# Subtest: P3b calibration feed runner is local-only, P1a-bound, and cannot use a test app-server
+ok 10 - P3b calibration feed runner is local-only, P1a-bound, and cannot use a test app-server
+  ---
+  duration_ms: 1176.851837
+  type: 'test'
+  ...
+# Subtest: signed Feed E2E requires an explicit real-Runtime opt-in
+ok 11 - signed Feed E2E requires an explicit real-Runtime opt-in
+  ---
+  duration_ms: 2.183775
+  type: 'test'
+  ...
+# Subtest: Feed E2E commands inherit the host PATH and reject an app-server stand-in
+ok 12 - Feed E2E commands inherit the host PATH and reject an app-server stand-in
+  ---
+  duration_ms: 2339.103878
+  type: 'test'
+  ...
+# Subtest: signed Feed E2E stays outside fixture tests and runs only through its dedicated runner
+ok 13 - signed Feed E2E stays outside fixture tests and runs only through its dedicated runner
+  ---
+  duration_ms: 7.916032
+  type: 'test'
+  ...
+# Subtest: packaged asset receipts bind a sorted real file tree
+ok 14 - packaged asset receipts bind a sorted real file tree
+  ---
+  duration_ms: 89.409546
+  type: 'test'
+  ...
+# Subtest: legacy Presentation identities are restricted to explicit migration compatibility
+ok 15 - legacy Presentation identities are restricted to explicit migration compatibility
+  ---
+  duration_ms: 3318.875045
+  type: 'test'
+  ...
+# Subtest: native migration HTTPS fixture trusts a separate CA and rejects default trust
+ok 16 - native migration HTTPS fixture trusts a separate CA and rejects default trust
+  ---
+  duration_ms: 4559.483343
+  type: 'test'
+  ...
+# Subtest: migration launcher fails closed for missing or cross-target archive identities
+ok 17 - migration launcher fails closed for missing or cross-target archive identities
+  ---
+  duration_ms: 252.686108
+  type: 'test'
+  ...
+# Subtest: migration launcher rejects archive bytes that differ from the recorded provenance
+ok 18 - migration launcher rejects archive bytes that differ from the recorded provenance
+  ---
+  duration_ms: 177.919733
+  type: 'test'
+  ...
+# Subtest: four-target CI retains real migration receipts and PNG visual artifacts
+ok 19 - four-target CI retains real migration receipts and PNG visual artifacts
+  ---
+  duration_ms: 2.719527
+  type: 'test'
+  ...
+# Subtest: primary runtime performance runner is registered and fail-closed
+ok 20 - primary runtime performance runner is registered and fail-closed
+  ---
+  duration_ms: 1034.193443
+  type: 'test'
+  ...
+# Subtest: ten-install calibration has a collection timeout without weakening Runtime budgets
+ok 21 - ten-install calibration has a collection timeout without weakening Runtime budgets
+  ---
+  duration_ms: 2.341155
+  type: 'test'
+  ...
+# Subtest: P3b performance runner consumes Electron Main overlap evidence instead of direct Vitest installs
+ok 22 - P3b performance runner consumes Electron Main overlap evidence instead of direct Vitest installs
+  ---
+  duration_ms: 1.782291
+  type: 'test'
+  ...
+# Subtest: primary runtime performance runner verifies an external measurement report
+ok 23 - primary runtime performance runner verifies an external measurement report
+  ---
+  duration_ms: 2854.033177
+  type: 'test'
+  ...
+# Subtest: real Runtime smoke accepts only a P1a archive identity, never a direct Runtime root
+ok 24 - real Runtime smoke accepts only a P1a archive identity, never a direct Runtime root
+  ---
+  duration_ms: 2817.91527
+  type: 'test'
+  ...
+# Subtest: real Runtime smoke launches Vitest through Node on every platform and preserves launcher failures
+ok 25 - real Runtime smoke launches Vitest through Node on every platform and preserves launcher failures
+  ---
+  duration_ms: 3.679616
+  type: 'test'
+  ...
+# Subtest: synthetic Feed E2E requires an explicit test-only opt-in
+ok 26 - synthetic Feed E2E requires an explicit test-only opt-in
+  ---
+  duration_ms: 1.994914
+  type: 'test'
+  ...
+# Subtest: synthetic Feed fixture has a signed complete matrix and uses no real package inputs
+ok 27 - synthetic Feed fixture has a signed complete matrix and uses no real package inputs
+  ---
+  duration_ms: 3367.569992
+  type: 'test'
+  ...
+# Subtest: synthetic Feed E2E stays in a separate test-only runner and cannot use direct Runtime overrides
+ok 28 - synthetic Feed E2E stays in a separate test-only runner and cannot use direct Runtime overrides
+  ---
+  duration_ms: 3.032189
+  type: 'test'
+  ...
+# Subtest: verifies exact release assets and writes a SHA256 manifest
+ok 29 - verifies exact release assets and writes a SHA256 manifest
+  ---
+  duration_ms: 101.904858
+  type: 'test'
+  ...
+# Subtest: rejects stale or unexpected release assets
+ok 30 - rejects stale or unexpected release assets
+  ---
+  duration_ms: 81.690728
+  type: 'test'
+  ...
+# Subtest: rejects empty release assets
+ok 31 - rejects empty release assets
+  ---
+  duration_ms: 78.68102
+  type: 'test'
+  ...
+# Subtest: locked Codex CLI verification executes the installed package entrypoint directly
+ok 32 - locked Codex CLI verification executes the installed package entrypoint directly
+  ---
+  duration_ms: 16.714995
+  type: 'test'
+  ...
+# Subtest: release workflows use the locked Codex CLI without remote script execution
+ok 33 - release workflows use the locked Codex CLI without remote script execution
+  ---
+  duration_ms: 27.537058
+  type: 'test'
+  ...
+# Subtest: Linux desktop gates provision and preflight the supported Codex sandbox
+ok 34 - Linux desktop gates provision and preflight the supported Codex sandbox
+  ---
+  duration_ms: 4.13758
+  type: 'test'
+  ...
+# Subtest: internal build workflow smoke-tests built installers without publishing them
+ok 35 - internal build workflow smoke-tests built installers without publishing them
+  ---
+  duration_ms: 2.176046
+  type: 'test'
+  ...
+# Subtest: Primary Runtime CI has only the reviewed engineering artifact path
+ok 36 - Primary Runtime CI has only the reviewed engineering artifact path
+  ---
+  duration_ms: 8.733797
+  type: 'test'
+  ...
+# Subtest: optional real-model smoke stays independent from deterministic Runtime presentation gates
+ok 37 - optional real-model smoke stays independent from deterministic Runtime presentation gates
+  ---
+  duration_ms: 2.494188
+  type: 'test'
+  ...
+# Subtest: real-model smoke requires an explicit enterprise identity and business model
+ok 38 - real-model smoke requires an explicit enterprise identity and business model
+  ---
+  duration_ms: 2.755834
+  type: 'test'
+  ...
+# Subtest: real-model smoke rejects insecure or credential-bearing enterprise URLs
+ok 39 - real-model smoke rejects insecure or credential-bearing enterprise URLs
+  ---
+  duration_ms: 0.682262
+  type: 'test'
+  ...
+# Subtest: real-model login credentials are removed from the Electron environment
+ok 40 - real-model login credentials are removed from the Electron environment
+  ---
+  duration_ms: 0.673354
+  type: 'test'
+  ...
+# Subtest: validates an R07 PPTX against the HTML facts, slide graph, visual, and geometry
+ok 41 - validates an R07 PPTX against the HTML facts, slide graph, visual, and geometry
+  ---
+  duration_ms: 111.430047
+  type: 'test'
+  ...
+# Subtest: accepts an absolute OOXML chart relationship target
+ok 42 - accepts an absolute OOXML chart relationship target
+  ---
+  duration_ms: 34.863639
+  type: 'test'
+  ...
+# Subtest: rejects a PPTX that places a shape outside the declared slide bounds
+ok 43 - rejects a PPTX that places a shape outside the declared slide bounds
+  ---
+  duration_ms: 49.008994
+  type: 'test'
+  ...
+# Subtest: rejects a PPTX that provides a media file without a slide relationship
+ok 44 - rejects a PPTX that provides a media file without a slide relationship
+  ---
+  duration_ms: 47.800022
+  type: 'test'
+  ...
+# Subtest: creates a public packaged trust configuration from release inputs
+ok 45 - creates a public packaged trust configuration from release inputs
+  ---
+  duration_ms: 8.401498
+  type: 'test'
+  ...
+# Subtest: fails closed for missing or malformed public inputs
+ok 46 - fails closed for missing or malformed public inputs
+  ---
+  duration_ms: 3.257354
+  type: 'test'
+  ...
+# Subtest: writes an atomic disabled configuration for ordinary package builds
+ok 47 - writes an atomic disabled configuration for ordinary package builds
+  ---
+  duration_ms: 38.213226
+  type: 'test'
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 47
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6110.068622

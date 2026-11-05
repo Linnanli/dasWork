@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+(node:57490) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3913}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":11159}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":145757}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":147754}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":166360}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":202231}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-command-awaits-user-approval-without-file-effect-or-key-change","elapsedMs":224418}
+NATIVE_SESSION_CHECKPOINT actual-native-command-awaits-user-approval-without-file-effect-or-key-change
+NATIVE_SESSION_TIMING {"checkpoint":"renderer-reload-restores-one-pending-approval-without-command-or-model-replay","elapsedMs":232640}
+NATIVE_SESSION_CHECKPOINT renderer-reload-restores-one-pending-approval-without-command-or-model-replay
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-approved-native-command-executes-once-and-result-reaches-litellm-continuation","elapsedMs":238584}
+NATIVE_SESSION_CHECKPOINT actual-approved-native-command-executes-once-and-result-reaches-litellm-continuation
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"interrupted","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-command-refusal-stops-turn-without-execution-tool-result-or-extra-model-call","elapsedMs":253750}
+NATIVE_SESSION_CHECKPOINT actual-native-command-refusal-stops-turn-without-execution-tool-result-or-extra-model-call
+NATIVE_SESSION_TIMING {"checkpoint":"native-command-history-and-file-effects-preserved-with-zero-replay-renderer-reload","elapsedMs":259521}
+NATIVE_SESSION_CHECKPOINT native-command-history-and-file-effects-preserved-with-zero-replay-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"native-command-history-and-file-effects-preserved-with-zero-replay-cold-main-restart","elapsedMs":276861}
+NATIVE_SESSION_CHECKPOINT native-command-history-and-file-effects-preserved-with-zero-replay-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"ordinary-chat-after-native-command-and-restart-keeps-original-key-and-zero-legacy-writes","elapsedMs":300432}
+NATIVE_SESSION_CHECKPOINT ordinary-chat-after-native-command-and-restart-keeps-original-key-and-zero-legacy-writes
+  ✓  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual native command approval, refusal and history retain the original session Key without replay (5.3m)
+
+  Slow test file: [chromium] › tests/e2e/desktop-native-session.spec.ts (5.3m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 passed (10.0m)

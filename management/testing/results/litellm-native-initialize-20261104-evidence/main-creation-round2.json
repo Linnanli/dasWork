@@ -1,0 +1,313 @@
+{
+  "generatedAt": "2026-11-03T22:04:52.500Z",
+  "scope": "controlled-production-main-creation-and-host-connection",
+  "electronUiUsed": false,
+  "javaOrLiteLlmUsed": false,
+  "paidProviderCalls": 0,
+  "strictTls": true,
+  "historicalTimeoutCauseProven": false,
+  "events": [
+    {
+      "phase": "WARM",
+      "kind": "CREATION_READY",
+      "elapsedMs": 3075
+    },
+    {
+      "phase": "WARM",
+      "kind": "TURN_TERMINAL",
+      "status": "completed",
+      "activityEvidencePresent": true
+    },
+    {
+      "phase": "WARM",
+      "kind": "CREATION_RETIRED"
+    },
+    {
+      "phase": "REJECT",
+      "kind": "CREATION_READY",
+      "elapsedMs": 1711
+    },
+    {
+      "phase": "REJECT",
+      "kind": "TURN_TERMINAL",
+      "status": "failed",
+      "activityEvidencePresent": false
+    }
+  ],
+  "exchanges": [
+    {
+      "phase": "WARM",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-03T22:04:56.888Z"
+    },
+    {
+      "phase": "WARM",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-03T22:04:57.107Z"
+    },
+    {
+      "phase": "WARM",
+      "status": 200,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-03T22:04:57.400Z"
+    },
+    {
+      "phase": "WARM",
+      "status": 200,
+      "method": "POST",
+      "endpoint": "/v1/responses",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-03T22:04:57.478Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-03T22:04:58.814Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 400,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": false,
+      "originalCredentialMatched": false,
+      "observedAt": "2026-11-03T22:04:58.982Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 422,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-03T22:04:59.479Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 422,
+      "method": "GET",
+      "endpoint": "/v1/models",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-03T22:04:59.495Z"
+    },
+    {
+      "phase": "REJECT",
+      "status": 422,
+      "method": "POST",
+      "endpoint": "/v1/responses",
+      "authorizationPresent": true,
+      "originalCredentialMatched": true,
+      "observedAt": "2026-11-03T22:04:59.528Z"
+    }
+  ],
+  "channelConnections": [
+    {
+      "sequence": 1,
+      "phase": "WARM",
+      "openedAt": "2026-11-03T22:04:54.879Z",
+      "receivedBytes": 211,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:54.892Z"
+    },
+    {
+      "sequence": 2,
+      "phase": "WARM",
+      "openedAt": "2026-11-03T22:04:56.286Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:56.294Z"
+    },
+    {
+      "sequence": 3,
+      "phase": "WARM",
+      "openedAt": "2026-11-03T22:04:56.536Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:56.540Z"
+    },
+    {
+      "sequence": 4,
+      "phase": "WARM",
+      "openedAt": "2026-11-03T22:04:56.780Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:56.788Z"
+    },
+    {
+      "sequence": 5,
+      "phase": "WARM",
+      "openedAt": "2026-11-03T22:04:57.080Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:57.086Z"
+    },
+    {
+      "sequence": 6,
+      "phase": "WARM",
+      "openedAt": "2026-11-03T22:04:57.371Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:57.376Z"
+    },
+    {
+      "sequence": 7,
+      "phase": "WARM",
+      "openedAt": "2026-11-03T22:04:57.379Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:57.384Z"
+    },
+    {
+      "sequence": 8,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:57.738Z",
+      "receivedBytes": 211,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:57.743Z"
+    },
+    {
+      "sequence": 9,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:58.192Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:58.197Z"
+    },
+    {
+      "sequence": 10,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:58.508Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:58.516Z"
+    },
+    {
+      "sequence": 11,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:58.759Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:58.763Z"
+    },
+    {
+      "sequence": 12,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:58.963Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:58.967Z"
+    },
+    {
+      "sequence": 13,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:59.201Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:59.205Z"
+    },
+    {
+      "sequence": 14,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:59.201Z",
+      "receivedBytes": 209,
+      "writtenBytes": 316,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:59.205Z"
+    },
+    {
+      "sequence": 15,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:59.413Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:59.418Z"
+    },
+    {
+      "sequence": 16,
+      "phase": "REJECT",
+      "openedAt": "2026-11-03T22:04:59.454Z",
+      "receivedBytes": 209,
+      "writtenBytes": 568,
+      "errorCode": null,
+      "closedAt": "2026-11-03T22:04:59.459Z"
+    }
+  ],
+  "activityReads": [
+    {
+      "phase": "WARM",
+      "method": "thread/read",
+      "threadStatus": "idle",
+      "environmentCount": 0,
+      "turnStatuses": null
+    },
+    {
+      "phase": "WARM",
+      "method": "thread/turns/list",
+      "threadStatus": null,
+      "environmentCount": null,
+      "turnStatuses": [
+        "completed"
+      ]
+    },
+    {
+      "phase": "WARM",
+      "method": "thread/read",
+      "threadStatus": "idle",
+      "environmentCount": 0,
+      "turnStatuses": null
+    },
+    {
+      "phase": "REJECT",
+      "method": "thread/read",
+      "threadStatus": "systemError",
+      "environmentCount": 0,
+      "turnStatuses": null
+    }
+  ],
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+  "mainBundleSha256": "b1c0d3c5d74dcc3cc64a9bd98e16f46910b6d242c60624f729c08a3a7858e0a1",
+  "nativeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "status": "FAILED",
+  "failure": {
+    "phase": "REJECT",
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The expression evaluated to a falsy value:\n\n  assert(result.activityEvidence)\n"
+  },
+  "nativeProcesses": 2,
+  "nativeProcessesRemaining": 0,
+  "openChannelServers": 0,
+  "completedAt": "2026-11-03T22:04:59.586Z"
+}

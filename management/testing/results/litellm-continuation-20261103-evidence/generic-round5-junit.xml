@@ -1,0 +1,11 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="38.866189000000006">
+<testsuite name="app-tools-host.e2e.ts" timestamp="2026-11-03T16:09:33.574Z" hostname="" tests="1" failures="0" skipped="0" time="37.743" errors="0">
+<testcase name="APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snapshot" classname="app-tools-host.e2e.ts" time="37.743">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|generic-round5/app-tools-host.e2e.ts-APP--ace00-riginal-capability-snapshot/attachments/desktop-chat-diagnostics-json-f6011df2e85360731db45f53a55af6a6c216734f.json]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

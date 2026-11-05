@@ -1,4 +1,5 @@
 import { readMigratedStorageValue } from './runtime/storageMigration'
+import { useAccountSession } from './auth/AccountSessionContext'
 import {
   ActionBarPrimitive,
   AssistantRuntimeProvider,
@@ -524,6 +525,7 @@ async function sendCodeReviewMessage(
 }
 
 function App(): React.JSX.Element {
+  const accountSession = useAccountSession()
   const storedProjectState = useProjectState()
   const storedProjectSelection = storedProjectState.state?.activeProjectSelection
   const persistProjectSelection = storedProjectState.selectProject
@@ -834,6 +836,7 @@ function App(): React.JSX.Element {
           )}
         >
           <PluginCenterPage
+            headerActions={accountSession?.accountControl}
             surface={surface}
             onSurfaceChange={(nextSurface) => setSurface({ kind: 'pluginCenter', ...nextSurface })}
             cwd={pluginCenterCwd}
@@ -1318,6 +1321,9 @@ function ConversationWorkspaceLayout({
         panelId={panelId}
         panel={panel}
         tabs={tabs}
+        headerActionWidth={
+          panelId === 'right' || panel.isMaximized ? workspaceHeaderActionWidth : undefined
+        }
         renderLauncher={() => (
           <WorkspaceLauncher
             onOpen={(openTarget) => void controller.open(openTarget, { panelId })}
@@ -1669,6 +1675,7 @@ function WorkspaceHeaderActions({
 }: {
   onOpenBottomTerminal(): void
 }): React.JSX.Element {
+  const accountSession = useAccountSession()
   const { collapse, restore, state, toggleMaximized } = useRightWorkspace()
   const container = useWorkspaceContainer()
   const { reportWidth } = useContext(WorkspaceHeaderActionSlotContext)
@@ -1709,6 +1716,7 @@ function WorkspaceHeaderActions({
       ref={actionRailRef}
       className="absolute top-2 right-2 z-50 flex items-center"
     >
+      {accountSession?.accountControl}
       <div
         aria-hidden={!state.isOpen}
         inert={!state.isOpen}

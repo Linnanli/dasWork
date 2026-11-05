@@ -1,0 +1,27 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="445.08428200000003">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T11:27:39.334Z" hostname="chromium" tests="1" failures="0" skipped="0" time="0.029" errors="1">
+<testcase name="actual native command approval, refusal and history retain the original session Key without replay" classname="e2e/desktop-native-session.spec.ts" time="0.029">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+]]>
+</system-out>
+<error message="Isolated Docker operation timed out" type="Error">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:103:1 › actual native command approval, refusal and history retain the original session Key without replay 
+
+    Error: Isolated Docker operation timed out
+
+       at fixtures/enterprise.ts:48
+
+      46 |     const timer = setTimeout(() => {
+      47 |       child.kill('SIGTERM');
+    > 48 |       reject(new Error('Isolated Docker operation timed out'));
+         |              ^
+      49 |     }, timeout);
+      50 |     child.on('error', () => {
+      51 |       clearTimeout(timer);
+        at Timeout.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:48:14)
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

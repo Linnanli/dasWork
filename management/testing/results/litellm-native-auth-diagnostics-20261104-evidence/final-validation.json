@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-04",
+  "status": "DELIVERED_SELECTED_LOCAL_VALIDATION_PASSED",
+  "developmentDelivered": true,
+  "formalAcceptance": false,
+  "paidProviderCalls": 0,
+  "productionCodeChanged": false,
+  "originalIncidentRootCauseProven": false,
+  "originalFailurePreserved": true,
+  "controlledProbe": {
+    "round": 2,
+    "exitCode": 0,
+    "caseCount": 5,
+    "status": "PASSED",
+    "scope": "ACTUAL_BINARY_AND_PACKAGED_HELPER_LOCAL_SYNTHETIC_ENDPOINT_NOT_JAVA_OR_LITELLM",
+    "firstRoundFailed": true
+  },
+  "desktopValidation": {
+    "round": 1,
+    "scenario": "DEFAULT",
+    "exitCode": 0,
+    "elapsedSeconds": 212.79,
+    "checkpoints": 6,
+    "inferenceAuthObservations": [
+      {
+        "authorizationPresent": true,
+        "bearerPresent": true,
+        "status": 200,
+        "failureClasses": []
+      }
+    ],
+    "observedNonFatalHelperExits": 4,
+    "desktopClientsClosed": true,
+    "appServerProcessesExited": true
+  },
+  "checks": {
+    "classifierTestsRound2": {
+      "passed": 3,
+      "exitCode": 0
+    },
+    "fixtureTypecheckRound2ExitCode": 0,
+    "fixtureLintRound2ExitCode": 0,
+    "newFixtureFormatCheckRound2ExitCode": 0,
+    "scopedDiffCheckExitCode": 0
+  },
+  "unaffectedGoalCompactionL16AndFullBaselinesRepeated": false,
+  "gitRaceObserverActualBranchRerun": false,
+  "remaining": [
+    "HISTORICAL_HTTP_400_EXACT_TRIGGER_UNPROVEN",
+    "FULL_AC05_AND_OTHER_IMPLEMENTATION_PACKAGES",
+    "FORMAL_LICENSE_CNY_MULTI_INSTANCE_AND_R01_R06",
+    "ENTERPRISE_WEB_SEARCH_SCOPE_PENDING_HUMAN_DECISION"
+  ],
+  "evidenceDirectory": "management/testing/results/litellm-native-auth-diagnostics-20261104-evidence",
+  "developmentRecord": "docs/specs/litellm-native-auth-diagnostics-development-20261104.md"
+}

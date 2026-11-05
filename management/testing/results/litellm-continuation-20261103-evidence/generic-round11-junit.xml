@@ -1,0 +1,53 @@
+<testsuites id="" name="" tests="2" failures="1" skipped="0" errors="0" time="45.366839">
+<testsuite name="chat.e2e.ts" timestamp="2026-11-03T16:58:12.918Z" hostname="" tests="1" failures="0" skipped="0" time="13.691" errors="0">
+<testcase name="sends a real desktop chat turn through the locally configured model provider" classname="chat.e2e.ts" time="13.691">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|generic-round11/chat.e2e.ts-sends-a-real-d-bd33e-y-configured-model-provider/attachments/desktop-chat-diagnostics-json-1d193925734bd651b45bbeb5416719b6bab44c1b.json]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="managed-acceptance.e2e.ts" timestamp="2026-11-03T16:58:12.918Z" hostname="" tests="1" failures="1" skipped="0" time="29.436" errors="0">
+<testcase name="authenticates and selects a managed model without a direct-provider fallback" classname="managed-acceptance.e2e.ts" time="29.436">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|generic-round11/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/attachments/desktop-chat-diagnostics-json-770e9f9b76ada88cc628a14ea3ae196e5e145e9a.json]]
+
+[[ATTACHMENT|generic-round11/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toBeVisible() failed" type="expect.toBeVisible">
+<![CDATA[  managed-acceptance.e2e.ts:13:5 › authenticates and selects a managed model without a direct-provider fallback 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '登录', exact: true })
+    Expected: visible
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 20000ms
+      - waiting for getByRole('button', { name: '登录', exact: true })
+
+
+      58 |       state: { status: 'signed-out' }
+      59 |     })
+    > 60 |     await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
+         |                                                                         ^
+      61 |     expect(backend.requests).toHaveLength(1)
+      62 |   } finally {
+      63 |     await attachDiagnostics(testInfo, logs, backend, app)
+        at /Users/nallylin/Documents/code/dasCowork/desktop-app/tests/e2e/managed-acceptance.e2e.ts:60:73
+
+    attachment #1: desktop-chat-diagnostics.json (application/json) ────────────────────────────────
+    ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round11/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/attachments/desktop-chat-diagnostics-json-770e9f9b76ada88cc628a14ea3ae196e5e145e9a.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../../management/testing/results/litellm-continuation-20261103-evidence/generic-round11/managed-acceptance.e2e.ts--5022d--a-direct-provider-fallback/error-context.md
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,29 @@
+{
+  "headUnchanged": true,
+  "indexBytesUnchanged": true,
+  "initialObservedFiles": 2351,
+  "missing": [],
+  "changed": {
+    "docs/specs/litellm-a04-implementation-plan.md": {
+      "initial": "0afb34f77632b0b6070460d4398be854dc82ffdc6821eeef39981b479dab7c15",
+      "current": "8d2d46bb9bfc99bc37f5716dda251af574d3699da45e8fc290b7f41241cbf83a"
+    },
+    "docs/specs/litellm-native-current-scope.md": {
+      "initial": "3374ed40988a4979a58e53b69d5b49d0494f0e910b95425e17cb56988e861839",
+      "current": "b29e1b55632033e8be89ac7eb827606a21001331bba6e4e52ad1aecd496a24b1"
+    },
+    "management/frontend/tests/e2e/desktop-native-session.spec.ts": {
+      "initial": "301a869db8a25cc414231cee7c6758790785404d09917ff9456864ef8ecad877",
+      "current": "5dec7defe23b9e73aa3f6308c1fd484a34832b7557a73e226068a41bb6294dc0"
+    },
+    "management/testing/README.md": {
+      "initial": "5ad4a38654362c5555d8f6a6a435685a11af10a92fa5c7df73ff1292c01d4479",
+      "current": "c110bb405a7af9f370c4bcb8b86097e1cc28ede29841c4321ef5b8fc0199b52b"
+    },
+    "docs/specs/litellm-mig12-runtime-validation-development-20261103.md": {
+      "initial": "354f175488186cd5ef20f7e932e0956c999b0e252afc9daca9bca9854d75e941",
+      "current": "3e0a31dbf2188efa4fd3cc126d2a1491a25e0ca9e133293c5cc169796b711b55"
+    }
+  },
+  "unexpectedChanged": []
+}

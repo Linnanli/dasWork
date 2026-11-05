@@ -1,0 +1,143 @@
+{
+  "scope": "ONE_BATCH_FULL_UNIT_PROJECT_AND_ALL_SEVEN_EXISTING_LOCAL_GIT_FILES",
+  "meta": "full-unit-meta.json",
+  "sameFrozenInputs": true,
+  "inputFileCount": 2775,
+  "sections": [
+    {
+      "command": "unit project",
+      "repetition": 1,
+      "files": {
+        "passed": 319,
+        "failed": 0,
+        "skipped": 3
+      },
+      "tests": {
+        "passed": 3732,
+        "failed": 0,
+        "skipped": 3
+      }
+    },
+    {
+      "command": "local-Git integration: src/main/localGit/GitManager.integration.test.ts",
+      "repetition": 1,
+      "files": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "local-Git integration: src/main/localGit/LocalBranchService.test.ts",
+      "repetition": 1,
+      "files": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "local-Git integration: src/main/localGit/LocalCommitService.test.ts",
+      "repetition": 1,
+      "files": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "local-Git integration: src/main/localGit/LocalPushService.test.ts",
+      "repetition": 1,
+      "files": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "local-Git integration: src/main/localGit/LocalGitService.integration.test.ts",
+      "repetition": 1,
+      "files": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "local-Git integration: src/main/localGit/LocalGitService.test.ts",
+      "repetition": 1,
+      "files": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "passed": 32,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "local-Git integration: src/main/localGit/reviewSnapshot.test.ts",
+      "repetition": 1,
+      "files": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "totals": {
+    "files": {
+      "passed": 326,
+      "failed": 0,
+      "skipped": 3
+    },
+    "tests": {
+      "passed": 3825,
+      "failed": 0,
+      "skipped": 3
+    }
+  },
+  "oneBatchPassed": true,
+  "defaultNpmTestCommandRun": false,
+  "releaseReferenceVerifierSuitesRepeated": false,
+  "testScopeLimit": "Full unit selection uses existing stable worker topology; not a default npm test invocation or production end-to-end proof",
+  "optInSkippedFiles": [
+    "src/main/primaryRuntime/PrimaryRuntimeMigrationReal.test.ts",
+    "src/main/primaryRuntime/PrimaryRuntimeInstallStress.test.ts",
+    "src/main/primaryRuntime/PrimaryRuntimeRealSmoke.test.ts"
+  ],
+  "imageSaveAssertions": "Original MIME/data URI expectation retained; explicit no-save-before-FileReader-completion assertion added; no case deadline was increased",
+  "historicalTimeoutUniqueCauseProven": false
+}

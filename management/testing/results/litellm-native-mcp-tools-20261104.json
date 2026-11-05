@@ -1,0 +1,652 @@
+{
+  "date": "2026-11-04",
+  "scope": "MIG-03/12 real enterprise LiteLLM Desktop manual MCP, tool result/error, cold reads and optional outage",
+  "developmentDelivery": "TEST_HARNESS_DELIVERED; reused existing preload/Main/native MCP; no production changes",
+  "localAcceptance": "SELECTED_WHOLE_GROUP_PASSED_IN_ROUND_3",
+  "formalAcceptance": "NOT_RUN",
+  "paidSupplierCalls": 0,
+  "explicitSyntheticLicenceUpstreamUsageAndPrice": true,
+  "productionComposeProfileTested": false,
+  "rounds": [
+    {
+      "round": 1,
+      "result": "FAILED",
+      "elapsedSeconds": 328.76,
+      "exitCode": 1,
+      "checkpointCount": 5,
+      "sourceCount": 1911,
+      "artifactCount": 565,
+      "failure": "MCP management API returned neutral failure after login; exact lower-level cause not captured",
+      "metadata": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round1-meta.json",
+      "log": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round1.log",
+      "proof": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round1/e2e-desktop-native-session-2f579-p-session-and-ordinary-chat-chromium/native-session-chain-proof.json",
+      "dockerPreservation": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round1-docker-preservation-check.json"
+    },
+    {
+      "round": 2,
+      "result": "FAILED",
+      "elapsedSeconds": 203.11,
+      "exitCode": 1,
+      "checkpointCount": 5,
+      "sourceCount": 1911,
+      "artifactCount": 565,
+      "failure": "MCP management API returned neutral failure after login; exact lower-level cause not captured",
+      "metadata": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round2-meta.json",
+      "log": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round2.log",
+      "proof": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round2/e2e-desktop-native-session-2f579-p-session-and-ordinary-chat-chromium/native-session-chain-proof.json",
+      "dockerPreservation": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round2-docker-preservation-check.json"
+    },
+    {
+      "round": 3,
+      "result": "PASSED",
+      "elapsedSeconds": 346.28,
+      "exitCode": 0,
+      "checkpointCount": 13,
+      "sourceCount": 1911,
+      "artifactCount": 565,
+      "failure": null,
+      "metadata": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round3-meta.json",
+      "log": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round3.log",
+      "proof": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round3/e2e-desktop-native-session-2f579-p-session-and-ordinary-chat-chromium/native-session-chain-proof.json",
+      "dockerPreservation": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/native-round3-docker-preservation-check.json"
+    }
+  ],
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready",
+    "manual-mcp-configured-through-existing-preload-main-api-before-thread-creation",
+    "actual-renderer-native-response-and-zero-legacy-writes",
+    "actual-manual-mcp-main-config-and-read-only-stdio-tool-complete-on-original-key",
+    "renderer-reload-keeps-mcp-result-with-zero-tool-or-inference-replay",
+    "cold-main-mcp-history-read-retains-thread-and-key-with-zero-replay",
+    "actual-mcp-controlled-tool-error-is-returned-through-native-continuation-without-key-change",
+    "unavailable-optional-mcp-keeps-original-thread-ordinary-chat-available",
+    "new-ordinary-thread-with-unavailable-mcp-keeps-original-key-and-zero-legacy-writes"
+  ],
+  "mcpTools": {
+    "accepted": true,
+    "configuredThroughPreloadAndMain": true,
+    "serverId": "owned_mcp",
+    "configMutationStatus": "applied",
+    "originalSessionKeyAndBothDeadlinesPreserved": true,
+    "actualSyntheticModelCallIncrement": 6,
+    "actualMcpToolExecutions": 2,
+    "optionalMcpOutageKeepsOriginalAndNewOrdinaryChatsAvailable": true,
+    "originalThreadHistoryPreserved": true,
+    "legacyExecutionWrites": 0,
+    "formalAcceptance": false
+  },
+  "actualToolEvents": [
+    {
+      "method": "item/started",
+      "server": "owned_mcp",
+      "tool": "echo_marker",
+      "status": "inProgress"
+    },
+    {
+      "method": "item/completed",
+      "server": "owned_mcp",
+      "tool": "echo_marker",
+      "status": "completed"
+    },
+    {
+      "method": "item/started",
+      "server": "owned_mcp",
+      "tool": "fail_marker",
+      "status": "inProgress"
+    },
+    {
+      "method": "item/completed",
+      "server": "owned_mcp",
+      "tool": "fail_marker",
+      "status": "failed"
+    }
+  ],
+  "mcpManagementObservations": [
+    [
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/batchWrite",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "mcpServerStatus/list",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/batchWrite",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/mcpServer/reload",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "mcpServerStatus/list",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      }
+    ],
+    [
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/batchWrite",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "config/read",
+        "stage": "REQUEST"
+      },
+      {
+        "method": "initialize",
+        "stage": "REQUEST"
+      }
+    ]
+  ],
+  "mcpManagementObservationLimit": "Existing packet logger emitted requests but no methodless RPC responses; no first-two-round cause established",
+  "independentConfigProbes": [
+    {
+      "scope": "isolated real existing AI-free catalog config APIs only; no Desktop or enterprise acceptance",
+      "paidSupplierCalls": 0,
+      "inferenceRequests": 0,
+      "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "stages": [
+        {
+          "name": "readMcpManagementSnapshot",
+          "configPresent": true,
+          "serverCount": 0
+        },
+        {
+          "name": "upsertMcpServer",
+          "writeStatus": "ok",
+          "reloadStatus": "reloaded"
+        },
+        {
+          "name": "readback",
+          "serverCount": 1,
+          "configContainsOwnedServer": true
+        }
+      ],
+      "packets": [],
+      "cleanup": "existing client shutdown awaited; owned probe directory removed"
+    },
+    {
+      "scope": "actual unchanged Main PluginCenterService with real existing catalog and fixed app-server; no Electron or enterprise acceptance",
+      "paidSupplierCalls": 0,
+      "inferenceRequests": 0,
+      "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "sourceSha256": {
+        "src/main/pluginCenter/PluginCenterService.ts": "cfc6f1e97790bc2721c4c2633d56e033d553876272198f504b87d7167c7dd0f5",
+        "src/shared/pluginCenterApi.ts": "180084b9d623bbbd91ef722e8a9de9bffecce65437b489c851bf3ceb42f5e323"
+      },
+      "trace": [
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "START"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "DONE"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        }
+      ],
+      "result": {
+        "status": "applied",
+        "changedItemId": "owned_mcp"
+      },
+      "cleanup": "existing client shutdown awaited; owned probe directory removed"
+    },
+    {
+      "scope": "actual Main metadata launch, shared HostCodexConnection, PluginCenterService and catalog with fixed app-server; no Electron or enterprise acceptance",
+      "paidSupplierCalls": 0,
+      "inferenceRequests": 0,
+      "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "sourceSha256": {
+        "src/main/pluginCenter/PluginCenterService.ts": "cfc6f1e97790bc2721c4c2633d56e033d553876272198f504b87d7167c7dd0f5",
+        "src/shared/pluginCenterApi.ts": "180084b9d623bbbd91ef722e8a9de9bffecce65437b489c851bf3ceb42f5e323"
+      },
+      "trace": [
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "START"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "DONE"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        }
+      ],
+      "result": {
+        "status": "applied",
+        "changedItemId": "owned_mcp"
+      },
+      "cleanup": "existing client shutdown awaited; owned probe directory removed"
+    },
+    {
+      "scope": "actual Main pre-created shared connection, metadata launch, PluginCenterService and catalog with fixed app-server; no Electron or enterprise acceptance",
+      "paidSupplierCalls": 0,
+      "inferenceRequests": 0,
+      "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "sourceSha256": {
+        "src/main/pluginCenter/PluginCenterService.ts": "cfc6f1e97790bc2721c4c2633d56e033d553876272198f504b87d7167c7dd0f5",
+        "src/shared/pluginCenterApi.ts": "180084b9d623bbbd91ef722e8a9de9bffecce65437b489c851bf3ceb42f5e323",
+        "src/main/codexRun/HostCodexConnection.ts": "81c08e2cc152367a53d4eaa7042c7961de5e39d3c8f6b00036df1f422a7eabc7"
+      },
+      "trace": [
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "START"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "DONE"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        }
+      ],
+      "result": {
+        "status": "applied",
+        "changedItemId": "owned_mcp"
+      },
+      "cleanup": "existing client shutdown awaited; owned probe directory removed"
+    },
+    {
+      "scope": "actual Main pre-created shared connection, metadata launch, PluginCenterService and catalog with fixed app-server; no Electron or enterprise acceptance",
+      "paidSupplierCalls": 0,
+      "inferenceRequests": 0,
+      "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "sourceSha256": {
+        "src/main/pluginCenter/PluginCenterService.ts": "cfc6f1e97790bc2721c4c2633d56e033d553876272198f504b87d7167c7dd0f5",
+        "src/shared/pluginCenterApi.ts": "180084b9d623bbbd91ef722e8a9de9bffecce65437b489c851bf3ceb42f5e323",
+        "src/main/codexRun/HostCodexConnection.ts": "81c08e2cc152367a53d4eaa7042c7961de5e39d3c8f6b00036df1f422a7eabc7"
+      },
+      "trace": [
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "START"
+        },
+        {
+          "method": "upsertMcpServer",
+          "stage": "DONE"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "START"
+        },
+        {
+          "method": "readMcpManagementSnapshot",
+          "stage": "DONE"
+        }
+      ],
+      "concurrentConfigReads": [
+        {
+          "status": "fulfilled"
+        },
+        {
+          "status": "fulfilled"
+        },
+        {
+          "status": "fulfilled"
+        },
+        {
+          "status": "fulfilled"
+        },
+        {
+          "status": "fulfilled"
+        },
+        {
+          "status": "fulfilled"
+        },
+        {
+          "status": "fulfilled"
+        },
+        {
+          "status": "fulfilled"
+        }
+      ],
+      "result": {
+        "status": "applied",
+        "changedItemId": "owned_mcp"
+      },
+      "cleanup": "existing client shutdown awaited; owned probe directory removed"
+    }
+  ],
+  "mcpProcessCleanup": {
+    "observations": [
+      {
+        "pid": 63926,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 63926,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 63926,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 63983,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 63983,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 63983,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 64690,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 64690,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 64690,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 64690,
+        "kind": "CALLED",
+        "tool": "echo_marker",
+        "marker": "ed86db767db04bc3bbf9fef901b23ba4"
+      },
+      {
+        "pid": 64908,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 64908,
+        "kind": "INITIALIZED"
+      },
+      {
+        "pid": 64908,
+        "kind": "LISTED"
+      },
+      {
+        "pid": 64908,
+        "kind": "CALLED",
+        "tool": "fail_marker",
+        "marker": "64acaf3249b74037a177c25fac355293"
+      },
+      {
+        "pid": 65037,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65037,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65066,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65066,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65434,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65434,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65514,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65514,
+        "kind": "UNAVAILABLE"
+      },
+      {
+        "pid": 65551,
+        "kind": "STARTED"
+      },
+      {
+        "pid": 65551,
+        "kind": "UNAVAILABLE"
+      }
+    ],
+    "processesRemaining": [],
+    "observedProcessCount": 9
+  },
+  "inferenceAuthObservations": [
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    },
+    {
+      "authorizationPresent": true,
+      "bearerPresent": true,
+      "status": 200,
+      "failureClasses": []
+    }
+  ],
+  "appServerProcessesExited": true,
+  "appServerProcessesRemaining": [],
+  "authHelperTimeouts": 0,
+  "unresolvedAndNotUpgraded": [
+    "production profile gateway-service-id binding pending human decision",
+    "budget failed/systemError terminal close receipt pending human decision",
+    "managed credential DELETE ingress whitelist pending human decision",
+    "enterprise web_search product boundary pending human decision",
+    "historical first-chat HTTP 400 exact helper trigger",
+    "first two MCP configuration failures exact cause; later pass does not establish a fix",
+    "full Desktop baseline remains failed in the previous batch",
+    "complete AC-05/CNY/multi-instance/deployment and formal R01-R06"
+  ],
+  "build": {
+    "sourceCount": 1911,
+    "artifactCount": 565,
+    "runtimeVerification": "management/testing/results/litellm-native-mcp-tools-20261104-evidence/mcp_tools/runtime-build-verification-native-round3.json",
+    "appServerVersion": "codex-cli 0.158.0-alpha.2.1",
+    "appServerBinarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e"
+  },
+  "preservation": {
+    "initialDirtyAndUntrackedFileCount": 5505,
+    "headUnchanged": true,
+    "stagedEntriesUnchanged": true,
+    "allOtherInitialFilesUnchanged": true,
+    "originalContainersUnchanged": true,
+    "ownedDockerResourcesRemaining": 0
+  }
+}

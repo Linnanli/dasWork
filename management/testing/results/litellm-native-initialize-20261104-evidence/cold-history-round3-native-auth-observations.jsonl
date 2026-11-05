@@ -1,0 +1,13 @@
+{"schemaVersion":1,"nativePid":38215,"observedAt":"2026-11-03T22:22:46.192Z","elapsedMs":412,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38215,"observedAt":"2026-11-03T22:22:46.400Z","elapsedMs":620,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38215,"observedAt":"2026-11-03T22:22:46.609Z","elapsedMs":830,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38215,"observedAt":"2026-11-03T22:22:46.817Z","elapsedMs":1038,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38215,"observedAt":"2026-11-03T22:22:47.411Z","elapsedMs":1631,"kind":"OBSERVER_CLOSED","observedFailures":4,"retainedFailures":4,"discardedLines":0}
+{"schemaVersion":1,"nativePid":38225,"observedAt":"2026-11-03T22:22:48.451Z","elapsedMs":331,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38225,"observedAt":"2026-11-03T22:22:48.710Z","elapsedMs":591,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38225,"observedAt":"2026-11-03T22:22:48.970Z","elapsedMs":850,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38225,"observedAt":"2026-11-03T22:22:49.211Z","elapsedMs":1092,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38225,"observedAt":"2026-11-03T22:22:49.486Z","elapsedMs":1367,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38225,"observedAt":"2026-11-03T22:22:49.487Z","elapsedMs":1368,"kind":"AUTH_FAILURE","classification":"COMMAND_EXITED","commandExitCode":1}
+{"schemaVersion":1,"nativePid":38225,"observedAt":"2026-11-03T22:22:49.881Z","elapsedMs":1762,"kind":"OBSERVER_CLOSED","observedFailures":6,"retainedFailures":6,"discardedLines":0}
+{"schemaVersion":1,"nativePid":38253,"observedAt":"2026-11-03T22:22:50.179Z","elapsedMs":86,"kind":"OBSERVER_CLOSED","observedFailures":0,"retainedFailures":0,"discardedLines":0}

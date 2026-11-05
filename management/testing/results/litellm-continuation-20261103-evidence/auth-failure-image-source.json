@@ -1,0 +1,22 @@
+{
+  "source": "litellm/proxy/auth/user_api_key_auth.py",
+  "sha256": "8732740945bb66c5714a7e577f7d8f07a549045a2d45aeb2897bd44323763fd1",
+  "evidenceLines": {
+    "2463": "                )",
+    "2464": "            else:",
+    "2465": "                return UserAPIKeyAuth(",
+    "2466": "                    user_role=LitellmUserRoles.INTERNAL_USER,",
+    "2467": "                    parent_otel_span=parent_otel_span,",
+    "2468": "                )",
+    "2469": "        elif api_key is None:  # only require api key if master key is set",
+    "2470": "            raise Exception(\"No api key passed in.\")",
+    "2471": "        elif api_key == \"\":",
+    "2472": "            # missing 'Bearer ' prefix",
+    "2473": "            raise Exception(\"Malformed API Key passed in. Ensure Key has `Bearer ` prefix.\")",
+    "2474": "",
+    "2475": "        if route == \"/user/auth\":"
+  },
+  "imageId": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
+  "ownedRunId": "c03a1155",
+  "scope": "fixed image source mapping only; original helper exit versus timeout remains unproven"
+}

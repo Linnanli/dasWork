@@ -1,0 +1,11 @@
+{
+  "project": "daswork-desktop-auth-5576d479",
+  "scope": "actual Electron/Main/preload/Java/PostgreSQL/Redis; native Key runtime deliberately unconfigured",
+  "positiveInferenceAccepted": false,
+  "nativeExpiryAccepted": false,
+  "formalAcceptance": false,
+  "paidSupplierCalls": 0,
+  "costCny": "0.00",
+  "defaultDurationSeconds": 86400,
+  "cleanupConfirmed": true
+}

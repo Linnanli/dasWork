@@ -51,7 +51,8 @@ const report = {
   observedNativeMethods: [],
   productionTaskServiceUsed: true,
   productionNativeHostUsed: true,
-  productionOwnerJournalUsed: true,
+  productionOwnerJournalUsed: false,
+  productionUnifiedNativeDriverUsed: true,
   productionHelperUsed: true,
   javaServiceUsed: false,
   liteLlmUsed: false,
@@ -73,8 +74,8 @@ const report = {
   executionAuthorized: false,
   secretStorageFixture: 'EPHEMERAL_AES_256_GCM_NOT_OS_KEYCHAIN',
   limitations: [
-    'Uses actual production Main TaskService, reader, journal, helper and pinned app-server. Java login, model catalog and TLS inference are isolated local fixtures; no actual LiteLLM, upstream paid model or Renderer acceptance.',
-    'Tests current new dialogs, same-thread continuation, model switch, local Stop isolation, one-shot ephemeral Git generation and cold observation. Goal, approvals/tools, compression, legacy V1 adoption and long-duration execution are not qualified by this probe.',
+    'Uses actual production Main TaskService, owner store, unified native driver, helper and pinned app-server. Java login, model catalog and TLS inference are isolated local fixtures; no actual LiteLLM, upstream paid model or Renderer acceptance.',
+    'Tests current new dialogs, same-thread continuation, model switch, native Stop isolation, one-shot ephemeral Git generation and cold observation. Goal, approvals/tools, compression, legacy V1 adoption and long-duration execution are not qualified by this probe.',
     'Temporary native launcher trusts an ephemeral local CA. AES fixture storage is not OS secure storage. PID exit audit does not qualify packaged distribution, independent peer attestation or production TLS deployment.'
   ]
 }
@@ -98,6 +99,7 @@ try {
     stdin: {
       contents: [
         "export { TaskService } from './src/main/taskExecution/TaskService'",
+        "export { createNativeCodexRunDriver } from './src/main/codexRun/CodexRunDriver'",
         "export { ThreadOwnerStore } from './src/main/taskExecution/ThreadOwnerStore'",
         "export { NativeThreadHost } from './src/main/taskExecution/NativeThreadHost'",
         "export { ExecutionIdentity } from './src/main/taskExecution/ExecutionIdentity'",
@@ -115,6 +117,7 @@ try {
   })
   const {
     TaskService,
+    createNativeCodexRunDriver,
     ThreadOwnerStore,
     NativeThreadHost,
     ExecutionIdentity,
@@ -127,7 +130,24 @@ try {
     lease.client.request = async (method, ...rest) => {
       report.observedNativeMethods.push(method)
       if (method === 'turn/start') report.nativeTurnStarts++
-      return request(method, ...rest)
+      const result = await request(method, ...rest)
+      if (method === 'thread/read') {
+        const value = result.thread
+        report.nativeTailMetadata = {
+          historyMode: value.historyMode,
+          ephemeral: value.ephemeral,
+          parentIsNull: value.parentThreadId === null,
+          forkIsNull: value.forkedFromId === null,
+          status: value.status?.type,
+          environments: value.environments?.map((entry) => ({
+            environmentId: entry.environmentId,
+            cwdIsExpected: entry.cwd === scratch,
+            workspaceRootCount: entry.runtimeWorkspaceRoots?.length,
+            fields: Object.keys(entry).sort()
+          }))
+        }
+      }
+      return result
     }
     return lease
   }
@@ -226,7 +246,17 @@ try {
   }
   const requests = [],
     fixtureFailures = []
-  let enteredStop
+  let enteredPartial
+  const partialSeen = new Promise((done) => {
+    enteredPartial = done
+  })
+  let enteredStop, enteredOther, releaseOther
+  const otherEntered = new Promise((done) => {
+    enteredOther = done
+  })
+  const otherReleased = new Promise((done) => {
+    releaseOther = done
+  })
   const stopEntered = new Promise((done) => {
     enteredStop = done
   })
@@ -254,8 +284,33 @@ try {
             'Continuation lost original history'
           )
         if (number === 3) {
+          const event = (type, value) =>
+            `event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`
+          res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
+          res.write(
+            event('response.created', { response: { id: 'partial-response' } }) +
+              event('response.output_item.added', {
+                output_index: 0,
+                item: {
+                  id: 'partial-message',
+                  type: 'message',
+                  role: 'assistant',
+                  content: []
+                }
+              }) +
+              event('response.output_text.delta', {
+                item_id: 'partial-message',
+                output_index: 0,
+                content_index: 0,
+                delta: 'fixture-partial-stop'
+              })
+          )
           enteredStop()
           return
+        }
+        if (number === 4) {
+          enteredOther()
+          await otherReleased
         }
         const answer =
           number === 6 ? 'Use the session Key for Git generation' : 'answer-session-' + number
@@ -383,13 +438,59 @@ try {
     serviceInstances.push({ tasks, identity })
   }
   make()
+  const executeChat = async (request) => {
+    const prior = request.workflowRequestId
+      ? await store.readSessionOriginal(request.workflowRequestId)
+      : undefined
+    const driver = createNativeCodexRunDriver(
+      { command: wrapper, args: [], displayBinary: wrapper },
+      undefined,
+      (input) => tasks.prepareNativeRun(input)
+    )
+    const result = await driver.start({
+      request: {
+        chatId: request.requestId,
+        trigger: 'submit-message',
+        messageId: request.requestId,
+        messages: [
+          { id: request.requestId, role: 'user', parts: [{ type: 'text', text: request.text }] }
+        ]
+      },
+      modelId: selection.modelId,
+      executionTarget: { cwd: scratch, runtimeWorkspaceRoots: [scratch] },
+      abortSignal: AbortSignal.timeout(60_000),
+      resumeThreadId: prior?.nativeThreadId,
+      onThreadStarted: async ({ threadId }) => {
+        const owner = (await store.readSessions()).find(
+          (value) => value.nativeThreadId === threadId
+        )
+        assert(owner, 'Real thread identity must be durable before execution')
+        request.requestId = owner.workflow.intent.requestId
+      }
+    })
+    try {
+      for await (const part of result.toUIMessageStream({
+        onError: (error) => {
+          report.streamFailure = {
+            name: error?.name,
+            frames: typeof error?.stack === 'string' ? error.stack.split('\n').slice(1, 5) : [],
+            issues: error?.issues?.map(({ code, path }) => ({ code, path }))
+          }
+          return 'Native stream failed'
+        }
+      })) {
+        if (part.type === 'text-delta' && part.delta.includes('fixture-partial-stop'))
+          enteredPartial()
+        assert.notEqual(part.type, 'error', 'Unified native stream failed')
+      }
+      return tasks.readNativeChat({ requestId: request.requestId })
+    } finally {
+      await driver.shutdown()
+    }
+  }
   const fresh = (text) => ({ requestId: randomUUID(), text })
   const first = fresh('question-session-1')
-  const a = await bounded(
-    tasks.startNativeChat(first),
-    'First production TaskService turn timeout',
-    45000
-  )
+  const a = await bounded(executeChat(first), 'First production TaskService turn timeout', 45000)
   assert.equal(a.closure?.state, 'CLOSED')
   const layout = (await store.readSessions())[0].layout
   const originalConfigPath = join(
@@ -400,24 +501,21 @@ try {
   )
   const originalConfig = readFileSync(originalConfigPath)
   const second = { ...fresh('question-session-2'), workflowRequestId: first.requestId }
-  const b = await bounded(
-    tasks.continueNativeChat(second),
-    'Production continuation timeout',
-    45000
-  )
+  const b = await bounded(executeChat(second), 'Production continuation timeout', 45000)
   assert.equal(b.closure?.state, 'CLOSED')
   assert.equal(b.clientTaskId, a.clientTaskId)
   assert.deepEqual((await store.readSessions())[0].layout, layout)
   assert(readFileSync(originalConfigPath).equals(originalConfig))
   const effects = [report.bootstrapReads, report.nativeTurnStarts, requests.length]
-  assert.deepEqual(await tasks.startNativeChat(first), a)
+  assert.deepEqual(await tasks.readNativeChat(first), a)
   assert.deepEqual([report.bootstrapReads, report.nativeTurnStarts, requests.length], effects)
   report.checks.push(
     'current_entry_real_turn_and_same_thread_continuation_without_legacy_signing_or_key_rotation'
   )
   const stopInput = fresh('question-session-stop')
-  const stopping = tasks.startNativeChat(stopInput)
+  const stopping = executeChat(stopInput)
   await bounded(stopEntered, 'Stop target did not reach native model request', 45000)
+  await bounded(partialSeen, 'Original partial delta not observed', 15000)
   selection = {
     ...selection,
     modelId: '2',
@@ -426,16 +524,32 @@ try {
     capabilityDigest: 'b'.repeat(64)
   }
   const otherInput = fresh('question-session-other')
-  const other = await bounded(
-    tasks.startNativeChat(otherInput),
-    'Parallel other dialog timeout',
-    45000
-  )
-  assert.equal(other.closure?.state, 'CLOSED')
+  const otherRunning = executeChat(otherInput)
+  await bounded(otherEntered, 'Parallel other dialog did not reach its native stream', 45000)
   const stopId = randomUUID()
   await tasks.stopNativeChat({ requestId: stopId, workflowRequestId: stopInput.requestId })
   const stopped = await bounded(stopping, 'Stopped original did not settle', 15000)
-  assert.equal(stopped.phase, 'STOP_REQUESTED')
+  assert.equal(stopped.phase, 'INTERRUPTED')
+  assert.equal(stopped.closure?.state, 'CLOSED')
+  const stoppedOwner = await store.readSessionOriginal(stopInput.requestId)
+  const stoppedTail = await tasks.withWorkbenchHistory(stoppedOwner.nativeThreadId, (client) =>
+    client.listTurns(stoppedOwner.nativeThreadId, { limit: 1, itemsView: 'full' })
+  )
+  const stoppedTurn = stoppedTail.data[0]
+  report.interruptedNativeHistory = {
+    status: stoppedTurn.status,
+    itemTypes: stoppedTurn.items.map((item) => item.type),
+    hasOriginalUser: stoppedTurn.items.some((item) => item.type === 'userMessage'),
+    uncommittedDeltaPersisted: stoppedTurn.items.some(
+      (item) => item.type === 'agentMessage' && item.text.includes('fixture-partial-stop')
+    )
+  }
+  assert.equal(stoppedTurn.id, stopped.nativeTurnId)
+  assert.equal(stoppedTurn.status, 'interrupted')
+  assert.equal(report.interruptedNativeHistory.hasOriginalUser, true)
+  releaseOther()
+  const other = await bounded(otherRunning, 'Background completion timeout', 45000)
+  assert.equal(other.closure?.state, 'CLOSED')
   for (let i = 0; i < 100; i++) {
     if ((await store.readSessionOriginal(stopId)).workflow.stop.localCacheState === 'CLEARED') break
     await pause(20)
@@ -446,17 +560,12 @@ try {
     workflowRequestId: otherInput.requestId
   }
   assert.equal(
-    (
-      await bounded(
-        tasks.continueNativeChat(afterStop),
-        'Other continuation after Stop timeout',
-        45000
-      )
-    ).closure?.state,
+    (await bounded(executeChat(afterStop), 'Other continuation after Stop timeout', 45000)).closure
+      ?.state,
     'CLOSED'
   )
   report.checks.push(
-    'local_stop_clears_only_original_connection_other_dialog_continues_with_same_login_key'
+    'native_stop_interrupts_original_turn_while_background_stream_completes_with_same_login_key'
   )
   const gitInput = fresh('Generate a concise Git subject for the session migration')
   const ownersBeforeGit = await store.readSessions()
@@ -507,23 +616,10 @@ try {
   const beforeCold = [report.bootstrapReads, report.nativeTurnStarts, requests.length]
   store = new ThreadOwnerStore(root, secrets)
   make()
-  assert.equal((await tasks.recoverNativeChat(second)).replay.state, 'UNAVAILABLE')
   assert.equal((await tasks.readNativeChat(second)).closure?.state, 'CLOSED')
-  await assert.rejects(
-    tasks.attachNativeChat(
-      { requestId: second.requestId, streamId: randomUUID(), afterSequence: 0 },
-      {
-        send() {
-          assert.fail('Cold attach emitted data')
-        },
-        close() {
-          assert.fail('Cold attach acquired a stream')
-        }
-      }
-    )
-  )
+  await tasks.listNativeChats()
   assert.deepEqual([report.bootstrapReads, report.nativeTurnStarts, requests.length], beforeCold)
-  report.checks.push('cold_original_read_and_attach_never_send_or_install_key_again')
+  report.checks.push('cold_original_read_and_list_never_send_or_install_key_again')
   const privateFiles = filesBelow(root)
   for (const file of privateFiles)
     for (const secret of [session.token, session.modelCredential.key])

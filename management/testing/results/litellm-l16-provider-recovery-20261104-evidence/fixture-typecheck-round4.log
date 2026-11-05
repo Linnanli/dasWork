@@ -1,0 +1,2 @@
+tests/fixtures/native-provider-recovery.ts(66,21): error TS2349: This expression is not callable.
+  Type 'Number' has no call signatures.

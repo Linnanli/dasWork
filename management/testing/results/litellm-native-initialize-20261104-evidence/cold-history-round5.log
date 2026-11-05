@@ -1,0 +1,2 @@
+[workbench-activity] TERMINAL_UNAVAILABLE
+{"status":"PASSED","failure":null,"exchanges":[["WARM",400],["WARM",400],["WARM",200],["WARM",200],["REJECT",400],["REJECT",400],["REJECT",200],["REJECT",200],["REJECT",422],["POST_422_COLD_HISTORY",400],["POST_422_COLD_HISTORY",400]],"nativeProcessesRemaining":0}

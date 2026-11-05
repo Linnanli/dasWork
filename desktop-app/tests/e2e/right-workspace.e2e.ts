@@ -43,6 +43,12 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
     await sendComposerMessage(page, 'Open the right workspace acceptance test.')
     await expect(page.locator('[data-role="assistant"]')).toContainText('Thread ready')
     await openRightWorkspace(page)
+    await expect(
+      page.locator('[data-slot="workspace-header-actions"]').getByRole('button', {
+        name: '账户',
+        exact: true
+      })
+    ).toBeVisible()
 
     await expect(page.getByRole('button', { name: 'Open Files', exact: true })).toBeVisible()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-01-launcher')
@@ -81,7 +87,20 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
     await page.setViewportSize({ width: 1_100, height: 800 })
     await page.getByRole('tab', { name: 'Files', exact: true }).click()
     await expect(page.getByText('只读预览')).toBeVisible()
+    await openWorkspaceMenuItem(page, 'Browser')
+    await expect(page.getByRole('textbox', { name: 'Browser address' })).toBeVisible()
+    await page.getByRole('button', { name: '账户', exact: true }).click()
+    await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '账户', exact: true }).click()
+    await page.getByRole('tab', { name: 'Files', exact: true }).click()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-06-narrow-files')
+    await page.getByRole('button', { name: '最大化工作区', exact: true }).click()
+    await openWorkspaceMenuItem(page, 'Browser')
+    await expect(page.getByRole('textbox', { name: 'Browser address' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Review', exact: true }).click()
+    await expect(page.locator('[data-slot="review-workspace"]')).toBeVisible()
+    await captureWorkspaceScreenshot(page, testInfo, 'RW-07-maximized-review')
+    await page.getByRole('button', { name: '恢复工作区宽度', exact: true }).click()
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)

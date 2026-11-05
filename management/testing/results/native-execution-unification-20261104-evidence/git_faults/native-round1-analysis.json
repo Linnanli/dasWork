@@ -1,0 +1,16 @@
+{
+  "state": "FAILED_BEFORE_GIT_SCENARIOS",
+  "initialChatNativeStatus": "failed",
+  "nativeHttpStatus": 400,
+  "failureCode": "NATIVE_SESSION_CHECK_UNAVAILABLE",
+  "helperProbe": {
+    "success": true,
+    "elapsedMs": 802
+  },
+  "rootCause": "UNDETERMINED_SESSION_ADMISSION_UNAVAILABLE",
+  "productSourceChanged": false,
+  "hookOrJavaChanged": false,
+  "deadlinesChanged": false,
+  "paidSupplierCalls": 0,
+  "formalAcceptance": false
+}

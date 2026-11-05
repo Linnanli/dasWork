@@ -1,0 +1,8 @@
+{
+  "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1.log": {
+    "existsBefore": true,
+    "sha256Before": "ac6f87e0ebd0748ede31e52a10d063530cebe810b17c2e4ae3bfb383f1b05ee7",
+    "sha256Now": "ac6f87e0ebd0748ede31e52a10d063530cebe810b17c2e4ae3bfb383f1b05ee7",
+    "unchanged": true
+  }
+}

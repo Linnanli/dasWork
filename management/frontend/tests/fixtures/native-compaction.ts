@@ -37,11 +37,15 @@ export async function verifyNativeCompaction({
   const entries = () => page.locator('[data-slot="context-compaction-entry-unit"]');
   const showCompaction = async () => {
     const group = page.locator('[data-slot="reasoning-group"]');
-    await expect(group).toHaveCount(1);
-    const trigger = group.locator('[data-slot="reasoning-group-trigger"]');
-    await expect(trigger).toBeEnabled();
-    if (await trigger.getAttribute('aria-expanded') === 'false') await trigger.click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    // Live compaction belongs to the folded process; history replays it as a
+    // standalone entry. Both must expose exactly the same one compaction item.
+    if (await group.count()) {
+      await expect(group).toHaveCount(1);
+      const trigger = group.locator('[data-slot="reasoning-group-trigger"]');
+      await expect(trigger).toBeEnabled();
+      if (await trigger.getAttribute('aria-expanded') === 'false') await trigger.click();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    }
     await expect(entries()).toHaveCount(1);
     await expect(entries()).toHaveText('上下文已自动压缩');
   };

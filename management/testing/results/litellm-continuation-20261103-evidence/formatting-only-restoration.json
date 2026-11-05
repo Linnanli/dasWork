@@ -1,0 +1,16 @@
+[
+  {
+    "file": "management/frontend/tests/e2e/desktop-native-session.spec.ts",
+    "substantiveAstAndCommentsPreserved": true,
+    "normalization": "ignore formatting parentheses and import order",
+    "beforeSha256": "6d72fd3c9deed037ff6335c15aba8cd1d61e167b5052f65dbacfc1ce1bb19c72",
+    "afterSha256": "af98a74c046c8bc214fa922de90ae1a64ea22dec343870c84e0f70b4e07d8659"
+  },
+  {
+    "file": "management/frontend/tests/fixtures/native-session.ts",
+    "substantiveAstAndCommentsPreserved": true,
+    "normalization": "ignore formatting parentheses and import order",
+    "beforeSha256": "3afb720aa54482f6c27c2a8430561aa65d843901b1d7ca65555c4d21dfe0575d",
+    "afterSha256": "7eb2c8ddc2e504fd6bcdecdb943c2f6da14c5db1d2cf93bce300e72bd34704e1"
+  }
+]

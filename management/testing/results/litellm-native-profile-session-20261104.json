@@ -1,0 +1,226 @@
+{
+  "date": "2026-11-04",
+  "scope": "MIG-11 actual production Compose/profile normal Desktop session and logout; isolated local synthetic licence/upstream",
+  "developmentDelivery": "TEST_HARNESS_DELIVERED; strict TLS and PostgreSQL bootstrap fixture conditions corrected; no production fix applied",
+  "localAcceptance": "FAILED; round 3 reached five checkpoints, normal chat/logout whole group not passed",
+  "formalAcceptance": "NOT_RUN",
+  "paidSupplierCalls": 0,
+  "rounds": [
+    {
+      "round": 1,
+      "result": "FAILED",
+      "elapsedSeconds": 32.57,
+      "exitCode": 1,
+      "checkpointCount": 0,
+      "sourceCount": 1840,
+      "artifactCount": 565,
+      "failure": "PostgreSQL bootstrap migration not finished; identity table absent",
+      "metadata": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round1-meta.json",
+      "log": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round1.log",
+      "dockerPreservation": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round1-docker-preservation-check.json"
+    },
+    {
+      "round": 2,
+      "result": "FAILED",
+      "elapsedSeconds": 31.64,
+      "exitCode": 1,
+      "checkpointCount": 0,
+      "sourceCount": 1909,
+      "artifactCount": 565,
+      "failure": "PostgreSQL temporary bootstrap server shutting down",
+      "metadata": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round2-meta.json",
+      "log": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round2.log",
+      "dockerPreservation": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round2-docker-preservation-check.json"
+    },
+    {
+      "round": 3,
+      "result": "FAILED",
+      "elapsedSeconds": 319.82,
+      "exitCode": 1,
+      "checkpointCount": 5,
+      "sourceCount": 1909,
+      "artifactCount": 565,
+      "failure": "Desktop bootstrap CONFIGURATION_READ unavailable; chat and logout not reached",
+      "metadata": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round3-meta.json",
+      "log": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round3.log",
+      "dockerPreservation": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round3-docker-preservation-check.json"
+    }
+  ],
+  "checkpoints": [
+    "real-business-employee-active",
+    "actual-native-budget-subjects-verified",
+    "actual-management-provider-enable-without-model-activation",
+    "current-model-qualified-enabled-and-granted",
+    "actual-desktop-login-native-key-ready"
+  ],
+  "thirdRound": {
+    "primaryFailure": {
+      "name": "Error",
+      "sourceFrames": [
+        "    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:726:80"
+      ]
+    },
+    "nativeDesktopDiagnostics": [
+      {
+        "client": 1,
+        "terminalEvents": [],
+        "protocolEvents": [
+          {
+            "direction": "outbound",
+            "method": "initialize",
+            "threadId": null,
+            "turnId": null
+          },
+          {
+            "direction": "outbound",
+            "method": "initialize",
+            "threadId": null,
+            "turnId": null
+          },
+          {
+            "direction": "outbound",
+            "method": "initialize",
+            "threadId": null,
+            "turnId": null
+          },
+          {
+            "direction": "outbound",
+            "method": "initialize",
+            "threadId": null,
+            "turnId": null
+          },
+          {
+            "direction": "outbound",
+            "method": "initialize",
+            "threadId": null,
+            "turnId": null
+          }
+        ],
+        "commandEvents": [],
+        "hostToolEvents": [],
+        "hostThreadEvents": [],
+        "hostApprovalRequests": 0,
+        "compactionEvents": [],
+        "agentDeltaCount": 0,
+        "workflowFailures": [
+          {
+            "checkpoint": "BOOTSTRAP_READ",
+            "category": "SESSION_BOOTSTRAP_UNAVAILABLE",
+            "bootstrapCheckpoint": "CONFIGURATION_READ"
+          }
+        ],
+        "nativeStartupFailures": [],
+        "droppedLongLines": 0,
+        "malformedPacketLines": 0
+      }
+    ],
+    "inferenceAuthObservations": [],
+    "appServerProcessesExited": true,
+    "appServerProcessesRemaining": [],
+    "nativeAuthObservations": [
+      {
+        "schemaVersion": 1,
+        "nativePid": 78882,
+        "observedAt": "2026-11-03T23:22:17.735Z",
+        "elapsedMs": 92945,
+        "kind": "OBSERVER_CLOSED",
+        "observedFailures": 0,
+        "retainedFailures": 0,
+        "discardedLines": 0
+      }
+    ],
+    "nativeAuthCorrelation": [
+      {
+        "schemaVersion": 1,
+        "nativePid": 78882,
+        "sequence": 1,
+        "observedAt": "2026-11-03T23:20:44.778Z",
+        "elapsedMs": 10,
+        "phase": "CREATED",
+        "pendingMethods": [],
+        "kind": "CORRELATION_OPENED"
+      },
+      {
+        "schemaVersion": 1,
+        "nativePid": 78882,
+        "sequence": 2,
+        "observedAt": "2026-11-03T23:20:44.793Z",
+        "elapsedMs": 16,
+        "phase": "INITIALIZE_PENDING",
+        "pendingMethods": [
+          "initialize"
+        ],
+        "kind": "RPC_REQUEST",
+        "method": "initialize"
+      },
+      {
+        "schemaVersion": 1,
+        "nativePid": 78882,
+        "sequence": 3,
+        "observedAt": "2026-11-03T23:20:45.138Z",
+        "elapsedMs": 361,
+        "phase": "INITIALIZED",
+        "pendingMethods": [],
+        "kind": "RPC_RESPONSE",
+        "method": "initialize",
+        "succeeded": true
+      },
+      {
+        "schemaVersion": 1,
+        "nativePid": 78882,
+        "sequence": 4,
+        "observedAt": "2026-11-03T23:22:17.737Z",
+        "elapsedMs": 92958,
+        "phase": "INITIALIZED",
+        "pendingMethods": [],
+        "kind": "CORRELATION_CLOSED",
+        "droppedEvents": 0,
+        "discardedLines": 0
+      }
+    ],
+    "bootstrapHttpStatusAndErrorCodeCaptured": false,
+    "productionProfileActualContainerEnvironmentReadNotReached": true,
+    "proof": "management/testing/results/litellm-native-profile-session-20261104-evidence/native_profile/native-round3/e2e-desktop-native-session-be20b-nference-and-logout-cleanup-chromium/native-session-chain-proof.json"
+  },
+  "configurationFinding": {
+    "property": "enterprise.ai.native-credential.gateway-service-id",
+    "productionProfileAndPackagedJarMissing": true,
+    "staticDefaultBlankRejected": true,
+    "productionFixApplied": false,
+    "humanApprovalPending": true,
+    "audit": "management/testing/results/litellm-native-profile-session-20261104-evidence/production-profile-contract-audit.json",
+    "proposedPatch": "management/testing/results/litellm-native-profile-session-20261104-evidence/proposed-gateway-service-id-wiring.patch"
+  },
+  "verification": {
+    "testTypecheck": 0,
+    "targetedLint": 0,
+    "diffCheck": 0,
+    "runtimeBuildVerificationExitCode": 0,
+    "sourceCount": 1909,
+    "artifactCount": 565,
+    "allSelectedSourcesAndArtifactsUnchanged": true,
+    "packagedProfileMatchesCurrentSource": true,
+    "allOriginalDirtyAndUntrackedFilesPreservedExceptDeclaredEdits": true,
+    "stagedEntriesUnchanged": true,
+    "headUnchanged": true,
+    "fullDesktopBaselineRepeated": false,
+    "previousFullBaselineStillFailedWithSeparateTargetedPasses": true
+  },
+  "limits": {
+    "licenceAndProvider": "explicit test-only synthetic",
+    "productionDockerfilesBuilt": false,
+    "signedHostPidAndIngressFactsImported": false,
+    "sharedDeploymentSwitched": false,
+    "normalChatPassed": false,
+    "logoutAndOriginalKeyCleanupPassed": false,
+    "legacyTablesPostChatZeroWriteAssertionsExecuted": false,
+    "historicalInitialHttp400ReproducedOrResolved": false
+  },
+  "remainingBlockers": [
+    "new production gateway-service-id wiring awaiting confirmation",
+    "budget failed/systemError terminal closure awaiting confirmation",
+    "managed credential DELETE whitelist awaiting confirmation",
+    "enterprise web_search scope awaiting confirmation",
+    "formal licence/CNY/deployment evidence, old state/SQL responsibility retirement and remaining implementation packages"
+  ]
+}

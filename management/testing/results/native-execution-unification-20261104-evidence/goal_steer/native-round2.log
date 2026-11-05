@@ -1,0 +1,62 @@
+
+Running 1 test using 1 worker
+
+(node:15749) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":4422}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":11443}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":85509}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":87242}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"Error","sourceFrames":["    at launchClient (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:744:24)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:780:13"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key (1.8m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 
+
+    Error: expect(received).not.toBeNull()
+
+    Received: null
+
+      2666 |           .then(value => value.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)))
+      2667 |           .catch(() => null);
+    > 2668 |         expect.soft(proof.nativeAuthCorrelation).not.toBeNull();
+           |                                                      ^
+      2669 |         expect.soft(proof.nativeAuthCorrelation?.some((entry: any) => entry.kind === 'CORRELATION_CLOSED')).toBe(true);
+      2670 |       }
+      2671 |       if (mcpTools) proof.mcpProcessCleanup = await collectNativeMcpCleanup(root);
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:2668:54
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: undefined
+
+      2667 |           .catch(() => null);
+      2668 |         expect.soft(proof.nativeAuthCorrelation).not.toBeNull();
+    > 2669 |         expect.soft(proof.nativeAuthCorrelation?.some((entry: any) => entry.kind === 'CORRELATION_CLOSED')).toBe(true);
+           |                                                                                                             ^
+      2670 |       }
+      2671 |       if (mcpTools) proof.mcpProcessCleanup = await collectNativeMcpCleanup(root);
+      2672 |       await writeFile(testInfo.outputPath('native-session-chain-proof.json'), JSON.stringify(proof, null, 2) + '\n');
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:2669:109
+
+    Error: electronApplication.evaluate: TypeError: A dynamic import callback was not specified.
+        at importModuleDynamicallyCallback (node:internal/modules/esm/utils:273:9)
+        at eval (eval at evaluate (:370:30), <anonymous>:5:15)
+        at UtilityScript.evaluate (<anonymous>:372:16)
+        at UtilityScript.<anonymous> (<anonymous>:1:44)
+        at eval (eval at evaluate (:370:30), <anonymous>:5:15)
+        at UtilityScript.evaluate (<anonymous>:372:16)
+        at UtilityScript.<anonymous> (<anonymous>:1:44)
+        at launchClient (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:744:24)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:780:13
+
+    Error Context: ../testing/results/native-execution-unification-20261104-evidence/goal_steer/native-round2/e2e-desktop-native-session-61b82-original-native-session-Key-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:103:1 › actual Desktop Goal continuation and running-turn steer preserve the original native session Key 

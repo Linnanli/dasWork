@@ -1,0 +1,47 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="435.727257">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-04T10:15:30.752Z" hostname="chromium" tests="1" failures="0" skipped="0" time="208.763" errors="0">
+<testcase name="actual Desktop Goal continuation and running-turn steer preserve the original native session Key" classname="e2e/desktop-native-session.spec.ts" time="208.763">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":3339}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7990}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":78936}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":80421}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":93055}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":112837}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call","elapsedMs":126769}
+NATIVE_SESSION_CHECKPOINT actual-ui-queued-guidance-steers-original-active-turn-without-extra-turn-or-model-call
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests","elapsedMs":129681}
+NATIVE_SESSION_CHECKPOINT actual-steered-turn-completes-with-one-native-turn-and-two-provider-requests
+NATIVE_SESSION_TIMING {"checkpoint":"existing-thread-goal-starts-actual-native-turn-without-user-turn-or-key-replacement","elapsedMs":141910}
+NATIVE_SESSION_CHECKPOINT existing-thread-goal-starts-actual-native-turn-without-user-turn-or-key-replacement
+NATIVE_SESSION_TIMING {"checkpoint":"actual-goal-edit-stays-on-current-owner-without-new-user-or-model-request","elapsedMs":144240}
+NATIVE_SESSION_CHECKPOINT actual-goal-edit-stays-on-current-owner-without-new-user-or-model-request
+NATIVE_SESSION_TIMING {"checkpoint":"goal-edit-steering-finishes-in-current-native-turn-before-idle-continuation","elapsedMs":147828}
+NATIVE_SESSION_CHECKPOINT goal-edit-steering-finishes-in-current-native-turn-before-idle-continuation
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-goal-continues-across-two-native-turns-on-original-key-and-thread","elapsedMs":153774}
+NATIVE_SESSION_CHECKPOINT actual-goal-continues-across-two-native-turns-on-original-key-and-thread
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"actual-goal-clear-drains-current-turn-and-keeps-original-deadlines","elapsedMs":158823}
+NATIVE_SESSION_CHECKPOINT actual-goal-clear-drains-current-turn-and-keeps-original-deadlines
+NATIVE_SESSION_TIMING {"checkpoint":"cleared-goal-and-steered-history-read-without-model-replay-renderer-reload","elapsedMs":164739}
+NATIVE_SESSION_CHECKPOINT cleared-goal-and-steered-history-read-without-model-replay-renderer-reload
+NATIVE_SESSION_TIMING {"checkpoint":"cleared-goal-and-steered-history-read-without-model-replay-cold-main-restart","elapsedMs":176023}
+NATIVE_SESSION_CHECKPOINT cleared-goal-and-steered-history-read-without-model-replay-cold-main-restart
+NATIVE_SESSION_TERMINAL_METADATA {"client":1,"method":"turn/completed","status":"completed","errorInfo":null,"errorClassifications":[]}
+NATIVE_SESSION_TIMING {"checkpoint":"ordinary-chat-after-goal-steer-and-restart-keeps-original-key-and-zero-legacy-writes","elapsedMs":198427}
+NATIVE_SESSION_CHECKPOINT ordinary-chat-after-goal-steer-and-restart-keeps-original-key-and-zero-legacy-writes
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

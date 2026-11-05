@@ -1,0 +1,32 @@
+{
+  "role": "backend",
+  "round": 2,
+  "command": [
+    "docker",
+    "build",
+    "--pull=false",
+    "--progress=plain",
+    "--label",
+    "com.daswork.test-run=094b1e72",
+    "--label",
+    "com.daswork.purpose=production-dockerfile-validation",
+    "--label",
+    "com.daswork.validation-round=2",
+    "--file",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend/Dockerfile.management",
+    "--tag",
+    "daswork/enterprise-backend-validation:20261104-094b1e72-r2",
+    "--iidfile",
+    "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-production-build-20261104-evidence/backend-round2.iid",
+    "/Users/nallylin/Documents/code/dasCowork/management/backend"
+  ],
+  "startedAtUtc": "2026-11-04T06:23:30.838759+00:00",
+  "state": "FINISHED",
+  "timeoutSeconds": 1200,
+  "retryReason": "Host and owned-container registry probes returned 200 after round1 source network failures",
+  "paidModelCalls": 0,
+  "sharedDeploymentChanged": false,
+  "productionInputsUnchanged": true,
+  "exitCode": 1,
+  "elapsedSeconds": 33.11
+}

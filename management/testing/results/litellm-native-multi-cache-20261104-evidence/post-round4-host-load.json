@@ -1,0 +1,10 @@
+{
+  "observedAt": "2026-11-03T21:39:38.482153+00:00",
+  "cpuCount": 8,
+  "loadAverage": [
+    23.79296875,
+    24.6845703125,
+    22.16357421875
+  ],
+  "scope": "After round4 cleanup only; not contemporaneous proof or a unique cause of its helper timeout"
+}

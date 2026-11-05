@@ -1,0 +1,37 @@
+{
+  "recordedAtUtc": "2026-11-04T03:19:15.878334+00:00",
+  "trigger": "User reported docker ps -a succeeds in their terminal",
+  "probes": {
+    "defaultRestricted": {
+      "context": "desktop-linux",
+      "endpoint": "unix:///Users/nallylin/.docker/run/docker.sock",
+      "dockerOverrideEnvironment": {},
+      "dockerPsExitCode": 1,
+      "elapsedSeconds": 0.14,
+      "error": "permission denied while trying to connect to the docker API"
+    },
+    "approved": {
+      "context": "desktop-linux",
+      "endpoint": "unix:///Users/nallylin/.docker/run/docker.sock",
+      "dockerOverrideEnvironment": {},
+      "dockerPsExitCode": 0,
+      "elapsedSeconds": 0.24,
+      "containersObserved": 28,
+      "runningObserved": 8
+    }
+  },
+  "currentConclusion": "DOCKER_ACCESS_AVAILABLE_IN_APPROVED_EXECUTION",
+  "historicalApprovedTimeoutCause": "UNPROVEN",
+  "historicalTimeoutEvidenceRetained": true,
+  "previousBlockedAuditIsHistorical": true,
+  "sharedDockerRestarted": false,
+  "contextChanged": false,
+  "environmentModified": false,
+  "nextActualRound": {
+    "scenario": "NATIVE_PROFILE",
+    "round": 3,
+    "label": "c6f12a80",
+    "state": "RUNNING",
+    "previousRoundsNotOverwritten": true
+  }
+}

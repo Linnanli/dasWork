@@ -1,0 +1,7 @@
+# Local owned process crash barriers. Existing actual native handlers, explicit mock licence, no inference.
+services:
+  native-management:
+    environment:
+      DASWORK_NATIVE_BUDGET_CRASH_TEST: 'true'
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-crash-faults.py:/tests/budget_recovery_faults.py:ro

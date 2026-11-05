@@ -1,0 +1,13 @@
+{
+  "files": [
+    "docs/specs/litellm-native-current-scope.md",
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/git-one-shot-workflow-development-20261103.md",
+    "management/testing/README.md"
+  ],
+  "insertedParagraphAfterTitle": true,
+  "planCurrentL11Replacement": {
+    "before": "完整单元集合仍有超时失败，定向复核通过，不记为完整基线全绿；",
+    "after": "2026-11-03 原完整单元集合失败保留；2026-11-04 [当前单元基线](litellm-mig12-baseline-stability-development-20261104.md)第 1 轮同批 3825 通过、3 项原 opt-in 跳过，未重跑完整 npm test；"
+  }
+}

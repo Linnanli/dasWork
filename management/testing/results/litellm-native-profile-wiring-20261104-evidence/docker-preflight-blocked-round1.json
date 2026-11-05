@@ -1,0 +1,16 @@
+{
+  "state": "BLOCKED_BEFORE_PLAYWRIGHT",
+  "checkpoint": "ORIGINAL_DOCKER_READ_ONLY_BASELINE",
+  "ownedRunnerPid": 1822,
+  "ownedDockerReadClientPid": 2221,
+  "dockerReadCommand": "docker ps -a --format {{json .}}",
+  "independentDockerPsTimeoutSeconds": 20,
+  "dockerContext": "desktop-linux",
+  "playwrightStarted": false,
+  "dockerMutationStarted": false,
+  "signedNativeOrSupplierCalls": 0,
+  "paidCalls": 0,
+  "sharedDockerRestarted": false,
+  "containerPostStateVerification": "UNAVAILABLE_DOCKER_API",
+  "date": "2026-11-04"
+}

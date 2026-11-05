@@ -1,0 +1,33 @@
+{
+  "command": [
+    "./node_modules/.bin/playwright",
+    "test",
+    "tests/e2e/desktop-native-session.spec.ts",
+    "--project=chromium",
+    "--workers=1",
+    "--retries=0",
+    "--output=/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-l16-provider-recovery-20261104-evidence/provider_recovery/native-round1"
+  ],
+  "environment": {
+    "MANAGEMENT_NATIVE_BROWSER": "true",
+    "MANAGEMENT_NATIVE_HEALTH": "true",
+    "MANAGEMENT_NATIVE_CALENDAR": "false",
+    "MANAGEMENT_NATIVE_CALENDAR_SCENARIO": "BUDGET_CYCLE",
+    "MANAGEMENT_NATIVE_SESSION": "true",
+    "MANAGEMENT_NATIVE_LOG_WRITER": "false",
+    "MANAGEMENT_NATIVE_BUDGET_RECOVERY": "false",
+    "MANAGEMENT_NATIVE_BUDGET_CYCLE": "false",
+    "MANAGEMENT_NATIVE_SESSION_ACCESS": "false",
+    "MANAGEMENT_NATIVE_SESSION_BUDGET": "false",
+    "MANAGEMENT_NATIVE_SESSION_FAULTS": "false",
+    "MANAGEMENT_NATIVE_TAG_USAGE": "false",
+    "MANAGEMENT_TEST_RUN_ID": "b08a6f21",
+    "MANAGEMENT_NATIVE_SESSION_SCENARIO": "PROVIDER_RECOVERY",
+    "DASWORK_TEST_OPENSSL_BIN": "/usr/local/opt/openssl@3/bin/openssl",
+    "MANAGEMENT_NATIVE_IMAGE": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
+    "MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53"
+  },
+  "state": "FINISHED",
+  "exitCode": 1,
+  "elapsedSeconds": 333.44
+}

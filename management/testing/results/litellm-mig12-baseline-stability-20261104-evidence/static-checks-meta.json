@@ -1,0 +1,23 @@
+[
+  {
+    "name": "changed-files-lint",
+    "command": [
+      "node",
+      "node_modules/eslint/bin/eslint.js",
+      "src/renderer/src/components/images/ImagePreviewDialog.test.tsx",
+      "scripts/run-app-unit-stability.mjs"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 6.71
+  },
+  {
+    "name": "renderer-typecheck",
+    "command": [
+      "npm",
+      "run",
+      "typecheck:web"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 28.65
+  }
+]

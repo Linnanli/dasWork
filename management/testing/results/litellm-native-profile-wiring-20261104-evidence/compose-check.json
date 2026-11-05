@@ -1,0 +1,45 @@
+{
+  "state": "PASSED",
+  "checks": [
+    {
+      "name": "explicit-non-first-selection-wired",
+      "exitCode": 0,
+      "passed": true
+    },
+    {
+      "name": "quiet-config",
+      "exitCode": 0,
+      "passed": true
+    },
+    {
+      "name": "missing-selection-rejected",
+      "exitCode": 1,
+      "passed": true
+    },
+    {
+      "name": "empty-selection-rejected",
+      "exitCode": 1,
+      "passed": true
+    }
+  ],
+  "requiredProfileVariablesWired": [
+    "ENTERPRISE_DELIVERY_KEY",
+    "ENTERPRISE_DELIVERY_REDIS_PASSWORD",
+    "ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256",
+    "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY",
+    "ENTERPRISE_NATIVE_ADMIN_ORIGIN",
+    "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD",
+    "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD",
+    "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD",
+    "ENTERPRISE_NATIVE_DIRECT_ROUTE_SHA256",
+    "ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256",
+    "ENTERPRISE_NATIVE_FLEET_TRUST_SHA256",
+    "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID",
+    "ENTERPRISE_NATIVE_INFERENCE_BASE_URL",
+    "ENTERPRISE_NATIVE_SERVICE_IDENTITIES",
+    "ENTERPRISE_NATIVE_WORKER_CHANNELS_SHA256"
+  ],
+  "containersStarted": 0,
+  "paidCalls": 0,
+  "rawResolvedConfigPublished": false
+}

@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: locates auth failures during initialize without retaining handshake data
+ok 1 - locates auth failures during initialize without retaining handshake data
+  ---
+  duration_ms: 16.021906
+  type: 'test'
+  ...
+# Subtest: correlates protocol stages without retaining ids, credentials, payloads or native text
+ok 2 - correlates protocol stages without retaining ids, credentials, payloads or native text
+  ---
+  duration_ms: 12.651126
+  type: 'test'
+  ...
+# Subtest: bounds malformed lines, pending ids and retained observations while forwarding bytes
+ok 3 - bounds malformed lines, pending ids and retained observations while forwarding bytes
+  ---
+  duration_ms: 62.966638
+  type: 'test'
+  ...
+# Subtest: requires explicit opt-in even for an owned test root
+ok 4 - requires explicit opt-in even for an owned test root
+  ---
+  duration_ms: 4.25231
+  type: 'test'
+  ...
+# Subtest: classifies only native auth failures and preserves the primary exit reason
+ok 5 - classifies only native auth failures and preserves the primary exit reason
+  ---
+  duration_ms: 2.906764
+  type: 'test'
+  ...
+# Subtest: writes fixed metadata only across chunk boundaries and an unterminated final line
+ok 6 - writes fixed metadata only across chunk boundaries and an unterminated final line
+  ---
+  duration_ms: 12.288107
+  type: 'test'
+  ...
+# Subtest: bounds long lines and retained failures without retaining stderr
+ok 7 - bounds long lines and retained failures without retaining stderr
+  ---
+  duration_ms: 17.897982
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 275.309891

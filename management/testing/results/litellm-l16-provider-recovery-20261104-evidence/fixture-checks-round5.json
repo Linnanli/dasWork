@@ -1,0 +1,10 @@
+[
+  {
+    "check": "fixture-typecheck-round5",
+    "exitCode": 0
+  },
+  {
+    "check": "fixture-lint-round5",
+    "exitCode": 0
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "baselineOriginalFiles": 6965,
+  "missingOriginalFiles": [],
+  "changedOriginalFiles": [
+    "docs/specs/litellm-a04-implementation-plan.md",
+    "docs/specs/litellm-native-current-scope.md",
+    "docs/specs/litellm-native-stop-isolation-development-20261104.md",
+    "management/testing/README.md",
+    "management/testing/results/litellm-native-stop-isolation-20261104-evidence/README.md",
+    "management/testing/results/litellm-native-stop-isolation-20261104-evidence/runners/scenario.py",
+    "management/testing/results/litellm-native-stop-isolation-20261104.json"
+  ],
+  "unexpectedChanges": [],
+  "headUnchanged": true,
+  "stagedEntriesUnchanged": true,
+  "stagedEntriesSha256": "9ae6f5f5a022fa97c1571878ebce05ec101daa16b3e65c91f4e86c3aa7ba5d5c",
+  "productionStopSourcesUnchanged": {
+    "desktop-app/src/main/taskExecution/WorkbenchTaskRunDriver.ts": true,
+    "desktop-app/src/main/taskExecution/TaskService.ts": true,
+    "desktop-app/src/main/taskExecution/NativeCreation.ts": true
+  },
+  "linksChecked": 646,
+  "missingLinks": [],
+  "pythonAst": "PASSED",
+  "diffCheckExitCode": 0,
+  "diffCheckOutput": "",
+  "originalHistoricalRoundEvidencePreserved": true,
+  "noCommitResetOrClean": true,
+  "goalStatus": "ACTIVE",
+  "stopProductionFix": "AWAITING_USER_CONFIRMATION_ONLY",
+  "priorSnapshotFilesChecked": 222,
+  "priorSnapshotUnexpectedChanges": []
+}

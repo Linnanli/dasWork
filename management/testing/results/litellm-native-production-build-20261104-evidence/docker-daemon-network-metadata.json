@@ -1,0 +1,28 @@
+{
+  "serverVersion": "29.2.1",
+  "observedProxyJsonFields": [
+    "HttpProxy",
+    "HttpsProxy",
+    "NoProxy"
+  ],
+  "proxySettings": {
+    "HttpProxy": {
+      "configured": true,
+      "scheme": "",
+      "hostname": "http.docker.internal",
+      "port": 3128,
+      "credentialsPresent": false
+    },
+    "HttpsProxy": {
+      "configured": true,
+      "scheme": "",
+      "hostname": "http.docker.internal",
+      "port": 3128,
+      "credentialsPresent": false
+    },
+    "NoProxy": {
+      "configured": true
+    }
+  },
+  "note": "Earlier diagnostic used Go field names as JSON keys; raw proxy values are not saved."
+}

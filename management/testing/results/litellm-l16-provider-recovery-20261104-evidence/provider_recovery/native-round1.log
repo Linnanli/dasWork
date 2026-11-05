@@ -1,0 +1,49 @@
+
+Running 1 test using 1 worker
+
+(node:11053) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+NATIVE_SESSION_TIMING {"checkpoint":"real-business-employee-active","elapsedMs":2752}
+NATIVE_SESSION_CHECKPOINT real-business-employee-active
+NATIVE_SESSION_TIMING {"checkpoint":"actual-native-budget-subjects-verified","elapsedMs":7328}
+NATIVE_SESSION_CHECKPOINT actual-native-budget-subjects-verified
+NATIVE_SESSION_TIMING {"checkpoint":"actual-management-provider-enable-without-model-activation","elapsedMs":67937}
+NATIVE_SESSION_CHECKPOINT actual-management-provider-enable-without-model-activation
+NATIVE_SESSION_TIMING {"checkpoint":"current-model-qualified-enabled-and-granted","elapsedMs":71382}
+NATIVE_SESSION_CHECKPOINT current-model-qualified-enabled-and-granted
+NATIVE_SESSION_TIMING {"checkpoint":"actual-desktop-login-native-key-ready","elapsedMs":80166}
+NATIVE_SESSION_CHECKPOINT actual-desktop-login-native-key-ready
+NATIVE_SESSION_TIMING {"checkpoint":"actual-renderer-native-response-and-zero-legacy-writes","elapsedMs":100465}
+NATIVE_SESSION_CHECKPOINT actual-renderer-native-response-and-zero-legacy-writes
+NATIVE_SESSION_TIMING {"checkpoint":"l16-shared-provider-secondary-model-explicitly-disabled","elapsedMs":102269}
+NATIVE_SESSION_CHECKPOINT l16-shared-provider-secondary-model-explicitly-disabled
+NATIVE_SESSION_PRIMARY_FAILURE {"name":"TimeoutError","sourceFrames":["    at newConversation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:62:86)","    at actualSuccess (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:70:5)","    at verifyNativeProviderRecovery (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:167:33)","    at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:676:9"]}
+  ✘  1 [chromium] › tests/e2e/desktop-native-session.spec.ts:79:1 › actual credential update and explicit Provider recovery preserve selected model and session boundaries (2.5m)
+
+
+  1) [chromium] › tests/e2e/desktop-native-session.spec.ts:79:1 › actual credential update and explicit Provider recovery preserve selected model and session boundaries 
+
+    TimeoutError: locator.click: Timeout 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('option', { name: '本地会话整链模型', exact: true })
+
+
+       at fixtures/native-provider-recovery.ts:62
+
+      60 |     await refresh.click();
+      61 |     await expect(refresh).toBeEnabled({ timeout: 30_000 });
+    > 62 |     await page.getByRole('option', { name: primary.model.displayName, exact: true }).click();
+         |                                                                                      ^
+      63 |   };
+      64 |   const send = async () => {
+      65 |     await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok.');
+        at newConversation (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:62:86)
+        at actualSuccess (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:70:5)
+        at verifyNativeProviderRecovery (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/native-provider-recovery.ts:167:33)
+        at /Users/nallylin/Documents/code/dasCowork/management/frontend/tests/e2e/desktop-native-session.spec.ts:676:9
+
+    Error Context: ../testing/results/litellm-l16-provider-recovery-20261104-evidence/provider_recovery/native-round1/e2e-desktop-native-session-26e61-odel-and-session-boundaries-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/desktop-native-session.spec.ts:79:1 › actual credential update and explicit Provider recovery preserve selected model and session boundaries 

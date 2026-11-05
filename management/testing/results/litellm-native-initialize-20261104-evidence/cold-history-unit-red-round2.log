@@ -1,0 +1,33 @@
+
+ RUN  v4.1.8 /Users/nallylin/Documents/code/dasCowork/desktop-app
+
+ ❯ |unit| src/main/taskExecution/NativeCreation.test.ts (98 tests | 1 failed | 97 skipped) 265ms
+     × cold metadata has no launch secret/recipient and sends only thread/read 262ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/main/taskExecution/NativeCreation.test.ts > creation registry and cold metadata ownership > cold metadata has no launch secret/recipient and sends only thread/read
+AssertionError: expected { …(8) } to have property "ELECTRON_RUN_AS_NODE" with value '1'
+
+- Expected:
+"1"
+
++ Received:
+undefined
+
+ ❯ src/main/taskExecution/NativeCreation.test.ts:979:39
+    977|     await expect(cold.recipient(id, f.source)).rejects.toThrow()
+    978|     await cold.read(id, f.source)
+    979|     expect(mocks.hosts[1].launch.env).toHaveProperty('ELECTRON_RUN_AS_…
+       |                                       ^
+    980|     expect(mocks.hosts[1].launch.env).not.toHaveProperty('DASWORK_NATI…
+    981|     expect(mocks.hosts[1].launch.env).not.toHaveProperty('DASWORK_NATI…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 97 skipped (98)
+   Start at  06:23:47
+   Duration  2.85s (transform 1.38s, setup 0ms, import 1.93s, tests 265ms, environment 0ms)
+

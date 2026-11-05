@@ -1,0 +1,22 @@
+[
+  {
+    "elapsedSeconds": 26.23,
+    "container": "dfd319259677",
+    "state": "created",
+    "classes": []
+  },
+  {
+    "elapsedSeconds": 66.13,
+    "container": "dfd319259677",
+    "state": "running",
+    "classes": []
+  },
+  {
+    "elapsedSeconds": 104.8,
+    "container": "dfd319259677",
+    "state": "running",
+    "classes": [
+      "Started DromaraApplication"
+    ]
+  }
+]

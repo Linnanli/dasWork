@@ -1,0 +1,209 @@
+2026-11-04 12:19:18
+Full thread dump OpenJDK 64-Bit Server VM (21.0.12.1+1-LTS mixed mode, sharing):
+
+Threads class SMR info:
+_java_thread_list=0x00007f84380a1c10, length=11, elements={
+0x00007f84fc02abc0, 0x00007f84fc15c550, 0x00007f84fc15dac0, 0x00007f84fc15f250,
+0x00007f84fc160890, 0x00007f84fc161e30, 0x00007f84fc163970, 0x00007f84fc16d020,
+0x00007f84fc176550, 0x00007f84fc179870, 0x00007f84fc1c7670
+}
+
+"main" #1 [7] prio=5 os_prio=0 cpu=20524.14ms elapsed=117.99s tid=0x00007f84fc02abc0 nid=7 runnable  [0x00007f85023c5000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.UnixFileDispatcherImpl.pread0(java.base@21.0.12.1/Native Method)
+	at sun.nio.ch.UnixFileDispatcherImpl.pread(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.IOUtil.readIntoNativeBuffer(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.IOUtil.read(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.IOUtil.read(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.FileChannelImpl.readInternal(java.base@21.0.12.1/Unknown Source)
+	at sun.nio.ch.FileChannelImpl.read(java.base@21.0.12.1/Unknown Source)
+	at org.springframework.boot.loader.zip.FileDataBlock$FileAccess.fillBuffer(FileDataBlock.java:213)
+	at org.springframework.boot.loader.zip.FileDataBlock$FileAccess.read(FileDataBlock.java:189)
+	- locked <0x0000000085ef3fe8> (a java.lang.Object)
+	at org.springframework.boot.loader.zip.FileDataBlock.read(FileDataBlock.java:84)
+	at org.springframework.boot.loader.zip.DataBlock.readFully(DataBlock.java:64)
+	at org.springframework.boot.loader.zip.ZipLocalFileHeaderRecord.load(ZipLocalFileHeaderRecord.java:115)
+	at org.springframework.boot.loader.zip.ZipContent$Entry.getContent(ZipContent.java:839)
+	at org.springframework.boot.loader.zip.ZipContent$Entry.openContent(ZipContent.java:829)
+	at org.springframework.boot.loader.jar.NestedJarFile$JarEntryInputStream.<init>(NestedJarFile.java:708)
+	at org.springframework.boot.loader.jar.NestedJarFile.getInputStream(NestedJarFile.java:359)
+	- locked <0x0000000085dfa680> (a org.springframework.boot.loader.net.protocol.jar.UrlNestedJarFile)
+	at org.springframework.boot.loader.jar.NestedJarFile.getInputStream(NestedJarFile.java:347)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlConnection$ConnectionInputStream.getDelegateInputStream(JarUrlConnection.java:393)
+	at org.springframework.boot.loader.net.protocol.jar.LazyDelegatingInputStream.in(LazyDelegatingInputStream.java:87)
+	- locked <0x0000000089ce6aa8> (a org.springframework.boot.loader.net.protocol.jar.JarUrlConnection$ConnectionInputStream)
+	at org.springframework.boot.loader.net.protocol.jar.LazyDelegatingInputStream.read(LazyDelegatingInputStream.java:43)
+	at jdk.internal.loader.Resource.getBytes(java.base@21.0.12.1/Unknown Source)
+	at java.net.URLClassLoader.defineClass(java.base@21.0.12.1/Unknown Source)
+	at java.net.URLClassLoader$1.run(java.base@21.0.12.1/Unknown Source)
+	at java.net.URLClassLoader$1.run(java.base@21.0.12.1/Unknown Source)
+	at java.security.AccessController.executePrivileged(java.base@21.0.12.1/Unknown Source)
+	at java.security.AccessController.doPrivileged(java.base@21.0.12.1/Unknown Source)
+	at java.net.URLClassLoader.findClass(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ClassLoader.loadClass(java.base@21.0.12.1/Unknown Source)
+	- locked <0x0000000089cb2330> (a java.lang.Object)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.loadClass(JarUrlClassLoader.java:107)
+	at org.springframework.boot.loader.launch.LaunchedClassLoader.loadClass(LaunchedClassLoader.java:91)
+	at java.lang.ClassLoader.loadClass(java.base@21.0.12.1/Unknown Source)
+	at ch.qos.logback.classic.joran.ModelClassToModelHandlerLinker.link(ModelClassToModelHandlerLinker.java:55)
+	at ch.qos.logback.classic.joran.JoranConfigurator.addModelHandlerAssociations(JoranConfigurator.java:92)
+	at org.springframework.boot.logging.logback.SpringBootJoranConfigurator.addModelHandlerAssociations(SpringBootJoranConfigurator.java:106)
+	at ch.qos.logback.core.joran.GenericXMLConfigurator.processModel(GenericXMLConfigurator.java:232)
+	at org.springframework.boot.logging.logback.SpringBootJoranConfigurator.processModel(SpringBootJoranConfigurator.java:139)
+	at ch.qos.logback.core.joran.GenericXMLConfigurator.doConfigure(GenericXMLConfigurator.java:195)
+	at ch.qos.logback.core.joran.GenericXMLConfigurator.doConfigure(GenericXMLConfigurator.java:139)
+	at ch.qos.logback.core.joran.GenericXMLConfigurator.doConfigure(GenericXMLConfigurator.java:76)
+	at org.springframework.boot.logging.logback.LogbackLoggingSystem.configureByResourceUrl(LogbackLoggingSystem.java:305)
+	at org.springframework.boot.logging.logback.LogbackLoggingSystem.lambda$loadConfiguration$0(LogbackLoggingSystem.java:267)
+	at org.springframework.boot.logging.logback.LogbackLoggingSystem$$Lambda/0x00007f84881edc00.run(Unknown Source)
+	at org.springframework.boot.logging.logback.LogbackLoggingSystem.withLoggingSuppressed(LogbackLoggingSystem.java:491)
+	at org.springframework.boot.logging.logback.LogbackLoggingSystem.loadConfiguration(LogbackLoggingSystem.java:257)
+	at org.springframework.boot.logging.AbstractLoggingSystem.initializeWithSpecificConfig(AbstractLoggingSystem.java:71)
+	at org.springframework.boot.logging.AbstractLoggingSystem.initialize(AbstractLoggingSystem.java:62)
+	at org.springframework.boot.logging.logback.LogbackLoggingSystem.initialize(LogbackLoggingSystem.java:197)
+	at org.springframework.boot.context.logging.LoggingApplicationListener.initializeSystem(LoggingApplicationListener.java:340)
+	at org.springframework.boot.context.logging.LoggingApplicationListener.initialize(LoggingApplicationListener.java:302)
+	at org.springframework.boot.context.logging.LoggingApplicationListener.onApplicationEnvironmentPreparedEvent(LoggingApplicationListener.java:248)
+	at org.springframework.boot.context.logging.LoggingApplicationListener.onApplicationEvent(LoggingApplicationListener.java:225)
+	at org.springframework.context.event.SimpleApplicationEventMulticaster.doInvokeListener(SimpleApplicationEventMulticaster.java:180)
+	at org.springframework.context.event.SimpleApplicationEventMulticaster.invokeListener(SimpleApplicationEventMulticaster.java:173)
+	at org.springframework.context.event.SimpleApplicationEventMulticaster.multicastEvent(SimpleApplicationEventMulticaster.java:151)
+	at org.springframework.context.event.SimpleApplicationEventMulticaster.multicastEvent(SimpleApplicationEventMulticaster.java:133)
+	at org.springframework.boot.context.event.EventPublishingRunListener.multicastInitialEvent(EventPublishingRunListener.java:137)
+	at org.springframework.boot.context.event.EventPublishingRunListener.environmentPrepared(EventPublishingRunListener.java:82)
+	at org.springframework.boot.SpringApplicationRunListeners.lambda$environmentPrepared$0(SpringApplicationRunListeners.java:66)
+	at org.springframework.boot.SpringApplicationRunListeners$$Lambda/0x00007f8488107310.accept(Unknown Source)
+	at java.lang.Iterable.forEach(java.base@21.0.12.1/Unknown Source)
+	at org.springframework.boot.SpringApplicationRunListeners.doWithListeners(SpringApplicationRunListeners.java:123)
+	at org.springframework.boot.SpringApplicationRunListeners.doWithListeners(SpringApplicationRunListeners.java:117)
+	at org.springframework.boot.SpringApplicationRunListeners.environmentPrepared(SpringApplicationRunListeners.java:65)
+	at org.springframework.boot.SpringApplication.prepareEnvironment(SpringApplication.java:356)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:316)
+	at org.dromara.DromaraApplication.main(DromaraApplication.java:24)
+	at java.lang.invoke.LambdaForm$DMH/0x00007f8488022c00.invokeStatic(java.base@21.0.12.1/LambdaForm$DMH)
+	at java.lang.invoke.LambdaForm$MH/0x00007f8488023800.invoke(java.base@21.0.12.1/LambdaForm$MH)
+	at java.lang.invoke.Invokers$Holder.invokeExact_MT(java.base@21.0.12.1/Invokers$Holder)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invokeImpl(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.reflect.DirectMethodHandleAccessor.invoke(java.base@21.0.12.1/Unknown Source)
+	at java.lang.reflect.Method.invoke(java.base@21.0.12.1/Unknown Source)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:106)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:64)
+	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:40)
+
+"Reference Handler" #9 [15] daemon prio=10 os_prio=0 cpu=12.81ms elapsed=117.50s tid=0x00007f84fc15c550 nid=15 waiting on condition  [0x00007f84f5f9f000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.12.1/Native Method)
+	at java.lang.ref.Reference.processPendingReferences(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.Reference$ReferenceHandler.run(java.base@21.0.12.1/Unknown Source)
+
+"Finalizer" #10 [16] daemon prio=8 os_prio=0 cpu=5.46ms elapsed=117.50s tid=0x00007f84fc15dac0 nid=16 in Object.wait()  [0x00007f84e4c71000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait0(java.base@21.0.12.1/Native Method)
+	- waiting on <0x00000000858079e0> (a java.lang.ref.NativeReferenceQueue$Lock)
+	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Object.wait(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.NativeReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.NativeReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	- locked <0x00000000858079e0> (a java.lang.ref.NativeReferenceQueue$Lock)
+	at java.lang.ref.Finalizer$FinalizerThread.run(java.base@21.0.12.1/Unknown Source)
+
+"Signal Dispatcher" #11 [17] daemon prio=9 os_prio=0 cpu=1.73ms elapsed=117.49s tid=0x00007f84fc15f250 nid=17 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Service Thread" #12 [18] daemon prio=9 os_prio=0 cpu=4.51ms elapsed=117.49s tid=0x00007f84fc160890 nid=18 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Monitor Deflation Thread" #13 [19] daemon prio=9 os_prio=0 cpu=321.76ms elapsed=117.49s tid=0x00007f84fc161e30 nid=19 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread0" #14 [20] daemon prio=9 os_prio=0 cpu=11908.00ms elapsed=117.48s tid=0x00007f84fc163970 nid=20 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"C1 CompilerThread0" #17 [21] daemon prio=9 os_prio=0 cpu=3932.30ms elapsed=117.48s tid=0x00007f84fc16d020 nid=21 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+   No compile task
+
+"Notification Thread" #18 [22] daemon prio=9 os_prio=0 cpu=0.38ms elapsed=117.46s tid=0x00007f84fc176550 nid=22 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Common-Cleaner" #19 [23] daemon prio=8 os_prio=0 cpu=3.71ms elapsed=117.45s tid=0x00007f84fc179870 nid=23 waiting on condition  [0x00007f84e449a000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000085807be8> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+
+"Cleaner-0" #20 [24] daemon prio=8 os_prio=0 cpu=8.47ms elapsed=116.86s tid=0x00007f84fc1c7670 nid=24 waiting on condition  [0x00007f84e4399000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.12.1/Native Method)
+	- parking to wait for  <0x0000000085807d20> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at java.util.concurrent.locks.LockSupport.parkNanos(java.base@21.0.12.1/Unknown Source)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.await(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove0(java.base@21.0.12.1/Unknown Source)
+	at java.lang.ref.ReferenceQueue.remove(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.ref.CleanerImpl.run(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.runWith(java.base@21.0.12.1/Unknown Source)
+	at java.lang.Thread.run(java.base@21.0.12.1/Unknown Source)
+	at jdk.internal.misc.InnocuousThread.run(java.base@21.0.12.1/Unknown Source)
+
+"GC Thread#7" os_prio=0 cpu=0.14ms elapsed=6.74s tid=0x00007f847c015ca0 nid=45 runnable  
+
+"GC Thread#6" os_prio=0 cpu=0.36ms elapsed=6.75s tid=0x00007f847c015670 nid=44 runnable  
+
+"GC Thread#5" os_prio=0 cpu=0.88ms elapsed=9.65s tid=0x00007f847c00c4f0 nid=41 runnable  
+
+"GC Thread#4" os_prio=0 cpu=0.59ms elapsed=9.65s tid=0x00007f847c00bdd0 nid=40 runnable  
+
+"GC Thread#3" os_prio=0 cpu=16.05ms elapsed=11.49s tid=0x00007f847c0103d0 nid=39 runnable  
+
+"GC Thread#2" os_prio=0 cpu=321.70ms elapsed=41.45s tid=0x00007f847c008360 nid=28 runnable  
+
+"GC Thread#1" os_prio=0 cpu=227.82ms elapsed=41.45s tid=0x00007f847c007b70 nid=27 runnable  
+
+"VM Thread" os_prio=0 cpu=183.32ms elapsed=117.56s tid=0x00007f84fc153280 nid=14 runnable  
+
+"VM Periodic Task Thread" os_prio=0 cpu=330.34ms elapsed=117.60s tid=0x00007f84fc1415d0 nid=13 waiting on condition  
+
+"G1 Service" os_prio=0 cpu=35.82ms elapsed=117.90s tid=0x00007f84fc127e80 nid=12 runnable  
+
+"G1 Refine#0" os_prio=0 cpu=0.28ms elapsed=117.90s tid=0x00007f84fc126ec0 nid=11 runnable  
+
+"G1 Conc#0" os_prio=0 cpu=0.09ms elapsed=117.92s tid=0x00007f84fc093b70 nid=10 runnable  
+
+"G1 Main Marker" os_prio=0 cpu=0.35ms elapsed=117.93s tid=0x00007f84fc092bd0 nid=9 runnable  
+
+"GC Thread#0" os_prio=0 cpu=227.19ms elapsed=117.93s tid=0x00007f84fc0820b0 nid=8 runnable  
+
+JNI global refs: 10, weak refs: 0
+
+Heap
+ garbage-first heap   total 128000K, used 70209K [0x0000000085800000, 0x0000000100000000)
+  region size 1024K, 60 young (61440K), 4 survivors (4096K)
+ Metaspace       used 17514K, committed 17920K, reserved 1114112K
+  class space    used 2168K, committed 2304K, reserved 1048576K
+
+[36m2026-11-04 12:19:21[0;39m [32m[background-preinit][0;39m [34mINFO [0;39m [1;35mo.h.validator.internal.util.Version
+[0;39m - HV000001: Hibernate Validator 9.1.0.Final
+Application Version: 6.0.0
+Spring Boot Version: 4.1.0
+__________            _____.___.__         ____   ____                     __________.__
+\______   \__ __  ____\__  |   |__|        \   \ /   /_ __   ____          \______   \  |  __ __  ______
+ |       _/  |  \/  _ \/   |   |  |  ______ \   Y   /  |  \_/ __ \   ______ |     ___/  | |  |  \/  ___/
+ |    |   \  |  (  <_> )____   |  | /_____/  \     /|  |  /\  ___/  /_____/ |    |   |  |_|  |  /\___ \
+ |____|_  /____/ \____// ______|__|           \___/ |____/  \___  >         |____|   |____/____//____  >
+        \/             \/                                       \/                                   \/
+
+[36m2026-11-04 12:19:22[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+[0;39m - Starting DromaraApplication using Java 21.0.12.1 with PID 1 (/app/app.jar started by root in /app)
+[36m2026-11-04 12:19:22[0;39m [32m[main][0;39m [34mINFO [0;39m [1;35morg.dromara.DromaraApplication
+[0;39m - The following 2 profiles are active: "management", "enterprise"

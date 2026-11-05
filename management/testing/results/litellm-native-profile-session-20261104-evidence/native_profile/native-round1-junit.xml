@@ -1,0 +1,30 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="1" time="29.127470000000002">
+<testsuite name="e2e/desktop-native-session.spec.ts" timestamp="2026-11-03T23:10:27.535Z" hostname="chromium" tests="1" failures="0" skipped="0" time="0.005" errors="1">
+<testcase name="actual production Compose native profile supports original Desktop session inference and logout cleanup" classname="e2e/desktop-native-session.spec.ts" time="0.005">
+<system-out>
+<![CDATA[NATIVE_TEST_TLS {"opensslVersion":"OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)","strictVerification":true}
+]]>
+</system-out>
+<error message="Isolated Docker compose failed (3): ERROR:  relation &quot;enterprise_ai_desktop_identity&quot; does not exist" type="Error">
+<![CDATA[  [chromium] › e2e/desktop-native-session.spec.ts:95:1 › actual production Compose native profile supports original Desktop session inference and logout cleanup 
+
+    Error: Isolated Docker compose failed (3): ERROR:  relation "enterprise_ai_desktop_identity" does not exist
+    LINE 1: select public_id::text from enterprise_ai_desktop_identity w...
+                                        ^
+
+
+       at fixtures/enterprise.ts:58
+
+      56 |       code === 0
+      57 |         ? resolve(output.trim())
+    > 58 |         : reject(new Error(`Isolated Docker ${args[0]} failed (${code}): ${safeError()}`));
+         |                  ^
+      59 |     });
+      60 |     child.stdin.end(input);
+      61 |   });
+        at ChildProcess.<anonymous> (/Users/nallylin/Documents/code/dasCowork/management/frontend/tests/fixtures/enterprise.ts:58:18)
+]]>
+</error>
+</testcase>
+</testsuite>
+</testsuites>

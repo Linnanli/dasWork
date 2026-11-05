@@ -1,0 +1,9 @@
+{
+  "exitCode": 1,
+  "readOnly": true,
+  "network": "none",
+  "reason": "FileNotFoundError",
+  "incorrectAssumedPath": "/app/litellm/litellm/proxy/proxy_server.py",
+  "nativeBusinessTestStarted": false,
+  "containerAutoRemoved": true
+}

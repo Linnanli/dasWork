@@ -1,0 +1,20 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.management
+#1 transferring dockerfile: 457B 0.0s done
+#1 DONE 0.1s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 ERROR: failed to authorize: DeadlineExceeded: failed to fetch anonymous token: Get "https://auth.docker.io/token?scope=repository%3Adocker%2Fdockerfile%3Apull&service=registry.docker.io": dial tcp 4.78.139.54:443: i/o timeout
+------
+ > resolve image config for docker-image://docker.io/docker/dockerfile:1:
+------
+Dockerfile.management:1
+--------------------
+   1 | >>> # syntax=docker/dockerfile:1
+   2 |     FROM maven:3.9-eclipse-temurin-21 AS build
+   3 |     WORKDIR /workspace
+--------------------
+ERROR: failed to build: failed to solve: DeadlineExceeded: failed to fetch anonymous token: Get "https://auth.docker.io/token?scope=repository%3Adocker%2Fdockerfile%3Apull&service=registry.docker.io": dial tcp 4.78.139.54:443: i/o timeout
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/u79dccib0ywyvc4m042t9a2s5

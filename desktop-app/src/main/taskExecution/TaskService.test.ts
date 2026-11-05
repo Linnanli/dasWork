@@ -119,8 +119,7 @@ beforeEach(async () => {
   vi.spyOn(identity, 'readGenerationClosure').mockRejectedValue(
     new Error('Original closure unknown')
   )
-  vi.spyOn(native, 'start').mockRejectedValue(new Error('Retired native creation'))
-  vi.spyOn(native, 'turn').mockRejectedValue(new Error('Retired native turn'))
+  vi.spyOn(native, 'prepare').mockRejectedValue(new Error('Retired native creation'))
   vi.spyOn(native, 'read').mockResolvedValue(undefined)
   vi.spyOn(native, 'abortCreation').mockResolvedValue(undefined)
 })
@@ -325,8 +324,7 @@ async function savedOwner(workflow = false): Promise<LocalThreadOwner> {
 }
 function noNewExecution(): void {
   for (const call of [
-    native.start,
-    native.turn,
+    native.prepare,
     identity.createTask,
     identity.prepareNativeThreadBootstrap,
     identity.prepareGeneration,
@@ -551,7 +549,7 @@ describe('retained original cleanup and ownership', () => {
       code: 'OWNER_UNAVAILABLE'
     })
     expect(await readFile(path, 'utf8')).toBe(corrupt)
-    expect(native.start).not.toHaveBeenCalled()
+    expect(native.prepare).not.toHaveBeenCalled()
   })
   it('rejects a symlink and never adopts its contents', async () => {
     await store.read()

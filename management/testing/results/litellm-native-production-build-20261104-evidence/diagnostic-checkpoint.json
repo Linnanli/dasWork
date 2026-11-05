@@ -1,0 +1,29 @@
+{
+  "scope": "MIG11_PRODUCTION_DOCKERFILES_NETWORK_FAILURE_DIAGNOSIS",
+  "round1": {
+    "backend": "FAILED_DOCKERFILE_FRONTEND_DOCKER_HUB_AUTH_TCP_TIMEOUT_BEFORE_MAVEN",
+    "frontend": "FAILED_NPM_TARBALL_ECONNRESET_BEFORE_APPLICATION_BUILD"
+  },
+  "backendRound2": "FAILED_SAME_BUILDKIT_AUTH_TIMEOUT_BEFORE_MAVEN",
+  "frontendRound2": "RUNNING_AT_CHECKPOINT_NOT_COUNTED_AS_PASS",
+  "targetedDaemonPull": "FAILED_REGISTRY_MANIFEST_TLS_HANDSHAKE_TIMEOUT",
+  "hostAndOwnedContainerProbes": "200_ONLY_SHORT_CHECKS_NOT_SUSTAINED_BUILD_PROOF",
+  "networkRootCause": "NOT_YET_ESTABLISHED",
+  "dockerPsVersusBuild": "Local daemon access differs from remote image/package registry downloads",
+  "automaticApprovalReview": {
+    "firstHostProbe": "NOT_EXECUTED_REVIEW_SERVICE_STREAM_DISCONNECTED_NOT_SAFETY_REJECTION",
+    "sameReadOnlyRequestRetry": "APPROVED_EXECUTED",
+    "proxyOrTlsSettingsChanged": false
+  },
+  "diagnosticCorrection": {
+    "original": "docker-daemon-network-metadata-before-json-field-correction.json",
+    "current": "docker-daemon-network-metadata.json",
+    "reason": "Docker info JSON uses HttpProxy/HttpsProxy, not Go field HTTPProxy/HTTPSProxy; prior false-absence output preserved but not authoritative"
+  },
+  "productionChanges": [],
+  "modelCalls": 0,
+  "paidModelCalls": 0,
+  "sharedDeploymentChanged": false,
+  "goalStatus": "active",
+  "onlyRelatedProductionStopFixAwaitsConfirmation": true
+}

@@ -107,6 +107,36 @@ def wait_for_long_queue_release(identity, emit):
         (root / (identity + ".long-settled")).write_text(json.dumps(result))
 
 
+def take_stop_stream_gate():
+    """Claim one owned stream; another thread may independently claim the next gate."""
+    if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "STOP_ISOLATION":
+        return None
+    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
+            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
+        raise RuntimeError("Stop stream requires the explicit owned synthetic fixture")
+    with gate_lock:
+        try:
+            marker = Path("/test-native-faults/stop-stream-arm.json")
+            identity = json.loads(marker.read_text())["id"]
+            if str(uuid.UUID(identity)) != identity:
+                raise ValueError("Invalid owned stop stream identity")
+            marker.unlink()
+            return identity
+        except FileNotFoundError:
+            return None
+
+
+def wait_for_stop_stream_release(identity):
+    root = Path("/test-native-faults")
+    (root / (identity + ".stop-arrived")).write_text("{}")
+    deadline = time.monotonic() + 110
+    while not (root / (identity + ".stop-release")).exists():
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Owned stop stream release timed out")
+        time.sleep(0.025)
+    (root / (identity + ".stop-released")).write_text("{}")
+
+
 def native_command_response(body):
     """Select an advertised native tool only in this explicit, owned test scenario."""
     if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "COMMAND_TOOLS":
@@ -261,6 +291,58 @@ def native_host_response(body):
     return None
 
 
+def native_mcp_response(body):
+    """Call only an actually advertised, read-only owned MCP server tool."""
+    if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "MCP_TOOLS" or not body.get("stream"):
+        return None
+    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
+            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
+        raise RuntimeError("Native MCP fixture requires explicit owned synthetic mode")
+    root = Path("/test-native-faults")
+    with gate_lock:
+        marker = root / "native-mcp-arm.json"
+        if marker.exists():
+            selected = json.loads(marker.read_text())
+            if (set(selected) != {"id", "mode", "marker"}
+                    or str(uuid.UUID(selected["id"])) != selected["id"]
+                    or selected["mode"] not in ("echo", "error")
+                    or len(selected["marker"]) != 32
+                    or any(ch not in "0123456789abcdef" for ch in selected["marker"])):
+                raise ValueError("Invalid owned MCP fixture")
+            tool = "echo_marker" if selected["mode"] == "echo" else "fail_marker"
+            candidates = [value.get("function", {}) for value in body.get("tools", [])
+                          if isinstance(value, dict) and value.get("type") == "function"]
+            matching = [value for value in candidates if value.get("name") == "mcp__owned_mcp__" + tool]
+            if len(matching) != 1 or set(matching[0].get("parameters", {}).get("properties", {})) != {"marker"}:
+                raise ValueError("Advertised owned MCP tool unavailable")
+            selected.update(callId="call_native_mcp_" + uuid.UUID(selected["id"]).hex,
+                            toolName=matching[0]["name"], phase="ISSUED")
+            (root / (selected["id"] + ".native-mcp-selected.json")).write_text(json.dumps(selected))
+            marker.unlink()
+            print("DASWORK_SESSION_NATIVE_MCP_TOOL " + json.dumps({"id": selected["id"],
+                  "mode": selected["mode"], "phase": "ISSUED", "toolName": selected["toolName"]}), flush=True)
+            return {"role": "assistant", "tool_calls": [{"index": 0, "id": selected["callId"], "type": "function",
+                    "function": {"name": selected["toolName"], "arguments": json.dumps({"marker": selected["marker"]})}}]}
+        for path in root.glob("*.native-mcp-selected.json"):
+            selected = json.loads(path.read_text())
+            result_path = root / (selected["id"] + ".native-mcp-result.json")
+            if result_path.exists():
+                continue
+            results = [message for message in body.get("messages", []) if message.get("role") == "tool"
+                       and message.get("tool_call_id") == selected["callId"]]
+            if not results:
+                continue
+            prefix = "STDIO_MCP_MARKER_" if selected["mode"] == "echo" else "MCP_CONTROLLED_TOOL_ERROR_"
+            seen = prefix + selected["marker"] in json.dumps(results[0].get("content"))
+            result = {"id": selected["id"], "mode": selected["mode"], "toolResultCount": len(results),
+                      "expectedMarkerSeen": seen}
+            result_path.write_text(json.dumps(result))
+            if len(results) != 1 or not seen:
+                raise ValueError("Owned MCP tool result did not reach the native continuation")
+            return {"role": "assistant", "content": "native-mcp-" + selected["mode"] + "-result-ok"}
+    return None
+
+
 def native_compaction_response(body):
     """Let the real native engine compact; only the upstream answer/usage is synthetic."""
     if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "COMPACTION" or not body.get("stream"):
@@ -329,7 +411,20 @@ class SessionFixture(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        if self.path != "/v1/chat/completions" or self.headers.get("Authorization") != "Bearer native-price-fixture":
+        credential = self.headers.get("Authorization")
+        accepted = credential == "Bearer native-price-fixture"
+        if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") == "PROVIDER_RECOVERY":
+            if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
+                    or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
+                raise RuntimeError("Credential observation requires the owned synthetic fixture")
+            labels = {"Bearer native-price-fixture": "INITIAL",
+                      "Bearer native-price-updated-fixture": "UPDATED",
+                      "Bearer native-price-unconfirmed-fixture": "UNCONFIRMED"}
+            label = labels.get(credential, "REJECTED")
+            accepted = label != "REJECTED"
+            with (Path("/test-native-faults") / "provider-upstream-auth.jsonl").open("a") as output:
+                output.write(json.dumps({"credentialLabel": label, "accepted": accepted}) + "\n")
+        if self.path != "/v1/chat/completions" or not accepted:
             self.send_error(400)
             return
         size = int(self.headers.get("Content-Length", "0"))
@@ -340,7 +435,7 @@ class SessionFixture(BaseHTTPRequestHandler):
         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
         wait_for_budget_response_release()
-        native_command = native_command_response(body) or native_host_response(body)
+        native_command = native_command_response(body) or native_host_response(body) or native_mcp_response(body)
         native_compaction = native_compaction_response(body)
         identity = {"id": "chatcmpl-session-" + str(uuid.uuid4()), "created": int(time.time()), "model": body["model"]}
         usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
@@ -349,17 +444,27 @@ class SessionFixture(BaseHTTPRequestHandler):
         self.send_response(200)
         if body.get("stream"):
             long_gate = take_long_queue_gate()
+            stop_gate = take_stop_stream_gate()
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
             if native_command:
                 deltas = [(native_command, None), ({}, "tool_calls" if "tool_calls" in native_command else "stop")]
             else:
                 content = (native_compaction["content"] if native_compaction
-                           else "long-session-" if long_gate else "session-chain-ok")
+                           else "long-session-" if long_gate
+                           else "stop-isolation-" + uuid.UUID(stop_gate).hex if stop_gate
+                           else "session-chain-ok")
                 deltas = [({"role": "assistant", "content": content}, None), ({}, "stop")]
             for delta, finish in deltas:
                 chunk = {**identity, "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
                 self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
+                if finish is None and stop_gate:
+                    self.wfile.flush()
+                    wait_for_stop_stream_release(stop_gate)
+                    completed = {**identity, "object": "chat.completion.chunk", "choices": [
+                        {"index": 0, "delta": {"content": "-done"}, "finish_reason": None}]}
+                    self.wfile.write(("data: " + json.dumps(completed) + "\n\n").encode())
+                    self.wfile.flush()
                 if finish is None and os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") in ("GIT_FAULTS", "GOAL_STEER"):
                     self.wfile.flush()
                     wait_for_session_stream_release()

@@ -1,0 +1,13 @@
+{
+  "sourceCount": 1835,
+  "artifactCount": 565,
+  "changed": {
+    "sources": [
+      "management/frontend/tests/e2e/desktop-native-session.spec.ts"
+    ],
+    "artifacts": []
+  },
+  "allUnchanged": false,
+  "productionSourcesAndArtifactsUnchanged": true,
+  "onlySourceChange": "documented-test-only-early-failure-guard"
+}

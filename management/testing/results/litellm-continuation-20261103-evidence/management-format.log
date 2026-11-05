@@ -1,0 +1,3 @@
+management/frontend/tests/fixtures/native-management.ts 553ms
+management/frontend/tests/fixtures/native-session.ts 157ms
+management/frontend/tests/e2e/desktop-native-session.spec.ts 938ms
