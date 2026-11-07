@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Single-host deployment launcher. Secrets stay in a private dotenv file."""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import ssl
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+DEPLOYMENT = Path(__file__).resolve().parents[1]
+REPOSITORY = DEPLOYMENT.parents[1]
+ENV_FILE = Path(os.environ.get("DASWORK_ENV_FILE", DEPLOYMENT / ".local/deployment.env")).expanduser().absolute()
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def run(arguments, *, capture=False, input_text=None, env=None, timeout=180):
+    return subprocess.run([str(x) for x in arguments], check=True, text=True,
+                          input=input_text, env=env, timeout=timeout,
+                          stdout=subprocess.PIPE if capture else None,
+                          stderr=subprocess.PIPE if capture else None)
+
+
+def load_config():
+    require(ENV_FILE.is_file() and not ENV_FILE.is_symlink(), "先运行 ./daswork init；配置必须是普通文件。")
+    require(ENV_FILE.stat().st_mode & 0o077 == 0, "部署配置权限必须为 0600。")
+    values = {}
+    for line in ENV_FILE.read_text().splitlines():
+        if not line or line.startswith("#"):
+            continue
+        key, separator, value = line.partition("=")
+        require(separator and re.fullmatch(r"[A-Z][A-Z0-9_]*", key) and key not in values,
+                "部署配置包含无效或重复字段。")
+        require("\x00" not in value, "部署配置包含无效字符。")
+        values[key] = value
+    values["DASWORK_SOURCE_ROOT"] = str(REPOSITORY)
+    project = values.get("DASWORK_PROJECT", "daswork")
+    require(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", project), "无效的 Compose 项目名。")
+    require(project not in {"dascowork-management", "dascowork-enterprise", "daswork-management", "daswork-enterprise"},
+            "新部署不能接管旧业务项目。")
+    require(values.get("DASWORK_RESTART_POLICY", "no") in {"no", "unless-stopped"}, "重启策略只允许 no 或 unless-stopped。")
+    return values
+
+
+def environment(values):
+    # Host dotenv/Compose settings must not silently change the selected deployment.
+    return {**{k: v for k, v in os.environ.items() if not k.startswith(("COMPOSE_", "ENTERPRISE_", "NATIVE_", "DASWORK_"))}, **values}
+
+
+def compose(values, arguments, *, capture=False, input_text=None, build=False, artifacts=False, timeout=180):
+    command = ["docker", "compose", "--project-directory", str(DEPLOYMENT), "--env-file", str(ENV_FILE),
+               "--project-name", values.get("DASWORK_PROJECT", "daswork"), "-f", str(DEPLOYMENT / "compose.yaml")]
+    if build:
+        command += ["-f", str(DEPLOYMENT / "compose.dev.yaml")]
+    if artifacts:
+        command += ["-f", str(DEPLOYMENT / "compose.artifacts.yaml")]
+    return run(command + arguments, capture=capture, input_text=input_text, env=environment(values), timeout=timeout)
+
+
+def private_write(path, content):
+    with path.open("x") as stream:
+        os.chmod(path, 0o600)
+        stream.write(content)
+
+
+def initialize():
+    if ENV_FILE.exists() or ENV_FILE.is_symlink():
+        load_config()
+        print("已有配置保持不变。")
+        return
+    ENV_FILE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    # Generate files in a staging directory; failed initialization never leaves a half-written env.
+    with tempfile.TemporaryDirectory(prefix="init-", dir=ENV_FILE.parent) as temporary:
+        root = Path(temporary)
+        backend, native = root / "backend", root / "native"
+        backend.mkdir(); native.mkdir()
+        password = secrets.token_hex(24)
+        openssl = shutil.which("openssl")
+        keytool = shutil.which("keytool")
+        require(openssl and keytool, "初始化需要 OpenSSL 和 Java 21 keytool。")
+        def openssl_run(*args):
+            return run([openssl, *args], capture=True)
+        openssl_run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", root / "ca.key",
+                    "-out", root / "ca.crt", "-subj", "/CN=DasWork local deployment CA", "-days", "365",
+                    "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+        for name, usage, san in [("native", "serverAuth", "DNS:litellm,DNS:localhost,IP:127.0.0.1"),
+                                 ("control", "serverAuth", "DNS:backend"), ("worker", "clientAuth", "")]:
+            openssl_run("req", "-newkey", "rsa:2048", "-nodes", "-keyout", root / (name + ".key"),
+                        "-out", root / (name + ".csr"), "-subj", "/CN=daswork-" + name)
+            extension = root / (name + ".ext")
+            extension.write_text("basicConstraints=critical,CA:FALSE\nextendedKeyUsage=" + usage + "\n" +
+                                 ("subjectAltName=" + san + "\n" if san else ""))
+            openssl_run("x509", "-req", "-in", root / (name + ".csr"), "-CA", root / "ca.crt",
+                        "-CAkey", root / "ca.key", "-CAcreateserial", "-out", root / (name + ".crt"),
+                        "-days", "365", "-sha256", "-extfile", extension)
+        key_env = {**os.environ, "DASWORK_P12_PASSWORD": password}
+        run([openssl, "pkcs12", "-export", "-in", root / "control.crt", "-inkey", root / "control.key",
+             "-certfile", root / "ca.crt", "-out", backend / "control-server.p12", "-passout", "env:DASWORK_P12_PASSWORD"],
+            capture=True, env=key_env)
+        for target in ["admin-trust.p12", "control-trust.p12"]:
+            run([keytool, "-importcert", "-noprompt", "-alias", "daswork-ca", "-file", root / "ca.crt",
+                 "-keystore", backend / target, "-storetype", "PKCS12", "-storepass:env", "DASWORK_P12_PASSWORD"],
+                capture=True, env=key_env)
+        for name in ["native.key", "native.crt", "worker.key", "worker.crt", "ca.crt"]:
+            shutil.copy2(root / name, native / name)
+        def pin(name):
+            return hashlib.sha256(ssl.PEM_cert_to_DER_cert((root / (name + ".crt")).read_text())).hexdigest()
+        tls = ENV_FILE.parent / "tls"
+        require(not tls.exists(), "TLS 目录已存在；请核对之前的初始化，未覆盖任何文件。")
+        values = {
+            "DASWORK_PROJECT": "daswork", "DASWORK_BIND_ADDRESS": "127.0.0.1", "DASWORK_RESTART_POLICY": "no",
+            "DASWORK_BACKEND_IMAGE": "daswork/backend:local", "DASWORK_FRONTEND_IMAGE": "daswork/frontend:local",
+            "DASWORK_NATIVE_IMAGE": "daswork/litellm-native-policy:local",
+            "DASWORK_NATIVE_RUNTIME_IMAGE": "daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1",
+            "ENTERPRISE_POSTGRES_DB": "daswork_enterprise", "ENTERPRISE_POSTGRES_USER": "daswork_enterprise",
+            "ENTERPRISE_POSTGRES_PASSWORD": secrets.token_hex(24), "ENTERPRISE_REDIS_PASSWORD": secrets.token_hex(24),
+            "ENTERPRISE_DELIVERY_REDIS_PASSWORD": secrets.token_hex(24), "ENTERPRISE_DELIVERY_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
+            "ENTERPRISE_JWT_SECRET": secrets.token_hex(32), "ENTERPRISE_COMMAND_KEY_ID": "command-v1",
+            "ENTERPRISE_COMMAND_KEYS": "command-v1:" + base64.b64encode(secrets.token_bytes(32)).decode(),
+            "ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS": "", "ENTERPRISE_AI_SETTLEMENT_CURRENCY": "CNY",
+            "ENTERPRISE_WEB_PORT": "8002", "NATIVE_PORT": "4000", "NATIVE_POSTGRES_DB": "litellm",
+            "NATIVE_POSTGRES_USER": "litellm", "NATIVE_POSTGRES_PASSWORD": secrets.token_hex(24),
+            "NATIVE_SALT_KEY": secrets.token_hex(32), "LITELLM_LICENSE": "",
+            "ENTERPRISE_NATIVE_DEPLOYMENT_ROOT": str(tls / "backend"), "NATIVE_TLS_ROOT": str(tls / "native"),
+            "ENTERPRISE_NATIVE_ADMIN_ORIGIN": "https://litellm:4000",
+            "ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256": pin("native"),
+            "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD": password,
+            "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY": "sk-" + secrets.token_hex(32),
+            "ENTERPRISE_NATIVE_INFERENCE_BASE_URL": "https://127.0.0.1:4000/v1",
+            "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD": password,
+            "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD": password,
+            "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID": "daswork-hook",
+            "ENTERPRISE_NATIVE_SERVICE_IDENTITIES": "daswork-hook:daswork-gateway:" + pin("worker"),
+            "NATIVE_CONTROL_CERTIFICATE_SHA256": pin("control"),
+            "ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS": "86400"}
+        tls.mkdir(mode=0o700)
+        shutil.move(str(backend), tls / "backend"); shutil.move(str(native), tls / "native")
+        for name in ["ca.crt", "ca.key"]:
+            shutil.copy2(root / name, tls / name)
+        for path in tls.rglob("*"):
+            os.chmod(path, 0o700 if path.is_dir() else 0o600)
+        private_write(ENV_FILE, "".join(key + "=" + value + "\n" for key, value in values.items()))
+    print("已生成独立部署配置及本地 TLS。旧配置和数据卷未读取或修改。")
+
+
+def resolved(values):
+    return json.loads(compose(values, ["config", "--format", "json"], capture=True).stdout)
+
+
+def preflight(values):
+    required = ["ENTERPRISE_POSTGRES_PASSWORD", "ENTERPRISE_REDIS_PASSWORD", "ENTERPRISE_DELIVERY_REDIS_PASSWORD",
+                "ENTERPRISE_DELIVERY_KEY", "ENTERPRISE_JWT_SECRET", "ENTERPRISE_COMMAND_KEY_ID", "ENTERPRISE_COMMAND_KEYS",
+                "NATIVE_POSTGRES_PASSWORD", "NATIVE_SALT_KEY", "ENTERPRISE_NATIVE_ADMIN_ORIGIN",
+                "ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256", "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY",
+                "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD", "ENTERPRISE_NATIVE_INFERENCE_BASE_URL",
+                "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD", "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD",
+                "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID", "ENTERPRISE_NATIVE_SERVICE_IDENTITIES", "NATIVE_CONTROL_CERTIFICATE_SHA256"]
+    require(all(values.get(key) for key in required), "部署配置不完整；请核对 init 生成的配置。")
+    for key, files in {"ENTERPRISE_NATIVE_DEPLOYMENT_ROOT": ["admin-trust.p12", "control-server.p12", "control-trust.p12"],
+                       "NATIVE_TLS_ROOT": ["native.key", "native.crt", "worker.key", "worker.crt", "ca.crt"]}.items():
+        require(values.get(key) and all((Path(values[key]) / name).is_file() for name in files), "部署 TLS 文件缺失：" + key)
+    config = resolved(values)
+    project = values.get("DASWORK_PROJECT", "daswork")
+    require(all(v["name"].startswith(project + "_") for v in config["volumes"].values()), "数据卷必须属于当前项目。")
+    for name, service in config["services"].items():
+        for key in service.get("environment", {}):
+            require(not key.startswith(("TEST_", "DASWORK_NATIVE_CONTRACT_MOCK", "DASWORK_NATIVE_SESSION_CHAIN_TEST")),
+                    "正常部署不能启用测试开关。")
+        try:
+            run(["docker", "image", "inspect", service["image"]], capture=True, timeout=15)
+        except subprocess.CalledProcessError:
+            raise RuntimeError("镜像缺失：" + name + "；先运行 ./daswork build。") from None
+    return config
+
+
+def initialize_native_database(values):
+    tables = compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
+        'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from information_schema.tables where table_schema=\'public\'"'], capture=True).stdout.strip()
+    if tables != "0":
+        require(tables.isdigit(), "无法核对原生 schema。")
+        identity = compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
+            'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from information_schema.tables where table_schema=\'public\' and table_name in (\'LiteLLM_VerificationToken\',\'LiteLLM_OrganizationTable\')"'], capture=True).stdout.strip()
+        require(identity == "2", "非空原生库缺少必要 schema；拒绝自动修改，请先核对部署版本。")
+        return  # Existing schema is preserved; upgrades are explicit maintenance work.
+    compose(values, ["run", "--rm", "--no-deps", "--entrypoint", "prisma", "litellm",
+                     "db", "push", "--schema=/app/schema.prisma", "--skip-generate"], timeout=180)
+
+
+def smoke(values):
+    config = resolved(values)
+    for service in config["services"]:
+        row = json.loads(compose(values, ["ps", "--format", "json", service], capture=True).stdout)
+        if isinstance(row, list):
+            require(len(row) == 1, "服务数量异常：" + service); row = row[0]
+        require(row.get("State") == "running" and row.get("Health") == "healthy", "服务未就绪：" + service)
+    web = "http://127.0.0.1:" + values.get("ENTERPRISE_WEB_PORT", "8002")
+    for path in ["/", "/api/enterprise/setup/status"]:
+        with urllib.request.urlopen(web + path, timeout=10) as response:
+            require(response.status == 200, "管理入口不可用。")
+    context = ssl.create_default_context(cafile=str(Path(values["NATIVE_TLS_ROOT"]) / "ca.crt"))
+    with urllib.request.urlopen("https://127.0.0.1:" + values.get("NATIVE_PORT", "4000") + "/health/liveliness", context=context, timeout=10) as response:
+        require(response.status == 200, "网关 TLS 入口不可用。")
+    # The real Hook calls Java over physical mTLS; an unknown session must be denied.
+    probe = '''import asyncio,json,os,ssl,urllib.request,urllib.error,uuid
+from daswork_native_policy.control import DenialConfiguration,MtlsControlClient,DenialUnavailable
+from daswork_native_policy.session import SessionAdmission
+c=DenialConfiguration(origin=os.environ['DASWORK_NATIVE_CONTROL_ORIGIN'],certificate_sha256=os.environ['DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256'],ca_file=os.environ['DASWORK_NATIVE_CONTROL_CA_FILE'],certificate_file=os.environ['DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE'],private_key_file=os.environ['DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE'])
+tls=ssl.create_default_context(cafile=c.ca_file);tls.load_cert_chain(c.certificate_file,c.private_key_file)
+request=urllib.request.Request(c.origin+'/enterprise/internal/ai/session-admission',data=json.dumps({'contract':'LITELLM_SESSION_ADMISSION_V1','presentedKeyFingerprint':'f'*64,'requestId':str(uuid.uuid4())}).encode(),headers={'Content-Type':'application/json'})
+try: response=urllib.request.urlopen(request,context=tls,timeout=5)
+except urllib.error.HTTPError as failure: response=failure
+with response: assert response.status==403 and json.loads(response.read()).get('errorCode')=='SESSION_KEY_NOT_ACTIVE'
+client=MtlsControlClient(c)
+try:
+ try: asyncio.run(SessionAdmission(client).check('f'*64,str(uuid.uuid4())))
+ except DenialUnavailable: print('DENIED')
+ else: raise RuntimeError('Unknown session admitted')
+finally: client.close()
+'''
+    require(compose(values, ["exec", "-T", "litellm", "python", "-c", probe], capture=True).stdout.strip() == "DENIED", "Hook 会话拒绝检查失败。")
+    print("七个服务、管理页面、API 代理、网关 TLS 和 Hook mTLS 拒绝检查通过。")
+    print("企业许可：" + ("已配置，业务有效性需单独核验" if values.get("LITELLM_LICENSE") else "未配置；企业模型调用未验收"))
+
+
+def main():
+    args = sys.argv[1:]
+    require(args, "用法：./daswork init|build|up|down|status|logs|migrate|smoke|compose|recover-admin")
+    operation, *rest = args
+    if operation == "init":
+        require(not rest, "init 不接受额外参数。")
+        initialize(); return
+    values = load_config()
+    if operation == "build":
+        artifacts = "--artifacts" in rest
+        rest = [x for x in rest if x != "--artifacts"]
+        require(all(x in {"backend", "frontend", "litellm"} for x in rest), "只能构建应用镜像。")
+        if artifacts:
+            for name, path in {"backend": "management/backend/ruoyi-admin/target/ruoyi-admin.jar", "frontend": "management/frontend/dist/index.html"}.items():
+                if not rest or name in rest:
+                    require((REPOSITORY / path).is_file(), "先构建当前源码的本机产物：" + name)
+        compose(values, ["build", *rest], build=True, artifacts=artifacts, timeout=1800)
+        images = resolved(values)
+        metadata = {"sourceCommit": run(["git", "-C", REPOSITORY, "rev-parse", "HEAD"], capture=True).stdout.strip(),
+                    "workingTreeDirty": bool(run(["git", "-C", REPOSITORY, "status", "--porcelain"], capture=True).stdout.strip()),
+                    "fromHostArtifacts": artifacts,
+                    "images": {}}
+        for name in rest or ["backend", "frontend", "litellm"]:
+            image = images["services"][name]["image"]
+            metadata["images"][name] = run(["docker", "image", "inspect", "--format", "{{.Id}}", image], capture=True).stdout.strip()
+        (ENV_FILE.parent / "build.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    elif operation == "up":
+        require(not rest, "up 不接受额外参数；开发构建单独运行 build。")
+        preflight(values)
+        compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
+        initialize_native_database(values)
+        compose(values, ["up", "-d", "--wait", "--wait-timeout", "180", "--no-build", "--pull", "never"], timeout=210)
+        smoke(values)
+    elif operation == "down":
+        require(not rest, "down 保留数据，不接受删卷参数。")
+        compose(values, ["down", "--remove-orphans"])
+    elif operation == "status":
+        require(not rest, "status 不接受额外参数。")
+        compose(values, ["ps", "--all"])
+        print("企业许可：" + ("已配置，尚需业务核验" if values.get("LITELLM_LICENSE") else "未配置"))
+    elif operation == "logs":
+        require(all(x in resolved(values)["services"] for x in rest), "未知服务。")
+        compose(values, ["logs", "--tail", "100", *rest])
+    elif operation == "migrate":
+        require(not rest, "migrate 仅执行管理数据库版本迁移。")
+        compose(values, ["exec", "-T", "postgres", "bash", "/opt/enterprise-database/migrate.sh"])
+    elif operation == "smoke":
+        require(not rest, "smoke 不接受额外参数。")
+        smoke(values)
+    elif operation == "compose":
+        require(rest and rest[0] in {"config", "exec", "ps", "logs", "port"}, "仅开放只读管理及显式容器内维护命令。")
+        if rest[0] == "config":
+            require(rest[1:] == ["--quiet"], "配置检查只允许 config --quiet，避免打印凭据。")
+        compose(values, rest)
+    elif operation == "recover-admin":
+        require(len(rest) == 2 and rest[0] == "--account", "用法：recover-admin --account LOGIN")
+        require(os.geteuid() == 0 and sys.stdin.isatty() and sys.stdout.isatty(), "管理员恢复需要 sudo 与交互终端。")
+        from recovery import recover
+        recover(values, rest)
+    else:
+        raise RuntimeError("未知操作。")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
+        # Never echo subprocess args/environment, which may contain operator secrets.
+        if isinstance(error, RuntimeError):
+            message = str(error)
+        elif isinstance(error, subprocess.SubprocessError):
+            operation = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in {
+                "init", "build", "up", "down", "status", "logs", "migrate", "smoke", "compose", "recover-admin"} else "入口校验"
+            code = "退出码 " + str(error.returncode) if isinstance(error, subprocess.CalledProcessError) else "超时"
+            message = "部署操作 " + operation + " 的子命令失败（" + code + "）；请检查相关服务日志。"
+        else:
+            message = "部署操作失败：" + type(error).__name__
+        print(message, file=sys.stderr)
+        sys.exit(1)

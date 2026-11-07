@@ -71,7 +71,7 @@ export async function verifyNativeSecurityRevocation({
     for (const original of originals) expect(immutable(current.find(row => row.ref === original.ref)!)).toEqual(immutable(original));
   };
   const calls = async () => {
-    const log = await deployment.compose(['logs', '--no-color', 'native-management']);
+    const log = await deployment.compose(['logs', '--no-color', 'litellm']);
     return (log.match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   };
   const state = (page: Page) => page.evaluate(async () => {

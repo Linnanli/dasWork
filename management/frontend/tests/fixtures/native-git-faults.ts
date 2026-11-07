@@ -25,7 +25,7 @@ export async function verifyNativeGitFaults({
   const git = async (...args: string[]) => (await run('git', args, { cwd: workspace, timeout: 30_000,
     env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
       GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' } })).stdout.trim();
-  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
+  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'litellm']))
     .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   // Identity, secret fingerprints and both deadlines are compared only in memory, never emitted.
   const keys = async () => ({

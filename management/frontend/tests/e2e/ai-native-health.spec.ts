@@ -84,7 +84,7 @@ test('当前基础检查贯通页面和原生健康接口，查询重放零补�
     }
   });
   const calls = async () => {
-    const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+    const logs = await deployment.compose(['logs', '--no-color', 'litellm']);
     return {
       healthy: (logs.match(/DASWORK_SYNTHETIC_USAGE_MODEL "health-healthy"/g) ?? []).length,
       failed: (logs.match(/DASWORK_SYNTHETIC_USAGE_MODEL "health-reject"/g) ?? []).length

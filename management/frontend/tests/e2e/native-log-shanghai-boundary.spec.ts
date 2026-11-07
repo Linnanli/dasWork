@@ -16,7 +16,7 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
   try {
     const sha = (raw: Uint8Array) => createHash('sha256').update(raw).digest('hex');
     const nativeIdentity = async () => {
-      const id = await deployment.compose(['ps', '-q', 'native-management']);
+      const id = await deployment.compose(['ps', '-q', 'litellm']);
       return JSON.parse(await deployment.docker(['inspect', '--format', '{"id":"{{.Id}}","image":"{{.Image}}","pid":{{.State.Pid}}}', id]));
     };
     const beforeIdentity = await nativeIdentity();
@@ -55,7 +55,7 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
       update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();
       insert into enterprise_ai_model(id,alias,display_name,native_model_id,native_model_route)
       values(51,'boundary-model','午夜日志模型','${randomUUID()}','dw-model-51');commit;`);
-    const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
+    const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
     proof.storagePrecision = JSON.parse(await nativeSql(`select json_object_agg(column_name,datetime_precision) from information_schema.columns
       where table_name='LiteLLM_SpendLogs' and column_name in('startTime','endTime');`));
     expect(proof.storagePrecision).toEqual({ startTime: 3, endTime: 3 });
@@ -128,7 +128,7 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
     expect(combinedFirst.deployments.groups[0].days.map(day => [day.shanghaiDate, day.metrics.logRows])).toEqual([['2026-11-06', '23'], ['2026-11-07', '1']]);
 
     checkpoint = 'native-source';
-    const native = JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '-c', `
+    const native = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
 import os,json,ssl,urllib.request,urllib.parse,hashlib
 from importlib.metadata import distribution
 source=distribution('litellm').locate_file('litellm/proxy/spend_tracking/spend_management_endpoints.py')

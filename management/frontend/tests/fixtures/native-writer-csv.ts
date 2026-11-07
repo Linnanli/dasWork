@@ -30,7 +30,7 @@ export async function verifyNativeWriterCsv({ deployment, admin, page, organizat
     await expect(card).toContainText('金额币种、日期日界及记录完整性尚未核验');
     for (const grouping of ['daily', 'daily_with_models']) {
       let native: { status: number; base64: string; rows: Record<string, string>[] };
-      const observe = async () => JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '-c', `
+      const observe = async () => JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
 import base64,csv,io,json,os,ssl,sys,urllib.parse,urllib.request
 from decimal import Decimal
 target=json.load(sys.stdin)

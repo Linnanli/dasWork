@@ -1,11 +1,11 @@
 # Opt-in current-health browser chain. All provider responses are local synthetic HTTPS, never paid suppliers.
 services:
-  native-management:
+  litellm:
     environment:
       CONFIG_FILE_PATH: /test-native/config.yaml
       SSL_CERT_FILE: /test-native/ca.crt
       DASWORK_NATIVE_CONTENT_PROOF_FILE: /test-native/content-proof.json
-      DASWORK_NATIVE_CONTROL_ORIGIN: https://native-management:4000
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://litellm:4000
       DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256: ${TEST_NATIVE_CERTIFICATE_SHA256:?Managed by Playwright}
       DASWORK_NATIVE_CONTROL_CA_FILE: /test-native/ca.crt
       DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE: /test-native/worker.crt

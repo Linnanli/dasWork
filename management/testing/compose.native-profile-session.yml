@@ -1,4 +1,4 @@
-# Owned test overrides for the real enterprise + enterprise-native Compose files.
+# Owned differences over the unified product Compose definition.
 # Uses existing local artifacts, synthetic native licence/upstream and ephemeral host ports.
 x-test-labels: &test-labels
   com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
@@ -13,19 +13,19 @@ services:
     labels: *test-labels
     image: !reset null
     build:
-      context: .
-      dockerfile: testing/Dockerfile.backend
+      context: ..
+      dockerfile: ../deployments/daswork/images/backend.Dockerfile
   frontend:
     labels: *test-labels
     image: !reset null
     build:
-      context: .
-      dockerfile: testing/Dockerfile.frontend
-  native-management:
+      context: ..
+      dockerfile: ../deployments/daswork/images/frontend.Dockerfile
+  litellm:
     environment:
       DASWORK_NATIVE_PROFILE_SCENARIO: ${MANAGEMENT_NATIVE_PROFILE_SCENARIO:-NORMAL}
     volumes:
-      # All relative paths are resolved against the first production Compose file.
+      # All relative paths use management/testing as the fixed project directory.
       - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-pricing-upstream.py:/tests/upstream.py:ro
       - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-session-chain-server.py:/tests/session-server.py:ro
       - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro

@@ -1,6 +1,6 @@
 # Explicit local-only session chain; mocked enterprise licence, synthetic provider, real native authentication/budgets/Hook.
 services:
-  native-management:
+  litellm:
     ports: ['127.0.0.1::4000']
     environment:
       DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9443

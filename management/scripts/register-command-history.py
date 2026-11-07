@@ -111,8 +111,8 @@ def main():
         sys.stdout.write(sql)
         return
     # Uses the explicitly selected enterprise project. No host database or default Compose fallback.
-    launcher = Path(__file__).resolve().parent / "enterprise-compose.sh"
-    result = subprocess.run(["bash", str(launcher), "exec", "-T", "postgres", "bash", "-c",
+    launcher = Path(__file__).resolve().parents[2] / "deployments/daswork/daswork"
+    result = subprocess.run([str(launcher), "compose", "exec", "-T", "postgres", "bash", "-c",
         'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'], input=sql, text=True,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:

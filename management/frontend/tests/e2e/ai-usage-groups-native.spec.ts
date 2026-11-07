@@ -19,7 +19,7 @@ test('企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，
     update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
     update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
     update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
-  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
+  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
   await nativeSql(`insert into "LiteLLM_BudgetTable"(budget_id,max_budget,created_by,updated_by) values('dw-groups-budget',100,'fixture','fixture');
     insert into "LiteLLM_OrganizationTable"(organization_id,organization_alias,budget_id,models,created_by,updated_by)
     values('dw-groups-business','Synthetic usage grouping','dw-groups-budget','{}','fixture','fixture');
@@ -50,7 +50,7 @@ test('企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，
   expect((await fetch(path + '&model=native-a', { headers })).status).toBe(400);
   const department = await admin.department('GROUPS-AUTH'), person = await admin.person('groups.employee', department.id), employee = await admin.activate(person);
   expect((await fetch(path, { headers: { ...headers, Authorization: 'Bearer ' + employee.token } })).status).toBe(403);
-  const native = JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '-c', `
+  const native = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
 import hashlib,importlib.metadata,json,litellm,os,ssl,urllib.request
 from pathlib import Path
 from decimal import Decimal
@@ -96,7 +96,7 @@ print(json.dumps({'core':importlib.metadata.version('litellm'),'enterprise':impo
   await expect(groups.getByRole('cell', { name: 'unknown', exact: true })).toBeVisible();
   const localChartSwitchReadCount = reads;expect(localChartSwitchReadCount).toBe(0);
   await groups.screenshot({ path: testInfo.outputPath('provider-groups.png') });
-  await deployment.compose(['stop', 'native-management']);
+  await deployment.compose(['stop', 'litellm']);
   await page.getByRole('button', { name: '刷新统计来源', exact: true }).click();
   await expect(page.getByText('原生来源未知', { exact: true })).toBeVisible();await expect(groups).toHaveCount(0);
   expect(await deployment.sql('select count(*) from enterprise_ai_usage_export')).toBe('0');

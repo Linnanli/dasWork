@@ -15,7 +15,7 @@ services:
     volumes:
       - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
       - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
-  native-postgres:
+  litellm-postgres:
     environment: *clock
     volumes:
       - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
@@ -30,7 +30,7 @@ services:
     volumes:
       - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
       - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
-  native-management:
+  litellm:
     environment:
       <<: *clock
       DASWORK_NATIVE_CALENDAR_TEST: 'true'

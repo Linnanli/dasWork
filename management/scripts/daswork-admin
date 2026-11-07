@@ -26,11 +26,11 @@ if not sys.stdin.isatty() or not sys.stdout.isatty():
     fail("Recovery requires an interactive terminal.")
 
 management = Path(__file__).resolve().parent.parent
-config = management / ".env.enterprise"
+config = Path(os.environ.get("DASWORK_RECOVERY_ENV_FILE", management.parent / "deployments/daswork/.local/deployment.env"))
 if not config.is_file() or config.is_symlink():
-    fail("Missing regular .env.enterprise configuration.")
+    fail("Missing regular deployment.env configuration.")
 if config.stat().st_mode & 0o077:
-    fail(".env.enterprise must be private (mode 0600).")
+    fail("deployment.env must be private (mode 0600).")
 values = {}
 for line in config.read_text().splitlines():
     line = line.strip()
@@ -38,7 +38,7 @@ for line in config.read_text().splitlines():
         continue
     match = re.fullmatch(r"([A-Z][A-Z0-9_]*)=([A-Za-z0-9_./+@:=,-]*)", line)
     if not match or match[1] in values:
-        fail("Invalid or duplicate entry in .env.enterprise; shell expressions are not supported.")
+        fail("Invalid or duplicate entry in deployment.env; shell expressions are not supported.")
     values[match[1]] = match[2]
 
 required = ["ENTERPRISE_POSTGRES_PASSWORD", "ENTERPRISE_REDIS_PASSWORD",

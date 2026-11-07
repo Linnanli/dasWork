@@ -1,4 +1,5 @@
-name: daswork-management
+# Upstream template reference only; never used by the product launcher.
+name: daswork-template-reference
 
 services:
   postgres:
@@ -6,14 +7,14 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-daswork}
       POSTGRES_USER: ${POSTGRES_USER:-daswork}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init-env.sh first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide isolated template test credentials}
       TZ: Asia/Shanghai
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./backend/script/sql/postgres/postgres_ry_vue.sql:/docker-entrypoint-initdb.d/010-ruoyi.sql:ro
-      - ./database/020-management.sql:/docker-entrypoint-initdb.d/020-management.sql:ro
+      - ../../backend/script/sql/postgres/postgres_ry_vue.sql:/docker-entrypoint-initdb.d/010-ruoyi.sql:ro
+      - ../../database/020-management.sql:/docker-entrypoint-initdb.d/020-management.sql:ro
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
@@ -23,7 +24,7 @@ services:
   redis:
     image: redis:7.4-alpine
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run scripts/init-env.sh first}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Provide isolated template test credentials}
     command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"']
     ports:
       - "127.0.0.1:${REDIS_PORT:-16379}:6379"
@@ -37,7 +38,7 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ../../backend
       dockerfile: Dockerfile.management
     environment:
       SPRING_PROFILES_ACTIVE: management
@@ -45,11 +46,11 @@ services:
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-daswork}
       POSTGRES_USER: ${POSTGRES_USER:-daswork}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init-env.sh first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide isolated template test credentials}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run scripts/init-env.sh first}
-      MANAGEMENT_JWT_SECRET: ${MANAGEMENT_JWT_SECRET:?Run scripts/init-env.sh first}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Provide isolated template test credentials}
+      MANAGEMENT_JWT_SECRET: ${MANAGEMENT_JWT_SECRET:?Provide isolated template test credentials}
       TZ: Asia/Shanghai
     ports:
       - "127.0.0.1:${MANAGEMENT_PORT:-8080}:8080"
@@ -60,15 +61,12 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build: ../../frontend
     ports:
       - "127.0.0.1:${WEB_PORT:-8000}:80"
     depends_on:
       - backend
 
 volumes:
-  postgres-data:
-    name: ${MANAGEMENT_POSTGRES_VOLUME:-daswork-management_postgres-data}
-  redis-data:
-    name: ${MANAGEMENT_REDIS_VOLUME:-daswork-management_redis-data}
-
+  postgres-data: {}
+  redis-data: {}

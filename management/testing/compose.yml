@@ -1,15 +1,15 @@
-# Playwright creates a unique project and removes all its containers/volumes in fixture teardown.
+# Test differences over deployments/daswork/compose.yaml; no independently runnable deployment.
+# All relative paths use management/testing as the project directory.
 x-test-labels: &test-labels
   com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
 services:
   postgres:
     labels: *test-labels
-    image: postgres:17-alpine
     environment:
       POSTGRES_DB: enterprise_test
       POSTGRES_USER: enterprise_test
       POSTGRES_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by the test fixture}
-    volumes:
+    volumes: !override
       - test-database:/var/lib/postgresql/data
       - ../database/enterprise:/opt/enterprise-database:ro
       - ../database/enterprise/bootstrap.sh:/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh:ro
@@ -20,7 +20,6 @@ services:
       retries: 60
   redis:
     labels: *test-labels
-    image: redis:7.4-alpine
     environment:
       REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by the test fixture}
     command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly no --save ""']
@@ -30,7 +29,6 @@ services:
       retries: 30
   delivery-redis:
     labels: *test-labels
-    image: redis:7.4-alpine
     environment:
       REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by the test fixture}
     command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly no --save ""']
@@ -40,10 +38,16 @@ services:
       interval: 2s
       retries: 30
   backend:
+    image: ${COMPOSE_PROJECT_NAME}-backend:latest
+    volumes: !reset []
+    depends_on: !override
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      delivery-redis: {condition: service_healthy}
     labels: *test-labels
     build:
       context: ..
-      dockerfile: testing/Dockerfile.backend
+      dockerfile: ../deployments/daswork/images/backend.Dockerfile
     environment:
       SPRING_PROFILES_ACTIVE: management,enterprise
       POSTGRES_HOST: postgres
@@ -69,17 +73,18 @@ services:
       ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
       ENTERPRISE_IMPORT_VALIDATED: 'true'
     ports: ['127.0.0.1::8080']
-    depends_on:
-      postgres: {condition: service_healthy}
-      redis: {condition: service_healthy}
-      delivery-redis: {condition: service_healthy}
   frontend:
+    image: ${COMPOSE_PROJECT_NAME}-frontend:latest
+    ports: !override ['127.0.0.1::80']
     labels: *test-labels
     build:
       context: ..
-      dockerfile: testing/Dockerfile.frontend
-    ports: ['127.0.0.1::80']
+      dockerfile: ../deployments/daswork/images/frontend.Dockerfile
     depends_on: [backend]
+  litellm-postgres:
+    profiles: [native]
+  litellm:
+    profiles: [native]
 volumes:
   test-database:
     labels: *test-labels

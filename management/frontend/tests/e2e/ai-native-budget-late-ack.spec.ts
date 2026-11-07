@@ -268,7 +268,7 @@ test('真实成功回执在双 Java worker 接管后落库、只核对完成及�
     for (const item of [target, witnessTarget]) await provision('DEPARTMENT', item.id);
     await loginPage(page, 'test.admin');
     const immutableContainers = await Promise.all(
-      ['native-management', 'postgres', 'native-postgres'].map(service => deployment.compose(['ps', '-q', service]))
+      ['litellm', 'postgres', 'litellm-postgres'].map(service => deployment.compose(['ps', '-q', service]))
     );
     proof.processes = await deployment.startPeer();
     await deployment.pauseJava('backend-peer');
@@ -453,7 +453,7 @@ test('真实成功回执在双 Java worker 接管后落库、只核对完成及�
     );
     expect(
       await Promise.all(
-        ['native-management', 'postgres', 'native-postgres'].map(service => deployment.compose(['ps', '-q', service]))
+        ['litellm', 'postgres', 'litellm-postgres'].map(service => deployment.compose(['ps', '-q', service]))
       )
     ).toEqual(immutableContainers);
     proof.accepted = true;

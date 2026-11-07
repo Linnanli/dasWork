@@ -52,7 +52,7 @@ export class NativeDeletionDeployment extends NativeManagementDeployment {
       [
         'exec',
         '-T',
-        'native-postgres',
+        'litellm-postgres',
         'psql',
         '-X',
         '-v',

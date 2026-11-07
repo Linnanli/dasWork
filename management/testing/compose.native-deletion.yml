@@ -1,6 +1,6 @@
 # Explicit owned deletion transport fixture. No license patch, supplier call or production policy override.
 services:
-  native-management:
+  litellm:
     environment:
       DASWORK_NATIVE_DELETION_CHAIN_TEST: '1'
     volumes:

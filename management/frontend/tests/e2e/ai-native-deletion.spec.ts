@@ -85,7 +85,7 @@ test('真实页面保护停用模型绑定，删除模型后手动删除凭据�
       [
         'exec',
         '-T',
-        'native-postgres',
+        'litellm-postgres',
         'psql',
         '-X',
         '-v',
@@ -188,10 +188,10 @@ test('真实页面保护停用模型绑定，删除模型后手动删除凭据�
     )
   ).toBe('0\n0\n0');
   expect(inferenceRequests).toBe(0);
-  const nativeId = await deployment.compose(['ps', '-q', 'native-management']);
+  const nativeId = await deployment.compose(['ps', '-q', 'litellm']);
   const imageId = await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', nativeId]);
   const manifest = JSON.parse(
-    await deployment.compose(['exec', '-T', 'native-management', 'python', '/app/daswork/verify-runtime.py'])
+    await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])
   );
   const proofPath = testInfo.outputPath('native-deletion-proof.json');
   await writeFile(

@@ -25,7 +25,7 @@ test('固定运行时部门单 Tag 完整分页、同日合并与部门历史权
     update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
     update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
     update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
-  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
+  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
   await nativeSql(`insert into "LiteLLM_DailyTagSpend"(id,tag,date,api_key,model,custom_llm_provider,prompt_tokens,completion_tokens,cache_read_input_tokens,cache_creation_input_tokens,spend,api_requests,successful_requests,failed_requests,updated_at)
     select tag||'-'||i,tag,case when i<=100 then '2026-10-21' else '2026-10-22' end,'synthetic-private-key-'||i,'synthetic-model','openai',100,20,7,2,0.125,1,1,0,now()
     from generate_series(1,201) i cross join (values('dw-tag-parent'),('dw-tag-leaf')) t(tag);
@@ -38,7 +38,7 @@ test('固定运行时部门单 Tag 完整分页、同日合并与部门历史权
   const raw = await response.text(), view = JSON.parse(raw).data as DepartmentUsage;
   const viewPath = testInfo.outputPath('public-tag-view.json');await writeFile(viewPath, JSON.stringify(view));
   await testInfo.attach('public-tag-view.json', { path: viewPath, contentType: 'application/json' });
-  const probe = await deployment.compose(['exec', '-T', 'native-management', 'python', '-c', `
+  const probe = await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
 import json,os,ssl,urllib.request,urllib.error
 request=urllib.request.Request('https://localhost:4000/tag/daily/activity?tags=dw-tag-parent&start_date=2026-10-21&end_date=2026-10-22&page=1&page_size=50',headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY']})
 try:
@@ -87,14 +87,14 @@ except urllib.error.HTTPError as error: print(json.dumps({'status':error.code}))
   await nativeSql('delete from "LiteLLM_DailyTagSpend" where tag=\'dw-tag-parent\' and date=\'2026-10-22\';');
   await page.getByRole('button', { name: '刷新部门统计', exact: true }).click();
   await expect(card.getByText(/^12\.50*$/).first()).toBeVisible();await expect(card.getByText('25.125', { exact: true })).toHaveCount(0);
-  const nativeId = await deployment.compose(['ps', '-q', 'native-management']);
+  const nativeId = await deployment.compose(['ps', '-q', 'litellm']);
   const proof = { imageId: await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', nativeId]),
-    runtime: JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '/app/daswork/verify-runtime.py'])),
+    runtime: JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])),
     initialView: view, explicitSyntheticDailyRows: true, explicitBusinessMappingFixtures: true, actualNativePublicQuery: true, pagesRead: 5, scopedHistoryUnsupported: true,
     paidInferenceCalls: 0, licenseMock: false, formalLicensedEnterpriseAcceptance: false };
   const path = testInfo.outputPath('native-tag-usage-proof.json');await writeFile(path, JSON.stringify(proof));
   await testInfo.attach('native-tag-usage-proof.json', { path, contentType: 'application/json' });
-  await deployment.compose(['stop', 'native-management']);
+  await deployment.compose(['stop', 'litellm']);
   await page.getByRole('button', { name: '刷新部门统计', exact: true }).click();
   await expect(card.getByText(/^12\.50*$/)).toHaveCount(0);
   await expect(card.getByText('部门原生统计来源未知', { exact: true })).toBeVisible();

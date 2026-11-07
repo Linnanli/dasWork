@@ -1,0 +1,223 @@
+# Product service definitions. Use ./daswork; test changes belong in management/testing.
+name: ${DASWORK_PROJECT:-daswork}
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
+      POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Run ./daswork init first}
+      TZ: Asia/Shanghai
+    volumes:
+    - enterprise-postgres-data:/var/lib/postgresql/data
+    - ${DASWORK_SOURCE_ROOT:-../..}/management/database/enterprise:/opt/enterprise-database:ro
+    - ${DASWORK_SOURCE_ROOT:-../..}/management/database/enterprise/bootstrap.sh:/docker-entrypoint-initdb.d/000-enterprise-bootstrap.sh:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: ${DASWORK_RESTART_POLICY:-no}
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
+    command:
+    - sh
+    - -c
+    - exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"
+    volumes:
+    - enterprise-redis-data:/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: ${DASWORK_RESTART_POLICY:-no}
+  delivery-redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD:?Run ./daswork init first}
+    command:
+    - sh
+    - -c
+    - exec redis-server --appendonly no --save "" --requirepass "$${REDIS_PASSWORD}"
+    tmpfs:
+    - /data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: ${DASWORK_RESTART_POLICY:-no}
+  backend:
+    image: ${DASWORK_BACKEND_IMAGE:-daswork/backend:local}
+    environment:
+      SPRING_PROFILES_ACTIVE: management,enterprise,enterprise-native
+      ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
+      POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
+      POSTGRES_PASSWORD: ${ENTERPRISE_POSTGRES_PASSWORD:?Run ./daswork init first}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
+      MANAGEMENT_JWT_SECRET: ${ENTERPRISE_JWT_SECRET:?Run ./daswork init first}
+      ENTERPRISE_COMMAND_KEY_ID: ${ENTERPRISE_COMMAND_KEY_ID:-}
+      ENTERPRISE_COMMAND_KEYS: ${ENTERPRISE_COMMAND_KEYS:-}
+      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: ${ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS:-}
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: ${ENTERPRISE_AI_SETTLEMENT_CURRENCY:-CNY}
+      ENTERPRISE_DELIVERY_REDIS_HOST: delivery-redis
+      ENTERPRISE_DELIVERY_REDIS_PORT: 6379
+      ENTERPRISE_DELIVERY_REDIS_PASSWORD: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD:?Run ./daswork init first}
+      ENTERPRISE_DELIVERY_KEY: ${ENTERPRISE_DELIVERY_KEY:?Run ./daswork init first}
+      ENTERPRISE_IMPORT_MAX_BYTES: ${ENTERPRISE_IMPORT_MAX_BYTES:-10485760}
+      ENTERPRISE_IMPORT_MAX_ROWS: ${ENTERPRISE_IMPORT_MAX_ROWS:-5000}
+      ENTERPRISE_IMPORT_VALIDATED: ${ENTERPRISE_IMPORT_VALIDATED:-false}
+      TZ: Asia/Shanghai
+      ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS: ${ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS:-86400}
+      ENTERPRISE_NATIVE_ADMIN_ORIGIN: ${ENTERPRISE_NATIVE_ADMIN_ORIGIN:-}
+      ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256: ${ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256:-}
+      ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD: ${ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD:-}
+      ENTERPRISE_NATIVE_ADMIN_MASTER_KEY: ${ENTERPRISE_NATIVE_ADMIN_MASTER_KEY:-}
+      ENTERPRISE_NATIVE_INFERENCE_BASE_URL: ${ENTERPRISE_NATIVE_INFERENCE_BASE_URL:-}
+      ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD: ${ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD:-}
+      ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD: ${ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD:-}
+      ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID: ${ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID:-}
+      ENTERPRISE_NATIVE_SERVICE_IDENTITIES: ${ENTERPRISE_NATIVE_SERVICE_IDENTITIES:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      delivery-redis:
+        condition: service_healthy
+      litellm:
+        condition: service_healthy
+    restart: ${DASWORK_RESTART_POLICY:-no}
+    volumes:
+    - type: bind
+      source: ${ENTERPRISE_NATIVE_DEPLOYMENT_ROOT:-./.local/tls/backend}
+      target: /run/daswork-native
+      read_only: true
+      bind:
+        create_host_path: false
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - --fail
+      - --silent
+      - http://127.0.0.1:8080/enterprise/setup/status
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+  frontend:
+    image: ${DASWORK_FRONTEND_IMAGE:-daswork/frontend:local}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: ${DASWORK_RESTART_POLICY:-no}
+    ports:
+    - ${DASWORK_BIND_ADDRESS:-127.0.0.1}:${ENTERPRISE_WEB_PORT:-8002}:80
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - --quiet
+      - --spider
+      - http://127.0.0.1/api/enterprise/setup/status
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  litellm-postgres:
+    image: postgres:17-alpine
+    restart: ${DASWORK_RESTART_POLICY:-no}
+    environment:
+      POSTGRES_DB: ${NATIVE_POSTGRES_DB:-litellm}
+      POSTGRES_USER: ${NATIVE_POSTGRES_USER:-litellm}
+      POSTGRES_PASSWORD: ${NATIVE_POSTGRES_PASSWORD:-}
+    volumes:
+    - native-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  litellm:
+    image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-native-policy:local}
+    restart: ${DASWORK_RESTART_POLICY:-no}
+    networks:
+      default:
+        # Compatibility for private origins/certificates created before the service rename.
+        aliases: [native-management]
+    environment:
+      DATABASE_URL: postgresql://${NATIVE_POSTGRES_USER:-litellm}:${NATIVE_POSTGRES_PASSWORD:-}@litellm-postgres:5432/${NATIVE_POSTGRES_DB:-litellm}
+      STORE_MODEL_IN_DB: 'True'
+      CONFIG_FILE_PATH: /etc/daswork/native.yaml
+      LITELLM_MASTER_KEY: ${ENTERPRISE_NATIVE_ADMIN_MASTER_KEY:-}
+      LITELLM_SALT_KEY: ${NATIVE_SALT_KEY:-}
+      LITELLM_LICENSE: ${LITELLM_LICENSE:-}
+      LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      LITELLM_TELEMETRY: 'False'
+      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9443
+      DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256: ${NATIVE_CONTROL_CERTIFICATE_SHA256:-}
+      DASWORK_NATIVE_CONTROL_CA_FILE: /run/daswork-native/ca.crt
+      DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE: /run/daswork-native/worker.crt
+      DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE: /run/daswork-native/worker.key
+    volumes:
+    - type: bind
+      source: ${NATIVE_TLS_ROOT:-./.local/tls/native}
+      target: /run/daswork-native
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ${DASWORK_SOURCE_ROOT:-../..}/deployments/daswork/native.yaml
+      target: /etc/daswork/native.yaml
+      read_only: true
+      bind:
+        create_host_path: false
+    command:
+    - --host
+    - 0.0.0.0
+    - --port
+    - '4000'
+    - --workers
+    - '1'
+    - --lifespan
+    - 'on'
+    - --ssl-keyfile
+    - /run/daswork-native/native.key
+    - --ssl-certfile
+    - /run/daswork-native/native.crt
+    ports:
+    - ${DASWORK_BIND_ADDRESS:-127.0.0.1}:${NATIVE_PORT:-4000}:4000
+    depends_on:
+      litellm-postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import ssl,urllib.request; urllib.request.urlopen("https://localhost:4000/health/liveliness",context=ssl.create_default_context(cafile="/run/daswork-native/ca.crt"),timeout=3).read()
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+volumes:
+  enterprise-postgres-data: {}
+  enterprise-redis-data: {}
+  native-postgres-data: {}

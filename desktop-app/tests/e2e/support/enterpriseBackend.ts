@@ -14,7 +14,7 @@ export function field(data: Record<string, unknown>, key: string): string {
 export class EnterpriseBackend {
   readonly project = `daswork-desktop-auth-${randomUUID().slice(0, 8)}`
   private readonly env: NodeJS.ProcessEnv
-  private readonly composeFiles = ['testing/compose.yml']
+  private readonly composeFiles = ['../deployments/daswork/compose.yaml', 'testing/compose.yml']
   baseUrl = ''
   private proxy?: Server
   private held?: { arrived(): void; release: Promise<void> }
@@ -28,6 +28,7 @@ export class EnterpriseBackend {
   constructor() {
     this.env = {
       ...process.env,
+      DASWORK_SOURCE_ROOT: resolve(__dirname, '../../../../'),
       MANAGEMENT_TEST_RUN_ID: this.project,
       TEST_TASK_MAX_CALLS: '3',
       TEST_TASK_MAX_ACTIVE_SECONDS: '120',
@@ -41,6 +42,13 @@ export class EnterpriseBackend {
       TEST_SECRET_FINGERPRINT_KEY_ID: 'test-secret-fingerprint-v1',
       TEST_SECRET_FINGERPRINT_KEYS: `test-secret-fingerprint-v1:${randomBytes(32).toString('base64')}`
     }
+    Object.assign(this.env, {
+      ENTERPRISE_POSTGRES_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
+      ENTERPRISE_REDIS_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
+      ENTERPRISE_DELIVERY_REDIS_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
+      ENTERPRISE_JWT_SECRET: this.env.TEST_JWT_SECRET,
+      ENTERPRISE_DELIVERY_KEY: this.env.TEST_DELIVERY_KEY
+    })
   }
 
   private docker(args: string[], input?: string): Promise<string> {
@@ -88,6 +96,8 @@ export class EnterpriseBackend {
     return this.docker(
       [
         'compose',
+        '--project-directory',
+        resolve(__dirname, '../../../../management/testing'),
         '--env-file',
         '/dev/null',
         '--project-name',

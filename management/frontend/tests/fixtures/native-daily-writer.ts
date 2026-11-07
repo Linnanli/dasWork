@@ -159,7 +159,7 @@ export async function verifyNativeDailyWriter({
 
     // Read the actual native API before Java adaptation; never retain keys or per-key metadata.
     proof.nativeApi = JSON.parse(await deployment.compose([
-      'exec', '-T', 'native-management', '/app/.venv/bin/python', '-c', `
+      'exec', '-T', 'litellm', '/app/.venv/bin/python', '-c', `
 import json,os,ssl,sys,urllib.request,urllib.parse,urllib.error
 from decimal import Decimal
 if os.environ.get('DASWORK_NATIVE_SESSION_CHAIN_TEST') != '1':
@@ -327,7 +327,7 @@ print(json.dumps({'organization':read('/organization/daily/activity/aggregated',
       await deployment.compose([
         'exec',
         '-T',
-        'native-management',
+        'litellm',
         'python',
         '-c',
         `

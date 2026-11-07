@@ -1,0 +1,10 @@
+# Explicit packaging of freshly built host artifacts; never used by `up`.
+services:
+  backend:
+    build: !override
+      context: ${DASWORK_SOURCE_ROOT:-../..}/management
+      dockerfile: ../deployments/daswork/images/backend.Dockerfile
+  frontend:
+    build: !override
+      context: ${DASWORK_SOURCE_ROOT:-../..}/management
+      dockerfile: ../deployments/daswork/images/frontend.Dockerfile

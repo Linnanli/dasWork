@@ -10,7 +10,7 @@ export async function verifyNativeColdHistory({ page: initialPage, deployment, r
   proof: Record<string, any>;
 }) {
   let page = initialPage;
-  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
+  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'litellm']))
     .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   const keys = async () => ({
     business: await deployment.sql(`select coalesce(json_agg(x order by x.ref),'[]'::json) from (

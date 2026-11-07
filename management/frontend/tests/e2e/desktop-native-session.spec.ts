@@ -899,7 +899,7 @@ test(
       await page.getByRole('button', { name: '发送消息', exact: true }).click();
       await expect(page.getByText('session-chain-ok', { exact: true }).last()).toBeVisible({ timeout: 90_000 });
       expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe(beforeKeys);
-      const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+      const logs = await deployment.compose(['logs', '--no-color', 'litellm']);
       proof.syntheticCalls = (logs.match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
       expect(proof.syntheticCalls).toBeGreaterThanOrEqual(2); // explicit health and actual chat
       for (const table of [
@@ -1267,7 +1267,7 @@ test(
         };
         const calls = async () =>
           (
-            (await deployment.compose(['logs', '--no-color', 'native-management'])).match(
+            (await deployment.compose(['logs', '--no-color', 'litellm'])).match(
               /DASWORK_SESSION_SYNTHETIC_CALL /g
             ) ?? []
           ).length;
@@ -2394,7 +2394,7 @@ test(
           );
         const calls = async () =>
           (
-            (await deployment.compose(['logs', '--no-color', 'native-management'])).match(
+            (await deployment.compose(['logs', '--no-color', 'litellm'])).match(
               /DASWORK_SESSION_SYNTHETIC_CALL /g
             ) ?? []
           ).length;
@@ -2652,7 +2652,7 @@ test(
         ]
           .map(match => match[0])
           .slice(-120);
-        const nativeLog = await deployment.compose(['logs', '--no-color', 'native-management']).catch(() => '');
+        const nativeLog = await deployment.compose(['logs', '--no-color', 'litellm']).catch(() => '');
         proof.nativeHttpStatuses = [
           ...nativeLog.matchAll(/"POST \/(?:v1\/)?(?:responses|chat\/completions)[^"]*" \d{3}/g)
         ].map(match => match[0]);
@@ -2690,7 +2690,7 @@ test(
       if (providerRecovery) proof.providerRecovery.catalogObservations = await app?.evaluate(() =>
         (globalThis as any).providerRecoveryCatalogObservations).catch(() => null);
       proof.cleanupCheckpoint = 'DIAGNOSTICS_CAPTURED';
-      const inferenceLog = await deployment.compose(['logs', '--no-color', 'native-management']).catch(() => '');
+      const inferenceLog = await deployment.compose(['logs', '--no-color', 'litellm']).catch(() => '');
       proof.inferenceAuthObservations = [...inferenceLog.matchAll(/DASWORK_SESSION_INFERENCE_AUTH (\{[^\n]+\})/g)]
         .map(match => JSON.parse(match[1]));
       if (securityRevocation)

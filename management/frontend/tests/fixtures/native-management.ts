@@ -93,11 +93,11 @@ export class NativeManagementDeployment extends Deployment {
       '-out',
       'server.csr',
       '-subj',
-      '/CN=native-management'
+      '/CN=litellm'
     ]);
     await writeFile(
       join(this.tlsRoot, 'server.ext'),
-      'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\nsubjectAltName=DNS:localhost,IP:127.0.0.1,DNS:native-management,DNS:backend,DNS:api.provider.test\n',
+      'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\nsubjectAltName=DNS:localhost,IP:127.0.0.1,DNS:litellm,DNS:backend,DNS:api.provider.test\n',
       { mode: 0o600 }
     );
     await this.certificateCommand('openssl', [
@@ -207,7 +207,7 @@ export class NativeManagementDeployment extends Deployment {
             ...(diagnosticSubject ? { 'native-diagnostic-subject': diagnosticSubject } : {}),
             'native-management': {
               enabled: true,
-              'admin-origin': 'https://native-management:4000',
+              'admin-origin': 'https://litellm:4000',
               'admin-certificate-sha256': pin,
               'admin-trust-store': '/test-native/trust.p12',
               'admin-trust-store-password': tlsPassword,
@@ -242,10 +242,10 @@ litellm_settings:
     this.configured = true;
     await this.beforeBackendStart();
     await super.start();
-    const id = await this.compose(['ps', '-q', 'native-management']);
+    const id = await this.compose(['ps', '-q', 'litellm']);
     expect(await this.docker(['container', 'inspect', '--format', '{{.Image}}', id])).toBe(imageId);
     const verified = JSON.parse(
-      await this.compose(['exec', '-T', 'native-management', 'python', '/app/daswork/verify-runtime.py'])
+      await this.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])
     );
     expect(verified.status).toBe('PASS');
     expect(verified.installedDistributionCount).toBe(200);
@@ -257,7 +257,7 @@ litellm_settings:
         await this.compose([
           'exec',
           '-T',
-          'native-management',
+          'litellm',
           'python',
           '-c',
           "import hashlib,json,pathlib; print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('/opt/daswork-policy/daswork_native_policy').glob('*.py')}))"
@@ -282,7 +282,7 @@ litellm_settings:
         [
           'exec',
           '-T',
-          'native-postgres',
+          'litellm-postgres',
           'psql',
           '-X',
           '-v',

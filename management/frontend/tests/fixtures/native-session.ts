@@ -95,8 +95,8 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     await chmod(join(this.tlsRoot, 'server.p12'), 0o600);
     const certificate = new X509Certificate(await readFile(join(this.tlsRoot, 'worker.crt')));
     const clientPin = certificate.fingerprint256.replaceAll(':', '').toLowerCase();
-    await this.compose(['up', '--detach', 'native-management'], undefined, 240_000);
-    const port = (await this.compose(['port', 'native-management', '4000'])).split(':').at(-1);
+    await this.compose(['up', '--detach', 'litellm'], undefined, 240_000);
+    const port = (await this.compose(['port', 'litellm', '4000'])).split(':').at(-1);
     if (!port || !/^[0-9]+$/.test(port)) throw new Error('Owned native inference port unavailable');
     config.enterprise.ai.gateway = {
       enabled: true,
@@ -196,7 +196,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
       [
         'exec',
         '-T',
-        'native-postgres',
+        'litellm-postgres',
         'psql',
         '-X',
         '-v',
@@ -421,7 +421,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
       [
         'exec',
         '-T',
-        'native-management',
+        'litellm',
         '/app/.venv/bin/python',
         '-c',
         `
@@ -528,7 +528,7 @@ print(json.dumps({name:result[name] for name in ('processId','intentId','state',
       'with urllib.request.urlopen(request,context=context,timeout=10) as response: print(json.dumps({"status":response.status}))'
     ].join('\n');
     return JSON.parse(
-      await this.compose(['exec', '-T', 'native-management', 'python', '-c', script], JSON.stringify({ fingerprint }))
+      await this.compose(['exec', '-T', 'litellm', 'python', '-c', script], JSON.stringify({ fingerprint }))
     );
   }
   async nativeKeyFacts(sessionRef: string) {
@@ -563,10 +563,10 @@ export const test = base.extend<{}, { deployment: NativeSessionDeployment }>({
         const gitScenario = !ready && (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? '').startsWith('GIT_');
         if (calendarEnabled() || gitScenario) {
           let logs = await deployment
-            .compose(['logs', '--no-color', '--tail', '250', 'backend', 'redis', 'delivery-redis', ...(gitScenario ? ['native-management'] : [])])
+            .compose(['logs', '--no-color', '--tail', '250', 'backend', 'redis', 'delivery-redis', ...(gitScenario ? ['litellm'] : [])])
             .catch(() => 'Owned startup logs unavailable');
           if (gitScenario) {
-            const id = await deployment.compose(['ps', '-q', 'native-management']).catch(() => '');
+            const id = await deployment.compose(['ps', '-q', 'litellm']).catch(() => '');
             if (/^[a-f0-9]{64}$/.test(id))
               logs += '\nOwned native health: ' + await deployment.docker(['inspect', '--format', '{{json .State.Health}}', id]).catch(() => 'unavailable');
           }

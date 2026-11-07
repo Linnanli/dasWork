@@ -16,6 +16,13 @@ export const command = (fields: Data = {}) => ({
 });
 
 export async function execute(args: string[], env: NodeJS.ProcessEnv, input?: string, timeout = 180_000) {
+  if (args[0] === 'compose') {
+    args = [...args];
+    const firstFile = args.indexOf('-f');
+    if (firstFile >= 0 && args[firstFile + 1] === 'testing/compose.yml')
+      args.splice(firstFile, 0, '--project-directory', root + '/testing', '-f', root + '/../deployments/daswork/compose.yaml');
+    env = { ...env, DASWORK_SOURCE_ROOT: root + '/..' };
+  }
   return new Promise<string>((resolve, reject) => {
     const child = spawn('docker', args, { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let output = '',
@@ -74,6 +81,13 @@ export class Deployment {
   };
   constructor() {
     this.env.TEST_COMMAND_KEYS = `test-command-v1:${this.env.TEST_COMMAND_KEY}`;
+    Object.assign(this.env, {
+      ENTERPRISE_POSTGRES_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
+      ENTERPRISE_REDIS_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
+      ENTERPRISE_DELIVERY_REDIS_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
+      ENTERPRISE_JWT_SECRET: this.env.TEST_JWT_SECRET,
+      ENTERPRISE_DELIVERY_KEY: this.env.TEST_DELIVERY_KEY
+    });
   }
   baseURL = '';
   backendURL = '';

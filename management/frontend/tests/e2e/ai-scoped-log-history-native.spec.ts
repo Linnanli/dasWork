@@ -34,7 +34,7 @@ test('部门历史日志按原直属 Team 与当前授权过滤，分页分组�
     update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
     update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
     update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
-  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
+  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
   await nativeSql(`insert into "LiteLLM_SpendLogs"(request_id,call_type,api_key,spend,prompt_tokens,completion_tokens,total_tokens,"startTime","endTime",model_group,model_id,"user",organization_id,team_id,request_tags,status)
     select 'history-'||i,'acompletion','synthetic-private-key',0.000000001,10,2,12,'2026-10-22 00:00:00'::timestamp+i*interval '1 second','2026-10-22 00:00:01'::timestamp+i*interval '1 second','history-route',
     case when i<=22 then 'allowed-deployment' else 'private-deployment' end,'dw-history-user','dw-history-org',

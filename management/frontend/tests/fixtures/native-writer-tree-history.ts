@@ -128,7 +128,7 @@ export async function verifyNativeWriterTreeHistory({
   expect((await read(oldManager.actor, { departmentId: originalParentId }))!.total).toBe(0);
 
   const beforeProtocol = protocol().length, beforeAnswers = await page.getByText('session-chain-ok', { exact: true }).count();
-  const beforeCalls = ((await deployment.compose(['logs', '--no-color', 'native-management'])).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
+  const beforeCalls = ((await deployment.compose(['logs', '--no-color', 'litellm'])).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Tree moved. Reply with session-chain-ok.');
   await page.getByRole('button', { name: '发送消息', exact: true }).click();
   let started: ReturnType<typeof protocol>[number] | undefined;
@@ -139,7 +139,7 @@ export async function verifyNativeWriterTreeHistory({
   await expect.poll(() => terminals().find(event => event.threadId === threadId && event.turnId === started!.turnId)?.status,
     { timeout: 90_000 }).toBe('completed');
   await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(beforeAnswers + 1);
-  const afterCalls = ((await deployment.compose(['logs', '--no-color', 'native-management'])).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
+  const afterCalls = ((await deployment.compose(['logs', '--no-color', 'litellm'])).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   expect(afterCalls - beforeCalls).toBe(1);
   await expect.poll(async () => (await rows()).length, { timeout: 45_000 }).toBe(2);
   const after = await rows(), second = after.find(row => row.request_id !== firstId)!;

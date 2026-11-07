@@ -13,7 +13,7 @@ export async function verifyNativeLongQueue({
   proof: Record<string, any>;
 }) {
   let page = initialPage;
-  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
+  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'litellm']))
     .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   // Compare original identity, permissions, secret and deadlines only in memory. Spend is mutable.
   const keys = async () => ({

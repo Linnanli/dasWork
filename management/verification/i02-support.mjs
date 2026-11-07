@@ -11,7 +11,7 @@ import {resolve, dirname} from 'node:path'
 export const MANAGEMENT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const BASE = process.env.ENTERPRISE_VERIFICATION_BASE_URL || 'http://127.0.0.1:8003/api/enterprise'
 assert.ok(['http://127.0.0.1:18083/enterprise', 'http://127.0.0.1:8003/api/enterprise'].includes(BASE), 'Verification refuses a non-isolated API origin')
-const COMPOSE = ['compose', '--project-name', 'daswork-menu-test', '--env-file', '/private/tmp/daswork-menu-test.env', '-f', 'compose.enterprise.yml']
+const COMPOSE = ['compose', '--project-name', 'daswork-menu-test', '--env-file', '/private/tmp/daswork-menu-test.env', '--project-directory', resolve(MANAGEMENT, '../deployments/daswork'), '-f', '../deployments/daswork/compose.yaml']
 export const fixtureDirectory = resolve(MANAGEMENT, '../docs/product/v1.0/validation/fixtures')
 export const command = () => randomUUID()
 export const reason = '隔离验收：真实 API 行为验证'
@@ -39,7 +39,7 @@ function containsSecretField(value) {
   return Object.entries(value).some(([key, item]) => secretKeys.has(key) || containsSecretField(item))
 }
 function run(args, input, maxBuffer = 64 * 1024 * 1024) {
-  const result = spawnSync('docker', args, {cwd: MANAGEMENT, input, encoding: 'utf8', maxBuffer, timeout: 120000})
+  const result = spawnSync('docker', args, {cwd: MANAGEMENT, env: {...process.env, DASWORK_SOURCE_ROOT: resolve(MANAGEMENT, '..')}, input, encoding: 'utf8', maxBuffer, timeout: 120000})
   if (result.error || result.status !== 0) throw Error('Isolated Docker operation failed: ' + safeError(result.error || result.stderr))
   return result.stdout.trim()
 }

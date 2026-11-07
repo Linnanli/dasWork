@@ -53,7 +53,7 @@ export async function verifyNativeStopIsolation({
   const marker = (id: string) => 'stop-isolation-' + id.replaceAll('-', '');
   const calls = async () =>
     (
-      (await deployment.compose(['logs', '--no-color', 'native-management'])).match(
+      (await deployment.compose(['logs', '--no-color', 'litellm'])).match(
         /DASWORK_SESSION_SYNTHETIC_CALL /g
       ) ?? []
     ).length;

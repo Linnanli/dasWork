@@ -1,8 +1,8 @@
 # DasWork 企业管理项目
 
-2026-11-03 新增可选的[企业后端原生接入入口](docs/enterprise-native-deployment.md)：显式 profile/Compose 覆盖接通既有管理 API、会话 Key、Hook mTLS 和部署证明文件配置。交付及本机配置验收见[本批记录](../docs/specs/litellm-mig11-native-deployment-wiring-development-20261103.md)；未启动或切换共享部署，不能据此宣称原生服务、正式许可/CNY 或整链验收完成。
+2026-11-07：当前部署入口统一为 [deployments/daswork](../deployments/daswork/README.md)，包括管理后端、前端、单个 LiteLLM 和必要存储。旧 management/enterprise 配置及数据保留，新环境使用独立项目与数据卷。HiMarket、WSO2 实验部署已移除。
 
-采用官方 React 管理端、RuoYi-Vue-Plus Java 后端和 PostgreSQL。企业 AI 网关目标采用 LiteLLM 企业版原生模型/Provider 凭据管理、Virtual Key、费用记录和预算执行，固定参考 core 1.106.0 + enterprise 0.1.76，Java 保留企业身份/组织授权、任务与薄适配，不再扩展自研计价/金额账本和按模型配置包/容器发布。历史 OSS 决策见 [原生能力 ADR](../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)，职责与产品差异见 [LiteLLM 接入架构](../docs/specs/litellm-integration-architecture.md)。当前按下文原生专用新基线清理；模型检查、激活、生产资格及本方案真实验收仍未完成。桌面推理继续经过 Codex app-server，本轮不执行生产部署或真实 Provider 付费调用。
+采用官方 React 管理端、RuoYi-Vue-Plus Java 后端和 PostgreSQL。企业 AI 网关目标采用 LiteLLM 企业版原生模型/Provider 凭据管理、Virtual Key、费用记录和预算执行，固定参考 core 1.106.0 + enterprise 0.1.76，Java 保留企业身份/组织授权、任务与薄适配，不再扩展自研计价/金额账本和按模型配置包/容器发布。历史 OSS 决策见 [原生能力 ADR](../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)，职责与产品差异见 [LiteLLM 接入架构](../docs/specs/litellm-integration-architecture.md)。当前按下文原生专用新基线清理；模型检查、激活、生产资格及本方案真实验收仍未完成。桌面推理继续经过 Codex app-server，正式许可、真实 Provider 和 CNY 计费仍需单独验收。
 
 A04 模型管理的页面参考、原生 API、固定版本与迁移归属见 [LiteLLM A04 功能与接口映射](../docs/specs/litellm-a04-feature-api-mapping.md)。行为合同见 [A04 页面与接口详细设计](../docs/specs/litellm-a04-detailed-design.md)；M1 配置管理已实现并通过隔离联调，在线检查、发布与员工调用按后续阶段实施。
 
@@ -15,7 +15,8 @@ A04 的任务依赖与验收归属见 [A04 实施任务与顺序](../docs/specs/
 - `frontend/`：官方 `plus-ui` 的 `6.X-React` 分支，包含登录、用户、组织、角色、菜单、文件和日志等管理页面。
 - `backend/`：RuoYi-Vue-Plus `v6.0.0`，保留上游完整工程源码；应用入口默认使用 `management` 配置和 PostgreSQL 驱动。
 - `database/`：新开发数据库的初始化覆盖；上游 SQL 原件保留。
-- `compose.yml`：PostgreSQL、Redis、Java 后端和 React 静态前端的本地部署。
+- `../deployments/daswork/`：当前系统唯一的产品部署定义、初始化、构建和运维入口。
+- `testing/`：叠加产品定义的隔离测试配置；`template-reference/` 仅保留上游模板验证参考。
 - `upstream.json`：来源、固定提交和选型记录。两端版本号均为 6.0.0，前端含后续分支修复；接口兼容仍需真实联测。
 
 后端应用入口不引入上游 Snail-AI、MCP、Demo、工作流和任务模块；对应源码仍保留。开发代码生成器保留。账号、组织、权限、Excel、OSS、日志、Redis 等基础继续复用。文件上传须先配置实际 S3 对象存储；本次没有部署对象存储。
@@ -24,32 +25,19 @@ A04 的任务依赖与验收归属见 [A04 实施任务与顺序](../docs/specs/
 
 上游说明见 `backend/UPSTREAM-README.md` 和 `frontend/UPSTREAM-README.md`。后端 MIT 许可保留于 `backend/LICENSE`，前端许可与来源见 `THIRD-PARTY-NOTICES.md`。
 
-## 使用 Docker 启动
+## 启动当前系统
 
-需要已运行的 Docker Engine / Docker Desktop 和 Compose v2。在本目录执行：
+在仓库根目录执行：
 
 ```bash
-./scripts/init-env.sh
-docker compose up -d --build
-docker compose logs -f backend
+./deployments/daswork/daswork init
+./deployments/daswork/daswork build
+./deployments/daswork/daswork up
 ```
 
-管理端：`http://127.0.0.1:8000`。后端：`http://127.0.0.1:8080`。PostgreSQL 本机端口 15432；Redis 16379。端口只绑定本机回环地址。这是开发环境，尚非生产交付配置。
+默认管理入口为 `http://127.0.0.1:8002/admin/setup`，全新企业库没有演示账号。首位管理员初始化一次后入口关闭。停止并保留数据使用 `./deployments/daswork/daswork down`。配置、已有产物打包、迁移、恢复及单机服务器部署见[部署说明](../deployments/daswork/README.md)。
 
-如端口已被其他服务占用，修改 `.env` 的 `MANAGEMENT_PORT` 后重新执行 `docker compose up -d`。当前工作区因 Nacos 占用 8080，已将本地后端映射改为 18080，管理端仍为 8000；容器内部后端和 Nginx 代理仍使用 8080。本机前端开发时可运行 `MANAGEMENT_BACKEND_URL=http://127.0.0.1:18080 pnpm dev` 来匹配该端口。
-
-旧开发部署保留上游演示账号 `admin / admin123`，仅用于模板验证。企业业务使用下述独立部署，不共用账号、数据库或 Redis。企业空库没有演示账号和示例组织，首位管理员由 `/admin/setup` 网页创建；初始化只成功一次，完成后入口关闭，不增加初始化口令。
-
-停止且保留数据库：`docker compose down`。初始化脚本只在全新数据卷运行；已有数据库须显式执行迁移，不会通过重启自动升级。不要删除数据卷来升级数据库。
-
-## 企业管理业务部署（W02）
-
-```sh
-bash scripts/init-enterprise-env.sh
-bash scripts/enterprise-compose.sh up -d --build
-```
-
-网页默认 `http://127.0.0.1:8002`，后端 18081，PostgreSQL 15433，会话 Redis 16380。版本化迁移、私有配置、容量验证和本机管理员恢复步骤见 [企业部署说明](database/enterprise/README.md)。旧开发部署不会自动转换成企业部署；迁移器拒绝未纳入版本管理的已有数据库。
+旧 `scripts/init-env.sh`、`init-enterprise-env.sh`、`enterprise-compose.sh` 和 `enterprise-native-compose.sh` 已停用并给出迁移提示，不再提供另一套启动方式。旧 `.env`、`.env.enterprise` 和旧卷保留，当前入口不会自动读取或接管它们。
 
 已增加 `/enterprise/*` 业务服务与 `/admin/*` 页面：一次初始化、三种固定角色、独立管理范围、账号状态和版本校验、个人密码设置、单次凭据交付、组织人员详情和 XLSX 逐行导入（允许部分成功）。企业模式保留原模板菜单及字典、参数、岗位、公告、日志、在线用户、缓存、文件配置和代码生成等服务，企业管理员通过企业会话使用。人员、部门、角色写入统一走企业业务服务，命令结果及成功审计同事务提交。
 
@@ -75,26 +63,14 @@ V004 只补回固定上游版本的菜单，不覆盖现有菜单、不补演示
 
 从 `backend/` 根目录运行 Maven；`.mvn/maven.config` 自动加载项目级 `.mvn/settings.xml`，本机与 Docker 都使用 Maven Central，不依赖临时文件或用户全局镜像配置。Docker 使用 BuildKit 缓存 Maven 依赖，失败后重试可复用已下载内容。PostgreSQL 工程已排除多数据源组件传递引入的 Oracle UCP 依赖。
 
-```bash
-./scripts/init-env.sh
-docker compose up -d postgres redis
-set -a
-. ./.env
-set +a
-cd backend
-./mvnw -Pdev -pl ruoyi-admin -am -DskipTests package
-java -jar ruoyi-admin/target/ruoyi-admin.jar --spring.profiles.active=management
-```
-
-另开终端：
+后端源码构建：
 
 ```bash
-cd management/frontend
-pnpm install --frozen-lockfile
-pnpm dev
+cd management/backend
+./mvnw -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
 ```
 
-前端 `/api` 开发代理默认指向 `http://127.0.0.1:8080`，可用 `MANAGEMENT_BACKEND_URL` 覆盖。前后端一致关闭上游自定义报文加密；交付环境须配置 HTTPS。敏感凭据只放 `.env` 或部署秘密存储，不填入 `VITE_*` 变量。
+前端开发在 `management/frontend` 运行 `pnpm install --frozen-lockfile`、`pnpm dev`。前端开发代理可用 `MANAGEMENT_BACKEND_URL=http://127.0.0.1:8002/api` 指向运行中的产品入口。独立后端和数据库联调使用 [testing](testing/README.md) 的隔离夹具，避免复用旧演示库。
 
 登录页默认隐藏注册及第三方登录入口，不自动填入演示密码。前端入口开关只控制显示；注册已由数据库配置关闭，PC 客户端的服务端登录授权类型仅保留 `password`。后续启用其他方式须同时完成服务端配置及对应业务验证。
 

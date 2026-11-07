@@ -115,18 +115,18 @@ test('真实浏览器读取当前原生费用，区分回退、零价与清空�
     )
   ).toBe('3\nf\n0\n0');
   const count = await deployment.compose(
-    ['exec', '-T', 'native-postgres', 'psql', '-X', '-U', 'native_keys', '-d', 'native_keys', '-At'],
+    ['exec', '-T', 'litellm-postgres', 'psql', '-X', '-U', 'native_keys', '-d', 'native_keys', '-At'],
     'select count(*) from "LiteLLM_SpendLogs"; select count(*) from "LiteLLM_ProxyModelTable";'
   );
   expect(count).toBe('0\n1');
-  const runtimeId = await deployment.compose(['ps', '-q', 'native-management']);
+  const runtimeId = await deployment.compose(['ps', '-q', 'litellm']);
   const proof = {
     scope:
       'Browser → Java → actual pinned TLS LiteLLM current cost. No response fixtures, inference, activation or supplier CNY proof.',
     snapshots,
     imageId: await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', runtimeId]),
     manifest: JSON.parse(
-      await deployment.compose(['exec', '-T', 'native-management', 'python', '/app/daswork/verify-runtime.py'])
+      await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])
     ),
     paidInferenceCalls: 0,
     formalAcceptance: false

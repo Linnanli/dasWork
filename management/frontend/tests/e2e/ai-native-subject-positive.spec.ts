@@ -16,7 +16,7 @@ test('真实固定原生运行时：浏览器保存计划、初始化、只读�
   expect(created.status()).toBe(201); expect(created.request().headers()['x-daswork-ai-contract']).toBe('LITELLM_NATIVE_V1');
   const mapping = (await created.json()).data as NativeSubjectMapping;
   expect(mapping.initialLimit).toBe('100.010000000000000000'); expect(mapping.state).toBe('PLANNED');
-  const nativeSql = (statement: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], statement);
+  const nativeSql = (statement: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], statement);
   expect(await nativeSql('select count(*) from "LiteLLM_BudgetTable";')).toBe('0');
   await expect(dialog).toHaveCount(0);
   await page.getByRole('button', { name: '初始化或推进未发送步骤', exact: true }).click(); dialog = page.getByRole('dialog', { name: '初始化或推进未发送步骤', exact: true });
@@ -34,15 +34,15 @@ test('真实固定原生运行时：浏览器保存计划、初始化、只读�
   expect(latestResponse.status).toBe(200); const latest = (await latestResponse.json()).data as NativeSubjectView;
   expect(latest.subject).toEqual(mapping); expect(latest.steps.map(step => step.state)).toEqual(['OBSERVED', 'UNKNOWN']);
   expect(await nativeSql('select count(*) from "LiteLLM_BudgetTable"; select count(*) from "LiteLLM_OrganizationTable"; select count(*) from "LiteLLM_VerificationToken";')).toBe('1\n0\n0');
-  const logs = await deployment.compose(['logs', '--no-color', 'native-management']);
+  const logs = await deployment.compose(['logs', '--no-color', 'litellm']);
   expect(logs.split('\n').filter(line => line.includes('POST /organization/new HTTP/1.1'))).toHaveLength(1);
   expect(logs.split('\n').filter(line => line.includes('POST /organization/new HTTP/1.1'))[0]).toContain('403');
   expect(logs.split('\n').filter(line => line.includes('POST /budget/new HTTP/1.1'))).toHaveLength(1);
   expect(writes).toEqual([root, root + '/' + mapping.id + ':provision', root + '/' + mapping.id + ':reconcile']);
   expect(await deployment.sql('select count(*) from enterprise_ai_native_subject')).toBe('1');
-  const containerId = await deployment.compose(['ps', '-q', 'native-management']);
+  const containerId = await deployment.compose(['ps', '-q', 'litellm']);
   const imageId = await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', containerId]);
-  const manifest = JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '/app/daswork/verify-runtime.py']));
+  const manifest = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py']));
   const proofPath = testInfo.outputPath('native-runtime-proof.json');
   await writeFile(proofPath, JSON.stringify({ containerId, imageId, manifest, originalMapping: mapping, originalReceipt: receipt, latestSteps: latest.steps, originalOrganizationCreateCount: 1, nativeOrganizationCreateStatus: 403, nativeBudgetCount: 1, nativeOrganizationCount: 0, nativeExecutionKeyCount: 0, paidInferenceCalls: 0, formalLicensedEnterpriseAcceptance: false }));
   await testInfo.attach('native-runtime-proof.json', { path: proofPath, contentType: 'application/json' });

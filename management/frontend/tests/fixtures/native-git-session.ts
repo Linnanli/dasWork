@@ -65,7 +65,7 @@ export async function verifyNativeGitSession({
 }) {
   let page = originalPage;
   const workspace = await realpath(sourceWorkspace);
-  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
+  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'litellm']))
     .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   // Compare only identity and original deadlines, excluding mutable spend/delivery observations.
   const keys = async () => ({
@@ -124,7 +124,7 @@ export async function verifyNativeGitSession({
       'request=urllib.request.Request("https://localhost:4000/key/update",data=json.dumps(data).encode(),headers={"Content-Type":"application/json","Authorization":"Bearer "+os.environ["LITELLM_MASTER_KEY"]})',
       'with urllib.request.urlopen(request,context=context,timeout=10) as response: print(response.status)'
     ].join('\n');
-    expect((await deployment.compose(['exec', '-T', 'native-management', 'python', '-c', script],
+    expect((await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', script],
       JSON.stringify({ key: nativeKey.token, ...patch }))).trim()).toBe('200');
   };
   for (const [kind, patch] of [

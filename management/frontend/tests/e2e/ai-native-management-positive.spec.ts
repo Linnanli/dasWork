@@ -139,7 +139,7 @@ test('真实浏览器保存凭据、当前映射及同一原生模型的配置�
       [
         'exec',
         '-T',
-        'native-postgres',
+        'litellm-postgres',
         'psql',
         '-X',
         '-v',
@@ -241,10 +241,10 @@ test('真实浏览器保存凭据、当前映射及同一原生模型的配置�
   expect(await deployment.sql('select count(*) from enterprise_ai_native_model_configuration;')).toBe('2');
   const encrypted = await nativeSql('select credential_values::text from "LiteLLM_CredentialsTable";');
   for (const secret of secrets) expect(encrypted.includes(secret)).toBe(false);
-  const nativeId = await deployment.compose(['ps', '-q', 'native-management']);
+  const nativeId = await deployment.compose(['ps', '-q', 'litellm']);
   const imageId = await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', nativeId]);
   const manifest = JSON.parse(
-    await deployment.compose(['exec', '-T', 'native-management', 'python', '/app/daswork/verify-runtime.py'])
+    await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])
   );
   const proofPath = testInfo.outputPath('native-runtime-proof.json');
   await writeFile(

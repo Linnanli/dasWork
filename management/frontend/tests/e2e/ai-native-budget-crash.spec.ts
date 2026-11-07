@@ -188,7 +188,7 @@ test('原生预算进程在发送前后崩溃，重启及页面核对保留原 c
     for (const target of targets) await provision('DEPARTMENT', target.id);
     await loginPage(page, 'test.admin');
     const backendId = await deployment.compose(['ps', '-q', 'backend']);
-    const pgId = await deployment.compose(['ps', '-q', 'native-postgres']);
+    const pgId = await deployment.compose(['ps', '-q', 'litellm-postgres']);
     for (const [index, phase] of (['BEFORE_NATIVE', 'AFTER_NATIVE'] as const).entries()) {
       const target = targets[index];
       proof.stage = phase;
@@ -238,7 +238,7 @@ test('原生预算进程在发送前后崩溃，重启及页面核对保留原 c
       expect(scenario.newProcess.containerId).toBe(scenario.oldProcess.containerId);
       expect(scenario.newProcess.startedAt).not.toBe(scenario.oldProcess.startedAt);
       expect(await deployment.compose(['ps', '-q', 'backend'])).toBe(backendId);
-      expect(await deployment.compose(['ps', '-q', 'native-postgres'])).toBe(pgId);
+      expect(await deployment.compose(['ps', '-q', 'litellm-postgres'])).toBe(pgId);
       await unknown(receipt.operationId);
       await assertBlocked(target.id);
       scenario.browserReconcile = await reconcileInBrowser(target.id, receipt.operationId);

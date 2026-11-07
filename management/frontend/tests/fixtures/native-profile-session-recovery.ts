@@ -25,7 +25,7 @@ export async function verifyNativeProfileSessionRecovery({
     requests: [], phases: [] });
   const protocol = () => diagnostics().flatMap(value => value.protocolEvents);
   const terminals = () => diagnostics().flatMap(value => value.terminalEvents);
-  const logs = () => deployment.compose(['logs', '--no-color', 'native-management']);
+  const logs = () => deployment.compose(['logs', '--no-color', 'litellm']);
   const calls = async () => ((await logs()).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   const observations = async () => [...(await logs()).matchAll(/DASWORK_SESSION_INFERENCE_AUTH (\{[^\n]*\})/g)]
     .map(match => JSON.parse(match[1]) as { authorizationPresent: boolean; bearerPresent: boolean;
@@ -41,7 +41,7 @@ export async function verifyNativeProfileSessionRecovery({
       .map((row: { threadId: string }) => row.threadId).sort());
   const runtime = async () => {
     const rows: Record<string, any> = {};
-    for (const service of ['backend', 'frontend', 'native-management']) {
+    for (const service of ['backend', 'frontend', 'litellm']) {
       const id = await deployment.compose(['ps', '--all', '-q', service]);
       const value = JSON.parse(await deployment.docker(['inspect', '--format',
         '{"id":{{json .Id}},"image":{{json .Image}},"pid":{{.State.Pid}},"running":{{.State.Running}},"paused":{{.State.Paused}},"ports":{{json .HostConfig.PortBindings}},"owner":{{json (index .Config.Labels "com.daswork.test-run")}}}', id]));

@@ -52,9 +52,9 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       if (removeImages >= 0) operation.splice(removeImages, 2);
     }
     return execute(['compose', '--env-file', '/dev/null', '--project-name', this.project,
-      '-f', 'compose.enterprise.yml', '-f', 'testing/compose.native-management.yml',
+      '-f', 'testing/compose.yml', '-f', 'testing/compose.native-management.yml',
       '-f', 'testing/compose.native-health.yml', '-f', 'testing/compose.native-session.yml',
-      ...(this.profileReady ? ['-f', 'compose.enterprise-native.yml'] : []),
+      ...(this.profileReady ? ['-f', this.tlsRoot + '/profile.yaml'] : []),
       '-f', 'testing/compose.native-profile-session.yml',
       ...(this.productionImages ? ['-f', 'testing/compose.native-production-images.yml'] : []),
       ...operation], this.env, input, timeout);
@@ -106,7 +106,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       { timeout: 60_000 }).toBe(migrations.join(','));
     const enterpriseId = await this.sql('select public_id::text from enterprise_ai_desktop_identity where instance_id=1');
     expect(enterpriseId).toMatch(/^[a-f0-9-]{36}$/);
-    const containerId = await this.compose(['ps', '-q', 'native-management']);
+    const containerId = await this.compose(['ps', '-q', 'litellm']);
     expect(containerId).toMatch(/^[a-f0-9]{64}$/);
     expect(await this.docker(['inspect', '--format', '{{index .Config.Labels "com.daswork.test-run"}}', containerId]))
       .toBe(process.env.MANAGEMENT_TEST_RUN_ID);
@@ -127,6 +127,11 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     // All native/gateway properties must come from the real deployment profile.
     delete config.enterprise.ai;
     env.TEST_NATIVE_MANAGEMENT_JSON = JSON.stringify(config);
+    await writeFile(join(this.tlsRoot, 'profile.yaml'), JSON.stringify({ services: { backend: {
+      environment: { SPRING_PROFILES_ACTIVE: 'management,enterprise,enterprise-native',
+        ...Object.fromEntries(Object.entries(env).filter(([key]) => key.startsWith('ENTERPRISE_NATIVE_'))) },
+      volumes: [{ type: 'bind', source: this.tlsRoot, target: '/run/daswork-native', read_only: true }]
+    } } }));
     this.profileReady = true;
     const resolved = JSON.parse(await this.compose(['config', '--format', 'json']));
     const backend = resolved.services.backend;
@@ -143,7 +148,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     const source = (await readFile(new URL('../../../backend/ruoyi-admin/src/main/resources/application-enterprise-native.yml', import.meta.url)));
     const certificate = new X509Certificate(await readFile(join(this.tlsRoot, 'server.crt')));
     expect(certificate.fingerprint256.replaceAll(':', '').toLowerCase()).toBe(management['admin-certificate-sha256']);
-    this.profileEvidence = { actualProductionComposeUsed: true, actualProductionNativeOverlayUsed: true,
+    this.profileEvidence = { actualProductionComposeUsed: true, actualProductionNativeOverlayUsed: false, unifiedProductionComposeUsed: true,
       springProfiles: backend.environment.SPRING_PROFILES_ACTIVE, nativeConfigInSpringApplicationJson: false,
       productionProfileSha256: createHash('sha256').update(source).digest('hex'),
       realCurrentNativeContainerAndImageBound: true, deploymentFilesAreOwnedTestInputs: true,
@@ -170,7 +175,7 @@ export async function verifyNativeProfileSession({ page, deployment, checkpoint,
   const actualProfiles = await deployment.docker(['inspect', '--format',
     '{{range .Config.Env}}{{if eq (index (split . "=") 0) "SPRING_PROFILES_ACTIVE"}}{{.}}{{end}}{{end}}', backendId]);
   expect(actualProfiles).toBe('SPRING_PROFILES_ACTIVE=management,enterprise,enterprise-native');
-  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
+  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'litellm']))
     .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   const baseline = await calls();
   checkpoint('actual-production-compose-profile-normal-login-key-and-desktop-chat');

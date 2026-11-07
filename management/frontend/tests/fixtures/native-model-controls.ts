@@ -298,7 +298,7 @@ export async function verifyNativeModelControls({
     await expect(refresh).toBeEnabled();
     await refresh.click();
     await page.getByRole('option', { name: configuration.model.displayName, exact: true }).click();
-    const logs = () => deployment.compose(['logs', '--no-color', 'native-management']);
+    const logs = () => deployment.compose(['logs', '--no-color', 'litellm']);
     const count = async () => ((await logs()).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
     const before = await count();
     await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok.');

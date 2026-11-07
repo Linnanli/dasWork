@@ -249,7 +249,7 @@ export async function verifyNativeLogWriter({
       await deployment.compose([
         'exec',
         '-T',
-        'native-management',
+        'litellm',
         'python',
         '-c',
         `

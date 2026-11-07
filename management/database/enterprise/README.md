@@ -1,18 +1,19 @@
 # 企业管理原生数据库基线
 
-本目录用于 `daswork-enterprise` 独立部署。当前数据库由冻结的通用企业迁移 V001–V008、`V009__litellm_native_baseline.sql` 和增量迁移 V010–V040 组成。V009 是 LiteLLM 第二版原生接入的新安装基线；V010 增加诊断 worker 的原租约清理证据；V011 保存 Main 签名的原诊断结果并关闭后续调用；V012 增加业务激活意图、原操作回执和活动版本原子切换；V013 保存原检查业务绑定并在签发、发送和激活时重新核对；V014 保存 Main 短时诊断就绪观察；V015 保留原诊断调用的原生费用读回；V016 在原检查受理时保存成本/CNY/价格保持来源；V017 保存签名的 Docker 单 worker 直连入口及原检查服务范围来源；V018 保存显式回退命令的历史激活来源，复用原激活原子提交；V019 保存用户明确生成的短期统计 CSV；V020 保存同代次首次换 Key 的内部准备关系，初始阶段不允许候选签发。V021 增加 Main 签名续租和首次候选准备的挑战及原回执，续租不代表已签发或采用。V022 增加候选签发/一次领取的独立签名和原回执，只开放各自已授权且当前来源有效的候选分支，仍不授予实际请求采用或撤旧。V023 保存实际原生认证与原暂扣的不可变关联；V024 增加原 Main 签名确认后的首次候选采用与旧 Key 业务撤权原子提交；V025 将已接受的候选 ISSUE/CLAIM 原回执纳入既有签名清理的精确目标来源。V026 增加续租与原待发送请求的事务保护；V027 允许在旧 Key 到期前已领取的候选使用其独立有效期，V001–V026 保持原值。旧 V009–V082 AI 迁移已经退役，不提供旧 AI 数据升级或自动重置。
+本目录用于 [当前单机部署](../../../deployments/daswork/README.md) 的管理数据库。当前数据库由冻结的通用企业迁移 V001–V008、`V009__litellm_native_baseline.sql` 和增量迁移 V010–V040 组成。V009 是 LiteLLM 第二版原生接入的新安装基线；V010 增加诊断 worker 的原租约清理证据；V011 保存 Main 签名的原诊断结果并关闭后续调用；V012 增加业务激活意图、原操作回执和活动版本原子切换；V013 保存原检查业务绑定并在签发、发送和激活时重新核对；V014 保存 Main 短时诊断就绪观察；V015 保留原诊断调用的原生费用读回；V016 在原检查受理时保存成本/CNY/价格保持来源；V017 保存签名的 Docker 单 worker 直连入口及原检查服务范围来源；V018 保存显式回退命令的历史激活来源，复用原激活原子提交；V019 保存用户明确生成的短期统计 CSV；V020 保存同代次首次换 Key 的内部准备关系，初始阶段不允许候选签发。V021 增加 Main 签名续租和首次候选准备的挑战及原回执，续租不代表已签发或采用。V022 增加候选签发/一次领取的独立签名和原回执，只开放各自已授权且当前来源有效的候选分支，仍不授予实际请求采用或撤旧。V023 保存实际原生认证与原暂扣的不可变关联；V024 增加原 Main 签名确认后的首次候选采用与旧 Key 业务撤权原子提交；V025 将已接受的候选 ISSUE/CLAIM 原回执纳入既有签名清理的精确目标来源。V026 增加续租与原待发送请求的事务保护；V027 允许在旧 Key 到期前已领取的候选使用其独立有效期，V001–V026 保持原值。旧 V009–V082 AI 迁移已经退役，不提供旧 AI 数据升级或自动重置。
 
 ## 创建与启动
 
-在 `management/` 目录执行：
+在仓库根目录执行：
 
 ```sh
-bash scripts/init-enterprise-env.sh
-bash scripts/enterprise-compose.sh config --quiet
-bash scripts/enterprise-compose.sh up -d --build
+./deployments/daswork/daswork init
+./deployments/daswork/daswork compose config --quiet
+./deployments/daswork/daswork build
+./deployments/daswork/daswork up
 ```
 
-`.env.enterprise` 权限为 0600，已排除 Git；脚本不打印密码或密钥。新 PostgreSQL 数据卷首次启动执行本目录迁移。首位企业管理员由 `/admin/setup` 网页创建，没有初始化口令。空库不含演示用户、部门、模型、预算、网关身份或执行授权；只包含通用框架元数据、三个固定业务角色及单例控制标识。
+`deployments/daswork/.local/deployment.env` 权限为 0600，已排除 Git；脚本不打印密码或密钥。新 PostgreSQL 数据卷首次启动执行本目录迁移。首位企业管理员由 `/admin/setup` 网页创建，没有初始化口令。空库不含演示用户、部门、模型、预算、网关身份或执行授权；只包含通用框架元数据、三个固定业务角色及单例控制标识。
 
 Web 初始化填写企业名称，并在同一事务中创建企业根部门及首位管理员。企业根部门可改名，不能删除、停用或移动；新增人员必须选择存在且启用的主部门。
 
@@ -21,8 +22,8 @@ Web 初始化填写企业名称，并在同一事务中创建企业根部门及�
 ## 执行与校验
 
 ```sh
-bash scripts/migrate-enterprise.sh
-bash scripts/verify-enterprise-database.sh
+./deployments/daswork/daswork migrate
+bash management/scripts/verify-enterprise-database.sh
 ```
 
 runner 在执行任何 DDL 前校验全部已应用迁移的版本、描述与 SHA-256。仅接受空数据库或与当前清单完全一致的连续前缀；未知版本、缺口、旧 V009 合同、任意 checksum 变化及无历史的已有对象均拒绝。拒绝不会创建 schema history、修改已有结构或删除数据。runner 使用数据库 advisory lock，每份迁移及其历史行同事务提交；末尾失败会回滚该份迁移，保留此前已提交的通用迁移供排障后重试。

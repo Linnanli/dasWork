@@ -1,6 +1,6 @@
 # Local owned process crash barriers. Existing actual native handlers, explicit mock licence, no inference.
 services:
-  native-management:
+  litellm:
     environment:
       DASWORK_NATIVE_BUDGET_CRASH_TEST: 'true'
     volumes:

@@ -17,7 +17,7 @@ test('原生 CSV 两种分组原文下载、筛选和旧入口退出，安全失
     update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
     update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
     update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
-  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
+  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
   await nativeSql(`insert into "LiteLLM_BudgetTable"(budget_id,max_budget,created_by,updated_by) values('dw-csv-budget',100,'fixture','fixture');
     insert into "LiteLLM_OrganizationTable"(organization_id,organization_alias,budget_id,models,created_by,updated_by)
     values('dw-csv-business','企业,原生 CSV','dw-csv-budget','{}','fixture','fixture');
@@ -31,7 +31,7 @@ test('原生 CSV 两种分组原文下载、筛选和旧入口退出，安全失
   const request = { contractVersion: version, startDate: '2026-10-21', endDate: '2026-10-22', grouping: 'daily' };
   const proof: Record<string, unknown> = { explicitBusinessMappingFixtures: true, explicitSyntheticDailyRows: true, paidInferenceCalls: 0, licenseMock: false, formalAcceptance: false };
   for (const grouping of ['daily', 'daily_with_models']) {
-    const native = JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '-c', `
+    const native = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
 import base64,hashlib,json,os,ssl,urllib.request
 r=urllib.request.Request('https://localhost:4000/organization/daily/activity/export?organization_ids=dw-csv-business&start_date=2026-10-21&end_date=2026-10-22&export_type=${grouping}&format=csv',headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY']})
 with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/test-native/ca.crt'),timeout=15) as response:
@@ -67,9 +67,9 @@ with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/test-n
   const retry = page.waitForEvent('download');await card.getByRole('button', { name: '导出原生 CSV', exact: true }).click();await retry;
   expect(await deployment.sql('select count(*) from enterprise_ai_usage_export')).toBe('0');
   expect(await deployment.sql('select count(*) from enterprise_ai_native_request_hold')).toBe('0');
-  const id = await deployment.compose(['ps', '-q', 'native-management']);
+  const id = await deployment.compose(['ps', '-q', 'litellm']);
   proof.imageId = await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', id]);
-  proof.runtime = JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '/app/daswork/verify-runtime.py']));
+  proof.runtime = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py']));
   const jar = testInfo.outputPath('backend-sha256.txt');await writeFile(jar, await deployment.compose(['exec', '-T', 'backend', 'sha256sum', '/app/app.jar']));
   const proofPath = testInfo.outputPath('native-csv-proof.json');await writeFile(proofPath, JSON.stringify(proof));
   await testInfo.attach('native-csv-proof.json', { path: proofPath, contentType: 'application/json' });

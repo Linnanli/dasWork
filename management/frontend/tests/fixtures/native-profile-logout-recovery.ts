@@ -21,12 +21,12 @@ export async function verifyNativeProfileLogoutRecovery({ page, deployment, chec
   const native = async () => JSON.parse(await deployment.nativeSql(`select coalesce(json_agg(x order by x.key_alias),'[]'::json) from (
     select md5(token) as secret_fingerprint,key_alias,expires::text,user_id,organization_id,team_id,models,blocked,metadata
     from "LiteLLM_VerificationToken") x`));
-  const logs = () => deployment.compose(['logs', '--no-color', 'native-management']);
+  const logs = () => deployment.compose(['logs', '--no-color', 'litellm']);
   const calls = async () => ((await logs()).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   const deleteFailures = async () => ((await logs()).match(/DASWORK_TEST_SESSION_DELETE_UNAVAILABLE/g) ?? []).length;
   const runtime = async () => {
     const result: Record<string, unknown> = {};
-    for (const service of ['backend', 'frontend', 'native-management']) {
+    for (const service of ['backend', 'frontend', 'litellm']) {
       const id = await deployment.compose(['ps', '-q', service]);
       const record = JSON.parse(await deployment.docker(['inspect', '--format',
         '{"id":{{json .Id}},"image":{{json .Image}},"pid":{{.State.Pid}},"running":{{.State.Running}},"paused":{{.State.Paused}},"owner":{{json (index .Config.Labels "com.daswork.test-run")}}}', id]));

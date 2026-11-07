@@ -256,9 +256,9 @@ test('两个实际 Java worker 自然租约接管、在途迟到提交及旧进�
     );
     for (const target of targets) await provision('DEPARTMENT', target.id);
     await loginPage(page, 'test.admin');
-    const nativeContainer = await deployment.compose(['ps', '-q', 'native-management']);
+    const nativeContainer = await deployment.compose(['ps', '-q', 'litellm']);
     const pgContainer = await deployment.compose(['ps', '-q', 'postgres']);
-    const nativePgContainer = await deployment.compose(['ps', '-q', 'native-postgres']);
+    const nativePgContainer = await deployment.compose(['ps', '-q', 'litellm-postgres']);
     proof.processes = await deployment.startPeer();
     await deployment.pauseJava('backend-peer');
     for (const [index, phase] of (['BEFORE_COMMIT', 'AFTER_COMMIT'] as const).entries()) {
@@ -381,9 +381,9 @@ test('两个实际 Java worker 自然租约接管、在途迟到提交及旧进�
     expect(await deployment.sql(legacy.map(name => 'select count(*) from ' + name + ';').join('\n'))).toBe(
       '0\n0\n0\n0\n0\n0'
     );
-    expect(await deployment.compose(['ps', '-q', 'native-management'])).toBe(nativeContainer);
+    expect(await deployment.compose(['ps', '-q', 'litellm'])).toBe(nativeContainer);
     expect(await deployment.compose(['ps', '-q', 'postgres'])).toBe(pgContainer);
-    expect(await deployment.compose(['ps', '-q', 'native-postgres'])).toBe(nativePgContainer);
+    expect(await deployment.compose(['ps', '-q', 'litellm-postgres'])).toBe(nativePgContainer);
     proof.accepted = true;
     proof.stage = 'PASSED';
   } finally {

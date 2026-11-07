@@ -1,3 +1,5 @@
+> 当前部署（2026-11-07）：产品服务定义统一在 [deployments/daswork](../../deployments/daswork/README.md)。`compose.yml` 是其测试覆盖，不能单独运行；夹具固定 `management/testing` 为路径基准，使用独立项目、临时端口和标签清理。`template-reference/` 仅供上游模板对照。下文带日期的旧部署命令和结果是历史证据；当前部署定向验证以部署 README 为准。
+
 # 管理端自动化测试
 
 2026-11-07 当前入口：仅保留单个 LiteLLM 实例测试。双 Native 拓扑、专项夹具，以及 fleet／主机 PID／逐 worker 采集和旧认证观察专项已移除；本文较早日期的轮次、报告与命令仅作历史记录，不能按旧命令恢复当前代码。单实例继续覆盖多员工／客户端、祖先预算、授权和必要清理。

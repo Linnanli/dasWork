@@ -38,7 +38,7 @@ export class NativeBudgetCrashDeployment extends NativeSessionDeployment {
       : [];
   }
   async nativeContainer() {
-    const id = await this.compose(['ps', '-a', '-q', 'native-management']);
+    const id = await this.compose(['ps', '-a', '-q', 'litellm']);
     if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('Exact owned native container required');
     expect(await this.docker(['inspect', '--format', '{{index .Config.Labels "com.daswork.test-run"}}', id])).toBe(
       process.env.MANAGEMENT_TEST_RUN_ID
@@ -59,12 +59,12 @@ export class NativeBudgetCrashDeployment extends NativeSessionDeployment {
   async killOwnedNative() {
     const before = await this.nativeProcess();
     expect(before.running).toBe(true);
-    await this.compose(['kill', '-s', 'SIGKILL', 'native-management']);
+    await this.compose(['kill', '-s', 'SIGKILL', 'litellm']);
     await expect.poll(async () => (await this.nativeProcess()).running).toBe(false);
     return before;
   }
   async restartOwnedNative() {
-    await this.compose(['up', '--detach', 'native-management'], undefined, 240_000);
+    await this.compose(['up', '--detach', 'litellm'], undefined, 240_000);
     await expect
       .poll(async () => (await this.nativeProcess()).health, { timeout: 180_000, intervals: [1000, 2000] })
       .toBe('healthy');

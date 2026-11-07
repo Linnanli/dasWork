@@ -24,7 +24,7 @@ test('独立原生日志实际分页、历史归属、筛选及安全输出，�
     update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();
     insert into enterprise_ai_model(id,alias,display_name,native_model_id,native_model_route)
     values(51,'log-model','日志模型','${randomUUID()}','dw-model-51');commit;`);
-  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'native-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
+  const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
   await nativeSql(`insert into "LiteLLM_SpendLogs"(request_id,litellm_call_id,call_type,api_key,spend,prompt_tokens,completion_tokens,total_tokens,"startTime","endTime",request_duration_ms,model,model_group,model_id,"user",organization_id,team_id,request_tags,status,metadata,messages,response)
     select 'log-'||i,'call-'||i,'acompletion','synthetic-private-key',0.000000001,10,2,12,'2026-10-22 00:00:00'::timestamp+i*interval '1 second','2026-10-22 00:00:01'::timestamp+i*interval '1 second',1000,'private-provider-model','dw-model-51',case when i<=12 then 'deployment-a' else 'deployment-b' end,'dw-log-user','dw-log-org','dw-log-old-team',
     '["dw-log-root","dw-log-child"]'::jsonb,case when i=1 then 'failure' else 'success' end,
@@ -45,7 +45,7 @@ test('独立原生日志实际分页、历史归属、筛选及安全输出，�
   const first = await read('&page=1&pageSize=20');expect(first.total).toBe(22);expect(first.rows).toHaveLength(20);
   const last = await read('&page=2&pageSize=20');expect(last.total).toBe(22);expect(last.rows).toHaveLength(2);
   expect(first.deployments).toEqual(last.deployments);expect(first.deployments).toMatchObject({ state: 'OBSERVED', dateBasis: 'LOG_START_TIME_ASIA_SHANGHAI', unassignedRows: '0' });
-  const nativeProof = JSON.parse(await deployment.compose(['exec', '-T', 'native-management', 'python', '-c', `
+  const nativeProof = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
 import os,json,ssl,urllib.request,urllib.parse,hashlib
 from decimal import Decimal
 from importlib.metadata import distribution

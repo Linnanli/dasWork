@@ -1,6 +1,6 @@
 # Explicit isolated two-Java-process lease handoff. The peer shares the original DB, Redis and immutable config.
 services:
-  native-management:
+  litellm:
     environment:
       DASWORK_NATIVE_BUDGET_LEASE_TEST: 'true'
     volumes:
@@ -16,4 +16,4 @@ services:
     volumes:
       - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}:/test-native:ro
     depends_on:
-      native-management: {condition: service_healthy}
+      litellm: {condition: service_healthy}

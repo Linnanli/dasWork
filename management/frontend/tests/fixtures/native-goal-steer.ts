@@ -23,7 +23,7 @@ export async function verifyNativeGoalSteer({
   let page = initialPage;
   const calls = async () =>
     (
-      (await deployment.compose(['logs', '--no-color', 'native-management'])).match(
+      (await deployment.compose(['logs', '--no-color', 'litellm'])).match(
         /DASWORK_SESSION_SYNTHETIC_CALL /g
       ) ?? []
     ).length;

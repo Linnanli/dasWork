@@ -28,7 +28,7 @@ export async function verifyNativeHostTools({
   expect(workspace).toMatch(/^\/[A-Za-z0-9/_.-]+\/workspace$/);
   const actionFile = join(workspace, 'host-terminal-action.txt');
   const marker = 'HOST_TOOL_VISIBLE_' + randomUUID().replaceAll('-', '');
-  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'native-management']))
+  const calls = async () => ((await deployment.compose(['logs', '--no-color', 'litellm']))
     .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   const keys = async () => ({
     business: await deployment.sql(`select coalesce(json_agg(x order by x.ref),'[]'::json) from (

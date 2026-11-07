@@ -15,7 +15,7 @@ import uvicorn
 database = urlsplit(os.environ.get("DATABASE_URL", ""))
 if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
         or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"
-        or database.hostname != "native-postgres" or database.path != "/native_keys"):
+        or database.hostname != "litellm-postgres" or database.path != "/native_keys"):
     raise SystemExit("Mock licence requires the owned session-chain test database")
 
 _profile_startup_trace = os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
