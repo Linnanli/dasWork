@@ -1,6 +1,0 @@
-{
-  "jarPath": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
-  "jarSha256": "309c9ddc344ac18efc4be88be02f4d0a7145198f8442e0d2d0e791fb5030301c",
-  "gateClassSha256": "05884caff96eac55ccbdf0fbe86a6988351fa0f29fe9660174c1413dc134d1ef",
-  "packagedClassMatchesTestedClassesDirectory": true
-}

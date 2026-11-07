@@ -1,2 +1,0 @@
-date,entity_id,entity_alias,api_key,key_alias,user_id,user_email,model,spend,flat_cost,prompt_tokens,completion_tokens,api_requests,successful_requests,failed_requests,cache_read_input_tokens,cache_creation_input_tokens
-2026-11-02,dw-organization-fe1af52c-716d-41d5-ac10-6c41cd83e447,dw-organization-fe1af52c-716d-41d5-ac10-6c41cd83e447,,,,,openai/session-synthetic,2.02e-05,0.0,10,5,1,1,0,0,0

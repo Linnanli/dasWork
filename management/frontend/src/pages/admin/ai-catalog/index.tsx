@@ -43,7 +43,6 @@ import GrantEditor from './GrantEditor';
 import { joinedReasons, providerStates, reasonText } from './labels';
 import ModelDetail from './ModelDetail';
 import ModelEditor, { type ModelEditMode } from './ModelEditor';
-import NativeFleetStatus from './NativeFleetStatus';
 import NativePermissionSyncStatus from './NativePermissionSyncStatus';
 import OperationDetail from './OperationDetail';
 import ProviderDetail from './ProviderDetail';
@@ -264,7 +263,7 @@ function GrantPanel({
 function AiModelsContent() {
   const location = useLocation();
   const parameters = new URLSearchParams(location.search);
-  const tab = ['models', 'providers', 'grants', 'fleet'].includes(parameters.get('tab') ?? '')
+  const tab = ['models', 'providers', 'grants'].includes(parameters.get('tab') ?? '')
     ? parameters.get('tab')!
     : 'models';
   const page = Math.min(10000, Math.max(1, Math.floor(Number(parameters.get('page')) || 1)));
@@ -430,7 +429,6 @@ function AiModelsContent() {
               { key: 'models', label: '模型目录' },
               { key: 'providers', label: 'Provider' },
               { key: 'grants', label: '授权' },
-              { key: 'fleet', label: '实例盘点' }
             ]}
           />
           {(tab === 'models' || tab === 'providers') && (
@@ -640,7 +638,6 @@ function AiModelsContent() {
               navigate={navigate}
             />
           )}
-          {tab === 'fleet' && <NativeFleetStatus />}
         </Card>
       )}
       {capabilities && providerEdit && providerEdit.routeKey === location.key && (

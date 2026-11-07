@@ -18,8 +18,6 @@ enterprise:
       admin-trust-store: /run/daswork-native/admin-trust.p12
       admin-trust-store-password: ${ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD}
       admin-master-key: ${ENTERPRISE_NATIVE_ADMIN_MASTER_KEY}
-      worker-channels-path: /run/daswork-native/worker-channels.json
-      worker-channels-sha256: ${ENTERPRISE_NATIVE_WORKER_CHANNELS_SHA256}
     native-credential:
       enabled: true
       gateway-service-id: ${ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID}
@@ -35,10 +33,3 @@ enterprise:
         redis-password: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD}
         redis-database: 1
         encryption-key: ${ENTERPRISE_DELIVERY_KEY}
-    native-fleet:
-      manifest-path: /run/daswork-native/fleet-manifest.json
-      manifest-sha256: ${ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256}
-      trust-path: /run/daswork-native/fleet-trust.json
-      trust-sha256: ${ENTERPRISE_NATIVE_FLEET_TRUST_SHA256}
-      direct-route-path: /run/daswork-native/direct-route.json
-      direct-route-sha256: ${ENTERPRISE_NATIVE_DIRECT_ROUTE_SHA256}

@@ -1,9 +1,0 @@
-{
-  "pid": 66805,
-  "command": "node /Users/nallylin/.nvm/versions/node/v22.23.2/bin/pnpm test:typecheck",
-  "observedAlive": true,
-  "childProcesses": 0,
-  "logBytes": 0,
-  "action": "Explicit SIGTERM of idle package-manager wrapper; validation switches to installed tsc without package-manager resolution",
-  "underlyingTypecheckStarted": false
-}

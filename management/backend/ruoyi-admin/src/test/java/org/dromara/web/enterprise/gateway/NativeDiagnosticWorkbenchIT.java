@@ -104,9 +104,6 @@ class NativeDiagnosticWorkbenchIT {
         boolean nativeMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-litellm");
         boolean workerMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-worker");
         boolean subjectMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-subjects");
-        boolean ingressMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-ingress");
-        boolean pidMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-pid");
-        boolean profileMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-process-profile");
         boolean configurationMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-configuration");
         boolean admissionMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-admission");
         boolean activationMode=Boolean.getBoolean("daswork.native.desktop-diagnostic-activation");
@@ -117,15 +114,12 @@ class NativeDiagnosticWorkbenchIT {
         assertFalse(rotationMode&&!employeeMode,"Automatic rotation requires the ordinary employee chain");
         assertFalse(workerMode&&!nativeMode,"Production worker mode requires the real native runtime");
         assertFalse(subjectMode&&(compose==null||!workerMode),"Real subject mode requires the local Compose production-worker chain");
-        assertFalse(ingressMode&&!subjectMode,"Ingress chain mode requires the real subjects and Compose environment");
-        assertFalse(pidMode&&!ingressMode,"Real Engine PID mode requires the ingress chain");
-        assertFalse(profileMode&&!pidMode,"Signed executable profile mode requires the real Engine PID chain");
         assertFalse(configurationMode&&!subjectMode,"Configuration adoption requires the controlled native management channel and subjects");
         assertFalse(admissionMode&&!configurationMode,"Original admission requires the complete actual configuration chain");
         assertFalse(activationMode&&!admissionMode,"Activation requires the actual original check and sources");
         assertFalse(employeeMode&&!activationMode,"Ordinary employee execution requires the actual activation");
         assertFalse(Boolean.getBoolean("daswork.native.desktop-diagnostic-atomic-admission")&&(!employeeMode||compose==null),"Atomic admission requires the actual employee Compose chain");
-        String reportName=employeeMode?"native-diagnostic-workbench-employee":activationMode?"native-diagnostic-workbench-activation":admissionMode?"native-diagnostic-workbench-admission":configurationMode?"native-diagnostic-workbench-configuration":profileMode?"native-diagnostic-workbench-profile":pidMode?"native-diagnostic-workbench-pid":ingressMode?"native-diagnostic-workbench-ingress":subjectMode?"native-diagnostic-workbench-subjects":compose!=null?"native-diagnostic-workbench-compose":workerMode?"native-diagnostic-workbench-worker":nativeMode?"native-diagnostic-workbench-litellm":"native-diagnostic-workbench";
+        String reportName=employeeMode?"native-diagnostic-workbench-employee":activationMode?"native-diagnostic-workbench-activation":admissionMode?"native-diagnostic-workbench-admission":configurationMode?"native-diagnostic-workbench-configuration":subjectMode?"native-diagnostic-workbench-subjects":compose!=null?"native-diagnostic-workbench-compose":workerMode?"native-diagnostic-workbench-worker":nativeMode?"native-diagnostic-workbench-litellm":"native-diagnostic-workbench";
         seedBaseline(store,session,deployment,nativeMode);
         var sessions=spy(new EnterpriseSessions(store));
         var actor=new EnterpriseActor(1,"diagnostic.workbench",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP);
@@ -377,8 +371,6 @@ class NativeDiagnosticWorkbenchIT {
                 evidence.put("realNativeMode",nativeMode);
                 evidence.put("productionWorkerMode",workerMode);
                 evidence.put("productionSubjectResolverMode",subjectMode);
-                evidence.put("actualDockerDirectIngressMode",ingressMode);
-                evidence.put("actualLinuxEnginePidMode",pidMode);
                 evidence.put("actualNativeConfigurationObservationMode",configurationMode);
                 evidence.put("originalAdmissionMode",admissionMode);
                 if(admissionMode)evidence.put("originalAdmission",admission.evidence());

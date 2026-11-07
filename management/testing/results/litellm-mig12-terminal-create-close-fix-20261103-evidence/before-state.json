@@ -1,8 +1,0 @@
-{
-  "sources": {
-    "desktop-app/src/main/terminal/TerminalSessionManager.ts": "4dec8d70548972ddc2f47ef0016643c61aa4f6de51809c2e4e63ea258f4fec4d",
-    "desktop-app/src/main/terminal/TerminalSessionManager.test.ts": "ae77b5d6e223dcef57524fac2fe0c76c3905ae6a12024bac3606aa09ed8bcbf7",
-    "docs/specs/litellm-mig12-host-tools-development-20261103.md": "0cbe2653eee0df6c621b06b8925cbec2a96d38f0cd7b9e1c4b50cc421adb6b8d"
-  },
-  "stagedDiffSha256": "d14aa12618c1661315160b8798ab5d328044be96b5a0eb8daf2f1b0d893d29c2"
-}

@@ -1,4 +1,0 @@
-Compiled from "NativeModelActivationService.java"
-public final class org.dromara.web.enterprise.model.NativeModelActivationService {
-  private org.dromara.web.enterprise.model.NativeModelActivationService();
-}

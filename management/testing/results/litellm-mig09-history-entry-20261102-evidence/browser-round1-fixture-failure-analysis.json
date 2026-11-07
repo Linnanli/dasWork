@@ -1,8 +1,0 @@
-{
-  "case": "native-log-history-entry",
-  "observedCheckpoint": "loginPage password field timeout; browser displayed enterprise setup form",
-  "cause": "Test requested only page fixture; admin fixture never initialized enterprise.",
-  "productionIssueEstablished": false,
-  "nextAction": "After round finishes, explicitly request/assert admin fixture and rerun only affected case.",
-  "originalFailedSourceArchived": "sources/failure-round1/management/frontend/tests/e2e/native-log-history-entry.spec.ts"
-}

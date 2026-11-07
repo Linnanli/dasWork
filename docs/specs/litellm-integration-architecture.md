@@ -1,5 +1,7 @@
 # LiteLLM 接入架构设计
 
+> 2026-11-07 范围调整：本期目标为单个 LiteLLM 服务实例。多实例部署、相关实现、跨节点预算／权限／缓存协调及专项验收延期至 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，详见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)。下图中的 LiteLLM 按本期单实例理解；部门及全部祖先 Tag＋Budget、多个员工／客户端的业务能力及既有职责边界继续保留。多实例历史结果不作为本期已交付或正式通过的依据。
+
 更新：2026-11-02。依据[已确认业务决定](litellm-integration-business-logic-review-20261028.md)与[当前范围](litellm-native-current-scope.md)。本文件是目标架构；旧链路仍在运行时代码中，迁移状态由[执行计划](litellm-a04-implementation-plan.md)唯一维护。整理前方案和日期记录见[历史快照](litellm-integration-architecture-history-20261030.md)。
 
 ## 1 组件与数据所有权

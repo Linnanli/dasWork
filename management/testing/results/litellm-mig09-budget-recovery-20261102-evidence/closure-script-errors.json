@@ -1,6 +1,0 @@
-{
-  "attempt": 1,
-  "failedCheck": "Document link to this increment result JSON was checked before the closure script generated that JSON",
-  "runtimeOrTestFailure": false,
-  "resolution": "Generate the verified result object before checking its incoming document link; then seal the completed artifact inventory"
-}

@@ -1,2 +1,0 @@
-[workbench-activity] TERMINAL_UNAVAILABLE
-{"status":"FAILED","failure":{"phase":"REJECT","name":"AssertionError","code":"ERR_ASSERTION","message":"The expression evaluated to a falsy value:\n\n  assert(result.activityEvidence)\n"},"exchanges":[["WARM",400],["WARM",400],["WARM",200],["WARM",200],["REJECT",400],["REJECT",400],["REJECT",422],["REJECT",422],["REJECT",422]],"nativeProcessesRemaining":0}

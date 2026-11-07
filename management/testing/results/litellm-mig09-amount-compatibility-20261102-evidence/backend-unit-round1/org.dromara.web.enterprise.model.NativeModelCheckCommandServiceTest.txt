@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.dromara.web.enterprise.model.NativeModelCheckCommandServiceTest
--------------------------------------------------------------------------------
-Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.265 s -- in org.dromara.web.enterprise.model.NativeModelCheckCommandServiceTest

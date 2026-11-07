@@ -4,7 +4,6 @@ import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.EnterpriseStore;
 import org.dromara.web.enterprise.gateway.NativeCostSchema;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
-import org.dromara.web.enterprise.gateway.NativeWorkerChannelService;
 import org.dromara.web.enterprise.gateway.NativeManagedConfigurationService;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -48,10 +47,10 @@ public final class NativeModelQualificationCostSource implements NativeModelQual
         if(!view.modelId().equals(text(row,"model_id")) || !view.modelRevision().equals(text(row,"model_revision"))
             || !view.priceRevision().equals(text(row,"price_revision")) || !view.configDigest().equals(row.get("config_digest"))
             || !view.effectiveCostDigest().equals(row.get("effective_cost_digest")))throw unavailable();
-        var cost=inspection.costSource();var currency=inspection.currencySource();var retained=inspection.retentionSource();
+        var cost=inspection.costSource();var currency=inspection.currencySource();
         var managed=inspection.managedSource();
-        validate(row,cost,currency,retained,managed);
-        Instant now=Instant.now(),observed=managed==null?retained.channels().checkedAt():managed.checkedAt();
+        validate(row,cost,currency,managed);
+        Instant now=Instant.now(),observed=managed.checkedAt();
         if(observed==null || observed.isAfter(now) || observed.isBefore(now.minusSeconds(10))
             || currency.validUntil().isBefore(EnterpriseStore.instant(row.get("expires_at"))))throw unavailable();
         store.jdbc().update("""
@@ -59,7 +58,7 @@ public final class NativeModelQualificationCostSource implements NativeModelQual
                 config_digest,effective_cost_digest,cost_expectation,currency_source,retention_source,observed_at)
             values(?::uuid,?::uuid,?::jsonb,?::uuid,?,?,?::jsonb,?::jsonb,?::jsonb,?)
             """,operationId,text(row,"check_id"),text(row,"qualification_binding"),text(row,"deployment_id"),
-            row.get("config_digest"),row.get("effective_cost_digest"),json.write(cost),json.write(currency),json.write(managed==null?retained:managed),Timestamp.from(observed));
+            row.get("config_digest"),row.get("effective_cost_digest"),json.write(cost),json.write(currency),json.write(managed),Timestamp.from(observed));
     }
 
     @Override public Kind kind(){return Kind.COST;}
@@ -87,12 +86,11 @@ public final class NativeModelQualificationCostSource implements NativeModelQual
                 || !Objects.equals(row.get("effective_cost_digest"),row.get("current_cost_digest"))
                 || !check.binding().equals(json.read(text(row,"qualification_binding"),AiModelQualification.Binding.class))
                 || !check.binding().equals(json.read(text(row,"current_binding"),AiModelQualification.Binding.class)))return missing(check);
-            var cost=json.read(text(row,"cost_expectation"),NativeWorkerChannelService.CostExpectation.class);
+            var cost=json.read(text(row,"cost_expectation"),NativeCostSchema.CostExpectation.class);
             var currency=json.read(text(row,"currency_source"),NativeCnyPriceSource.Source.class);
             boolean managedSource=NativeManagedConfigurationService.PROFILE.equals(EnterpriseStore.jsonMap(text(row,"retention_source")).get("profile"));
-            var retained=managedSource?null:json.read(text(row,"retention_source"),NativeWorkerChannelService.ModelObserved.class);
             var managed=managedSource?json.read(text(row,"retention_source"),NativeManagedConfigurationService.Observed.class):null;
-            validate(row,cost,currency,retained,managed);
+            validate(row,cost,currency,managed);
             if(!currency.enterpriseId().equals(row.get("enterprise_id")) || !"CNY".equals(row.get("currency"))
                 || !NativeCostSchema.CATALOG_ID.equals(row.get("cost_catalog_id"))
                 || !NativeCostSchema.CATALOG_VERSION.equals(row.get("cost_catalog_version"))
@@ -103,17 +101,17 @@ public final class NativeModelQualificationCostSource implements NativeModelQual
         }catch(RuntimeException invalid){return missing(check);}
     }
 
-    private void validate(Map<String,Object> row,NativeWorkerChannelService.CostExpectation cost,
-        NativeCnyPriceSource.Source currency,NativeWorkerChannelService.ModelObserved retained,NativeManagedConfigurationService.Observed managed) {
+    private void validate(Map<String,Object> row,NativeCostSchema.CostExpectation cost,
+        NativeCnyPriceSource.Source currency,NativeManagedConfigurationService.Observed managed) {
         if(reviews.size()!=1 || cost==null || currency==null
-            || managed==null && (retained==null || !retained.retainedPrices())
+            || managed==null
             || !cost.effectiveCostDigest().equals(row.get("effective_cost_digest"))
             || !currency.effectiveCostDigest().equals(cost.effectiveCostDigest())
             || !currency.configDigest().equals(row.get("config_digest"))
             || !currency.modelId().equals(text(row,"model_id")) || !currency.modelRevision().equals(text(row,"model_revision"))
             || !currency.priceRevision().equals(text(row,"price_revision"))
             || !currency.pricingDigest().equals(NativeCostSchema.pricingDigest(cost.pricing()))
-            || (managed==null?retained.adoptions():List.of(managed.adoption())).stream().anyMatch(a->!NativeV1Contracts.VERSION.equals(a.contractVersion())
+            || List.of(managed.adoption()).stream().anyMatch(a->!NativeV1Contracts.VERSION.equals(a.contractVersion())
                 || !currency.modelId().equals(a.modelId()) || !currency.modelRevision().equals(a.modelRevision())
                 || !currency.priceRevision().equals(a.priceRevision()) || !text(row,"deployment_id").equals(a.deploymentId())
                 || !("dw-model-"+currency.modelId()+"-r"+currency.modelRevision()+"-p"+currency.priceRevision()).equals(a.route())

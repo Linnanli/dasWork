@@ -1,1 +1,0 @@
-src/pages/admin/native-logs/index.tsx(43,20): error TS2322: Type '"400"' is not assignable to type 'ResultStatusType | undefined'.

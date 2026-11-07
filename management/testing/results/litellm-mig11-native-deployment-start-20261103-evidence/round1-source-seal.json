@@ -1,7 +1,0 @@
-{
-  "management/testing/native-deployment-smoke.py": "869eee9a70f0ffadd0709937dfcaf9660e01ff095d48585bffd35cefa22072fc",
-  "management/compose.enterprise-native.yml": "e3ed830e3234b51f65c2c992789b4a3114d169f4d78a9e82b29e26f3590fc496",
-  "management/compose.enterprise.yml": "177585c3876be7641206f425108549620a19be9ff1ce9c03485572800642da9b",
-  "management/scripts/enterprise-native-compose.sh": "bd6824f4d591af3bcfa3fa4d78912bba2a0a3c38cf31870be59792ed89565b76",
-  "management/backend/ruoyi-admin/src/main/resources/application-enterprise-native.yml": "1433f56f9eef14010a8a4a7d6eba0ac20aa8a56c9585386550e9f59bfccbbd95"
-}

@@ -1,9 +1,0 @@
-{
-  "files": [
-    "docs/specs/litellm-a04-implementation-plan.md",
-    "docs/specs/litellm-a04-t01-contract-checklist.md",
-    "docs/specs/litellm-legacy-exit-plan-20261030.md",
-    "docs/specs/litellm-mig10-native-csv-development-20261101.md"
-  ],
-  "missing": []
-}

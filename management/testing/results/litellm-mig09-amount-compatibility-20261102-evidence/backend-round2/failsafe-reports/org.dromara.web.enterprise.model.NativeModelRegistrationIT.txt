@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.dromara.web.enterprise.model.NativeModelRegistrationIT
--------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.82 s -- in org.dromara.web.enterprise.model.NativeModelRegistrationIT

@@ -1,7 +1,0 @@
-
-> daswork@1.0.0 typecheck:node
-> tsc --noEmit -p tsconfig.node.json --composite false
-
-src/main/taskExecution/LegacyTaskService.ts(440,33): error TS2304: Cannot find name 'nativeChatTextHash'.
-src/main/taskExecution/TaskService.test.ts(114,8): error TS2741: Property 'expectedVersion' is missing in type '{ schemaVersion: 1; operationId: `${string}-${string}-${string}-${string}-${string}`; action: "ISSUE"; taskId: string; preparationOperationId: string; executionInstanceId: string; }' but required in type '{ operationId: string; taskId: string; expectedVersion: string; preparationOperationId: string; action: "ISSUE" | "CLAIM"; schemaVersion: 1; executionInstanceId: string; }'.
-src/main/taskExecution/TaskService.test.ts(121,10): error TS6133: 'noNewExecution' is declared but its value is never read.

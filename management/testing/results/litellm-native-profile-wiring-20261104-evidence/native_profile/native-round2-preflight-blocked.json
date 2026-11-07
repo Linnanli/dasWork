@@ -1,6 +1,0 @@
-{
-  "state": "DOCKER_PREFLIGHT_TIMEOUT",
-  "seconds": 30,
-  "playwrightStarted": false,
-  "dockerMutationStarted": false
-}

@@ -1,4 +1,0 @@
-A  desktop-app/src/main/taskExecution/SessionTaskService.test.ts
-M  docs/specs/litellm-a04-implementation-plan.md
-A  docs/specs/litellm-mig12-goal-steer-development-20261103.md
-A  docs/specs/litellm-mig12-host-tools-development-20261103.md

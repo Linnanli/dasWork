@@ -1,9 +1,0 @@
-{
-  "head": "e273de1e27b48962ae3c41bb7a1b823f42bb8a40",
-  "indexSha256": "05ea60ef2be39fa4e8b473800ea6fa776f8d426b1700790bb28c5134e5173e14",
-  "documents": {
-    "docs/specs/litellm-native-current-scope.md": "a07c54e171ce251ccbf590a23787f17c18e8bd7bd72f119673e4ffa5129b439b",
-    "docs/specs/litellm-a04-implementation-plan.md": "7debe05d39d45cdab8814f78794b68d3b7ee442ffbeff9a04f21fd4a6fbea18f",
-    "docs/specs/litellm-legacy-exit-plan-20261030.md": "383aeb510b0ff944a44120c164423eb908abbf1860c2851c1254b58d6a6ea063"
-  }
-}

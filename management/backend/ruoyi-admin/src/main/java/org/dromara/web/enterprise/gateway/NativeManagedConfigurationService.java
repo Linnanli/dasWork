@@ -25,7 +25,7 @@ public final class NativeManagedConfigurationService {
     }
     /** Two native read-only challenges share a bounded deadline; expected prices are never sent to the cost reader. */
     public Observed observe(String deployment,String model,String revision,String price,String costDigest,
-        NativeCredentialIntentRepository.Plan credential,NativeWorkerChannelService.CostExpectation cost){
+        NativeCredentialIntentRepository.Plan credential,NativeCostSchema.CostExpectation cost){
         if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Native configuration I/O must run outside PG");
         if(credential==null || cost==null || !costDigest.equals(cost.effectiveCostDigest()))throw unavailable();
         long deadline=System.nanoTime()+Duration.ofSeconds(8).toNanos();

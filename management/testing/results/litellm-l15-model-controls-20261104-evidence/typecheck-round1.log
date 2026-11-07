@@ -1,4 +1,0 @@
-tests/e2e/desktop-native-session.spec.ts(2308,11): error TS18004: No value exists in scope for the shorthand property 'page'. Either declare one or provide an initializer.
-tests/e2e/desktop-native-session.spec.ts(2308,60): error TS18004: No value exists in scope for the shorthand property 'primary'. Either declare one or provide an initializer.
-tests/e2e/desktop-native-session.spec.ts(2308,80): error TS2304: Cannot find name 'secondary'.
-tests/e2e/desktop-native-session.spec.ts(2311,19): error TS2304: Cannot find name 'page'.

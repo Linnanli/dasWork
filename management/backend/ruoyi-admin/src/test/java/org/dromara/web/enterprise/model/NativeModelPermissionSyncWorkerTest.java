@@ -1,13 +1,6 @@
 package org.dromara.web.enterprise.model;
 
 import org.junit.jupiter.api.Test;
-import org.dromara.web.enterprise.EnterpriseStore;
-import org.dromara.web.enterprise.gateway.NativeDirectIngressService;
-import org.dromara.web.enterprise.gateway.NativeWorkerChannelService;
-import org.dromara.web.enterprise.integration.AiJson;
-import org.springframework.jdbc.core.JdbcTemplate;
-import java.util.List;
-import java.util.function.Supplier;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,15 +51,5 @@ class NativeModelPermissionSyncWorkerTest {
     @Test void explicitDriverWithoutObservationRetainsOriginalWriteFailureHandling(){
         var writes=mock(NativeModelPermissionSyncService.class);doThrow(new IllegalStateException("explicit unavailable native channel")).when(writes).tick();
         try(var worker=new NativeModelPermissionSyncWorker(writes)){assertDoesNotThrow(worker::tick);verify(writes).tick();}
-    }
-    @Test void idleObservationJobsShareOneDatabasePollAndResumeAfterTheOriginalInterval() throws Exception {
-        var store=mock(EnterpriseStore.class);var jdbc=mock(JdbcTemplate.class);when(store.jdbc()).thenReturn(jdbc);
-        when(store.tx(any())).thenAnswer(call->call.<Supplier<Object>>getArgument(0).get());
-        when(jdbc.queryForList(anyString())).thenReturn(List.of());
-        var ingress=mock(NativeDirectIngressService.class);when(ingress.configured()).thenReturn(true);
-        var gate=new NativeModelPermissionEffectivenessService(store,mock(AiJson.class),mock(NativeWorkerChannelService.class),ingress);
-        for(int i=0;i<64;i++)gate.tick();verify(jdbc,times(1)).queryForList(anyString());
-        Thread.sleep(2100);gate.tick();verify(jdbc,times(2)).queryForList(anyString());
-        verify(store,never()).lockInstance();
     }
 }

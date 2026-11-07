@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/litellm-admission-preparation-retirement-preflight.py", line 10, in <module>
-    for n in ['prepare','transaction','unavailable']:assert m.method(a,n)==m.method(h,n),n
-AssertionError: prepare

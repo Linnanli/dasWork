@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest
--------------------------------------------------------------------------------
-Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.430 s -- in org.dromara.web.enterprise.gateway.NativeLogApiAdapterTest

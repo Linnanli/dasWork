@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest
--------------------------------------------------------------------------------
-Tests run: 62, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 20.71 s -- in org.dromara.web.enterprise.gateway.NativeV1AdminAdapterTest

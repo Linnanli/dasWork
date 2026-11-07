@@ -1,4 +1,0 @@
-src/pages/admin/ai-catalog/ModelDetail.tsx 991ms
-src/pages/admin/ai-catalog/NativeModelCatalog.tsx 495ms
-src/pages/admin/ai-catalog/OperationDetail.tsx 265ms
-tests/e2e/ai-diagnostic-retirement.spec.ts 64ms

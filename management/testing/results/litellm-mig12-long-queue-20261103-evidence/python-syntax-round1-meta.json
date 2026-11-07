@@ -1,1 +1,0 @@
-{"command": ["python3", "-c", "import ast,pathlib;ast.parse(pathlib.Path('management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-upstream.py').read_text());print('Python AST syntax OK')"], "exitCode": 0, "elapsedSeconds": 0.07}

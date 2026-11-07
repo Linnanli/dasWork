@@ -1,5 +1,6 @@
 package org.dromara.web.enterprise.model;
 
+import org.dromara.web.enterprise.gateway.NativeCostSchema;
 import org.dromara.web.enterprise.gateway.*;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.junit.jupiter.api.*;
@@ -25,12 +26,10 @@ class NativeModelQualificationCostSourceIT extends NativeDiagnosticResultFixture
     }
     @TempDir Path directory;
     private NativeModelQualificationCostSource costs;
-    private NativeModelQualificationFleetSource fleet;
-    private NativeDirectIngressService ingress;
+    private NativeModelQualificationConfigurationSource configuration;
     private NativeModelDiagnosticPreflightService.Inspection inspection;
     private Map<String,Object> reviewDocument;
     private NativeV1AdminAdapter managedAdmin;
-    protected boolean managedConfiguration(){return false;}
 
     @Override protected void beforeKeyFixtures() {
         try {
@@ -45,7 +44,7 @@ class NativeModelQualificationCostSourceIT extends NativeDiagnosticResultFixture
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,cost_source,snapshot) values(100,100,1,1,'CNY',now()-interval '1 minute','LITELLM_NATIVE',?::jsonb)",
                 json.write(Map.of("missingFields",List.of("NATIVE_CNY_SOURCE_UNVERIFIED","NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED"))));
             var pricing=Map.<String,Object>of("input_cost_per_token",new BigDecimal("0.000001"),"output_cost_per_token",new BigDecimal("0.000002"));
-            var cost=new NativeWorkerChannelService.CostExpectation("e".repeat(64),pricing);
+            var cost=new NativeCostSchema.CostExpectation("e".repeat(64),pricing);
             String deployment=jdbc.queryForObject("select deployment_id::text from enterprise_ai_native_model_check_intent where operation_id=?::uuid",String.class,outcome.operationId());
             jdbc.update("""
                 insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,
@@ -78,49 +77,24 @@ class NativeModelQualificationCostSourceIT extends NativeDiagnosticResultFixture
             var review=NativeCnyPriceSource.load(file.toString(),pin,json);
             var currency=new NativeCnyPriceSource.Source(pin,0,enterprise,"100","1","1","c".repeat(64),cost.effectiveCostDigest(),
                 NativeCostSchema.pricingDigest(cost.pricing()),until);
-            var worker=new NativeWorkerIdentityService.Match(UUID.randomUUID().toString(),"a".repeat(64),UUID.randomUUID().toString(),
-                "b".repeat(64),UUID.randomUUID().toString(),UUID.randomUUID().toString(),999,1,222,333,now,"UNVERIFIED");
-            var retained=new NativeWorkerChannelService.ModelObserved(new NativeWorkerChannelService.Observed("a".repeat(64),"b".repeat(64),now,List.of(worker),"UNVERIFIED"),
-                List.of(new NativeProcessApiAdapter.ModelAdoption(deployment,"dw-model-100-r1-p1",NativeV1Contracts.VERSION,"100","1","1",cost.effectiveCostDigest())),
-                List.of(NativeProcessApiAdapter.PriceRetention.expected()));
+            String runtime=UUID.randomUUID().toString();
+            var adoption=new NativeProcessApiAdapter.ModelAdoption(deployment,"dw-model-100-r1-p1",NativeV1Contracts.VERSION,"100","1","1",cost.effectiveCostDigest());
             var view=new NativeModelCatalogContracts.DiagnosticPreflight(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
                 "100","1","1","c".repeat(64),cost.effectiveCostDigest(),now.toString(),null,null,"READY",List.of());
-            if(managedConfiguration()) {
+
                 jdbc.execute("truncate enterprise_ai_native_fleet_observation cascade");
                 managedAdmin=mock(NativeV1AdminAdapter.class);when(managedAdmin.channelDigest()).thenReturn("a".repeat(64));
                 var managed=new NativeManagedConfigurationService(store,managedAdmin,mock(NativeProcessApiAdapter.class));
-                var source=new NativeManagedConfigurationService.Observed(NativeManagedConfigurationService.PROFILE,"a".repeat(64),worker.processId(),now,
-                    retained.adoptions().getFirst(),NativeProcessApiAdapter.PriceRetention.expected(),
+                var source=new NativeManagedConfigurationService.Observed(NativeManagedConfigurationService.PROFILE,"a".repeat(64),runtime,now,
+                    adoption,NativeProcessApiAdapter.PriceRetention.expected(),
                     new org.dromara.web.enterprise.credential.NativeSecretContentHmac.Stamp("c".repeat(64),"fixture","HMAC_SHA256","NATIVE_SECRET_CONTENT_V1"),NativeCostSchema.pricingDigest(cost.pricing()));
-                inspection=new NativeModelDiagnosticPreflightService.Inspection(view,null,null,cost,currency,null,null,source);
+                inspection=new NativeModelDiagnosticPreflightService.Inspection(view,null,null,cost,currency,source);
                 costs=new NativeModelQualificationCostSource(store,json,List.of(review),List.of(managed));
-                fleet=new NativeModelQualificationFleetSource(store,json,List.of(),List.of(managed));
-            } else {
-            // Route authority is explicitly mocked here. Signed route/PID parsing is tested by NativeFleetObservationIT.
-            String capture=UUID.randomUUID().toString(),parent=UUID.randomUUID().toString();
-            jdbc.update("""
-                insert into enterprise_ai_native_fleet_observation(capture_id,enterprise_id,environment,manifest_revision,
-                    manifest_sha256,trust_sha256,collector_id,public_key_sha256,snapshot_sha256,signature,snapshot_bytes,
-                    scope,observation_complete,started_at,finished_at,usable_until,host_ids)
-                values(?::uuid,?::uuid,'cost-fleet-fixture',1,repeat('a',64),repeat('b',64),'fixture',repeat('c',64),repeat('d',64),?,?,'HOST_CONTAINER_METADATA_ONLY',true,
-                    ?::timestamptz,?::timestamptz,?::timestamptz,array[?::uuid])
-                """,parent,enterprise,new byte[64],"{}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                now.minusSeconds(3).toString(),now.minusSeconds(2).toString(),now.plusSeconds(120).toString(),worker.hostId());
-            jdbc.update("""
-                insert into enterprise_ai_native_direct_ingress(capture_id,source_capture_id,enterprise_id,manifest_sha256,trust_sha256,
-                    route_sha256,collector_id,public_key_sha256,ingress_sha256,signature,observation_bytes,started_at,finished_at,usable_until)
-                values(?::uuid,?::uuid,?::uuid,repeat('a',64),repeat('b',64),repeat('d',64),'fixture',repeat('c',64),repeat('e',64),?, ?,?::timestamptz,?::timestamptz,?::timestamptz)
-                """,capture,parent,enterprise,new byte[64],"{}".getBytes(java.nio.charset.StandardCharsets.UTF_8),now.minusSeconds(1).toString(),now.toString(),now.plusSeconds(60).toString());
-            var serving=new NativeDirectIngressService.Source(capture,"e".repeat(64),"d".repeat(64),worker,now,now.plusSeconds(60));
-            ingress=mock(NativeDirectIngressService.class);
-            fleet=new NativeModelQualificationFleetSource(store,json,List.of(ingress));
-            inspection=new NativeModelDiagnosticPreflightService.Inspection(view,null,null,cost,currency,retained,serving);
-            costs=new NativeModelQualificationCostSource(store,json,List.of(review));
-            }
+                configuration=new NativeModelQualificationConfigurationSource(store,json,List.of(managed));
             // The new source insert itself uses all production triggers, including the original acceptance/TTL checks.
             jdbc.execute("set local session_replication_role=origin");
             costs.recordCommit(outcome.operationId(),inspection);
-            fleet.recordCommit(outcome.operationId(),inspection);
+            configuration.recordCommit(outcome.operationId(),inspection);
             jdbc.execute("set local session_replication_role=replica");
             jdbc.update("update enterprise_ai_operation set state='RUNNING' where id=?::uuid",outcome.operationId());
         }catch(Exception failure){throw new IllegalStateException(failure);}
@@ -198,40 +172,35 @@ class NativeModelQualificationCostSourceIT extends NativeDiagnosticResultFixture
         assertTrue(costs.evaluate(check()).verified());
     }
 
-    @Test void originalFleetSourceRequiresCurrentOriginalProcessAndStillDoesNotGrantFees() {
-        assertTrue(fleet.evaluate(check()).verified());
-        if(managedConfiguration()) {
+    @Test void originalConfigurationSourceRequiresCurrentOriginalProcessAndStillDoesNotGrantFees() {
+        assertTrue(configuration.evaluate(check()).verified());
+
             assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_direct_ingress",Integer.class));
             assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_fleet_observation",Integer.class));
             assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_check_fleet_source where capture_id is null and contract_version='NATIVE_MANAGED_CONFIGURATION_V2'",Integer.class));
-        } else {
-            verify(ingress).requireCurrentCommit(inspection.servingSource());
-            verify(ingress).requireConfirmedConfiguration(inspection.servingSource());
-        }
         assertEquals(Set.of(),new HashSet<>(
-            new NativeModelQualificationService(store,json,List.of(costs,fleet)).blockedReasons(check().binding(),outcome.checkId())));
-        if(managedConfiguration())when(managedAdmin.channelDigest()).thenReturn("b".repeat(64));
-        else doThrow(new IllegalStateException("fixture current route unavailable")).when(ingress).requireConfirmedConfiguration(any());
-        assertFalse(fleet.evaluate(check()).verified());
+            new NativeModelQualificationService(store,json,List.of(costs,configuration)).blockedReasons(check().binding(),outcome.checkId())));
+        when(managedAdmin.channelDigest()).thenReturn("b".repeat(64));
+        assertFalse(configuration.evaluate(check()).verified());
     }
 
-    @Test void unrelatedReportOrChangedBusinessBindingCannotBorrowOriginalFleetSource() {
+    @Test void unrelatedReportOrChangedBusinessBindingCannotBorrowOriginalConfigurationSource() {
         var original=check();
         for(var changed:List.of(new NativeModelQualificationEvidence.Check(original.binding(),UUID.randomUUID().toString(),
             original.operationId(),original.effectiveCostDigest(),original.reportPayloadSha256()),
             new NativeModelQualificationEvidence.Check(original.binding(),original.checkId(),original.operationId(),"0".repeat(64),original.reportPayloadSha256()),
             new NativeModelQualificationEvidence.Check(original.binding(),original.checkId(),original.operationId(),original.effectiveCostDigest(),"0".repeat(64))))
-            assertFalse(fleet.evaluate(changed).verified());
+            assertFalse(configuration.evaluate(changed).verified());
         jdbc.update("update enterprise_ai_provider set disable_epoch=disable_epoch+1,version=version+1 where id=20");
-        assertFalse(fleet.evaluate(original).verified());
+        assertFalse(configuration.evaluate(original).verified());
     }
 
-    @Test void originalFleetSourceCannotBeMutatedDeletedOrBackfilled() {
-        assertThrows(IllegalStateException.class,()->fleet.recordCommit(outcome.operationId(),inspection));
-        assertThrows(DataAccessException.class,()->store.tx(()->{fleet.recordCommit(outcome.operationId(),inspection);return null;}));
+    @Test void originalConfigurationSourceCannotBeMutatedDeletedOrBackfilled() {
+        assertThrows(IllegalStateException.class,()->configuration.recordCommit(outcome.operationId(),inspection));
+        assertThrows(DataAccessException.class,()->store.tx(()->{configuration.recordCommit(outcome.operationId(),inspection);return null;}));
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_native_model_check_fleet_source set serving_source='{}'"));
         assertThrows(DataAccessException.class,()->jdbc.update("delete from enterprise_ai_native_model_check_fleet_source"));
-        assertTrue(fleet.evaluate(check()).verified());
+        assertTrue(configuration.evaluate(check()).verified());
     }
 
     protected NativeModelQualificationEvidence.Check check() {

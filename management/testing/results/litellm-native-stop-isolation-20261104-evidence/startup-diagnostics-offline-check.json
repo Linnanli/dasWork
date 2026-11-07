@@ -1,9 +1,0 @@
-{
-  "runnerSha256": "1d31b2678b88500ac8182b3ab200b557bcadcbe0e3aba2f0fb9014ead814f97a",
-  "syntax": "PASSED",
-  "credentialFormsVerified": 7,
-  "nestedJsonSecretsRedacted": true,
-  "threadStateAndErrorClassPreserved": true,
-  "plainStartupUnchanged": true,
-  "actualServiceOrModelCalls": 0
-}

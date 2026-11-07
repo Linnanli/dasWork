@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Tag;
 /** Same original check/qualification guards using V2 configuration adoption, with no collector records. */
 @Tag("integration")
 class NativeModelManagedConfigurationSourceIT extends NativeModelQualificationCostSourceIT {
-    @Override protected boolean managedConfiguration(){return true;}
     @org.junit.jupiter.api.Test void knownRuntimeReplacementAndQuiesceInvalidateRetainedConfigurationWithoutATtl() {
         var original=json.read(jdbc.queryForObject("select serving_source::text from enterprise_ai_native_model_check_fleet_source",String.class),
             org.dromara.web.enterprise.gateway.NativeManagedConfigurationService.Observed.class);

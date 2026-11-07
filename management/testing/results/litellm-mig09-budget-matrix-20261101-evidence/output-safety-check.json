@@ -1,9 +1,0 @@
-{
-  "scannedExtensions": [
-    ".json",
-    ".log",
-    ".xml"
-  ],
-  "credentialLikeOutputCandidates": [],
-  "scope": "bounded output pattern check; not a security audit"
-}

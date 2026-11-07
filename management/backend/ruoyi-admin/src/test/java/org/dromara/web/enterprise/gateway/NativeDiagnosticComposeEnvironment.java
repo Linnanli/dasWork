@@ -24,11 +24,8 @@ final class NativeDiagnosticComposeEnvironment implements AutoCloseable {
     private final String salt=UUID.randomUUID().toString();
     private final Map<String,String> settings=new LinkedHashMap<>();
     private final List<String> owned=new ArrayList<>();
-    private NativeDiagnosticEnginePidCollector enginePid;
     private final boolean gatewayTransport;
     private final String imageId;
-    NativeWorkerChannelService workerAuthority(){return enginePid.workerAuthority();}
-    NativeDirectIngressService ingressAuthority(){return enginePid.ingressAuthority();}
     private boolean closed;
 
     NativeDiagnosticComposeEnvironment(AiJson json) throws Exception {
@@ -105,42 +102,6 @@ final class NativeDiagnosticComposeEnvironment implements AutoCloseable {
         var args=new ArrayList<>(List.of("exec","-T","native"));args.addAll(List.of(arguments));return gatewayCompose(args.toArray(String[]::new));
     }
     void stopNative() throws Exception {gatewayCompose("stop","--timeout","15","native");}
-    Map<String,Object> observeEnginePid() throws Exception {
-        if(enginePid==null)enginePid=new NativeDiagnosticEnginePidCollector(json,this::docker,owned::add,gatewayProject,
-            settings.get("NATIVE_WORKBENCH_ENTERPRISE"),"https://127.0.0.1:"+port("native",4000),root);
-        return enginePid.collect();
-    }
-    Map<String,Object> ingestEnginePid(org.dromara.web.enterprise.EnterpriseStore store,
-        org.dromara.web.enterprise.EnterpriseActor actor,Map<String,Object> capture) throws Exception {
-        return enginePid.ingest(store,actor,capture);
-    }
-    Map<String,Object> observeWorkers(org.dromara.web.enterprise.EnterpriseStore store,
-        Map<String,Object> capture,NativeWorkerChannelService.Probe probe) throws Exception {
-        return observeWorkers(store,capture,probe,null);
-    }
-    Map<String,Object> observeWorkers(org.dromara.web.enterprise.EnterpriseStore store,
-        Map<String,Object> capture,NativeWorkerChannelService.Probe probe,NativeDiagnosticWorkbenchConfiguration configuration) throws Exception {
-        return enginePid.observeWorkers(store,capture,settings.get("NATIVE_WORKBENCH_CONTROL_PIN"),probe,configuration);
-    }
-    Map<String,Object> observeDirectIngress() throws Exception {
-        // Collector output contains only bounded Docker metadata. Keep it after fixture cleanup, including on failure.
-        Path output=Path.of("target",project+"-direct-ingress-"+UUID.randomUUID()+".json").toAbsolutePath();
-        Path log=Path.of(output+".log");
-        Files.createFile(log,PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
-        var args=List.of(System.getProperty("daswork.native.desktop-diagnostic-python","python3"),
-            Path.of("../../testing/fleet/observe_native_workbench_ingress.py").toAbsolutePath().normalize().toString(),
-            "--project",gatewayProject,"--enterprise-id",settings.get("NATIVE_WORKBENCH_ENTERPRISE"),
-            "--image-id",NativeDiagnosticWorkbenchRuntime.IMAGE_ID,"--origin","https://127.0.0.1:"+port("native",4000),
-            "--output",output.toString());
-        var child=new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(log.toFile()).start();
-        try {
-            assertTrue(child.waitFor(60,TimeUnit.SECONDS),"Owned Compose ingress observation timed out");
-            String code=Files.readString(log).strip();
-            assertEquals(0,child.exitValue(),"Owned Compose ingress observation failed: "+
-                (code.matches("[A-Z][A-Z0-9_]{0,95}")?code:"SEE_RETAINED_DIAGNOSTIC")+"; diagnostic="+log);
-            return json.read(Files.readString(output),Map.class);
-        }finally{if(child.isAlive()){child.destroy();if(!child.waitFor(5,TimeUnit.SECONDS))child.destroyForcibly();}}
-    }
     Map<String,Object> evidence() throws Exception {
         var rows=new ArrayList<Map<String,Object>>();
         for(String service:List.of("postgres","redis","native-postgres","native-schema","native")) {
@@ -213,15 +174,12 @@ final class NativeDiagnosticComposeEnvironment implements AutoCloseable {
             String report=gatewayTransport?"gateway-transport":Boolean.getBoolean("daswork.native.desktop-diagnostic-employee")?"employee":Boolean.getBoolean("daswork.native.desktop-diagnostic-activation")?"activation":
                 Boolean.getBoolean("daswork.native.desktop-diagnostic-admission")?"admission":
                 Boolean.getBoolean("daswork.native.desktop-diagnostic-configuration")?"configuration":
-                Boolean.getBoolean("daswork.native.desktop-diagnostic-process-profile")?"profile":
-                Boolean.getBoolean("daswork.native.desktop-diagnostic-pid")?"pid":Boolean.getBoolean("daswork.native.desktop-diagnostic-ingress")?"ingress":
                 Boolean.getBoolean("daswork.native.desktop-diagnostic-subjects")?"subjects":"compose";
             Files.writeString(Path.of("target/native-diagnostic-workbench-"+report+"-cleanup.json"),json.write(Map.of(
                 "project",project,"gatewayProject",gatewayProject,"ownedContainerIds",owned,"finishedAt",Instant.now().toString(),"pending",pending)));
             assertTrue(pending.values().stream().allMatch(String::isEmpty),"Owned Compose resources remain");closed=true;
         }finally {
-            try{if(enginePid!=null)enginePid.close();}
-            finally{if(closed)try(var files=Files.walk(root)){for(var path:files.sorted(Comparator.reverseOrder()).toList())Files.delete(path);}}
+            if(closed)try(var files=Files.walk(root)){for(var path:files.sorted(Comparator.reverseOrder()).toList())Files.delete(path);}
         }
     }
 }

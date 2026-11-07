@@ -1,8 +1,0 @@
-{
-  "command": [
-    "./node_modules/.bin/oxlint",
-    "tests/e2e/person-native-logs.spec.ts"
-  ],
-  "exitCode": 0,
-  "elapsedSeconds": 0.26
-}

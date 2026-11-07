@@ -1,6 +1,0 @@
-{
-  "action": "Copy failed-round Docker evidence before round 3",
-  "result": "First two files copied; native-image-after-http.json absent because the prior comparison stopped before image post-check",
-  "error": "FileNotFoundError: native-image-after-http.json",
-  "impact": "Shell continued to the separately intended Maven command; Maven round 3 completed with exit 0. No application or test source was changed. The round 2 failed comparison and final corrected comparison are both retained."
-}

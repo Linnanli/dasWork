@@ -1,8 +1,0 @@
-{
-  "round": 3,
-  "container": "fb7f6b38c97c",
-  "path": "/app/app.jar",
-  "sha256": "0711845d3bef53a500af59c6b6ba163df565b010bb885cdff38e36448b2d62aa",
-  "expectedSha256": "0711845d3bef53a500af59c6b6ba163df565b010bb885cdff38e36448b2d62aa",
-  "matches": true
-}

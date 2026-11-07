@@ -23,7 +23,7 @@ final class NativeDiagnosticWorkbenchActivation {
     private final Map<String,Object> evidence=new LinkedHashMap<>();
 
     NativeDiagnosticWorkbenchActivation(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,
-        NativeModelQualificationCostSource cost,NativeModelQualificationFleetSource fleet,NativeModelQualificationFeeSource fees) {
+        NativeModelQualificationCostSource cost,NativeModelQualificationConfigurationSource fleet,NativeModelQualificationFeeSource fees) {
         this.store=store;this.sessions=sessions;this.json=json;
         qualification=new NativeModelQualificationService(store,json,List.of(cost,fleet,fees));
         control=new AiControlService(store.jdbc());

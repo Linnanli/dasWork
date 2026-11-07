@@ -1,8 +1,0 @@
-
-> daswork@1.0.0 typecheck:node
-> tsc --noEmit -p tsconfig.node.json --composite false
-
-src/main/taskExecution/TaskService.test.ts(742,29): error TS2345: Argument of type '{ purpose: "PASSWORD_CHANGE_REQUIRED"; baseUrl: string; token: string; sessionRef: string; enterpriseId: string; user: { id: string; login: string; name: string; role: "ENTERPRISE_ADMIN" | "DEPARTMENT_ADMIN" | "EMPLOYEE"; state: "PENDING" | ... 1 more ... | "DISABLED"; version: number; }; expiresAt: string; modelCre...' is not assignable to parameter of type '{ baseUrl: string; token: string; sessionRef: string; enterpriseId: string; user: { id: string; login: string; name: string; role: "ENTERPRISE_ADMIN" | "DEPARTMENT_ADMIN" | "EMPLOYEE"; state: "PENDING" | ... 1 more ... | "DISABLED"; version: number; }; purpose: "NORMAL" | "PASSWORD_CHANGE"; expiresAt: string; modelC...'.
-  Type '{ purpose: "PASSWORD_CHANGE_REQUIRED"; baseUrl: string; token: string; sessionRef: string; enterpriseId: string; user: { id: string; login: string; name: string; role: "ENTERPRISE_ADMIN" | "DEPARTMENT_ADMIN" | "EMPLOYEE"; state: "PENDING" | ... 1 more ... | "DISABLED"; version: number; }; expiresAt: string; modelCre...' is not assignable to type '{ baseUrl: string; token: string; sessionRef: string; enterpriseId: string; user: { id: string; login: string; name: string; role: "ENTERPRISE_ADMIN" | "DEPARTMENT_ADMIN" | "EMPLOYEE"; state: "PENDING" | ... 1 more ... | "DISABLED"; version: number; }; purpose: "NORMAL" | "PASSWORD_CHANGE"; expiresAt: string; modelC...'.
-    Types of property 'purpose' are incompatible.
-      Type '"PASSWORD_CHANGE_REQUIRED"' is not assignable to type '"NORMAL" | "PASSWORD_CHANGE"'.

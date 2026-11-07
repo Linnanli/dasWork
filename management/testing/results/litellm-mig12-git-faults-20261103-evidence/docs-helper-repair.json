@@ -1,6 +1,0 @@
-{
-  "scope": "evidence summary helper only",
-  "initialIssue": "The reused JUnit parser recognized failure only; native round1 reports one error and zero failures. The dependent document read also failed because generation had stopped before writes.",
-  "resolution": "Recognize both JUnit error and failure; retain exact counts and terminal exit code. Preserve first native round unchanged.",
-  "applicationTestsRerun": false
-}

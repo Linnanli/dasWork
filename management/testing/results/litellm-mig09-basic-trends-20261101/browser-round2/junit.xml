@@ -1,6 +1,0 @@
-<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="60.809183">
-<testsuite name="e2e/ai-usage-overview.spec.ts" timestamp="2026-10-31T21:02:27.333Z" hostname="chromium" tests="1" failures="0" skipped="0" time="12.45" errors="0">
-<testcase name="响应夹具：参考总计与日记录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计" classname="e2e/ai-usage-overview.spec.ts" time="12.45">
-</testcase>
-</testsuite>
-</testsuites>

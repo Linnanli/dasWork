@@ -1,9 +1,0 @@
-{
-  "originalContainersUnchanged": true,
-  "ownedResourcesRemaining": {
-    "containers": [],
-    "networks": [],
-    "volumes": []
-  },
-  "ownedTemporarySecretsRemoved": true
-}

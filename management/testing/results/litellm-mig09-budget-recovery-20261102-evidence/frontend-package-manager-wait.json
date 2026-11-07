@@ -1,8 +1,0 @@
-{
-  "ownedProcess": 62454,
-  "parent": 61998,
-  "installedPnpm": "11.22.0",
-  "projectPackageManager": "pnpm@10.34.5",
-  "actualLintChildStarted": false,
-  "action": "SIGTERM only the verified owned pnpm lint; preserve captured result; use equivalent installed binaries without downloading manager version"
-}

@@ -1,4 +1,0 @@
-
-> daswork@1.0.0 typecheck:web
-> tsc --noEmit -p tsconfig.web.json --composite false
-

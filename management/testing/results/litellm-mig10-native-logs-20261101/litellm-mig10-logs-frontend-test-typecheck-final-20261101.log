@@ -1,6 +1,0 @@
-
-> daswork-management-web@6.0.0 test:typecheck /Users/nallylin/Documents/code/dasCowork/management/frontend
-> tsc -p tests/tsconfig.json
-
-tests/e2e/ai-native-logs.spec.ts(53,25): error TS2345: Argument of type 'Enterprise' is not assignable to parameter of type 'string'.
- ELIFECYCLE  Command failed with exit code 2.

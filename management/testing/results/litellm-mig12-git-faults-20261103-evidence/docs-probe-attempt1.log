@@ -1,2 +1,0 @@
-FileNotFoundError: [Errno 2] No such file or directory: 'docs/specs/litellm-mig12-git-faults-development-20261103.md'
-The gated report helper had exited before creating the record; the dependent document probe therefore failed. No report or design documents had been written.

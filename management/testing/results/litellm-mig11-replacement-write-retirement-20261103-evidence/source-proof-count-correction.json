@@ -1,7 +1,0 @@
-{
-  "initialCodeBlockCount": 38,
-  "actualMethodCount": 33,
-  "recordBlocks": 3,
-  "fieldInitializers": 2,
-  "scope": "Initial regex also matched records and SecureRandom field initializers; original comparison result retained. All 38 source blocks match, with 33 actual methods. No source/build/test change."
-}

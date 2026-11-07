@@ -1,8 +1,0 @@
-{
-  "time": "2026-11-02T19:41:02.352580+00:00",
-  "pid": 92164,
-  "action": "SIGTERM",
-  "reason": "pnpm launcher remained idle without compiler child or output",
-  "commandMatched": "test:typecheck",
-  "typecheckResult": "NOT_RUN"
-}

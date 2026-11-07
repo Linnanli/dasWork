@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/nallylin/Documents/code/dasCowork/management/testing/native-deployment-smoke.py", line 338, in main
-    require(json.loads(raw)["api_key"] == credential, "native-db-actual-secret-match")
-  File "/Users/nallylin/Documents/code/dasCowork/management/testing/native-deployment-smoke.py", line 29, in require
-    raise RuntimeError(checkpoint)
-RuntimeError: native-db-actual-secret-match

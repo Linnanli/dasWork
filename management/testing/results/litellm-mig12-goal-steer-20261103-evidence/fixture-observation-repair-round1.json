@@ -1,9 +1,0 @@
-{
-  "round": 1,
-  "classification": "TEST_OBSERVATION_WAIT_MISSING",
-  "failure": "Immediate turn/steer outbound count was zero after optimistic renderer insertion",
-  "repair": "Wait for the actual method count, retain original exact turn/model/Key assertions; apply equivalent waits to Goal RPC counters",
-  "productionChanges": false,
-  "businessAcceptance": "NOT_PROVEN_BY_ROUND1",
-  "rerunRequired": true
-}

@@ -40,7 +40,7 @@ class NativeModelCheckCommandServiceTest {
     private final AiOperationService operations = mock(AiOperationService.class);
     private final NativeModelCheckIntentRepository intents = mock(NativeModelCheckIntentRepository.class);
     private final NativeModelQualificationCostSource costs = mock(NativeModelQualificationCostSource.class);
-    private final NativeModelQualificationFleetSource fleet = mock(NativeModelQualificationFleetSource.class);
+    private final NativeModelQualificationConfigurationSource fleet = mock(NativeModelQualificationConfigurationSource.class);
     private final NativeModelCheckCommandService service = new NativeModelCheckCommandService(store, sessions, json,
         catalog, preflight, List.of(subjects), operations, intents,costs,fleet);
 

@@ -1,9 +1,0 @@
-{
-  "exitCode": 1,
-  "checkpoint": "Read prior Git index baseline",
-  "observedException": "FileNotFoundError",
-  "requestedPath": "/tmp/litellm-log-deployments-7lxe9y8a/index-entries-before.z",
-  "actualExistingBaseline": "index-entries-before.bin",
-  "reason": "Closure script referenced the wrong backup extension, without changing the index or running a new test",
-  "fix": "Read the original .bin baseline and rerun only closure checks"
-}

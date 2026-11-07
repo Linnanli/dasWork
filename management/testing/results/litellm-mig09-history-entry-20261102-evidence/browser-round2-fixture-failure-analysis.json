@@ -1,7 +1,0 @@
-{
-  "case": "native-log-history-entry",
-  "observedCheckpoint": "Second query before clicking; exact accessible button name not found. Snapshot shows loading icon plus query label.",
-  "otherSelectedCase": "user-management permission/detail case passed",
-  "nextAction": "Use label regex independent of loading icon; retain loading-class assertion. No production change; rerun only this fixture.",
-  "rootCauseBeyondLocator": "Not claimed before revalidation."
-}

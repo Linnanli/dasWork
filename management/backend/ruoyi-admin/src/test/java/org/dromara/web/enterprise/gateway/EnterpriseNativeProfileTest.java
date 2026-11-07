@@ -59,13 +59,9 @@ class EnterpriseNativeProfileTest {
             assertEquals("/run/daswork-native/control-trust.p12",env.getRequiredProperty("enterprise.ai.gateway.tls.trust-store"));
             assertEquals("test-control-trust",env.getRequiredProperty("enterprise.ai.gateway.tls.trust-store-password"));
             assertEquals("worker:gateway:"+"b".repeat(64),env.getRequiredProperty("enterprise.ai.gateway.service-identities"));
-            for(String name:new String[]{"manifest","trust","direct-route"}) {
-                String prefix="enterprise.ai.native-fleet."+name;
-                assertEquals("/run/daswork-native/"+(name.equals("direct-route")?name:"fleet-"+name)+".json",env.getRequiredProperty(prefix+"-path"));
-                assertEquals("c".repeat(64),env.getRequiredProperty(prefix+"-sha256"));
-            }
-            assertEquals("/run/daswork-native/worker-channels.json",env.getRequiredProperty("enterprise.ai.native-management.worker-channels-path"));
-            assertEquals("c".repeat(64),env.getRequiredProperty("enterprise.ai.native-management.worker-channels-sha256"));
+            for(String name:new String[]{"enterprise.ai.native-fleet.manifest-path","enterprise.ai.native-fleet.trust-path",
+                "enterprise.ai.native-fleet.direct-route-path","enterprise.ai.native-management.worker-channels-path"})
+                assertNull(env.getProperty(name),"Single-instance setup must not require deployment attestation files");
         });
     }
 
@@ -73,7 +69,7 @@ class EnterpriseNativeProfileTest {
         runner("management,enterprise,enterprise-native").run(context -> {
             for(String name:new String[]{"enterprise.ai.native-management.admin-master-key",
                 "enterprise.ai.gateway.service-identities","enterprise.ai.native-credential.gateway-service-id",
-                "enterprise.ai.native-fleet.manifest-sha256"}) {
+                "enterprise.ai.native-management.admin-certificate-sha256"}) {
                 assertThrows(IllegalArgumentException.class,()->context.getEnvironment().getRequiredProperty(name));
             }
         });
@@ -111,10 +107,6 @@ class EnterpriseNativeProfileTest {
             "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD=test-control-trust",
             "ENTERPRISE_NATIVE_SERVICE_IDENTITIES=worker:gateway:"+"b".repeat(64),
             "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID=worker",
-            "ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256="+"c".repeat(64),
-            "ENTERPRISE_NATIVE_FLEET_TRUST_SHA256="+"c".repeat(64),
-            "ENTERPRISE_NATIVE_DIRECT_ROUTE_SHA256="+"c".repeat(64),
-            "ENTERPRISE_NATIVE_WORKER_CHANNELS_SHA256="+"c".repeat(64),
             "ENTERPRISE_DELIVERY_REDIS_PASSWORD=test-delivery",
             "ENTERPRISE_DELIVERY_KEY=test-existing-delivery-key");
     }

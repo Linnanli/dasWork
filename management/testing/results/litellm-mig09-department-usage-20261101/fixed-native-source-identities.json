@@ -1,8 +1,0 @@
-{
-  "imageId": "sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",
-  "files": {
-    "proxy/management_endpoints/tag_management_endpoints.py": "d1fc3c16e0cc898e3927c51e1d5644c345739d9d4361a9dc8a849e9eced008da",
-    "proxy/management_endpoints/common_daily_activity.py": "535ec0e1a97ae191657dd76b1c35466902510fdb1e539f10903e1010ef512cb7",
-    "types/proxy/management_endpoints/common_daily_activity.py": "e0f9521167c5655d631141a558221087c55e74014fae59bd3200cf2b33879c91"
-  }
-}

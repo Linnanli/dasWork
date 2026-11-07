@@ -1,9 +1,0 @@
-# Test-only debugger, reachable on an ephemeral loopback port. Production JAR/config stays unchanged.
-services:
-  backend:
-    environment:
-      JAVA_TOOL_OPTIONS: '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005'
-    ports: ['127.0.0.1::5005']
-  backend-peer:
-    environment:
-      JAVA_TOOL_OPTIONS: '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005'

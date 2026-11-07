@@ -3,7 +3,6 @@ package org.dromara.web.enterprise.model;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.gateway.NativeCostSchema;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
-import org.dromara.web.enterprise.gateway.NativeWorkerChannelService;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -97,7 +96,7 @@ class NativeCnyPriceSourceTest {
 
     @Test void originalDigestCannotMaskChangedActualPricingOrEvidenceCapturedAfterReview() throws Exception {
         var review=load(directory,document(revision(),price(),cost(),NOW));
-        var changed=new NativeWorkerChannelService.CostExpectation(cost().effectiveCostDigest(),Map.of("input_cost_per_token",new BigDecimal("0.9")));
+        var changed=new NativeCostSchema.CostExpectation(cost().effectiveCostDigest(),Map.of("input_cost_per_token",new BigDecimal("0.9")));
         assertUnavailable(()->review.observe(ENTERPRISE,revision(),price(),changed,NOW));
         var future=JSON.map(price());future.put("sourceRefs",List.of(new AiCatalogContracts.SourceView("1","synthetic","fixture only",
             "https://offline-contract.invalid/pricing",NOW.toString(),"c".repeat(64))));
@@ -166,10 +165,10 @@ class NativeCnyPriceSourceTest {
                 "https://offline-contract.invalid/pricing","2026-10-01T00:00:00Z","c".repeat(64))),
             "2026-10-16T00:00:00Z","PROVIDED_UNVERIFIED",List.of(),null);
     }
-    static NativeWorkerChannelService.CostExpectation cost() {
-        return new NativeWorkerChannelService.CostExpectation("b".repeat(64),Map.of("input_cost_per_token",new BigDecimal("0.000002")));
+    static NativeCostSchema.CostExpectation cost() {
+        return new NativeCostSchema.CostExpectation("b".repeat(64),Map.of("input_cost_per_token",new BigDecimal("0.000002")));
     }
-    static Map<String,Object> document(RevisionView revision,PriceView price,NativeWorkerChannelService.CostExpectation cost,Instant now) {
+    static Map<String,Object> document(RevisionView revision,PriceView price,NativeCostSchema.CostExpectation cost,Instant now) {
         var entry=new LinkedHashMap<String,Object>();entry.put("modelId",price.modelId());entry.put("modelRevision",price.modelRevision());
         entry.put("priceRevision",price.revision());entry.put("configDigest",revision.configDigest());entry.put("effectiveCostDigest",cost.effectiveCostDigest());
         entry.put("pricingDigest",NativeCostSchema.pricingDigest(cost.pricing()));entry.put("sourceDigests",price.sourceRefs().stream().map(AiCatalogContracts.SourceView::digest).toList());

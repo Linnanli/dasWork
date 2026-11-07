@@ -1,4 +1,4 @@
-import { X509Certificate, createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
+import { X509Certificate, createHash } from 'node:crypto';
 import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,9 +9,19 @@ import { NativeSessionDeployment } from './native-session.js';
 /** Real production Compose/profile assembly with owned test artifacts and an explicit synthetic native server. */
 export class NativeProfileDeployment extends NativeSessionDeployment {
   private profileReady = false;
+  private readonly productionImages?: { backend: string; frontend: string };
   profileEvidence: Record<string, unknown> = {};
   constructor() {
     super();
+    if (process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES === 'true') {
+      const backend = process.env.MANAGEMENT_PRODUCTION_BACKEND_IMAGE_ID ?? '';
+      const frontend = process.env.MANAGEMENT_PRODUCTION_FRONTEND_IMAGE_ID ?? '';
+      if (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' ||
+        process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'NATIVE_PROFILE' ||
+        ![backend, frontend].every(id => /^sha256:[a-f0-9]{64}$/.test(id)))
+        throw new Error('Independent native profile and two immutable local production image IDs required');
+      this.productionImages = { backend, frontend };
+    }
     Object.assign(this.env, {
       ENTERPRISE_POSTGRES_DB: 'enterprise_test', ENTERPRISE_POSTGRES_USER: 'enterprise_test',
       ENTERPRISE_POSTGRES_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
@@ -30,11 +40,43 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       Object.assign(this.env, { ['ENTERPRISE_' + name + '_PORT']: '0' });
   }
   override compose(args: string[], input?: string, timeout?: number) {
+    const operation = [...args];
+    if (this.productionImages) {
+      if (operation[0] === 'up') {
+        const build = operation.indexOf('--build');
+        if (build >= 0) operation.splice(build, 1);
+        operation.splice(1, 0, '--no-build', '--pull', 'never');
+      }
+      // Preserve the externally built validation images when removing this owned project.
+      const removeImages = operation[0] === 'down' ? operation.indexOf('--rmi') : -1;
+      if (removeImages >= 0) operation.splice(removeImages, 2);
+    }
     return execute(['compose', '--env-file', '/dev/null', '--project-name', this.project,
       '-f', 'compose.enterprise.yml', '-f', 'testing/compose.native-management.yml',
       '-f', 'testing/compose.native-health.yml', '-f', 'testing/compose.native-session.yml',
       ...(this.profileReady ? ['-f', 'compose.enterprise-native.yml'] : []),
-      '-f', 'testing/compose.native-profile-session.yml', ...args], this.env, input, timeout);
+      '-f', 'testing/compose.native-profile-session.yml',
+      ...(this.productionImages ? ['-f', 'testing/compose.native-production-images.yml'] : []),
+      ...operation], this.env, input, timeout);
+  }
+  override async start() {
+    if (this.productionImages)
+      for (const id of Object.values(this.productionImages))
+        expect(await this.docker(['image', 'inspect', '--format', '{{.Id}}', id])).toBe(id);
+    await super.start();
+    if (this.productionImages) {
+      const actual: Record<string, string> = {};
+      for (const [service, image] of Object.entries(this.productionImages)) {
+        const container = await this.compose(['ps', '-q', service]);
+        expect(await this.docker(['inspect', '--format', '{{index .Config.Labels "com.daswork.test-run"}}', container]))
+          .toBe(process.env.MANAGEMENT_TEST_RUN_ID);
+        actual[service] = await this.docker(['inspect', '--format', '{{.Image}}', container]);
+        expect(actual[service]).toBe(image);
+      }
+      this.profileEvidence.productionImagesUsed = true;
+      this.profileEvidence.productionImagesBuiltInThisRun = false;
+      this.profileEvidence.actualProductionImageIds = actual;
+    }
   }
   protected override async beforeBackendStart() {
     if (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' ||
@@ -70,37 +112,6 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       .toBe(process.env.MANAGEMENT_TEST_RUN_ID);
     const image = await this.docker(['inspect', '--format', '{{.Image}}', containerId]);
     expect(image).toBe(env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID);
-    const hostId = randomUUID();
-    const now = Date.now();
-    const issuedAt = new Date(now - 60_000).toISOString();
-    const validUntil = new Date(now + 3_600_000).toISOString();
-    const document = async (name: string, value: unknown) => {
-      const raw = JSON.stringify(value);
-      await writeFile(join(this.tlsRoot!, name), raw, { mode: 0o600 });
-      return createHash('sha256').update(raw).digest('hex');
-    };
-    const manifestSha = await document('fleet-manifest.json', {
-      schemaVersion: 1, enterpriseId, environment: 'isolated-profile-session', revision: '1', issuedAt, validUntil,
-      nativeVersion: { core: '1.106.0', enterprise: '0.1.76', referenceCommit: '246c0e126b6ef09654af058a9f0cb966ad78c18d' },
-      hosts: [{ hostId, dockerContext: await this.docker(['context', 'show']), dockerEngineId: await this.docker(['info', '--format', '{{.ID}}']),
-        composeProject: this.project, services: [{ serviceName: 'native-management', releaseId: 'profile-session',
-          imageDigest: image, expectedReplicas: 1 }] }]
-    });
-    const { publicKey } = generateKeyPairSync('ed25519');
-    const trustSha = await document('fleet-trust.json', {
-      schemaVersion: 1, kind: 'DASWORK_LITELLM_FLEET_TRUST_V1', enterpriseId,
-      environment: 'isolated-profile-session', fleetRevision: '1', fleetSha256: manifestSha, issuedAt, validUntil,
-      collectors: [{ id: 'owned-profile-collector', publicKey: publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), hostIds: [hostId] }]
-    });
-    const routeSha = await document('direct-route.json', {
-      schemaVersion: 1, kind: 'DASWORK_LITELLM_DIRECT_ROUTE_V1', profile: 'DOCKER_PUBLISHED_SINGLE_WORKER_V1',
-      enterpriseId, environment: 'isolated-profile-session', manifestSha256: manifestSha, hostId,
-      origin: new URL(credential['inference-base-url']).origin
-    });
-    const channelsSha = await document('worker-channels.json', {
-      schemaVersion: 1, kind: 'DASWORK_LITELLM_WORKER_CHANNELS_V1', manifestSha256: manifestSha,
-      channels: [{ hostId, containerId, origin: management['admin-origin'], certificateSha256: management['admin-certificate-sha256'] }]
-    });
     Object.assign(env, {
       ENTERPRISE_NATIVE_DEPLOYMENT_ROOT: this.tlsRoot,
       ENTERPRISE_NATIVE_ADMIN_ORIGIN: management['admin-origin'],
@@ -111,11 +122,9 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD: gateway.tls['key-store-password'],
       ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD: gateway.tls['trust-store-password'],
       ENTERPRISE_NATIVE_SERVICE_IDENTITIES: gateway['service-identities'],
-      ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID: credential['gateway-service-id'],
-      ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256: manifestSha, ENTERPRISE_NATIVE_FLEET_TRUST_SHA256: trustSha,
-      ENTERPRISE_NATIVE_DIRECT_ROUTE_SHA256: routeSha, ENTERPRISE_NATIVE_WORKER_CHANNELS_SHA256: channelsSha
+      ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID: credential['gateway-service-id']
     });
-    // All native/gateway/fleet properties must come from the real deployment profile.
+    // All native/gateway properties must come from the real deployment profile.
     delete config.enterprise.ai;
     env.TEST_NATIVE_MANAGEMENT_JSON = JSON.stringify(config);
     this.profileReady = true;
@@ -124,6 +133,11 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     expect(resolved.name).toBe(this.project);
     expect(backend.environment.SPRING_PROFILES_ACTIVE).toBe('management,enterprise,enterprise-native');
     expect(backend.environment.ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID).toBe(credential['gateway-service-id']);
+    if (this.productionImages)
+      for (const [service, image] of Object.entries(this.productionImages)) {
+        expect(resolved.services[service].image).toBe(image);
+        expect(resolved.services[service].build).toBeUndefined();
+      }
     expect(JSON.parse(backend.environment.SPRING_APPLICATION_JSON).enterprise.ai).toBeUndefined();
     expect(Object.values(resolved.volumes).every((volume: any) => volume.name.startsWith(this.project))).toBe(true);
     const source = (await readFile(new URL('../../../backend/ruoyi-admin/src/main/resources/application-enterprise-native.yml', import.meta.url)));
@@ -133,7 +147,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       springProfiles: backend.environment.SPRING_PROFILES_ACTIVE, nativeConfigInSpringApplicationJson: false,
       productionProfileSha256: createHash('sha256').update(source).digest('hex'),
       realCurrentNativeContainerAndImageBound: true, deploymentFilesAreOwnedTestInputs: true,
-      signedProcessCensusImported: false, productionDockerfilesBuilt: false,
+      ...(!this.productionImages ? { productionDockerfilesBuilt: false } : {}),
       nativeLicenceAndProviderSynthetic: true, strictTls: true, paidSupplierCalls: 0, formalAcceptance: false };
   }
   override async pinSyntheticCurrentPrice(entries: Record<string, unknown>[]) {
@@ -146,8 +160,9 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
   }
 }
 
-export async function verifyNativeProfileSession({ page, deployment, checkpoint, proof }: {
+export async function verifyNativeProfileSession({ page, deployment, checkpoint, proof, afterLogout }: {
   page: Page; deployment: NativeProfileDeployment; checkpoint(name: string): void; proof: Record<string, any>;
+  afterLogout?(): Promise<void>;
 }) {
   expect(deployment.profileEvidence.actualProductionComposeUsed).toBe(true);
   Object.assign(proof, deployment.profileEvidence);
@@ -162,6 +177,7 @@ export async function verifyNativeProfileSession({ page, deployment, checkpoint,
   await page.getByRole('button', { name: '账户', exact: true }).click();
   await page.getByRole('button', { name: '退出登录', exact: true }).click();
   await expect(page.getByLabel('账号', { exact: true })).toBeVisible();
+  await afterLogout?.();
   await expect.poll(() => deployment.sql('select cleanup_state from enterprise_ai_session_key'), { timeout: 45_000 })
     .toBe('CONFIRMED');
   expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe('0');

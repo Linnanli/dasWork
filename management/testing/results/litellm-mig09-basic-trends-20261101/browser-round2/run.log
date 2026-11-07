@@ -1,8 +1,0 @@
-
-Running 1 test using 1 worker
-
-(node:69982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-  ✓  1 [chromium] › tests/e2e/ai-usage-overview.spec.ts:74:1 › 响应夹具：参考总计与日记录同筛选，大计数无损，未知、错绑、故障及失权清除旧统计 (12.4s)
-
-  1 passed (1.0m)

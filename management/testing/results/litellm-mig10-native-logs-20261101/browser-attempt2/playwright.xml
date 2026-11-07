@@ -1,6 +1,0 @@
-<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="154.096505">
-<testsuite name="e2e/ai-native-logs.spec.ts" timestamp="2026-10-31T22:53:13.517Z" hostname="chromium" tests="1" failures="0" skipped="0" time="12.824" errors="0">
-<testcase name="日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查" classname="e2e/ai-native-logs.spec.ts" time="12.824">
-</testcase>
-</testsuite>
-</testsuites>

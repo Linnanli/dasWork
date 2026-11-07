@@ -1,4 +1,0 @@
-{
-  "patchApplication": "One delete/add-same-path patch was rejected without writing files; replaced the test with an explicit file update before compilation",
-  "testFailure": false
-}

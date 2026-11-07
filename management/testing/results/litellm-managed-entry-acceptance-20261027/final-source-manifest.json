@@ -1,9 +1,0 @@
-{
-  "desktop-app/src/main/taskExecution/TaskService.ts": "b00ae3d94d61e2ea4da3deb56672253cb5a7481b32613a7df14038e2c88511f2",
-  "desktop-app/src/main/taskExecution/TaskService.test.ts": "fc668cf070efb5e2e421f2237d49dd51cc629bf7b5dd6b21c06d0ce3dc457622",
-  "desktop-app/scripts/verify-workbench-native-chat.mjs": "0b267d14f8c3222cafa107d6ab1ed4dde3c219a3a832a9bc722d39efc7bbe6a2",
-  "desktop-app/scripts/fixtures/workbench-native-chat-fixture.mjs": "676fee0a9782b43291fb71f63e763814ad9301316f464d261c86dd5600cb3007",
-  "desktop-app/scripts/verify-native-provider-key-refresh.mjs": "b91e23a7ed29ea0db47af3c564efe42b88e8cfb6002b3df0cee2dafb36b7ae48",
-  "desktop-app/out/main/index.js": "3bfb80459e2784deb7173c4788c2f691a308a5422b84489ef4c779c0691bf935",
-  "desktop-app/out/preload/index.js": "ec2828593c9e034fccd99244ba871ccf9ad3b05dced9fc919467a8e765459d7c"
-}

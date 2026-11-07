@@ -4,6 +4,7 @@ from contextvars import ContextVar
 import faulthandler
 import json
 import os
+import re
 from pathlib import Path
 from uuid import UUID
 from urllib.parse import urlsplit
@@ -237,7 +238,10 @@ class SessionFaultBoundary:
                   'nativeModelAuthorizationRejected': False}
         if os.environ.get('DASWORK_NATIVE_SESSION_BUDGET_TEST') == 'true':
             result['nativeBudgetRejected'] = False
-        (self.root / (identity + '.arrived')).write_text('{}')
+        arrival = self.root / (identity + '.arrived')
+        pending_arrival = self.root / (identity + '.arrived.tmp')
+        pending_arrival.write_text("{}")
+        pending_arrival.replace(arrival)
         if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION':
             print('DASWORK_TEST_SESSION_GATE ' + json.dumps({
                 'phase': 'ARRIVED', 'gateId': identity,
@@ -248,6 +252,7 @@ class SessionFaultBoundary:
             if asyncio.get_running_loop().time() >= deadline:
                 raise RuntimeError('Owned inference gate release timed out')
             await asyncio.sleep(0.025)
+
 
         async def observed(message):
             if message['type'] == 'http.response.start':
@@ -266,7 +271,10 @@ class SessionFaultBoundary:
         try:
             await self.app(scope, replay_receive, observed)
         finally:
-            (self.root / (identity + '.done')).write_text(json.dumps(result))
+            # Publish complete observations; a polling reader must never see a partially written JSON file.
+            pending_result = self.root / (identity + '.done.tmp')
+            pending_result.write_text(json.dumps(result))
+            pending_result.replace(self.root / (identity + '.done'))
 
 
 class SessionInferenceObservation:
@@ -285,7 +293,9 @@ class SessionInferenceObservation:
         markers = {b'No api key passed in.': 'MISSING_API_KEY',
                    b'Malformed API Key passed in.': 'MALFORMED_API_KEY',
                    b'NATIVE_AUTHENTICATION_TERMINATED': 'NATIVE_AUTHENTICATION_TERMINATED',
-                   b'NATIVE_SESSION_CHECK_UNAVAILABLE': 'NATIVE_SESSION_CHECK_UNAVAILABLE'}
+                   b'NATIVE_SESSION_CHECK_UNAVAILABLE': 'NATIVE_SESSION_CHECK_UNAVAILABLE',
+                   b'budget_exceeded': 'NATIVE_BUDGET_EXCEEDED',
+                   b'Budget has been exceeded': 'NATIVE_BUDGET_EXCEEDED'}
 
         async def observed(message):
             if message['type'] == 'http.response.start':
@@ -320,6 +330,8 @@ with patch.object(LicenseCheck, "is_premium", return_value=True):
         app = SessionKeyResultFaultBoundary(app)
     if (os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true'
             or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true'
+            or (os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
+                and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') in ('SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION'))
             or os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') in ('SECURITY_REVOCATION', 'PROVIDER_RECOVERY')):
         app = SessionFaultBoundary(app)
     if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION':
@@ -336,9 +348,6 @@ with patch.object(LicenseCheck, "is_premium", return_value=True):
         from budget_cycle_clock import BudgetCycleClockBoundary
         app = BudgetCycleClockBoundary(app)
     app = SessionInferenceObservation(app)
-    if os.environ.get('DASWORK_NATIVE_MULTI_TEST') == 'true':
-        from native_multi_observer import NativeMultiObservation
-        app = NativeMultiObservation(app)
     uvicorn.run(app, host="0.0.0.0", port=4000, lifespan="on",
                 ssl_keyfile="/test-native/server.key", ssl_certfile="/test-native/server.crt")
 if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'COMPACTION':

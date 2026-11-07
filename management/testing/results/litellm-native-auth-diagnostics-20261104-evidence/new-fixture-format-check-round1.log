@@ -1,8 +1,0 @@
-Checking formatting...
-
-tests/fixtures/native-app-server-observer.mjs (4ms)
-tests/fixtures/native-auth-diagnostics.mjs (4ms)
-tests/fixtures/native-auth-diagnostics.node-test.mjs (4ms)
-
-Format issues found in above 3 files. Run without `--check` to fix.
-Finished in 19ms on 3 files using 8 threads.

@@ -1,9 +1,0 @@
-{
-  "command": [
-    "./node_modules/.bin/oxlint",
-    "tests/fixtures/native-writer-csv.ts",
-    "tests/fixtures/native-log-writer.ts"
-  ],
-  "exitCode": 0,
-  "elapsedSeconds": 0.26
-}

@@ -1,9 +1,0 @@
-{
-  "command": [
-    "python3",
-    "/Users/nallylin/Documents/code/dasCowork/management/testing/results/litellm-native-stop-isolation-20261104-evidence/checks/validate-stop-gates.py"
-  ],
-  "exitCode": 0,
-  "elapsedSeconds": 0.21,
-  "pythonSyntaxPassed": true
-}

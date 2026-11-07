@@ -1,7 +1,0 @@
-{
-  "scope": "read-only helper syntax probe",
-  "exitCode": 1,
-  "reason": "unmatched closing parenthesis in inline Python; parser exited before any filesystem mutation",
-  "resolution": "corrected probe completed; docs/closure/manifest helper syntax passed",
-  "applicationOrNativeScenarioFailure": false
-}

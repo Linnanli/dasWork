@@ -1,1 +1,0 @@
-["./mvnw", "-B", "-ntp", "-Pdev,gen,integration-tests", "-pl", "ruoyi-admin", "-am", "-Dtest=NativeLogApiAdapterTest,NativeLogReadControllerTest", "-Dsurefire.failIfNoSpecifiedTests=false", "-Dit.test=NativeUsageReadIT", "-Ddaswork.test.run-id=d79342ab", "verify"]

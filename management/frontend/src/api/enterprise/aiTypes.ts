@@ -586,13 +586,7 @@ export interface NativeDiagnosticPreflight extends NativeCatalogContract {
   effectiveCostDigest: string | null;
   checkedAt: string;
   workerProjection: {
-    state:
-      | 'CURRENT_DECLARED'
-      | 'CURRENT_DECLARED_MODEL_ADOPTED'
-      | 'CURRENT_DECLARED_CREDENTIAL_ADOPTED'
-      | 'CURRENT_DECLARED_PRICING_ADOPTED'
-      | 'CURRENT_DECLARED_CONFIGURATION_ADOPTED'
-      | 'UNAVAILABLE';
+    state: 'MANAGED_CHANNEL_CONFIGURATION_ADOPTED' | 'UNAVAILABLE';
     declaredContainerProcesses: number;
     checkedAt: string | null;
     manifestSha256: string | null;
@@ -739,33 +733,4 @@ export interface NativeDiagnosticCallSpendObservation {
   endedAt: string | null;
   observedAt: string;
   source: 'LITELLM_SPEND_LOGS_V2';
-}
-
-/** Signed collector observations describe declared container metadata, not retirement eligibility. */
-export interface NativeFleetReceipt {
-  captureId: string;
-  collectorId: string;
-  manifestRevision: string;
-  manifestSha256: string;
-  trustSha256: string;
-  snapshotSha256: string;
-  scope: string;
-  startedAt: string;
-  finishedAt: string;
-  recordedAt: string;
-  usableUntil: string;
-  hostIds: string[];
-  sourceAuthentication: 'ED25519_VERIFIED';
-  retirementConclusion: 'UNVERIFIED';
-}
-
-export interface NativeFleetCurrent {
-  state: string;
-  manifestRevision: string | null;
-  manifestSha256: string | null;
-  trustSha256: string | null;
-  observations: NativeFleetReceipt[];
-  missingHostIds: string[];
-  blockedReasons: string[];
-  retirementConclusion: 'UNVERIFIED';
 }

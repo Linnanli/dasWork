@@ -1,8 +1,0 @@
-{
-  "desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.ts": true,
-  "desktop-app/src/renderer/src/hooks/useCodexIpcAssistantRuntime.test.ts": true,
-  "management/frontend/tests/e2e/desktop-native-session.spec.ts": true,
-  "management/frontend/tests/fixtures/native-session.ts": true,
-  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py": true,
-  "management/testing/compose.native-session.yml": true
-}

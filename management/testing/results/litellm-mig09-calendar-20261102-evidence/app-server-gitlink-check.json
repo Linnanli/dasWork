@@ -1,9 +1,0 @@
-{
-  "rootBaselineCoverage": "GITLINK_INDEX_ENTRIES_ONLY",
-  "gitlinkEntry": "160000 451c0a437f2434a95c5e3893613f8afb192f4781 0\tcodex",
-  "submoduleHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
-  "headMatchesPreservedGitlink": true,
-  "currentAppServerStatus": "",
-  "currentTrackedAndUntrackedAppServerClean": true,
-  "note": "Submodule regular files were not in the root8287file hash baseline; no claim of a pre-captured per-file app-server seal"
-}

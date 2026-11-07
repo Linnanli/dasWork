@@ -1,7 +1,0 @@
-{
-  "exitCode": 1,
-  "stage": "ProcessControl construction before requests",
-  "errorType": "DenialUnavailable",
-  "checkpoint": "_pid_namespace_inode",
-  "reason": "macOS has no Linux /proc process namespace; no route probe or native request executed"
-}

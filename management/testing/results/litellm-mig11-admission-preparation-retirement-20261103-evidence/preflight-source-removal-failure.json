@@ -1,9 +1,0 @@
-{
-  "exitCode": 1,
-  "applicationTestsStarted": false,
-  "failedCheckpoint": "Production preparation and result type absence",
-  "cause": "The edit requested an additional boundary newline that was absent in original source; the method replacement did not match, although its result record had been removed.",
-  "repair": "Remove the exact original method span, assert one match and absence, then rerun unchanged source preflight.",
-  "failureTrace": "preflight-source-removal-failure.txt",
-  "failedProductionSource": "sources/failed-preflight-round2/ExecutionAdmissionPolicy.java"
-}

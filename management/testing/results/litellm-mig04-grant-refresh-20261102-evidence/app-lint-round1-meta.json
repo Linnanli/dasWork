@@ -1,8 +1,0 @@
-{
-  "command": [
-    "pnpm",
-    "lint"
-  ],
-  "exitCode": -15,
-  "elapsedSeconds": 199.22
-}

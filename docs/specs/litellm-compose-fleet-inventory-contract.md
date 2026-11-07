@@ -1,5 +1,7 @@
 # LiteLLM Compose 实例盘点采集合同
 
+> 2026-11-07 当前范围：LiteLLM 多实例相关实施及专项验收本期延期，见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)和 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。本文保留既有工具、采集格式及历史证据；不为多节点补齐新的采集／接纳链，不作为本期单实例接入前置。必要存量核对和安全清理继续执行。
+
 > 2026-10-30 接入范围注记：本文采集格式和工具记录仅用于适用部署诊断及历史核对；持续采集不作为会话 Key 门禁，L17 自动退役/扫描/排空已经取消。必要运维和存量清理不等于恢复自动退役产品。 当前任务与三阶段验收以[现行计划](litellm-a04-implementation-plan.md)为准；原文和证据保留。
 
 > 2026-10-27 适用范围调整：按[任务 Key 解耦 ADR](../adr/2026-10-27-litellm-task-key-without-continuous-process-evidence.md)，持续盘点、PID 对照和采集签名不再作为任务 Key 或目录/模型资格/D01 的直接和间接门禁。本文保留部署诊断的采集格式与历史证据，不要求为日常 Key 持续刷新；代码依赖待按[计划 3.2](litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)迁移，变化时配置核验及资源安全退役仍保留。

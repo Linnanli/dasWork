@@ -1,8 +1,0 @@
-
-Running 1 test using 1 worker
-
-(node:96155) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-  ✓  1 [chromium] › tests/e2e/ai-native-logs.spec.ts:71:1 › 日志读取失败隐藏旧值，筛选编辑和离开页面拒绝迟到响应，可手动重查 (12.8s)
-
-  1 passed (2.6m)

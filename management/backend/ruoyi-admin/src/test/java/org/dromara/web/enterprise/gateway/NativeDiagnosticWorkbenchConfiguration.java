@@ -81,6 +81,6 @@ final class NativeDiagnosticWorkbenchConfiguration {
 
     NativeCredentialIntentRepository.Plan plan(){assertNotNull(plan);return plan;}
     NativeModelApiAdapter.Specification specification(){return specification;}
-    NativeWorkerChannelService.CostExpectation expectation(){return new NativeWorkerChannelService.CostExpectation(cost().effectiveDigest(),cost().pricing());}
+    NativeCostSchema.CostExpectation expectation(){return new NativeCostSchema.CostExpectation(cost().effectiveDigest(),cost().pricing());}
     private static String uuid(){return UUID.randomUUID().toString();}
 }

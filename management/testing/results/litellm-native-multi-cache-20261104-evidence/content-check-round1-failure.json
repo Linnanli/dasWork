@@ -1,9 +1,0 @@
-{
-  "exitCode": 1,
-  "failure": "AssertionError",
-  "scope": "Expected global whitespace warning path was mistyped; no source/content/link failure",
-  "actualWarningLocations": [
-    "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1.log:27",
-    "management/testing/results/litellm-continuation-20261103-evidence/goal_steer/native-round1.log:58"
-  ]
-}

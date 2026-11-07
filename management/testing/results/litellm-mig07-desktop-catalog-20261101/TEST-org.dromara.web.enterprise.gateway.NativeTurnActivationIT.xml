@@ -1,5 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.dromara.web.enterprise.gateway.NativeTurnActivationIT" time="29.524" tests="1" errors="0" skipped="0" failures="0" flakes="0">
-  <testcase name="desktopDirectoryReusesCurrentProjectionAndFailsClosedOnStaleVersionsOrQualification" classname="org.dromara.web.enterprise.gateway.NativeTurnActivationIT" time="11.666">
-    </testcase>
-</testsuite>

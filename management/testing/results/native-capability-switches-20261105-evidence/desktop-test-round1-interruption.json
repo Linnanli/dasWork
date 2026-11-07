@@ -1,6 +1,0 @@
-{
-  "pid": 27937,
-  "reason": "Stop this task's sandbox-denied exploratory Vitest run before verifying the final launch-override implementation. Original failures remain in round1 log.",
-  "command": "node /Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/.bin/vitest run",
-  "interrupted": true
-}

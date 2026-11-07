@@ -1,5 +1,6 @@
 package org.dromara.web.enterprise.model;
 
+import org.dromara.web.enterprise.gateway.NativeCostSchema;
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.credential.NativeCredentialIntentRepository;
@@ -96,7 +97,7 @@ public final class NativeModelCatalogService {
         });
     }
     /** Immutable full pricing snapshot for a process-local comparison; never promotes the old management sample. */
-    public NativeWorkerChannelService.CostExpectation costAdoptionExpectation(EnterpriseActor actor,String model,String revision,String price) {
+    public NativeCostSchema.CostExpectation costAdoptionExpectation(EnterpriseActor actor,String model,String revision,String price) {
         long id=AiJson.version(model,false),mapping=AiJson.version(revision,false),pricing=AiJson.version(price,false);
         return read(actor,()->{
             var rows=store.jdbc().queryForList("""
@@ -109,7 +110,7 @@ public final class NativeModelCatalogService {
             if(!"CNY".equals(row.get("currency")) || !NativeCostSchema.CATALOG_ID.equals(row.get("cost_catalog_id"))
                 || !NativeCostSchema.CATALOG_VERSION.equals(row.get("cost_catalog_version"))
                 || !NativeCostSchema.CATALOG_SHA256.equals(row.get("cost_catalog_digest")))throw NativeCostSchema.unavailable();
-            return new NativeWorkerChannelService.CostExpectation(row.get("effective_cost_digest").toString(),
+            return new NativeCostSchema.CostExpectation(row.get("effective_cost_digest").toString(),
                 NativeCostSchema.readEvidence(row.get("effective_cost_snapshot").toString()));
         });
     }

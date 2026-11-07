@@ -1,5 +1,0 @@
-{
-  "error": "Referenced nonexistent optional fixture native-health.ts while collecting source hashes",
-  "browserStarted": false,
-  "resolution": "Use only existing session fixture dependencies; no source or build edits"
-}

@@ -1,2 +1,0 @@
-tests/e2e/desktop-native-session.spec.ts:369:31: error eslint(no-underscore-dangle): Unexpected dangling '_' in '`__calendarRealNow`'. help: Remove the dangling '_' or add `__calendarRealNow` to the 'allow' configuration.
-tests/e2e/desktop-native-session.spec.ts:460:57: error eslint(no-underscore-dangle): Unexpected dangling '_' in '`__calendarRealNow`'. help: Remove the dangling '_' or add `__calendarRealNow` to the 'allow' configuration.

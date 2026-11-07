@@ -1,1 +1,0 @@
-tests/fixtures/native-management.ts:58:10: error unicorn(prefer-string-starts-ends-with): Prefer String#startsWith over a regex with a caret. help: Replace `/^OpenSSL 3\./.test(opensslVersion)` with `opensslVersion.startsWith('OpenSSL 3.')`.

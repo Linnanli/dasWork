@@ -23,7 +23,13 @@ def wait_for_budget_response_release():
     with gate_lock:
         try:
             marker = root / "budget-response-arm.json"
-            identity = json.loads(marker.read_text())["id"]
+            plan = json.loads(marker.read_text())
+            identity = plan["id"]
+            outcome = plan.get("outcome", "success")
+            if outcome not in ("success", "failure"):
+                raise ValueError("Invalid owned response barrier outcome")
+            if outcome != "success":
+                raise RuntimeError("Explicit owned reservation failure fixture required")
             if str(uuid.UUID(identity)) != identity:
                 raise ValueError("Invalid owned response barrier identity")
             marker.unlink()
@@ -35,6 +41,7 @@ def wait_for_budget_response_release():
         if time.monotonic() >= deadline:
             raise RuntimeError("Owned upstream response release timed out")
         time.sleep(0.025)
+    return outcome
 
 
 def wait_for_session_stream_release():
@@ -434,7 +441,14 @@ class SessionFixture(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(size))
         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
-        wait_for_budget_response_release()
+        if wait_for_budget_response_release() == "failure":
+            payload = b'{"error":{"message":"Owned synthetic upstream failure","type":"fixture_failure"}}'
+            self.send_response(500)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         native_command = native_command_response(body) or native_host_response(body) or native_mcp_response(body)
         native_compaction = native_compaction_response(body)
         identity = {"id": "chatcmpl-session-" + str(uuid.uuid4()), "created": int(time.time()), "model": body["model"]}

@@ -1,6 +1,0 @@
-<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="148.70701300000002">
-<testsuite name="e2e/native-log-history-entry.spec.ts" timestamp="2026-11-02T09:33:49.003Z" hostname="chromium" tests="1" failures="0" skipped="0" time="23.478" errors="0">
-<testcase name="独立历史入口手动查询，固定员工链接及清除筛选不串人，迟到/失败/失权隐藏旧日志" classname="e2e/native-log-history-entry.spec.ts" time="23.478">
-</testcase>
-</testsuite>
-</testsuites>

@@ -127,23 +127,8 @@ final class NativeDiagnosticWorkbenchRuntime implements AutoCloseable {
             verifyRuntime();
             transport=new LiteLlmAdminAdapter(URI.create(origin()),tls.client(null).sslContext(),pin,master.toCharArray(),json);
             admin=new NativeV1AdminAdapter(transport,json,Clock.systemUTC());
-            if(compose!=null&&Boolean.getBoolean("daswork.native.desktop-diagnostic-ingress")) {
-                compose.observeDirectIngress();
-                assertEquals(1,new NativeProcessApiAdapter(transport).inspect().namespacePid(),
-                    "The native endpoint must be the exact uvicorn entry process");
-            }
-            Map<String,Object> initialCapture=null;
-            if(compose!=null&&Boolean.getBoolean("daswork.native.desktop-diagnostic-pid")) {
-                var captured=compose.observeEnginePid();verifyEnginePid(captured);compose.ingestEnginePid(store,sourceActor,captured);
-                initialCapture=captured;
-                if(Boolean.getBoolean("daswork.native.desktop-diagnostic-process-profile"))compose.observeWorkers(store,captured,
-                    NativeWorkerChannelService.probe(new NativeProcessApiAdapter(transport),transport,admin));
-            }
-            // Native organization/tag management requires an initialized Router, even for an empty model allowlist.
             if(configuration!=null) {
                 call("POST","/model/new",configuration.create(transport,"http://host.docker.internal:"+providerPort+"/v1"));
-                if(Boolean.getBoolean("daswork.native.desktop-diagnostic-process-profile"))
-                    compose.observeWorkers(store,initialCapture,NativeWorkerChannelService.probe(new NativeProcessApiAdapter(transport),transport,admin),configuration);
             }else call("POST","/model/new",Map.of("model_name","dw-model-100-r1-p1","litellm_params",Map.of(
                 "model","openai/explicit-workbench-fixture","api_key","explicit-local-provider-fixture",
                 "api_base","http://"+(compose==null?"host.testcontainers.internal":"host.docker.internal")+":"+providerPort+"/v1","input_cost_per_token",0.000001,"output_cost_per_token",0.000002),
@@ -201,8 +186,6 @@ final class NativeDiagnosticWorkbenchRuntime implements AutoCloseable {
         return records;
     }
     NativeDiagnosticWorkbenchConfiguration configuration(){assertNotNull(configuration);return configuration;}
-    NativeWorkerChannelService workerAuthority(){return compose.workerAuthority();}
-    NativeDirectIngressService ingressAuthority(){return compose.ingressAuthority();}
     void provisionDiagnosticPrincipal(String organization,String user,String team) throws Exception {
         admin.createTeam(team,organization);
         var body=new LinkedHashMap<String,Object>();body.put("user_id",user);body.put("team_id",team);
@@ -216,141 +199,10 @@ final class NativeDiagnosticWorkbenchRuntime implements AutoCloseable {
         evidence.put("imageId",IMAGE_ID);evidence.put("nativeContainerId",compose==null?process.getContainerId():compose.container("native"));
         evidence.put("nativePostgresContainerId",compose==null?postgres.getContainerId():compose.container("native-postgres"));
         evidence.put("mockLicense",true);evidence.put("physicalMtls",true);
-        if(compose!=null&&Boolean.getBoolean("daswork.native.desktop-diagnostic-ingress")) {
-            var observed=compose.observeDirectIngress();
-            var identity=new NativeProcessApiAdapter(transport).inspect();
-            assertEquals(1,identity.namespacePid(),"The native endpoint must be the exact uvicorn entry process");
-            evidence.put("directIngressObservation",observed);evidence.put("nativeProcessIdentity",identity);
-            evidence.put("productionDirectIngressPidChainQualified",false);
-        }
-        evidence.putAll(refreshServingEvidence());
         evidence.put("nativeHttpCalls",json.read(execute("cat","/tmp/native-java-observations.json"),List.class));
         evidence.put("controlClientCalls",json.read(execute("cat","/tmp/native-control-client-observations.json"),List.class));
         evidence.put("controlHttpCalls",controlObservation.records());
         if(compose!=null)evidence.put("compose",compose.evidence());return evidence;
-    }
-    /** Refresh actual signed sources without serializing growing call logs or inventorying the entire Compose project. */
-    Map<String,Object> refreshServingEvidence() throws Exception {
-        var evidence=new LinkedHashMap<String,Object>();
-        if(compose!=null&&Boolean.getBoolean("daswork.native.desktop-diagnostic-pid")) {
-            var captured=compose.observeEnginePid();
-            evidence.put("enginePidCapture",captured);evidence.put("enginePidNativeIdentity",verifyEnginePid(captured));
-            evidence.put("enginePidJavaReceipts",compose.ingestEnginePid(store,sourceActor,captured));
-            if(Boolean.getBoolean("daswork.native.desktop-diagnostic-process-profile"))evidence.put("workerTopology",
-                compose.observeWorkers(store,captured,NativeWorkerChannelService.probe(new NativeProcessApiAdapter(transport),transport,admin),configuration));
-            evidence.put("signedPidChainAcceptedByJavaServices",true);
-            evidence.put("trustedPidSignatureChainUploaded",false);
-        }
-        return evidence;
-    }
-    /** Actual extra uvicorn process, complete signed Linux census, and the production Key publication gate. */
-    Map<String,Object> verifyUnexpectedWorkerFailsClosed(
-        org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService effectiveness,
-        NativeV1Contracts.KeyBinding binding,Map<String,Object> evidence) throws Exception {
-        assertNotNull(compose);
-        String originalProcess=new NativeProcessApiAdapter(transport).inspect().observation().processId();
-        String marker="/tmp/pf-extra-worker-"+UUID.randomUUID()+".json";
-        evidence.put("originalProcessId",originalProcess);
-        evidence.put("boundary","EXTRA_NATIVE_UVICORN_STARTING_WITHOUT_A_PUBLISHED_PORT_OR_MODEL_CALL");
-        store.tx(()->{effectiveness.requireCurrentCommit(42,"dw-model-100-r1-p1",binding);return null;});
-        String launch="import json,pathlib,subprocess; "+
-            "p=subprocess.Popen(['/app/.venv/bin/python','-m','uvicorn','daswork_native_policy.app:create_app','--factory',"+
-            "'--host','127.0.0.1','--port','4001','--lifespan','off'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,"+
-            "stderr=subprocess.DEVNULL,start_new_session=True); "+
-            "pathlib.Path('"+marker+"').write_text(json.dumps({'pid':p.pid,'startTicks':pathlib.Path('/proc/'+str(p.pid)+'/stat').read_text().rsplit(')',1)[1].split()[19]})); p.wait()";
-        var supervisor=java.util.concurrent.Executors.newSingleThreadExecutor();
-        var launched=supervisor.submit(()->execute("/app/.venv/bin/python","-c",launch));
-        Throwable bodyFailure=null;
-        try {
-            long readyUntil=System.nanoTime()+Duration.ofSeconds(5).toNanos();
-            while(!"True".equals(execute("/app/.venv/bin/python","-c","import pathlib; print(pathlib.Path('"+marker+"').is_file())").strip())) {
-                if(launched.isDone())launched.get();
-                assertTrue(System.nanoTime()<readyUntil,"Owned extra worker did not start within the fixture bound");
-            }
-            var owned=json.read(execute("cat",marker),Map.class);
-            evidence.put("extraWorkerNamespacePid",owned.get("pid"));
-            var capture=compose.observeEnginePid();
-            evidence.put("extraProcessCapture",capture);
-            var mapped=(Map<?,?>)capture.get("hostPidMap");
-            var containers=(List<?>)mapped.get("containers");assertEquals(1,containers.size());
-            var processes=(List<?>)((Map<?,?>)containers.getFirst()).get("processes");
-            assertTrue(processes.size()>2,"Complete real census must retain the additional process");
-            assertTrue(processes.stream().map(p->(Map<?,?>)p).anyMatch(p->
-                ((Number)p.get("namespacePid")).longValue()==((Number)owned.get("pid")).longValue()));
-            evidence.put("systemProcessCountWithExtraWorker",processes.size());
-            evidence.put("publication",compose.ingestEnginePid(store,sourceActor,capture));
-            var topology=assertThrows(org.dromara.web.enterprise.EnterpriseException.class,
-                ()->workerAuthority().observeDeclared());
-            evidence.put("topologyRejection",topology.code());
-            var denied=assertThrows(org.dromara.web.enterprise.EnterpriseException.class,
-                ()->store.tx(()->{effectiveness.requireCurrentCommit(42,"dw-model-100-r1-p1",binding);return null;}));
-            assertEquals("NATIVE_DIRECT_INGRESS_UNAVAILABLE",denied.code());
-            evidence.put("keyPublicationRejection",denied.code());
-            assertEquals(0,store.jdbc().queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
-            assertEquals(0,store.jdbc().queryForObject("select count(*) from enterprise_ai_native_request_admission",Integer.class));
-            evidence.put("businessCredentialsCreated",0);evidence.put("businessAdmissionsCreated",0);
-        } catch(Exception|AssertionError failure) {
-            bodyFailure=failure;throw failure;
-        } finally {
-            // Kill only this owned process group after checking its original /proc start identity.
-            try {
-                try {
-                    execute("/app/.venv/bin/python","-c","""
-                        import json,os,pathlib,signal,time
-                        f=pathlib.Path('%s'); d=json.loads(f.read_text()); p=pathlib.Path('/proc/'+str(d['pid'])+'/stat')
-                        assert p.exists() and p.read_text().rsplit(')',1)[1].split()[19]==d['startTicks']
-                        def owned_alive():
-                            try:
-                                fields=p.read_text().rsplit(')',1)[1].split()
-                                return fields[19]==d['startTicks'] and fields[0]!='Z'
-                            except FileNotFoundError:
-                                return False
-                        os.killpg(d['pid'],signal.SIGTERM)
-                        until=time.monotonic()+1
-                        while owned_alive() and time.monotonic()<until: time.sleep(.05)
-                        if owned_alive(): os.killpg(d['pid'],signal.SIGKILL)
-                        f.unlink()
-                        """.formatted(marker));
-                    launched.get(10,java.util.concurrent.TimeUnit.SECONDS);
-                } finally {
-                    supervisor.shutdownNow();assertTrue(supervisor.awaitTermination(10,java.util.concurrent.TimeUnit.SECONDS));
-                }
-            } catch(Exception|AssertionError cleanupFailure) {
-                if(bodyFailure!=null)bodyFailure.addSuppressed(cleanupFailure);else throw cleanupFailure;
-            }
-        }
-        evidence.put("restoredServingEvidence",refreshServingEvidence());
-        assertEquals(originalProcess,new NativeProcessApiAdapter(transport).inspect().observation().processId());
-        // Existing scheduled permission work restores evidence under its original ten-second lifetime.
-        long until=System.nanoTime()+Duration.ofSeconds(30).toNanos();
-        while(true) {
-            try {store.tx(()->{effectiveness.requireCurrentCommit(42,"dw-model-100-r1-p1",binding);return null;});break;}
-            catch(org.dromara.web.enterprise.EnterpriseException notReady) {
-                if(System.nanoTime()>=until)throw notReady;
-                Thread.sleep(100);
-            }
-        }
-        evidence.put("originalProcessRestored",true);evidence.put("keyPublicationRestored",true);
-        return evidence;
-    }
-
-    @SuppressWarnings("unchecked") private NativeProcessApiAdapter.ProcessIdentity verifyEnginePid(Map<String,Object> capture) {
-        var mapped=(Map<String,Object>)capture.get("hostPidMap");
-        var rows=(List<Map<String,Object>>)mapped.get("containers");assertEquals(1,rows.size());
-        var direct=(Map<String,Object>)capture.get("directIngress");
-        var row=rows.getFirst();assertEquals(direct.get("containerId"),row.get("containerId"));
-        assertEquals(((Number)direct.get("entryEngineHostPid")).longValue(),((Number)row.get("entryEngineHostPid")).longValue());
-        var processes=(List<Map<String,Object>>)row.get("processes");
-        var entries=processes.stream().filter(p->((Number)p.get("engineHostPid")).longValue()==
-            ((Number)row.get("entryEngineHostPid")).longValue()).toList();
-        assertEquals(1,entries.size(),"One exact entry process must exist in the complete unfiltered map");
-        var process=entries.getFirst();
-        assertEquals(((Number)row.get("entryEngineHostPid")).longValue(),((Number)process.get("engineHostPid")).longValue());
-        var identity=new NativeProcessApiAdapter(transport).inspect();assertEquals(1,identity.namespacePid());
-        assertEquals(identity.namespacePid(),((Number)process.get("namespacePid")).intValue());
-        assertEquals(identity.pidNamespaceInode(),((Number)process.get("pidNamespaceInode")).longValue());
-        assertEquals(identity.hostStartTicks(),((Number)process.get("hostStartTicks")).longValue());
-        return identity;
     }
     private void call(String method,String path,Map<String,?> body) throws Exception {
         var response=tls.client(null).send(HttpRequest.newBuilder(URI.create(origin()+path)).timeout(Duration.ofSeconds(15))

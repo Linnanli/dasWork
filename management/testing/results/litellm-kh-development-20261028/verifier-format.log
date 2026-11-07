@@ -1,4 +1,0 @@
-scripts/verify-workbench-native-chat.mjs 1142ms
-scripts/fixtures/workbench-native-java-fixture.mjs 361ms
-scripts/fixtures/workbench-native-assertions.mjs 86ms (unchanged)
-scripts/fixtures/workbench-termination-assertions.mjs 20ms

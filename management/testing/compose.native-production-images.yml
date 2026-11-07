@@ -1,0 +1,8 @@
+# Explicit owned NativeProfileDeployment mode; never rebuild or substitute host artifacts.
+services:
+  backend:
+    image: ${MANAGEMENT_PRODUCTION_BACKEND_IMAGE_ID:?Set the verified immutable backend image ID}
+    build: !reset null
+  frontend:
+    image: ${MANAGEMENT_PRODUCTION_FRONTEND_IMAGE_ID:?Set the verified immutable frontend image ID}
+    build: !reset null

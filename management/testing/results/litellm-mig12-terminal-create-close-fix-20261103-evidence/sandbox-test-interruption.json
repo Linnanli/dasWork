@@ -1,5 +1,0 @@
-{
-  "state": "INTERRUPTED",
-  "reason": "Sandbox local credential channel failures; continue npm test with normal host permissions",
-  "processCount": 12
-}

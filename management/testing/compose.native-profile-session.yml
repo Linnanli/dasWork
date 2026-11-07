@@ -22,6 +22,8 @@ services:
       context: .
       dockerfile: testing/Dockerfile.frontend
   native-management:
+    environment:
+      DASWORK_NATIVE_PROFILE_SCENARIO: ${MANAGEMENT_NATIVE_PROFILE_SCENARIO:-NORMAL}
     volumes:
       # All relative paths are resolved against the first production Compose file.
       - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-pricing-upstream.py:/tests/upstream.py:ro

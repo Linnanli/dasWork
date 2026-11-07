@@ -244,7 +244,7 @@ function NativeDiagnosticPreflight({ modelId, priceRevision }: { modelId: string
       <Alert
         type="info"
         title="只读核对，不执行诊断"
-        description="逐容器通道仅对应声明范围，不证明此模型已被全部服务采用；在线检查仍需独立诊断预算、执行器和资格报告。"
+        description="当前管理通道核对模型、凭据及价格；在线检查仍需独立诊断预算、执行器和资格报告。"
       />
       <Button onClick={() => void refresh()} disabled={current?.loading} style={{ marginTop: 8 }}>
         {current?.loading ? '正在核对' : '核对诊断前置条件'}
@@ -256,50 +256,11 @@ function NativeDiagnosticPreflight({ modelId, priceRevision }: { modelId: string
             映射 {current.data.modelRevision} · 价格 {current.data.priceRevision} · 核对时间 {current.data.checkedAt}
           </Typography.Paragraph>
           <Typography.Paragraph>
-            声明容器进程通道：
-            {current.data.workerProjection.state === 'CURRENT_DECLARED_CONFIGURATION_ADOPTED'
-              ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由、原凭据内容及实际加载价格已核对`
-              : current.data.workerProjection.state === 'CURRENT_DECLARED_PRICING_ADOPTED'
-              ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由及实际加载价格已核对`
-              : current.data.workerProjection.state === 'CURRENT_DECLARED_CREDENTIAL_ADOPTED'
-              ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由及原凭据内容已核对`
-              : current.data.workerProjection.state === 'CURRENT_DECLARED_MODEL_ADOPTED'
-              ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，进程内路由已采用此模型映射`
-              : current.data.workerProjection.state === 'CURRENT_DECLARED'
-              ? `${current.data.workerProjection.declaredContainerProcesses} 个当前匹配，模型映射仍待核对`
+            管理通道配置：
+            {current.data.workerProjection.state === 'MANAGED_CHANNEL_CONFIGURATION_ADOPTED'
+              ? '模型、凭据及实际加载价格已核对'
               : '无法核对'}
           </Typography.Paragraph>
-          {current.data.workerProjection.manifestSha256 && (
-            <Descriptions
-              size="small"
-              column={1}
-              items={[
-                {
-                  key: 'fleet',
-                  label: '当前声明清单摘要',
-                  children: (
-                    <Typography.Text code copyable>
-                      {current.data.workerProjection.manifestSha256}
-                    </Typography.Text>
-                  )
-                },
-                {
-                  key: 'trust',
-                  label: '采集信任摘要',
-                  children: (
-                    <Typography.Text code copyable>
-                      {current.data.workerProjection.trustSha256}
-                    </Typography.Text>
-                  )
-                },
-                {
-                  key: 'process',
-                  label: '关联进程盘点',
-                  children: `${current.data.workerProjection.mapCaptureIds.length} 组 PID 映射 / ${current.data.workerProjection.censusCaptureIds.length} 组签名样本`
-                }
-              ]}
-            />
-          )}
           <Typography.Paragraph>
             独立诊断主体：
             {current.data.diagnosticSubject.state === 'CURRENT_SOURCE'

@@ -1,4 +1,0 @@
-FROM eclipse-temurin:21-jre
-WORKDIR /app
-COPY backend/ruoyi-admin/target/ruoyi-admin.jar /app/app.jar
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]

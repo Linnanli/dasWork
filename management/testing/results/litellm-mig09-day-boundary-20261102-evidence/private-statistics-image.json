@@ -1,7 +1,0 @@
-{
-  "tag": "daswork/litellm-native-policy:mig09-private-statistics-20261102",
-  "imageId": "sha256:8ee75635f962655bb0487b97627b9b33bf8f70750ed199c7ab02869c473c1a53",
-  "baseTag": "daswork/litellm-native-policy:mig04-disjoint-team-20261101-cqv54187",
-  "baseImageId": "sha256:73cabae0c6144b2fef98302977d56464721ab8568e4a8225cc6c203ef9c8328b",
-  "productionProcessSha256": "96928daba34b894392ee1dbd0f1be4982e742f2e0f1304088157aed77cd460f2"
-}

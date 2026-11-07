@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/litellm-admission-scope-retirement-proof.py", line 30, in <module>
-    names=z.namelist();native=[n for n in names if n.startswith('BOOT-INF/classes/'+owner)];assert native==['BOOT-INF/classes/'+owner+'.class'],native
-AssertionError: ['BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority.class', 'BOOT-INF/classes/org/dromara/web/enterprise/gateway/NativeBusinessRequestAuthority__Javadoc.json']

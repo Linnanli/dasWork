@@ -1,1 +1,0 @@
-["./mvnw", "-B", "-ntp", "-Pdev,gen", "-pl", "ruoyi-admin", "-am", "-Dtest=NativeLogApiAdapterTest,NativeLogReadControllerTest", "-Dsurefire.failIfNoSpecifiedTests=false", "test"]

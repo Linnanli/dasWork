@@ -1,9 +1,0 @@
-{
-  "gitDiffCheck": "passed",
-  "newAndChangedWhitespace": "passed",
-  "documentationLinks": "passed",
-  "sourceBuildAndDocumentSha256": "passed",
-  "workspacePreservationRechecked": "passed",
-  "checksComplete": true,
-  "formalAcceptance": false
-}

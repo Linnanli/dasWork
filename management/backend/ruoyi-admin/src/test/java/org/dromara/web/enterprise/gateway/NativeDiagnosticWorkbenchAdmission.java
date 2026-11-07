@@ -22,7 +22,7 @@ final class NativeDiagnosticWorkbenchAdmission {
     private final NativeCnyPriceSource review;
     private final NativeModelCatalogService catalog;
     private NativeModelQualificationCostSource costs;
-    private NativeModelQualificationFleetSource fleet;
+    private NativeModelQualificationConfigurationSource configurationSource;
     private final Map<String,Object> evidence=new LinkedHashMap<>();
 
     NativeDiagnosticWorkbenchAdmission(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,
@@ -69,7 +69,7 @@ final class NativeDiagnosticWorkbenchAdmission {
         Path file=root.resolve("explicit-synthetic-cny-review.json");Files.writeString(file,json.write(document));
         review=NativeCnyPriceSource.load(file.toString(),ExecutionProof.hash(Files.readAllBytes(file)),json);
         costs=new NativeModelQualificationCostSource(store,json,List.of(review),List.of(runtime.managedConfiguration()));
-        fleet=new NativeModelQualificationFleetSource(store,json,List.of(),List.of(runtime.managedConfiguration()));
+        configurationSource=new NativeModelQualificationConfigurationSource(store,json,List.of(runtime.managedConfiguration()));
         evidence.put("cnyReviewFixture",document);evidence.put("cnyReviewSha256",ExecutionProof.hash(Files.readAllBytes(file)));
         evidence.put("supplierCnyVerified",false);evidence.put("checkPreseeded",false);
         assertEquals(0,store.jdbc().queryForObject("select count(*) from enterprise_ai_native_model_check_intent",Integer.class));
@@ -79,11 +79,11 @@ final class NativeDiagnosticWorkbenchAdmission {
         AiOperationService operations,AiOperationWorker worker,NativeDiagnosticReadinessService readiness) throws Exception {
         // Configuration is read through the pinned channel at check acceptance; no collector is required.
         evidence.put("beforeCommandRuntime",runtime.evidence());
-        var preflight=new NativeModelDiagnosticPreflightService(catalog,List.of(),List.of(subject),List.of(worker),
-            List.of(readiness),List.of(review),List.of(),List.of(runtime.managedConfiguration()));
+        var preflight=new NativeModelDiagnosticPreflightService(catalog,List.of(subject),List.of(worker),
+            List.of(readiness),List.of(review),List.of(runtime.managedConfiguration()));
         evidence.put("preflight",preflight.inspect(actor,"100","1"));
         var service=new NativeModelCheckCommandService(store,sessions,json,catalog,preflight,List.of(subject),operations,
-            new NativeModelCheckIntentRepository(store,sessions,json,List.of(subject)),costs,fleet);
+            new NativeModelCheckIntentRepository(store,sessions,json,List.of(subject)),costs,configurationSource);
         var request=new NativeModelCheckCommandService.Request(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
             command,"Explicit local Compose admission diagnostic","1","1","1",Instant.now().plusSeconds(240).toString(),"0.10");
         var rejected=new ArrayList<Object>();evidence.put("unacceptedReadinessRejections",rejected);
@@ -115,11 +115,11 @@ final class NativeDiagnosticWorkbenchAdmission {
         return accepted;
     }
     NativeDiagnosticWorkbenchActivation activation(NativeModelQualificationFeeSource fees) {
-        return new NativeDiagnosticWorkbenchActivation(store,sessions,json,costs,fleet,fees);
+        return new NativeDiagnosticWorkbenchActivation(store,sessions,json,costs,configurationSource,fees);
     }
 
     void evaluate(NativeModelQualificationEvidence.Check check) {
-        var cost=costs.evaluate(check);var serving=fleet.evaluate(check);
+        var cost=costs.evaluate(check);var serving=configurationSource.evaluate(check);
         evidence.put("originalCostQualification",cost);evidence.put("originalFleetQualification",serving);
         assertTrue(cost.verified(),"Original COST binding must match the original report and fixture CNY authority");
         assertTrue(serving.verified(),"Original SERVING_FLEET binding must remain current and match the report");

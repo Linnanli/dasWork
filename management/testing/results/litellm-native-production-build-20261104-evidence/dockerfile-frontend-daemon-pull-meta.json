@@ -1,9 +1,0 @@
-{
-  "purpose": "isolate daemon pull from BuildKit registry resolver after second backend failure",
-  "image": "docker/dockerfile:1",
-  "presentBefore": false,
-  "sharedDeploymentChanged": false,
-  "proxyOrTlsSettingsChanged": false,
-  "exitCode": 1,
-  "elapsedSeconds": 10.56
-}

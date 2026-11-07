@@ -1,5 +1,0 @@
-Error: Project(s) "chromium" not found. Available projects: ""
-    at Object.filterProjects (/Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/playwright/lib/runner/index.js:2096:11)
-    at runTests (/Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/playwright/lib/cli/testActions.js:61:30)
-    at processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at _Command.<anonymous> (/Users/nallylin/Documents/code/dasCowork/desktop-app/node_modules/playwright/lib/program.js:53:7)

@@ -1,9 +1,0 @@
-{
-  "name": "daswork-owned-pnpm-cache-fixture",
-  "private": true,
-  "version": "1.0.0",
-  "packageManager": "pnpm@10.34.5",
-  "dependencies": {
-    "is-number": "7.0.0"
-  }
-}

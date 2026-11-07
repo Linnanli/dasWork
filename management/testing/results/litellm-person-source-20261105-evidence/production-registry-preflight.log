@@ -1,1 +1,0 @@
-ERROR: failed to do request: Head "https://registry-1.docker.io/v2/library/maven/manifests/3.9-eclipse-temurin-21": dial tcp 157.240.1.33:443: i/o timeout

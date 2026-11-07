@@ -1,6 +1,6 @@
 # 企业后端接入已部署的 LiteLLM
 
-此入口连接运维方已部署的原生服务，补齐 Java 管理通道、会话 Key、Hook mTLS 和既有部署证明文件的装配。它不安装 LiteLLM、初始化原生库、提供企业许可或完成发布验收。当前实现与正式验收状态见[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)。
+此入口连接运维方已部署的原生服务，补齐 Java 管理通道、会话 Key、Hook mTLS 的装配。它不安装 LiteLLM、初始化原生库、提供企业许可或完成发布验收。当前实现与正式验收状态见[实施计划](../../docs/specs/litellm-a04-implementation-plan.md)。
 
 ## 准备配置
 
@@ -15,14 +15,10 @@
 | `admin-trust.p12` | 管理 API 服务端 CA 的 PKCS12 trust store；另填实际服务端证书 DER SHA256 pin |
 | `control-server.p12` | Java 独立 Hook 通道的服务端证书与私钥，含实际访问主机 SAN |
 | `control-trust.p12` | 信任 Hook 客户端 CA 的 PKCS12 trust store |
-| `fleet-manifest.json` | 现有 fleet 合同的实际部署范围清单 |
-| `fleet-trust.json` | 现有采集者身份和签名公钥信任文件 |
-| `direct-route.json` | 与 Desktop 推理 URL 一致的现有直属入口路由合同 |
-| `worker-channels.json` | 现有逐 worker 管理通道合同 |
 
-四份 JSON 各有独立 SHA256 配置，继续由既有 Java 服务校验内容、摘要及关联；此入口不生成或替换信任事实。不复制测试清单、证书、镜像 pin、模拟许可或旧捕获结果。原生实际部署、host/PID 映射、直属入口采集与导入仍使用既有 [fleet](../scripts/litellm_fleet.py)、[PID 映射](../scripts/litellm_local_pid_map.py)和[入口采集器](../scripts/litellm_direct_ingress.py)。当前直属入口合同仅支持其已实现的单 worker、Docker 发布、字面 IPv4 场景；DNS、负载均衡或多实例不能套用此证明。
+当前按单个 LiteLLM 实例接入，不再装配 fleet 清单、采集者信任、直属路由或逐 worker 通道 JSON，也不要求它们的 SHA256 环境变量。部署目录仍用于管理与 Hook TLS 文件；历史迁移和证据不作为启动依赖。
 
-管理 `origin` 是 Java 可访问的 HTTPS 根地址，不能带 `/v1`；推理 URL 是 Desktop 可访问且与直属路由一致的 HTTPS `/v1` 地址，不能携带凭据。两者各自解析，不能因管理端可达就宣称 Desktop 可达。原生 master key 仅传给 Java 管理通道。
+管理 `origin` 是 Java 可访问的 HTTPS 根地址，不能带 `/v1`；推理 URL 是 Desktop 可访问的 HTTPS `/v1` 地址，不能携带凭据。两者各自解析，不能因管理端可达就宣称 Desktop 可达。原生 master key 仅传给 Java 管理通道。
 
 `ENTERPRISE_NATIVE_SERVICE_IDENTITIES` 使用既有 `id:gateway-id:客户端证书DER-SHA256` 格式。原生 Hook 的 `DASWORK_NATIVE_CONTROL_ORIGIN` 指向本入口的 Java mTLS 监听器，并配置该监听器的服务端 pin、CA 和客户端证书/私钥；这些保留在原生侧。Java 容器监听 `0.0.0.0:9443`，主机默认只发布到 `127.0.0.1:19443`。跨主机部署时由运维配置受信绑定地址、网络访问规则和正确证书 SAN；不要用代理传入的证书头替代物理 mTLS。服务身份继续按既有不可变注册规则处理，不能覆盖已有身份。
 
@@ -38,7 +34,7 @@
 scripts/enterprise-native-compose.sh
 ```
 
-无参数只运行 `docker compose config --quiet`，缺少必要环境值会失败，不启动服务或输出凭据。此检查只核对 Compose 配置，不验证证书内容、许可、JSON 关联或端到端可用性。原有 `enterprise-compose.sh` 保持原入口；切换后应统一使用带原生覆盖的入口，避免后续操作遗漏 profile 和挂载。
+无参数只运行 `docker compose config --quiet`，缺少必要环境值会失败，不启动服务或输出凭据。此检查只核对 Compose 配置，不验证证书内容、许可或端到端可用性。原有 `enterprise-compose.sh` 保持原入口；切换后应统一使用带原生覆盖的入口，避免后续操作遗漏 profile 和挂载。
 
 在独立环境完成当前新链验收及存量退出核对后，运维可显式运行：
 
@@ -48,7 +44,7 @@ scripts/enterprise-native-compose.sh up -d --build backend
 
 这会替换目标企业后端，须在相应部署变更范围内操作；本文及本批检查没有执行该命令。不得用删除卷、改写已应用 SQL 或重新发送未知写入解决切换问题。配置改变需要重启后端；既有证书、摘要、会话、授权和 UNKNOWN 保护继续由原服务负责，错误配置按原机制拒绝，不回退旧链。
 
-正式切换前仍须确认 Java/Main/Hook/helper 的版本协调、原生许可/CNY、实际部署范围与当前采集、完整新链故障矩阵、原对象及未知结果清理和数据库兼容。本入口检查或启动成功均不能替代这些验收。
+正式切换前仍须确认 Java/Main/Hook/helper 的版本协调、原生许可/CNY、单实例管理与推理地址、完整新链故障矩阵、原对象及未知结果清理和数据库兼容。本入口检查或启动成功均不能替代这些验收。
 
 ## 隔离启动验证
 
@@ -63,4 +59,4 @@ python3 management/testing/native-deployment-smoke.py --run \
   --output-dir /tmp/全新隔离启动结果目录
 ```
 
-测试使用临时证书、声明文件及合成凭据，没有许可 mock、模型或付费请求。普通独立 bridge 不代表外网阻断；退出前按标签核对并清理自身容器/网络/卷，检查原有容器身份及状态。失败记录保留，不覆盖旧轮次；清理失败时保留临时目录供所属资源清理。成功只证明该测试范围，不能把测试声明文件当作完整部署证明，不能替代正常会话、实际许可/CNY 或正式切换。[本机分轮结果](../../docs/specs/litellm-mig11-native-deployment-start-development-20261103.md)与[测试说明](../testing/README.md)记录适用范围。
+测试使用临时证书及合成凭据，没有许可 mock、模型或付费请求。普通独立 bridge 不代表外网阻断；退出前按标签核对并清理自身容器/网络/卷，检查原有容器身份及状态。失败记录保留，不覆盖旧轮次；清理失败时保留临时目录供所属资源清理。成功只证明该测试范围，不能把测试声明文件当作完整部署证明，不能替代正常会话、实际许可/CNY 或正式切换。[本机分轮结果](../../docs/specs/litellm-mig11-native-deployment-start-development-20261103.md)与[测试说明](../testing/README.md)记录适用范围。

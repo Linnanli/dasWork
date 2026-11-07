@@ -249,10 +249,7 @@ final class NativeDiagnosticWorkbenchEmployee {
                         and a.state='MATCHED' and a.contract_version='NATIVE_PERMISSION_CHANGE_V2')
                 """,Boolean.class)&&System.nanoTime()<permissionUntil)Thread.sleep(100);
             store.tx(()->{effectiveness.requireCurrentCommit(42,"dw-model-100-r1-p1",binding);return null;});
-            if(Boolean.getBoolean("daswork.native.single-worker-boundary")) {
-                var boundary=new LinkedHashMap<String,Object>();evidence.put("singleWorkerBoundary",boundary);
-                runtime.verifyUnexpectedWorkerFailsClosed(effectiveness,binding,boundary);
-            }
+
             evidence.put("permissionBeforeDesktop",permissionEvidence());
             var origin=store.tx(()->sessions.requireDesktopOriginCommit(42,1,session));
             Path input=root.resolve("employee-desktop.json"),report=Path.of("target/native-diagnostic-workbench-employee-chat-node.json").toAbsolutePath();

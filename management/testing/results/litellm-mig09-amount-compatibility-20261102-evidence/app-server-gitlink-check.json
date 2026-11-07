@@ -1,7 +1,0 @@
-{
-  "rootIndexEntry": "160000 451c0a437f2434a95c5e3893613f8afb192f4781 0\tcodex",
-  "submoduleHead": "451c0a437f2434a95c5e3893613f8afb192f4781",
-  "headAndGitlinkMatchPriorBatch": true,
-  "appServerStatus": "",
-  "note": "Submodule protection is checked separately from the parent regular-file snapshot."
-}

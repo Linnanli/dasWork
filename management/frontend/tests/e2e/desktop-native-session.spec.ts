@@ -19,9 +19,13 @@ import { prepareNativeMcpTools, verifyNativeMcpTools, collectNativeMcpCleanup } 
 import { verifyNativeCompaction } from '../fixtures/native-compaction.js';
 import { verifyNativeColdHistory } from '../fixtures/native-cold-history.js';
 import { verifyNativeProfileSession, type NativeProfileDeployment } from '../fixtures/native-profile-deployment.js';
+import { verifyNativeProfileBudget } from '../fixtures/native-profile-budget.js';
+import { verifyNativeProfileSessionRecovery } from '../fixtures/native-profile-session-recovery.js';
+import { verifyNativeProfileLogoutRecovery } from '../fixtures/native-profile-logout-recovery.js';
+import { verifyNativeProfileLogoutRejection } from '../fixtures/native-profile-logout-rejection.js';
+import { verifyNativeWriterTreeHistory } from '../fixtures/native-writer-tree-history.js';
 import { verifyNativeProviderRecovery } from '../fixtures/native-provider-recovery.js';
 import { verifyNativeModelControls } from '../fixtures/native-model-controls.js';
-import { verifyNativeMultiCache } from '../fixtures/native-multi-cache.js';
 import { prepareNativeGitRepository, verifyNativeGitSession } from '../fixtures/native-git-session.js';
 import { verifyNativeLogWriter } from '../fixtures/native-log-writer.js';
 import { verifyNativeLongQueue } from '../fixtures/native-long-queue.js';
@@ -39,7 +43,7 @@ const budgetCycle = process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE === 'true';
 const calendar = process.env.MANAGEMENT_NATIVE_CALENDAR === 'true';
 const calendarScenario = process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO ?? 'BUDGET_CYCLE';
 const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
-if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION', 'PROVIDER_RECOVERY', 'MODEL_CONTROLS', 'MULTI_NATIVE', 'COLD_HISTORY', 'NATIVE_PROFILE', 'MCP_TOOLS', 'STOP_ISOLATION'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
+if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION', 'PROVIDER_RECOVERY', 'MODEL_CONTROLS', 'COLD_HISTORY', 'NATIVE_PROFILE', 'MCP_TOOLS', 'STOP_ISOLATION'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
 const securityRevocation = sessionScenario === 'SECURITY_REVOCATION';
 const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
 const gitFaults = sessionScenario === 'GIT_FAULTS';
@@ -51,21 +55,29 @@ const hostTools = sessionScenario === 'HOST_TOOLS';
 const compaction = sessionScenario === 'COMPACTION';
 const providerRecovery = sessionScenario === 'PROVIDER_RECOVERY';
 const modelControls = sessionScenario === 'MODEL_CONTROLS';
-const nativeMulti = sessionScenario === 'MULTI_NATIVE';
 const coldHistory = sessionScenario === 'COLD_HISTORY';
 const nativeProfile = sessionScenario === 'NATIVE_PROFILE';
+const nativeProfileScenario = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? 'NORMAL';
+if (!['NORMAL', 'BUDGET_RECOVERY', 'SESSION_CHECK_RECOVERY', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION'].includes(nativeProfileScenario)
+  || (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO && !nativeProfile))
+  throw new Error('Select an explicit supported native profile scenario');
+const nativeProfileBudget = nativeProfile && nativeProfileScenario === 'BUDGET_RECOVERY';
+const nativeProfileSessionRecovery = nativeProfile && nativeProfileScenario === 'SESSION_CHECK_RECOVERY';
+const nativeWriterTreeHistory = nativeProfile && nativeProfileScenario === 'WRITER_TREE_HISTORY';
+const nativeProfileLogoutRecovery = nativeProfile && nativeProfileScenario === 'LOGOUT_RECOVERY';
+const nativeProfileLogoutRejection = nativeProfile && nativeProfileScenario === 'LOGOUT_REJECTION';
+if ((nativeProfileBudget || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection) && process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true')
+  throw new Error('Production recovery scenarios require immutable production images');
 const mcpTools = sessionScenario === 'MCP_TOOLS';
 const stopIsolation = sessionScenario === 'STOP_ISOLATION';
-if (stopIsolation && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || nativeMulti || faults || access || budget || logWriter || budgetCycle || calendar))
+if (stopIsolation && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('Stop isolation requires an independent owned normal-duration session scenario');
-if (mcpTools && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || nativeMulti || faults || access || budget || logWriter || budgetCycle || calendar))
+if (mcpTools && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('MCP tools require an independent owned normal-duration session scenario');
-if (nativeProfile && (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' || nativeMulti || faults || access || budget || logWriter || budgetCycle || calendar))
+if (nativeProfile && (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' || faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('Run the production native profile independently');
 if (coldHistory && (faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('Run the native cold history scenario independently');
-if (nativeMulti && (process.env.MANAGEMENT_NATIVE_MULTI !== 'true' || faults || access || budget || logWriter || budgetCycle || calendar))
-  throw new Error('Run the multi-Native topology independently');
 if (modelControls && (faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('Run the native model controls scenario independently');
 if (providerRecovery && (faults || access || budget || logWriter || budgetCycle || calendar))
@@ -99,18 +111,26 @@ if (faults && access) throw new Error('Run session expiry faults and authorizati
 if (budget && (!access || faults))
   throw new Error('Budget attribution requires the owned default-duration access mode');
 // Apply the existing scenario budget before per-test enterprise setup starts.
-test.describe.configure({ timeout: nativeMulti || securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || mcpTools || stopIsolation || compaction || providerRecovery || modelControls ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
+test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || mcpTools || stopIsolation || compaction || providerRecovery || modelControls || nativeWriterTreeHistory ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
 test(
   stopIsolation
     ? 'actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key'
     : mcpTools
     ? 'actual manual MCP tools and optional outage keep the original Desktop session and ordinary chat'
     : nativeProfile
-    ? 'actual production Compose native profile supports original Desktop session inference and logout cleanup'
+    ? nativeProfileBudget
+      ? 'actual production images reject zero budget and recover the original Desktop Key and thread before logout cleanup'
+      : nativeProfileSessionRecovery
+      ? 'actual production images reject session-check outage and recover the original Desktop Key and thread before logout cleanup'
+      : nativeWriterTreeHistory
+      ? 'actual production writer preserves recorded ancestor Tags across a department tree move and current history grant revocation'
+      : nativeProfileLogoutRecovery
+      ? 'actual production logout revokes the session while native delete fails and retries cleanup of the original Key without inference'
+      : nativeProfileLogoutRejection
+      ? 'actual production session Hook rejects a received app-server request after logout while original native Key cleanup is pending'
+      : 'actual production Compose native profile supports original Desktop session inference and logout cleanup'
     : coldHistory
     ? 'actual cold Main history, Goal and enterprise catalog reads keep the original session and resume without replay'
-    : nativeMulti
-    ? 'actual dual Native shared Redis caches enforce and recover budget on the original Desktop session'
     : modelControls
     ? 'actual default and current model enable races preserve grants and original session Key'
     : providerRecovery
@@ -194,7 +214,9 @@ test(
     let activeBudgetGate: string | undefined;
     const root = await mkdtemp(join(tmpdir(), 'daswork-native-session-desktop-'));
     try {
-      const budgetParent = budget ? await admin.department('SESSION-PARENT') : null;
+      const historyParents = nativeWriterTreeHistory
+        ? { original: await admin.department('HISTORY-OLD'), destination: await admin.department('HISTORY-NEW') } : null;
+      const budgetParent = budget ? await admin.department('SESSION-PARENT') : historyParents?.original ?? null;
       const department = await admin.department('SESSION', budgetParent ? { parentId: budgetParent.id } : {});
       const employee = await admin.person('native.employee', department.id);
       await admin.activate(employee);
@@ -233,6 +255,7 @@ test(
       await provision('ORGANIZATION', '1');
       await provision('DEPARTMENT', rootDepartment);
       if (budgetParent) await provision('DEPARTMENT', budgetParent.id);
+      if (historyParents) await provision('DEPARTMENT', historyParents.destination.id);
       await provision('DEPARTMENT', department.id);
       await provision('USER', employee.id);
       const destination = access
@@ -469,7 +492,7 @@ test(
           DASWORK_ENTERPRISE_API_BASE_URL: deployment.backendURL,
           DASWORK_E2E_USER_DATA_DIR: join(root, 'profile'),
           DASWORK_E2E_DOCUMENTS_DIR: join(root, 'documents'),
-          ...(access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction || nativeMulti || coldHistory || nativeProfile || mcpTools || stopIsolation ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
+          ...(access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction || coldHistory || nativeProfile || mcpTools || stopIsolation ? { CODEX_ASP_DEBUG_PACKETS: '1' } : {}),
           SSL_CERT_FILE: join((deployment.env as NodeJS.ProcessEnv).TEST_NATIVE_TLS_ROOT!, 'ca.crt')
         }).filter((entry): entry is [string, string] =>
           typeof entry[1] === 'string' && !(gitScenario && entry[0].startsWith('GIT_')))
@@ -520,7 +543,7 @@ test(
             return response;
           };
         });
-        if (access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction || nativeMulti || coldHistory || nativeProfile || mcpTools || stopIsolation) {
+        if (access || securityRevocation || gitFaults || gitRaces || longQueue || goalSteer || commandTools || hostTools || compaction || coldHistory || nativeProfile || mcpTools || stopIsolation) {
           // Reuse Main's existing redacted packet logger. Keep public metadata only.
           const diagnostics = {
             client: clients.length,
@@ -644,17 +667,17 @@ test(
                         diagnostics.hostToolEvents = diagnostics.hostToolEvents.slice(-100);
                       }
                     }
-                    if ((goalSteer || commandTools || hostTools || compaction || nativeMulti || coldHistory || nativeProfile || mcpTools || stopIsolation || securityRevocation) && ['inbound', 'outbound'].includes(packet.direction) && [
+                    if ((goalSteer || commandTools || hostTools || compaction || coldHistory || nativeProfile || mcpTools || stopIsolation || securityRevocation) && ['inbound', 'outbound'].includes(packet.direction) && [
                       'initialize', 'thread/start', 'thread/resume', 'turn/start', 'turn/steer', 'turn/started', 'turn/completed',
-                      ...(stopIsolation || securityRevocation ? ['turn/interrupt'] : []),
+                      ...(stopIsolation || securityRevocation || nativeProfileLogoutRejection ? ['turn/interrupt'] : []),
                       'thread/goal/set', 'thread/goal/clear', 'thread/goal/updated', 'thread/goal/cleared'
                     ].includes(message?.method)) {
                       const publicId = (value: unknown) => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value) ? value : null;
                       diagnostics.protocolEvents.push({
-                        ...(securityRevocation ? { observedAt: Date.now() } : {}),
+                        ...(securityRevocation || nativeProfileLogoutRejection ? { observedAt: Date.now() } : {}),
                         direction: packet.direction, method: message.method,
                         threadId: publicId(message.params?.threadId ?? message.params?.goal?.threadId),
-                        turnId: publicId(message.params?.turn?.id ?? message.params?.expectedTurnId ?? (stopIsolation || securityRevocation ? message.params?.turnId : null))
+                        turnId: publicId(message.params?.turn?.id ?? message.params?.expectedTurnId ?? (stopIsolation || securityRevocation || nativeProfileLogoutRejection ? message.params?.turnId : null))
                       });
                       diagnostics.protocolEvents = diagnostics.protocolEvents.slice(-200);
                     }
@@ -687,7 +710,7 @@ test(
                       const info = turn?.error?.codexErrorInfo;
                       diagnostics.terminalEvents.push({
                         method: message.method,
-                        ...(stopIsolation ? {
+                        ...(stopIsolation || nativeProfileBudget || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection ? {
                           threadId: typeof message.params?.threadId === 'string' && /^[a-f0-9-]{36}$/.test(message.params.threadId)
                             ? message.params.threadId : null,
                           turnId: typeof turn?.id === 'string' && /^[a-f0-9-]{36}$/.test(turn.id) ? turn.id : null
@@ -913,8 +936,37 @@ test(
       }
       if (nativeProfile) {
         proof.nativeProfile = { accepted: false };
-        await verifyNativeProfileSession({ page, deployment: deployment as NativeProfileDeployment,
-          checkpoint, proof: proof.nativeProfile });
+        if (nativeWriterTreeHistory) {
+          proof.nativeProfile.writerTreeHistory = { accepted: false };
+          await verifyNativeWriterTreeHistory({ page, managementPage, testInfo, deployment: deployment as NativeProfileDeployment,
+            admin, employeeId: employee.id, departmentId: department.id, modelId: model.id,
+            originalParentId: historyParents!.original.id, destinationParentId: historyParents!.destination.id,
+            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], checkpoint,
+            proof: proof.nativeProfile.writerTreeHistory });
+        }
+        if (nativeProfileBudget) {
+          proof.nativeProfile.budgetRecovery = { accepted: false };
+          await verifyNativeProfileBudget({ page, deployment: deployment as NativeProfileDeployment, native,
+            departmentId: department.id, diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
+            checkpoint, proof: proof.nativeProfile.budgetRecovery });
+        }
+        if (nativeProfileSessionRecovery) {
+          proof.nativeProfile.sessionRecovery = { accepted: false };
+          await verifyNativeProfileSessionRecovery({ page, deployment: deployment as NativeProfileDeployment,
+            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; },
+            onBackendPaused: paused => { backendPaused = paused; }, checkpoint,
+            proof: proof.nativeProfile.sessionRecovery });
+        }
+        if (nativeProfileLogoutRejection)
+          await verifyNativeProfileLogoutRejection({ page, deployment: deployment as NativeProfileDeployment,
+            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; },
+            checkpoint, proof: proof.nativeProfile });
+        else if (nativeProfileLogoutRecovery)
+          await verifyNativeProfileLogoutRecovery({ page, deployment: deployment as NativeProfileDeployment,
+            checkpoint, proof: proof.nativeProfile });
+        else
+          await verifyNativeProfileSession({ page, deployment: deployment as NativeProfileDeployment,
+            checkpoint, proof: proof.nativeProfile });
       }
       if (coldHistory) {
         proof.coldHistory = { accepted: false };
@@ -926,10 +978,6 @@ test(
             return app.firstWindow();
           }
         });
-      }
-      if (nativeMulti) {
-        proof.nativeMulti = { accepted: false };
-        await verifyNativeMultiCache({ page, deployment, native, departmentId: department.id, checkpoint, proof: proof.nativeMulti });
       }
       if (modelControls) {
         proof.modelControls = { accepted: false };
@@ -2560,7 +2608,6 @@ test(
       if (access) await deployment.setKeyResultUnavailable(null).catch(() => undefined);
       if (
         !proof.positiveInferenceAccepted ||
-        (nativeMulti && !proof.nativeMulti?.accepted) ||
         (coldHistory && !proof.coldHistory?.accepted) ||
         (nativeProfile && !proof.nativeProfile?.accepted) ||
         (mcpTools && !proof.mcpTools?.accepted) ||

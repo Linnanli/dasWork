@@ -1,6 +1,0 @@
-{
-  "initialEditScript": "Partial editing stopped before GatewayServiceConfiguration mutation; helper already included inline @Bean but script expected it before the method",
-  "applicationTestsExecutedByFailedEdit": false,
-  "completedEditsPreserved": true,
-  "continuation": "Resume only remaining mutations, with original failed runner preserved"
-}

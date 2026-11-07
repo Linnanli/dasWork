@@ -1,8 +1,0 @@
-{
-  "result": "FAILED_BEFORE_PROBE",
-  "failure": "Probe repository URL ascended one directory too far; MODULE_NOT_FOUND before app-server launch or temporary directory creation",
-  "paidSupplierCalls": 0,
-  "appServerLaunched": false,
-  "ownedResourcesCreated": false,
-  "correction": "Resolve five parent directories from runners instead of six"
-}

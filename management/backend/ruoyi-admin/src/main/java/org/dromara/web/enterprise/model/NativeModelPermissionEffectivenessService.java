@@ -11,23 +11,12 @@ import org.springframework.transaction.support.*;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import static org.dromara.web.enterprise.gateway.NativeV1Contracts.KeyBinding;
 
 /** Change-time authentication confirmation. Network reads never hold a Key publication transaction. */
 @Service @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class NativeModelPermissionEffectivenessService {
-    private static final String AUTHENTICATION_READY="""
-            select w.id from enterprise_ai_native_permission_team_write w
-            left join lateral(select a.created_at,a.state from enterprise_ai_native_permission_authentication a
-                where a.team_write_id=w.id order by a.sequence desc limit 1) last on true
-            where enterprise_ai_native_permission_batch_current(w.batch_id) and w.read_state='MATCHED' and w.reader_process_id is not null
-                and (w.send_state='OBSERVED_ONLY' or w.send_state='SEND_CLAIMED' and w.write_ack_at is not null)
-                and not exists(select 1 from enterprise_ai_native_permission_team_write x where x.team_id=w.team_id and x.send_state='SEND_CLAIMED' and x.write_ack_at is null)
-                and (last.created_at is null or last.created_at<clock_timestamp()-case when last.state='PENDING' then interval '15 seconds' else interval '2 seconds' end)
-            order by last.created_at nulls first,w.subject_id limit 1
-            """;
     private static final String CHANGE_READY="""
             select w.id from enterprise_ai_native_permission_team_write w
             left join lateral(select a.* from enterprise_ai_native_permission_authentication a
@@ -49,64 +38,22 @@ public class NativeModelPermissionEffectivenessService {
     private record Attempt(String id,NativeModelPermissionSyncRepository.Plan plan) { }
     private final EnterpriseStore store;private final AiJson json;
     private final NativeV1AdminAdapter nativeAdmin;
-    private final NativeWorkerChannelService channels;private final NativeDirectIngressService ingress;
     private final NativeModelPermissionSyncRepository journal;
     // Network observations remain concurrent. Queue their root-locked database work before acquiring a pool connection.
     private final ReentrantLock selection=new ReentrantLock();
-    private boolean idle;private long idleSince;
     @Autowired
     public NativeModelPermissionEffectivenessService(EnterpriseStore store,AiJson json,
         ObjectProvider<NativeV1AdminAdapter> nativeAdmin){
         this(store,json,nativeAdmin.getIfUnique());
     }
     public NativeModelPermissionEffectivenessService(EnterpriseStore store,AiJson json,NativeV1AdminAdapter nativeAdmin){
-        this.store=store;this.json=json;this.nativeAdmin=nativeAdmin;this.channels=null;this.ingress=null;
+        this.store=store;this.json=json;this.nativeAdmin=nativeAdmin;
         this.journal=new NativeModelPermissionSyncRepository(store,json);
     }
-    /** Explicit legacy diagnostic profile, never selected by dependency injection or used as a fallback. */
-    public NativeModelPermissionEffectivenessService(EnterpriseStore store,AiJson json,
-        NativeWorkerChannelService channels,NativeDirectIngressService ingress){
-        this.store=store;this.json=json;this.channels=channels;this.ingress=ingress;this.nativeAdmin=null;
-        this.journal=new NativeModelPermissionSyncRepository(store,json);
-    }
-
-    /** Fair bounded refresh. A pending read never extends existing evidence; a newer completed failure supersedes it. */
+    /** Authentication confirmation uses the configured management channel. */
     public void tick(){
         if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Permission authentication observation must run outside PG");
-        if(channels==null){if(nativeAdmin!=null)tickChanged();return;}
-        if(ingress==null || !ingress.configured())return;
-        var next=next();if(next.isEmpty())return;var attempt=next.get();
-        class Progress {String phase="AUTH_OBJECT_READ";Instant nativeObservedAt;}
-        var progress=new Progress();
-        try{
-            var bound=channels.observeDeclaredTeamWithin(attempt.plan().scope(),Duration.ofSeconds(8),observed->{
-                progress.phase="AUTH_OBJECT_MATCH";
-                if(observed.teams().size()==1)progress.nativeObservedAt=observed.teams().getFirst().observation().observedAt();
-                if(observed.teams().size()!=1 || !NativeModelPermissionSyncRepository.matches(attempt.plan().scope(),observed.teams().getFirst().observation()))throw unavailable();
-                progress.phase="INGRESS_SOURCE_READ";return ingress.observe(observed);
-            });
-            var observed=bound.observed();var source=bound.binding();
-            progress.phase="SOURCE_COMMIT";
-            observationTransaction(()->{
-                store.lockInstance();ingress.requireCurrentCommit(source);
-                store.jdbc().update("""
-                    update enterprise_ai_native_permission_authentication set state='MATCHED',observation=?::jsonb,source=?::jsonb,
-                        completed_at=clock_timestamp(),usable_until=clock_timestamp()
-                    where id=?::uuid and state='PENDING'
-                    """,json.write(observed.teams().getFirst()),json.write(source),attempt.id());
-                return null;
-            });
-        }catch(RuntimeException failure){
-            String failedPhase=progress.phase;Instant failedObservation=progress.nativeObservedAt;
-            observationTransaction(()->{store.lockInstance();
-                int changed=store.jdbc().update("update enterprise_ai_native_permission_authentication set state='UNKNOWN',completed_at=clock_timestamp() where id=?::uuid and state='PENDING'",attempt.id());
-                if(changed==1)store.jdbc().update("""
-                    insert into enterprise_ai_native_permission_authentication_failure(attempt_id,phase,native_observed_at)
-                    values(?::uuid,?,?)
-                    """,attempt.id(),failedPhase,failedObservation==null?null:java.sql.Timestamp.from(failedObservation));
-                return null;
-            });
-        }
+        if(nativeAdmin!=null)tickChanged();
     }
     /** One read per confirmed batch/channel; failure retries only the read, never the Team write. */
     private void tickChanged(){
@@ -152,26 +99,6 @@ public class NativeModelPermissionEffectivenessService {
         try{return store.tx(work);}
         finally{selection.unlock();}
     }
-    /** Serialize only local selection, never network I/O; idle jobs share the former two-second database polling interval. */
-    private Optional<Attempt> next(){
-        selection.lock();
-        try{
-            if(Thread.currentThread().isInterrupted() || idle&&System.nanoTime()-idleSince<TimeUnit.SECONDS.toNanos(2))return Optional.empty();
-            var next=begin();idle=next.isEmpty();if(idle)idleSince=System.nanoTime();return next;
-        }catch(RuntimeException unavailable){idle=true;idleSince=System.nanoTime();throw unavailable;}
-        finally{selection.unlock();}
-    }
-    private Optional<Attempt> begin(){
-        // Empty polls never reserve work. Positive hints must still be reselected while holding the original locks.
-        if(store.jdbc().queryForList(AUTHENTICATION_READY).isEmpty())return Optional.empty();
-        return store.tx(()->{
-        store.lockInstance();store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");
-        var rows=store.jdbc().queryForList(AUTHENTICATION_READY);
-        if(rows.isEmpty())return Optional.empty();var plan=journal.get(rows.getFirst().get("id").toString());String id=UUID.randomUUID().toString();
-        store.jdbc().update("insert into enterprise_ai_native_permission_authentication(id,team_write_id) values(?::uuid,?::uuid)",id,plan.id());
-        return Optional.of(new Attempt(id,plan));
-    });}
-
     /** No network or D01 recalculation. Missing, expired, failed or superseded evidence refuses new Key use. */
     public void requireCurrentCommit(long user,String route,KeyBinding binding){
         if(!TransactionSynchronizationManager.isActualTransactionActive() || !TransactionSynchronizationManager.isSynchronizationActive())
@@ -188,13 +115,11 @@ public class NativeModelPermissionEffectivenessService {
         });
     }
     private void checkCommit(long user,String route,KeyBinding binding){
-        if(user<1 || route==null || binding==null || channels!=null && (ingress==null || !ingress.configured()) || channels==null && nativeAdmin==null)throw unavailable();
+        if(user<1 || route==null || binding==null || nativeAdmin==null)throw unavailable();
         store.lockInstance();store.jdbc().queryForMap("select instance_id from enterprise_ai_control_state where instance_id=1 for update");
-        String confirmation=channels==null
-            ? "a.contract_version='NATIVE_PERMISSION_CHANGE_V2' and w.channel_digest=? and a.source->>'channelDigest'=w.channel_digest::text and a.observation->>'processId'=enterprise_ai_native_confirmation_runtime(w.channel_digest,w.reader_process_id)::text and a.completed_at>=w.checked_at and not exists(select 1 from enterprise_ai_native_process_quiesce q where q.channel_digest=w.channel_digest and q.process_id=(a.observation->>'processId')::uuid)"
-            : "a.usable_until>clock_timestamp()";
+        String confirmation="a.contract_version='NATIVE_PERMISSION_CHANGE_V2' and w.channel_digest=? and a.source->>'channelDigest'=w.channel_digest::text and a.observation->>'processId'=enterprise_ai_native_confirmation_runtime(w.channel_digest,w.reader_process_id)::text and a.completed_at>=w.checked_at and not exists(select 1 from enterprise_ai_native_process_quiesce q where q.channel_digest=w.channel_digest and q.process_id=(a.observation->>'processId')::uuid)";
         var parameters=new ArrayList<Object>(List.of(user,binding.teamId(),binding.organizationId(),json.write(binding),route,route));
-        if(channels==null)parameters.add(nativeAdmin.channelDigest());
+        parameters.add(nativeAdmin.channelDigest());
         var rows=store.jdbc().queryForList("""
             select a.source from sys_user u join enterprise_ai_native_permission_scope s on s.subject_type='USER' and s.subject_id=u.user_id
             join enterprise_ai_native_permission_team_write w on w.batch_id=s.batch_id and w.subject_id=u.dept_id
@@ -213,7 +138,6 @@ public class NativeModelPermissionEffectivenessService {
                     where c.native_user_id=u.user_id and c.cleanup_state<>'CONFIRMED')
             """.formatted(confirmation),parameters.toArray());
         if(rows.size()!=1)throw unavailable();
-        if(channels!=null)ingress.requireCurrentCommit(json.read(rows.getFirst().get("source").toString(),NativeDirectIngressService.Source.class));
     }
     private static EnterpriseException unavailable(){return new EnterpriseException("NATIVE_PERMISSION_NOT_EFFECTIVE",409,"当前模型权限版本、原生认证缓存或旧 Key 清理尚未核清");}
 }

@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: org.dromara.web.enterprise.gateway.NativeSessionKeyIT
--------------------------------------------------------------------------------
-Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 40.57 s -- in org.dromara.web.enterprise.gateway.NativeSessionKeyIT

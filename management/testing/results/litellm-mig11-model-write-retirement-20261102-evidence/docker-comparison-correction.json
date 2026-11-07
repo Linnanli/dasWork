@@ -1,9 +1,0 @@
-{
-  "initialCheck": "docker-preservation-check-field-mismatch.json",
-  "cause": "Compared NetworkSettings.Ports against baseline HostConfig.PortBindings; stopped containers keep configured bindings but have no active network ports",
-  "observedOtherChangedFields": [],
-  "fix": "Compare HostConfig.PortBindings as captured before test",
-  "containerMutationsByCorrection": 0,
-  "note": "First failed comparison preserved; inspect-only correction. Final check follows all tests.",
-  "allNonPortFieldsCompared": true
-}

@@ -33,7 +33,6 @@ import type {
   NativeDiagnosticCallSpendObservation,
   NativeModelCheckFacts,
   NativeModelCheckKeyDiagnostic,
-  NativeFleetCurrent,
   NativePriceView,
   NativeRevisionResult,
   NativeRevisionView,
@@ -337,5 +336,3 @@ export const listAiNativeModelChecks = (modelId: string, params: AiPagination) =
   nativeCatalog<AiPage<NativeModelCheckFacts>>(`/native-model-checks/by-model/${id(modelId)}`, 'get', params);
 export const createAiNativePrice = (modelId: string, data: CreateNativePrice) =>
   nativeCatalog<AiAccepted>(`/models/${id(modelId)}/prices`, 'post', undefined, data);
-
-export const getAiNativeFleetCurrent = () => nativeCatalog<NativeFleetCurrent>('/native-fleet/current', 'get');

@@ -1,6 +1,0 @@
-{
-  "exitCode": 1,
-  "stdoutRows": 0,
-  "stderrRecorded": false,
-  "scope": "初次沙箱内只读 docker ps 返回非零；随后获准只读检查得到28个原有容器，不是测试执行失败。"
-}

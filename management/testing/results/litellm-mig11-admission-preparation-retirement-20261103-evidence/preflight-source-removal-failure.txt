@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/litellm-admission-preparation-retirement-preflight.py", line 11, in <module>
-    record='    public record Admission(Profile profile,Scope scope,Instant checkedAt,Instant expiresAt) { }';assert record in a and record in h and 'Admission(' not in b and 'prepare(' not in b
-AssertionError

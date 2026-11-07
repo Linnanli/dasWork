@@ -1,1 +1,0 @@
-Usage: node scripts/run-app-unit-stability.mjs [--check=historical-replay|app-file|full-unit] [--repetitions=N]

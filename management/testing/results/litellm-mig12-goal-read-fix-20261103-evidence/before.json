@@ -1,9 +1,0 @@
-{
-  "desktop-app/src/main/conversations/ConversationApiService.ts": "ee53ca21f6082c42452805f7c7f73e3f4cf3239a18ee1ff089802c80cdc7e4b5",
-  "desktop-app/src/main/conversations/AppServerThreadClient.ts": "ddd39fc3e4f94010dbb9dd3ba300cc5cb27c9c12258f7a0feb975415af8649a7",
-  "desktop-app/src/main/conversations/ConversationApiService.test.ts": "8248afea04c699f06b308d8c0ffe13de4729494d072bd2d8d452e68ea43b3ed5",
-  "desktop-app/src/main/taskExecution/SessionTaskService.test.ts": "70eab734aac2a9d4363ddc90a96e008929262d611bb39eb26432453333d290b1",
-  "docs/specs/litellm-mig12-goal-steer-development-20261103.md": "47059dd69437ebfbebc80947cbc7096267cef7d27bd9e4455b562459d2de3097",
-  "docs/specs/litellm-mig12-host-tools-development-20261103.md": "4bd5ac49287b1749efe6464df708f4b2d2cd914f036dacf8c758b97bd6517233",
-  "docs/specs/litellm-a04-implementation-plan.md": "750a595cdcca4a9251e94befc95839357f815f1990a6e379806c092b783dd2ac"
-}

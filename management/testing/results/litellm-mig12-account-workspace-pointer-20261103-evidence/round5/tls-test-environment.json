@@ -1,8 +1,0 @@
-{
-  "observedRound3Failure": "Python 3.13 health probe rejects generated certificate: Missing Authority Key Identifier",
-  "previousOpenSSL": "/usr/bin/openssl",
-  "selectedOpenSSL": "/usr/local/opt/openssl@3/bin/openssl",
-  "version": "OpenSSL 3.6.2 7 Apr 2026",
-  "isolatedCertificatePrecheck": "same fixture certificate commands; openssl verify -x509_strict -CAfile ca.crt -verify_hostname localhost server.crt: OK",
-  "changeScope": "Only runner PATH; no repository fixture, product source, image, TLS verification or trust policy changes"
-}

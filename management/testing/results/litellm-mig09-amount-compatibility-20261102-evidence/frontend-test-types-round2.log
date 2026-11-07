@@ -1,2 +1,0 @@
-src/api/enterprise/usageBreakdowns.ts(1,54): error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean '../../utils/nativeAmount.js'?
-src/pages/admin/ai-overview/usageMetrics.ts(1,59): error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean '../../../utils/nativeAmount.js'?

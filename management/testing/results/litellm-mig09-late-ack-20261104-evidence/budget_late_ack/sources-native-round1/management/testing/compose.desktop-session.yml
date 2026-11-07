@@ -1,5 +1,0 @@
-# Opt-in duration change for the owned Desktop E2E backend. Initial startup uses the production default.
-services:
-  backend:
-    environment:
-      ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS: ${TEST_DESKTOP_SESSION_DURATION_SECONDS:?Managed by Desktop session E2E}

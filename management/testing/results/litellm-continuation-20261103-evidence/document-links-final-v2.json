@@ -1,9 +1,0 @@
-{
-  "recordedAtUtc": "2026-11-03T17:11:22.637457+00:00",
-  "relativeLinksChecked": 610,
-  "localFileLinksWithLineOffsets": 5,
-  "missing": [],
-  "markdownAnchorCheckFromFirstPassPassed": true,
-  "runnerPythonAstPassed": true,
-  "priorCheckerCorrection": "first pass treated five valid local file :line targets as literal filenames; original failed checker output retained"
-}

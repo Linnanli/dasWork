@@ -1,7 +1,0 @@
-{
-  "containersStarted": false,
-  "result": "FAILED_PREPARATION_CHECK",
-  "error": "KeyError backend-peer",
-  "reason": "The first config check omitted the explicit peer profile; inactive services are absent from compose config output. No deployment was started.",
-  "next": "Validate config with --profile budget-worker-peer; actual start explicitly names backend-peer."
-}

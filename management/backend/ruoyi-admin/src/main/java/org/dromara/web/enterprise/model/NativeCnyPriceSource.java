@@ -3,7 +3,6 @@ package org.dromara.web.enterprise.model;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.gateway.NativeCostSchema;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
-import org.dromara.web.enterprise.gateway.NativeWorkerChannelService;
 import org.dromara.web.enterprise.integration.AiJson;
 
 import java.nio.charset.StandardCharsets;
@@ -117,7 +116,7 @@ public final class NativeCnyPriceSource {
 
     /** Call only after this exact effective price was observed in the native process configuration. */
     public Source observe(String enterpriseId,RevisionView revision,PriceView price,
-        NativeWorkerChannelService.CostExpectation cost,Instant now) {
+        NativeCostSchema.CostExpectation cost,Instant now) {
         try {
             require(document!=null && document.enterpriseId().equals(enterpriseId)
                 && !now.isBefore(Instant.parse(document.issuedAt())) && now.isBefore(Instant.parse(document.validUntil())));

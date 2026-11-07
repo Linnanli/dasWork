@@ -217,8 +217,6 @@ def main():
                   "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD": p12_password, "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD": p12_password,
                   "ENTERPRISE_NATIVE_SERVICE_IDENTITIES": "smoke-worker:smoke-gateway:" + pin("worker"),
                   "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID": "smoke-worker", "ENTERPRISE_NATIVE_CONTROL_PORT": "0"}
-        for name in ["FLEET_MANIFEST", "FLEET_TRUST", "DIRECT_ROUTE", "WORKER_CHANNELS"]:
-            native["ENTERPRISE_NATIVE_" + name + "_SHA256"] = "0" * 64
         secret_values.extend([base[k] for k in ["ENTERPRISE_JWT_SECRET", "ENTERPRISE_DELIVERY_KEY", "ENTERPRISE_COMMAND_KEYS"]])
 
         def env_files():
@@ -278,33 +276,6 @@ def main():
         checkpoint("pinned-unlicensed-native-ready")
         enterprise = sql("postgres", "enterprise_smoke", "enterprise_smoke", "select public_id::text from enterprise_ai_desktop_identity where instance_id=1")
         require(str(uuid.UUID(enterprise)) == enterprise, "business-enterprise-identity")
-        host = str(uuid.uuid4())
-        now = dt.datetime.now(dt.timezone.utc)
-        issued = (now - dt.timedelta(minutes=2)).isoformat().replace("+00:00", "Z")
-        until = (now + dt.timedelta(hours=1)).isoformat().replace("+00:00", "Z")
-        manifest = {"schemaVersion": 1, "enterpriseId": enterprise, "environment": "isolated-startup-smoke", "revision": "1",
-            "issuedAt": issued, "validUntil": until, "nativeVersion": {"core": "1.106.0", "enterprise": "0.1.76",
-            "referenceCommit": "246c0e126b6ef09654af058a9f0cb966ad78c18d"}, "hosts": [{"hostId": host, "dockerContext": "smoke",
-            "dockerEngineId": dc("info", "--format", "{{.ID}}").stdout.strip(), "composeProject": project,
-            "services": [{"serviceName": "native", "releaseId": "startup-smoke", "imageDigest": args.native_image_id, "expectedReplicas": 1}]}]}
-        def document(name, value, variable):
-            raw = json.dumps(value, separators=(",", ":"))
-            write(bundle / name, raw)
-            native[variable] = hashlib.sha256(raw.encode()).hexdigest()
-        document("fleet-manifest.json", manifest, "ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256")
-        openssl("genpkey", "-algorithm", "Ed25519", "-out", str(private / "collector.key"))
-        public = subprocess.check_output(["openssl", "pkey", "-in", str(private / "collector.key"), "-pubout", "-outform", "DER"])
-        trust = {"schemaVersion": 1, "kind": "DASWORK_LITELLM_FLEET_TRUST_V1", "enterpriseId": enterprise,
-            "environment": manifest["environment"], "fleetRevision": "1", "fleetSha256": native["ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256"],
-            "issuedAt": issued, "validUntil": until, "collectors": [{"id": "smoke-collector", "publicKey": base64.b64encode(public).decode(), "hostIds": [host]}]}
-        document("fleet-trust.json", trust, "ENTERPRISE_NATIVE_FLEET_TRUST_SHA256")
-        route = {"schemaVersion": 1, "kind": "DASWORK_LITELLM_DIRECT_ROUTE_V1", "profile": "DOCKER_PUBLISHED_SINGLE_WORKER_V1",
-            "enterpriseId": enterprise, "environment": manifest["environment"], "manifestSha256": native["ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256"],
-            "hostId": host, "origin": native_origin}
-        document("direct-route.json", route, "ENTERPRISE_NATIVE_DIRECT_ROUTE_SHA256")
-        channels = {"schemaVersion": 1, "kind": "DASWORK_LITELLM_WORKER_CHANNELS_V1", "manifestSha256": native["ENTERPRISE_NATIVE_FLEET_MANIFEST_SHA256"],
-            "channels": [{"hostId": host, "containerId": native_row["Id"], "origin": "https://native:4000", "certificateSha256": pin("native")}]}
-        document("worker-channels.json", channels, "ENTERPRISE_NATIVE_WORKER_CHANNELS_SHA256")
         native["ENTERPRISE_NATIVE_INFERENCE_BASE_URL"] = native_origin + "/v1"
         env_files()
         compose("up", "-d", "--no-deps", "--no-build", "--pull", "never", "backend", timeout=60)

@@ -1,6 +1,7 @@
 package org.dromara.web.enterprise.gateway;
 
 import org.dromara.web.enterprise.EnterpriseException;
+import org.dromara.web.enterprise.integration.AiJson;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -8,6 +9,15 @@ import java.util.*;
 
 /** Fixed native schema and content identity only. This class never evaluates a price or currency conversion. */
 public final class NativeCostSchema {
+    /** Immutable configured pricing authority; not currency provenance, fee settlement or fleet completeness. */
+    public record CostExpectation(String effectiveCostDigest,Map<String,Object> pricing) {
+        public CostExpectation {
+            if(effectiveCostDigest==null || !effectiveCostDigest.matches("[0-9a-f]{64}"))throw AiJson.invalid();
+            pricing=NativeCostSchema.normalize(pricing);
+            if(pricing.isEmpty())throw AiJson.invalid();
+        }
+    }
+
     /** Fixed native implementation of OFF_PEAK_DATES_V1; this fingerprint grants no currency qualification. */
     public static final String OFF_PEAK_DATES_SOURCE_SHA256="1025e2f61d0642db210e030e4a3b456929ce8e5b17f175100ecfdad96a7f5798";
     private static final Map<String,Object> MANIFEST=load();

@@ -1,7 +1,0 @@
-[
-  "management/frontend/tests/e2e/desktop-native-session.spec.ts",
-  "management/frontend/tests/fixtures/native-session.ts",
-  "management/backend/ruoyi-admin/src/test/resources/enterprise/litellm-session-chain-server.py",
-  "docs/specs/litellm-native-current-scope.md",
-  "docs/specs/litellm-a04-implementation-plan.md"
-]

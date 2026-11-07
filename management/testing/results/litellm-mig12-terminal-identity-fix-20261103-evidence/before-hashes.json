@@ -1,6 +1,0 @@
-{
-  "desktop-app/src/main/terminal/TerminalSessionManager.ts": "be57e186bcff6022d90c7d5c5963810d19afde9581587cd70cf9dccb7aeec6ad",
-  "desktop-app/src/main/terminal/TerminalSessionManager.test.ts": "1b99452882e7149db52bf02b8ac48de8d58b51710cfab276ebfde04dd8693cf2",
-  "management/frontend/tests/fixtures/native-host-tools.ts": "3e93cebc4dfeb2b996a23d59bf9633e139e5def40cdea5cc8b997735f69726b6",
-  "docs/specs/litellm-mig12-host-tools-development-20261103.md": "b1d5d3639ec31118ae81985509729d91cc355fcea7123880d991c751382020d6"
-}

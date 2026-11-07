@@ -1,5 +1,7 @@
 # LiteLLM 企业及祖先部门额度设计
 
+> 2026-11-07 范围调整：本期按单个 LiteLLM 服务实例执行预算设计。企业、员工、部门及全部祖先的 Tag＋Budget 约束和单实例预算并发要求继续保留；双 Native／共享 Redis 的跨实例祖先竞争、叶子隔离、双方恢复及缓存／故障专项延期，见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)与 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。未验项目保持未验，不因延期记为通过。
+
 更新：2026-11-02。依据[业务审查 L05/L06/L07/L20](litellm-integration-business-logic-review-20261028.md)及[调额完成决定](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)。预算继续使用原生实现；调额完成条件及页面已接线，前批选定实际下调拒绝、上调恢复通过，见[完成条件修复](litellm-mig09-budget-completion-development-20261101.md)；后续[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)第二轮通过企业/员工/三级部门独立限制、正消费下 LIMIT 0/REMOVE 和恢复；完整 EB 矩阵及正式验收仍未完成，当前任务见[实施计划](litellm-a04-implementation-plan.md)。整理前设计及原验证范围见[历史快照](litellm-enterprise-budget-design-history-20261030.md)。
 
 ## 1 权威层与保证
@@ -93,7 +95,7 @@ Tag 用不可变企业/部门 ID 命名。部门重命名不换 ID、不清消�
 | --- | --- |
 | EB01 | 企业隔离、同名部门不串 Tag/Budget、缺企业归属拒绝 |
 | EB02 | Organization + User + 至少三级部门 Tags 联合约束，分别触发任一层拒绝、上游零发送；兄弟共享祖先但不串叶子 |
-| EB03 | 实际拓扑的并发/协调 Redis 故障、缓存更新及恢复，不将单 worker 证据推广到多副本 |
+| EB03 | 本期验证单实例适用的并发、所用 Redis 故障、缓存更新及恢复；跨实例共享协调、缓存传播和节点故障专项延期至 Issue #8，不将单实例证据推广到多副本 |
 | EB04 | 初始化周期、LIMIT/0/REMOVE、改额不清消费/不重置周期、跨月及迟到原生行为；原写入确认且回读匹配后完成、可连续调额，实际下调拒绝与上调恢复；缓存未知不占用，未知写入仍占用/核对且零重发，旧核对不覆盖新操作；零值不承诺统一即时拒绝 |
 | EB05 | 可信绑定、防伪造 Tags；普通编辑/导入调岗不递增认证版本、会话保持；全部相关有效会话 Key 原地更新且保持身份/秘密/原期限；新 Team/完整祖先 Tags 的实际预算归属；成员清理不误删原 Key；同步失败/未知/部分成功人工核对重试；原请求历史归属和查询权限；替换不列默认验收项 |
 | EB06 | 有效企业许可、实际员工 app-server 请求、真实供应商人民币适用费项、原生费用与预算；网关 JSON/SSE、Desktop 原生 SSE |

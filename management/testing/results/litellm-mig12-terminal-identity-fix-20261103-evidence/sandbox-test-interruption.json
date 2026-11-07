@@ -1,5 +1,0 @@
-{
-  "state": "INTERRUPTED",
-  "reason": "Sandbox denies local process/credential channel access; rerun with normal host permissions",
-  "testProcessCount": 12
-}
