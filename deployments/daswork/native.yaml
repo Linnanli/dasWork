@@ -1,6 +1,11 @@
 model_list: []
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
+  coordination_redis:
+    host: redis
+    port: 6379
+    password: os.environ/DASWORK_NATIVE_REDIS_PASSWORD
+    db: 2
   background_health_checks: false
   apply_user_budget_to_team_keys: true
   fail_closed_budget_enforcement: true

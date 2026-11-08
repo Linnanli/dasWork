@@ -7,7 +7,7 @@
 | frontend | 管理页面与 `/api` 反向代理 | `127.0.0.1:8002` |
 | backend | 企业账号、组织授权、管理 API、Hook mTLS | 无宿主端口；数据库保存业务状态 |
 | postgres | 管理数据库及版本迁移历史 | 当前项目独立卷 |
-| redis | 管理会话、缓存 | 当前项目独立卷 |
+| redis | 管理会话、缓存及 LiteLLM 原生预算协调 | 当前项目独立卷；管理库 0、原生协调库 2 |
 | delivery-redis | 一次性交付临时副本 | 内存，重建即清空，无持久卷 |
 | litellm | LiteLLM 管理与推理、原生凭据、Key 和预算 | `127.0.0.1:4000`，严格 TLS，单 worker |
 | litellm-postgres | LiteLLM 原生数据库 | 当前项目独立卷 |
@@ -37,6 +37,8 @@ LiteLLM 服务名现为 `litellm`、`litellm-postgres`，默认容器名为 `das
 `up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、空原生库 schema 初始化、LiteLLM、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
 
 正常部署没有许可模拟、测试上游或测试时钟。`LITELLM_LICENSE` 默认空，服务可启动，但原生企业模型能力仍需真实许可。配置 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 为实际允许的 Provider 主机后再接入模型。实际许可、Provider 凭据、人民币价格与计费需要分别验收。
+
+原生预算协调通过 `native.yaml` 的 `general_settings.coordination_redis` 连接现有 `redis`，密码引用由 Compose 注入，未新增 Redis 服务。2026-11-07 本轮补齐该接线并通过固定镜像隔离检查；常驻容器未重启／重建，新环境引用尚未应用。实际配置状态、最小验证及后续维护边界见[单实例收口](../../docs/specs/litellm-single-instance-closeout-20261107.md)。
 
 ## 构建与配置
 

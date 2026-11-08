@@ -168,6 +168,7 @@ services:
       LITELLM_MASTER_KEY: ${ENTERPRISE_NATIVE_ADMIN_MASTER_KEY:-}
       LITELLM_SALT_KEY: ${NATIVE_SALT_KEY:-}
       LITELLM_LICENSE: ${LITELLM_LICENSE:-}
+      DASWORK_NATIVE_REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
       LITELLM_TELEMETRY: 'False'
       DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
@@ -206,6 +207,8 @@ services:
     - ${DASWORK_BIND_ADDRESS:-127.0.0.1}:${NATIVE_PORT:-4000}:4000
     depends_on:
       litellm-postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test:

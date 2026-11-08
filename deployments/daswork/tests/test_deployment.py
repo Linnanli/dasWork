@@ -139,6 +139,9 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(config['services']['litellm']['command'].count('1'), 1)
         self.assertIn('@litellm-postgres:5432/', config['services']['litellm']['environment']['DATABASE_URL'])
         self.assertIn('litellm', config['services']['backend']['depends_on'])
+        native = config['services']['litellm']
+        self.assertIn('redis', native['depends_on'])
+        self.assertEqual(native['environment']['DASWORK_NATIVE_REDIS_PASSWORD'], self.values['ENTERPRISE_REDIS_PASSWORD'])
         database_mount = config['services']['litellm-postgres']['volumes'][0]
         self.assertEqual(database_mount['source'], 'native-postgres-data')
         self.assertEqual(config['volumes']['native-postgres-data']['name'], 'daswork-config-test_native-postgres-data')

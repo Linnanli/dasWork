@@ -1,6 +1,6 @@
 # LiteLLM 接入进度核对（2026-11-05）
 
-2026-11-07 **当前结论**：用户已将 LiteLLM 多实例部署、相关实现及专项排障／验收移至后期，统一跟踪 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，详见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)。本期按单实例继续，祖先 Tag＋Budget 和多员工／客户端业务规则保留；不再以双 Native 祖先竞争失败阻断本期单实例交付，也不将该未验项目记为通过。开发保留设计和既有设施；本机双实例专项暂停，单实例常驻环境尚未留存；正式许可／CNY、单实例预算／故障及适用发布门禁仍未完成。
+2026-11-07 **当前结论**：用户已将 LiteLLM 多实例部署、相关实现及专项排障／验收移至后期，统一跟踪 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，详见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)。本期按单实例继续，祖先 Tag＋Budget 和多员工／客户端业务规则保留；不再以双 Native 祖先竞争失败阻断本期单实例交付，也不将该未验项目记为通过。双实例专用设施已删除，设计与历史证据保留；产品入口为 [deployments/daswork](../../deployments/daswork/README.md)，本机常驻七服务健康，管理员／组织／模型未初始化。本轮删除影响核对及必要修复见[单实例收口](litellm-single-instance-closeout-20261107.md)：原生 Redis 接线隔离检查通过，尚未应用到常驻进程。正式许可／Provider／CNY、单实例预算／故障及适用发布门禁仍未完成。
 
 以下截至 2026-11-06 的进展和失败仅保留原日期、范围及证据；旧的双 Native／多实例“下一步”已延期，不能作为当前执行指令。最近 peer 发送失败的唯一根因及跨实例祖先预算竞争仍未证，不追认为 LiteLLM 预算 bug，也不继续整链等待。
 
