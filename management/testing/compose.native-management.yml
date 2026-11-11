@@ -21,7 +21,7 @@ services:
     ports: !reset []
     labels:
       com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
-    image: ${TEST_NATIVE_IMAGE:-daswork/litellm-native-runtime:246c0e12-cost-replay-v1}
+    image: ${TEST_NATIVE_IMAGE:-daswork/litellm-native-policy:246c0e12-off-peak-dates-v1}
     environment:
       DATABASE_URL: postgresql://native_keys:${TEST_SERVICE_PASSWORD}@litellm-postgres:5432/native_keys
       STORE_MODEL_IN_DB: 'True'
@@ -29,10 +29,15 @@ services:
       LITELLM_SALT_KEY: ${TEST_NATIVE_SALT_KEY:?Managed by Playwright}
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
       LITELLM_TELEMETRY: 'False'
+      CONFIG_FILE_PATH: /test-native/config.yaml
+      DASWORK_NATIVE_CONTROL_CA_FILE: /test-native/ca.crt
     volumes: !override
-      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}:/test-native:ro
-    entrypoint: [sh, -c, 'prisma db push --schema=/app/schema.prisma --skip-generate && exec litellm "$@"', '--']
-    command: [--config, /test-native/config.yaml, --host, 0.0.0.0, --port, '4000', --num_workers, '1', --ssl_keyfile_path, /test-native/server.key, --ssl_certfile_path, /test-native/server.crt]
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/config.yaml:/test-native/config.yaml:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/ca.crt:/test-native/ca.crt:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.crt:/test-native/server.crt:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.key:/test-native/server.key:ro
+    entrypoint: [sh, -c, 'prisma db push --schema=/app/schema.prisma --skip-generate && exec /app/.venv/bin/python -m uvicorn daswork_native_policy.app:create_app --factory "$@"', '--']
+    command: [--host, 0.0.0.0, --port, '4000', --lifespan, 'on', --ssl-keyfile, /test-native/server.key, --ssl-certfile, /test-native/server.crt]
     depends_on:
       litellm-postgres: {condition: service_healthy}
     healthcheck:

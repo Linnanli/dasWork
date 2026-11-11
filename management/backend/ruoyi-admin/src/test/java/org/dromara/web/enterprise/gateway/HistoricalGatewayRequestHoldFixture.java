@@ -15,6 +15,9 @@ import static org.dromara.web.enterprise.gateway.GatewayRequestHoldStore.*;
 
 /** Explicit historical V1 writers only; all original reads and cleanup delegate to production. */
 public final class HistoricalGatewayRequestHoldFixture {
+    public record AuthenticationFailure(String taskId,String generation,String holdId,String nativeThreadId,String nativeTurnId,Instant detectedAt) { }
+    public record CredentialAuthenticationFailure(String taskId,String generation,Instant detectedAt) { }
+
     private final EnterpriseStore store;private final AiJson json;private final GatewayServiceIdentity identities;private final Authority authority;
     private final SecureRandom random=new SecureRandom();private final GatewayRequestHoldStore current;
     public HistoricalGatewayRequestHoldFixture(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities){this(store,json,identities,null);}
@@ -167,8 +170,61 @@ public final class HistoricalGatewayRequestHoldFixture {
     public Hold get(GatewayServiceIdentity.Principal principal,String id){return current.get(principal,id);}
     public Hold cancel(GatewayServiceIdentity.Principal principal,String id){return current.cancel(principal,id);}
     public Hold finish(GatewayServiceIdentity.Principal principal,String id,boolean finished){return current.finish(principal,id,finished);}
-    public AuthenticationFailure failAuthentication(GatewayServiceIdentity.Principal principal,String id){return current.failAuthentication(principal,id);}
-    public CredentialAuthenticationFailure failCredentialAuthentication(GatewayServiceIdentity.Principal principal,String fingerprint){return current.failCredentialAuthentication(principal,fingerprint);}
+    public AuthenticationFailure failAuthentication(GatewayServiceIdentity.Principal principal,String id) {
+        outsideTransaction();
+        AiJson.uuid(id);
+        return store.tx(() -> {
+            control(principal);
+            Hold old = row(id);
+            owned(old, principal);
+            GatewayCredentialOwnership.requireGatewayCommit(store, old.owner().credentialId(), old.serviceId(), old.gatewayId());
+            store.jdbc().update("""
+                insert into enterprise_ai_native_authentication_failure(task_id,generation,hold_id,service_id,gateway_id,native_thread_id,native_turn_id)
+                select task_id,generation,id,service_id,gateway_id,native_thread_id,native_turn_id from enterprise_ai_native_request_hold where id=?::uuid
+                on conflict(task_id,generation) do nothing
+                """, id);
+            String taskId = old.owner().taskId();
+            long generation = AiJson.version(old.owner().generation(), false);
+            rejectPendingCommit(taskId, generation);
+            var failure = store.jdbc().queryForMap(
+                "select * from enterprise_ai_native_authentication_failure where task_id=?::uuid and generation=?", taskId, generation);
+            return new AuthenticationFailure(taskId, old.owner().generation(), failure.get("hold_id").toString(),
+                failure.get("native_thread_id").toString(), failure.get("native_turn_id").toString(), EnterpriseStore.instant(failure.get("detected_at")));
+        });
+    }
+    public CredentialAuthenticationFailure failCredentialAuthentication(GatewayServiceIdentity.Principal principal,String fingerprint) {
+        outsideTransaction();
+        hash(fingerprint);
+        return store.tx(() -> {
+            control(principal);
+            var rows = store.jdbc().queryForList("""
+                select id,task_id,generation from enterprise_ai_native_credential where native_fingerprint=?
+                    and protocol='RESPONSES' and contract_version=?
+                """, fingerprint, NativeV1Contracts.VERSION);
+            if (rows.size() != 1) throw unavailable("REQUEST_HOLD_NATIVE_KEY_UNAVAILABLE");
+            var credential = rows.getFirst();
+            String id = credential.get("id").toString();
+            GatewayCredentialOwnership.requireGatewayCommit(store, id, principal.id(), principal.gatewayId());
+            store.jdbc().update("""
+                insert into enterprise_ai_native_credential_authentication_failure(task_id,generation,credential_id,service_id,gateway_id)
+                select task_id,generation,id,?,? from enterprise_ai_native_credential where id=?::uuid
+                on conflict(task_id,generation) do nothing
+                """, principal.id(), principal.gatewayId(), id);
+            String taskId = credential.get("task_id").toString();
+            long generation = EnterpriseStore.number(credential.get("generation"));
+            rejectPendingCommit(taskId, generation);
+            var failure = store.jdbc().queryForMap(
+                "select detected_at from enterprise_ai_native_credential_authentication_failure where task_id=?::uuid and generation=?",
+                taskId, generation);
+            return new CredentialAuthenticationFailure(taskId, Long.toString(generation), EnterpriseStore.instant(failure.get("detected_at")));
+        });
+    }
+    private void rejectPendingCommit(String taskId, long generation) {
+        store.jdbc().update("""
+            update enterprise_ai_native_request_hold set state=case when state in ('HELD','CONFIRMED') then 'REJECTED' else 'UNKNOWN' end,version=version+1
+            where task_id=?::uuid and generation=? and state in ('HELD','CONFIRMED','SEND_CLAIMED')
+            """, taskId, generation);
+    }
     public ExecutionDeadline executionDeadline(GatewayServiceIdentity.Principal principal,String id){return current.executionDeadline(principal,id);}
     Hold desktopGetCommit(String id,EnterpriseSessions.DesktopOrigin origin){return current.desktopGetCommit(id,origin);}
     List<Hold> desktopDiscoverCommit(DiscoveryScope scope,EnterpriseSessions.DesktopOrigin origin){return current.desktopDiscoverCommit(scope,origin);}

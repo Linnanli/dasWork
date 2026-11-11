@@ -36,16 +36,31 @@ public final class NativeSessionKeyRepository {
             var current = requireCurrent(origin);
             var existing = find(current.reference());
             if (existing.isPresent()) return new Claim(existing.get(), false);
-            var issued = store.jdbc().queryForObject("select issued_at from enterprise_ai_desktop_session where ref=?::uuid",
-                Timestamp.class, current.reference()).toInstant();
-            var duration = Duration.between(issued, current.expiresAt());
-            var spec = Objects.requireNonNull(planner.apply(current, duration.getSeconds()));
-            if (!current.reference().equals(spec.sessionRef()) || duration.getNano() != 0
-                || duration.getSeconds() != spec.durationSeconds()) throw AiJson.invalid();
+            var spec = specification(current, planner);
             var inserted = store.jdbc().queryForList("insert into enterprise_ai_session_key(session_ref,specification) values(?::uuid,?::jsonb) returning *",
                 current.reference(), json.write(spec));
             return new Claim(association(inserted.getFirst()), true);
         });
+    }
+
+    /** No creation claim is persisted until the Team and member have acknowledged their access. */
+    Optional<NativeSessionKeyContract.Specification> planCreation(EnterpriseSessions.DesktopOrigin origin,
+                       BiFunction<EnterpriseSessions.DesktopOrigin, Long, NativeSessionKeyContract.Specification> planner) {
+        return store.tx(() -> {
+            var current = requireCurrent(origin);
+            return find(current.reference()).isPresent() ? Optional.empty() : Optional.of(specification(current, planner));
+        });
+    }
+
+    private NativeSessionKeyContract.Specification specification(EnterpriseSessions.DesktopOrigin current,
+                       BiFunction<EnterpriseSessions.DesktopOrigin, Long, NativeSessionKeyContract.Specification> planner) {
+        var issued = store.jdbc().queryForObject("select issued_at from enterprise_ai_desktop_session where ref=?::uuid",
+            Timestamp.class, current.reference()).toInstant();
+        var duration = Duration.between(issued, current.expiresAt());
+        var spec = Objects.requireNonNull(planner.apply(current, duration.getSeconds()));
+        if (!current.reference().equals(spec.sessionRef()) || duration.getNano() != 0
+            || duration.getSeconds() != spec.durationSeconds()) throw AiJson.invalid();
+        return spec;
     }
 
     public Optional<Association> read(EnterpriseSessions.DesktopOrigin origin) {
@@ -54,6 +69,25 @@ public final class NativeSessionKeyRepository {
 
     public void requireLive(EnterpriseSessions.DesktopOrigin origin) {
         store.tx(() -> { requireCurrent(origin); return null; });
+    }
+
+    /** The instance lock also orders D01 publication and authorization write claims. */
+    public boolean commitDelivery(EnterpriseSessions.DesktopOrigin origin, Association expected,
+                                  BiFunction<EnterpriseSessions.DesktopOrigin, Long, NativeSessionKeyContract.Specification> planner) {
+        return store.tx(() -> {
+            var current = requireCurrent(origin);
+            var recorded = locked(current.reference());
+            if (!Objects.equals(expected.nativeKey(), recorded.nativeKey())
+                || recorded.deliveryHash() == null || !recorded.deliveryHash().equals(expected.deliveryHash())) throw conflict();
+            var desired = planner.apply(current, recorded.specification().durationSeconds());
+            var access = store.jdbc().queryForMap("""
+                select access_applied,access_state from enterprise_ai_session_key where session_ref=?::uuid
+                """, current.reference());
+            if (access.get("access_state") != null && !"APPLIED".equals(access.get("access_state"))) return false;
+            var applied = access.get("access_applied") == null ? recorded.specification() :
+                json.read(access.get("access_applied").toString(), NativeSessionKeyContract.Specification.class);
+            return applied.sameAccess(desired);
+        });
     }
 
     /** Record facts even if logout raced the network call. Cleanup must not lose the original native identity. */
@@ -107,7 +141,7 @@ public final class NativeSessionKeyRepository {
         return find(reference).orElseThrow(NativeSessionKeyRepository::conflict);
     }
 
-    private Association association(Map<String, Object> row) {
+    Association association(Map<String, Object> row) {
         var spec = json.read(row.get("specification").toString(), NativeSessionKeyContract.Specification.class);
         var nativeKey = row.get("native_fingerprint") == null ? null : new LiteLlmAdminAdapter.NativeKey(
             row.get("native_fingerprint").toString(), spec.alias(), EnterpriseStore.instant(row.get("native_expires_at")));

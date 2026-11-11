@@ -4,6 +4,9 @@ enterprise:
     gateway:
       enabled: true
       service-identities: ${ENTERPRISE_NATIVE_SERVICE_IDENTITIES}
+      session-hook:
+        interface-name: daswork-edge
+        port: 9444
       tls:
         host: 0.0.0.0
         port: 9443

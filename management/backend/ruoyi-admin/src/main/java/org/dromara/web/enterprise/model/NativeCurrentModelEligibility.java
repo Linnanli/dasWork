@@ -1,19 +1,17 @@
 package org.dromara.web.enterprise.model;
 
 import org.dromara.web.enterprise.*;
-import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-import java.time.Instant;
 import java.util.*;
 
 /** Local eligibility after explicit enable; no network, D01 recursion, legacy diagnostic or fee prerequisite. */
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeCurrentModelEligibility {
-    private final EnterpriseStore store;private final AiJson json;private final NativeCurrentModelQualificationService qualification;private final NativeCnyPriceSource cny;
-    public NativeCurrentModelEligibility(EnterpriseStore store,AiJson json,NativeCurrentModelQualificationService qualification,NativeCnyPriceSource cny){
-        this.store=store;this.json=json;this.qualification=qualification;this.cny=cny;
+    private final EnterpriseStore store;private final NativeCurrentModelQualificationService qualification;
+    public NativeCurrentModelEligibility(EnterpriseStore store,NativeCurrentModelQualificationService qualification){
+        this.store=store;this.qualification=qualification;
     }
     public List<String> blockedReasons(long model){return store.readSnapshot(()->evaluate(model));}
     private List<String> evaluate(long model){
@@ -26,8 +24,6 @@ public final class NativeCurrentModelEligibility {
         var receipt=rows.getFirst();
         if(!"CONFIRMED".equals(receipt.get("state")))reasons.add("NATIVE_CURRENT_ENABLE_UNCONFIRMED");
         if(!matches(current,receipt))reasons.add("NATIVE_CURRENT_ENABLE_SOURCE_CHANGED");
-        try{cny.requireCurrent(json.read(receipt.get("cny_proof").toString(),NativeCnyPriceSource.CurrentSource.class),Instant.now());}
-        catch(EnterpriseException unavailable){reasons.add("NATIVE_CNY_SOURCE_UNVERIFIED");}
         return List.copyOf(reasons);
     }
     static boolean matches(NativeCurrentModelQualificationService.Snapshot current,Map<String,Object> receipt){

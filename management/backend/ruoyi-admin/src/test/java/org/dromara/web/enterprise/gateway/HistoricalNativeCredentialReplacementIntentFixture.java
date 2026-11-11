@@ -15,7 +15,7 @@ public final class HistoricalNativeCredentialReplacementIntentFixture {
     private final HistoricalGatewayBindingLeaseFixture leases;
 
     public HistoricalNativeCredentialReplacementIntentFixture(EnterpriseStore store,HistoricalNativeBusinessRequestScopeFixture authority,
-        HistoricalGatewayBindingLeaseFixture leases,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership){
+        HistoricalGatewayBindingLeaseFixture leases,HistoricalNativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership){
         this.store=Objects.requireNonNull(store);this.authority=Objects.requireNonNull(authority);this.ownership=Objects.requireNonNull(ownership);this.leases=Objects.requireNonNull(leases);
         this.intents=new HistoricalGatewayCredentialIntentFixture(store,leases,resolver,ownership);
     }

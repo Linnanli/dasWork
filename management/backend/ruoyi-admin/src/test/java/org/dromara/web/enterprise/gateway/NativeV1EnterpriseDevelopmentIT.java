@@ -69,7 +69,7 @@ class NativeV1EnterpriseDevelopmentIT {
             }
             String budget="dw-budget-"+suffix;adapter.createBudget(budget,new java.math.BigDecimal("100"),NativeV1Contracts.Subject.ORGANIZATION);
             adapter.createOrganization(organization,budget);adapter.createUser(user);adapter.createTeam(team,organization);
-            assertEquals(routes,adapter.updateTeamModelAccess(new NativeModelAccessContract.TeamScope(team,organization,routes)).routes());
+            adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope(team,organization,routes));
             for(String route:routes){
                 var spec=new NativeV1Contracts.KeySpecification(UUID.randomUUID().toString(),UUID.randomUUID().toString(),route,Protocol.CHAT,
                     new NativeV1Contracts.KeyBinding(organization,user,team,List.of("dw-tag-"+suffix),1,1));specifications.add(spec);
@@ -78,12 +78,12 @@ class NativeV1EnterpriseDevelopmentIT {
             // Warm both authentication entries before tightening native scope. No TTL wait or auth monkeypatch.
             for(int i=0;i<2;i++)assertModelAccess(materials.get(i),routes.get(i),true);
             assertModelAccess(materials.getFirst(),routes.getLast(),false);
-            adapter.updateTeamModelAccess(new NativeModelAccessContract.TeamScope(team,organization,List.of(routes.getLast())));
+            adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope(team,organization,List.of(routes.getLast())));
             assertModelAccess(materials.getFirst(),routes.getFirst(),false);assertModelAccess(materials.getLast(),routes.getLast(),true);
-            assertTrue(adapter.updateTeamModelAccess(new NativeModelAccessContract.TeamScope(team,organization,List.of())).blocked());
+            adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope(team,organization,List.of()));
             assertModelAccess(materials.getLast(),routes.getLast(),false);
             assertTrue(adapter.blockKeyModelAccess(specifications.getFirst(),keys.getFirst().fingerprint()).blocked());
-            adapter.updateTeamModelAccess(new NativeModelAccessContract.TeamScope(team,organization,routes));
+            adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope(team,organization,routes));
             assertModelAccess(materials.getFirst(),routes.getFirst(),false);assertModelAccess(materials.getLast(),routes.getLast(),true);
             assertThrows(EnterpriseException.class,()->adapter.lookup(specifications.getFirst()));
         }finally{

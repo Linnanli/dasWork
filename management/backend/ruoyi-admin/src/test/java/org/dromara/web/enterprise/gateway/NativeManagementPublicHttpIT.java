@@ -45,7 +45,7 @@ class NativeManagementPublicHttpIT {
     private static final String SERVICE_PASSWORD=UUID.randomUUID().toString();
     private static final String ADMIN_PASSWORD="隔离公共 HTTP 8Q!mZn7#rT4";
     private static final String MASTER="sk-"+UUID.randomUUID();
-    private static final String IMAGE=System.getProperty("daswork.native.public-http.image","daswork/litellm-native-runtime:246c0e12-cost-replay-v1");
+    private static final String IMAGE=System.getProperty("daswork.native.public-http.image","daswork/litellm-native-policy:246c0e12-off-peak-dates-v1");
     private static final DeploymentTestTls TLS=new DeploymentTestTls();
     private static final Network NETWORK=Network.newNetwork();
     private static final JsonMapper JSON=JsonMapper.builder().build();
@@ -60,15 +60,19 @@ class NativeManagementPublicHttpIT {
     @Container static final GenericContainer<?> redis=redis();
     @Container static final GenericContainer<?> deliveryRedis=redis();
     @Container static final GenericContainer<?> litellm=loopback(new GenericContainer<>(IMAGE),4000)
-        .withNetwork(NETWORK).dependsOn(postgres)
+        .withImagePullPolicy(ignored->false).withNetwork(NETWORK).dependsOn(postgres)
         .withEnv("DATABASE_URL","postgresql://native_keys:"+SERVICE_PASSWORD+"@native-postgres:5432/native_keys")
         .withEnv("STORE_MODEL_IN_DB","True").withEnv("LITELLM_MASTER_KEY",MASTER).withEnv("LITELLM_SALT_KEY",UUID.randomUUID().toString())
         .withEnv("LITELLM_LOCAL_MODEL_COST_MAP","True").withEnv("LITELLM_TELEMETRY","False")
+        .withEnv("CONFIG_FILE_PATH","/tests/config.yaml")
+        .withEnv("DASWORK_NATIVE_CONTROL_ORIGIN","https://localhost:4000")
+        .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/tests/ca.crt")
+        .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("ca.crt")),"/tests/ca.crt")
         .withCopyToContainer(MountableFile.forHostPath(configuration()),"/tests/config.yaml")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.key")),"/tests/server.key")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.crt")),"/tests/server.crt")
-        .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","prisma db push --schema=/app/schema.prisma --skip-generate && exec litellm \"$@\"","--"))
-        .withCommand("--config","/tests/config.yaml","--host","0.0.0.0","--port","4000","--num_workers","1","--ssl_keyfile_path","/tests/server.key","--ssl_certfile_path","/tests/server.crt")
+        .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","prisma db push --schema=/app/schema.prisma --skip-generate && exec /app/.venv/bin/python -m uvicorn daswork_native_policy.app:create_app --factory \"$@\"","--"))
+        .withCommand("--host","0.0.0.0","--port","4000","--lifespan","on","--ssl-keyfile","/tests/server.key","--ssl-certfile","/tests/server.crt")
         .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
 
     private static GenericContainer<?> loopback(GenericContainer<?> container,int port){
@@ -211,7 +215,11 @@ class NativeManagementPublicHttpIT {
     /** Current direct configuration/price commands against the real fixed API, independent of old price versions. */
     private void verifyCurrentModelPricingHttp(String admin,JdbcTemplate nativeJdbc,String path,String modelId) throws Exception {
         assertEquals("NOT_SAVED",data("GET",path+"/configuration",admin,null,true).get("state"));
-        var schema=data("GET",path+"/configuration/pricing-schema",admin,null,true);assertEquals(NativeCostSchema.CATALOG_SHA256,schema.get("catalogSha256"));
+        for(int read=0;read<2;read++){
+            var schema=data("GET",path+"/configuration/pricing-schema",admin,null,true);
+            assertEquals(NativeCostSchema.CATALOG_SHA256,schema.get("catalogSha256"));
+            assertEquals(true,schema.get("offPeakDatesSupported"));
+        }
         var rates=Map.of("input_cost_per_token",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","2"),
             "output_cost_per_token",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","4"),
             "cache_read_input_token_cost",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","0"),
@@ -219,7 +227,7 @@ class NativeManagementPublicHttpIT {
         var input=versioned(Map.of("expectedVersion","3","mappingRevision","2","pricing",Map.of("currency","CNY","changes",rates),"priceSource","供应商人民币报价，合成测试"));
         assertEquals(401,request("PUT",path+"/configuration",null,input,true).status());
         var forbidden=new LinkedHashMap<>(input);forbidden.put("nativeModelId",UUID.randomUUID().toString());assertEquals(400,request("PUT",path+"/configuration",admin,forbidden,true).status());
-        var saved=data("PUT",path+"/configuration",admin,input,true);assertEquals("SAVED",saved.get("state"));assertEquals("MATCHED",saved.get("readState"));
+        var saved=data("PUT",path+"/configuration",admin,input,true);assertEquals("SAVED",saved.get("state"));assertNotNull(saved.get("acknowledgedAt"));
         assertEquals("0.000002",map(saved.get("overrides")).get("input_cost_per_token"));assertEquals("0",map(saved.get("overrides")).get("cache_read_input_token_cost"));
         String nativeId=jdbc.queryForObject("select native_model_id::text from enterprise_ai_model where id=?",String.class,Long.parseLong(modelId));
         var edits=versioned(Map.of("expectedVersion","4","mappingRevision","2","pricing",Map.of("currency","CNY","changes",Map.of(
@@ -228,6 +236,7 @@ class NativeManagementPublicHttpIT {
         var updated=data("PUT",path+"/configuration",admin,edits,true);assertEquals("SAVED",updated.get("state"));
         var prices=map(updated.get("overrides"));assertEquals("0.000005",prices.get("input_cost_per_token"));assertEquals("0.000004",prices.get("output_cost_per_token"));
         assertEquals("0.000005",prices.get("cache_read_input_token_cost"));assertFalse(prices.containsKey("cache_creation_input_token_cost"));
+        assertFalse(litellm.getLogs().lines().anyMatch(line->line.contains("POST /daswork/native-process") && line.contains("pricing-extensions")));
         assertEquals(nativeId,jdbc.queryForObject("select native_model_id::text from enterprise_ai_model where id=?",String.class,Long.parseLong(modelId)));
         assertEquals(1L,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_ProxyModelTable\"",Long.class));
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_price_revision",Long.class));

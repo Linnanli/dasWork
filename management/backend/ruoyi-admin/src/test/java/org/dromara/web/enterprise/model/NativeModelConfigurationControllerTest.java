@@ -29,12 +29,6 @@ class NativeModelConfigurationControllerTest {
     }
     @Test void currentEndpointsAndSchemaRequireCurrentAdmin(){
         when(sessions.requireAiAdmin()).thenThrow(new EnterpriseException("FORBIDDEN",403,"revoked"));
-        assertThrows(EnterpriseException.class,()->controller.current("90",null));assertThrows(EnterpriseException.class,controller::schema);assertThrows(EnterpriseException.class,()->controller.effectiveCost("90"));assertThrows(EnterpriseException.class,()->controller.save("90","{}"));verifyNoInteractions(service);
-    }
-    @Test void effectiveCostAcceptsOnlyBusinessPathAndNoCallerNativeIdentityOrCommand(){
-        var request=new MockHttpServletRequest();request.addParameter("nativeModelId","caller-native");RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-        assertThrows(EnterpriseException.class,()->controller.effectiveCost("90"));verifyNoInteractions(service);
-        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
-        controller.effectiveCost("90");verify(service).effectiveCost(actor,"90");verifyNoMoreInteractions(service);
+        assertThrows(EnterpriseException.class,()->controller.current("90",null));assertThrows(EnterpriseException.class,controller::schema);assertThrows(EnterpriseException.class,()->controller.save("90","{}"));verifyNoInteractions(service);
     }
 }

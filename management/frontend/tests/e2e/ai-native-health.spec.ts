@@ -112,14 +112,13 @@ test('当前基础检查贯通页面和原生健康接口，查询重放零补�
   const qualification = await native('GET', path + '/qualification');
   expect(qualification.state).toBe('BLOCKED');
   expect(qualification.healthState).toBe('PASSED');
-  expect(qualification.blockedReasons).toContain('NATIVE_CNY_SOURCE_UNVERIFIED');
-  expect(qualification.priceEvidence).toBe('UNVERIFIED');
+  expect(qualification.blockedReasons).toContain('PROVIDER_NOT_ENABLED');
   await native('GET', path + '/qualification?checkId=caller', undefined, 400);
   await native('GET', path + '/qualification', undefined, 401, '');
   const qualificationCard = page.getByTestId('native-current-qualification');
   await qualificationCard.getByRole('button', { name: /查询当前配置资格$/ }).click();
   await expect(qualificationCard.getByText('当前配置条件尚未满足', { exact: true })).toBeVisible();
-  await expect(qualificationCard.getByText(/NATIVE_CNY_SOURCE_UNVERIFIED/)).toBeVisible();
+  await expect(qualificationCard.getByText(/PROVIDER_NOT_ENABLED/)).toBeVisible();
   await native('GET', path + '/health?model_id=caller', undefined, 400);
   expect(await calls()).toEqual({ healthy: 1, failed: 0 });
   await save('health-reject');
@@ -140,6 +139,24 @@ test('当前基础检查贯通页面和原生健康接口，查询重放零补�
   expect(posts).toBe(3);
   const detail = await admin.get('/enterprise/ai/models/' + model.id);
   expect(detail.enabled).toBe(false);
+  const routeStatuses = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
+import http.client, json, ssl
+
+context = ssl.create_default_context(cafile="/test-native/ca.crt")
+statuses = {}
+for path in ("/responses", "/v1/responses"):
+    connection = http.client.HTTPSConnection("localhost", 4000, context=context, timeout=5)
+    try:
+        connection.request("POST", path, b"{}", {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        statuses[path] = response.status
+        response.read()
+    finally:
+        connection.close()
+print(json.dumps(statuses))
+`]));
+  expect(routeStatuses).toEqual({ '/responses': 401, '/v1/responses': 401 });
+  expect(await calls()).toEqual({ healthy: 2, failed: 1 });
   await writeFile(
     testInfo.outputPath('native-health-proof.json'),
     JSON.stringify(
@@ -153,6 +170,7 @@ test('当前基础检查贯通页面和原生健康接口，查询重放零补�
         modelEnabled: false,
         currentQualificationCurrencyUnverified: true,
         qualificationReadProbes: 0,
+        unauthenticatedResponsesStatuses: routeStatuses,
         imageId: process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID
       },
       null,

@@ -51,33 +51,6 @@ class GatewayRequestHoldControllerTest {
         assertFalse(controller.finish(original.id(),request("{\"schemaVersion\":1,\"transportFinished\":false}",true)).getData().containsKey("maySend"));
         controller.cancel(original.id(),request("{\"schemaVersion\":1}",true));verify(holds).finish(principal,original.id(),false);verify(holds).cancel(principal,original.id());verifyNoMoreInteractions(holds);
     }
-    @Test void authenticationFailureAcceptsOnlyOriginalIdAndReturnsNoSendGrant() throws Exception {
-        var absent=request("{\"schemaVersion\":1}",false);assertThrows(EnterpriseException.class,()->controller.authenticationFailed(original.id(),absent));
-        var extended=request("{\"schemaVersion\":1,\"generation\":\"2\"}",true);assertThrows(EnterpriseException.class,()->controller.authenticationFailed(original.id(),extended));verifyNoInteractions(holds);
-        var failed=new AuthenticationFailure(UUID.randomUUID().toString(),"1",original.id(),"thread","turn",original.issuedAt());when(holds.failAuthentication(principal,original.id())).thenReturn(failed);
-        var result=controller.authenticationFailed(original.id(),request("{\"schemaVersion\":1}",true)).getData();assertEquals("NATIVE_AUTHENTICATION_TERMINATED",result.get("errorCode"));assertEquals(original.id(),result.get("holdId"));assertFalse(result.containsKey("maySend"));verify(holds).failAuthentication(principal,original.id());
-    }
-    @Test void credentialFailureCannotInventScopeOrBorrowWebAuthentication() throws Exception {
-        String valid=json.write(new GatewayRequestHoldController.CredentialFailure(1,"a".repeat(64)));
-        var absent=request(valid,false);absent.addHeader("Authorization","Bearer fixture");absent.addHeader("X-SSL-Client-Verify","SUCCESS");
-        assertThrows(EnterpriseException.class,()->controller.credentialAuthenticationFailed(absent));
-        for(String field:List.of("credentialId","taskId","generation","nativeThreadId","nativeTurnId","maySend","key")) {
-            var extended=request(valid.substring(0,valid.length()-1)+",\""+field+"\":\"forged\"}",true);
-            assertThrows(EnterpriseException.class,()->controller.credentialAuthenticationFailed(extended));
-        }
-        for(String body:List.of("{\"schemaVersion\":1,\"schemaVersion\":1}","{\"schemaVersion\":2}","{\"schemaVersion\":1,\"presentedKeyFingerprint\":7}","null","x".repeat(2049)))
-            assertThrows(EnterpriseException.class,()->controller.credentialAuthenticationFailed(request(body,true)));
-        var malformed=request("",true);malformed.setContent(new byte[]{(byte)0xc3,0x28});assertThrows(EnterpriseException.class,()->controller.credentialAuthenticationFailed(malformed));
-        var query=request(valid,true);query.addParameter("generation","2");assertThrows(EnterpriseException.class,()->controller.credentialAuthenticationFailed(query));verifyNoInteractions(holds);
-    }
-    @Test void credentialFailureReturnsOnlyOriginalGenerationDenialWithoutTurnOrSendGrant() throws Exception {
-        var failed=new CredentialAuthenticationFailure(UUID.randomUUID().toString(),"1",original.issuedAt());
-        when(holds.failCredentialAuthentication(principal,"a".repeat(64))).thenReturn(failed);
-        var response=controller.credentialAuthenticationFailed(request(json.write(new GatewayRequestHoldController.CredentialFailure(1,"a".repeat(64))),true)).getData();
-        assertEquals(Set.of("taskId","generation","detectedAt","errorCode"),response.keySet());assertEquals(failed.taskId(),response.get("taskId"));assertEquals("NATIVE_AUTHENTICATION_TERMINATED",response.get("errorCode"));
-        assertFalse(new GatewayRequestHoldController.CredentialFailure(1,"a".repeat(64)).toString().contains("a".repeat(64)));
-        verify(holds).failCredentialAuthentication(principal,"a".repeat(64));verifyNoMoreInteractions(holds);
-    }
     @Test void queryExtensionsAndMalformedIdsCannotReachStore(){
         var query=request("",true);query.addParameter("claim","true");assertThrows(EnterpriseException.class,()->controller.get(original.id(),query));
         var r=request("",true);assertThrows(EnterpriseException.class,()->controller.get("not-a-uuid",r));verifyNoInteractions(holds);

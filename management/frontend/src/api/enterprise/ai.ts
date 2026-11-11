@@ -11,7 +11,6 @@ import type {
   SaveNativeMapping,
   CurrentNativeMapping,
   NativeConfigurationView,
-  NativeEffectiveCostView,
   NativeModelHealthView,
   NativeCurrentModelQualificationView,
   NativeCurrentModelActivationView,
@@ -234,8 +233,6 @@ export const getAiNativeConfiguration = (modelId: string, commandId?: string) =>
   nativeCatalog<NativeConfigurationView>(`/models/${id(modelId)}/configuration`, 'get', { commandId });
 export const getAiNativePricingSchema = (modelId: string) =>
   nativeCatalog<NativePricingSchema>(`/models/${id(modelId)}/configuration/pricing-schema`, 'get');
-export const getAiNativeEffectiveCost = (modelId: string) =>
-  nativeCatalog<NativeEffectiveCostView>(`/models/${id(modelId)}/configuration/effective-cost`, 'get');
 export const checkAiNativeModelHealth = (modelId: string, data: CheckNativeModelHealth) =>
   nativeCatalog<NativeModelHealthView>(`/models/${id(modelId)}/configuration/health`, 'post', undefined, data);
 export const getAiNativeModelHealth = (modelId: string, commandId?: string) =>

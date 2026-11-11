@@ -114,6 +114,8 @@ Java 的受理响应只表示已接受本次命令；LiteLLM 写入成功响应�
 
 ### 2026-10-31 当前模型配置与价格接线（MIG-06）
 
+本节保留 2026-10-31 接线记录。日期能力的现行实现见[Runtime 裁剪方案](../adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-11-日期探测裁剪)。
+
 已实现的当前配置使用显式 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`；上表 V2 为目标命名，不会改写既有 V1 回执。以下为新增路径，不复用旧价格登记 DTO；不能据此认定启用、费用或正式验收已完成。
 
 - `PUT /enterprise/ai/models/{id}/configuration`：严格 JSON 接收 `contractVersion/executionBackend/commandId/reason/expectedVersion/priceSource/pricing`，并且只选 `mappingRevision` 或 `mapping{providerId,providerConfigVersion,upstreamModel,upstreamVersionOrAlias,inputTypes,contextTokens,maxOutputTokens,requiredCapabilities}` 之一。Java 解析当前 Provider 原生凭据名称及端点，不接调用方提交的 native ID、API Key、任意运行参数或 headers。

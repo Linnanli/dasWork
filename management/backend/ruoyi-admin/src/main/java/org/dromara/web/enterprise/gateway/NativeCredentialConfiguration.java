@@ -74,21 +74,20 @@ public class NativeCredentialConfiguration {
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
-    NativeSessionKeyCleanupRepository nativeSessionKeyCleanupRepository(EnterpriseStore store,NativeSessionKeyRepository keys,NativeSessionAccessRepository access){
-        return new NativeSessionKeyCleanupRepository(store,keys,access);
+    NativeSessionKeyCleanupRepository nativeSessionKeyCleanupRepository(EnterpriseStore store,NativeSessionKeyRepository keys){
+        return new NativeSessionKeyCleanupRepository(store,keys);
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
     NativeSessionKeyCleanupService nativeSessionKeyCleanupService(ConfiguredRuntime runtime,NativeSessionKeyCleanupRepository cleanup,
-        NativeSessionKeyRepository keys,NativeSessionAccessRepository access,
+        NativeSessionKeyRepository keys,
         @Value("${enterprise.ai.native-credential.request-admission-profile:}") String profile){
-        return new NativeSessionKeyCleanupService(cleanup,keys,access,runtime.sessionApi,runtime.delivery,profile);
+        return new NativeSessionKeyCleanupService(cleanup,keys,runtime.sessionApi,runtime.delivery,profile);
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
-    NativeSessionKeyService nativeSessionKeys(ConfiguredRuntime runtime,EnterpriseStore store,
-        org.dromara.web.enterprise.EnterpriseSessions sessions,AiJson json,NativeKeyBindingResolver bindings,NativeSessionKeyRepository repository,
-        org.dromara.web.enterprise.model.DesktopModelCatalogService catalog) {
+    NativeSessionKeyService nativeSessionKeys(ConfiguredRuntime runtime,NativeKeyBindingResolver bindings,NativeSessionKeyRepository repository,
+        org.dromara.web.enterprise.model.DesktopModelCatalogService catalog,NativeSessionAccessService access) {
         return new NativeSessionKeyService(repository,runtime.sessionApi,runtime.delivery,
             (origin,duration)->{
                 var binding=bindings.observeCurrentInTransaction(origin.userId());
@@ -97,7 +96,7 @@ public class NativeCredentialConfiguration {
                     || binding.policyEpoch()!=Long.parseLong(projection.source().policyEpoch()))
                     throw new EnterpriseException("NATIVE_KEY_BINDING_UNAVAILABLE",409,"会话模型投影与预算归属版本不一致");
                 return new NativeSessionKeyContract.Specification(origin.reference(),duration,binding,projection.routes());
-            },Clock.systemUTC());
+            },access,Clock.systemUTC());
     }
     public static final class ConfiguredRuntime implements NativeCredentialRuntime,AutoCloseable {
         private final GatewayCredentialService service;private final LiteLlmAdminAdapter adapter;private final RedissonClient redis;private final NativeDiagnosticKeyDeliveryStore diagnosticDelivery;

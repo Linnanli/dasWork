@@ -15,17 +15,15 @@ public final class NativeSessionAdmissionService {
     private record Owner(String reference, long userId, long authVersion) { }
     private final EnterpriseStore store;
     private final EnterpriseSessions sessions;
-    private final GatewayServiceIdentity identities;
 
-    public NativeSessionAdmissionService(EnterpriseStore store, EnterpriseSessions sessions, GatewayServiceIdentity identities) {
-        this.store = store; this.sessions = sessions; this.identities = identities;
+    public NativeSessionAdmissionService(EnterpriseStore store, EnterpriseSessions sessions) {
+        this.store = store; this.sessions = sessions;
     }
 
-    public Observation check(GatewayServiceIdentity.Principal principal, String fingerprint, String requestId) {
+    public Observation check(String fingerprint, String requestId) {
         if (fingerprint == null || !fingerprint.matches("[0-9a-f]{64}")) throw AiJson.invalid();
         AiJson.uuid(requestId);
         var owner = store.tx(() -> {
-            identities.require(principal);
             // V050 makes the observed native fingerprint and its session association immutable.
             var rows = store.jdbc().queryForList("""
                 select s.ref::text,s.actor_id,s.auth_version from enterprise_ai_session_key k
@@ -38,7 +36,6 @@ public final class NativeSessionAdmissionService {
         // Live Sa-Token/Redis I/O must finish outside any PG transaction or lock.
         var live = sessions.readDesktopOrigin(owner.userId(), owner.authVersion(), owner.reference());
         return store.tx(() -> {
-            identities.require(principal);
             // Recheck mutable PG authority after the external session read. This is an observation,
             // not a business write or a durable execution grant, so no global instance lock is needed.
             var current = sessions.readDesktopOriginCommit(owner.userId(), owner.authVersion(), owner.reference());

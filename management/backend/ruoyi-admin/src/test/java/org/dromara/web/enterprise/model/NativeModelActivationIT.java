@@ -122,18 +122,8 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_activation_receipt",Integer.class));
     }
 
-    @Test void productionQualificationKeepsIndependentSourcesBlockedDespiteFunctionalSuccess() {
-        var current=new NativeModelQualificationService(store,json,List.of());
-        observeKey("MISSING");
-        assertEquals(Set.of("NATIVE_QUALIFICATION_COST_SOURCE_UNAVAILABLE","NATIVE_QUALIFICATION_FLEET_SOURCE_UNAVAILABLE"),
-            new HashSet<>(current.blockedReasons(originalBinding(),outcome.checkId())));
-        configureQualification(current);
-        assertCode("IMPACT_BLOCKED",()->activations.activate(admin,origin,"100",request()));
-        assertFalse(enabled());assertEquals(0,activationCount());
-    }
-
     @Test void qualificationUsesTheExplicitCheckAndRequiresTheLatestPostReportCleanup() {
-        var current=new NativeModelQualificationService(store,json,verifiedEvidenceFixtures());
+        var current=new NativeModelQualificationService(store,json);
         var binding=originalBinding();
         assertEquals(List.of("NATIVE_DIAGNOSTIC_KEY_CLEANUP_UNVERIFIED"),current.blockedReasons(binding,outcome.checkId()));
         observeKey("MISSING");
@@ -151,32 +141,13 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
             jdbc.update("update enterprise_ai_native_model_check_key_observation set recorded_at=?::timestamptz-interval '1 second'",outcome.completedAt());
             return null;
         });
-        var current=new NativeModelQualificationService(store,json,verifiedEvidenceFixtures());
+        var current=new NativeModelQualificationService(store,json);
         assertEquals(List.of("NATIVE_DIAGNOSTIC_KEY_CLEANUP_UNVERIFIED"),current.blockedReasons(originalBinding(),outcome.checkId()));
-    }
-
-    @Test void qualificationRejectsMismatchedDuplicateAndUnavailableIndependentAuthorities() {
-        observeKey("MISSING");var binding=originalBinding();
-        var good=verifiedEvidenceFixtures();
-        var mismatch=authorityFixture(NativeModelQualificationEvidence.Kind.COST,check->
-            new NativeModelQualificationEvidence.Result(new NativeModelQualificationEvidence.Check(check.binding(),UUID.randomUUID().toString(),
-                check.operationId(),check.effectiveCostDigest(),check.reportPayloadSha256()),true,List.of()));
-        var duplicated=new ArrayList<>(good);duplicated.add(good.getFirst());
-        assertEquals(List.of("NATIVE_QUALIFICATION_COST_SOURCE_UNAVAILABLE"),new NativeModelQualificationService(store,json,duplicated).blockedReasons(binding,outcome.checkId()));
-        var replacements=List.of(mismatch,
-            authorityFixture(NativeModelQualificationEvidence.Kind.COST,check->{throw new IllegalStateException("fixture source unavailable");}),
-            authorityFixture(NativeModelQualificationEvidence.Kind.COST,check->new NativeModelQualificationEvidence.Result(check,false,List.of())),
-            authorityFixture(NativeModelQualificationEvidence.Kind.COST,check->new NativeModelQualificationEvidence.Result(check,true,List.of("UNEXPECTED_BLOCKER"))),
-            authorityFixture(NativeModelQualificationEvidence.Kind.COST,check->new NativeModelQualificationEvidence.Result(check,false,List.of("raw sensitive source text"))));
-        for(var replacement:replacements) {
-            var sources=new ArrayList<>(good);sources.set(0,replacement);
-            assertEquals(List.of("NATIVE_QUALIFICATION_COST_SOURCE_UNAVAILABLE"),new NativeModelQualificationService(store,json,sources).blockedReasons(binding,outcome.checkId()));
-        }
     }
 
     @Test void qualificationRechecksProviderEpochAndOriginalCredentialAuthority() {
         observeKey("MISSING");var binding=originalBinding();
-        var current=new NativeModelQualificationService(store,json,verifiedEvidenceFixtures());
+        var current=new NativeModelQualificationService(store,json);
         assertTrue(current.blockedReasons(binding,outcome.checkId()).isEmpty());
         jdbc.update("update enterprise_ai_provider set disable_epoch=disable_epoch+1,version=version+1 where id=20");
         assertTrue(current.blockedReasons(binding,outcome.checkId()).contains("NATIVE_CHECK_BINDING_CHANGED"));
@@ -186,7 +157,7 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
 
     @Test void qualificationRejectsTamperedOriginalReportAndIncompleteBindings() {
         observeKey("MISSING");var binding=originalBinding();
-        var current=new NativeModelQualificationService(store,json,verifiedEvidenceFixtures());
+        var current=new NativeModelQualificationService(store,json);
         assertEquals(List.of("QUALIFICATION_UNAVAILABLE"),current.blockedReasons(null));
         assertEquals(List.of("QUALIFICATION_UNAVAILABLE"),current.blockedReasons(new AiModelQualification.Binding(
             binding.modelId(),binding.revision(),binding.priceRevision(),binding.configDigest(),binding.providerId(),
@@ -209,11 +180,7 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
 
     @Test void productionQualificationFollowsTheRealActivationReceiptAndRechecksCurrentSources() {
         observeKey("MISSING");var binding=originalBinding();
-        var available=new AtomicReference<>(true);
-        var sources=new ArrayList<>(verifiedEvidenceFixtures());
-        sources.set(2,authorityFixture(NativeModelQualificationEvidence.Kind.FEES,check->
-            new NativeModelQualificationEvidence.Result(check,available.get(),List.of())));
-        var current=new NativeModelQualificationService(store,json,sources);
+        var current=new NativeModelQualificationService(store,json);
         assertEquals(List.of("NATIVE_QUALIFICATION_ACTIVATION_RECEIPT_UNAVAILABLE"),current.blockedReasons(binding));
         configureQualification(current);
         var accepted=activations.activate(admin,origin,"100",request());tick();
@@ -221,49 +188,13 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         assertEquals(List.of(),current.blockedReasons(binding));
         var policy=new ModelGrantPolicy(store,json,List.of(current));
         assertTrue(policy.snapshot().universe().get("100").isEmpty());
-        available.set(false);
-        assertEquals(List.of(),current.blockedReasons(binding));
-        assertTrue(policy.snapshot().universe().get("100").isEmpty());
-        available.set(true);
         jdbc.update("update enterprise_ai_provider set disable_epoch=disable_epoch+1,version=version+1 where id=20");
         assertTrue(current.blockedReasons(binding).contains("NATIVE_CHECK_BINDING_CHANGED"));
     }
 
-    @Test void backgroundPermissionsFollowProductionQualificationWhenItsFleetAuthorityExpiresWithoutAnEpochChange() {
-        observeKey("MISSING");var expires=new AtomicReference<>(java.time.Instant.now().plusSeconds(3600));
-        var sources=new ArrayList<>(verifiedEvidenceFixtures());
-        // The activation/report/qualification code is real; this expiring fleet authority remains an explicit fixture.
-        sources.set(1,authorityFixture(NativeModelQualificationEvidence.Kind.SERVING_FLEET,check->
-            new NativeModelQualificationEvidence.Result(check,java.time.Instant.now().isBefore(expires.get()),List.of())));
-        var current=new NativeModelQualificationService(store,json,sources);configureQualification(current);
-        var accepted=activations.activate(admin,origin,"100",request());tick();
-        assertEquals(State.SUCCEEDED,operations.get(admin,accepted.operationId()).state());
-        store.tx(()->{store.lockInstance();
-            jdbc.update("insert into enterprise_ai_model_grant(subject_type,subject_id,allow_mode,version) values('ENTERPRISE',1,'EXPLICIT',1)");
-            jdbc.update("insert into enterprise_ai_model_grant_item(subject_type,subject_id,model_id,permission) values('ENTERPRISE',1,100,'ALLOW')");
-            new AiControlService(jdbc).change("GRANT_CHANGED","ENTERPRISE",1,1,true,false);return null;
-        });
-        var repository=new NativeModelPermissionRepository(store,json);
-        var permissions=new NativeModelPermissionService(store,new ModelGrantPolicy(store,json,List.of(current)),repository);
-        var allowed=permissions.calculatePending().orElseThrow();
-        var enterprise=new AiGrantContracts.Subject(AiGrantContracts.SubjectType.ENTERPRISE,"1");
-        assertEquals(List.of("100"),repository.desired(enterprise).orElseThrow().scope().modelIds());
-        expires.set(java.time.Instant.EPOCH);
-        var denied=permissions.calculatePending().orElseThrow();assertEquals(allowed.source(),denied.source());
-        assertTrue(current.blockedReasons(originalBinding()).contains("NATIVE_QUALIFICATION_FLEET_SOURCE_UNAVAILABLE"));
-        assertTrue(repository.desired(enterprise).orElseThrow().scope().models().isEmpty());
-        assertTrue(permissions.calculatePending().isEmpty());
-        expires.set(java.time.Instant.now().plusSeconds(3600));
-        assertEquals(allowed.source(),permissions.calculatePending().orElseThrow().source());
-        assertEquals(List.of("100"),repository.desired(enterprise).orElseThrow().scope().modelIds());
-    }
-
     @Test void resolvedCostPlaceholdersReachActivationAndEmployeeAvailabilityWithoutRewritingTheSnapshot() {
-        observeKey("MISSING");var available=new AtomicReference<>(true);
-        var sources=new ArrayList<>(verifiedEvidenceFixtures());
-        sources.set(0,authorityFixture(NativeModelQualificationEvidence.Kind.COST,check->
-            new NativeModelQualificationEvidence.Result(check,available.get(),List.of())));
-        var current=new NativeModelQualificationService(store,json,sources);
+        observeKey("MISSING");
+        var current=new NativeModelQualificationService(store,json);
         store.tx(()->{jdbc.execute("set local session_replication_role=replica");
             jdbc.update("update enterprise_ai_price_revision set snapshot='{\"missingFields\":[\"NATIVE_CNY_SOURCE_UNVERIFIED\",\"NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED\"]}' where model_id=100");return null;});
         assertTrue(current.blockedReasons(originalBinding(),outcome.checkId()).isEmpty());
@@ -273,9 +204,6 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         var policy=new ModelGrantPolicy(store,json,List.of(current));
         assertTrue(policy.snapshot().universe().get("100").isEmpty());
         assertTrue(jdbc.queryForObject("select snapshot::text from enterprise_ai_price_revision where model_id=100",String.class).contains("NATIVE_CNY_SOURCE_UNVERIFIED"));
-        available.set(false);
-        assertTrue(policy.snapshot().universe().get("100").stream().anyMatch(r->"PRICE_INCOMPLETE".equals(r.code())));
-        available.set(true);
         store.tx(()->{jdbc.execute("set local session_replication_role=replica");
             jdbc.update("update enterprise_ai_price_revision set snapshot='{\"missingFields\":[\"OTHER_PRICE_GAP\"]}' where model_id=100");return null;});
         assertTrue(policy.snapshot().universe().get("100").stream().anyMatch(r->"PRICE_INCOMPLETE".equals(r.code())));
@@ -283,27 +211,22 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
 
     @Test void reportDetailsProjectTheSameSelectedQualificationWithoutChangingTheSignedReport() {
         observeKey("MISSING");
-        var current=new NativeModelQualificationService(store,json,List.of());
+        var current=new NativeModelQualificationService(store,json);
         var connected=new DesktopNativeDiagnosticResultService(store,webSessions,null,json,List.of(current));
-        var blocked=connected.view(outcome.operationId());
-        assertFalse(blocked.productionQualified());assertEquals(2,blocked.qualificationBlockedReasons().size());
-        connected=new DesktopNativeDiagnosticResultService(store,webSessions,null,json,
-            List.of(new NativeModelQualificationService(store,json,verifiedEvidenceFixtures())));
         var verified=connected.view(outcome.operationId());
         assertTrue(verified.productionQualified());assertTrue(verified.qualificationBlockedReasons().isEmpty());
         assertEquals("UNVERIFIED",verified.costState());assertEquals("UNKNOWN",verified.providerStopped());
         assertEquals(outcome,service.original(outcome.operationId()).outcome());
     }
 
-    @Test void originalNativeFeeObservationsGrantOnlyTheFeeSourceAndRetainZeroAsKnown() {
+    @Test void originalNativeFeeObservationsRetainZeroWithoutChangingSignedReport() {
         observeKey("MISSING");var source=feeSource("a".repeat(64));
         assertFalse(feesVerified(source));retainAllFees();assertTrue(feesVerified(source));
         assertEquals("0",jdbc.queryForObject("select raw_amount::text from enterprise_ai_native_model_check_fee_observation where case_id='connection'",String.class));
-        var current=new NativeModelQualificationService(store,json,List.of(source));
-        assertEquals(Set.of("NATIVE_QUALIFICATION_COST_SOURCE_UNAVAILABLE","NATIVE_QUALIFICATION_FLEET_SOURCE_UNAVAILABLE"),
-            new HashSet<>(current.blockedReasons(originalBinding(),outcome.checkId())));
+        var current=new NativeModelQualificationService(store,json);
+        assertTrue(current.blockedReasons(originalBinding(),outcome.checkId()).isEmpty());
         var detail=new DesktopNativeDiagnosticResultService(store,webSessions,null,json,List.of(current)).view(outcome.operationId());
-        assertFalse(detail.productionQualified());assertEquals("UNVERIFIED",detail.costState());assertEquals("UNKNOWN",detail.providerStopped());
+        assertTrue(detail.productionQualified());assertEquals("UNVERIFIED",detail.costState());assertEquals("UNKNOWN",detail.providerStopped());
         assertEquals(outcome,service.original(outcome.operationId()).outcome());
     }
 
@@ -406,22 +329,6 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         jdbc.update("insert into enterprise_ai_native_model_check_key_observation(id,operation_id,visibility) values(?::uuid,?::uuid,?)",UUID.randomUUID(),outcome.operationId(),visibility);
     }
     /** Source results below are explicit development fixtures, not live LiteLLM cost/fleet/fees acceptance. */
-    private List<NativeModelQualificationEvidence> verifiedEvidenceFixtures() {
-        return Arrays.stream(NativeModelQualificationEvidence.Kind.values()).map(kind->authorityFixture(kind,check->{
-            assertEquals(outcome.checkId(),check.checkId());assertEquals(outcome.operationId(),check.operationId());
-            assertEquals("e".repeat(64),check.effectiveCostDigest());
-            assertEquals(org.dromara.web.enterprise.execution.ExecutionProof.hash(outcome.payload()),check.reportPayloadSha256());
-            return new NativeModelQualificationEvidence.Result(check,true,List.of());
-        })).toList();
-    }
-    private static NativeModelQualificationEvidence authorityFixture(NativeModelQualificationEvidence.Kind kind,
-        java.util.function.Function<NativeModelQualificationEvidence.Check,NativeModelQualificationEvidence.Result> result) {
-        return new NativeModelQualificationEvidence() {
-            public Kind kind(){return kind;}
-            public Result evaluate(Check check){return result.apply(check);}
-        };
-    }
-
     @Test void commandWorkerAndOriginalReceiptActivateOnceAndReplayAfterQualificationChanges() {
         var request=request();var accepted=activations.activate(admin,origin,"100",request);
         assertFalse(enabled());assertEquals(Kind.MODEL_ACTIVATE,accepted.kind());

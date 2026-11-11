@@ -5,12 +5,20 @@ import org.dromara.web.enterprise.gateway.*;
 import org.dromara.web.enterprise.integration.*;
 import org.springframework.beans.factory.ObjectProvider;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 import static org.dromara.web.enterprise.integration.AiContracts.*;
 
 /** Test-only original protocol fixture for immutable legacy history/SQL invariants; never evidence of the current execution chain. */
 public final class HistoricalModelRegistrationFixture implements AiOperationHandler {
-    private final NativeModelIntentRepository intents;private final ObjectProvider<NativeModelApiAdapter> api;
-    public HistoricalModelRegistrationFixture(NativeModelIntentRepository intents,ObjectProvider<NativeModelApiAdapter> api){this.intents=intents;this.api=api;}
+    private final EnterpriseStore store;
+    private final NativeModelIntentRepository intents;
+    private final ObjectProvider<NativeModelApiAdapter> api;
+    private final Function<NativeModelApiAdapter.Specification,NativeModelCostApiAdapter.Sample> sample;
+    public HistoricalModelRegistrationFixture(EnterpriseStore store,NativeModelIntentRepository intents,
+        ObjectProvider<NativeModelApiAdapter> api,Function<NativeModelApiAdapter.Specification,NativeModelCostApiAdapter.Sample> sample){
+        this.store=store;this.intents=intents;this.api=api;this.sample=sample;
+    }
     @Override public NativeV1Contracts.ExecutionBackend executionBackend(){return NativeV1Contracts.ExecutionBackend.LITELLM_DB_API;}
     @Override public Set<Kind> kinds(){return Set.of(Kind.MODEL_REGISTER);}
     @Override public Set<String> allowedActions(AiOperationService.Snapshot operation){return Set.of("RECONCILE","CANCEL");}
@@ -38,7 +46,7 @@ public final class HistoricalModelRegistrationFixture implements AiOperationHand
             return new Transition(State.UNKNOWN,work.operation().phase(),CleanupState.UNKNOWN,null,"NATIVE_MODEL_CLEANUP_REQUIRED",false);
         if(plan.writeAckAt()==null || !matched)return new Transition(State.UNKNOWN,work.operation().phase(),CleanupState.NOT_REQUIRED,null,"NATIVE_MODEL_WRITE_UNCONFIRMED",false);
         NativeModelCostApiAdapter.Sample cost=null;
-        try{cost=adapter.observeEffectiveCost(plan.specification());intents.observeCost(plan.operationId(),cost);}
+        try{cost=sample.apply(plan.specification());observeCost(store,intents,plan.operationId(),cost);}
         catch(EnterpriseException unavailable){cost=null;/* Recheck cancellation and lease even after a failed sample. */}
         lease.requireCurrent();plan=intents.get(work.operation().id());
         if(work.operation().cancelRequested() || plan.cancelledAt()!=null || intents.credentialSourceClosed(plan))
@@ -47,5 +55,20 @@ public final class HistoricalModelRegistrationFixture implements AiOperationHand
         String gate=!cost.declaredRatesMatch()?"NATIVE_MODEL_COST_RATES_MISMATCH":!cost.catalogDeclarationMatches()?"NATIVE_MODEL_COST_CATALOG_MISMATCH":
             !cost.undeclaredFields().isEmpty()?"NATIVE_MODEL_COST_FIELDS_UNRESOLVED":"NATIVE_MODEL_CNY_SOURCE_UNVERIFIED";
         return new Transition(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,CleanupState.NOT_REQUIRED,null,gate,false);
+    }
+
+    /** Retain safe native prices independently of write ACK, current lease and business qualification. */
+    static void observeCost(EnterpriseStore store,NativeModelIntentRepository intents,String operationId,NativeModelCostApiAdapter.Sample sample){
+        if(sample==null)throw NativeCostSchema.unavailable();
+        store.tx(()->{store.lockInstance();var plan=intents.get(operationId);
+            if(!"SEND_CLAIMED".equals(plan.sendState()) || !plan.specification().equals(sample.specification()))throw new EnterpriseException("NATIVE_MODEL_SEND_NOT_ALLOWED",409,"原模型意图与历史样本不匹配");
+            var identity=sample.specification().identity();
+            store.jdbc().update("""
+                insert into enterprise_ai_native_model_cost_sample(id,operation_id,model_id,model_revision,price_revision,deployment_id,
+                 catalog_revision,catalog_sha256,catalog_loaded_at,declared_cost_digest,pricing_digest,snapshot,observed_at)
+                values(?::uuid,?::uuid,?,?,?,?::uuid,?,?,?::timestamptz,?,?,?::jsonb,?::timestamptz)
+                on conflict(operation_id,catalog_revision,catalog_loaded_at,pricing_digest) do nothing
+                """,UUID.randomUUID().toString(),operationId,identity.modelId(),identity.modelRevision(),identity.priceRevision(),identity.deploymentId(),
+                sample.catalog().revision(),NativeCostSchema.CATALOG_SHA256,sample.catalog().loadedAt().toString(),plan.specification().cost().effectiveDigest(),sample.pricingDigest(),NativeCostSchema.writeValues(sample.evidence()),sample.observedAt().toString());return null;});
     }
 }

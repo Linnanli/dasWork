@@ -52,9 +52,8 @@ public class NativeManagementConfiguration {
         if(!"CNY".equals(currency))throw new IllegalStateException("Native subjects require CNY settlement");
         return new NativeSubjectService(store,json,nativeSubjectAdminApi);
     }
-    @Bean NativeKeyBindingResolver nativeKeyBindingResolver(EnterpriseStore store,NativeSubjectService nativeSubjects,
-        org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissions){
-        return new NativeKeyBindingResolver(store,nativeSubjects,permissions);
+    @Bean NativeKeyBindingResolver nativeKeyBindingResolver(EnterpriseStore store,NativeSubjectService nativeSubjects){
+        return new NativeKeyBindingResolver(store,nativeSubjects);
     }
     @Bean NativeDiagnosticSubjectPin nativeDiagnosticSubjectPin(AiJson json,
         @Value("${enterprise.ai.native-diagnostic-subject.path:}") String path,
@@ -68,21 +67,8 @@ public class NativeManagementConfiguration {
     @Bean NativeModelApiAdapter nativeModelApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json,org.dromara.web.enterprise.model.AiCatalogPolicy policy){
         return new NativeModelApiAdapter(nativeManagementTransport,json,policy,Clock.systemUTC());
     }
-    @Bean NativeModelHealthApiAdapter nativeModelHealthApi(LiteLlmAdminAdapter nativeManagementTransport,NativeModelApiAdapter nativeModelApi){
-        return new NativeModelHealthApiAdapter(nativeManagementTransport,nativeModelApi,Clock.systemUTC());
-    }
-    @Bean NativeProcessApiAdapter nativeProcessApi(LiteLlmAdminAdapter nativeManagementTransport){
-        return new NativeProcessApiAdapter(nativeManagementTransport);
-    }
-    @Bean NativeManagedConfigurationService nativeManagedConfiguration(EnterpriseStore store,NativeV1AdminAdapter nativeSubjectAdminApi,
-        NativeProcessApiAdapter nativeProcessApi){
-        return new NativeManagedConfigurationService(store,nativeSubjectAdminApi,nativeProcessApi);
-    }
-    @Bean NativeProcessQuiescenceRepository nativeProcessQuiescenceRepository(EnterpriseStore store){
-        return new NativeProcessQuiescenceRepository(store);
-    }
-    @Bean NativeProcessQuiescenceService nativeProcessQuiescence(NativeProcessQuiescenceRepository journal,NativeProcessApiAdapter nativeProcessApi){
-        return new NativeProcessQuiescenceService(journal,nativeProcessApi);
+    @Bean NativeModelHealthApiAdapter nativeModelHealthApi(LiteLlmAdminAdapter nativeManagementTransport){
+        return new NativeModelHealthApiAdapter(nativeManagementTransport,Clock.systemUTC());
     }
     @Bean NativeCredentialApiAdapter nativeProviderCredentialApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json){
         return new NativeCredentialApiAdapter(nativeManagementTransport,json,Clock.systemUTC());

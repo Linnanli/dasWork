@@ -60,7 +60,7 @@ class NativeProviderCredentialDeletionIT {
         api=mock(NativeCredentialApiAdapter.class);models=mock(NativeModelApiAdapter.class);var beans=new StaticListableBeanFactory();beans.addBean("credential",api);beans.addBean("model",models);
         deletions=new NativeProviderCredentialDeletionService(store,sessions,json,beans.getBeanProvider(NativeCredentialApiAdapter.class),io);
         saves=new NativeProviderCredentialService(store,sessions,beans.getBeanProvider(NativeCredentialApiAdapter.class),io);
-        catalog=new NativeModelCatalogService(store,sessions,json,new AiCatalogPolicy("offline.invalid","CNY"),digest,new AiControlService(jdbc),null);
+        catalog=new NativeModelCatalogService(store,sessions,json,new AiCatalogPolicy("offline.invalid","CNY"),digest,new AiControlService(jdbc));
         configurations=new NativeModelConfigurationService(store,sessions,json,new AiCatalogPolicy("offline.invalid","CNY"),new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class),catalog);
         modelDeletions=new NativeModelDeletionService(store,sessions,json,new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class));
         doAnswer(call->{outsideTransaction();return new NativeCredentialApiAdapter.ManagedDeleteAcknowledgement(call.getArgument(0),Instant.now());}).when(api).deleteManaged(any());
@@ -73,7 +73,6 @@ class NativeProviderCredentialDeletionIT {
     private void nativeSuccess(){
         doAnswer(call->{outsideTransaction();var spec=call.getArgument(0,NativeModelApiAdapter.ManagedSpecification.class);return new NativeModelApiAdapter.ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),Instant.now());}).when(models).createManaged(any());
         doAnswer(call->{outsideTransaction();var spec=call.getArgument(0,NativeModelApiAdapter.ManagedSpecification.class);return new NativeModelApiAdapter.ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),Instant.now());}).when(models).updateManaged(any());
-        doAnswer(call->{outsideTransaction();var spec=call.getArgument(0,NativeModelApiAdapter.ManagedSpecification.class);return new NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),spec.pricing().parameters(),Instant.now());}).when(models).observeManaged(any());
     }
     private static void outsideTransaction(){assertFalse(TransactionSynchronizationManager.isActualTransactionActive());}
     private static NativeCredentialApiAdapter.ManagedReference ref(long id){return NativeCredentialApiAdapter.ManagedReference.forProvider(id);}

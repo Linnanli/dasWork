@@ -83,7 +83,7 @@ class DiagnosticRetirementGateTest {
         for (String path : List.of("/enterprise/ai/models/100/configuration/health", "/enterprise/ai/models/100/configuration/enable"))
             assertEquals(204, invoke("POST", path, false).getStatus());
         desktop(); assertEquals(204, invoke("GET", "/desktop/ai/session-key", false).getStatus());
-        assertEquals(204, invoke("POST", "/enterprise/internal/ai/session-admission", true).getStatus());
+        assertEquals(403, invoke("POST", "/enterprise/internal/ai/session-admission", true).getStatus());
     }
     private void actor(String audience, String purpose, String role) {
         doReturn(new EnterpriseActor(42, "fixture", role, purpose, 1, audience)).when(sessions).resolve(any());

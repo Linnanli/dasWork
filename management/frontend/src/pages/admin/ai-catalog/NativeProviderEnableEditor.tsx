@@ -42,7 +42,6 @@ export default function NativeProviderEnableEditor({
     selected.modelId === modelId &&
     selected.current &&
     selected.state === 'SAVED' &&
-    selected.readState === 'MATCHED' &&
     !!selected.commandId &&
     !!selected.modelVersion &&
     !configuration.error;

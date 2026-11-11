@@ -17,8 +17,8 @@ import static org.dromara.web.enterprise.execution.DesktopGenerationProof.*;
 public final class HistoricalDesktopGenerationPreparationFixture {
     private final EnterpriseStore store;private final HistoricalTaskExecutionLimitFixture limits;
     private final HistoricalGatewayBindingLeaseFixture leases;private final HistoricalGatewayCredentialIntentFixture credentials;
-        public HistoricalDesktopGenerationPreparationFixture(EnterpriseStore store,HistoricalTaskExecutionLimitFixture limits,AiJson json,ObjectProvider<NativeKeyBindingResolver> bindings,ObjectProvider<GatewayCredentialOwnership> ownership){this(store,limits,json,bindings.getIfUnique(),ownership.getIfUnique());}
-    private HistoricalDesktopGenerationPreparationFixture(EnterpriseStore store,HistoricalTaskExecutionLimitFixture limits,AiJson json,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership) {
+        public HistoricalDesktopGenerationPreparationFixture(EnterpriseStore store,HistoricalTaskExecutionLimitFixture limits,AiJson json,ObjectProvider<HistoricalNativeKeyBindingResolver> bindings,ObjectProvider<GatewayCredentialOwnership> ownership){this(store,limits,json,bindings.getIfUnique(),ownership.getIfUnique());}
+    private HistoricalDesktopGenerationPreparationFixture(EnterpriseStore store,HistoricalTaskExecutionLimitFixture limits,AiJson json,HistoricalNativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership) {
         this.store=store;this.limits=limits;this.leases=new HistoricalGatewayBindingLeaseFixture(store);
         this.credentials=new HistoricalGatewayCredentialIntentFixture(store,leases,resolver,ownership);
     }

@@ -53,7 +53,7 @@ export class NativeManagementDeployment extends Deployment {
     await chmod(this.tlsRoot, 0o700);
     const tlsPassword = randomBytes(32).toString('hex'),
       master = 'sk-' + randomBytes(32).toString('hex');
-    const nativeImage = process.env.MANAGEMENT_NATIVE_IMAGE ?? 'daswork/litellm-native-runtime:246c0e12-cost-replay-v1';
+    const nativeImage = process.env.MANAGEMENT_NATIVE_IMAGE ?? 'daswork/litellm-native-policy:246c0e12-off-peak-dates-v1';
     Object.assign(this.env, {
       TEST_NATIVE_TLS_ROOT: this.tlsRoot,
       TEST_NATIVE_TLS_PASSWORD: tlsPassword,
@@ -140,56 +140,44 @@ export class NativeManagementDeployment extends Deployment {
     const pin = new X509Certificate(await readFile(join(this.tlsRoot, 'server.crt'))).fingerprint256
       .replaceAll(':', '')
       .toLowerCase();
-    if (process.env.MANAGEMENT_NATIVE_HEALTH === 'true') {
-      Object.assign(this.env, { TEST_NATIVE_CERTIFICATE_SHA256: pin });
-      await writeFile(
-        join(this.tlsRoot, 'content-proof.json'),
-        JSON.stringify({
-          schemaVersion: 1,
-          kind: 'DASWORK_NATIVE_CONTENT_PROOF_KEYS_V1',
-          keys: { fixture: randomBytes(32).toString('base64') }
-        }),
-        { mode: 0o600 }
-      );
-      await this.certificateCommand('openssl', [
-        'req',
-        '-newkey',
-        'rsa:2048',
-        '-nodes',
-        '-keyout',
-        'worker.key',
-        '-out',
-        'worker.csr',
-        '-subj',
-        '/CN=native-health-browser'
-      ]);
-      await writeFile(
-        join(this.tlsRoot, 'worker.ext'),
-        'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=clientAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n',
-        { mode: 0o600 }
-      );
-      await this.certificateCommand('openssl', [
-        'x509',
-        '-req',
-        '-in',
-        'worker.csr',
-        '-CA',
-        'ca.crt',
-        '-CAkey',
-        'ca.key',
-        '-CAcreateserial',
-        '-out',
-        'worker.crt',
-        '-days',
-        calendarEnabled() ? '90' : '1',
-        '-extfile',
-        'worker.ext'
-      ]);
-      await this.certificateCommand('openssl', [
-        'verify', '-x509_strict', '-CAfile', 'ca.crt', '-purpose', 'sslclient', 'worker.crt'
-      ]);
-      await chmod(join(this.tlsRoot, 'worker.key'), 0o600);
-    }
+    await this.certificateCommand('openssl', [
+      'req',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-keyout',
+      'worker.key',
+      '-out',
+      'worker.csr',
+      '-subj',
+      '/CN=native-management-browser'
+    ]);
+    await writeFile(
+      join(this.tlsRoot, 'worker.ext'),
+      'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=clientAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n',
+      { mode: 0o600 }
+    );
+    await this.certificateCommand('openssl', [
+      'x509',
+      '-req',
+      '-in',
+      'worker.csr',
+      '-CA',
+      'ca.crt',
+      '-CAkey',
+      'ca.key',
+      '-CAcreateserial',
+      '-out',
+      'worker.crt',
+      '-days',
+      calendarEnabled() ? '90' : '1',
+      '-extfile',
+      'worker.ext'
+    ]);
+    await this.certificateCommand('openssl', [
+      'verify', '-x509_strict', '-CAfile', 'ca.crt', '-purpose', 'sslclient', 'worker.crt'
+    ]);
+    await chmod(join(this.tlsRoot, 'worker.key'), 0o600);
     const requiresDiagnosticIsolation = process.env.MANAGEMENT_NATIVE_TAG_USAGE === 'true' ||
       (process.env.MANAGEMENT_NATIVE_CALENDAR === 'true' && process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO === 'DAILY_WRITER');
     let diagnosticSubject: { path: string; sha256: string } | undefined;
@@ -252,25 +240,23 @@ litellm_settings:
     expect(verified.sourceCommit).toBe('246c0e126b6ef09654af058a9f0cb966ad78c18d');
     expect(verified.packages.litellm).toBe('1.106.0');
     expect(verified.packages['litellm-enterprise']).toBe('0.1.76');
-    if (process.env.MANAGEMENT_NATIVE_HEALTH === 'true') {
-      const installed = JSON.parse(
-        await this.compose([
-          'exec',
-          '-T',
-          'litellm',
-          'python',
-          '-c',
-          "import hashlib,json,pathlib; print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('/opt/daswork-policy/daswork_native_policy').glob('*.py')}))"
-        ])
-      );
-      const source = new URL('../../../litellm-runtime/native-policy-v1/daswork_native_policy/', import.meta.url);
-      const expected: Record<string, string> = {};
-      for (const name of (await readdir(source)).filter(name => name.endsWith('.py')))
-        expected[name] = createHash('sha256')
-          .update(await readFile(new URL(name, source)))
-          .digest('hex');
-      expect(installed).toEqual(expected);
-    }
+    const installed = JSON.parse(
+      await this.compose([
+        'exec',
+        '-T',
+        'litellm',
+        'python',
+        '-c',
+        "import hashlib,json,pathlib; print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('/opt/daswork-policy/daswork_native_policy').glob('*.py')}))"
+      ])
+    );
+    const source = new URL('../../../litellm-runtime/native-policy-v1/daswork_native_policy/', import.meta.url);
+    const expected: Record<string, string> = {};
+    for (const name of (await readdir(source)).filter(name => name.endsWith('.py')))
+      expected[name] = createHash('sha256')
+        .update(await readFile(new URL(name, source)))
+        .digest('hex');
+    expect(installed).toEqual(expected);
   }
   /** Specialized owned fixtures may configure the same backend before its first launch. */
   protected beforeBackendStart(): Promise<void> { return Promise.resolve(); }

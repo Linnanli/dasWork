@@ -19,9 +19,6 @@ public final class GatewayRequestHoldController {
     public record Observation(int schemaVersion,String authenticatedKeyFingerprint,String logicalRequestId,String nativeThreadId,String nativeTurnId,String requestDigest){
         @Override public String toString(){return "Observation[schemaVersion="+schemaVersion+"]";}
     }
-    public record CredentialFailure(int schemaVersion,String presentedKeyFingerprint){
-        @Override public String toString(){return "CredentialFailure[schemaVersion="+schemaVersion+"]";}
-    }
     public record Control(int schemaVersion){ }
     public record Completion(int schemaVersion,Boolean transportFinished){ }
     private final GatewayRequestHoldStore holds;private final AiJson json;
@@ -46,17 +43,6 @@ public final class GatewayRequestHoldController {
         AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);Completion input=read(request,Completion.class);
         if(input.schemaVersion()!=1||input.transportFinished()==null)throw AiJson.invalid();
         return R.ok(DesktopRequestHoldService.view(holds.finish(principal,AiJson.uuid(id).toString(),input.transportFinished())));
-    }
-    @PostMapping(value="/{id}:authentication-failed",consumes="application/json") public R<Map<String,Object>> authenticationFailed(@PathVariable String id,HttpServletRequest request) throws IOException {
-        AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);control(request);
-        var failed=holds.failAuthentication(principal,AiJson.uuid(id).toString());
-        return R.ok(Map.of("taskId",failed.taskId(),"generation",failed.generation(),"holdId",failed.holdId(),"nativeThreadId",failed.nativeThreadId(),"nativeTurnId",failed.nativeTurnId(),"detectedAt",failed.detectedAt().toString(),"errorCode","NATIVE_AUTHENTICATION_TERMINATED"));
-    }
-    /** No caller-supplied task/generation/turn is accepted, and this result never authorizes dispatch. */
-    @PostMapping(value="/credential-authentication-failed",consumes="application/json") public R<Map<String,Object>> credentialAuthenticationFailed(HttpServletRequest request) throws IOException {
-        AiJson.query(Set.of());var principal=GatewayServiceIdentity.principal(request);CredentialFailure input=read(request,CredentialFailure.class);
-        if(input.schemaVersion()!=1)throw AiJson.invalid();var failed=holds.failCredentialAuthentication(principal,input.presentedKeyFingerprint());
-        return R.ok(Map.of("taskId",failed.taskId(),"generation",failed.generation(),"detectedAt",failed.detectedAt().toString(),"errorCode","NATIVE_AUTHENTICATION_TERMINATED"));
     }
     private void control(HttpServletRequest request) throws IOException {if(read(request,Control.class).schemaVersion()!=1)throw AiJson.invalid();}
     private <T> T read(HttpServletRequest request,Class<T> type) throws IOException {

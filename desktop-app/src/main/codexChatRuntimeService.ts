@@ -871,10 +871,7 @@ export class CodexChatRuntimeService {
           const threadId = extractCodexThreadId(chunk)
           const turnId = extractCodexTurnId(chunk)
           if (chunk.type === 'error') {
-            const chunkErrorCode = codexRunRecoveryErrorCode(chunk.errorText)
-            if (chunkErrorCode === 'native_authentication_terminated' || !runErrorCode) {
-              runErrorCode = chunkErrorCode
-            }
+            runErrorCode ??= codexRunRecoveryErrorCode(chunk.errorText)
             if (
               activeRun.transportRecoveryAttempted &&
               runErrorCode === 'active_turn_unavailable'
@@ -2739,9 +2736,6 @@ function turnFailureDetail(event: CodexTurnLifecycleEvent): string | undefined {
 }
 
 function errorMessage(error: unknown): string {
-  if (isNativeAuthenticationTerminated(error)) {
-    return '认证失败，本次调用已中断。请修复认证后重新发起。'
-  }
   if (isMissingCodexCliError(error)) {
     return '未找到 Codex CLI。请安装 Codex CLI、将 codex 加入 PATH 并完成登录后重试。'
   }
@@ -2782,10 +2776,8 @@ type CodexRunRecoveryErrorCode =
   | 'app_server_transport_closed'
   | 'app_server_transport_terminated'
   | 'active_turn_unavailable'
-  | 'native_authentication_terminated'
 
 function codexRunRecoveryErrorCode(error: unknown): CodexRunRecoveryErrorCode | undefined {
-  if (isNativeAuthenticationTerminated(error)) return 'native_authentication_terminated'
   const code = isRecord(error) ? error.code : error instanceof Error ? error.message : error
   switch (code) {
     case 'app_server_transport_closed':
@@ -2795,19 +2787,6 @@ function codexRunRecoveryErrorCode(error: unknown): CodexRunRecoveryErrorCode | 
     default:
       return undefined
   }
-}
-
-function isNativeAuthenticationTerminated(error: unknown): boolean {
-  if (isRecord(error) && error.code === 'NATIVE_AUTHENTICATION_TERMINATED') return true
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === 'string'
-        ? error
-        : isRecord(error) && typeof error.message === 'string'
-          ? error.message
-          : ''
-  return /(?:^|[^A-Z0-9_])NATIVE_AUTHENTICATION_TERMINATED(?:$|[^A-Z0-9_])/u.test(message)
 }
 
 function cloneRecoveryMessages(messages: readonly UIMessage[]): UIMessage[] {

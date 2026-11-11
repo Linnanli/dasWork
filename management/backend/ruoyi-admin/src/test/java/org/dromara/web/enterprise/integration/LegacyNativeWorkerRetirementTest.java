@@ -76,7 +76,7 @@ class LegacyNativeWorkerRetirementTest {
         var adapter=mock(NativeModelApiAdapter.class);when(modelApi.getIfAvailable()).thenReturn(adapter);
         var next=registration.perform(work(WorkAction.RECONCILE),lease);assertEquals(State.UNKNOWN,next.state());
         assertEquals("NATIVE_MODEL_WRITE_UNCONFIRMED",next.errorCode());verify(adapter).lookup(spec);verify(adapter,never()).create(any());
-        verify(adapter,never()).observeEffectiveCost(any());verify(models,never()).claim(any(),any());
+        verify(models,never()).claim(any(),any());
     }
     @Test void originalCredentialPresenceDoesNotInventAnAckOrSuccessfulAdoption(){
         when(operation.kind()).thenReturn(Kind.CREDENTIAL_REPLACE);when(operation.phase()).thenReturn(Phase.APPLYING_NATIVE);

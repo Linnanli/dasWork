@@ -91,7 +91,6 @@ public class ModelGrantPolicy {
                     reasons.add(reason("CREDENTIAL_NOT_CURRENT","PROVIDER",provider));
                 if(!json.read(row.get("mapping").toString(),AiCatalogContracts.ModelRevisionSnapshot.class).missingFields().isEmpty())reasons.add(reason("MAPPING_INCOMPLETE","MODEL",id));
                 Object missing=row.get("price")==null?null:EnterpriseStore.jsonMap(row.get("price").toString()).get("missingFields");
-                boolean qualifiedPrice=false;
                 if(row.get("effective_at")==null||EnterpriseStore.instant(row.get("effective_at")).isAfter(Instant.now()))reasons.add(reason("PRICE_NOT_EFFECTIVE","MODEL",id));
                 if(qualification.size()==1) {
                     var binding=new AiModelQualification.Binding(id,row.get("active_revision").toString(),row.get("active_price_revision").toString(),
@@ -103,9 +102,8 @@ public class ModelGrantPolicy {
                             blocked=List.of("QUALIFICATION_UNAVAILABLE");
                     }catch(RuntimeException unavailable){blocked=List.of("QUALIFICATION_UNAVAILABLE");}
                     blocked.forEach(code->reasons.add(reason(code,"MODEL",id)));
-                    qualifiedPrice=blocked.isEmpty();
                 }
-                if(AiModelQualification.priceIncomplete(missing,qualifiedPrice))reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
+                if(AiModelQualification.priceIncomplete(missing))reasons.add(reason("PRICE_INCOMPLETE","MODEL",id));
             }
             if(!current && qualification.size()!=1)reasons.add(reason("QUALIFICATION_NOT_CONNECTED","MODEL",id));
             universe.put(id,List.copyOf(reasons));

@@ -63,6 +63,8 @@ class NativeSessionKeyIT {
     private final Map<String, LiteLlmAdminAdapter.NativeKey> nativeKeys = new ConcurrentHashMap<>();
     private final AtomicInteger sends = new AtomicInteger(), plans = new AtomicInteger(), reads = new AtomicInteger();
     private final AtomicReference<Runnable> duringGenerate = new AtomicReference<>();
+    private final AtomicReference<List<String>> authorizedRoutes = new AtomicReference<>(List.of("dw-model-1-r1-p1", "dw-model-2-r1-p1"));
+    private final NativeSessionAccessService access = mock(NativeSessionAccessService.class);
     private final String secret = "sk-" + UUID.randomUUID().toString().replace("-", "");
     private long nativeLifetimeSeconds = 86405;
 
@@ -122,10 +124,10 @@ class NativeSessionKeyIT {
     private NativeSessionKeyContract.Specification plan(EnterpriseSessions.DesktopOrigin current, Long duration) {
         assertTrue(TransactionSynchronizationManager.isActualTransactionActive()); plans.incrementAndGet();
         return new NativeSessionKeyContract.Specification(current.reference(), duration,
-            new NativeV1Contracts.KeyBinding("dw-org-1", "dw-user-2", "dw-team-100", List.of("dw-tag-100"), 1, 1), List.of("dw-model-1-r1-p1", "dw-model-2-r1-p1"));
+            new NativeV1Contracts.KeyBinding("dw-org-1", "dw-user-2", "dw-team-100", List.of("dw-tag-100"), 1, 1), authorizedRoutes.get());
     }
     private NativeSessionKeyService service(GatewayCredentialDeliveryStore delivery, Clock clock) {
-        return new NativeSessionKeyService(repository, api, delivery, this::plan, clock);
+        return new NativeSessionKeyService(repository, api, delivery, this::plan, access, clock);
     }
     private NativeSessionKeyService.Status deliver() { return service.deliver(origin, (metadata, material) -> assertEquals(secret, new String(material))); }
     private void revoke() { jdbc.update("update enterprise_ai_desktop_session set revoked_at=clock_timestamp() where ref=?::uuid", origin.reference()); }
@@ -140,10 +142,26 @@ class NativeSessionKeyIT {
         service = service(copies, Clock.systemUTC());
         assertEquals(first, deliver()); assertEquals(first, service.status(origin));
         assertTrue(cache.getBucket(GatewayCredentialDeliveryStore.sessionName(origin.reference())).remainTimeToLive() <= originalTtl);
-        assertEquals(1, sends.get()); assertEquals(1, plans.get()); assertEquals(0, reads.get());
+        assertEquals(1, sends.get()); assertEquals(5, plans.get()); assertEquals(0, reads.get());
         var association = repository.read(origin).orElseThrow(); assertEquals(86400, association.specification().durationSeconds());
         assertFalse(sql("select row_to_json(k)::text from enterprise_ai_session_key k").contains(secret));
         assertFalse(cache.<String>getBucket(GatewayCredentialDeliveryStore.sessionName(origin.reference()), StringCodec.INSTANCE).get().contains("sk-"));
+    }
+
+    @Test void memberPreparationMustSucceedBeforeAnyKeyIsClaimedOrSent() {
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",409,"private")).doNothing()
+            .when(access).prepareCreation(eq(origin),any());
+        var unavailable=deliver();
+        assertEquals(PENDING,unavailable.state());
+        assertEquals("NATIVE_RESULT_UNKNOWN",unavailable.reasonCode());
+        assertEquals("0",sql("select count(*) from enterprise_ai_session_key"));
+        assertEquals(0,sends.get());
+
+        assertEquals(READY,deliver().state());
+        var ordered=inOrder(access,api);
+        ordered.verify(access,times(2)).prepareCreation(eq(origin),any());
+        ordered.verify(api).generateSession(any(),any());
+        assertEquals(1,sends.get());
     }
 
     @Test void concurrentRetryCannotSendWhileOriginalCreateIsInFlight() throws Exception {
@@ -158,10 +176,33 @@ class NativeSessionKeyIT {
             var first = executor.submit(this::deliver); assertTrue(entered.await(10, TimeUnit.SECONDS));
             // Native metadata may already exist, but the in-flight callback has not published the secret.
             var second = executor.submit(this::deliver).get(10, TimeUnit.SECONDS);
-            assertNotEquals(READY, second.state()); assertEquals(1, sends.get()); assertEquals(1, plans.get());
+            assertNotEquals(READY, second.state()); assertEquals(1, sends.get()); assertEquals(2, plans.get());
             release.countDown(); assertEquals(READY, first.get(10, TimeUnit.SECONDS).state()); assertEquals(READY, deliver().state());
             assertEquals(1, sends.get());
         } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void authorizationChangedWhileCreatingPreventsInitialAndRecoveredDelivery() {
+        duringGenerate.set(() -> authorizedRoutes.set(List.of()));
+        assertEquals("SESSION_KEY_ACCESS_PENDING", service.deliver(origin, (key, material) -> fail()).reasonCode());
+        var association = repository.read(origin).orElseThrow();
+        assertNotNull(association.nativeKey());
+        assertNotNull(association.deliveryHash());
+        service = service(copies, Clock.systemUTC());
+        assertEquals(PENDING, service.status(origin).state());
+        assertEquals(PENDING, service.deliver(origin, (key, material) -> fail()).state());
+        assertEquals(1, sends.get());
+        assertEquals(0, reads.get());
+        verify(access).completeLateCreation(origin);
+    }
+
+    @Test void authorizationChangedAfterFirstDeliveryPreventsRepeatedDelivery() {
+        assertEquals(READY, deliver().state());
+        authorizedRoutes.set(List.of());
+        assertEquals(PENDING, service.deliver(origin, (key, material) -> fail()).state());
+        assertEquals(1, sends.get());
+        verify(access).prepareCreation(eq(origin),any());
+        verifyNoMoreInteractions(access);
     }
 
     @Test void lostCreateResponseRecoversOnlyNativeFactsAndCannotInventTheMissingSecret() {
@@ -169,14 +210,14 @@ class NativeSessionKeyIT {
         var first = deliver(); assertEquals(UNAVAILABLE, first.state()); assertEquals("SESSION_KEY_SECRET_UNAVAILABLE", first.reasonCode());
         assertNotNull(repository.read(origin).orElseThrow().nativeKey()); assertNull(repository.read(origin).orElseThrow().deliveryHash());
         service = service(copies, Clock.systemUTC()); assertEquals(first, deliver());
-        assertEquals(1, sends.get()); assertEquals(1, reads.get()); assertEquals(1, plans.get());
+        assertEquals(1, sends.get()); assertEquals(1, reads.get()); assertEquals(2, plans.get());
         assertNull(cache.getBucket(GatewayCredentialDeliveryStore.sessionName(origin.reference())).get());
     }
 
     @Test void absentAliasAfterUnknownSendDoesNotProveTheRequestCanBeReplayed() {
         doAnswer(call -> { sends.incrementAndGet(); throw new EnterpriseException("NATIVE_RESULT_UNKNOWN", 503, "synthetic unresolved transport"); }).when(api).generateSession(any(), any());
         assertEquals(PENDING, deliver().state()); service = service(copies, Clock.systemUTC());
-        assertEquals(PENDING, deliver().state()); assertEquals(1, sends.get()); assertEquals(2, reads.get()); assertEquals(1, plans.get());
+        assertEquals(PENDING, deliver().state()); assertEquals(1, sends.get()); assertEquals(2, reads.get()); assertEquals(2, plans.get());
         assertEquals("1", sql("select count(*) from enterprise_ai_session_key"));
     }
 
@@ -286,7 +327,7 @@ class NativeSessionKeyIT {
         var invalid = new NativeSessionKeyService(repository, api, copies, (current, duration) -> {
             var correct = plan(current, duration);
             return new NativeSessionKeyContract.Specification(current.reference(), duration + 1, correct.binding(), correct.routes());
-        }, Clock.systemUTC());
+        }, access, Clock.systemUTC());
         assertThrows(EnterpriseException.class, () -> invalid.deliver(origin, (metadata, material) -> fail()));
         assertEquals("0", sql("select count(*) from enterprise_ai_session_key")); assertEquals(0, sends.get());
     }

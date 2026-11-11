@@ -37,17 +37,13 @@ public final class NativeModelCheckCommandService {
     private final List<NativeDiagnosticSubjectResolver> subjects;
     private final AiOperationService operations;
     private final NativeModelCheckIntentRepository intents;
-    private final NativeModelQualificationCostSource costs;
-    private final NativeModelQualificationConfigurationSource configuration;
 
     public NativeModelCheckCommandService(EnterpriseStore store, EnterpriseSessions sessions, AiJson json,
                                           NativeModelCatalogService catalog, NativeModelDiagnosticPreflightService preflight,
                                           List<NativeDiagnosticSubjectResolver> subjects, AiOperationService operations,
-                                          NativeModelCheckIntentRepository intents,NativeModelQualificationCostSource costs,NativeModelQualificationConfigurationSource configuration) {
+                                          NativeModelCheckIntentRepository intents) {
         this.store = store; this.sessions = sessions; this.json = json; this.catalog = catalog;
         this.preflight = preflight; this.subjects = List.copyOf(subjects); this.operations = operations; this.intents = intents;
-        this.costs=costs;
-        this.configuration=configuration;
     }
 
     public AiContracts.Accepted start(EnterpriseActor actor, String origin, String modelId, Request request) {
@@ -84,8 +80,6 @@ public final class NativeModelCheckCommandService {
             requireDeadline(expires);
             sessions.requireAiOriginCommit(actor.userId(), actor.authVersion(), origin);
             preflight.requireCurrentSourcesCommit(actor,inspection);
-            if(inspection.currencySource()!=null && expires.isAfter(inspection.currencySource().validUntil()))
-                throw NativeCnyPriceSource.unavailable();
             subjects.getFirst().requireCurrentSnapshot(subject);
             var currentPrice = catalog.getPrice(actor, modelId, request.priceRevision());
             var currentRevision = catalog.getRevision(actor, modelId, request.modelRevision());
@@ -102,8 +96,6 @@ public final class NativeModelCheckCommandService {
                 List.of(), check, request.expectedVersion());
             var accepted = operations.acceptNativeCheck(actor, origin, command, modelId, intent, request.reason(), operation);
             intents.register(actor, operation, model, revision, price, expected, key, subject);
-            costs.recordCommit(operation,inspection);
-            configuration.recordCommit(operation,inspection);
             return json.map(accepted);
         });
         return json.read(json.write(result), AiContracts.Accepted.class);

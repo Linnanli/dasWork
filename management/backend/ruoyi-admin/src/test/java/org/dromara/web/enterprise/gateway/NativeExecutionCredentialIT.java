@@ -57,8 +57,9 @@ class NativeExecutionCredentialIT {
     private static RedissonClient cache;
     private JdbcTemplate jdbc;private EnterpriseStore store;private String database;
     private HistoricalGatewayBindingLeaseFixture leases;private GatewayBindingLeaseService.Lease lease;
-    private NativeSubjectService subjects;private NativeKeyBindingResolver resolver;
-    private NativeV1AdminAdapter api;private GatewayCredentialDeliveryStore copies;
+    private NativeSubjectService subjects;private HistoricalNativeKeyBindingResolver resolver;
+    private NativeV1AdminAdapter api;
+    private HistoricalNativeTeamPermissionAdapter historicalTeams;private GatewayCredentialDeliveryStore copies;
     private GatewayCredentialOwnership ownership;private HistoricalGatewayCredentialFixture service;private String binding;
     @org.junit.jupiter.api.io.TempDir Path permissionIngressRoot;
     private final Map<String,LiteLlmAdminAdapter.NativeKey> nativeKeys=new ConcurrentHashMap<>();
@@ -85,9 +86,10 @@ class NativeExecutionCredentialIT {
         jdbc.update("update enterprise_ai_binding set state='PENDING' where id=?::uuid",binding);
         lease=leases.issue(binding,uuid());
         api=mock(NativeV1AdminAdapter.class);
+        historicalTeams=mock(HistoricalNativeTeamPermissionAdapter.class);
         when(api.observeBudget(any(),any())).thenAnswer(call->{Subject subject=call.getArgument(0);String id=call.getArgument(1);var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",id);
             return new NativeV1AdminAdapter.BudgetObservation(subject,id,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,Presence.SOURCE_UNAVAILABLE,Instant.now());});
-        subjects=new NativeSubjectService(store,JSON,api);resolver=new NativeKeyBindingResolver(store,subjects,mock(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class));
+        subjects=new NativeSubjectService(store,JSON,api);resolver=new HistoricalNativeKeyBindingResolver(store,subjects,mock(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class));
         byte[] key=new byte[32];new java.security.SecureRandom().nextBytes(key);copies=spy(new GatewayCredentialDeliveryStore(cache,key));Arrays.fill(key,(byte)0);
         ownership=new GatewayCredentialOwnership(store,"native-fixture","https://native.fixture.invalid","e".repeat(64));
         store.tx(()->{new GatewayServiceIdentity(store).register(new GatewayServiceIdentity.Registration("native-fixture","native-gateway-fixture","f".repeat(64)));return null;});
@@ -355,9 +357,9 @@ class NativeExecutionCredentialIT {
         when(sessions.requireAiOrigin(ADMIN.userId(),ADMIN.authVersion(),origin)).thenReturn(ADMIN);
         var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);
         var reads=new NativeTaskRequestLogReadService(store,sessions,beans.getBeanProvider(NativeCredentialRuntime.class));
-        clearInvocations(api,copies);
+        clearInvocations(api,historicalTeams,copies);
         assertEquals("NOT_QUERIED",reads.read(ADMIN,hold.id()).nativeObservation().state());
-        verifyNoInteractions(api,copies);assertCode("NOT_FOUND",()->reads.read(ADMIN,logical));
+        verifyNoInteractions(api,historicalTeams,copies);assertCode("NOT_FOUND",()->reads.read(ADMIN,logical));
         var signature=java.security.Signature.getInstance("Ed25519");signature.initSign(keyPair.getPrivate());signature.update(GatewayRequestHoldStore.confirmationPayload(hold));
         holds.confirm(principal,hold.id(),Base64.getEncoder().encodeToString(signature.sign()));assertTrue(holds.claim(principal,hold.id()).maySend());
         var claimed=holds.finish(principal,hold.id(),false);
@@ -396,7 +398,7 @@ class NativeExecutionCredentialIT {
         var status=reads.read(ADMIN,hold.id());assertEquals("UNKNOWN",status.nativeObservation().duration().state());assertEquals("NATIVE_DURATION_UNAVAILABLE_OR_INVALID",status.nativeObservation().duration().reasonCode());assertEquals(log.rawSpend().toPlainString(),status.nativeObservation().rawAmount());assertEquals("UNRECOGNIZED",status.nativeObservation().nativeStatus());assertFalse(MAPPER.writeValueAsString(status).contains("sk-sensitive"));
         var other=new HistoricalGatewayCredentialFixture(store,leases,api,copies,resolver,new GatewayCredentialOwnership(store,"native-fixture","https://other.fixture.invalid","e".repeat(64)));
         var wrongBeans=new org.springframework.beans.factory.support.StaticListableBeanFactory();wrongBeans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->other);
-        clearInvocations(api);assertEquals("UNKNOWN",new NativeTaskRequestLogReadService(store,sessions,wrongBeans.getBeanProvider(NativeCredentialRuntime.class)).read(ADMIN,hold.id()).nativeObservation().state());verifyNoInteractions(api);
+        clearInvocations(api,historicalTeams);assertEquals("UNKNOWN",new NativeTaskRequestLogReadService(store,sessions,wrongBeans.getBeanProvider(NativeCredentialRuntime.class)).read(ADMIN,hold.id()).nativeObservation().state());verifyNoInteractions(api,historicalTeams);
         doAnswer(call->{holds.finish(principal,hold.id(),true);return Optional.of(log);}).when(api).observeExecutionSpendByPolicyCallId(any(),any(),any(),any(),any());
         assertCode("VERSION_CONFLICT",()->reads.read(ADMIN,hold.id()));
         doAnswer(call->{service.revoke(intent.id());return Optional.of(log);}).when(api).observeExecutionSpendByPolicyCallId(any(),any(),any(),any(),any());
@@ -416,7 +418,7 @@ class NativeExecutionCredentialIT {
         when(sessions.requireAiAdmin()).thenReturn(ADMIN);when(sessions.aiOriginReference()).thenReturn(origin);
         when(sessions.requireAiOrigin(ADMIN.userId(),ADMIN.authVersion(),origin)).thenReturn(ADMIN);
         var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();
-        beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);beans.addBean("bindings",resolver);
+        beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);beans.addBean("bindings",resolver.bindings());
         var policy=new ModelGrantPolicy(store,JSON,List.of());
         var reads=new NativeTaskKeyDiagnosticService(store,sessions,beans.getBeanProvider(NativeCredentialRuntime.class),beans.getBeanProvider(NativeKeyBindingResolver.class),policy);
         var page=reads.list(ADMIN,lease.taskId(),null,1,20);
@@ -426,7 +428,7 @@ class NativeExecutionCredentialIT {
         assertTrue(reads.list(ADMIN,lease.taskId(),null,2,20).items().isEmpty());
         assertCode("VALIDATION_ERROR",()->reads.list(ADMIN,lease.taskId(),"0",1,20));
         assertCode("NOT_FOUND",()->reads.list(ADMIN,uuid(),null,1,20));
-        clearInvocations(api,copies);
+        clearInvocations(api,historicalTeams,copies);
         var view=reads.read(ADMIN,lease.taskId(),intent.id());
         assertEquals("MATCHED",view.nativeObservation().identityState());assertEquals("PRESENT",view.nativeObservation().visibility());
         assertEquals("1",view.businessUserId());assertEquals(NativeTaskKeyDiagnosticService.Subjects.from(sent.get().binding()),view.issuedSubjects());
@@ -463,9 +465,9 @@ class NativeExecutionCredentialIT {
         var other=new HistoricalGatewayCredentialFixture(store,leases,api,copies,resolver,wrongOwner);
         var wrongBeans=new org.springframework.beans.factory.support.StaticListableBeanFactory();wrongBeans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->other);
         var wrongRuntimeReads=new NativeTaskKeyDiagnosticService(store,sessions,wrongBeans.getBeanProvider(NativeCredentialRuntime.class),beans.getBeanProvider(NativeKeyBindingResolver.class),policy);
-        clearInvocations(api);
+        clearInvocations(api,historicalTeams);
         assertEquals("UNKNOWN",wrongRuntimeReads.read(ADMIN,lease.taskId(),intent.id()).nativeObservation().visibility());
-        verifyNoInteractions(api);
+        verifyNoInteractions(api,historicalTeams);
         doAnswer(call->{when(sessions.requireAiOrigin(ADMIN.userId(),ADMIN.authVersion(),origin))
             .thenThrow(new EnterpriseException("FORBIDDEN",403,"lost fixture"));return Optional.empty();}).when(api).lookup(any());
         assertCode("FORBIDDEN",()->reads.read(ADMIN,lease.taskId(),intent.id()));
@@ -481,7 +483,7 @@ class NativeExecutionCredentialIT {
         when(sessions.requireAiAdmin()).thenReturn(ADMIN);when(sessions.aiOriginReference()).thenReturn(origin);
         when(sessions.requireAiOrigin(ADMIN.userId(),ADMIN.authVersion(),origin)).thenReturn(ADMIN);
         var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();
-        beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);beans.addBean("bindings",resolver);
+        beans.addBean("runtime",(HistoricalNativeCredentialRuntimeFixture)()->service);beans.addBean("bindings",resolver.bindings());
         // Isolated current-policy input only; no fabricated production qualification is installed.
         var qualified=new AtomicReference<List<String>>(List.of());
         AiModelQualification fixture=target->{assertTrue(TransactionSynchronizationManager.isActualTransactionActive());return qualified.get();};
@@ -492,14 +494,14 @@ class NativeExecutionCredentialIT {
             jdbc.update("update enterprise_ai_model set enabled=true where id=200");
             jdbc.update("insert into enterprise_ai_model_grant(subject_type,subject_id,allow_mode,version) values('ENTERPRISE',1,'EXPLICIT',1)");
             jdbc.update("insert into enterprise_ai_model_grant_item(subject_type,subject_id,model_id,permission) values('ENTERPRISE',1,200,'ALLOW')");return null;});
-        clearInvocations(api,copies);long version=service.get(intent.id()).version();
+        clearInvocations(api,historicalTeams,copies);long version=service.get(intent.id()).version();
         int events=jdbc.queryForObject("select count(*) from enterprise_ai_native_credential_event",Integer.class);
         var matching=reads.read(ADMIN,lease.taskId(),intent.id());
         assertEquals("MATCHED",matching.currentSubjects().state());assertEquals(matching.issuedSubjects(),matching.currentSubjects().subjects());
         assertEquals("ALLOWED",matching.currentModelAuthorization().state());assertEquals("CURRENT_D01_POLICY",matching.currentModelAuthorization().source());
         assertEquals("MATCHED",matching.currentModelMapping().state());assertEquals("NOT_CHECKED",matching.currentAuthorizationState());
         // Real production qualification has no real activation receipt in this fixture and must deny, never inherit fixture allow.
-        var strict=new ModelGrantPolicy(store,JSON,List.of(new NativeModelQualificationService(store,JSON,List.of())));
+        var strict=new ModelGrantPolicy(store,JSON,List.of(new NativeModelQualificationService(store,JSON)));
         var strictReads=new NativeTaskKeyDiagnosticService(store,sessions,beans.getBeanProvider(NativeCredentialRuntime.class),beans.getBeanProvider(NativeKeyBindingResolver.class),strict);
         assertTrue(strictReads.read(ADMIN,lease.taskId(),intent.id()).currentModelAuthorization().reasons().stream()
             .anyMatch(reason->"NATIVE_QUALIFICATION_ACTIVATION_RECEIPT_UNAVAILABLE".equals(reason.code())));
@@ -566,9 +568,9 @@ class NativeExecutionCredentialIT {
                 });return null;
             }).when(api).generate(any(),any());
             ownership=new GatewayCredentialOwnership(store,"native-fixture",nativeFixture.origin().toString(),nativeFixture.certificateFingerprint());
-            var gate=new org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService(store,JSON,nativeFixture.adapter());
-            resolver=new NativeKeyBindingResolver(store,subjects,gate);service=coordinator();
-            var sync=new NativeModelPermissionSyncService(new NativeModelPermissionSyncRepository(store,JSON),api);
+            var gate=new org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService(store,JSON,nativeFixture.historicalTeams());
+            resolver=new HistoricalNativeKeyBindingResolver(store,subjects,gate);service=coordinator();
+            var sync=new NativeModelPermissionSyncService(new NativeModelPermissionSyncRepository(store,JSON),historicalTeams);
             for(int i=0;i<3;i++){sync.tick();gate.tick();}
             var claimed=prepare();assertEquals("ACTIVE",service.execute(claimed.id()).state());
             service.claim(claimed.deliveryId(),lease.sessionRef(),lease.executionInstanceId(),(metadata,material)->assertTrue(material.length>0));
@@ -768,7 +770,7 @@ class NativeExecutionCredentialIT {
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
             if(reads.incrementAndGet()==2)throw new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"synthetic readback outage");
             return permissionObservation(fixture.nativeTeams().get(call.getArgument(0)));
-        }).when(api).observeTeamModelAccess(anyString(),anyString());
+        }).when(historicalTeams).observeTeamModelAccess(anyString(),anyString());
         fixture.sync().tick();var original=fixture.journal().current(100).orElseThrow();
         assertEquals("ACKNOWLEDGED",original.writeState());assertEquals("UNKNOWN",original.readState());assertEquals(1,fixture.posts().get());
         jdbc.update("update enterprise_ai_native_permission_team_write set retry_at=clock_timestamp()-interval '1 second' where id=?::uuid",original.id());
@@ -824,10 +826,10 @@ class NativeExecutionCredentialIT {
     }
     @Test void permissionSyncLostWriteReplySurvivesServiceReconstructionWithoutAnotherPost(){
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();
-        doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());fixture.posts().incrementAndGet();var scope=call.<NativeModelAccessContract.TeamScope>getArgument(3);fixture.nativeTeams().put(scope.teamId(),scope);throw new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"synthetic lost Team reply");}).when(api).sendTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
+        doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());fixture.posts().incrementAndGet();var scope=call.<NativeModelAccessContract.TeamScope>getArgument(3);fixture.nativeTeams().put(scope.teamId(),scope);throw new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"synthetic lost Team reply");}).when(historicalTeams).sendTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
         fixture.sync().tick();var original=fixture.journal().current(100).orElseThrow();assertEquals("UNKNOWN",original.writeState());
         jdbc.update("update enterprise_ai_native_permission_team_write set retry_at=clock_timestamp()-interval '1 second' where id=?::uuid",original.id());
-        new NativeModelPermissionSyncService(new NativeModelPermissionSyncRepository(store,JSON),api).tick();
+        new NativeModelPermissionSyncService(new NativeModelPermissionSyncRepository(store,JSON),historicalTeams).tick();
         assertEquals(1,fixture.posts().get());assertEquals("MATCHED",fixture.journal().current(100).orElseThrow().readState());assertEquals("UNKNOWN",fixture.journal().current(100).orElseThrow().writeState());
     }
     @Test void permissionSyncDatabaseRejectsRewrittenIntentResendAndFalseMatchedObservation(){
@@ -843,24 +845,24 @@ class NativeExecutionCredentialIT {
     @Test void permissionSyncRecoveredOriginalProcessSuccessAllowsNewVersionWithoutRepeatingOldPost(){
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();
         doAnswer(call->{fixture.posts().incrementAndGet();var scope=call.<NativeModelAccessContract.TeamScope>getArgument(3);fixture.nativeTeams().put(scope.teamId(),scope);
-            throw new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"explicit lost original reply");}).when(api).sendTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
+            throw new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"explicit lost original reply");}).when(historicalTeams).sendTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
         fixture.sync().tick();var original=fixture.journal().current(100).orElseThrow();assertEquals("UNKNOWN",original.writeState());
         var retained=fixture.journal().get(original.id());assertEquals(PERMISSION_PROCESS,retained.senderProcessId());
         changePermission(false);fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
         jdbc.update("update enterprise_ai_native_permission_team_write set retry_at=clock_timestamp()-interval '1 second' where id=?::uuid",original.id());
-        doReturn(new NativeV1AdminAdapter.TeamWriteReceipt("SUCCEEDED",200,Instant.now())).when(api)
+        doReturn(new HistoricalNativeTeamPermissionAdapter.TeamWriteReceipt("SUCCEEDED",200,Instant.now())).when(historicalTeams)
             .observeTrackedTeamModelAccess(PERMISSION_PROCESS,original.id(),retained.sendToken(),retained.scope());
-        new NativeModelPermissionSyncService(new NativeModelPermissionSyncRepository(store,JSON),api).tick();
+        new NativeModelPermissionSyncService(new NativeModelPermissionSyncRepository(store,JSON),historicalTeams).tick();
         assertNotNull(fixture.journal().get(original.id()).writeAckAt());assertEquals(1,fixture.posts().get());
         var next=fixture.journal().claim(PERMISSION_CHANNEL).orElseThrow();assertEquals("100",fixture.journal().get(next.id()).departmentId());assertNotEquals(original.id(),next.id());
         assertEquals("UNVERIFIED",fixture.journal().current(100).orElseThrow().fleetState());fixture.journal().release(next);
     }
     @Test void permissionSyncUnavailableRecoveryCapabilityDoesNotPermanentlyClaimOrUseLegacyWrite(){
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();
-        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"explicit old runtime")).when(api).teamPermissionWriterProcess();
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"explicit old runtime")).when(historicalTeams).teamPermissionWriterProcess();
         try(var worker=new NativeModelPermissionSyncWorker(fixture.sync())){assertDoesNotThrow(worker::tick);}
         assertEquals(0,fixture.posts().get());assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_permission_team_write where send_token is not null",Long.class));
-        verify(api,never()).sendTeamModelAccess(any());
+        verify(historicalTeams,never()).sendTeamModelAccess(any());
     }
     @Test void permissionSyncUnknownOriginalResultNeverChangesItsPersistedProcessOrAcknowledgesReadback(){
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
@@ -868,13 +870,13 @@ class NativeExecutionCredentialIT {
         fixture.journal().observe(work,permissionObservation(send.scope()));fixture.journal().release(work);
         jdbc.update("update enterprise_ai_native_permission_team_write set retry_at=clock_timestamp()+interval '1 hour' where id<>?::uuid",work.id());
         for(String state:List.of("NOT_FOUND","RUNNING","UNKNOWN")){
-            doReturn(new NativeV1AdminAdapter.TeamWriteReceipt(state,null,Instant.now())).when(api).observeTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
+            doReturn(new HistoricalNativeTeamPermissionAdapter.TeamWriteReceipt(state,null,Instant.now())).when(historicalTeams).observeTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
             jdbc.update("update enterprise_ai_native_permission_team_write set retry_at=clock_timestamp()-interval '1 second' where id=?::uuid",work.id());fixture.sync().tick();
             assertNull(fixture.journal().get(work.id()).writeAckAt());assertEquals(PERMISSION_PROCESS,fixture.journal().get(work.id()).senderProcessId());
         }
-        assertEquals(0,fixture.posts().get());verify(api,times(3)).teamPermissionWriterProcess();
-        verify(api,times(3)).observeTrackedTeamModelAccess(PERMISSION_PROCESS,send.id(),send.token(),send.scope());
-        verify(api,never()).sendTrackedTeamModelAccess(anyString(),eq(send.id()),anyString(),any());
+        assertEquals(0,fixture.posts().get());verify(historicalTeams,times(3)).teamPermissionWriterProcess();
+        verify(historicalTeams,times(3)).observeTrackedTeamModelAccess(PERMISSION_PROCESS,send.id(),send.token(),send.scope());
+        verify(historicalTeams,never()).sendTrackedTeamModelAccess(anyString(),eq(send.id()),anyString(),any());
     }
     @Test void permissionSyncConcurrentWorkersShareOnePostAndSchedulerFailureDoesNotLoseIntent() throws Exception {
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
@@ -882,16 +884,16 @@ class NativeExecutionCredentialIT {
         var a=CompletableFuture.runAsync(()->{try{ready.await();fixture.sync().process(work);}catch(InterruptedException e){throw new RuntimeException(e);}});
         var b=CompletableFuture.runAsync(()->{try{ready.await();fixture.sync().process(work);}catch(InterruptedException e){throw new RuntimeException(e);}});ready.countDown();a.get(20,TimeUnit.SECONDS);b.get(20,TimeUnit.SECONDS);
         assertEquals(1,fixture.posts().get());fixture.journal().release(work);
-        when(api.channelDigest()).thenThrow(new IllegalStateException("synthetic management outage"));try(var worker=new NativeModelPermissionSyncWorker(fixture.sync())){assertDoesNotThrow(worker::tick);}
-        doReturn(PERMISSION_CHANNEL).when(api).channelDigest();fixture.sync().tick();assertEquals(2,fixture.posts().get());
+        when(historicalTeams.channelDigest()).thenThrow(new IllegalStateException("synthetic management outage"));try(var worker=new NativeModelPermissionSyncWorker(fixture.sync())){assertDoesNotThrow(worker::tick);}
+        doReturn(PERMISSION_CHANNEL).when(historicalTeams).channelDigest();fixture.sync().tick();assertEquals(2,fixture.posts().get());
     }
     @Test void permissionSyncCurrentReaderCannotReplaceUnknownOriginalSenderOrMintAcknowledgement(){
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
         var work=fixture.journal().claim(PERMISSION_CHANNEL).orElseThrow();var send=fixture.journal().start(work,PERMISSION_CHANNEL,PERMISSION_PROCESS).orElseThrow();
         fixture.nativeTeams().put(send.scope().teamId(),send.scope());fixture.journal().release(work);
-        String replacement=uuid();doReturn(replacement).when(api).teamPermissionWriterProcess();
+        String replacement=uuid();doReturn(replacement).when(historicalTeams).teamPermissionWriterProcess();
         doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"explicit original process has exited"))
-            .when(api).observeTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
+            .when(historicalTeams).observeTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
         jdbc.update("update enterprise_ai_native_permission_team_write set retry_at=clock_timestamp()-interval '1 second' where id=?::uuid",work.id());
         fixture.sync().tick();var observed=fixture.journal().get(work.id());
         assertEquals(replacement,observed.readerProcessId());assertEquals(PERMISSION_PROCESS,observed.senderProcessId());
@@ -907,7 +909,7 @@ class NativeExecutionCredentialIT {
         var token=jdbc.queryForObject("select worker_token::text from enterprise_ai_native_permission_team_write where id=?::uuid",String.class,status.id());
         var work=new NativeModelPermissionSyncRepository.Work(status.id(),token);
         doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"explicit read process changed"))
-            .when(api).observeProcessTeamModelAccess(anyString(),anyString(),anyString());
+            .when(historicalTeams).observeProcessTeamModelAccess(anyString(),anyString(),anyString());
         fixture.sync().process(work);fixture.journal().release(work);var failed=fixture.journal().get(status.id());
         assertNull(failed.readerProcessId());assertEquals("UNKNOWN",failed.readState());assertEquals(original.writeAckAt(),failed.writeAckAt());
         assertEquals(PERMISSION_PROCESS,failed.senderProcessId());assertEquals(1,fixture.posts().get());
@@ -917,12 +919,12 @@ class NativeExecutionCredentialIT {
     private ChangeFixture changeFixture(){
         var sync=permissionSyncFixture();sync.permissions().calculatePending().orElseThrow();
         for(int i=0;i<3;i++)sync.sync().tick();
-        when(api.observeProcessTeamAuthentication(anyString(),anyString(),anyString(),any())).thenAnswer(call->{
+        when(historicalTeams.observeProcessTeamAuthentication(anyString(),anyString(),anyString(),any())).thenAnswer(call->{
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
-            return new NativeV1AdminAdapter.ProcessTeamAuthenticationObservation(call.getArgument(0),permissionObservation(sync.nativeTeams().get(call.getArgument(1))));
+            return new HistoricalNativeTeamPermissionAdapter.ProcessTeamAuthenticationObservation(call.getArgument(0),permissionObservation(sync.nativeTeams().get(call.getArgument(1))));
         });
-        var gate=new org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService(store,JSON,api);
-        resolver=new NativeKeyBindingResolver(store,subjects,gate);service=coordinator();
+        var gate=new org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService(store,JSON,historicalTeams);
+        resolver=new HistoricalNativeKeyBindingResolver(store,subjects,gate);service=coordinator();
         return new ChangeFixture(sync,gate);
     }
     private void confirmChanges(ChangeFixture fixture){for(int i=0;i<3;i++)fixture.gate().tick();}
@@ -935,12 +937,12 @@ class NativeExecutionCredentialIT {
         var original=jdbc.queryForList("select * from enterprise_ai_native_permission_authentication order by sequence");
         for(int i=0;i<64;i++)f.gate().tick();
         assertEquals(original,jdbc.queryForList("select * from enterprise_ai_native_permission_authentication order by sequence"));
-        verify(api,times(3)).observeProcessTeamAuthentication(anyString(),anyString(),anyString(),any());
+        verify(historicalTeams,times(3)).observeProcessTeamAuthentication(anyString(),anyString(),anyString(),any());
         var key=prepare();service.execute(key.id());assertEquals("ACTIVE",service.get(key.id()).state());assertEquals(1,sends.get());
     }
     @Test void changeConfirmationRejectsChangedChannelAndDoesNotTreatAnAckAsAuthentication(){
         var f=changeFixture();confirmChanges(f);
-        when(api.channelDigest()).thenReturn("9".repeat(64));
+        when(historicalTeams.channelDigest()).thenReturn("9".repeat(64));
         assertCode("NATIVE_PERMISSION_NOT_EFFECTIVE",this::prepare);assertEquals(0,sends.get());
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
     }
@@ -964,37 +966,37 @@ class NativeExecutionCredentialIT {
         var f=changeFixture();String write=f.sync().journal().current(102).orElseThrow().id(),id=uuid();
         jdbc.update("insert into enterprise_ai_native_permission_authentication(id,team_write_id,contract_version) values(?::uuid,?::uuid,'NATIVE_PERMISSION_CHANGE_V2')",id,write);
         var scope=f.sync().journal().get(write).scope();
-        var wrong=new NativeV1AdminAdapter.ProcessTeamAuthenticationObservation(PERMISSION_PROCESS,
-            new NativeV1AdminAdapter.TeamModelAccessObservation(scope.teamId(),scope.organizationId(),List.of("dw-model-999-r1-p1"),false,Instant.now()));
+        var wrong=new HistoricalNativeTeamPermissionAdapter.ProcessTeamAuthenticationObservation(PERMISSION_PROCESS,
+            new HistoricalNativeTeamPermissionAdapter.TeamModelAccessObservation(scope.teamId(),scope.organizationId(),List.of("dw-model-999-r1-p1"),false,Instant.now()));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_native_permission_authentication set state='MATCHED',observation=?::jsonb,source=?::jsonb where id=?::uuid",JSON.write(wrong),JSON.write(Map.of("profile","NATIVE_PERMISSION_CHANGE_V2","channelDigest",PERMISSION_CHANNEL)),id));
         assertCode("NATIVE_PERMISSION_NOT_EFFECTIVE",this::prepare);
     }
     @Test void permissionStatusMissingProjectionDoesNotCalculateOrContactNativeServices(){
-        var reads=new NativeModelPermissionReadService(store);clearInvocations(api,copies);
+        var reads=new NativeModelPermissionReadService(store);clearInvocations(api,historicalTeams,copies);
         var before=permissionStatusRows();var value=reads.read(ADMIN,"ENTERPRISE","1");
         assertEquals("MISSING",value.projection().sourceState());assertNull(value.projection().batchId());assertNull(value.projection().subjectModelCount());
         assertEquals("UNVERIFIED",value.fleetState());assertNull(value.confirmedVersions());assertNull(value.confirmedDigest());
-        assertTrue(value.blockedReasons().contains("PERMISSION_PROJECTION_MISSING"));assertEquals(before,permissionStatusRows());verifyNoInteractions(api,copies);
+        assertTrue(value.blockedReasons().contains("PERMISSION_PROJECTION_MISSING"));assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
     }
     @Test void permissionStatusCurrentSourceIsNotNativeWriteOrFleetEffectiveness() throws Exception {
         var fixture=permissionSyncFixture();var batch=fixture.permissions().calculatePending().orElseThrow();
-        var reads=new NativeModelPermissionReadService(store);clearInvocations(api,copies);var before=permissionStatusRows();
+        var reads=new NativeModelPermissionReadService(store);clearInvocations(api,historicalTeams,copies);var before=permissionStatusRows();
         var value=reads.read(ADMIN,"USER","1");
         assertEquals("NATIVE_PERMISSION_SYNC_V1",value.schemaVersion());assertEquals("CURRENT",value.projection().sourceState());assertEquals(batch.id(),value.projection().batchId());
         assertEquals(1,value.projection().subjectModelCount());assertEquals(value.source(),value.projection().versions());assertEquals(3,value.enterpriseTeams().total());assertEquals(3,value.enterpriseTeams().unplanned());
         assertEquals(0,value.enterpriseTeams().acknowledged());assertEquals("UNVERIFIED",value.fleetState());assertEquals("UNVERIFIED",value.qualificationState());assertNull(value.confirmedVersions());
         String publicJson=MAPPER.writeValueAsString(value);
         for(String privateField:List.of("team_id","organization_id","channel_digest","send_token","fingerprint","key_alias","sk-","delivery_id","dw-model-"))assertFalse(publicJson.contains(privateField),privateField);
-        assertEquals(before,permissionStatusRows());verifyNoInteractions(api,copies);
+        assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
     }
     @Test void permissionStatusAcknowledgedMatchedReadsStillDoNotConfirmFleetOrRetryWrites(){
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();for(int i=0;i<3;i++)fixture.sync().tick();
-        clearInvocations(api,copies);var before=permissionStatusRows();var reads=new NativeModelPermissionReadService(store);
+        clearInvocations(api,historicalTeams,copies);var before=permissionStatusRows();var reads=new NativeModelPermissionReadService(store);
         for(int i=0;i<2;i++){
             var value=reads.read(ADMIN,"DEPARTMENT","102");assertEquals(3,value.enterpriseTeams().acknowledged());assertEquals(3,value.enterpriseTeams().readMatched());
             assertEquals("UNVERIFIED",value.fleetState());assertNull(value.confirmedVersions());assertNull(value.confirmedDigest());assertTrue(value.blockedReasons().contains("PERMISSION_FLEET_UNVERIFIED"));
         }
-        assertEquals(3,fixture.posts().get());assertEquals(before,permissionStatusRows());verifyNoInteractions(api,copies);
+        assertEquals(3,fixture.posts().get());assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
     }
     @Test void permissionStatusRetainsOlderUnknownOriginalEvenWhenItsReadbackMatches(){
         var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
@@ -1003,25 +1005,25 @@ class NativeExecutionCredentialIT {
         var reads=new NativeModelPermissionReadService(store);var original=reads.read(ADMIN,"ENTERPRISE","1");
         assertEquals(1,original.enterpriseTeams().writeUnknown());assertEquals(1,original.enterpriseTeams().readMatched());assertEquals(0,original.enterpriseTeams().acknowledged());
         changePermission(false);fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
-        clearInvocations(api,copies);var value=reads.read(ADMIN,"ENTERPRISE","1");assertEquals(1,value.enterpriseTeams().previousUnresolvedWrites());assertEquals(1,value.enterpriseTeams().waitingForOriginalAck());
-        assertEquals(3,value.enterpriseTeams().notStarted());assertTrue(value.blockedReasons().contains("PERMISSION_TEAM_WRITE_UNKNOWN"));assertEquals(0,fixture.posts().get());verifyNoInteractions(api,copies);
+        clearInvocations(api,historicalTeams,copies);var value=reads.read(ADMIN,"ENTERPRISE","1");assertEquals(1,value.enterpriseTeams().previousUnresolvedWrites());assertEquals(1,value.enterpriseTeams().waitingForOriginalAck());
+        assertEquals(3,value.enterpriseTeams().notStarted());assertTrue(value.blockedReasons().contains("PERMISSION_TEAM_WRITE_UNKNOWN"));assertEquals(0,fixture.posts().get());verifyNoInteractions(api,historicalTeams,copies);
     }
     @Test void permissionStatusStaleProjectionRetainsOriginalVersionUntilNewCalculation(){
         var fixture=permissionSyncFixture();var batch=fixture.permissions().calculatePending().orElseThrow();changePermission(false);
-        clearInvocations(api,copies);var before=permissionStatusRows();var value=new NativeModelPermissionReadService(store).read(ADMIN,"USER","1");
+        clearInvocations(api,historicalTeams,copies);var before=permissionStatusRows();var value=new NativeModelPermissionReadService(store).read(ADMIN,"USER","1");
         assertEquals("STALE",value.projection().sourceState());assertEquals(batch.id(),value.projection().batchId());assertNotEquals(value.source(),value.projection().versions());
-        assertEquals(1,value.projection().subjectModelCount());assertTrue(value.blockedReasons().contains("PERMISSION_PROJECTION_STALE"));assertEquals(before,permissionStatusRows());verifyNoInteractions(api,copies);
+        assertEquals(1,value.projection().subjectModelCount());assertTrue(value.blockedReasons().contains("PERMISSION_PROJECTION_STALE"));assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
     }
     @Test void permissionStatusKeyCleanupKeepsEarlierBatchAndSeparatesUnsentTerminationFromDeletion(){
         var fixture=permissionSyncFixture();var sentKey=prepare();service.execute(sentKey.id());var unsent=prepare();
         changePermission(false);fixture.permissions().calculatePending().orElseThrow();var reads=new NativeModelPermissionReadService(store);
         var original=reads.read(ADMIN,"USER","1");assertEquals(2,original.enterpriseKeys().total());assertEquals(1,original.enterpriseKeys().pending());
         assertEquals(1,original.enterpriseKeys().terminatedBeforeSend());assertEquals(0,original.enterpriseKeys().deletionConfirmed());assertEquals("REVOKED",service.get(unsent.id()).state());
-        changePermission(true);fixture.permissions().calculatePending().orElseThrow();clearInvocations(api,copies);
-        var pending=reads.read(ADMIN,"DEPARTMENT","101");assertEquals(2,pending.enterpriseKeys().total());assertEquals(1,pending.enterpriseKeys().pending());verifyNoInteractions(api,copies);
-        assertEquals("CONFIRMED",coordinator().reconcile(sentKey.id()).cleanupState());clearInvocations(api,copies);
+        changePermission(true);fixture.permissions().calculatePending().orElseThrow();clearInvocations(api,historicalTeams,copies);
+        var pending=reads.read(ADMIN,"DEPARTMENT","101");assertEquals(2,pending.enterpriseKeys().total());assertEquals(1,pending.enterpriseKeys().pending());verifyNoInteractions(api,historicalTeams,copies);
+        assertEquals("CONFIRMED",coordinator().reconcile(sentKey.id()).cleanupState());clearInvocations(api,historicalTeams,copies);
         var cleaned=reads.read(ADMIN,"ENTERPRISE","1");assertEquals(0,cleaned.enterpriseKeys().pending());assertEquals(1,cleaned.enterpriseKeys().terminatedBeforeSend());assertEquals(1,cleaned.enterpriseKeys().deletionConfirmed());
-        assertEquals("UNVERIFIED",cleaned.fleetState());verifyNoInteractions(api,copies);assertEquals(1,sends.get());
+        assertEquals("UNVERIFIED",cleaned.fleetState());verifyNoInteractions(api,historicalTeams,copies);assertEquals(1,sends.get());
     }
     @Test void permissionStatusRequiresCurrentWebAdministratorAndStrictExistingSubject(){
         var reads=new NativeModelPermissionReadService(store);
@@ -1044,19 +1046,19 @@ class NativeExecutionCredentialIT {
     private PermissionSyncFixture permissionSyncFixture(){
         nativeSources("{\"missingFields\":[]}");readySubjects();var permissions=permissionService(true);var journal=new NativeModelPermissionSyncRepository(store,JSON);
         var states=new ConcurrentHashMap<String,NativeModelAccessContract.TeamScope>();var posts=new AtomicInteger();
-        when(api.channelDigest()).thenReturn(PERMISSION_CHANNEL);
-        when(api.teamPermissionWriterProcess()).thenReturn(PERMISSION_PROCESS);
-        when(api.observeTrackedTeamModelAccess(anyString(),anyString(),anyString(),any())).thenReturn(new NativeV1AdminAdapter.TeamWriteReceipt("UNKNOWN",null,Instant.now()));
+        when(historicalTeams.channelDigest()).thenReturn(PERMISSION_CHANNEL);
+        when(historicalTeams.teamPermissionWriterProcess()).thenReturn(PERMISSION_PROCESS);
+        when(historicalTeams.observeTrackedTeamModelAccess(anyString(),anyString(),anyString(),any())).thenReturn(new HistoricalNativeTeamPermissionAdapter.TeamWriteReceipt("UNKNOWN",null,Instant.now()));
         jdbc.queryForList("select team_id,organization_id from enterprise_ai_native_subject where subject_type='DEPARTMENT'").forEach(row->{
             String team=row.get("team_id").toString(),org=row.get("organization_id").toString();states.put(team,new NativeModelAccessContract.TeamScope(team,org,List.of("dw-model-999-r1-p1")));});
-        when(api.observeTeamModelAccess(anyString(),anyString())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return permissionObservation(states.get(call.getArgument(0)));});
-        when(api.observeProcessTeamModelAccess(anyString(),anyString(),anyString())).thenAnswer(call->
-            new NativeV1AdminAdapter.ProcessTeamModelAccessObservation(call.getArgument(0),api.observeTeamModelAccess(call.getArgument(1),call.getArgument(2))));
-        doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());posts.incrementAndGet();var scope=call.<NativeModelAccessContract.TeamScope>getArgument(3);states.put(scope.teamId(),scope);return null;}).when(api).sendTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
-        return new PermissionSyncFixture(permissions,journal,new NativeModelPermissionSyncService(journal,api),states,posts);
+        when(historicalTeams.observeTeamModelAccess(anyString(),anyString())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return permissionObservation(states.get(call.getArgument(0)));});
+        when(historicalTeams.observeProcessTeamModelAccess(anyString(),anyString(),anyString())).thenAnswer(call->
+            new HistoricalNativeTeamPermissionAdapter.ProcessTeamModelAccessObservation(call.getArgument(0),historicalTeams.observeTeamModelAccess(call.getArgument(1),call.getArgument(2))));
+        doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());posts.incrementAndGet();var scope=call.<NativeModelAccessContract.TeamScope>getArgument(3);states.put(scope.teamId(),scope);return null;}).when(historicalTeams).sendTrackedTeamModelAccess(anyString(),anyString(),anyString(),any());
+        return new PermissionSyncFixture(permissions,journal,new NativeModelPermissionSyncService(journal,historicalTeams),states,posts);
     }
-    private static NativeV1AdminAdapter.TeamModelAccessObservation permissionObservation(NativeModelAccessContract.TeamScope scope){
-        return new NativeV1AdminAdapter.TeamModelAccessObservation(scope.teamId(),scope.organizationId(),scope.routes(),scope.blocked(),Instant.now());
+    private static HistoricalNativeTeamPermissionAdapter.TeamModelAccessObservation permissionObservation(NativeModelAccessContract.TeamScope scope){
+        return new HistoricalNativeTeamPermissionAdapter.TeamModelAccessObservation(scope.teamId(),scope.organizationId(),scope.routes(),scope.blocked(),Instant.now());
     }
     private NativeModelPermissionService permissionService(boolean allow){
         store.setOrganizationListeners(List.of(new AiControlService(jdbc)));changePermission(allow);

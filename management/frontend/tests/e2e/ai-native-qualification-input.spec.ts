@@ -58,10 +58,8 @@ test('显式资格响应夹具：当前条件、独立价格未核验及变化�
               ? []
               : state === 'SUPERSEDED'
                 ? ['MODEL_QUALIFICATION_SOURCE_CHANGED']
-                : ['NATIVE_CNY_SOURCE_UNVERIFIED'],
-          priceEvidence: state === 'CONFIGURATION_READY' ? 'REVIEWED_CNY' : 'UNVERIFIED',
-          observedAt: state === 'SUPERSEDED' ? null : '2026-10-31T00:00:00Z',
-          scope: 'MANAGEMENT_CHANNEL_CONFIGURATION'
+                : ['NATIVE_CURRENT_HEALTH_NOT_PASSED'],
+          scope: 'LOCAL_CONFIGURATION'
         }
       }
     });
@@ -78,7 +76,6 @@ test('显式资格响应夹具：当前条件、独立价格未核验及变化�
   await page.goto('/admin/models?modelId=' + model.id);
   const card = page.getByTestId('native-current-qualification');
   await expect(card.getByText('当前配置条件已满足', { exact: true })).toBeVisible();
-  await expect(card.getByText(/当前费率匹配独立审核依据/)).toBeVisible();
   const query = card.getByRole('button', { name: /查询当前配置资格$/ });
   for (const [next, label] of [
     ['BLOCKED', '当前配置条件尚未满足'],
@@ -92,7 +89,6 @@ test('显式资格响应夹具：当前条件、独立价格未核验及变化�
     await expect.poll(() => reads).toBeGreaterThan(before);
     await expect(card.getByText(label, { exact: true })).toBeVisible();
     await expect(card.getByText('当前配置条件已满足', { exact: true })).toHaveCount(0);
-    await expect(card.getByText(/当前费率匹配独立审核依据/)).toHaveCount(0);
   }
   expect(inferencePosts).toBe(0);
 });

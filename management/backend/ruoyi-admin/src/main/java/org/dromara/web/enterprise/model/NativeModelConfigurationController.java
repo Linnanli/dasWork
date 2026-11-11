@@ -27,8 +27,4 @@ public final class NativeModelConfigurationController {
     public R<java.util.Map<String,Object>> schema(){
         AiJson.query(Set.of());return R.ok(configurations.pricingSchema(sessions.requireAiAdmin()));
     }
-    @GetMapping(value="/effective-cost",headers="X-Daswork-AI-Contract=LITELLM_NATIVE_V1")
-    public R<EffectiveCostView> effectiveCost(@PathVariable String id){
-        AiJson.query(Set.of());return R.ok(configurations.effectiveCost(sessions.requireAiAdmin(),id));
-    }
 }

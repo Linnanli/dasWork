@@ -20,7 +20,6 @@ public final class NativeModelConfigurationService {
     private final AiCatalogPolicy policy;private final AiControlService control;private final ObjectProvider<NativeModelApiAdapter> api;
     private final NativeModelCatalogService catalog;
     private record Plan(String command,long model,long mapping,long version,String mode,NativeModelApiAdapter.ManagedSpecification spec) { }
-    private record CostSelection(Plan plan,String state) { }
     record HealthSource(String command,long model,long mapping,long provider,long credentialGeneration,NativeModelApiAdapter.ManagedSpecification spec) { }
     public NativeModelConfigurationService(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,AiCatalogPolicy policy,
         AiControlService control,ObjectProvider<NativeModelApiAdapter> api,NativeModelCatalogService catalog){
@@ -30,37 +29,6 @@ public final class NativeModelConfigurationService {
         authorize(actor);var adapter=api.getIfAvailable();
         if(adapter!=null)return adapter.pricingSchema();
         var result=new LinkedHashMap<>(NativeModelPricing.schema());result.put("offPeakDatesSupported",false);result.put("offPeakDatesState","UNAVAILABLE");return Map.copyOf(result);
-    }
-    /** Independent read only; native I/O holds no business lock and grants no save/health/activation qualification. */
-    public EffectiveCostView effectiveCost(EnterpriseActor actor,String id){
-        long model=AiJson.version(id,false);
-        var selected=store.tx(()->{
-            store.lockInstance();authorize(actor);var row=latest(model(model));
-            if(row==null)return new CostSelection(null,"NOT_SAVED");
-            var plan=plan(row);
-            return new CostSelection(plan,!isCurrent(model,plan)?"SUPERSEDED":"SAVED".equals(row.get("state"))?"SAVED":"CONFIGURATION_UNCONFIRMED");
-        });
-        var plan=selected.plan();
-        if(!"SAVED".equals(selected.state()))return costView(id,plan,selected.state(),null,
-            "SUPERSEDED".equals(selected.state())?"MODEL_CONFIGURATION_CHANGED":"CONFIGURATION_UNCONFIRMED".equals(selected.state())?"NATIVE_CONFIGURATION_UNCONFIRMED":null);
-        NativeModelCostApiAdapter.ManagedSample sample=null;String error=null;
-        try{
-            var adapter=adapter();var configuration=adapter.observeManaged(plan.spec());
-            sample=adapter.observeEffectiveCost(plan.spec(),configuration);
-        }catch(EnterpriseException failure){error=failure.code();}
-        return finishCost(actor,id,plan,sample==null?"UNAVAILABLE":"AVAILABLE",sample,error);
-    }
-    private EffectiveCostView finishCost(EnterpriseActor actor,String id,Plan plan,String state,NativeModelCostApiAdapter.ManagedSample sample,String error){
-        return store.tx(()->{
-            store.lockInstance();authorize(actor);
-            if(!isCurrent(plan.model(),plan))return costView(id,plan,"SUPERSEDED",null,"MODEL_CONFIGURATION_CHANGED");
-            return costView(id,plan,state,sample,error);
-        });
-    }
-    @SuppressWarnings("unchecked") private static EffectiveCostView costView(String id,Plan plan,String state,NativeModelCostApiAdapter.ManagedSample sample,String error){
-        return new EffectiveCostView(NativeV1Contracts.VERSION,LITELLM_DB_API,id,plan==null?null:plan.command(),plan==null?null:String.valueOf(plan.mapping()),
-            state,sample==null?null:sample.observedAt().toString(),"UNVERIFIED","MANAGEMENT_CHANNEL_SAMPLE",
-            sample==null?Map.of():(Map<String,Object>)NativeCostSchema.display(sample.pricing()),sample==null?Map.of():sample.sources(),error);
     }
     public ConfigurationView save(EnterpriseActor actor,String origin,String id,SaveConfiguration input){
         if(input==null)throw AiJson.invalid();requireVersion(input.contractVersion(),input.executionBackend());
@@ -89,10 +57,25 @@ public final class NativeModelConfigurationService {
                 if("SENDING".equals(state))throw pending(previous);
                 if(previous.get("acknowledged_at")!=null || previous.get("observed_at")!=null || "UPDATE".equals(previous.get("write_mode")))mode="UPDATE";
                 else if("UNKNOWN".equals(state))throw pending(previous);
-                if(previous.get("observed_overrides")!=null)overrides=NativeCostSchema.readEvidence(previous.get("observed_overrides").toString());
+                if (previous.get("acknowledged_at") != null) {
+                    overrides = configuredOverrides(previous);
+                } else if ("REJECTED".equals(state) && "UPDATE".equals(mode)) {
+                    var acknowledged = store.jdbc().queryForList("""
+                        select configured_overrides,observed_overrides from enterprise_ai_native_model_configuration
+                        where model_id=? and acknowledged_at is not null
+                        order by model_version desc limit 1
+                        """, model);
+                    if (!acknowledged.isEmpty()) overrides = configuredOverrides(acknowledged.getFirst());
+                }
             }
             var identity=identity(current);if(current.get("native_model_id")==null && !identity.route().equals("dw-model-"+model))mode="UPDATE";
             var pricing=NativeModelPricing.resolve(input.pricing(),overrides);
+            var declared = new LinkedHashMap<>(overrides);
+            pricing.parameters().forEach((field, value) -> {
+                if (value == null) declared.remove(field);
+                else declared.put(field, value);
+            });
+            declared.putAll(pricing.modelInfo());
             var snapshot=json.read(binding.get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
             if(snapshot.upstreamModel()==null)throw new EnterpriseException("MODEL_CONFIGURATION_INCOMPLETE",409,"请先填写上游模型");
             String upstream=snapshot.upstreamModel().startsWith("openai/")?snapshot.upstreamModel():"openai/"+snapshot.upstreamModel();
@@ -100,13 +83,13 @@ public final class NativeModelConfigurationService {
             var spec=new NativeModelApiAdapter.ManagedSpecification(identity,mapping,input.commandId(),policy.endpoint(binding.get("endpoint").toString()),upstream,credential,pricing);
             long version=EnterpriseStore.number(current.get("version"))+1;
             store.jdbc().update("""
-                insert into enterprise_ai_native_model_configuration(command_id,model_id,mapping_revision,actor_id,model_version,write_mode,specification,price_source,state)
-                values(?,?,?,?,?,?,?::jsonb,?,'SENDING')
-                """,input.commandId(),model,mapping,actor.userId(),version,mode,NativeProtocolJson.write(spec),source);
+                insert into enterprise_ai_native_model_configuration(command_id,model_id,mapping_revision,actor_id,model_version,write_mode,specification,price_source,configured_overrides,state)
+                values(?,?,?,?,?,?,?::jsonb,?,?::jsonb,'SENDING')
+                """,input.commandId(),model,mapping,actor.userId(),version,mode,NativeProtocolJson.write(spec),source,NativeCostSchema.writeValues(declared));
             store.jdbc().update("update enterprise_ai_model set native_model_id=?::uuid,native_model_route=?,native_configuration_command_id=?,version=version+1,updated_at=now() where id=?",
                 identity.deploymentId(),identity.route(),input.commandId(),model);control.catalogChanged();
             send.set(new Plan(input.commandId(),model,mapping,version,mode,spec));
-            var result=view(model,input.commandId(),"NOT_CHECKED");
+            var result=view(model,input.commandId());
             store.audit(actor,"AI_NATIVE_MODEL_CONFIGURATION_SAVE","AI_MODEL",id,Map.of(),json.map(result),input.reason());return json.map(result);
         });
         var plan=send.get();
@@ -123,56 +106,43 @@ public final class NativeModelConfigurationService {
                 ack="CREATE".equals(plan.mode())?adapter.createManaged(plan.spec()):adapter.updateManaged(plan.spec());
                 var received=ack;
                 store.tx(()->{
-                    store.lockInstance();store.jdbc().update("update enterprise_ai_native_model_configuration set acknowledged_at=?::timestamptz,updated_at=now() where command_id=? and acknowledged_at is null",
-                        received.acknowledgedAt().toString(),plan.command());return null;
+                    store.lockInstance();
+                    boolean current = isCurrent(plan.model(), plan);
+                    store.jdbc().update("""
+                        update enterprise_ai_native_model_configuration
+                        set acknowledged_at=?::timestamptz,state=?,error_code=?,updated_at=now()
+                        where command_id=? and state='SENDING'
+                        """,received.acknowledgedAt().toString(),current?"SAVED":"UNKNOWN",
+                        current?null:"MODEL_CONFIGURATION_CHANGED",plan.command());
+                    return null;
                 });
             }catch(EnterpriseException failure){
-                boolean notSent=Set.of("NATIVE_PRICE_RUNTIME_UNSUPPORTED","NATIVE_PRICE_RUNTIME_UNVERIFIED").contains(failure.code());
+                boolean authRejected="NATIVE_MODEL_AUTH_REJECTED".equals(failure.code());
                 // Native PATCH can commit the DB update before a reload failure returns 4xx.
-                recordFailure(plan,notSent?"REJECTED":"UNKNOWN",(notSent?"BEFORE_NATIVE_WRITE:":ack==null?"NATIVE_WRITE:":"ACK_COMMIT:")+failure.code());
+                recordFailure(plan,authRejected?"REJECTED":"UNKNOWN",(ack==null?"NATIVE_WRITE:":"ACK_COMMIT:")+failure.code());
             }
             catch(RuntimeException failure){recordFailure(plan,"UNKNOWN",ack==null?"NATIVE_WRITE_UNCONFIRMED":"NATIVE_ACK_COMMIT_FAILED");}
         }
         return current(actor,id,input.commandId());
     }
-    /** GET only. An absent/mismatched object never permits a blind retry of an uncertain create. */
+    /** Read the local save result. An uncertain write cannot be acknowledged by a read. */
     public ConfigurationView current(EnterpriseActor actor,String id,String command){
         long model=AiJson.version(id,false);if(command!=null)AiJson.uuid(command);
-        var plan=store.tx(()->{
-            store.lockInstance();authorize(actor);var row=model(model);String selected=command==null?Objects.toString(row.get("native_configuration_command_id"),null):command;
-            if(selected==null)return null;return plan(configuration(model,selected));
+        return store.readSnapshot(()->{
+            authorize(actor);
+            var row=model(model);
+            String selected=command==null?Objects.toString(row.get("native_configuration_command_id"),null):command;
+            if(selected==null)return new ConfigurationView(NativeV1Contracts.VERSION,LITELLM_DB_API,id,null,null,null,"NOT_SAVED",true,null,Map.of(),null,null);
+            return view(model,selected);
         });
-        if(plan==null)return new ConfigurationView(NativeV1Contracts.VERSION,LITELLM_DB_API,id,null,null,null,"NOT_SAVED",true,"NOT_CHECKED",null,Map.of(),null,null);
-        String readState="UNAVAILABLE";
-        try{
-            var observed=adapter().observeManaged(plan.spec());
-            readState=store.tx(()->{
-                store.lockInstance();authorize(actor);var row=configuration(model,plan.command());
-                boolean current=isCurrent(model,plan);
-                if(!"REJECTED".equals(row.get("state").toString())){
-                    String next="SAVED".equals(row.get("state")) || current && row.get("acknowledged_at")!=null?"SAVED":"UNKNOWN";
-                    store.jdbc().update("""
-                        update enterprise_ai_native_model_configuration set state=?,observed_at=?::timestamptz,observed_overrides=?::jsonb,
-                        error_code=?,updated_at=now() where command_id=?
-                        """,next,observed.observedAt().toString(),NativeCostSchema.writeValues(observed.overrides()),
-                        "SAVED".equals(next)?null:current?"NATIVE_WRITE_ACK_UNAVAILABLE":"MODEL_CONFIGURATION_CHANGED",plan.command());
-                }
-                return current?"MATCHED":"SUPERSEDED";
-            });
-        }catch(EnterpriseException failure){
-            if(Set.of("AUTH_REVOKED","FORBIDDEN").contains(failure.code()))throw failure;
-            // Only classify the read. A previous successful write remains historical evidence, not current health.
-        }
-        String observedState=readState;
-        return store.tx(()->{store.lockInstance();authorize(actor);return view(model,plan.command(),observedState);});
     }
     private void recordFailure(Plan plan,String state,String code){
         store.tx(()->{store.lockInstance();store.jdbc().update("update enterprise_ai_native_model_configuration set state=?,error_code=?,updated_at=now() where command_id=? and state='SENDING'",state,code,plan.command());return null;});
     }
-    /** Called under the existing business commit lock; native /health owns the external configuration readback. */
+    /** Called under the existing business commit lock; the saved configuration identifies the native health target. */
     HealthSource healthSource(long model){
         var current=model(model);NativeModelDeletionService.requireMutable(store,current);var row=latest(current);
-        if(row==null || !"SAVED".equals(row.get("state")))throw new EnterpriseException("NATIVE_CONFIGURATION_UNCONFIRMED",409,"请先保存并确认当前原生配置");
+        if(row==null || !"SAVED".equals(row.get("state")))throw new EnterpriseException("NATIVE_CONFIGURATION_UNCONFIRMED",409,"请先成功保存当前原生配置");
         var plan=plan(row);requireCurrent(plan);var linked=binding(current,plan.mapping());
         long provider=EnterpriseStore.number(linked.get("provider_id"));
         long generation=store.jdbc().queryForObject("select native_credential_generation from enterprise_ai_provider where id=?",Long.class,provider);
@@ -219,13 +189,20 @@ public final class NativeModelConfigurationService {
         try{NativeModelDeletionService.requireMutable(store,current);binding(current,plan.mapping());return true;}catch(EnterpriseException changed){return false;}
     }
     private void requireCurrent(Plan plan){if(!isCurrent(plan.model(),plan))throw changed();}
-    @SuppressWarnings("unchecked") private ConfigurationView view(long model,String command,String readState){
-        var row=configuration(model,command);var plan=plan(row);var overrides=row.get("observed_overrides")==null?Map.<String,Object>of():NativeCostSchema.readEvidence(row.get("observed_overrides").toString());
-        return new ConfigurationView(NativeV1Contracts.VERSION,LITELLM_DB_API,String.valueOf(model),String.valueOf(plan.version()),command,String.valueOf(plan.mapping()),row.get("state").toString(),isCurrent(model,plan),readState,
-            row.get("observed_at")==null?null:EnterpriseStore.instant(row.get("observed_at")).toString(),(Map<String,Object>)NativeCostSchema.display(overrides),row.get("price_source").toString(),Objects.toString(row.get("error_code"),null));
+    private static Map<String,Object> configuredOverrides(Map<String,Object> row){
+        Object value=row.get("configured_overrides");
+        if(value==null)value=row.get("observed_overrides");
+        return value==null?Map.of():NativeCostSchema.readEvidence(value.toString());
+    }
+    @SuppressWarnings("unchecked") private ConfigurationView view(long model,String command){
+        var row=configuration(model,command);var plan=plan(row);
+        var acknowledged=row.get("acknowledged_at");
+        var overrides=acknowledged==null?Map.<String,Object>of():configuredOverrides(row);
+        return new ConfigurationView(NativeV1Contracts.VERSION,LITELLM_DB_API,String.valueOf(model),String.valueOf(plan.version()),command,String.valueOf(plan.mapping()),row.get("state").toString(),isCurrent(model,plan),
+            acknowledged==null?null:EnterpriseStore.instant(acknowledged).toString(),(Map<String,Object>)NativeCostSchema.display(overrides),row.get("price_source").toString(),Objects.toString(row.get("error_code"),null));
     }
     private void authorize(EnterpriseActor actor){actor.requireAiAdmin();store.requireCurrentActor(actor);}
     private NativeModelApiAdapter adapter(){var value=api.getIfAvailable();if(value==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"原生管理通道尚未配置");return value;}
     private static EnterpriseException changed(){return new EnterpriseException("MODEL_CONFIGURATION_CHANGED",409,"当前模型映射或供应商配置已变化，请重新核对");}
-    private static EnterpriseException pending(Map<String,Object> row){return new EnterpriseException("NATIVE_MODEL_SAVE_PENDING",409,"原保存结果待确认，请查询原对象，不能重复创建",Map.of("commandId",row.get("command_id").toString()));}
+    private static EnterpriseException pending(Map<String,Object> row){return new EnterpriseException("NATIVE_MODEL_SAVE_PENDING",409,"原保存结果待核对，暂时无法再次创建",Map.of("commandId",row.get("command_id").toString()));}
 }

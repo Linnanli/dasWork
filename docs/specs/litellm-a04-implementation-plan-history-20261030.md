@@ -51,7 +51,7 @@
 - 创建主体时初始化上海自然月周期，以后改额度不清消费、不重建主体。企业必须正额度；部门/员工按合同支持 LIMIT/REMOVE。数值 0 继续返回 `REQUIREMENT_GAP`，本计划不擅自定义零额度含义，也不因此阻塞已明确的正值/null 路径。
 - 估算偏差、跨月迟到费用、失败/取消/TTL 释放采用原生行为，不承诺实际消费绝不超额。业务 UNKNOWN、停止状态与原生预算释放分别处理。
 - 目标保持 core `1.106.0` + enterprise `0.1.76`，正式企业验收需要有效许可及原版授权检查。开发 mock 只证明其测试范围；版本号、HTTP 200 或注册 ACK 不授予生产资格。
-- 开发目标按用户指定采用本机 Docker Compose；当前隔离入口见[测试清单](../../management/testing/compose.native-workbench.yml)及[复现说明](../../management/testing/README.md)。历史 `deployments/ai-gateway-validation` 是选型归档，不是当前部署清单；已运行的旧验证项目仅有 PG/Redis。独立测试项目保留原环境和数据，Java/桌面宿主进程及模拟许可边界明确记录，不把 Compose 启动成功作为完整接流量范围证明。
+- 开发目标按用户指定采用本机 Docker Compose；当前隔离入口见[测试清单的历史说明](../../management/testing/history-hold-v2-20261110.md)及[复现说明](../../management/testing/README.md)。历史 `deployments/ai-gateway-validation` 是选型归档，不是当前部署清单；已运行的旧验证项目仅有 PG/Redis。独立测试项目保留原环境和数据，Java/桌面宿主进程及模拟许可边界明确记录，不把 Compose 启动成功作为完整接流量范围证明。
 - 新环境安装当前完整迁移序列（含增量 V035–V037）；已冻结 V001–V034 不变，后续 schema 变更新增迁移，不修改已应用文件。相同原生基线可增量升级，退役旧 AI 开发库不提供自动升级、清库或清卷路径，见[数据库说明](../../management/database/enterprise/README.md)。
 - AGT/治理产品、企业制品平台、SLO、A11 可靠正文、完整跨系统调用采集、独立客户端服务及设备/OS/进程证明均不排入本期。历史预算快照、人工费用工单及旧 Java 金额/发布体系不恢复。`runtimeQualified=false` 不因业务准入而改为独立证明通过；现有 AT-PIPE/AT-BUNDLE 等适用发布约束保留。
 

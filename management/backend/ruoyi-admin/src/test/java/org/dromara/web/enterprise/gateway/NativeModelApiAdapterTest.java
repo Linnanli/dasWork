@@ -259,28 +259,25 @@ class NativeModelApiAdapterTest {
         var ack=adapter.updateManaged(spec);assertEquals(spec.identity(),ack.identity());assertEquals(spec.commandId(),ack.commandId());assertEquals(1,writes.get());
         assertFalse(ack.toString().contains("encrypted"));
     }
-    @Test void currentDateWriteRequiresInstalledExtensionBeforeSendingAndSchemaDoesNotClaimCurrency() throws Exception {
+    @Test void currentDateWriteAndSchemaNeedNoCapabilityRequest() throws Exception {
         var base=managed();var patch=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of("off_peak_pricing",
             new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.NATIVE,null,
                 Map.of("input_cost_per_token","0.000001","weekday_timezone","UTC","off_peak_dates",List.of("2026-10-31"))))),Map.of());
         var spec=new NativeModelApiAdapter.ManagedSpecification(base.identity(),base.mappingRevision(),base.commandId(),base.apiBase(),base.upstreamModel(),base.credential(),patch);
-        var supported=new AtomicBoolean();var unavailable=new AtomicBoolean();var writes=new AtomicInteger();var challenges=new HashSet<String>();
+        var methods=new ArrayList<String>();
         start(exchange->{
-            if(exchange.getRequestURI().toString().equals("/daswork/native-process:observe")){
-                var request=body(exchange);assertEquals(true,request.get("includePricingExtensions"));assertTrue(challenges.add(request.get("requestId").toString()));
-                if(unavailable.get()){reply(exchange,404,Map.of("error","private-source"));return;}
-                var row=new LinkedHashMap<String,Object>();row.put("schemaVersion",1);row.put("profile",NativeProcessApiAdapter.PROFILE);row.put("scope",NativeProcessApiAdapter.SCOPE);
-                row.put("requestId",request.get("requestId"));row.put("processId",uuid());row.put("namespacePid",17);row.put("pidNamespaceInode",4026534049L);row.put("hostStartTicks",26158961L);
-                row.put("state","ACCEPTING");row.put("quiesceId",null);row.put("activeNativeHandlers",0);row.put("uncertainNativeHandlers",0);row.put("handlerDrained",false);row.put("observedAt",NOW.toString());
-                row.put("pricingExtensions",supported.get()?Map.of("offPeakDatesV1",NativeCostSchema.OFF_PEAK_DATES_SOURCE_SHA256):Map.of());reply(exchange,200,row);return;
-            }
-            writes.incrementAndGet();reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",spec.metadata()));
+            methods.add(exchange.getRequestMethod());
+            var actual=body(exchange);
+            var metadata=(Map<?,?>)actual.get("model_info");
+            var offPeak=(Map<?,?>)metadata.get("off_peak_pricing");
+            assertEquals(List.of("2026-10-31"),offPeak.get("off_peak_dates"));
+            reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",spec.metadata()));
         });
-        assertEquals(false,adapter.pricingSchema().get("offPeakDatesSupported"));assertEquals("NOT_PRESENT",adapter.pricingSchema().get("offPeakDatesState"));
-        assertEquals("NATIVE_PRICE_RUNTIME_UNSUPPORTED",assertThrows(EnterpriseException.class,()->adapter.updateManaged(spec)).code());assertEquals(0,writes.get());
-        supported.set(true);assertEquals(true,adapter.pricingSchema().get("offPeakDatesSupported"));adapter.updateManaged(spec);assertEquals(1,writes.get());
-        unavailable.set(true);assertEquals("UNAVAILABLE",adapter.pricingSchema().get("offPeakDatesState"));
-        assertEquals("NATIVE_PRICE_RUNTIME_UNVERIFIED",assertThrows(EnterpriseException.class,()->adapter.createManaged(spec)).code());assertEquals(1,writes.get());
+        assertEquals(true,adapter.pricingSchema().get("offPeakDatesSupported"));
+        adapter.createManaged(spec);
+        assertEquals("SUPPORTED",adapter.pricingSchema().get("offPeakDatesState"));
+        adapter.updateManaged(spec);
+        assertEquals(List.of("POST","PATCH"),methods);
     }
     @Test void currentObservationReportsOnlyExplicitPricesAndNeverReconstructsAcknowledgement() throws Exception {
         var spec=managed();var calls=new AtomicInteger();
@@ -288,7 +285,7 @@ class NativeModelApiAdapterTest {
             var params=new LinkedHashMap<>(spec.parameters());params.remove("cache_creation_input_token_cost");
             var info=new LinkedHashMap<>(spec.metadata());info.put("cache_creation_input_token_cost",new BigDecimal("0.999"));
             reply(exchange,200,Map.of("data",List.of(Map.of("model_name",spec.identity().route(),"litellm_params",params,"model_info",info))));});
-        var observation=adapter.observeManaged(spec);assertEquals("PROCESS_LOCAL",observation.scope());assertEquals(1,calls.get());
+        var observation=new NativeModelCostApiAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC)).observeManaged(spec);assertEquals("PROCESS_LOCAL",observation.scope());assertEquals(1,calls.get());
         assertEquals(new BigDecimal("0.000002"),observation.overrides().get("input_cost_per_token"));assertFalse(observation.overrides().containsKey("cache_creation_input_token_cost"));
     }
     @Test void currentChatProfileRequiresNativeResponsesBridgeOnWriteAndReadback() throws Exception {
@@ -302,9 +299,9 @@ class NativeModelApiAdapterTest {
             if(bridge.get()==null)params.remove("use_chat_completions_api");else params.put("use_chat_completions_api",bridge.get());
             reply(exchange,200,Map.of("data",List.of(Map.of("model_name",spec.identity().route(),"litellm_params",params,"model_info",spec.metadata()))));
         });
-        adapter.createManaged(spec);adapter.observeManaged(spec);assertEquals(1,writes.get());
-        bridge.set(false);assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));
-        bridge.set(null);assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));assertEquals(1,writes.get());
+        adapter.createManaged(spec);new NativeModelCostApiAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC)).observeManaged(spec);assertEquals(1,writes.get());
+        bridge.set(false);assertThrows(EnterpriseException.class,()->new NativeModelCostApiAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC)).observeManaged(spec));
+        bridge.set(null);assertThrows(EnterpriseException.class,()->new NativeModelCostApiAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC)).observeManaged(spec));assertEquals(1,writes.get());
     }
     @Test void currentNativeRejectionKeepsSafeClassificationAndNeverRetries() throws Exception {
         var spec=managed();var writes=new AtomicInteger();
@@ -313,19 +310,33 @@ class NativeModelApiAdapterTest {
         assertEquals("NATIVE_MODEL_REJECTED",failure.code());assertEquals(1,writes.get());
         assertFalse(failure.getMessage().contains("sensitive"));
     }
+    @Test void currentNativeManagementAuthenticationRejectsBeforeConfigurationWrite() throws Exception {
+        var spec=managed();var writes=new AtomicInteger();
+        start(exchange->{
+            body(exchange);int status=writes.getAndIncrement()==0?401:403;
+            reply(exchange,status,Map.of("detail","sensitive native authentication response"));
+        });
+        for(int status:List.of(401,403)){
+            var failure=assertThrows(EnterpriseException.class,()->adapter.createManaged(spec));
+            assertEquals("NATIVE_MODEL_AUTH_REJECTED",failure.code());
+            assertEquals(status,failure.details().get("nativeStatus"));
+            assertFalse(failure.getMessage().contains("sensitive"));
+        }
+        assertEquals(2,writes.get());
+    }
     @Test void currentUnknownWriteAndMissingObservationNeverRepeatPatchOrCreate() throws Exception {
         var spec=managed();var writes=new AtomicInteger();var reads=new AtomicInteger();
         start(exchange->{if("PATCH".equals(exchange.getRequestMethod())){writes.incrementAndGet();body(exchange);reply(exchange,503,Map.of("error","reply-lost"));}
             else{reads.incrementAndGet();assertEquals("GET",exchange.getRequestMethod());reply(exchange,400,Map.of("detail",Map.of("error","not visible")));}});
         assertEquals("NATIVE_MODEL_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.updateManaged(spec)).code());
-        assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));assertEquals(1,writes.get());assertEquals(1,reads.get());
+        assertThrows(EnterpriseException.class,()->new NativeModelCostApiAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC)).observeManaged(spec));assertEquals(1,writes.get());assertEquals(1,reads.get());
     }
     @Test void currentObservationRejectsWrongCommandAndCompetingCredentialSources() throws Exception {
         var spec=managed();var calls=new AtomicInteger();
         start(exchange->{var params=new LinkedHashMap<>(spec.parameters());params.remove("cache_creation_input_token_cost");var info=new LinkedHashMap<>(spec.metadata());
             if(calls.incrementAndGet()==1)info.put("dw_configuration_command_id",uuid());else params.put("api_key","must-never-project");
             reply(exchange,200,Map.of("data",List.of(Map.of("model_name",spec.identity().route(),"litellm_params",params,"model_info",info))));});
-        assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));assertThrows(EnterpriseException.class,()->adapter.observeManaged(spec));
+        assertThrows(EnterpriseException.class,()->new NativeModelCostApiAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC)).observeManaged(spec));assertThrows(EnterpriseException.class,()->new NativeModelCostApiAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC)).observeManaged(spec));
     }
 
     @Test void managedManualDeleteChecksOnlyOwnedIdentityAndNeverRequiresHealthPriceOrCredentialRead() throws Exception {

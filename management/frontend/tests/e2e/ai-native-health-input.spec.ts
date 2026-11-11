@@ -34,8 +34,7 @@ test('显式检查响应夹具：查询失败隐藏旧通过，未知提交只�
           mappingRevision: '1',
           state: 'SAVED',
           current: true,
-          readState: 'MATCHED',
-          observedAt: base.observedAt,
+          acknowledgedAt: base.observedAt,
           overrides: {},
           priceSource: '合成夹具',
           errorCode: null

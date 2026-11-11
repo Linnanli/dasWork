@@ -10,6 +10,9 @@ import { NativeSessionDeployment } from './native-session.js';
 export class NativeProfileDeployment extends NativeSessionDeployment {
   private profileReady = false;
   private readonly productionImages?: { backend: string; frontend: string };
+  private readonly keyDeliveryDebugger = ['KEY_DELIVERY_CRASH', 'KEY_DELIVERY_RACE']
+    .includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '');
+  private readonly hookLoad = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'HOOK_LOAD';
   profileEvidence: Record<string, unknown> = {};
   constructor() {
     super();
@@ -57,6 +60,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       ...(this.profileReady ? ['-f', this.tlsRoot + '/profile.yaml'] : []),
       '-f', 'testing/compose.native-profile-session.yml',
       ...(this.productionImages ? ['-f', 'testing/compose.native-production-images.yml'] : []),
+      ...(this.hookLoad ? ['-f', 'testing/compose.native-hook-load.yml'] : []),
       ...operation], this.env, input, timeout);
   }
   override async start() {
@@ -127,9 +131,14 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     // All native/gateway properties must come from the real deployment profile.
     delete config.enterprise.ai;
     env.TEST_NATIVE_MANAGEMENT_JSON = JSON.stringify(config);
+    const debug = this.keyDeliveryDebugger ? {
+      JAVA_TOOL_OPTIONS: '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005'
+    } : {};
+    if (this.keyDeliveryDebugger && !this.productionImages) throw new Error('Key delivery debugger requires an owned production image');
     await writeFile(join(this.tlsRoot, 'profile.yaml'), JSON.stringify({ services: { backend: {
       environment: { SPRING_PROFILES_ACTIVE: 'management,enterprise,enterprise-native',
-        ...Object.fromEntries(Object.entries(env).filter(([key]) => key.startsWith('ENTERPRISE_NATIVE_'))) },
+        ...Object.fromEntries(Object.entries(env).filter(([key]) => key.startsWith('ENTERPRISE_NATIVE_'))), ...debug },
+      ...(this.keyDeliveryDebugger ? { ports: ['127.0.0.1::5005'] } : {}),
       volumes: [{ type: 'bind', source: this.tlsRoot, target: '/run/daswork-native', read_only: true }]
     } } }));
     this.profileReady = true;
@@ -165,9 +174,10 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
   }
 }
 
-export async function verifyNativeProfileSession({ page, deployment, checkpoint, proof, afterLogout }: {
+export async function verifyNativeProfileSession({ page, deployment, checkpoint, proof, afterLogout, additionalPages = [] }: {
   page: Page; deployment: NativeProfileDeployment; checkpoint(name: string): void; proof: Record<string, any>;
   afterLogout?(): Promise<void>;
+  additionalPages?: Page[];
 }) {
   expect(deployment.profileEvidence.actualProductionComposeUsed).toBe(true);
   Object.assign(proof, deployment.profileEvidence);
@@ -179,14 +189,19 @@ export async function verifyNativeProfileSession({ page, deployment, checkpoint,
     .match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   const baseline = await calls();
   checkpoint('actual-production-compose-profile-normal-login-key-and-desktop-chat');
-  await page.getByRole('button', { name: '账户', exact: true }).click();
-  await page.getByRole('button', { name: '退出登录', exact: true }).click();
-  await expect(page.getByLabel('账号', { exact: true })).toBeVisible();
+  const pages = [page, ...additionalPages];
+  for (const desktop of pages) {
+    await desktop.getByRole('button', { name: '账户', exact: true }).click();
+    await desktop.getByRole('button', { name: '退出登录', exact: true }).click();
+    await expect(desktop.getByLabel('账号', { exact: true })).toBeVisible();
+  }
   await afterLogout?.();
-  await expect.poll(() => deployment.sql('select cleanup_state from enterprise_ai_session_key'), { timeout: 45_000 })
-    .toBe('CONFIRMED');
+  await expect.poll(() => deployment.sql(
+    "select count(*) = " + pages.length + " and bool_and(cleanup_state='CONFIRMED') from enterprise_ai_session_key"
+  ), { timeout: 45_000 }).toBe('t');
   expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe('0');
-  expect(await deployment.sql('select count(*) from enterprise_ai_desktop_session where revoked_at is not null')).toBe('1');
+  expect(await deployment.sql('select count(*) from enterprise_ai_desktop_session where revoked_at is not null'))
+    .toBe(String(pages.length));
   expect(await calls()).toBe(baseline);
   proof.logoutOriginalKeyCleanupConfirmed = true;
   proof.logoutAddedModelCalls = 0;

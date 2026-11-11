@@ -1,5 +1,9 @@
 # LiteLLM 现行实施与验收计划
 
+2026-11-11 **日期能力探测移除**。管理端启动直接使用产品镜像合同，构建负责校验日期补丁和镜像清单。定向验收见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。
+
+2026-11-10 **Runtime 裁剪收口**。指定本机 Compose 开发环境已完成本期验收，继续使用固定 LiteLLM 镜像和 `off_peak_dates` 补丁。官方镜像升级、日期配置迁移及补丁替换移至 [Issue #10](https://github.com/Linnanli/dasWork/issues/10)。正式企业许可及供应商账单仍属生产验收。实现和定向证据见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。下文早期的部署、旧入口和配置证明记录按当时版本理解。
+
 2026-11-07 **当前执行范围**：按用户决定，本期不做 LiteLLM 多实例；多实例部署、相关实现、双 Native／共享 Redis 专项排障及验收全部延期，统一跟踪 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，详见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)。当前按单个 LiteLLM 服务实例推进；多个员工／客户端／对话、完整祖先 Tag＋Budget 和单实例预算并发仍是本期范围。产品部署统一到 [deployments/daswork](../../deployments/daswork/README.md)，七服务健康，业务等待初始化；实际许可／Provider／CNY 未验。本轮删除与部署影响、原报告复用及新增定向证据见[单实例收口](litellm-single-instance-closeout-20261107.md)，不重跑未受影响基线。
 
 2026-11-07 清理落地：已删除双 Native 专用拓扑、测试夹具及 fleet／PID／逐 worker 采集和界面；单实例继续使用现有受信管理通道与原生能力。历史 SQL、数据和证据保留，不作为当前部署依赖；普通多员工／多客户端、授权、预算及 UNKNOWN 清理规则保留。

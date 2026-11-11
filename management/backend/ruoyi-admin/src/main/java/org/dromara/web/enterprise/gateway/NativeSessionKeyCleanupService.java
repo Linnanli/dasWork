@@ -9,11 +9,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public final class NativeSessionKeyCleanupService {
     private static final Logger LOG=LoggerFactory.getLogger(NativeSessionKeyCleanupService.class);
     private final NativeSessionKeyCleanupRepository cleanup;private final NativeSessionKeyRepository keys;
-    private final NativeSessionAccessRepository access;private final NativeV1AdminAdapter api;
+    private final NativeV1AdminAdapter api;
     private final GatewayCredentialDeliveryStore copies;private final String profile;
     public NativeSessionKeyCleanupService(NativeSessionKeyCleanupRepository cleanup,NativeSessionKeyRepository keys,
-        NativeSessionAccessRepository access,NativeV1AdminAdapter api,GatewayCredentialDeliveryStore copies,String profile){
-        this.cleanup=cleanup;this.keys=keys;this.access=access;this.api=api;this.copies=copies;this.profile=profile;
+        NativeV1AdminAdapter api,GatewayCredentialDeliveryStore copies,String profile){
+        this.cleanup=cleanup;this.keys=keys;this.api=api;this.copies=copies;this.profile=profile;
     }
     /** One original association per existing cleanup-worker tick. All external I/O stays outside PG. */
     public void tick(){
@@ -30,14 +30,6 @@ public final class NativeSessionKeyCleanupService {
                 checkpoint="LOOKUP_ORIGINAL_KEY";var found=api.lookupSession(association.specification());
                 if(found.isEmpty()){cleanup.finish(work,"PENDING","SESSION_KEY_CREATE_RESULT_UNKNOWN");return;}
                 association=keys.observe(work.sessionRef(),found.get());
-            }
-            checkpoint="OBSERVE_AUTHORIZATION_WRITER";var pending=cleanup.pendingAccess(work);
-            if(pending.isPresent()){
-                var original=pending.get();if(!original.channel().equals(api.channelDigest())){
-                    cleanup.finish(work,"PENDING","SESSION_ACCESS_CHANNEL_CHANGED");return;
-                }
-                var observed=access.receipt(original,api.observeTrackedSessionAccessUpdate(original.process(),original.id(),original.token(),original.update()));
-                if("SEND_CLAIMED".equals(observed.state())){cleanup.finish(work,"PENDING","SESSION_ACCESS_ORIGINAL_PENDING");return;}
             }
             checkpoint="COMMIT_NATIVE_DELETE";
             if(!cleanup.canDelete(work)){cleanup.finish(work,"PENDING","SESSION_KEY_CLEANUP_CLAIM_CHANGED");return;}

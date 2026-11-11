@@ -38,7 +38,7 @@ class NativeManagedPricingIT {
         .withNetwork(NETWORK).withNetworkAliases("native-pricing-postgres")
         .withEnv("POSTGRES_DB","native_keys").withEnv("POSTGRES_USER","native_keys").withEnv("POSTGRES_PASSWORD",PASSWORD)
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-    @Container static final GenericContainer<?> nativeService=loopback(new GenericContainer<>("daswork/litellm-native-runtime:246c0e12-cost-replay-v1"),4000)
+    @Container static final GenericContainer<?> nativeService=loopback(new GenericContainer<>("daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1"),4000)
         .withNetwork(NETWORK).dependsOn(postgres).withExtraHost("api.provider.test","127.0.0.1")
         .withEnv("DATABASE_URL","postgresql://native_keys:"+PASSWORD+"@native-pricing-postgres:5432/native_keys")
         .withEnv("STORE_MODEL_IN_DB","True").withEnv("LITELLM_MASTER_KEY",MASTER).withEnv("LITELLM_SALT_KEY",UUID.randomUUID().toString())
@@ -64,14 +64,14 @@ class NativeManagedPricingIT {
 
     @Test void currentPricesComputeNativeSpendAndEditingPreservesHistoricalAmounts() throws Exception {
         try(var transport=transport()){
-            var models=models(transport);var initial=spec(99601,"offline-current-price",rates("2","4","0","3","6"));
-            install(models,transport,initial);var before=models.observeEffectiveCost(initial,models.observeManaged(initial));
+            var models=models(transport);var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());var initial=spec(99601,"offline-current-price",rates("2","4","0","3","6"));
+            install(models,transport,initial);var before=observations.observeManaged(initial,observations.observeManaged(initial));
             assertEquals("EXPLICIT_OVERRIDE",before.sources().get("cache_read_input_token_cost"));assertEquals("UNVERIFIED",before.currencyEvidence());
             var first=run(initial,"normal",new BigDecimal("0.00214"));
             var edit=resolve(new Edit("CNY",Map.of("input_cost_per_token",million("5"),"cache_read_input_token_cost",new Change(Action.INHERIT_INPUT,null,null,null),
-                "cache_creation_input_token_cost",million("7"))),models.observeManaged(initial).overrides());
+                "cache_creation_input_token_cost",million("7"))),observations.observeManaged(initial).overrides());
             var updated=new NativeModelApiAdapter.ManagedSpecification(initial.identity(),1,UUID.randomUUID().toString(),initial.apiBase(),initial.upstreamModel(),initial.credential(),edit);
-            models.updateManaged(updated);models.observeManaged(updated);var second=run(updated,"normal",new BigDecimal("0.00564"));
+            models.updateManaged(updated);observations.observeManaged(updated);var second=run(updated,"normal",new BigDecimal("0.00564"));
             assertAmount(first.amount(),new BigDecimal(log(first.requestId()).get("spend").toString()));
             assertNotEquals(first.amount(),second.amount());assertEquals(1,jdbc().queryForObject("select count(*) from \"LiteLLM_ProxyModelTable\" where model_id=?",Integer.class,initial.identity().deploymentId()));
             proof("CURRENT_TOKEN_SPEND",Map.of("sameModelId",true,"oldSpendUnchanged",true,"zeroReadPrice",true,"inheritInput",true,"nativeRequestCount",2));
@@ -79,16 +79,16 @@ class NativeManagedPricingIT {
     }
     @Test void missingAndClearedCachePricesRemainVisibleNativeFallbackWithoutCnyClaim() throws Exception {
         try(var transport=transport()){
-            var models=models(transport);var config=spec(99611,"gpt-4.1-mini",rates("2","4",null,"3","6"));
-            install(models,transport,config);var sample=models.observeEffectiveCost(config,models.observeManaged(config));
+            var models=models(transport);var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());var config=spec(99611,"gpt-4.1-mini",rates("2","4",null,"3","6"));
+            install(models,transport,config);var sample=observations.observeManaged(config,observations.observeManaged(config));
             assertEquals("NATIVE_FALLBACK",sample.sources().get("cache_read_input_token_cost"));assertEquals("UNVERIFIED",sample.currencyEvidence());
             var fallback=(BigDecimal)sample.pricing().get("cache_read_input_token_cost");assertNotNull(fallback);
             run(config,"normal",new BigDecimal("0.00214").add(fallback.multiply(new BigDecimal("200"))));
-            var zero=edit(config,Map.of("cache_read_input_token_cost",million("0")),models);models.updateManaged(zero);
+            var zero=edit(config,Map.of("cache_read_input_token_cost",million("0")),observations);models.updateManaged(zero);
             run(zero,"normal",new BigDecimal("0.00214"));
-            var clear=edit(zero,Map.of("cache_read_input_token_cost",new Change(Action.CLEAR,null,null,null)),models);models.updateManaged(clear);
-            var observed=models.observeManaged(clear);assertFalse(observed.overrides().containsKey("cache_read_input_token_cost"));
-            var after=models.observeEffectiveCost(clear,observed);assertEquals("NATIVE_FALLBACK",after.sources().get("cache_read_input_token_cost"));
+            var clear=edit(zero,Map.of("cache_read_input_token_cost",new Change(Action.CLEAR,null,null,null)),observations);models.updateManaged(clear);
+            var observed=observations.observeManaged(clear);assertFalse(observed.overrides().containsKey("cache_read_input_token_cost"));
+            var after=observations.observeManaged(clear,observed);assertEquals("NATIVE_FALLBACK",after.sources().get("cache_read_input_token_cost"));
             var clearedFallback=(BigDecimal)after.pricing().get("cache_read_input_token_cost");assertNotNull(clearedFallback);
             run(clear,"normal",new BigDecimal("0.00214").add(clearedFallback.multiply(new BigDecimal("200"))));
             proof("NATIVE_CACHE_FALLBACK",Map.of("before",fallback.toPlainString(),"afterClear",clearedFallback.toPlainString(),"source","NATIVE_FALLBACK","currencyEvidence","UNVERIFIED","nativeRequestCount",3));
@@ -112,14 +112,14 @@ class NativeManagedPricingIT {
     }
     @Test void pureSecondsUseNativeElapsedTimeAndPriceEditsReachTheWarmRouter() throws Exception {
         try(var transport=transport()){
-            var models=models(transport);var initial=spec(99631,"offline-seconds",Map.of(
+            var models=models(transport);var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());var initial=spec(99631,"offline-seconds",Map.of(
                 "input_cost_per_second",new Change(Action.SET,Unit.CNY_PER_SECOND,"0.02",null),
                 "output_cost_per_second",new Change(Action.SET,Unit.CNY_PER_SECOND,"0.09",null)));
             install(models,transport,initial);
             var first=run(initial,"seconds");assertSecondRate(first,"0.02");
-            var updated=edit(initial,Map.of("input_cost_per_second",new Change(Action.SET,Unit.CNY_PER_SECOND,"0.04",null)),models);
+            var updated=edit(initial,Map.of("input_cost_per_second",new Change(Action.SET,Unit.CNY_PER_SECOND,"0.04",null)),observations);
             models.updateManaged(updated);
-            var observed=models.observeManaged(updated);var sample=models.observeEffectiveCost(updated,observed);
+            var observed=observations.observeManaged(updated);var sample=observations.observeManaged(updated,observed);
             assertEquals(new BigDecimal("0.04"),sample.pricing().get("input_cost_per_second"));
             var second=run(updated,"seconds");assertSecondRate(second,"0.04");
             var repeated=run(updated,"seconds");assertSecondRate(repeated,"0.04");
@@ -130,14 +130,14 @@ class NativeManagedPricingIT {
     }
     @Test void contextThresholdIsStrictAndWarmUpdatesKeepBelowThresholdRates() throws Exception {
         try(var transport=transport()){
-            var models=models(transport);var prices=new LinkedHashMap<>(rates("2","4","1","3",null));
+            var models=models(transport);var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());var prices=new LinkedHashMap<>(rates("2","4","1","3",null));
             prices.put("input_cost_per_token_above_128k_tokens",nativeValue("0.000006"));
             prices.put("output_cost_per_token_above_128k_tokens",nativeValue("0.000008"));
             var initial=spec(99641,"offline-threshold",prices);install(models,transport,initial);
             run(initial,"threshold-edge",new BigDecimal("0.2563"));
             var above=run(initial,"threshold-crossed",new BigDecimal("0.767506"));
             var updated=edit(initial,Map.of("input_cost_per_token_above_128k_tokens",nativeValue("0.000010"),
-                "output_cost_per_token_above_128k_tokens",nativeValue("0.000012")),models);models.updateManaged(updated);
+                "output_cost_per_token_above_128k_tokens",nativeValue("0.000012")),observations);models.updateManaged(updated);
             run(updated,"threshold-crossed",new BigDecimal("1.27871"));
             run(updated,"threshold-edge",new BigDecimal("0.2563"));
             assertAmount(above.amount(),new BigDecimal(log(above.requestId()).get("spend").toString()));
@@ -147,7 +147,7 @@ class NativeManagedPricingIT {
     }
     @Test void audioAndOtherModalityUsageUseExplicitUnitsAndWarmPriceUpdates() throws Exception {
         try(var transport=transport()){
-            var models=models(transport);var prices=new LinkedHashMap<>(rates("2","4","1","3","6"));
+            var models=models(transport);var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());var prices=new LinkedHashMap<>(rates("2","4","1","3","6"));
             Map.of("input_cost_per_audio_token","0.000008","output_cost_per_audio_token","0.000010",
                 "cache_read_input_audio_token_cost","0.000002","output_cost_per_image_token","0.000009",
                 "output_cost_per_video_token","0.000010","input_cost_per_audio_per_second","0.5",
@@ -156,8 +156,8 @@ class NativeManagedPricingIT {
             var initial=spec(99651,"offline-modalities",prices);install(models,transport,initial);
             run(initial,"audio-tokens",new BigDecimal("0.00312"));
             var before=run(initial,"modalities",new BigDecimal("6.70234"));
-            var updated=edit(initial,Map.of("input_cost_per_query",nativeValue("0.2"),"input_cost_per_audio_per_second",nativeValue("0")),models);
-            models.updateManaged(updated);var sample=models.observeEffectiveCost(updated,models.observeManaged(updated));
+            var updated=edit(initial,Map.of("input_cost_per_query",nativeValue("0.2"),"input_cost_per_audio_per_second",nativeValue("0")),observations);
+            models.updateManaged(updated);var sample=observations.observeManaged(updated,observations.observeManaged(updated));
             assertEquals(BigDecimal.ZERO,sample.pricing().get("input_cost_per_audio_per_second"));
             run(updated,"modalities",new BigDecimal("3.90234"));
             assertAmount(before.amount(),new BigDecimal(log(before.requestId()).get("spend").toString()));
@@ -208,11 +208,11 @@ class NativeManagedPricingIT {
         return new NativeModelApiAdapter.ManagedSpecification(new NativeModelApiAdapter.ManagedIdentity(id,UUID.randomUUID().toString(),"dw-model-"+id),1,UUID.randomUUID().toString(),
             "https://api.provider.test/v1","openai/"+upstream,NativeCredentialApiAdapter.ManagedReference.forProvider(id),resolve(new Edit("CNY",rates),Map.of()));
     }
-    private static NativeModelApiAdapter.ManagedSpecification edit(NativeModelApiAdapter.ManagedSpecification previous,Map<String,Change> changes,NativeModelApiAdapter models){
-        return new NativeModelApiAdapter.ManagedSpecification(previous.identity(),1,UUID.randomUUID().toString(),previous.apiBase(),previous.upstreamModel(),previous.credential(),resolve(new Edit("CNY",changes),models.observeManaged(previous).overrides()));
+    private static NativeModelApiAdapter.ManagedSpecification edit(NativeModelApiAdapter.ManagedSpecification previous,Map<String,Change> changes,NativeModelCostApiAdapter observations){
+        return new NativeModelApiAdapter.ManagedSpecification(previous.identity(),1,UUID.randomUUID().toString(),previous.apiBase(),previous.upstreamModel(),previous.credential(),resolve(new Edit("CNY",changes),observations.observeManaged(previous).overrides()));
     }
     private static void install(NativeModelApiAdapter models,LiteLlmAdminAdapter transport,NativeModelApiAdapter.ManagedSpecification spec){
-        new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC()).saveApiKey(spec.credential(),"native-price-fixture".toCharArray());models.createManaged(spec);models.observeManaged(spec);
+        new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC()).saveApiKey(spec.credential(),"native-price-fixture".toCharArray());models.createManaged(spec);
     }
     private static NativeModelApiAdapter models(LiteLlmAdminAdapter transport){return new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());}
     private static Run run(NativeModelApiAdapter.ManagedSpecification spec,String usageCase,BigDecimal expected) throws Exception {

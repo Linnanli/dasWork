@@ -15,6 +15,8 @@ import java.nio.file.*;
 import java.security.KeyStore;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.*;
 import static org.dromara.web.enterprise.gateway.NativeV1Contracts.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,6 +27,7 @@ class NativeV1AdminAdapterTest {
     private static final AiJson APPLICATION_JSON=new AiJson(JsonMapper.builder().addModule(new org.dromara.common.json.config.JacksonConfig().registerJavaTimeModule()).build());
     private static final Instant NOW=Instant.parse("2026-10-15T00:00:00Z"),RESET=nextReset(NOW);
     private static DeploymentTestTls tls;private HttpsServer server;private LiteLlmAdminAdapter transport;private NativeV1AdminAdapter adapter;
+    private HistoricalNativeTeamPermissionAdapter historicalTeams;
     private final AtomicInteger posts=new AtomicInteger();private final AtomicReference<Map<String,Object>> payload=new AtomicReference<>();
     private final AtomicReference<char[]> callback=new AtomicReference<>();
     @BeforeAll static void certificates(){tls=new DeploymentTestTls();}
@@ -36,11 +39,11 @@ class NativeV1AdminAdapterTest {
             if(exchange.getRequestURI().getPath().endsWith(":ready"))reply(exchange,Map.of("schemaVersion",1,"profile","DASWORK_NATIVE_TEAM_WRITE_V1",
                 "requestId",request.get("requestId"),"processId",process,"state","READY","observedAt",NOW.toString()));
             else{if(exchange.getRequestURI().getPath().endsWith(":write"))posts.incrementAndGet();reply(exchange,teamReceipt(request,"SUCCEEDED",200));}});
-        assertEquals(process,adapter.teamPermissionWriterProcess());
+        assertEquals(process,historicalTeams.teamPermissionWriterProcess());
         var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
-        adapter.sendTrackedTeamModelAccess(process,intent,token,scope);assertEquals(1,posts.get());
+        historicalTeams.sendTrackedTeamModelAccess(process,intent,token,scope);assertEquals(1,posts.get());
         assertEquals(Map.of("teamId","dw-team","organizationId","dw-org","routes",scope.routes()),payload.get().get("scope"));
-        assertTrue(adapter.observeTrackedTeamModelAccess(process,intent,token,scope).succeeded());assertEquals(1,posts.get());
+        assertTrue(historicalTeams.observeTrackedTeamModelAccess(process,intent,token,scope).succeeded());assertEquals(1,posts.get());
     }
     @Test void trackedTeamLostReplyOnlyQueriesOriginalAndDoesNotCallLegacyPost() throws Exception {
         String process=UUID.randomUUID().toString(),intent=UUID.randomUUID().toString(),token=UUID.randomUUID().toString();
@@ -48,16 +51,16 @@ class NativeV1AdminAdapterTest {
             if(exchange.getRequestURI().getPath().endsWith(":write")){posts.incrementAndGet();exchange.close();}
             else reply(exchange,teamReceipt(request,"SUCCEEDED",200));});
         var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
-        assertThrows(EnterpriseException.class,()->adapter.sendTrackedTeamModelAccess(process,intent,token,scope));
-        assertTrue(adapter.observeTrackedTeamModelAccess(process,intent,token,scope).succeeded());assertEquals(1,posts.get());
+        assertThrows(EnterpriseException.class,()->historicalTeams.sendTrackedTeamModelAccess(process,intent,token,scope));
+        assertTrue(historicalTeams.observeTrackedTeamModelAccess(process,intent,token,scope).succeeded());assertEquals(1,posts.get());
     }
     @Test void trackedTeamUnknownAbsenceAndRunningAreNeverWriteAcknowledgements() throws Exception {
         var state=new AtomicReference<>("NOT_FOUND");
         start(exchange->reply(exchange,teamReceipt(body(exchange),state.get(),null)));
         var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
         for(String value:List.of("NOT_FOUND","RUNNING","UNKNOWN")){
-            state.set(value);assertFalse(adapter.observeTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope).succeeded());
-            assertThrows(EnterpriseException.class,()->adapter.sendTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope));
+            state.set(value);assertFalse(historicalTeams.observeTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope).succeeded());
+            assertThrows(EnterpriseException.class,()->historicalTeams.sendTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope));
         }
     }
     @Test void trackedTeamReceiptRejectsDifferentProcessIntentTokenScopeAndStaleOrFalseSuccess() throws Exception {
@@ -67,7 +70,7 @@ class NativeV1AdminAdapterTest {
         for(var change:List.<Map<String,Object>>of(Map.of("processId",UUID.randomUUID().toString()),Map.of("intentId",UUID.randomUUID().toString()),
             Map.of("sendToken",UUID.randomUUID().toString()),Map.of("scopeDigest","0".repeat(64)),Map.of("nativeStatus",500),
             Map.of("schemaVersion",true),Map.of("extra",true),Map.of("observedAt",NOW.minusSeconds(31).toString()),Map.of("observedAt",NOW.plusSeconds(6).toString()))){
-            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope));
+            mutation.set(change);assertThrows(EnterpriseException.class,()->historicalTeams.observeTrackedTeamModelAccess(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),scope));
         }
     }
     private static Map<String,Object> teamReceipt(Map<String,Object> request,String state,Integer status){
@@ -81,7 +84,7 @@ class NativeV1AdminAdapterTest {
         start(exchange->{assertEquals("/daswork/native-team-permission:read",exchange.getRequestURI().getPath());
             assertEquals("POST",exchange.getRequestMethod());var request=body(exchange);payload.set(request);
             var response=processTeamReceipt(request);response.put("observedAt",NOW.minusSeconds(2).toString());reply(exchange,response);});
-        var result=adapter.observeProcessTeamModelAccess(process,"dw-team","dw-org");
+        var result=historicalTeams.observeProcessTeamModelAccess(process,"dw-team","dw-org");
         assertEquals(process,result.processId());assertEquals(NOW.minusSeconds(2),result.observation().observedAt());
         assertEquals(List.of("dw-model-42-r3-p2"),result.observation().routes());
         assertEquals(process,payload.get().get("expectedProcessId"));assertFalse(payload.get().containsKey("sendToken"));
@@ -94,7 +97,7 @@ class NativeV1AdminAdapterTest {
             Map.of("observedAt",NOW.minusSeconds(31).toString()),Map.of("observedAt",NOW.plusSeconds(6).toString()),
             Map.of("teamInfo",Map.of("team_id","foreign","organization_id","dw-org","models",List.of())),
             Map.of("teamModelAliases",Map.of("other","dw-model-42-r3-p2")))){
-            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamModelAccess(UUID.randomUUID().toString(),"dw-team","dw-org"));
+            mutation.set(change);assertThrows(EnterpriseException.class,()->historicalTeams.observeProcessTeamModelAccess(UUID.randomUUID().toString(),"dw-team","dw-org"));
         }
     }
     private static Map<String,Object> processTeamReceipt(Map<String,Object> request){
@@ -107,7 +110,7 @@ class NativeV1AdminAdapterTest {
         String process=UUID.randomUUID().toString();
         start(exchange->{assertEquals("/daswork/native-team-permission:auth-object",exchange.getRequestURI().getPath());
             var request=body(exchange);payload.set(request);reply(exchange,authenticationTeamReceipt(request));});
-        var observed=adapter.observeProcessTeamAuthentication(process,"dw-team","dw-org",Duration.ofSeconds(3));
+        var observed=historicalTeams.observeProcessTeamAuthentication(process,"dw-team","dw-org",Duration.ofSeconds(3));
         assertEquals(process,observed.processId());assertEquals(List.of("dw-model-42-r3-p2"),observed.observation().routes());
         assertEquals(Set.of("schemaVersion","requestId","expectedProcessId","teamId","organizationId"),payload.get().keySet());
         assertEquals(NOW,observed.observation().observedAt());
@@ -122,18 +125,18 @@ class NativeV1AdminAdapterTest {
             Map.of("teamInfo",Map.of("team_id","dw-team","organization_id","dw-org","models",List.of("*"))),
             Map.of("teamInfo",Map.of("team_id","dw-team","organization_id","dw-org","models",List.of(),"access_group_ids",List.of("extra"))),
             Map.of("teamModelAliases",Map.of("other","dw-model-42-r3-p2")))){
-            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",Duration.ofSeconds(3)));
+            mutation.set(change);assertThrows(EnterpriseException.class,()->historicalTeams.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",Duration.ofSeconds(3)));
         }
     }
     @Test void authenticationTeamDeadlineIsBoundedWithoutRetryOrReadFallback() throws Exception {
         var requests=new AtomicInteger();
         start(exchange->{requests.incrementAndGet();try{Thread.sleep(500);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}exchange.close();});
         long started=System.nanoTime();
-        assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",Duration.ofMillis(200)));
+        assertThrows(EnterpriseException.class,()->historicalTeams.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",Duration.ofMillis(200)));
         assertTrue(Duration.ofNanos(System.nanoTime()-started).toMillis()<1500);
         assertTrue(requests.get()<=1);
         for(var timeout:List.of(Duration.ZERO,Duration.ofSeconds(-1),Duration.ofSeconds(11)))
-            assertThrows(EnterpriseException.class,()->adapter.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",timeout));
+            assertThrows(EnterpriseException.class,()->historicalTeams.observeProcessTeamAuthentication(UUID.randomUUID().toString(),"dw-team","dw-org",timeout));
     }
     private static Map<String,Object> authenticationTeamReceipt(Map<String,Object> request){
         var row=processTeamReceipt(request);row.put("profile","DASWORK_NATIVE_TEAM_AUTH_OBJECT_V1");row.put("nativeSources",Map.of(
@@ -147,10 +150,10 @@ class NativeV1AdminAdapterTest {
         start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();payload.set(body(exchange));row.putAll(payload.get());reply(exchange,Map.of());}
             else reply(exchange,Map.of("team_info",row,"team_model_aliases",Map.of()));});
         var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
-        var allowed=adapter.updateTeamModelAccess(scope);assertFalse(allowed.blocked());assertEquals(scope.routes(),allowed.routes());
+        var allowed=historicalTeams.updateTeamModelAccess(scope);assertFalse(allowed.blocked());assertEquals(scope.routes(),allowed.routes());
         assertEquals(scope.updateBody(),payload.get());assertEquals(NOW,allowed.observedAt());
         var denied=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of());
-        assertTrue(adapter.updateTeamModelAccess(denied).blocked());assertEquals(denied.updateBody(),payload.get());
+        assertTrue(historicalTeams.updateTeamModelAccess(denied).blocked());assertEquals(denied.updateBody(),payload.get());
         assertEquals(scope.routes(),row.get("models"));assertEquals(2,posts.get());
     }
     @Test void originalTeamPostAcknowledgementIsSeparateFromFailedReadback() throws Exception {
@@ -158,15 +161,39 @@ class NativeV1AdminAdapterTest {
         start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of());}
             else{reads.incrementAndGet();exchange.close();}});
         var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
-        adapter.sendTeamModelAccess(scope);assertEquals(1,posts.get());assertEquals(0,reads.get());assertEquals(scope.updateBody(),payload.get());
-        assertThrows(EnterpriseException.class,()->adapter.observeTeamModelAccess(scope.teamId(),scope.organizationId()));assertEquals(1,posts.get());assertEquals(1,reads.get());
+        historicalTeams.sendTeamModelAccess(scope);assertEquals(1,posts.get());assertEquals(0,reads.get());assertEquals(scope.updateBody(),payload.get());
+        assertThrows(EnterpriseException.class,()->historicalTeams.observeTeamModelAccess(scope.teamId(),scope.organizationId()));assertEquals(1,posts.get());assertEquals(1,reads.get());
     }
-    @Test void originalTeamPostLostResponseDoesNotRetryOrStartReadback() throws Exception {
+    @Test void departmentTeamPostLostResponseDoesNotRetryOrStartReadback() throws Exception {
         AtomicInteger reads=new AtomicInteger();
-        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();body(exchange);exchange.close();}
+        start(exchange->{if(exchange.getRequestMethod().equals("POST")){posts.incrementAndGet();payload.set(body(exchange));exchange.close();}
             else{reads.incrementAndGet();reply(exchange,Map.of());}});
-        assertThrows(EnterpriseException.class,()->adapter.sendTeamModelAccess(new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of())));
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
+            ()->adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of()))).code());
+        assertEquals(Map.of("team_id","dw-team","blocked",true),payload.get());
         assertEquals(1,posts.get());assertEquals(0,reads.get());
+    }
+    @Test void departmentTeamPostTimesOutWithoutRetryOrReadback() throws Exception {
+        var release=new CountDownLatch(1);
+        var requests=new AtomicInteger();
+        var requestPath=new AtomicReference<String>();
+        start(exchange->{
+            requests.incrementAndGet();
+            requestPath.set(exchange.getRequestMethod()+" "+exchange.getRequestURI().getPath());
+            body(exchange);
+            try { release.await(20,TimeUnit.SECONDS); }
+            catch(InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+            finally { exchange.close(); }
+        });
+        try {
+            var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
+            long started=System.nanoTime();
+            assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.synchronizeDepartmentTeam(scope)).code());
+            long elapsed=Duration.ofNanos(System.nanoTime()-started).toSeconds();
+            assertTrue(elapsed>=8 && elapsed<16,"Native Team deadline: "+elapsed+" seconds");
+            assertEquals("POST /team/update",requestPath.get());
+            assertEquals(1,requests.get());
+        } finally { release.countDown(); }
     }
     @Test void unexpectedNativeTeamScopePreventsAnyWrite() throws Exception {
         var source=new AtomicReference<Map<String,Object>>(teamAccessRow());
@@ -178,7 +205,7 @@ class NativeV1AdminAdapterTest {
             Map.of("model_aliases",Map.of("alias","dw-model-42-r3-p2")),Map.of("max_budget",1),Map.of("blocked","false"))){
             var row=teamAccessRow();row.putAll(change);source.set(row);
             assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
-                ()->adapter.updateTeamModelAccess(new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of()))).code());
+                ()->historicalTeams.updateTeamModelAccess(new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of()))).code());
         }
         assertEquals(0,posts.get());
     }
@@ -188,9 +215,9 @@ class NativeV1AdminAdapterTest {
                 if(loseReply.get())exchange.close();else reply(exchange,Map.of());}
             else reply(exchange,Map.of("team_info",teamAccessRow()));});
         var scope=new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-42-r3-p2"));
-        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.updateTeamModelAccess(scope)).code());
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->historicalTeams.updateTeamModelAccess(scope)).code());
         assertEquals(1,posts.get());loseReply.set(true);
-        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.updateTeamModelAccess(scope)).code());assertEquals(2,posts.get());
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->historicalTeams.updateTeamModelAccess(scope)).code());assertEquals(2,posts.get());
     }
     @Test void exactKeyCanBeBlockedObservedAndCleanedButNeverDeliveredAgain() throws Exception {
         var spec=spec();var row=keyRow(spec,"sk-"+"q".repeat(32));String fingerprint=row.get("token").toString();
@@ -239,11 +266,13 @@ class NativeV1AdminAdapterTest {
     @Test void sessionCreateUsesFrozenDurationAndReturnsActualNativeExpiryWithoutTaskKeyClamp() throws Exception {
         var spec=sessionSpec(List.of("dw-model-42-r3-p2","dw-model-1-r2-p1"));
         String key="sk-"+"s".repeat(32);var expiry=NOW.plusSeconds(86405);var row=sessionRow(spec,key,expiry);
+        row.put("allowed_routes",List.of("/v1/responses","/responses"));
         start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/generate")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of("key",key));}
             else reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1));});
         adapter.generateSession(spec,(metadata,material)->{assertEquals(key,new String(material));assertEquals(expiry,metadata.expiresAt());callback.set(material);});
         assertEquals(1,posts.get());assertEquals("86400s",payload.get().get("duration"));
-        assertEquals(spec.routes(),payload.get().get("models"));assertEquals("\0".repeat(key.length()),new String(callback.get()));
+        assertEquals(List.of("/responses","/v1/responses"),payload.get().get("allowed_routes"));
+        assertEquals(List.of("all-team-models"),payload.get().get("models"));assertEquals("\0".repeat(key.length()),new String(callback.get()));
         assertEquals(expiry,adapter.lookupSession(spec).orElseThrow().expiresAt());assertEquals(1,posts.get());
     }
     @Test void lostSessionCreateReplyIsNeverRetriedByTransportAndCanOnlyBeQueried() throws Exception {
@@ -260,14 +289,16 @@ class NativeV1AdminAdapterTest {
             else reply(exchange,Map.of("keys",List.of(source.get()),"total_count",1,"current_page",1));});
         for(var change:List.<Map<String,Object>>of(Map.of("models",List.of()),Map.of("user_id","another-user"),
             Map.of("team_id","another-team"),Map.of("org_id","another-org"),Map.of("allowed_routes",List.of("/key/generate")),
+            Map.of("allowed_routes",List.of("/responses","/v1/responses","/v1/chat/completions")),
+            Map.of("allowed_routes",List.of("/responses","/responses")),
             Map.of("blocked",true),Map.of("auto_rotate",true),Map.of("max_budget",0),Map.of("budget_duration","1mo"),
             Map.of("expires",NOW.toString()),Map.of("metadata",Map.of()),Map.of("access_group_ids",List.of("unmanaged")))){
             var row=sessionRow(spec,key,NOW.plusSeconds(86400));row.putAll(change);source.set(row);
             assertThrows(EnterpriseException.class,()->adapter.generateSession(spec,(a,b)->fail("Unverified key must not be delivered")));
         }
-        assertEquals(12,posts.get());
+        assertEquals(14,posts.get());
     }
-    @Test void blockedZeroAuthorizationKeyIsReadableButUnblockedEmptyModelsAreRejected() throws Exception {
+    @Test void blockedZeroAuthorizationKeyIsReadableButUnblockedKeyIsRejected() throws Exception {
         var spec=sessionSpec(List.of());var row=sessionRow(spec,"sk-"+"v".repeat(32),NOW.minusSeconds(1));
         start(exchange->reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1)));
         assertEquals(NOW.minusSeconds(1),adapter.lookupSession(spec).orElseThrow().expiresAt());
@@ -287,8 +318,9 @@ class NativeV1AdminAdapterTest {
         }else{assertEquals("GET",exchange.getRequestMethod());reply(exchange,Map.of("keys",List.of(source.get()),"total_count",1,"current_page",1));}});
         adapter.sendSessionAccessUpdate(update);
         assertEquals(metadata.fingerprint(),payload.get().get("key"));
+        assertEquals(List.of("/responses","/v1/responses"),payload.get().get("allowed_routes"));
         assertTrue(Collections.disjoint(payload.get().keySet(),Set.of("duration","expires","new_key","key_alias","max_budget","spend")));
-        assertEquals(metadata,adapter.observeSessionAccessUpdate(update).orElseThrow());assertEquals(1,posts.get());
+        assertEquals(metadata,adapter.lookupSession(update.target()).orElseThrow());assertEquals(1,posts.get());
     }
     @Test void sessionDeletionUsesOriginalIdentityAfterInPlaceAuthorizationChanges() throws Exception {
         var original=sessionSpec(List.of("dw-model-42-r3-p2"));String secret="sk-"+"d".repeat(32);var expiry=NOW.plusSeconds(86400);
@@ -326,19 +358,19 @@ class NativeV1AdminAdapterTest {
         start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/update")){posts.incrementAndGet();body(exchange);exchange.close();}
             else reply(exchange,Map.of("keys",List.of(sessionRow(update.target(),secret,metadata.expiresAt())),"total_count",1,"current_page",1));});
         assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.sendSessionAccessUpdate(update)).code());
-        assertEquals(metadata,adapter.observeSessionAccessUpdate(update).orElseThrow());assertEquals(1,posts.get());
+        assertEquals(metadata,adapter.lookupSession(update.target()).orElseThrow());assertEquals(1,posts.get());
     }
-    @Test void sessionAccessReadbackRejectsChangedKeyExpiryOrIncompleteAuthorizationWithoutWriting() throws Exception {
+    @Test void sessionAccessReadbackRejectsIncompleteAuthorizationWithoutWriting() throws Exception {
         var original=sessionSpec(List.of("dw-model-42-r3-p2"));String secret="sk-"+"q".repeat(32);
         var row=sessionRow(original,secret,NOW.plusSeconds(86400));
         var metadata=new LiteLlmAdminAdapter.NativeKey(row.get("token").toString(),original.alias(),NOW.plusSeconds(86400));
         var update=new NativeSessionKeyContract.AccessUpdate(original,metadata,original.binding(),List.of());
         var source=new AtomicReference<Map<String,Object>>(row);
         start(exchange->{assertEquals("GET",exchange.getRequestMethod());reply(exchange,Map.of("keys",List.of(source.get()),"total_count",1,"current_page",1));});
-        for(var change:List.<Map<String,Object>>of(Map.of("token","c".repeat(64)),Map.of("expires",NOW.plusSeconds(86401).toString()),
-            Map.of("blocked",false),Map.of("models",original.routes()),Map.of("team_id","dw-other"),Map.of("metadata",Map.of()))){
+        for(var change:List.<Map<String,Object>>of(Map.of("blocked",false),Map.of("models",original.routes()),
+            Map.of("team_id","dw-other"),Map.of("metadata",Map.of()))){
             var changed=sessionRow(update.target(),secret,metadata.expiresAt());changed.putAll(change);source.set(changed);
-            assertThrows(EnterpriseException.class,()->adapter.observeSessionAccessUpdate(update));
+            assertThrows(EnterpriseException.class,()->adapter.lookupSession(update.target()));
         }
         assertEquals(0,posts.get());
     }
@@ -347,54 +379,11 @@ class NativeV1AdminAdapterTest {
         var metadata=new LiteLlmAdminAdapter.NativeKey("d".repeat(64),original.alias(),NOW.plusSeconds(86400));
         var update=new NativeSessionKeyContract.AccessUpdate(original,metadata,original.binding(),List.of());
         start(exchange->{assertEquals("GET",exchange.getRequestMethod());reply(exchange,Map.of("keys",List.of(),"total_count",0,"current_page",1));});
-        assertTrue(adapter.observeSessionAccessUpdate(update).isEmpty());assertEquals(0,posts.get());
-    }
-    @Test void trackedSessionWriteBindsOriginalSenderAndExactPayloadAndRecoversWithoutLegacyFallback() throws Exception {
-        var original=sessionSpec(List.of("dw-model-42-r3-p2"));
-        var update=new NativeSessionKeyContract.AccessUpdate(original,new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),NOW.plusSeconds(86405)),original.binding(),List.of());
-        String process=UUID.randomUUID().toString(),intent=UUID.randomUUID().toString(),token=UUID.randomUUID().toString();
-        start(exchange->{assertTrue(exchange.getRequestURI().getPath().startsWith("/daswork/native-session-key-permission:"));
-            var request=body(exchange);payload.set(request);
-            if(exchange.getRequestURI().getPath().endsWith(":ready"))reply(exchange,Map.of("schemaVersion",1,"profile","DASWORK_NATIVE_SESSION_KEY_WRITE_V1",
-                "requestId",request.get("requestId"),"processId",process,"state","READY","observedAt",NOW.toString()));
-            else {if(exchange.getRequestURI().getPath().endsWith(":write")){posts.incrementAndGet();exchange.close();}
-                else reply(exchange,sessionReceipt(request,"SUCCEEDED",200));}});
-        assertEquals(process,adapter.sessionAccessWriterProcess());
-        assertThrows(EnterpriseException.class,()->adapter.sendTrackedSessionAccessUpdate(process,intent,token,update));
-        assertEquals(JSON.read(JSON.write(update.updateBody()),Map.class),payload.get().get("scope"));
-        assertTrue(adapter.observeTrackedSessionAccessUpdate(process,intent,token,update).succeeded());assertEquals(1,posts.get());
-    }
-    @Test void trackedSessionRejectsForgedOwnershipDigestStateAndStaleReceipt() throws Exception {
-        var original=sessionSpec(List.of());var update=new NativeSessionKeyContract.AccessUpdate(original,
-            new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),NOW.plusSeconds(86405)),original.binding(),List.of());
-        var mutation=new AtomicReference<Map<String,Object>>(Map.of());
-        start(exchange->{var response=sessionReceipt(body(exchange),"SUCCEEDED",200);response.putAll(mutation.get());reply(exchange,response);});
-        for(var change:List.<Map<String,Object>>of(Map.of("processId",UUID.randomUUID().toString()),Map.of("intentId",UUID.randomUUID().toString()),
-            Map.of("sendToken",UUID.randomUUID().toString()),Map.of("scopeDigest","0".repeat(64)),Map.of("nativeStatus",500),Map.of("state","APPROVED"),
-            Map.of("profile","DASWORK_NATIVE_TEAM_WRITE_V1"),Map.of("schemaVersion",true),Map.of("extra",true),Map.of("observedAt",NOW.minusSeconds(31).toString()))){
-            mutation.set(change);assertThrows(EnterpriseException.class,()->adapter.observeTrackedSessionAccessUpdate(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),update));
-        }
-    }
-    @Test void completedSessionDenialAndUnknownReceiptRemainDistinctFromSuccess() throws Exception {
-        var original=sessionSpec(List.of());var update=new NativeSessionKeyContract.AccessUpdate(original,
-            new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),NOW.plusSeconds(86405)),original.binding(),List.of());
-        var state=new AtomicReference<>("REJECTED");
-        start(exchange->reply(exchange,sessionReceipt(body(exchange),state.get(),state.get().equals("REJECTED")?403:null)));
-        var denied=adapter.observeTrackedSessionAccessUpdate(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),update);
-        assertTrue(denied.rejected());assertFalse(denied.succeeded());
-        for(String value:List.of("NOT_FOUND","RUNNING","UNKNOWN")){state.set(value);
-            var unknown=adapter.observeTrackedSessionAccessUpdate(UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),update);
-            assertFalse(unknown.succeeded());assertFalse(unknown.rejected());}
-    }
-    @SuppressWarnings("unchecked")
-    private static Map<String,Object> sessionReceipt(Map<String,Object> request,String state,Integer status){
-        var response=teamReceipt(request,state,status);response.put("profile","DASWORK_NATIVE_SESSION_KEY_WRITE_V1");
-        var sorted=new TreeMap<>((Map<String,Object>)request.get("scope"));sorted.put("metadata",new TreeMap<>((Map<String,Object>)sorted.get("metadata")));
-        response.put("scopeDigest",org.dromara.web.enterprise.integration.AiContentHash.sha256(JSON.write(sorted).getBytes(StandardCharsets.UTF_8)));return response;
+        assertTrue(adapter.lookupSession(update.target()).isEmpty());assertEquals(0,posts.get());
     }
     private static Map<String,Object> sessionRow(NativeSessionKeyContract.Specification spec,String key,Instant expiry){
         var row=new LinkedHashMap<String,Object>();row.put("token",org.dromara.web.enterprise.integration.AiContentHash.sha256(key.getBytes(StandardCharsets.UTF_8)));
-        row.put("key_alias",spec.alias());row.put("models",spec.routes());row.put("allowed_routes",spec.endpoints());
+        row.put("key_alias",spec.alias());row.put("models",List.of("all-team-models"));row.put("allowed_routes",spec.endpoints());
         row.put("metadata",spec.metadata());row.put("org_id",spec.binding().organizationId());row.put("user_id",spec.binding().userId());
         row.put("team_id",spec.binding().teamId());row.put("blocked",spec.blocked());row.put("expires",expiry.toString());return row;
     }
@@ -784,6 +773,7 @@ class NativeV1AdminAdapterTest {
         try(var input=Files.newInputStream(tls.root.resolve("server.crt"))){var cert=(java.security.cert.X509Certificate)java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(input);
             transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+server.getAddress().getPort()),tls.client(null).sslContext(),GatewayServiceIdentity.fingerprint(cert),("sk-"+"m".repeat(32)).toCharArray(),APPLICATION_JSON);}
         adapter=new NativeV1AdminAdapter(transport,APPLICATION_JSON,Clock.fixed(NOW,ZoneOffset.UTC));
+        historicalTeams=new HistoricalNativeTeamPermissionAdapter(transport,Clock.fixed(NOW,ZoneOffset.UTC));
     }
     @SuppressWarnings("unchecked") private static Map<String,Object> body(HttpExchange exchange) throws java.io.IOException{return JSON.read(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8),Map.class);}
     private static void reply(HttpExchange exchange,Object value) throws java.io.IOException{byte[] bytes=JSON.write(value).getBytes(StandardCharsets.UTF_8);exchange.getResponseHeaders().set("Content-Type","application/json");exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();}

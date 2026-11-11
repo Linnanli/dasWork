@@ -39,10 +39,8 @@ class NativeModelCheckCommandServiceTest {
     private final NativeDiagnosticSubjectResolver.Resolution resolved = mock(NativeDiagnosticSubjectResolver.Resolution.class);
     private final AiOperationService operations = mock(AiOperationService.class);
     private final NativeModelCheckIntentRepository intents = mock(NativeModelCheckIntentRepository.class);
-    private final NativeModelQualificationCostSource costs = mock(NativeModelQualificationCostSource.class);
-    private final NativeModelQualificationConfigurationSource fleet = mock(NativeModelQualificationConfigurationSource.class);
     private final NativeModelCheckCommandService service = new NativeModelCheckCommandService(store, sessions, json,
-        catalog, preflight, List.of(subjects), operations, intents,costs,fleet);
+        catalog, preflight, List.of(subjects), operations, intents);
 
     @BeforeEach void setup() {
         when(store.preflightCommand(eq(actor), eq(command), eq("AI_NATIVE_MODEL_CHECK"), eq("100"), anyMap())).thenReturn(Optional.empty());
@@ -77,8 +75,6 @@ class NativeModelCheckCommandServiceTest {
         assertEquals(resolved.binding(), key.getValue().diagnosticSubject());
         verify(subjects).requireCurrentSnapshot(resolved);
         verify(preflight).requireCurrentSourcesCommit(eq(actor), any());
-        verify(costs).recordCommit(eq(receipt.operationId()),any());
-        verify(fleet).recordCommit(eq(receipt.operationId()),any());
     }
 
     @Test void historicalReceiptIsReturnedEvenAfterDeadlineAndCandidateChanged() {
@@ -87,7 +83,7 @@ class NativeModelCheckCommandServiceTest {
         when(store.preflightCommand(eq(actor), eq(command), eq("AI_NATIVE_MODEL_CHECK"), eq("100"), anyMap()))
             .thenReturn(Optional.of(json.map(original)));
         assertEquals(original, service.start(actor, origin, "100", request(Instant.now().minusSeconds(300), "0.08")));
-        verifyNoInteractions(preflight, subjects, catalog, operations, intents,costs,fleet);
+        verifyNoInteractions(preflight, subjects, catalog, operations, intents);
         verify(store, never()).command(any(), any(), any(), any(), any(), any());
     }
 
@@ -112,21 +108,6 @@ class NativeModelCheckCommandServiceTest {
         verifyNoInteractions(operations,intents);
     }
 
-    @Test void cnyReviewMustCoverTheEntireOriginalDiagnosticDeadline() {
-        var original=inspection("READY",Instant.now(),List.of());Instant expiry=Instant.now().plusSeconds(120);
-        var source=new NativeCnyPriceSource.Source("f".repeat(64),0,UUID.randomUUID().toString(),"100","1","2",
-            "a".repeat(64),"b".repeat(64),"c".repeat(64),expiry.minusSeconds(1));
-        when(preflight.inspectForCommand(actor,"100","2")).thenReturn(new NativeModelDiagnosticPreflightService.Inspection(
-            original.view(),null,null,null,source));
-        assertCode("NATIVE_CNY_SOURCE_UNVERIFIED",()->service.start(actor,origin,"100",request(expiry,"0.08")));
-        verifyNoInteractions(operations,intents);
-        var covered=new NativeCnyPriceSource.Source(source.documentSha256(),0,source.enterpriseId(),"100","1","2",
-            source.configDigest(),source.effectiveCostDigest(),source.pricingDigest(),expiry);
-        when(preflight.inspectForCommand(actor,"100","2")).thenReturn(new NativeModelDiagnosticPreflightService.Inspection(
-            original.view(),null,null,null,covered));
-        assertNotNull(service.start(actor,origin,"100",request(expiry,"0.08")));
-    }
-
     @Test void deadlineIsFiniteAndNotRenewedInsideTheCommand() {
         assertCode("NATIVE_DIAGNOSTIC_DEADLINE_INVALID", () -> service.start(actor, origin, "100", request(Instant.now().plusSeconds(301), "0.08")));
         assertCode("NATIVE_DIAGNOSTIC_DEADLINE_INVALID", () -> service.start(actor, origin, "100", request(Instant.now().plusSeconds(20), "0.08")));
@@ -148,8 +129,8 @@ class NativeModelCheckCommandServiceTest {
     }
     private NativeModelDiagnosticPreflightService.Inspection inspection(String state, Instant checked, List<String> blockers) {
         return new NativeModelDiagnosticPreflightService.Inspection(new DiagnosticPreflight(VERSION, ExecutionBackend.LITELLM_DB_API, "100", "1", "2", "a".repeat(64),
-            "b".repeat(64), checked.toString(), null, new DiagnosticSubjectProjection("CURRENT_SOURCE", "0.10",
-            "c".repeat(64), "d".repeat(64)), state, blockers), null);
+            "b".repeat(64), checked.toString(), new DiagnosticSubjectProjection("CURRENT_SOURCE", "0.10",
+            "c".repeat(64), "d".repeat(64)), state, blockers), null, null, null);
     }
     private static void assertCode(String code, Runnable action) { assertEquals(code, assertThrows(EnterpriseException.class, action::run).code()); }
 }

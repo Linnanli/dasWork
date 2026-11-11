@@ -5,7 +5,6 @@ import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.nio.charset.StandardCharsets;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
 
@@ -42,10 +41,6 @@ public final class GatewayRequestHoldStore {
     /** Physical-gateway observation for an already sent request; the original hold remains immutable. */
     public record ExecutionDeadline(int schemaVersion,String profile,String holdId,String ownerHash,String confirmationHash,
         String leaseSequence,Instant observedAt,Instant expiresAt,Instant authorityExpiresAt,boolean maySend) { }
-    /** A denial receipt, never a send permission or authoritative native completion. */
-    public record AuthenticationFailure(String taskId,String generation,String holdId,String nativeThreadId,String nativeTurnId,Instant detectedAt) { }
-    /** Original generation denial without inventing a hold, logical request or native turn. */
-    public record CredentialAuthenticationFailure(String taskId,String generation,Instant detectedAt) { }
     private final EnterpriseStore store;private final AiJson json;private final GatewayServiceIdentity identities;private final Authority authority;
     public GatewayRequestHoldStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities){this(store,json,identities,null);}
     public GatewayRequestHoldStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,Authority authority){
@@ -66,39 +61,6 @@ public final class GatewayRequestHoldStore {
         outsideTransaction();AiJson.uuid(id);return store.tx(()->{control(principal);Hold old=row(id);owned(old,principal);
             if(!Set.of("SEND_CLAIMED","UNKNOWN","UPSTREAM_FINISHED").contains(old.state()))throw unavailable("REQUEST_HOLD_NOT_SENT");
             transition(old,transportFinished?"UPSTREAM_FINISHED":old.state().equals("UPSTREAM_FINISHED")?"UPSTREAM_FINISHED":"UNKNOWN");return row(id);});
-    }
-    /** Commit denial before returning a terminal model error. Unknown sends remain occupied; no authority is granted by this operation. */
-    public AuthenticationFailure failAuthentication(GatewayServiceIdentity.Principal principal,String id) {
-        outsideTransaction();AiJson.uuid(id);return store.tx(()->{control(principal);Hold old=row(id);owned(old,principal);
-            GatewayCredentialOwnership.requireGatewayCommit(store,old.owner().credentialId(),old.serviceId(),old.gatewayId());
-            store.jdbc().update("""
-                insert into enterprise_ai_native_authentication_failure(task_id,generation,hold_id,service_id,gateway_id,native_thread_id,native_turn_id)
-                select task_id,generation,id,service_id,gateway_id,native_thread_id,native_turn_id from enterprise_ai_native_request_hold where id=?::uuid
-                on conflict(task_id,generation) do nothing
-                """,id);
-            GatewayAuthenticationTermination.rejectPendingCommit(store,old.owner().taskId(),AiJson.version(old.owner().generation(),false));
-            var failure=store.jdbc().queryForMap("select * from enterprise_ai_native_authentication_failure where task_id=?::uuid and generation=?",old.owner().taskId(),AiJson.version(old.owner().generation(),false));
-            return new AuthenticationFailure(failure.get("task_id").toString(),failure.get("generation").toString(),failure.get("hold_id").toString(),failure.get("native_thread_id").toString(),failure.get("native_turn_id").toString(),EnterpriseStore.instant(failure.get("detected_at")));
-        });
-    }
-    /** The private gateway hook hashes the actually presented Key. This operation records denial only, including expired/revoked Keys. */
-    public CredentialAuthenticationFailure failCredentialAuthentication(GatewayServiceIdentity.Principal principal,String presentedKeyFingerprint) {
-        outsideTransaction();hash(presentedKeyFingerprint);return store.tx(()->{
-            control(principal);var rows=store.jdbc().queryForList("""
-                select id,task_id,generation from enterprise_ai_native_credential where native_fingerprint=?
-                    and protocol='RESPONSES' and contract_version=?
-                """,presentedKeyFingerprint,NativeV1Contracts.VERSION);
-            if(rows.size()!=1)throw unavailable("REQUEST_HOLD_NATIVE_KEY_UNAVAILABLE");var credential=rows.getFirst();String id=credential.get("id").toString();
-            GatewayCredentialOwnership.requireGatewayCommit(store,id,principal.id(),principal.gatewayId());
-            store.jdbc().update("""
-                insert into enterprise_ai_native_credential_authentication_failure(task_id,generation,credential_id,service_id,gateway_id)
-                select task_id,generation,id,?,? from enterprise_ai_native_credential where id=?::uuid
-                on conflict(task_id,generation) do nothing
-                """,principal.id(),principal.gatewayId(),id);
-            GatewayAuthenticationTermination.rejectPendingCommit(store,credential.get("task_id").toString(),EnterpriseStore.number(credential.get("generation")));
-            var original=store.jdbc().queryForMap("select task_id,generation,detected_at from enterprise_ai_native_credential_authentication_failure where task_id=?::uuid and generation=?",credential.get("task_id").toString(),credential.get("generation"));
-            return new CredentialAuthenticationFailure(original.get("task_id").toString(),original.get("generation").toString(),EnterpriseStore.instant(original.get("detected_at")));
-        });
     }
     /** Original metadata remains queryable by the current authenticated gateway owner after business permission expires. */
     public Hold get(GatewayServiceIdentity.Principal principal,String id) {
@@ -181,6 +143,5 @@ public final class GatewayRequestHoldStore {
     private static void owned(Hold old,GatewayServiceIdentity.Principal principal){if(!old.serviceId().equals(principal.id())||!old.gatewayId().equals(principal.gatewayId()))throw new EnterpriseException("NOT_FOUND",404,"原暂扣请求不存在");}
     private void transition(Hold old,String state){if(!state.equals(old.state()))store.jdbc().update("update enterprise_ai_native_request_hold set state=?,version=version+1 where id=?::uuid",state,old.id());}
     private static void outsideTransaction(){if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Hold operations must commit their own transaction before returning");}
-    private static void hash(String value){if(value==null||!value.matches("[0-9a-f]{64}"))throw AiJson.invalid();}
     private static EnterpriseException unavailable(String code){return new EnterpriseException(code,409,"暂扣请求尚无有效确认或当前发送权限");}
 }

@@ -44,7 +44,7 @@ class NativeV1SourceContractIT {
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(5432))))
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-    @Container static final GenericContainer<?> litellm=new GenericContainer<>(TARGET_RUNTIME?(COST_REPLAY_PATCH?"daswork/litellm-native-runtime:246c0e12-cost-replay-v1":"daswork/litellm-native-runtime:246c0e12-unpatched"):(COST_REPLAY_PATCH?"daswork/litellm-native-source-contract:246c0e12-cost-replay-v1":"daswork/litellm-native-source-contract:246c0e12"))
+    @Container static final GenericContainer<?> litellm=new GenericContainer<>(TARGET_RUNTIME?(COST_REPLAY_PATCH?"daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1":"daswork/litellm-native-runtime:246c0e12-unpatched"):(COST_REPLAY_PATCH?"daswork/litellm-native-source-contract:246c0e12-off-peak-dates-v1":"daswork/litellm-native-source-contract:246c0e12"))
         .withNetwork(NETWORK).dependsOn(postgres).withExposedPorts(4000)
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(4000))))
         .withEnv("DATABASE_URL","postgresql://native_keys:"+PASSWORD+"@key-postgres:5432/native_keys")
@@ -60,7 +60,7 @@ class NativeV1SourceContractIT {
     @Test @Order(1) void importsAreFixedSourceAndOrganizationLicenseCheckRemainsIntact() throws Exception {
         var labels=litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec().getConfig().getLabels();
         assertEquals("246c0e126b6ef09654af058a9f0cb966ad78c18d",labels.get("org.daswork.source-commit"));
-        if(COST_REPLAY_PATCH)assertEquals("daswork-router-cost-replay-v1",labels.get("org.daswork.runtime-patch"));
+        if(COST_REPLAY_PATCH)assertEquals("daswork-router-cost-replay-off-peak-dates-v1",labels.get("org.daswork.runtime-patch"));
         else assertTrue(labels.get("org.daswork.runtime-patch")==null || "none".equals(labels.get("org.daswork.runtime-patch")));
         if(TARGET_RUNTIME){
             assertEquals("LITELLM_NATIVE_RUNTIME_V1",labels.get("org.daswork.profile"));
@@ -163,7 +163,8 @@ class NativeV1SourceContractIT {
             var api=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());beans.registerSingleton("nativeProviderApi",api);
             var modelApi=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());beans.registerSingleton("nativeModelApi",modelApi);
             var modelIntents=new NativeModelIntentRepository(store,sessions,JSON);
-            var intents=new NativeCredentialIntentRepository(store,JSON);var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class)),new org.dromara.web.enterprise.model.HistoricalModelRegistrationFixture(modelIntents,beans.getBeanProvider(NativeModelApiAdapter.class))));
+            var cost=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
+            var intents=new NativeCredentialIntentRepository(store,JSON);var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class)),new org.dromara.web.enterprise.model.HistoricalModelRegistrationFixture(store,modelIntents,beans.getBeanProvider(NativeModelApiAdapter.class),cost::observe)));
             var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("test-native","test-native:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
             var input=new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,command,"验证原生凭据持久意图","1",null,preview,
                 List.of(new NativeProviderCredentialContracts.Field("apiKey",AiContracts.FieldAction.REPLACE,secret.toCharArray())));
@@ -186,7 +187,7 @@ class NativeV1SourceContractIT {
             assertEquals(1,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_CredentialsTable\" where credential_name=?",Integer.class,plan.reference().name()));
             store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(901,'native-source-model','原生注册源码测试')");return null;});
             var models=new HistoricalNativeModelRegistrationServiceFixture(store,sessions,JSON,operations,modelIntents);
-            var catalog=new NativeModelCatalogService(store,sessions,JSON,new AiCatalogPolicy("api.provider.test","CNY"),digest,control,new NativeCredentialIntentRepository(store,JSON));
+            var catalog=new NativeModelCatalogService(store,sessions,JSON,new AiCatalogPolicy("api.provider.test","CNY"),digest,control);
             var historicalCatalog=new HistoricalNativeModelCatalogFixture(store,sessions,JSON,new AiCatalogPolicy("api.provider.test","CNY"),digest,control,models,new NativeModelCredentialReferences(store));
             var mappingRequest=new NativeModelCatalogContracts.CreateRevision(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对原生公开映射合同","1",null,"20","1",String.valueOf(plan.reference().credentialVersion()),"offline-contract-fixture","fixture-1",List.of("TEXT"),32768L,4096L,List.of());
             var mappingResult=historicalCatalog.addRevision(admin,session,"901",mappingRequest);assertEquals("2",mappingResult.modelVersion());assertEquals(mappingResult,historicalCatalog.addRevision(admin,session,"901",mappingRequest));
@@ -231,6 +232,7 @@ class NativeV1SourceContractIT {
             try{credentials.createApiKey(credential,material);}finally{Arrays.fill(material,'\0');}
             String first=UUID.randomUUID().toString(),second=UUID.randomUUID().toString();
             var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+            var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var candidates=new ArrayList<NativeModelApiAdapter.Specification>();
             for(var candidate:List.of(Map.entry(first,1),Map.entry(second,2))){
                 int price=candidate.getValue();var identity=new NativeModelApiAdapter.Identity(43,1,price,candidate.getKey(),UUID.randomUUID().toString(),UUID.randomUUID().toString());
@@ -247,7 +249,7 @@ class NativeV1SourceContractIT {
             for(var candidate:candidates){
                 var observed=models.lookup(candidate);assertEquals(candidate.identity(),observed.identity());assertEquals("PROCESS_LOCAL",observed.scope());
                 assertEquals(candidate.cost().effectiveDigest(),observed.effectiveCostDigest());
-                var sample=models.observeEffectiveCost(candidate);assertTrue(sample.declaredRatesMatch(),()->"Declared pricing="+NativeCostSchema.writeValues(candidate.cost().pricing())+"; observed pricing="+NativeCostSchema.writeValues(sample.pricing()));assertTrue(sample.undeclaredFields().contains("input_cost_per_token_flex"));assertTrue(sample.undeclaredFields().contains("output_cost_per_token_priority"));assertEquals("UNVERIFIED",sample.evidence().get("currencyEvidence"));sampled.add(sample);
+                var sample=observations.observe(candidate);assertTrue(sample.declaredRatesMatch(),()->"Declared pricing="+NativeCostSchema.writeValues(candidate.cost().pricing())+"; observed pricing="+NativeCostSchema.writeValues(sample.pricing()));assertTrue(sample.undeclaredFields().contains("input_cost_per_token_flex"));assertTrue(sample.undeclaredFields().contains("output_cost_per_token_priority"));assertEquals("UNVERIFIED",sample.evidence().get("currencyEvidence"));sampled.add(sample);
             }
             assertNotEquals(sampled.get(0).pricingDigest(),sampled.get(1).pricingDigest());
             assertEquals(candidates.get(1).cost().offPeakPricing(),sampled.get(1).pricing().get("off_peak_pricing"));assertFalse(sampled.get(1).undeclaredFields().contains("off_peak_pricing"));
@@ -260,9 +262,9 @@ class NativeV1SourceContractIT {
             var removed=budgets.adjustBudget(tag,new NativeV1Contracts.BudgetChange(NativeV1Contracts.Subject.DEPARTMENT,NativeV1Contracts.BudgetAction.REMOVE,null));
             assertNull(removed.limit());assertEquals(before.resetAt(),removed.resetAt());
             assertEquals(200,call("POST","/reload/model_cost_map",Map.of()).statusCode());
-            var probe=new LinkedHashMap<String,Object>();probe.put("scope",TARGET_RUNTIME?"TARGET_RUNTIME_CONTRACT_PROBE":"DEVELOPMENT_RUNTIME_PROBE");probe.put("runtimeProfile",TARGET_RUNTIME?"LITELLM_NATIVE_RUNTIME_V1":"SOURCE_OVERLAY");probe.put("runtimePatch",COST_REPLAY_PATCH?"daswork-router-cost-replay-v1":"none");
+            var probe=new LinkedHashMap<String,Object>();probe.put("scope",TARGET_RUNTIME?"TARGET_RUNTIME_CONTRACT_PROBE":"DEVELOPMENT_RUNTIME_PROBE");probe.put("runtimeProfile",TARGET_RUNTIME?"LITELLM_NATIVE_RUNTIME_V1":"SOURCE_OVERLAY");probe.put("runtimePatch",COST_REPLAY_PATCH?"daswork-router-cost-replay-off-peak-dates-v1":"none");
             var reloadedSource=JSON.read(call("GET","/model/cost_map/source",null).body(),Map.class);assertEquals(NativeCostSchema.CATALOG_VERSION,reloadedSource.get("source_revision"));assertNotEquals(sampled.getFirst().catalog().loadedAt(),Instant.parse(reloadedSource.get("loaded_at").toString()));
-            var afterReload=probeCosts(models,candidates,sampled);probe.put("afterReload",afterReload);
+            var afterReload=probeCosts(observations,candidates,sampled);probe.put("afterReload",afterReload);
             if(COST_REPLAY_PATCH)assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterReload);
             // An absent cost entry is a failed qualification, never permission to reuse a previous sample.
             var nativeLogs=litellm.getLogs();probe.put("targetRustModuleFailureLogged",nativeLogs.contains("No module named 'litellm_rust"));
@@ -274,9 +276,9 @@ class NativeV1SourceContractIT {
             probe.put("managementRestartReady",restarted);probe.put("portAfterRestart",origin().getPort());
             if(COST_REPLAY_PATCH || TARGET_RUNTIME)assertTrue(restarted,"Selected isolated runtime must restart before this contract can pass");
             if(restarted){try(var afterRestart=transport()){
-                var restartedModels=new NativeModelApiAdapter(afterRestart,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
-                var afterRestartCosts=probeCosts(restartedModels,candidates,sampled);probe.put("afterRestart",afterRestartCosts);
-                assertEquals(200,call("POST","/reload/model_cost_map",Map.of()).statusCode());var afterRestartReload=probeCosts(restartedModels,candidates,sampled);probe.put("afterRestartReload",afterRestartReload);
+                var restartedObservations=new NativeModelCostApiAdapter(afterRestart,Clock.systemUTC());
+                var afterRestartCosts=probeCosts(restartedObservations,candidates,sampled);probe.put("afterRestart",afterRestartCosts);
+                assertEquals(200,call("POST","/reload/model_cost_map",Map.of()).statusCode());var afterRestartReload=probeCosts(restartedObservations,candidates,sampled);probe.put("afterRestartReload",afterRestartReload);
                 if(COST_REPLAY_PATCH){
                     assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterRestartCosts);
                     assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterRestartReload);
@@ -298,6 +300,7 @@ class NativeV1SourceContractIT {
             var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());char[] material=("synthetic-"+UUID.randomUUID()).toCharArray();
             try{credentials.createApiKey(credential,material);}finally{Arrays.fill(material,'\0');}
             var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+            var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var cost=new NativeModelApiAdapter.CostConfiguration(NativeCostSchema.CATALOG_ID,NativeCostSchema.CATALOG_VERSION,NativeCostSchema.CATALOG_SHA256,"CNY",Map.of(
                 "input_cost_per_token",new java.math.BigDecimal("0.000001"),"output_cost_per_token",new java.math.BigDecimal("0.000002"),"cache_read_input_token_cost",new java.math.BigDecimal("0.0000001")));
             var candidates=new ArrayList<NativeModelApiAdapter.Specification>();
@@ -309,13 +312,13 @@ class NativeV1SourceContractIT {
             var original=candidates.getFirst();var successor=candidates.getLast();assertEquals(original.identity().route(),successor.identity().route());assertNotEquals(original.identity().deploymentId(),successor.identity().deploymentId());
             var nativeJdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/native_keys","native_keys",PASSWORD));
             assertEquals(2,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_ProxyModelTable\" where model_name=?",Integer.class,original.identity().route()));
-            var successorCost=models.observeEffectiveCost(successor);assertTrue(successorCost.declaredRatesMatch());
+            var successorCost=observations.observe(successor);assertTrue(successorCost.declaredRatesMatch());
             var ack=models.delete(original);assertEquals(original.identity(),ack.identity());assertEquals(cost.effectiveDigest(),ack.effectiveCostDigest());
             var observation=models.observeDeletion(original);assertEquals("NOT_VISIBLE",observation.visibility());assertEquals("PROCESS_LOCAL",observation.scope());assertEquals(original.identity(),observation.identity());
             assertEquals(0,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_ProxyModelTable\" where model_id=?",Integer.class,original.identity().deploymentId()));
             assertEquals(1,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_ProxyModelTable\" where model_id=?",Integer.class,successor.identity().deploymentId()));
             assertEquals(successor.identity(),models.lookup(successor).identity());assertEquals("PRESENT",models.observeDeletion(successor).visibility());
-            var successorCostAfterDelete=models.observeEffectiveCost(successor);assertTrue(successorCostAfterDelete.declaredRatesMatch());assertEquals(successorCost.pricingDigest(),successorCostAfterDelete.pricingDigest());
+            var successorCostAfterDelete=observations.observe(successor);assertTrue(successorCostAfterDelete.declaredRatesMatch());assertEquals(successorCost.pricingDigest(),successorCostAfterDelete.pricingDigest());
             assertEquals("NATIVE_MODEL_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->models.delete(original)).code());
             assertEquals(successor.identity(),models.lookup(successor).identity());
             assertEquals(successor.identity(),models.delete(successor).identity());assertEquals("NOT_VISIBLE",models.observeDeletion(successor).visibility());
@@ -333,6 +336,7 @@ class NativeV1SourceContractIT {
             var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());
             credentials.saveApiKey(credential,"synthetic-native-current-model-key".toCharArray());
             var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());
+            var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var initial=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(
                 "input_cost_per_token",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"2",null),
                 "output_cost_per_token",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"4",null),
@@ -341,7 +345,7 @@ class NativeV1SourceContractIT {
                 "input_cost_per_second",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_SECOND,"0.25",null))),Map.of());
             var original=new NativeModelApiAdapter.ManagedSpecification(identity,1,UUID.randomUUID().toString(),"https://api.provider.test/v1","openai/offline-contract-fixture",credential,initial);
             assertEquals(identity,models.createManaged(original).identity());
-            var before=models.observeManaged(original);assertEquals(new java.math.BigDecimal("0.000002"),before.overrides().get("input_cost_per_token"));
+            var before=observations.observeManaged(original);assertEquals(new java.math.BigDecimal("0.000002"),before.overrides().get("input_cost_per_token"));
             assertEquals(java.math.BigDecimal.ZERO,before.overrides().get("cache_read_input_token_cost"));
             var edit=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(
                 "input_cost_per_token",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"5",null),
@@ -350,7 +354,7 @@ class NativeV1SourceContractIT {
                 "cache_creation_input_token_cost",new NativeModelPricing.Change(NativeModelPricing.Action.CLEAR,null,null,null))),before.overrides());
             var updated=new NativeModelApiAdapter.ManagedSpecification(identity,1,UUID.randomUUID().toString(),original.apiBase(),original.upstreamModel(),credential,edit);
             assertEquals(identity,models.updateManaged(updated).identity());
-            var after=models.observeManaged(updated);assertEquals(new java.math.BigDecimal("0.000005"),after.overrides().get("input_cost_per_token"));
+            var after=observations.observeManaged(updated);assertEquals(new java.math.BigDecimal("0.000005"),after.overrides().get("input_cost_per_token"));
             assertEquals(before.overrides().get("output_cost_per_token"),after.overrides().get("output_cost_per_token"));
             assertEquals(new java.math.BigDecimal("0.000005"),after.overrides().get("cache_read_input_token_cost"));
             assertFalse(after.overrides().containsKey("cache_creation_input_token_cost"));
@@ -370,6 +374,7 @@ class NativeV1SourceContractIT {
         try(var transport=transport()){
             new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC()).saveApiKey(credential,"synthetic-native-advanced-price-key".toCharArray());
             var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());
+            var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var offPeak=Map.of("windows",List.of(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(1,2,3,4,5))),
                 "weekday_timezone","Asia/Shanghai","cache_creation_input_token_cost","0.000001","output_cost_per_reasoning_token","0.000002");
             var tiers=List.of(Map.of("range",Arrays.asList(0,128000),"input_cost_per_token","0.000002"),Map.of("range",Arrays.asList(128000,256000),"input_cost_per_token","0.000004"));
@@ -387,22 +392,22 @@ class NativeV1SourceContractIT {
             System.out.println("DASWORK_NATIVE_ADVANCED_READBACK "+JSON.write(safePricing));
             for(var field:pricing.parameters().entrySet())assertEquals(NativeCostSchema.normalize(Map.of(field.getKey(),field.getValue())),NativeCostSchema.normalize(Map.of(field.getKey(),params.get(field.getKey()))),"native field "+field.getKey());
             assertEquals(pricing.modelInfo(),NativeCostSchema.normalize(Map.of("off_peak_pricing",info.get("off_peak_pricing"))),"off_peak_pricing location");
-            var before=models.observeManaged(spec);
+            var before=observations.observeManaged(spec);
             assertEquals(pricing.modelInfo().get("off_peak_pricing"),before.overrides().get("off_peak_pricing"));
             assertEquals(pricing.parameters().get("tiered_pricing"),before.overrides().get("tiered_pricing"));
             assertEquals(new java.math.BigDecimal("0.000004"),before.overrides().get("input_cost_per_token_above_128k_tokens"));
             var edit=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of("tiered_pricing",new NativeModelPricing.Change(NativeModelPricing.Action.CLEAR,null,null,null))),before.overrides());
             var changed=new NativeModelApiAdapter.ManagedSpecification(identity,1,UUID.randomUUID().toString(),spec.apiBase(),spec.upstreamModel(),credential,edit);
-            models.updateManaged(changed);var after=models.observeManaged(changed);assertFalse(after.overrides().containsKey("tiered_pricing"));
+            models.updateManaged(changed);var after=observations.observeManaged(changed);assertFalse(after.overrides().containsKey("tiered_pricing"));
             assertEquals(before.overrides().get("off_peak_pricing"),after.overrides().get("off_peak_pricing"));
             System.out.println("DASWORK_NATIVE_CURRENT_ADVANCED_PRICING "+JSON.write(Map.of("sameNativeModelId",true,"offPeakModelInfo",true,"thresholdAndTierParams",true,"tierClear",true,"inferenceCalls",0,"feeCalculationVerified",false)));
         }
     }
 
-    private static List<String> probeCosts(NativeModelApiAdapter models,List<NativeModelApiAdapter.Specification> candidates,List<NativeModelCostApiAdapter.Sample> original){
+    private static List<String> probeCosts(NativeModelCostApiAdapter observations,List<NativeModelApiAdapter.Specification> candidates,List<NativeModelCostApiAdapter.Sample> original){
         var results=new ArrayList<String>();
         for(int i=0;i<candidates.size();i++){
-            try{var actual=models.observeEffectiveCost(candidates.get(i));assertEquals(original.get(i).pricingDigest(),actual.pricingDigest());results.add("MATCHED_MANAGEMENT_SAMPLE");}
+            try{var actual=observations.observe(candidates.get(i));assertEquals(original.get(i).pricingDigest(),actual.pricingDigest());results.add("MATCHED_MANAGEMENT_SAMPLE");}
             catch(EnterpriseException unavailable){assertEquals("NATIVE_MODEL_COST_UNVERIFIED",unavailable.code());results.add("UNAVAILABLE_QUALIFICATION_REFUSED");}
         }return results;
     }

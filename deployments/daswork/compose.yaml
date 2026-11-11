@@ -3,6 +3,7 @@ name: ${DASWORK_PROJECT:-daswork}
 services:
   postgres:
     image: postgres:17-alpine
+    networks: [enterprise-data]
     environment:
       POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
       POSTGRES_USER: ${ENTERPRISE_POSTGRES_USER:-daswork_enterprise}
@@ -22,6 +23,7 @@ services:
     restart: ${DASWORK_RESTART_POLICY:-no}
   redis:
     image: redis:7.4-alpine
+    networks: [enterprise-data, litellm-data]
     environment:
       REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
     command:
@@ -40,6 +42,7 @@ services:
     restart: ${DASWORK_RESTART_POLICY:-no}
   delivery-redis:
     image: redis:7.4-alpine
+    networks: [enterprise-data]
     environment:
       REDIS_PASSWORD: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD:?Run ./daswork init first}
     command:
@@ -58,6 +61,10 @@ services:
     restart: ${DASWORK_RESTART_POLICY:-no}
   backend:
     image: ${DASWORK_BACKEND_IMAGE:-daswork/backend:local}
+    networks:
+      default:
+        interface_name: daswork-edge
+      enterprise-data: {}
     environment:
       SPRING_PROFILES_ACTIVE: management,enterprise,enterprise-native
       ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
@@ -122,12 +129,27 @@ services:
       start_period: 30s
   frontend:
     image: ${DASWORK_FRONTEND_IMAGE:-daswork/frontend:local}
+    networks: [default]
     depends_on:
       backend:
         condition: service_healthy
+    volumes:
+    - type: bind
+      source: ${DASWORK_SOURCE_ROOT:-../..}/deployments/daswork/inference.nginx.conf
+      target: /etc/nginx/conf.d/inference.conf
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ${NATIVE_INGRESS_TLS_ROOT:-./.local/tls/inference}
+      target: /run/daswork-inference
+      read_only: true
+      bind:
+        create_host_path: false
     restart: ${DASWORK_RESTART_POLICY:-no}
     ports:
     - ${DASWORK_BIND_ADDRESS:-127.0.0.1}:${ENTERPRISE_WEB_PORT:-8002}:80
+    - ${DASWORK_BIND_ADDRESS:-127.0.0.1}:${NATIVE_PORT:-4000}:443
     healthcheck:
       test:
       - CMD
@@ -140,6 +162,7 @@ services:
       retries: 20
   litellm-postgres:
     image: postgres:17-alpine
+    networks: [litellm-data]
     restart: ${DASWORK_RESTART_POLICY:-no}
     environment:
       POSTGRES_DB: ${NATIVE_POSTGRES_DB:-litellm}
@@ -161,6 +184,7 @@ services:
       default:
         # Compatibility for private origins/certificates created before the service rename.
         aliases: [native-management]
+      litellm-data: {}
     environment:
       DATABASE_URL: postgresql://${NATIVE_POSTGRES_USER:-litellm}:${NATIVE_POSTGRES_PASSWORD:-}@litellm-postgres:5432/${NATIVE_POSTGRES_DB:-litellm}
       STORE_MODEL_IN_DB: 'True'
@@ -172,15 +196,24 @@ services:
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
       LITELLM_TELEMETRY: 'False'
       DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
-      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9443
-      DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256: ${NATIVE_CONTROL_CERTIFICATE_SHA256:-}
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9444
       DASWORK_NATIVE_CONTROL_CA_FILE: /run/daswork-native/ca.crt
-      DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE: /run/daswork-native/worker.crt
-      DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE: /run/daswork-native/worker.key
     volumes:
     - type: bind
-      source: ${NATIVE_TLS_ROOT:-./.local/tls/native}
-      target: /run/daswork-native
+      source: ${NATIVE_TLS_ROOT:-./.local/tls/native}/native.key
+      target: /run/daswork-native/native.key
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ${NATIVE_TLS_ROOT:-./.local/tls/native}/native.crt
+      target: /run/daswork-native/native.crt
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ${NATIVE_TLS_ROOT:-./.local/tls/native}/ca.crt
+      target: /run/daswork-native/ca.crt
       read_only: true
       bind:
         create_host_path: false
@@ -199,12 +232,13 @@ services:
     - '1'
     - --lifespan
     - 'on'
+    - --timeout-graceful-shutdown
+    - '30'
     - --ssl-keyfile
     - /run/daswork-native/native.key
     - --ssl-certfile
     - /run/daswork-native/native.crt
-    ports:
-    - ${DASWORK_BIND_ADDRESS:-127.0.0.1}:${NATIVE_PORT:-4000}:4000
+    stop_grace_period: 40s
     depends_on:
       litellm-postgres:
         condition: service_healthy
@@ -220,6 +254,15 @@ services:
       timeout: 5s
       retries: 30
       start_period: 20s
+networks:
+  default:
+    driver: bridge
+  enterprise-data:
+    driver: bridge
+    internal: true
+  litellm-data:
+    driver: bridge
+    internal: true
 volumes:
   enterprise-postgres-data: {}
   enterprise-redis-data: {}

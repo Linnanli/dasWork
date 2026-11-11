@@ -1,6 +1,6 @@
 import { createConnection, type Socket } from 'node:net';
 
-// Closed test driver: inspect method locations, set/clear two breakpoints, resume. No invocation or value writes.
+// Closed test driver: inspect method locations, set/clear breakpoints, resume. No invocation or value writes.
 const handshake = Buffer.from('JDWP-Handshake');
 type Location = { tag: number; type: bigint; method: bigint; index: bigint };
 export type BudgetBreakpoint = {
@@ -167,8 +167,9 @@ export class NativeBudgetDebugger {
     sourceLine?: number,
     suspendPolicy: 'ALL' | 'EVENT_THREAD' = 'ALL'
   ): Promise<BudgetBreakpoint> {
-    if (!['NativeBudgetIntentRepository', 'NativeBudgetAdjustmentHandler'].includes(className))
-      throw new Error('Closed budget debugger class required');
+    if (!['NativeBudgetIntentRepository', 'NativeBudgetAdjustmentHandler', 'GatewayCredentialDeliveryStore',
+      'NativeSessionKeyRepository', 'NativeSessionAccessRepository'].includes(className))
+      throw new Error('Closed gateway debugger class required');
     const classes = new Reader(
       await this.command(1, 2, string('Lorg/dromara/web/enterprise/gateway/' + className + ';'))
     );

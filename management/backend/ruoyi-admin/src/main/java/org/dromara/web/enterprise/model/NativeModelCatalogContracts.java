@@ -41,14 +41,10 @@ public final class NativeModelCatalogContracts {
             this(contractVersion,executionBackend,commandId,reason,expectedVersion,mappingRevision,pricing,priceSource,null);
         }
     }
-    /** Save result and last process-local sample; neither grants enablement nor verifies the currency of charged fees. */
+    /** Local save result and the acknowledged explicit price overrides. */
     public record ConfigurationView(String contractVersion,ExecutionBackend executionBackend,String modelId,String modelVersion,
-        String commandId,String mappingRevision,String state,boolean current,String readState,String observedAt,
+        String commandId,String mappingRevision,String state,boolean current,String acknowledgedAt,
         Map<String,Object> overrides,String priceSource,String errorCode) { }
-    /** Fresh process-local prices in native units; absent values and unverified currency never become zero/CNY. */
-    public record EffectiveCostView(String contractVersion,ExecutionBackend executionBackend,String modelId,String commandId,
-        String mappingRevision,String state,String observedAt,String currencyEvidence,String scope,
-        Map<String,Object> pricing,Map<String,String> sources,String errorCode) { }
     public record RevisionResult(String contractVersion,ExecutionBackend executionBackend,String modelVersion,RevisionView revision) { }
     /** Input amount is already CNY per token; a source index points into sourceRefs. Zero needs a recorded explanation. */
     public record CostField(String name,String unit,String amount,Integer sourceIndex,String zeroPriceReason) { }
@@ -91,14 +87,11 @@ public final class NativeModelCatalogContracts {
             this(contractVersion,executionBackend,id,modelId,revision,modelRevision,currency,costCatalogId,costCatalogVersion,costCatalogDigest,costCatalogState,effectiveCostDigest,fields,sourceRefs,effectiveAt,evidenceStatus,missingFields,nativeCostObservation,null);
         }
     }
-    /** Source identities for the exact declared process observation; no complete-fleet conclusion. */
-    public record WorkerProjection(String state,int declaredContainerProcesses,String checkedAt,
-        String manifestSha256,String trustSha256,List<String> mapCaptureIds,List<String> censusCaptureIds) { }
     /** Independent diagnostic subject and business budget path, without claiming native budget enforcement. */
     public record DiagnosticSubjectProjection(String state,String maxCheckBudgetCny,
         String sourceSha256,String budgetPathSha256) { }
     public record DiagnosticPreflight(String contractVersion,ExecutionBackend executionBackend,String modelId,String modelRevision,
-        String priceRevision,String configDigest,String effectiveCostDigest,String checkedAt,WorkerProjection workerProjection,
+        String priceRevision,String configDigest,String effectiveCostDigest,String checkedAt,
         DiagnosticSubjectProjection diagnosticSubject,String state,List<String> blockedReasons) { }
     public static void requireVersion(String version,ExecutionBackend backend){
         if(!NativeV1Contracts.VERSION.equals(version) || backend!=ExecutionBackend.LITELLM_DB_API)throw AiJson.invalid();

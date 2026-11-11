@@ -54,7 +54,6 @@ export default function NativeCurrentModelQualificationCard({
     !!value.configurationCommandId &&
     configuration?.state === 'SAVED' &&
     configuration.current &&
-    configuration.readState === 'MATCHED' &&
     configuration.commandId === value.configurationCommandId;
   const waiting =
     !!command.pending ||
@@ -63,7 +62,7 @@ export default function NativeCurrentModelQualificationCard({
   return (
     <Card size="small" title="当前配置资格" data-testid="native-current-qualification">
       <Typography.Paragraph type="secondary">
-        核对当前保存配置、基础检查和人民币价格依据。查询不会发起模型调用或自动启用。启用不设置默认模型，也不授予员工权限；原生授权和预算仍分别生效。
+        查看当前保存配置与基础检查是否满足启用条件。
       </Typography.Paragraph>
       {result.error && <Alert type="error" title={result.error} description="本次查询失败，旧资格结果已隐藏。" />}
       {value && (
@@ -75,10 +74,6 @@ export default function NativeCurrentModelQualificationCard({
                 ? '核对期间配置或凭据已变化，请重新查询'
                 : '当前配置条件尚未满足'}
           </Typography.Paragraph>
-          <Typography.Paragraph>
-            人民币价格依据：{value.priceEvidence === 'REVIEWED_CNY' ? '当前费率匹配独立审核依据' : '尚未核验'}
-          </Typography.Paragraph>
-          <Typography.Paragraph>费率核对时间：{value.observedAt ?? '尚无确认结果'}</Typography.Paragraph>
           {value.blockedReasons.length > 0 && (
             <Alert type="warning" title="待处理条件" description={value.blockedReasons.join('、')} />
           )}

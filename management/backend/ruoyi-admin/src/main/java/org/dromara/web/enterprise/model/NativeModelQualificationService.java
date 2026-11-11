@@ -15,10 +15,8 @@ import java.util.*;
 public final class NativeModelQualificationService implements AiModelQualification {
     private final EnterpriseStore store;
     private final AiJson json;
-    private final List<NativeModelQualificationEvidence> evidence;
-
-    public NativeModelQualificationService(EnterpriseStore store,AiJson json,List<NativeModelQualificationEvidence> evidence) {
-        this.store=store;this.json=json;this.evidence=List.copyOf(evidence);
+    public NativeModelQualificationService(EnterpriseStore store,AiJson json) {
+        this.store=store;this.json=json;
     }
 
     /** Employee availability follows the latest real activation receipt, never a newer unrelated passed check. */
@@ -49,7 +47,7 @@ public final class NativeModelQualificationService implements AiModelQualificati
                 || !Boolean.TRUE.equals(row.get("enabled")) || !"SUCCEEDED".equals(row.get("state"))
                 || row.get("result")==null || Boolean.TRUE.equals(row.get("cancel_requested")))
                 return List.of("NATIVE_QUALIFICATION_ACTIVATION_RECEIPT_UNAVAILABLE");
-            return selected(binding,text(row,"check_id"),observation);
+            return selected(binding,text(row,"check_id"));
         });
     }
 
@@ -60,9 +58,6 @@ public final class NativeModelQualificationService implements AiModelQualificati
     }
 
     private List<String> selected(Binding binding,String checkId) {
-        return selected(binding,checkId,false);
-    }
-    private List<String> selected(Binding binding,String checkId,boolean observation) {
         var blockers=new LinkedHashSet<String>();
         var rows=store.jdbc().queryForList("""
             select d.operation_id,d.qualification_binding,d.config_digest,d.effective_cost_digest,d.deployment_id,
@@ -135,37 +130,8 @@ public final class NativeModelQualificationService implements AiModelQualificati
         if(outcome!=null && (row.get("key_observed_at")==null
             || EnterpriseStore.instant(row.get("key_observed_at")).isBefore(Instant.parse(outcome.completedAt()))))
             blockers.add("NATIVE_DIAGNOSTIC_KEY_CLEANUP_UNVERIFIED");
-        boolean costVerified=false;
-        if(outcome!=null) {
-            var check=new NativeModelQualificationEvidence.Check(binding,checkId,text(row,"operation_id"),
-                text(row,"effective_cost_digest"),text(row,"payload_sha256"));
-            for(var kind:NativeModelQualificationEvidence.Kind.values()) {
-                if(kind==NativeModelQualificationEvidence.Kind.FEES)continue;
-                boolean verified=evaluate(kind,check,blockers,observation);
-                if(kind==NativeModelQualificationEvidence.Kind.COST)costVerified=verified;
-            }
-        }
-        if(AiModelQualification.priceIncomplete(missing,costVerified))blockers.add("PRICE_INCOMPLETE");
+        if(AiModelQualification.priceIncomplete(missing))blockers.add("PRICE_INCOMPLETE");
         return List.copyOf(blockers);
-    }
-
-    private boolean evaluate(NativeModelQualificationEvidence.Kind kind,NativeModelQualificationEvidence.Check check,Set<String> blockers,boolean observation) {
-        String unavailable=switch(kind) {
-            case COST -> "NATIVE_QUALIFICATION_COST_SOURCE_UNAVAILABLE";
-            case SERVING_FLEET -> "NATIVE_QUALIFICATION_FLEET_SOURCE_UNAVAILABLE";
-            case FEES -> "NATIVE_DIAGNOSTIC_FEES_UNVERIFIED";
-        };
-        try {
-            var sources=evidence.stream().filter(source->source.kind()==kind).toList();
-            if(sources.size()!=1){blockers.add(unavailable);return false;}
-            var result=observation?sources.getFirst().observe(check):sources.getFirst().evaluate(check);
-            if(result==null || !check.equals(result.check()) || result.blockedReasons()==null
-                || result.blockedReasons().stream().anyMatch(reason->reason==null || !reason.matches("[A-Z][A-Z0-9_]{0,127}"))
-                || result.verified() && !result.blockedReasons().isEmpty()) {blockers.add(unavailable);return false;}
-            if(!result.verified())blockers.add(unavailable);
-            blockers.addAll(result.blockedReasons());
-            return result.verified();
-        }catch(RuntimeException unavailableSource){blockers.add(unavailable);return false;}
     }
     private static boolean valid(Binding binding) {
         if(binding==null || binding.configDigest()==null || !binding.configDigest().matches("[0-9a-f]{64}"))return false;

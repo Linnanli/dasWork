@@ -2297,84 +2297,7 @@ describe('CodexChatRuntimeService', () => {
     expect(JSON.stringify(port.messages)).not.toContain('aggregatedOutput')
   })
 
-  it.each([
-    new Error(
-      '{"error":{"message":"NATIVE_AUTHENTICATION_TERMINATED","type":"fixture_gate_rejected"}}'
-    ),
-    Object.assign(new Error('upstream rejected the request'), {
-      code: 'NATIVE_AUTHENTICATION_TERMINATED'
-    })
-  ])('ends with a clear authentication failure for a native terminal error: %s', async (error) => {
-    const port = new FakePort()
-    const runDriver = vi.fn(async () => ({
-      toUIMessageStream: (options: { onError?: (value: unknown) => string } = {}) =>
-        (async function* () {
-          yield { type: 'error', errorText: options.onError?.(error) ?? 'missing error' } as never
-        })()
-    }))
-    const service = new CodexChatRuntimeService({ cwd: '/repo', runDriver })
-    await service.startChatStream(
-      { chatId: 'chat-auth-failure', trigger: 'submit-message', messages: [], modelId: 'gpt-test' },
-      port
-    )
-    expect(runDriver).toHaveBeenCalledOnce()
-    expect(port.messages).toEqual([
-      { type: 'error', error: '认证失败，本次调用已中断。请修复认证后重新发起。' }
-    ])
-    expect(port.closed).toBe(true)
-    expect(service.isConversationRunning('chat-auth-failure')).toBe(false)
-  })
-
-  it('does not recover a native authentication failure after an earlier transport error hint', async () => {
-    const port = new FakePort()
-    const runDriver = vi.fn(async (input: RuntimeRunDriverInput) => {
-      input.onSessionCreated?.(activeSession('thread-auth', 'turn-auth', async () => undefined))
-      input.onExistingTurnRecoveryState?.({
-        turnId: 'turn-auth',
-        textByItemId: {},
-        emittedProviderToolCallIds: [],
-        completedProviderToolCallIds: []
-      })
-      await input.onTurnLifecycle?.({
-        type: 'turn-started',
-        sequence: 1,
-        threadId: 'thread-auth',
-        turnId: 'turn-auth'
-      })
-      return {
-        toUIMessageStream: (options: { onError?: (error: unknown) => string } = {}) =>
-          (async function* () {
-            options.onError?.({ code: 'app_server_transport_closed' })
-            yield {
-              type: 'error',
-              errorText:
-                'HTTP 400 NATIVE_AUTHENTICATION_TERMINATED Authorization: Bearer secret-token'
-            } as never
-          })()
-      }
-    })
-    const service = new CodexChatRuntimeService({ cwd: '/repo', runDriver })
-    await service.startChatStream(
-      { chatId: 'chat-auth', trigger: 'submit-message', messages: [], modelId: 'gpt-test' },
-      port
-    )
-    expect(runDriver).toHaveBeenCalledOnce()
-    expect(port.messages).toContainEqual({
-      type: 'error',
-      error: '认证失败，本次调用已中断。请修复认证后重新发起。'
-    })
-    expect(JSON.stringify(port.messages)).not.toContain('secret-token')
-    expect(service.isConversationRunning('chat-auth')).toBe(false)
-    const attached = new FakePort()
-    expect(service.attachChatStream('chat-auth', 'auth-replay', attached).status).toBe('attached')
-    expect(attached.messages).toContainEqual({
-      type: 'error',
-      error: '认证失败，本次调用已中断。请修复认证后重新发起。'
-    })
-    expect(runDriver).toHaveBeenCalledOnce()
-  })
-
-  it('uses the authentication failure explanation from a canonical failed turn without leaking upstream detail', async () => {
+  it('preserves native HTTP 401 from a canonical failed turn and redacts credentials', async () => {
     const port = new FakePort()
     const runDriver = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onTurnLifecycle?.({
@@ -2389,7 +2312,7 @@ describe('CodexChatRuntimeService', () => {
         threadId: 'thread-auth-canonical',
         turnId: 'turn-auth-canonical',
         outcome: 'failed',
-        error: 'HTTP 400 NATIVE_AUTHENTICATION_TERMINATED sk-secret123'
+        error: 'HTTP 401 Authentication failed sk-secret123'
       } as CodexTurnLifecycleEvent)
       return { toUIMessageStream: () => emptyUiMessageStream() }
     })
@@ -2405,43 +2328,13 @@ describe('CodexChatRuntimeService', () => {
     )
     expect(port.messages).toContainEqual({
       type: 'error',
-      error: '认证失败，本次调用已中断。请修复认证后重新发起。'
+      error: expect.stringContaining('HTTP 401 Authentication failed')
     })
     expect(JSON.stringify(port.messages)).not.toContain('sk-secret123')
     expect(port.messages.some((message) => (message as { type?: string }).type === 'finish')).toBe(
       false
     )
   })
-
-  it.each([
-    'HTTP 401 Authentication failed',
-    'NATIVE_AUTHENTICATION_TERMINATED_OTHER',
-    'OTHER_NATIVE_AUTHENTICATION_TERMINATED'
-  ])(
-    'preserves other provider errors without treating a similar marker as this terminal policy: %s',
-    async (message) => {
-      const port = new FakePort()
-      const service = new CodexChatRuntimeService({
-        cwd: '/repo',
-        runDriver: async () => ({
-          toUIMessageStream: () =>
-            (async function* () {
-              yield { type: 'error', errorText: message } as never
-            })()
-        })
-      })
-      await service.startChatStream(
-        {
-          chatId: 'chat-other-error',
-          trigger: 'submit-message',
-          messages: [],
-          modelId: 'gpt-test'
-        },
-        port
-      )
-      expect(port.messages).toEqual([{ type: 'error', error: message }])
-    }
-  )
 
   it('redacts credentials, explains a missing Codex CLI, and supplies a fallback before forwarding stream errors', async () => {
     const errors = [

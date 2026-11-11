@@ -441,6 +441,36 @@ class SessionFixture(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(size))
         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
+        if (os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") == "NATIVE_PROFILE"
+                and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "AUTH_RECOVERY"):
+            try:
+                fault = Path("/test-native-faults/authentication-fault").read_text()
+            except FileNotFoundError:
+                fault = ""
+            if fault == "UPSTREAM_401":
+                payload = b'{"error":{"message":"Owned provider credential rejected","type":"invalid_request_error","code":"invalid_api_key"}}'
+                self.send_response(401)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+            if fault == "STREAM_FAILURE":
+                assert body.get("stream") is True
+                self.protocol_version = "HTTP/1.1"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                chunk = {"id": "chatcmpl-stream-fault", "created": int(time.time()), "model": body["model"],
+                         "object": "chat.completion.chunk", "choices": [{"index": 0,
+                         "delta": {"role": "assistant", "content": "owned-partial-before-stream-failure"}, "finish_reason": None}]}
+                data = ("data: " + json.dumps(chunk) + "\n\n").encode()
+                self.wfile.write(f"{len(data):X}\r\n".encode() + data + b"\r\n")
+                self.wfile.flush()
+                # An incomplete chunked body produces a real transport error after the first event.
+                self.close_connection = True
+                return
         if wait_for_budget_response_release() == "failure":
             payload = b'{"error":{"message":"Owned synthetic upstream failure","type":"fixture_failure"}}'
             self.send_response(500)

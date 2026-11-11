@@ -14,4 +14,11 @@ export interface SessionKeySyncView {
   effectivenessState: 'UNVERIFIED';
   failureCodes: string[];
   asOf: string;
+  teams?: {
+    total: number;
+    applied: number;
+    writeUnknown: number;
+    retryRequired: number;
+    pending: number;
+  };
 }

@@ -1,5 +1,11 @@
 # LiteLLM 现行范围与文档入口
 
+2026-11-11 **日期能力探测移除**。管理端直接通过 LiteLLM 原生 API 保存日期费率。补丁在镜像构建时校验，基础镜像保留一份 `runtime-manifest.json`。构建顺序和定向验收见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。
+
+2026-11-10 **日期补丁范围决定**。本期保留固定 LiteLLM 镜像和已验收的 `off_peak_dates` 补丁，指定本机 Compose 开发环境的 Runtime 裁剪已完成。原生日期能力正式发布后的镜像升级、配置迁移和补丁替换由 [Issue #10](https://github.com/Linnanli/dasWork/issues/10) 单独跟踪。验收证据及升级条件见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。
+
+2026-11-09 **Runtime 裁剪决定**。外部仅发布两条 Responses 推理路由，内部管理使用 LiteLLM 原生接口。取消模型、凭据和价格的额外配置读回、证明及 HTTP 401 状态改写，保留逐次发送前的会话 Hook。现行代码、定向证据及待验项见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
+
 2026-11-07 **当前范围决定**：本期不做 LiteLLM 多实例，按单个服务实例继续接入。多实例部署、相关实现、双 Native／共享 Redis 专项排障与验收统一延期至 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，设计、未决问题和后期验收条件见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)。部门及全部祖先 Tag＋Budget、多个员工／客户端、单实例并发和其余现行功能继续保留。产品入口已统一至 [deployments/daswork](../../deployments/daswork/README.md)，常驻七服务健康，业务尚未初始化；本轮补齐原生 coordination Redis 接线并隔离验证，尚未应用到常驻进程。开发／本机证据及未授权修复边界见[本轮收口](litellm-single-instance-closeout-20261107.md)。多实例未验项不再作为本期前置或发布门禁，适用许可／CNY／单实例预算及桌面门禁保持，正式验收未完成。
 
 2026-11-07 清理落地：已删除双 Native 专用拓扑、测试夹具及 fleet／PID／逐 worker 采集和界面；单实例继续使用现有受信管理通道与原生能力。历史 SQL、数据和证据保留，不作为当前部署依赖；普通多员工／多客户端、授权、预算及 UNKNOWN 清理规则保留。

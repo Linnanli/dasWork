@@ -4,6 +4,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.credential.NativeProviderCredentialQueryService;
+import org.dromara.web.enterprise.gateway.NativeModelPricing;
 import org.dromara.web.enterprise.integration.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -47,7 +48,7 @@ class NativeModelConfigurationIT {
         store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version,native_credential_name) values(42,'fixture',1,'dw-provider-42-managed')");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(42,1,'OPENAI_CHAT_COMPLETIONS_V1','https://offline.invalid/v1')");
             jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(90,'fixture-model','模型甲'),(91,'fixture-model-b','模型乙')");return null;});
-        sessions=mock(EnterpriseSessions.class);service=new NativeModelCatalogService(store,sessions,new AiJson(MAPPER),new AiCatalogPolicy("offline.invalid","CNY"),digest,new AiControlService(jdbc),null);
+        sessions=mock(EnterpriseSessions.class);service=new NativeModelCatalogService(store,sessions,new AiJson(MAPPER),new AiCatalogPolicy("offline.invalid","CNY"),digest,new AiControlService(jdbc));
         nativeApi=mock(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.class);
         var provider=new org.springframework.beans.factory.support.StaticListableBeanFactory();provider.addBean("nativeApi",nativeApi);
         configurations=new NativeModelConfigurationService(store,sessions,new AiJson(MAPPER),new AiCatalogPolicy("offline.invalid","CNY"),new AiControlService(jdbc),provider.getBeanProvider(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.class),service);
@@ -59,10 +60,9 @@ class NativeModelConfigurationIT {
     private void nativeSuccess(){
         doAnswer(call->{assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);return new org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),java.time.Instant.now());}).when(nativeApi).createManaged(any());
         doAnswer(call->{assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);return new org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),java.time.Instant.now());}).when(nativeApi).updateManaged(any());
-        doAnswer(call->{assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);return new org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),spec.pricing().parameters(),java.time.Instant.now());}).when(nativeApi).observeManaged(any());
     }
     @Test void directCreateAndEditKeepNativeIdentityWithoutOldPriceOrOperation(){
-        nativeSuccess();var first=configurations.save(actor,"origin","90",input("2","2"));assertEquals("SAVED",first.state());assertEquals("MATCHED",first.readState());assertEquals("0.000002",first.overrides().get("input_cost_per_token"));
+        nativeSuccess();var first=configurations.save(actor,"origin","90",input("2","2"));assertEquals("SAVED",first.state());
         String identity=jdbc.queryForObject("select native_model_id::text from enterprise_ai_model where id=90",String.class);
         var second=configurations.save(actor,"origin","90",input("3","0"));assertEquals("SAVED",second.state());assertEquals("0",second.overrides().get("input_cost_per_token"));
         assertEquals(identity,jdbc.queryForObject("select native_model_id::text from enterprise_ai_model where id=90",String.class));
@@ -78,35 +78,50 @@ class NativeModelConfigurationIT {
     }
     @Test void lostCreateAcknowledgementStaysUnknownAndNeverCreatesAgain(){
         nativeSuccess();doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"fixture unknown")).when(nativeApi).createManaged(any());
-        var input=input("2","2");var result=configurations.save(actor,"origin","90",input);assertEquals("UNKNOWN",result.state());assertEquals("MATCHED",result.readState());
+        var input=input("2","2");var result=configurations.save(actor,"origin","90",input);assertEquals("UNKNOWN",result.state());
         configurations.save(actor,"origin","90",input);verify(nativeApi,times(1)).createManaged(any());
-        assertEquals("SAVED",configurations.save(actor,"origin","90",input("3","4")).state());verify(nativeApi,times(1)).updateManaged(any());
+        assertEquals("NATIVE_MODEL_SAVE_PENDING",assertThrows(EnterpriseException.class,()->configurations.save(actor,"origin","90",input("3","4"))).code());verify(nativeApi,never()).updateManaged(any());
     }
     @Test void uncertainAbsentCreateBlocksNewCreateAndGetNeverWrites(){
-        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"fixture unknown")).when(nativeApi).createManaged(any());when(nativeApi.observeManaged(any())).thenThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"fixture unknown"));
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"fixture unknown")).when(nativeApi).createManaged(any());
         var first=configurations.save(actor,"origin","90",input("2","2"));assertEquals("UNKNOWN",first.state());
         assertEquals("NATIVE_MODEL_SAVE_PENDING",assertThrows(EnterpriseException.class,()->configurations.save(actor,"origin","90",input("3","3"))).code());
         configurations.current(actor,"90",null);verify(nativeApi,times(1)).createManaged(any());verify(nativeApi,never()).updateManaged(any());
     }
-    @Test void nativeErrorAfterWriteIsUncertainAndCorrectionUsesObservedIdentityWithoutAnotherCreate(){
+    @Test void nativeErrorAfterWriteIsUncertainAndBlocksAnotherCreate(){
         nativeSuccess();doThrow(new EnterpriseException("NATIVE_MODEL_REJECTED",502,"fixture reject")).when(nativeApi).createManaged(any());
         assertEquals("UNKNOWN",configurations.save(actor,"origin","90",input("2","2")).state());
-        nativeSuccess();assertEquals("SAVED",configurations.save(actor,"origin","90",input("3","3")).state());verify(nativeApi,times(1)).createManaged(any());verify(nativeApi,times(1)).updateManaged(any());
+        assertEquals("NATIVE_MODEL_SAVE_PENDING",assertThrows(EnterpriseException.class,()->configurations.save(actor,"origin","90",input("3","3"))).code());verify(nativeApi,times(1)).createManaged(any());verify(nativeApi,never()).updateManaged(any());
     }
-    @Test void unavailableDateImplementationIsKnownUnsentAndDoesNotBecomeUncertainCreate(){
-        nativeSuccess();doThrow(new EnterpriseException("NATIVE_PRICE_RUNTIME_UNVERIFIED",503,"日期实现待核验")).when(nativeApi).createManaged(any());
-        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"not present")).when(nativeApi).observeManaged(any());
-        var first=configurations.save(actor,"origin","90",input("2","2"));assertEquals("REJECTED",first.state());
-        assertEquals("BEFORE_NATIVE_WRITE:NATIVE_PRICE_RUNTIME_UNVERIFIED",first.errorCode());
-        // The actual adapter throws before I/O; this fixture supplies no observation for the rejected create.
-        nativeSuccess();assertEquals("SAVED",configurations.save(actor,"origin","90",input("3","3")).state());
+    @Test void managementAuthenticationRejectionAllowsAnExplicitNewSave(){
+        doThrow(new EnterpriseException("NATIVE_MODEL_AUTH_REJECTED",502,"fixture management authentication rejection")).when(nativeApi).createManaged(any());
+        var first=configurations.save(actor,"origin","90",input("2","2"));
+        assertEquals("REJECTED",first.state());
+        assertEquals("NATIVE_WRITE:NATIVE_MODEL_AUTH_REJECTED",first.errorCode());
+        nativeSuccess();
+        assertEquals("SAVED",configurations.save(actor,"origin","90",input("3","3")).state());
         verify(nativeApi,times(2)).createManaged(any());verify(nativeApi,never()).updateManaged(any());
+    }
+    @Test void rejectedUpdateDoesNotReplaceLastAcknowledgedOverrides(){
+        nativeSuccess();
+        assertEquals("SAVED",configurations.save(actor,"origin","90",input("2","2")).state());
+        doThrow(new EnterpriseException("NATIVE_MODEL_AUTH_REJECTED",502,"fixture management authentication rejection")).when(nativeApi).updateManaged(any());
+        assertEquals("REJECTED",configurations.save(actor,"origin","90",input("3","9")).state());
+        nativeSuccess();
+        var inherit = new NativeModelPricing.Edit("CNY", Map.of("cache_read_input_token_cost",
+            new NativeModelPricing.Change(NativeModelPricing.Action.INHERIT_INPUT, null, null, null)));
+        var save = new SaveConfiguration("LITELLM_NATIVE_V1",LITELLM_DB_API,UUID.randomUUID().toString(),"继承已保存价格",
+            "4","1",inherit,"供应商人工报价（测试）");
+        var result=configurations.save(actor,"origin","90",save);
+        assertEquals("SAVED",result.state());
+        assertEquals("0.000002",result.overrides().get("input_cost_per_token"));
+        assertEquals("0.000002",result.overrides().get("cache_read_input_token_cost"));
     }
     @Test void mappingChangedDuringNativeIoCannotCommitCurrentSuccess(){
         nativeSuccess();doAnswer(call->{
             service.saveMapping(actor,"origin","90",new SaveMapping("LITELLM_NATIVE_V1",LITELLM_DB_API,UUID.randomUUID().toString(),"变更映射","3",null,"42","1","changed","stable",List.of("TEXT"),8192L,1024L,List.of()));
             var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);return new org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),java.time.Instant.now());}).when(nativeApi).createManaged(any());
-        var result=configurations.save(actor,"origin","90",input("2","2"));assertEquals("UNKNOWN",result.state());assertFalse(result.current());assertEquals("SUPERSEDED",result.readState());
+        var result=configurations.save(actor,"origin","90",input("2","2"));assertEquals("UNKNOWN",result.state());assertFalse(result.current());
     }
     @Test void revokedOriginAndInvalidPricingFailBeforeNativeSend(){
         doThrow(new EnterpriseException("AUTH_REVOKED",401,"fixture revoked")).when(sessions).requireAiOriginCommit(1,1,"origin");assertThrows(EnterpriseException.class,()->configurations.save(actor,"origin","90",input("2","2")));verifyNoInteractions(nativeApi);
@@ -145,53 +160,9 @@ class NativeModelConfigurationIT {
         }
         verify(nativeApi,times(1)).createManaged(any());assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_configuration",Integer.class));
     }
-    @Test void nativeReadFailureDoesNotRewriteSuccessfulHistoricalSaveAsCurrentHealth(){
+    @Test void localStatusReadsTheSavedReceiptWithoutNativeIo(){
         nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));
-        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"fixture unreadable")).when(nativeApi).observeManaged(any());
-        var result=configurations.current(actor,"90",null);assertEquals("SAVED",result.state());assertEquals("UNAVAILABLE",result.readState());verify(nativeApi,times(1)).createManaged(any());
-    }
-    private org.dromara.web.enterprise.gateway.NativeModelCostApiAdapter.ManagedSample costSample(){
-        return new org.dromara.web.enterprise.gateway.NativeModelCostApiAdapter.ManagedSample(Map.of(
-            "input_cost_per_token",new java.math.BigDecimal("0.000002000000000001"),"cache_read_input_token_cost",new java.math.BigDecimal("0.0000001"),
-            "output_cost_per_token",java.math.BigDecimal.ZERO),Map.of("input_cost_per_token","EXPLICIT_OVERRIDE","cache_read_input_token_cost","NATIVE_FALLBACK","output_cost_per_token","EXPLICIT_OVERRIDE"),
-            new org.dromara.web.enterprise.gateway.NativeModelCostApiAdapter.Catalog(org.dromara.web.enterprise.gateway.NativeCostSchema.CATALOG_VERSION,java.time.Instant.now()),java.time.Instant.now());
-    }
-    @Test void effectiveCostIsReadOnlyExactAndNeverClaimsFallbackCnyOrQualification(){
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));
-        var before=jdbc.queryForMap("select * from enterprise_ai_native_model_configuration");var audits=jdbc.queryForObject("select count(*) from enterprise_audit",Integer.class);
-        doAnswer(call->{assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());return costSample();}).when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        var result=configurations.effectiveCost(actor,"90");assertEquals("AVAILABLE",result.state());assertEquals("UNVERIFIED",result.currencyEvidence());assertEquals("MANAGEMENT_CHANNEL_SAMPLE",result.scope());
-        assertEquals("0.000002000000000001",result.pricing().get("input_cost_per_token"));assertEquals("0",result.pricing().get("output_cost_per_token"));
-        assertEquals("NATIVE_FALLBACK",result.sources().get("cache_read_input_token_cost"));assertFalse(result.pricing().containsKey("input_cost_per_second"));
-        assertEquals(before,jdbc.queryForMap("select * from enterprise_ai_native_model_configuration"));assertEquals(audits,jdbc.queryForObject("select count(*) from enterprise_audit",Integer.class));
-        assertFalse(jdbc.queryForObject("select enabled from enterprise_ai_model where id=90",Boolean.class));
-        var publicJson=new AiJson(MAPPER).write(result);for(String secret:List.of("offline.invalid","credential","deploymentId","api_key","specification","catalogSha"))assertFalse(publicJson.contains(secret));
-        verify(nativeApi,times(1)).createManaged(any());verify(nativeApi,never()).updateManaged(any());
-    }
-    @Test void emptyOrUnknownSaveNeverTriggersCostNativeReadAndCannotBeProvedByIt(){
-        assertEquals("NOT_SAVED",configurations.effectiveCost(actor,"90").state());verifyNoInteractions(nativeApi);
-        nativeSuccess();doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"fixture unknown")).when(nativeApi).createManaged(any());
-        var original=configurations.save(actor,"origin","90",input("2","2"));assertEquals("UNKNOWN",original.state());clearInvocations(nativeApi);
-        var read=configurations.effectiveCost(actor,"90");assertEquals("CONFIGURATION_UNCONFIRMED",read.state());assertTrue(read.pricing().isEmpty());verifyNoInteractions(nativeApi);
-        assertEquals("UNKNOWN",jdbc.queryForObject("select state from enterprise_ai_native_model_configuration",String.class));
-    }
-    @Test void nativeCostFailureClearsSampleButLeavesSavedConfigurationUnchanged(){
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));
-        doThrow(new EnterpriseException("NATIVE_MODEL_COST_UNVERIFIED",503,"fixture unavailable")).when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        var result=configurations.effectiveCost(actor,"90");assertEquals("UNAVAILABLE",result.state());assertEquals("NATIVE_MODEL_COST_UNVERIFIED",result.errorCode());assertTrue(result.pricing().isEmpty());assertNull(result.observedAt());
-        assertEquals("SAVED",jdbc.queryForObject("select state from enterprise_ai_native_model_configuration",String.class));
-    }
-    @Test void changedConfigurationDuringCostIoCannotReturnOldPrices(){
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));
-        doAnswer(call->{configurations.save(actor,"origin","90",input("3","5"));return costSample();}).when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        var result=configurations.effectiveCost(actor,"90");assertEquals("SUPERSEDED",result.state());assertTrue(result.pricing().isEmpty());assertTrue(result.sources().isEmpty());assertNull(result.observedAt());
-        clearInvocations(nativeApi);jdbc.update("update enterprise_ai_provider set state='ARCHIVED' where id=42");
-        assertEquals("SUPERSEDED",configurations.effectiveCost(actor,"90").state());verifyNoInteractions(nativeApi);
-    }
-    @Test void revokedAdministratorDuringCostIoReceivesNoPrices(){
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));
-        doAnswer(call->{jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=1");return costSample();}).when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        assertEquals("AUTH_REVOKED",assertThrows(EnterpriseException.class,()->configurations.effectiveCost(actor,"90")).code());
+        clearInvocations(nativeApi);var result=configurations.current(actor,"90",null);assertEquals("SAVED",result.state());verifyNoInteractions(nativeApi);
     }
     private org.dromara.web.enterprise.gateway.NativeModelHealthApiAdapter healthApi;
     private NativeModelHealthService health(){
@@ -287,136 +258,98 @@ class NativeModelConfigurationIT {
         }
         verify(healthApi,times(1)).check(any());assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_health",Integer.class));
     }
-    @org.junit.jupiter.api.io.TempDir Path reviewDirectory;
-    private NativeCurrentModelQualificationService qualification(NativeCnyPriceSource source){
-        var beans=new org.springframework.beans.factory.support.StaticListableBeanFactory();beans.addBean("native",nativeApi);
-        return new NativeCurrentModelQualificationService(store,configurations,health(),source,beans.getBeanProvider(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.class),new AiJson(MAPPER));
+    private NativeCurrentModelQualificationService qualification(){
+        return new NativeCurrentModelQualificationService(store,configurations,health(),new AiJson(MAPPER));
     }
-    private NativeCnyPriceSource reviewed() throws Exception {
-        String enterprise=jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class);
-        return NativeCnyPriceSourceTest.load(reviewDirectory,NativeCnyPriceSourceTest.currentDocument(enterprise,"90","42","1","openai/fixture","供应商人工报价（测试）",costSample().pricing(),java.time.Instant.now()));
-    }
-    private void nativeCost(){doAnswer(call->{assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());return costSample();})
-        .when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));}
     private void passedHealth(){var saved=configurations.current(actor,"90",null);var checker=health();checker.check(actor,"origin","90",check(saved.commandId(),jdbc.queryForObject("select version::text from enterprise_ai_model where id=90",String.class)));}
     @Test void currentQualificationDoesNotRequireDiagnosticPriceFreezeFeeOrActivation() throws Exception {
-        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");configurations.save(actor,"origin","90",input("2","2"));passedHealth();nativeCost();
-        var evaluator=qualification(reviewed());clearInvocations(nativeApi);var before=jdbc.queryForMap("select * from enterprise_ai_model where id=90");
+        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");configurations.save(actor,"origin","90",input("2","2"));passedHealth();
+        var evaluator=qualification();clearInvocations(nativeApi);var before=jdbc.queryForMap("select * from enterprise_ai_model where id=90");
         var audits=jdbc.queryForObject("select count(*) from enterprise_audit",Integer.class);
-        var result=evaluator.current(actor,"90");assertEquals("CONFIGURATION_READY",result.state());assertTrue(result.blockedReasons().isEmpty());assertEquals("REVIEWED_CNY",result.priceEvidence());assertNotNull(result.observedAt());
+        var result=evaluator.current(actor,"90");assertEquals("CONFIGURATION_READY",result.state());assertTrue(result.blockedReasons().isEmpty());
         assertEquals(before,jdbc.queryForMap("select * from enterprise_ai_model where id=90"));assertEquals(audits,jdbc.queryForObject("select count(*) from enterprise_audit",Integer.class));
         for(String table:List.of("enterprise_ai_price_revision","enterprise_ai_operation","enterprise_ai_native_model_check_intent","enterprise_ai_native_model_activation_receipt"))assertEquals(0,jdbc.queryForObject("select count(*) from "+table,Integer.class));
-        verify(healthApi,never()).check(any());verify(nativeApi,times(2)).observeManaged(any());verify(nativeApi,times(1)).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
+        verify(healthApi,never()).check(any());verifyNoInteractions(nativeApi);
         verify(nativeApi,never()).createManaged(any());verify(nativeApi,never()).updateManaged(any());
         String output=new AiJson(MAPPER).write(result);for(String secret:List.of("api_key","offline.invalid","deploymentId","sourceDigests","pricingDigest","supplier-ref","dw-provider"))assertFalse(output.contains(secret));
     }
-    @Test void cnyLabelAndZeroOrFallbackRatesDoNotReplaceIndependentCurrencyEvidence(){
-        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");configurations.save(actor,"origin","90",input("2","0"));passedHealth();nativeCost();
-        var result=qualification(NativeCnyPriceSource.load("","",new AiJson(MAPPER))).current(actor,"90");
-        assertEquals("BLOCKED",result.state());assertEquals(List.of("NATIVE_CNY_SOURCE_UNVERIFIED"),result.blockedReasons());assertEquals("UNVERIFIED",result.priceEvidence());assertNotNull(result.observedAt());
-    }
     @Test void notSavedOrUnknownConfigurationReadsNoNativeCostOrHealth(){
-        var evaluator=qualification(NativeCnyPriceSource.load("","",new AiJson(MAPPER)));
+        var evaluator=qualification();
         assertEquals("BLOCKED",evaluator.current(actor,"90").state());verifyNoInteractions(nativeApi,healthApi);
         nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"unknown")).when(nativeApi).createManaged(any());configurations.save(actor,"origin","90",input("2","2"));clearInvocations(nativeApi);
         assertEquals(List.of("NATIVE_CONFIGURATION_UNCONFIRMED"),evaluator.current(actor,"90").blockedReasons());verifyNoInteractions(nativeApi,healthApi);
     }
     @Test void currentHealthAndProviderStateRemainIndependentConditions() throws Exception {
-        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");configurations.save(actor,"origin","90",input("2","2"));nativeCost();var evaluator=qualification(reviewed());
+        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");configurations.save(actor,"origin","90",input("2","2"));var evaluator=qualification();
         assertEquals(List.of("NATIVE_CURRENT_HEALTH_NOT_PASSED"),evaluator.current(actor,"90").blockedReasons());
         passedHealth();jdbc.update("update enterprise_ai_provider set state='DISABLED' where id=42");
         assertEquals(List.of("PROVIDER_NOT_ENABLED"),evaluator.current(actor,"90").blockedReasons());
         jdbc.update("update enterprise_ai_provider set state='ENABLED',native_credential_generation=native_credential_generation+1 where id=42");
         assertEquals(List.of("NATIVE_CURRENT_HEALTH_NOT_PASSED"),evaluator.current(actor,"90").blockedReasons());
     }
-    @Test void configurationOrCredentialChangeDuringPriceReadCannotReturnOldReadiness() throws Exception {
-        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");configurations.save(actor,"origin","90",input("2","2"));passedHealth();var evaluator=qualification(reviewed());
-        doAnswer(call->{jdbc.update("update enterprise_ai_provider set native_credential_generation=native_credential_generation+1 where id=42");return costSample();})
-            .when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        var result=evaluator.current(actor,"90");assertEquals("SUPERSEDED",result.state());assertEquals("UNVERIFIED",result.priceEvidence());assertNull(result.observedAt());
-        doAnswer(call->{configurations.save(actor,"origin","90",input("3","7"));return costSample();})
-            .when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        assertEquals("SUPERSEDED",evaluator.current(actor,"90").state());
-    }
-    @Test void laterFailedCheckAndRevokedAdministratorDuringReadCannotUseOldSuccess() throws Exception {
-        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");var saved=configurations.save(actor,"origin","90",input("2","2"));passedHealth();nativeCost();var evaluator=qualification(reviewed());
+    @Test void laterFailedCheckCannotUseOldSuccess() throws Exception {
+        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");var saved=configurations.save(actor,"origin","90",input("2","2"));passedHealth();var evaluator=qualification();
         var checker=health();doAnswer(call->{var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);return new org.dromara.web.enterprise.gateway.NativeModelHealthApiAdapter.Observation(spec.identity(),spec.commandId(),"FAILED","NATIVE_MODEL_ENDPOINT_UNHEALTHY",java.time.Instant.now());}).when(healthApi).check(any());
         checker.check(actor,"origin","90",check(saved.commandId(),"3"));assertEquals(List.of("NATIVE_CURRENT_HEALTH_NOT_PASSED"),evaluator.current(actor,"90").blockedReasons());
-        doAnswer(call->{jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=1");return costSample();})
-            .when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
+        jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=1");
         assertEquals("AUTH_REVOKED",assertThrows(EnterpriseException.class,()->evaluator.current(actor,"90")).code());
     }
-    @Test void nativeCostReadFailureDoesNotEraseHealthOrGrantReadiness() throws Exception {
-        nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");configurations.save(actor,"origin","90",input("2","2"));passedHealth();var evaluator=qualification(reviewed());
-        doThrow(new EnterpriseException("NATIVE_MODEL_COST_UNVERIFIED",503,"private native payload"))
-            .when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        var result=evaluator.current(actor,"90");assertEquals("BLOCKED",result.state());assertEquals(List.of("NATIVE_MODEL_COST_UNVERIFIED"),result.blockedReasons());assertEquals("PASSED",result.healthState());assertEquals("UNVERIFIED",result.priceEvidence());assertNull(result.observedAt());
-        assertFalse(new AiJson(MAPPER).write(result).contains("private"));
-    }
 
-    private NativeProviderActivationService providerActivation(NativeCnyPriceSource source){
-        return new NativeProviderActivationService(store,sessions,new AiJson(MAPPER),qualification(source),new AiControlService(jdbc));
+    private NativeProviderActivationService providerActivation(){
+        return new NativeProviderActivationService(store,sessions,new AiJson(MAPPER),qualification(),new AiControlService(jdbc));
     }
     private NativeProviderActivationService.Enable providerEnable(String providerVersion,String modelVersion){
         return new NativeProviderActivationService.Enable("LITELLM_NATIVE_V1",LITELLM_DB_API,UUID.randomUUID().toString(),"明确启用 Provider",providerVersion,"90",modelVersion,configurations.current(actor,"90",null).commandId());
     }
     @Test void providerEnableUsesCurrentQualificationAndReplayNeverReactivatesOrRechecks() throws Exception {
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));passedHealth();nativeCost();var source=reviewed();
-        var service=providerActivation(source);var input=providerEnable("1","3");var before=jdbc.queryForMap("select * from enterprise_ai_model where id=90");
-        assertEquals(List.of("PROVIDER_NOT_ENABLED"),qualification(source).current(actor,"90").blockedReasons());
+        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));passedHealth();
+        var service=providerActivation();var input=providerEnable("1","3");var before=jdbc.queryForMap("select * from enterprise_ai_model where id=90");
+        assertEquals(List.of("PROVIDER_NOT_ENABLED"),qualification().current(actor,"90").blockedReasons());
         var result=service.enable(actor,"origin","42",input);assertEquals("ENABLED",result.state());assertEquals("2",result.providerVersion());
         assertEquals(before,jdbc.queryForMap("select * from enterprise_ai_model where id=90"));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_current_activation",Integer.class));
-        assertEquals("CONFIGURATION_READY",qualification(source).current(actor,"90").state());
+        assertEquals("CONFIGURATION_READY",qualification().current(actor,"90").state());
         jdbc.update("update enterprise_ai_provider set state='DISABLED',disable_epoch=disable_epoch+1,version=version+1 where id=42");clearInvocations(nativeApi);
         assertEquals(result,service.enable(actor,"origin","42",input));verifyNoInteractions(nativeApi);assertEquals("DISABLED",jdbc.queryForObject("select state from enterprise_ai_provider where id=42",String.class));
         var changed=new NativeProviderActivationService.Enable(input.contractVersion(),input.executionBackend(),input.commandId(),"不同理由",input.expectedVersion(),input.modelId(),input.modelExpectedVersion(),input.configurationCommandId());
         assertThrows(EnterpriseException.class,()->service.enable(actor,"origin","42",changed));verifyNoInteractions(nativeApi);
     }
     @Test void restoringProviderLeavesItsPreviouslyEnabledModelIneligibleUntilExplicitModelEnable() throws Exception {
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));passedHealth();nativeCost();var source=reviewed();var service=providerActivation(source);
-        service.enable(actor,"origin","42",providerEnable("1","3"));assertEquals("CONFIRMED",activation(source).enable(actor,"origin","90",enable(configurations.current(actor,"90",null).commandId(),"3")).state());
+        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));passedHealth();var service=providerActivation();
+        service.enable(actor,"origin","42",providerEnable("1","3"));assertEquals("CONFIRMED",activation().enable(actor,"origin","90",enable(configurations.current(actor,"90",null).commandId(),"3")).state());
         jdbc.update("update enterprise_ai_provider set state='DISABLED',disable_epoch=disable_epoch+1,version=version+1 where id=42");passedHealth();
         var before=jdbc.queryForMap("select * from enterprise_ai_model where id=90");
         service.enable(actor,"origin","42",providerEnable("3","4"));
         assertEquals(before,jdbc.queryForMap("select * from enterprise_ai_model where id=90"));
-        assertTrue(new NativeCurrentModelEligibility(store,new AiJson(MAPPER),qualification(source),source).blockedReasons(90).contains("NATIVE_CURRENT_ENABLE_SOURCE_CHANGED"));
-        assertEquals("CONFIRMED",activation(source).enable(actor,"origin","90",enable(configurations.current(actor,"90",null).commandId(),"4")).state());
-        assertTrue(new NativeCurrentModelEligibility(store,new AiJson(MAPPER),qualification(source),source).blockedReasons(90).isEmpty());
+        assertTrue(new NativeCurrentModelEligibility(store,qualification()).blockedReasons(90).contains("NATIVE_CURRENT_ENABLE_SOURCE_CHANGED"));
+        assertEquals("CONFIRMED",activation().enable(actor,"origin","90",enable(configurations.current(actor,"90",null).commandId(),"4")).state());
+        assertTrue(new NativeCurrentModelEligibility(store,qualification()).blockedReasons(90).isEmpty());
     }
-    @Test void providerEnableRejectsMissingHealthCurrencyAndForeignModelWithoutChangingBusinessState() throws Exception {
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));nativeCost();var source=reviewed();var service=providerActivation(source);
+    @Test void providerEnableRejectsMissingHealthAndForeignModelWithoutChangingBusinessState() throws Exception {
+        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));var service=providerActivation();
         assertEquals("PROVIDER_ACTIVATION_NOT_READY",assertThrows(EnterpriseException.class,()->service.enable(actor,"origin","42",providerEnable("1","3"))).code());
         passedHealth();
-        assertEquals("PROVIDER_ACTIVATION_NOT_READY",assertThrows(EnterpriseException.class,()->providerActivation(NativeCnyPriceSource.load("","",new AiJson(MAPPER))).enable(actor,"origin","42",providerEnable("1","3"))).code());
         store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(43,'other',1)");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(43,1,'OPENAI_CHAT_COMPLETIONS_V1','https://offline.invalid/v1')");return null;});var foreign=providerEnable("1","3");clearInvocations(nativeApi);
         assertEquals("MODEL_PROVIDER_MISMATCH",assertThrows(EnterpriseException.class,()->service.enable(actor,"origin","43",foreign)).code());verifyNoInteractions(nativeApi);
         assertEquals("DRAFT",jdbc.queryForObject("select state from enterprise_ai_provider where id=42",String.class));
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_command where command_type='AI_NATIVE_PROVIDER_ENABLE'",Integer.class));
     }
-    @Test void providerVersionChangeDuringNativeReadCannotCommitTheOldEnable() throws Exception {
-        nativeSuccess();configurations.save(actor,"origin","90",input("2","2"));passedHealth();var source=reviewed();
-        doAnswer(call->{assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());jdbc.update("update enterprise_ai_provider set version=version+1 where id=42");return costSample();})
-            .when(nativeApi).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
-        assertEquals("VERSION_CONFLICT",assertThrows(EnterpriseException.class,()->providerActivation(source).enable(actor,"origin","42",providerEnable("1","3"))).code());
-        assertEquals("DRAFT",jdbc.queryForObject("select state from enterprise_ai_provider where id=42",String.class));
-    }
 
-    private NativeCurrentModelActivationService activation(NativeCnyPriceSource source){
-        return new NativeCurrentModelActivationService(store,sessions,new AiJson(MAPPER),qualification(source),new AiControlService(jdbc));
+    private NativeCurrentModelActivationService activation(){
+        return new NativeCurrentModelActivationService(store,sessions,new AiJson(MAPPER),qualification(),new AiControlService(jdbc));
     }
     private NativeCurrentModelActivationService.Enable enable(String configuration,String version){
         return new NativeCurrentModelActivationService.Enable("LITELLM_NATIVE_V1",LITELLM_DB_API,UUID.randomUUID().toString(),"明确启用当前模型",version,configuration);
     }
-    private ModelGrantPolicy currentPolicy(NativeCnyPriceSource source){
-        return new ModelGrantPolicy(store,new AiJson(MAPPER),List.of(),new NativeCurrentModelEligibility(store,new AiJson(MAPPER),qualification(source),source));
+    private ModelGrantPolicy currentPolicy(){
+        return new ModelGrantPolicy(store,new AiJson(MAPPER),List.of(),new NativeCurrentModelEligibility(store,qualification()));
     }
     private ConfigurationView readyCurrent(){
         nativeSuccess();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=42");
-        var saved=configurations.save(actor,"origin","90",input("2","2"));passedHealth();nativeCost();return saved;
+        var saved=configurations.save(actor,"origin","90",input("2","2"));passedHealth();return saved;
     }
     @Test void currentEnableProducesCurrentRouteWithoutLegacyPriceDiagnosticOrFee() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();var enable=enable(saved.commandId(),"3");var service=activation(cny);
+        var saved=readyCurrent();var enable=enable(saved.commandId(),"3");var service=activation();
         clearInvocations(nativeApi,healthApi);var result=service.enable(actor,"origin","90",enable);
         assertEquals("CONFIRMED",result.state());assertEquals("4",result.modelVersion());assertTrue(result.current());
         assertNull(jdbc.queryForObject("select active_price_revision from enterprise_ai_model where id=90",Long.class));
@@ -424,68 +357,39 @@ class NativeModelConfigurationIT {
         var legacyView=new ModelCatalogService(store,new AiJson(MAPPER),List.of(),new AiControlService(jdbc));
         var detail=store.tx(()->legacyView.view(actor,90,null,null));assertNotNull(detail.active());assertNull(detail.active().priceRevision());
         assertFalse(detail.configuration().blockedReasons().contains("PRICE_MISSING"));
-        var catalog=store.tx(()->currentPolicy(cny).catalog());
+        var catalog=store.tx(()->currentPolicy().catalog());
         assertTrue(catalog.universe().get("90").isEmpty());assertEquals(1,catalog.eligibleRoutes().size());
         var route=catalog.eligibleRoutes().getFirst();assertEquals(saved.commandId(),route.configurationCommandId());assertEquals("dw-model-90",route.nativeRoute());assertNull(route.priceRevision());
         for(String table:List.of("enterprise_ai_price_revision","enterprise_ai_operation","enterprise_ai_native_model_check_intent","enterprise_ai_native_model_activation_receipt"))assertEquals(0,jdbc.queryForObject("select count(*) from "+table,Integer.class));
-        verify(nativeApi,times(3)).observeManaged(any());verify(nativeApi,times(1)).observeEffectiveCost(any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class),any(org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation.class));
+        verifyNoInteractions(nativeApi);
         verify(nativeApi,never()).createManaged(any());verify(nativeApi,never()).updateManaged(any());verifyNoInteractions(healthApi);
         String publicResult=new AiJson(MAPPER).write(store.commandResult(actor,enable.commandId()));
         for(String secret:List.of("cny_proof","sourceDigests","pricingDigest","supplier-ref","offline.invalid","api_key"))assertFalse(publicResult.contains(secret));
     }
     @Test void enableReplayReadsOriginalWithoutNativeIoAndRejectsChangedPayload() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();var input=enable(saved.commandId(),"3");var service=activation(cny);
+        var saved=readyCurrent();var input=enable(saved.commandId(),"3");var service=activation();
         service.enable(actor,"origin","90",input);jdbc.update("update enterprise_ai_provider set native_credential_generation=native_credential_generation+1 where id=42");
         clearInvocations(nativeApi,healthApi);var original=service.enable(actor,"origin","90",input);assertEquals("CONFIRMED",original.state());assertFalse(original.current());verifyNoInteractions(nativeApi,healthApi);
         var changed=new NativeCurrentModelActivationService.Enable(input.contractVersion(),input.executionBackend(),input.commandId(),"另一个理由",input.expectedVersion(),input.configurationCommandId());
         assertThrows(EnterpriseException.class,()->service.enable(actor,"origin","90",changed));verifyNoInteractions(nativeApi);
-        assertFalse(store.tx(()->currentPolicy(cny).catalog()).universe().get("90").isEmpty());
+        assertFalse(store.tx(()->currentPolicy().catalog()).universe().get("90").isEmpty());
     }
-    @Test void noIndependentCnyOrLatestFailedHealthCannotEnable() throws Exception {
+    @Test void changedCredentialInvalidatesPreviousHealthAndBlocksEnable() throws Exception {
         var saved=readyCurrent();var input=enable(saved.commandId(),"3");
-        assertEquals("MODEL_ACTIVATION_NOT_READY",assertThrows(EnterpriseException.class,()->activation(NativeCnyPriceSource.load("","",new AiJson(MAPPER))).enable(actor,"origin","90",input)).code());
-        assertFalse(jdbc.queryForObject("select enabled from enterprise_ai_model where id=90",Boolean.class));
         jdbc.update("update enterprise_ai_provider set native_credential_generation=native_credential_generation+1 where id=42");
-        var cny=reviewed();assertEquals("MODEL_ACTIVATION_NOT_READY",assertThrows(EnterpriseException.class,()->activation(cny).enable(actor,"origin","90",input)).code());
+        assertEquals("MODEL_ACTIVATION_NOT_READY",assertThrows(EnterpriseException.class,()->activation().enable(actor,"origin","90",input)).code());
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_current_activation",Integer.class));
     }
-    @Test void postCasNativeFailureRemainsUnverifiedAndReplayDoesNotRetry() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();var service=activation(cny);var input=enable(saved.commandId(),"3");
-        var reads=new java.util.concurrent.atomic.AtomicInteger();
-        doAnswer(call->{
-            assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
-            if(reads.incrementAndGet()==3)throw new EnterpriseException("NATIVE_MODEL_NOT_OBSERVED",503,"private supplier output");
-            var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);
-            return new org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),spec.pricing().parameters(),java.time.Instant.now());
-        }).when(nativeApi).observeManaged(any());
-        var result=service.enable(actor,"origin","90",input);assertEquals("UNVERIFIED",result.state());assertEquals("NATIVE_MODEL_NOT_OBSERVED",result.errorCode());
-        assertTrue(store.tx(()->currentPolicy(cny).catalog()).eligibleRoutes().isEmpty());
-        clearInvocations(nativeApi);assertEquals(result,service.enable(actor,"origin","90",input));verifyNoInteractions(nativeApi);
-        assertEquals("CONFIRMED",service.enable(actor,"origin","90",enable(saved.commandId(),"4")).state());
-    }
-    @Test void providerOrConfigurationChangeDuringPostCasReadCannotAuthorize() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();var service=activation(cny);var input=enable(saved.commandId(),"3");
-        var reads=new java.util.concurrent.atomic.AtomicInteger();
-        doAnswer(call->{
-            if(reads.incrementAndGet()==3)jdbc.update("update enterprise_ai_provider set native_credential_generation=native_credential_generation+1 where id=42");
-            var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);
-            return new org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),spec.pricing().parameters(),java.time.Instant.now());
-        }).when(nativeApi).observeManaged(any());
-        var result=service.enable(actor,"origin","90",input);assertEquals("UNVERIFIED",result.state());assertEquals("MODEL_QUALIFICATION_SOURCE_CHANGED",result.errorCode());
-        assertTrue(store.tx(()->currentPolicy(cny).catalog()).eligibleRoutes().isEmpty());
-    }
     @Test void confirmedEnableLosesEligibilityAfterChangesWithoutLegacyFallback() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();activation(cny).enable(actor,"origin","90",enable(saved.commandId(),"3"));var policy=currentPolicy(cny);
+        var saved=readyCurrent();activation().enable(actor,"origin","90",enable(saved.commandId(),"3"));var policy=currentPolicy();
         assertEquals(1,store.tx(policy::catalog).eligibleRoutes().size());
         jdbc.update("update enterprise_ai_provider set disable_epoch=disable_epoch+1 where id=42");
         assertTrue(store.tx(policy::catalog).eligibleRoutes().isEmpty());
         assertTrue(store.tx(policy::catalog).universe().get("90").stream().anyMatch(r->r.code().equals("NATIVE_CURRENT_ENABLE_SOURCE_CHANGED")));
-        var unreviewed=currentPolicy(NativeCnyPriceSource.load("","",new AiJson(MAPPER)));
-        assertTrue(store.tx(unreviewed::catalog).universe().get("90").stream().anyMatch(r->r.code().equals("NATIVE_CNY_SOURCE_UNVERIFIED")));
         clearInvocations(nativeApi,healthApi);store.tx(policy::catalog);verifyNoInteractions(nativeApi,healthApi);
     }
     @Test void staleCasAndConcurrentEnableHaveOneWinner() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();var service=activation(cny);
+        var saved=readyCurrent();var service=activation();
         assertEquals("VERSION_CONFLICT",assertThrows(EnterpriseException.class,()->service.enable(actor,"origin","90",enable(saved.commandId(),"2"))).code());
         var start=new CountDownLatch(1);
         try(var executor=Executors.newFixedThreadPool(2)){
@@ -495,7 +399,7 @@ class NativeModelConfigurationIT {
         }
     }
     @Test void currentActivationReceiptHistoryCannotBeForgedOrRewritten() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();var input=enable(saved.commandId(),"3");activation(cny).enable(actor,"origin","90",input);
+        var saved=readyCurrent();var input=enable(saved.commandId(),"3");activation().enable(actor,"origin","90",input);
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_native_current_activation set cny_proof='{}' where command_id=?",input.commandId()));
         assertThrows(DataAccessException.class,()->jdbc.update("delete from enterprise_ai_native_current_activation where command_id=?",input.commandId()));
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_model set current_native_activation_command_id=? where id=91",input.commandId()));
@@ -515,8 +419,8 @@ class NativeModelConfigurationIT {
         jdbc.update("insert into enterprise_ai_model_default(instance_id,model_id,version) values(1,null,1) on conflict(instance_id) do update set model_id=null,version=1");
         jdbc.update("insert into sys_dept(dept_id,parent_id,dept_name,status) values(800,0,'Desktop测试部门','0') on conflict(dept_id) do update set parent_id=0,status='0',del_flag='0'");
         jdbc.update("update sys_user set dept_id=800 where user_id=1");
-        var saved=readyCurrent();var cny=reviewed();activation(cny).enable(actor,"origin","90",enable(saved.commandId(),"3"));
-        var json=new AiJson(MAPPER);var control=new AiControlService(jdbc);var policy=spy(currentPolicy(cny));
+        var saved=readyCurrent();activation().enable(actor,"origin","90",enable(saved.commandId(),"3"));
+        var json=new AiJson(MAPPER);var control=new AiControlService(jdbc);var policy=spy(currentPolicy());
         var digest=new CommandDigest(MAPPER,"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32]));
         var dependency=new ModelControlImpactSource(store,json,policy);var impacts=new AiImpactService(store,json,digest,List.of(dependency));
         var grants=new ModelGrantService(store,json,policy,impacts,control,dependency);
@@ -551,7 +455,7 @@ class NativeModelConfigurationIT {
         assertEquals("NATIVE_PERMISSION_SOURCE_UNAVAILABLE",assertThrows(EnterpriseException.class,()->store.tx(()->desktop.currentSessionCommit(origin))).code());
         permissions.recalculate();assertTrue(repository.desired(enterprise).orElseThrow().scope().models().isEmpty());
         var deniedDirectory=store.tx(()->desktop.currentSessionCommit(origin));assertTrue(deniedDirectory.models().isEmpty());assertNull(deniedDirectory.defaultModelId());
-        assertEquals("CONFIRMED",activation(cny).enable(actor,"origin","90",enable(saved.commandId(),"5")).state());
+        assertEquals("CONFIRMED",activation().enable(actor,"origin","90",enable(saved.commandId(),"5")).state());
         assertEquals(List.of("90"),grants.get(actor,"ENTERPRISE","1").effectiveModelIds());
         permissions.recalculate();assertEquals(selected.configurationCommandId(),store.tx(()->desktop.currentSessionCommit(origin)).models().getFirst().configurationCommandId());
         doThrow(new EnterpriseException("AUTH_REVOKED",401,"fixture revoked")).when(sessions).requireDesktopOriginCommit(1,1,origin.reference());
@@ -559,22 +463,13 @@ class NativeModelConfigurationIT {
         assertFalse(jdbc.queryForObject("select enabled from enterprise_ai_model where id=91",Boolean.class));assertNull(grants.getDefault(actor).modelId());
     }
     @Test void laterFailedHealthRevokesCurrentEligibilityAndNewPassReusesSameConfiguration() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();activation(cny).enable(actor,"origin","90",enable(saved.commandId(),"3"));var policy=currentPolicy(cny);
+        var saved=readyCurrent();activation().enable(actor,"origin","90",enable(saved.commandId(),"3"));var policy=currentPolicy();
         var checker=health();doAnswer(call->{var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);
             return new org.dromara.web.enterprise.gateway.NativeModelHealthApiAdapter.Observation(spec.identity(),spec.commandId(),"FAILED","NATIVE_MODEL_ENDPOINT_UNHEALTHY",java.time.Instant.now());}).when(healthApi).check(any());
         checker.check(actor,"origin","90",check(saved.commandId(),"4"));assertTrue(store.tx(policy::catalog).eligibleRoutes().isEmpty());
         passedHealth();assertEquals(1,store.tx(policy::catalog).eligibleRoutes().size());
         configurations.save(actor,"origin","90",input("4","5"));assertTrue(store.tx(policy::catalog).eligibleRoutes().isEmpty());
         assertTrue(store.tx(policy::catalog).universe().get("90").stream().anyMatch(r->r.code().equals("NATIVE_CURRENT_ENABLE_SOURCE_CHANGED")));
-    }
-    @Test void administratorRevokedAfterCasCannotFinishQualificationOrReadReceipt() throws Exception {
-        var saved=readyCurrent();var cny=reviewed();var service=activation(cny);var input=enable(saved.commandId(),"3");var reads=new java.util.concurrent.atomic.AtomicInteger();
-        doAnswer(call->{if(reads.incrementAndGet()==3)jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=1");
-            var spec=call.getArgument(0,org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedSpecification.class);
-            return new org.dromara.web.enterprise.gateway.NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),spec.pricing().parameters(),java.time.Instant.now());}).when(nativeApi).observeManaged(any());
-        assertEquals("AUTH_REVOKED",assertThrows(EnterpriseException.class,()->service.enable(actor,"origin","90",input)).code());
-        assertEquals("UNVERIFIED",jdbc.queryForObject("select state from enterprise_ai_native_current_activation",String.class));
-        assertTrue(store.tx(()->currentPolicy(cny).catalog()).eligibleRoutes().isEmpty());
     }
 
     private NativeModelDeletionService deletions(){
@@ -615,7 +510,7 @@ class NativeModelConfigurationIT {
         var unconfirmed=new NativeModelDeletionService.Delete(request.contractVersion(),request.executionBackend(),request.commandId(),request.reason(),request.expectedVersion(),false);
         assertEquals("MODEL_DELETE_CONFIRMATION_REQUIRED",assertThrows(EnterpriseException.class,()->service.delete(actor,"origin","90",unconfirmed)).code());
         assertEquals("NATIVE_MODEL_IDENTITY_MISSING",assertThrows(EnterpriseException.class,()->service.delete(actor,"origin","90",request)).code());verifyNoInteractions(nativeApi);
-        var saved=readyCurrent();activation(reviewed()).enable(actor,"origin","90",enable(saved.commandId(),"3"));clearInvocations(nativeApi);
+        var saved=readyCurrent();activation().enable(actor,"origin","90",enable(saved.commandId(),"3"));clearInvocations(nativeApi);
         assertEquals("VERSION_CONFLICT",assertThrows(EnterpriseException.class,()->service.delete(actor,"origin","90",deletion("3"))).code());
         assertEquals("MODEL_DELETE_REQUIRES_DISABLED",assertThrows(EnterpriseException.class,()->service.delete(actor,"origin","90",deletion("4"))).code());verifyNoInteractions(nativeApi);
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_deletion",Integer.class));
@@ -663,11 +558,12 @@ class NativeModelConfigurationIT {
         }finally{release.countDown();pool.shutdownNow();}
     }
     @Test void deletionUnknownConfigurationBlocksOnlyCurrentWriteNotUnrelatedHistoricalUnknown(){
-        nativeSuccess();doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"lost old create")).when(nativeApi).createManaged(any());
-        assertEquals("UNKNOWN",configurations.save(actor,"origin","90",input("2","2")).state());
-        var deletion=deletions();assertEquals("NATIVE_MODEL_MUTATION_UNRESOLVED",assertThrows(EnterpriseException.class,()->deletion.delete(actor,"origin","90",deletion("3"))).code());
-        nativeSuccess();assertEquals("SAVED",configurations.save(actor,"origin","90",input("3","3")).state());deletionSuccess();
-        assertEquals("DELETED",deletion.delete(actor,"origin","90",deletion("4")).state());
+        nativeSuccess();assertEquals("SAVED",configurations.save(actor,"origin","90",input("2","2")).state());
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"lost update reply")).when(nativeApi).updateManaged(any());
+        assertEquals("UNKNOWN",configurations.save(actor,"origin","90",input("3","3")).state());
+        var deletion=deletions();assertEquals("NATIVE_MODEL_MUTATION_UNRESOLVED",assertThrows(EnterpriseException.class,()->deletion.delete(actor,"origin","90",deletion("4"))).code());
+        nativeSuccess();assertEquals("SAVED",configurations.save(actor,"origin","90",input("4","3")).state());deletionSuccess();
+        assertEquals("DELETED",deletion.delete(actor,"origin","90",deletion("5")).state());
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_configuration where state='UNKNOWN'",Integer.class));
     }
     @Test void revokedAdminDuringDeleteCannotReceiveResultButOriginalAcknowledgementIsRetained(){

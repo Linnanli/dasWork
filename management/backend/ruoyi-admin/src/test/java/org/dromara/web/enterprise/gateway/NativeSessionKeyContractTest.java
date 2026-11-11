@@ -23,9 +23,10 @@ class NativeSessionKeyContractTest {
         var update = new NativeSessionKeyContract.AccessUpdate(original, key, binding, routes);
         routes.clear();
         var body = update.updateBody();
-        assertEquals(Set.of("key", "models", "blocked", "team_id", "organization_id", "tags", "metadata"), body.keySet());
+        assertEquals(Set.of("key", "models", "allowed_routes", "blocked", "team_id", "organization_id", "tags", "metadata"), body.keySet());
         assertEquals(key.fingerprint(), body.get("key"));
-        assertEquals(List.of("dw-model-2-r1-p1"), body.get("models"));
+        assertEquals(List.of("/responses", "/v1/responses"), body.get("allowed_routes"));
+        assertEquals(List.of("all-team-models"), body.get("models"));
         assertEquals(binding.teamId(), body.get("team_id"));
         assertEquals(binding.ancestorTags(), body.get("tags"));
         assertEquals(update.target().metadata(), body.get("metadata"));
@@ -58,8 +59,9 @@ class NativeSessionKeyContractTest {
         var spec = new NativeSessionKeyContract.Specification(UUID.randomUUID().toString(), 86400, BINDING, routes);
         routes.clear();
         var body = spec.generateBody();
-        assertEquals(List.of("dw-model-1-r2-p1", "dw-model-42-r3-p2"), body.get("models"));
+        assertEquals(List.of("all-team-models"), body.get("models"));
         assertEquals("86400s", body.get("duration"));
+        assertEquals(List.of("/responses", "/v1/responses"), body.get("allowed_routes"));
         assertEquals("dw-session-" + spec.sessionRef(), body.get("key_alias"));
         assertEquals("LITELLM_SESSION_V1", spec.metadata().get("dw_contract"));
         assertEquals(spec.sessionRef(), spec.metadata().get("dw_session_ref"));
@@ -89,7 +91,7 @@ class NativeSessionKeyContractTest {
         var key=new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),java.time.Instant.parse("2026-11-02T00:00:00Z"));
         var update=new NativeSessionKeyContract.AccessUpdate(original,key,BINDING,List.of("dw-model-42","dw-model-11-r1-p2"));
         assertEquals(key,update.key());assertEquals(original,update.original());
-        assertEquals(List.of("dw-model-11-r1-p2","dw-model-42"),update.updateBody().get("models"));
+        assertEquals(List.of("all-team-models"),update.updateBody().get("models"));
         assertEquals(key.fingerprint(),update.updateBody().get("key"));
         assertTrue(java.util.Collections.disjoint(update.updateBody().keySet(),Set.of("duration","expires","new_key","max_budget")));
         assertEquals("86400s",update.target().generateBody().get("duration"));

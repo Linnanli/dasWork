@@ -54,6 +54,8 @@ class EnterpriseNativeProfileTest {
             assertEquals(86400,env.getRequiredProperty("enterprise.desktop-session-duration-seconds",Integer.class));
             assertTrue(env.getRequiredProperty("enterprise.ai.gateway.enabled",Boolean.class));
             assertEquals(9443,env.getRequiredProperty("enterprise.ai.gateway.tls.port",Integer.class));
+            assertEquals(9444,env.getRequiredProperty("enterprise.ai.gateway.session-hook.port",Integer.class));
+            assertEquals("daswork-edge",env.getRequiredProperty("enterprise.ai.gateway.session-hook.interface-name"));
             assertEquals("/run/daswork-native/control-server.p12",env.getRequiredProperty("enterprise.ai.gateway.tls.key-store"));
             assertEquals("test-control-key",env.getRequiredProperty("enterprise.ai.gateway.tls.key-store-password"));
             assertEquals("/run/daswork-native/control-trust.p12",env.getRequiredProperty("enterprise.ai.gateway.tls.trust-store"));

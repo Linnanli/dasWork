@@ -27,8 +27,7 @@ def main():
         path = Path(module.__file__).resolve()
         assert path.is_relative_to(Path('/app/.venv')), 'Probe must use installed runtime modules'
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        # Both profiles include cost-replay; only the date implementation/types differ.
-        expected_key = 'patchedSha256' if args.expect == 'patched' or item['path'] == 'litellm/router.py' else 'sourceSha256'
+        expected_key = 'patchedSha256' if args.expect == 'patched' else 'sourceSha256'
         assert actual == item[expected_key], f'Unexpected installed source: {item["path"]}'
         installed[item['path']] = actual
     info = {

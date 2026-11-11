@@ -12,9 +12,9 @@ public interface AiModelQualification {
     /** Evaluate the explicitly selected check; activation must never substitute another report for this check. */
     default List<String> blockedReasons(Binding binding,String checkId) {return blockedReasons(binding);}
 
-    /** Resolve only the original currency/retention placeholders, after COST or the complete qualification has passed. */
-    static boolean priceIncomplete(Object missing,boolean verifiedCost) {
+    /** Historical snapshots still include two placeholders for retired runtime proofs. */
+    static boolean priceIncomplete(Object missing) {
         return !(missing instanceof List<?> fields) || fields.stream().anyMatch(field->!(field instanceof String)
-            || !verifiedCost || !java.util.Set.of("NATIVE_CNY_SOURCE_UNVERIFIED","NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED").contains(field));
+            || !java.util.Set.of("NATIVE_CNY_SOURCE_UNVERIFIED","NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED").contains(field));
     }
 }

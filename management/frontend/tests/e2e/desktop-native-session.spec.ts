@@ -20,7 +20,10 @@ import { verifyNativeCompaction } from '../fixtures/native-compaction.js';
 import { verifyNativeColdHistory } from '../fixtures/native-cold-history.js';
 import { verifyNativeProfileSession, type NativeProfileDeployment } from '../fixtures/native-profile-deployment.js';
 import { verifyNativeProfileBudget } from '../fixtures/native-profile-budget.js';
-import { verifyNativeProfileSessionRecovery } from '../fixtures/native-profile-session-recovery.js';
+import { verifyNativeProfileAuthenticationRecovery, verifyNativeProfileSessionRecovery } from '../fixtures/native-profile-session-recovery.js';
+import { loginBeforeNativeKeyProvisioning, verifyNativeKeyDeliveryRace } from '../fixtures/native-profile-key-delivery.js';
+import { verifyNativeHookLoad } from '../fixtures/native-profile-hook-load.js';
+import { verifyNativeTeamTransport } from '../fixtures/native-profile-team-transport.js';
 import { verifyNativeProfileLogoutRecovery } from '../fixtures/native-profile-logout-recovery.js';
 import { verifyNativeProfileLogoutRejection } from '../fixtures/native-profile-logout-rejection.js';
 import { verifyNativeWriterTreeHistory } from '../fixtures/native-writer-tree-history.js';
@@ -58,15 +61,21 @@ const modelControls = sessionScenario === 'MODEL_CONTROLS';
 const coldHistory = sessionScenario === 'COLD_HISTORY';
 const nativeProfile = sessionScenario === 'NATIVE_PROFILE';
 const nativeProfileScenario = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? 'NORMAL';
-if (!['NORMAL', 'BUDGET_RECOVERY', 'SESSION_CHECK_RECOVERY', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION'].includes(nativeProfileScenario)
+if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'SESSION_CHECK_RECOVERY', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'TEAM_TRANSPORT', 'HOOK_LOAD'].includes(nativeProfileScenario)
   || (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO && !nativeProfile))
   throw new Error('Select an explicit supported native profile scenario');
 const nativeProfileBudget = nativeProfile && nativeProfileScenario === 'BUDGET_RECOVERY';
+const nativeBudgetAttribution = nativeProfile && nativeProfileScenario === 'BUDGET_ATTRIBUTION';
 const nativeProfileSessionRecovery = nativeProfile && nativeProfileScenario === 'SESSION_CHECK_RECOVERY';
 const nativeWriterTreeHistory = nativeProfile && nativeProfileScenario === 'WRITER_TREE_HISTORY';
 const nativeProfileLogoutRecovery = nativeProfile && nativeProfileScenario === 'LOGOUT_RECOVERY';
 const nativeProfileLogoutRejection = nativeProfile && nativeProfileScenario === 'LOGOUT_REJECTION';
-if ((nativeProfileBudget || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection) && process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true')
+const nativeProfileAuthenticationRecovery = nativeProfile && nativeProfileScenario === 'AUTH_RECOVERY';
+const nativeProfileKeyDeliveryRace = nativeProfile && nativeProfileScenario === 'KEY_DELIVERY_RACE';
+const nativeProfileKeyDeliveryCrash = nativeProfile && nativeProfileScenario === 'KEY_DELIVERY_CRASH';
+const nativeProfileTeamTransport = nativeProfile && nativeProfileScenario === 'TEAM_TRANSPORT';
+const nativeProfileHookLoad = nativeProfile && nativeProfileScenario === 'HOOK_LOAD';
+if ((nativeProfileBudget || nativeBudgetAttribution || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection || nativeProfileAuthenticationRecovery || nativeProfileKeyDeliveryRace || nativeProfileKeyDeliveryCrash || nativeProfileTeamTransport || nativeProfileHookLoad) && process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true')
   throw new Error('Production recovery scenarios require immutable production images');
 const mcpTools = sessionScenario === 'MCP_TOOLS';
 const stopIsolation = sessionScenario === 'STOP_ISOLATION';
@@ -74,7 +83,8 @@ if (stopIsolation && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || faults
   throw new Error('Stop isolation requires an independent owned normal-duration session scenario');
 if (mcpTools && (process.env.MANAGEMENT_NATIVE_PROFILE === 'true' || faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('MCP tools require an independent owned normal-duration session scenario');
-if (nativeProfile && (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' || faults || access || budget || logWriter || budgetCycle || calendar))
+if (nativeProfile && (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' || faults || logWriter || budgetCycle || calendar
+    || (nativeBudgetAttribution ? !access || !budget : access || budget)))
   throw new Error('Run the production native profile independently');
 if (coldHistory && (faults || access || budget || logWriter || budgetCycle || calendar))
   throw new Error('Run the native cold history scenario independently');
@@ -111,7 +121,7 @@ if (faults && access) throw new Error('Run session expiry faults and authorizati
 if (budget && (!access || faults))
   throw new Error('Budget attribution requires the owned default-duration access mode');
 // Apply the existing scenario budget before per-test enterprise setup starts.
-test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || mcpTools || stopIsolation || compaction || providerRecovery || modelControls || nativeWriterTreeHistory ? 900_000 : faults || budgetCycle || gitScenario ? 600_000 : 420_000 });
+test.describe.configure({ timeout: securityRevocation || budget || access || longQueue || goalSteer || commandTools || hostTools || mcpTools || stopIsolation || compaction || providerRecovery || modelControls || nativeWriterTreeHistory ? 900_000 : faults || budgetCycle || gitScenario || nativeProfileAuthenticationRecovery ? 600_000 : 420_000 });
 test(
   stopIsolation
     ? 'actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key'
@@ -120,6 +130,8 @@ test(
     : nativeProfile
     ? nativeProfileBudget
       ? 'actual production images reject zero budget and recover the original Desktop Key and thread before logout cleanup'
+      : nativeBudgetAttribution
+      ? 'actual Desktop department transfer charges each request to its original or new ancestor budgets'
       : nativeProfileSessionRecovery
       ? 'actual production images reject session-check outage and recover the original Desktop Key and thread before logout cleanup'
       : nativeWriterTreeHistory
@@ -128,6 +140,16 @@ test(
       ? 'actual production logout revokes the session while native delete fails and retries cleanup of the original Key without inference'
       : nativeProfileLogoutRejection
       ? 'actual production session Hook rejects a received app-server request after logout while original native Key cleanup is pending'
+      : nativeProfileAuthenticationRecovery
+      ? 'actual Desktop preserves login and recovers the original thread after native 401 and failed streams'
+      : nativeProfileKeyDeliveryRace
+      ? 'real native Key creation reply arriving after revocation can only deliver the blocked original Key'
+      : nativeProfileKeyDeliveryCrash
+      ? 'actual Java termination at each original Key delivery boundary preserves identity and current authorization'
+      : nativeProfileTeamTransport
+      ? 'real native Team write timeout and disconnect preserve the original Desktop conversation until explicit reconciliation'
+      : nativeProfileHookLoad
+      ? 'fixed load verifies one HTTPS Hook check for each streaming model request'
       : 'actual production Compose native profile supports original Desktop session inference and logout cleanup'
     : coldHistory
     ? 'actual cold Main history, Goal and enterprise catalog reads keep the original session and resume without replay'
@@ -217,6 +239,7 @@ test(
       const historyParents = nativeWriterTreeHistory
         ? { original: await admin.department('HISTORY-OLD'), destination: await admin.department('HISTORY-NEW') } : null;
       const budgetParent = budget ? await admin.department('SESSION-PARENT') : historyParents?.original ?? null;
+      const destinationParent = nativeBudgetAttribution ? await admin.department('SESSION-DEST-PARENT') : budgetParent;
       const department = await admin.department('SESSION', budgetParent ? { parentId: budgetParent.id } : {});
       const employee = await admin.person('native.employee', department.id);
       await admin.activate(employee);
@@ -255,11 +278,26 @@ test(
       await provision('ORGANIZATION', '1');
       await provision('DEPARTMENT', rootDepartment);
       if (budgetParent) await provision('DEPARTMENT', budgetParent.id);
+      if (nativeBudgetAttribution) await provision('DEPARTMENT', destinationParent!.id);
       if (historyParents) await provision('DEPARTMENT', historyParents.destination.id);
       await provision('DEPARTMENT', department.id);
+      let crashSessions: Awaited<ReturnType<typeof loginBeforeNativeKeyProvisioning>>[] | undefined;
+      if (nativeProfileKeyDeliveryCrash) {
+        crashSessions = [];
+        for (let login = 0; login < 3; login++)
+          crashSessions.push(await loginBeforeNativeKeyProvisioning(deployment as NativeProfileDeployment, 'native.employee'));
+        expect(new Set(crashSessions.map(session => session.sessionRef)).size).toBe(3);
+        checkpoint('three-real-desktop-sessions-before-native-key-claim');
+      }
       await provision('USER', employee.id);
+      const independentLogin = 'native.independent';
+      if (nativeProfileKeyDeliveryRace) {
+        const independent = await admin.person(independentLogin, department.id);
+        await admin.activate(independent);
+        await provision('USER', independent.id);
+      }
       const destination = access
-        ? await admin.department('SESSION-DEST', budgetParent ? { parentId: budgetParent.id } : {})
+        ? await admin.department('SESSION-DEST', destinationParent ? { parentId: destinationParent.id } : {})
         : null;
       if (destination) await provision('DEPARTMENT', destination.id);
       checkpoint('actual-native-budget-subjects-verified');
@@ -310,9 +348,7 @@ test(
           priceSource
         });
         expect(saved.state).toBe('SAVED');
-        const sample = await native('GET', path + '/effective-cost');
-        expect(sample.state).toBe('AVAILABLE');
-        expect(sample.pricing).toEqual({ input_cost_per_token: '0.00000101', output_cost_per_token: '0.00000202' });
+        expect(saved.overrides).toEqual({ input_cost_per_token: '0.00000101', output_cost_per_token: '0.00000202' });
         const schema = JSON.parse(
           await readFile(
             new URL(
@@ -343,7 +379,7 @@ test(
         return { model, path, saved, priceEntry };
       };
       const primary = await configureModel('本地会话整链模型');
-      const secondary = access || providerRecovery || modelControls ? await configureModel('本地会话保留模型') : null;
+      const secondary = access || providerRecovery || modelControls || nativeProfileTeamTransport ? await configureModel('本地会话保留模型') : null;
       const configurations = secondary ? [primary, secondary] : [primary];
       const { model } = primary;
       await deployment.pinSyntheticCurrentPrice(configurations.map(value => value.priceEntry));
@@ -364,12 +400,14 @@ test(
       await enableDialog.getByLabel('核对模型', { exact: true }).click();
       await managementPage.getByText('本地会话整链模型', { exact: true }).last().click();
       await enableDialog.getByLabel('启用原因', { exact: true }).fill('明确本地 Provider 启用，不隐式启用模型');
+      const confirmProvider = enableDialog.getByRole('button', { name: '确认启用 Provider', exact: true });
+      await expect(confirmProvider).toBeEnabled({ timeout: 30_000 });
       const providerResponse = managementPage.waitForResponse(
         response =>
           new URL(response.url()).pathname.endsWith('/providers/' + provider.id + '/enable') &&
           response.request().method() === 'POST'
       );
-      await enableDialog.getByRole('button', { name: '确认启用 Provider', exact: true }).click();
+      await confirmProvider.click();
       const providerResult = await providerResponse;
       const providerPayload = await providerResult.json();
       proof.providerEnable = {
@@ -416,6 +454,26 @@ test(
         previewId: preview.previewId
       });
       checkpoint('current-model-qualified-enabled-and-granted');
+
+      if (nativeProfileHookLoad) {
+        proof.scope = 'fixed workload through the actual TLS Responses route and HTTPS session admission with synthetic upstream';
+        proof.nativeProfile = { accepted: false, hookLoad: { accepted: false } };
+        await verifyNativeHookLoad({ deployment: deployment as NativeProfileDeployment, admin, employeeId: employee.id, modelId: model.id, checkpoint,
+          proof: proof.nativeProfile.hookLoad });
+        proof.positiveInferenceAccepted = true;
+        proof.nativeProfile.accepted = true;
+        return;
+      }
+      if (nativeProfileKeyDeliveryRace || nativeProfileKeyDeliveryCrash) {
+        proof.scope = 'actual Java desktop HTTP delivery, fixed native TLS Responses and HTTPS Hook with mock licence and synthetic upstream';
+        const proofKey = nativeProfileKeyDeliveryCrash ? 'keyDeliveryCrash' : 'keyDeliveryRace';
+        proof.nativeProfile = { accepted: false, [proofKey]: { accepted: false } };
+        await verifyNativeKeyDeliveryRace({ deployment: deployment as NativeProfileDeployment, admin,
+          employeeId: employee.id, independentLogin, modelId: model.id, checkpoint, proof: proof.nativeProfile[proofKey], crashSessions });
+        proof.positiveInferenceAccepted = true;
+        proof.nativeProfile.accepted = true;
+        return;
+      }
 
       const desktop = fileURLToPath(new URL('../../../../desktop-app/', import.meta.url));
       const requireDesktop = createRequire(join(desktop, 'package.json'));
@@ -710,7 +768,7 @@ test(
                       const info = turn?.error?.codexErrorInfo;
                       diagnostics.terminalEvents.push({
                         method: message.method,
-                        ...(stopIsolation || nativeProfileBudget || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection ? {
+                        ...(stopIsolation || nativeProfileBudget || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection || nativeProfileAuthenticationRecovery ? {
                           threadId: typeof message.params?.threadId === 'string' && /^[a-f0-9-]{36}$/.test(message.params.threadId)
                             ? message.params.threadId : null,
                           turnId: typeof turn?.id === 'string' && /^[a-f0-9-]{36}$/.test(turn.id) ? turn.id : null
@@ -724,7 +782,7 @@ test(
                               : null,
                         ...(goalSteer || commandTools || hostTools || compaction ? {
                           errorClassifications: [
-                            'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_AUTHENTICATION_TERMINATED',
+                            'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_SESSION_AUTHENTICATION_REQUIRED',
                             'NATIVE_BACKGROUND_NOT_SUPPORTED', 'NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE',
                             'model_not_found', 'invalid_request_error'
                           ].filter(code => [turn?.error?.message, turn?.error?.additionalDetails]
@@ -934,7 +992,7 @@ test(
             return app.firstWindow();
           } });
       }
-      if (nativeProfile) {
+      if (nativeProfile && !nativeBudgetAttribution) {
         proof.nativeProfile = { accepted: false };
         if (nativeWriterTreeHistory) {
           proof.nativeProfile.writerTreeHistory = { accepted: false };
@@ -956,6 +1014,18 @@ test(
             diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; },
             onBackendPaused: paused => { backendPaused = paused; }, checkpoint,
             proof: proof.nativeProfile.sessionRecovery });
+        }
+        if (nativeProfileAuthenticationRecovery) {
+          proof.nativeProfile.authenticationRecovery = { accepted: false };
+          await verifyNativeProfileAuthenticationRecovery({ page, deployment: deployment as NativeProfileDeployment,
+            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], checkpoint,
+            proof: proof.nativeProfile.authenticationRecovery });
+        }
+        if (nativeProfileTeamTransport) {
+          proof.nativeProfile.teamTransport = { accepted: false };
+          await verifyNativeTeamTransport({ page, managementPage, deployment: deployment as NativeProfileDeployment,
+            admin, native, departmentId: department.id, modelIds: [model.id, secondary!.model.id],
+            checkpoint, proof: proof.nativeProfile.teamTransport });
         }
         if (nativeProfileLogoutRejection)
           await verifyNativeProfileLogoutRejection({ page, deployment: deployment as NativeProfileDeployment,
@@ -1181,7 +1251,7 @@ test(
           )
         );
         expect(before.token).toMatch(/^[a-f0-9]{64}$/);
-        expect(before.models).toHaveLength(2);
+        expect(before.models).toEqual(['all-team-models']);
         const secondClient = await launchClient('-second');
         const secondPage = await secondClient.firstWindow();
         await secondPage.getByLabel('账号', { exact: true }).fill('native.employee');
@@ -1212,11 +1282,6 @@ test(
           );
         const originals = await snapshots();
         expect(originals).toHaveLength(2);
-        const originalOldMembers = JSON.parse(
-          await deployment.nativeSql(
-            'select members_with_roles from "LiteLLM_TeamTable" where team_id=\'' + before.team_id + "'"
-          )
-        );
         const secondKey = originals.find(key => key.token !== before.token)!;
         expect(secondKey.token).toMatch(/^[a-f0-9]{64}$/);
         expect(secondKey.metadata.dw_session_ref).not.toBe(before.metadata.dw_session_ref);
@@ -1232,7 +1297,6 @@ test(
         expect(originalJavaSessions).toHaveLength(2);
         const primaryRoute = 'dw-model-' + model.id;
         const secondaryRoute = 'dw-model-' + secondary!.model.id;
-        expect(before.models).toEqual([primaryRoute, secondaryRoute].sort());
         const snapshot = async () =>
           JSON.parse(
             await deployment.nativeSql(
@@ -1345,7 +1409,17 @@ test(
                 ') x'
             )
           );
+          const oldParentTag: string = before.metadata.tags[1];
+          const destinationParentTag = nativeBudgetAttribution
+            ? await deployment.sql("select native_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=" + destinationParent!.id)
+            : oldParentTag;
+          if (nativeBudgetAttribution) {
+            expect(before.metadata.tags).toHaveLength(3);
+            expect(destinationParentTag).toBeTruthy();
+            expect(before.metadata.tags).not.toContain(destinationParentTag);
+          }
           const newTags = [...before.metadata.tags.slice(0, -1), expected.native_id];
+          if (nativeBudgetAttribution) newTags[1] = destinationParentTag;
           const accounted = async (count: number) => {
             await expect
               .poll(
@@ -1425,6 +1499,10 @@ test(
           expect(originalLate[0].user).toBe(before.user_id);
           expect(tag(late, expected.native_id).spend).toBe(0);
           expect(tag(late, oldTag).spend - tag(initial, oldTag).spend).toBeCloseTo(originalLate[0].spend, 12);
+          if (nativeBudgetAttribution) {
+            expect(tag(late, destinationParentTag).spend).toBe(0);
+            expect(tag(late, oldParentTag).spend - tag(initial, oldParentTag).spend).toBeCloseTo(originalLate[0].spend, 12);
+          }
           proof.budgetLateOriginalRequest = { log: originalLate[0], state: late };
           checkpoint('native-late-cost-after-original-key-transfer-retains-original-team-and-ancestor-tags');
           await success(primary.model.displayName, true, secondPage);
@@ -1438,8 +1516,10 @@ test(
           expect(newLog[0].api_key).toBe(secondKey.token);
           expect(tag(moved, oldTag).spend).toBe(tag(late, oldTag).spend);
           expect(tag(moved, expected.native_id).spend).toBeCloseTo(newLog[0].spend, 12);
-          for (const shared of before.metadata.tags.slice(0, -1))
-            expect(tag(moved, shared).spend - tag(late, shared).spend).toBeCloseTo(newLog[0].spend, 12);
+          for (const ancestor of newTags.slice(0, -1))
+            expect(tag(moved, ancestor).spend - tag(late, ancestor).spend).toBeCloseTo(newLog[0].spend, 12);
+          if (nativeBudgetAttribution)
+            expect(tag(moved, oldParentTag).spend).toBe(tag(late, oldParentTag).spend);
           proof.budgetNewPathRequest = { log: newLog[0], state: moved };
           type BudgetTarget = {
             subjectType: 'ENTERPRISE' | 'DEPARTMENT' | 'USER';
@@ -1517,8 +1597,8 @@ test(
           const belowRecordedSpend = '0.000000001';
           const oldDepartmentTarget: BudgetTarget = {
             subjectType: 'DEPARTMENT',
-            subjectId: department.id,
-            nativeId: oldTag
+            subjectId: nativeBudgetAttribution ? budgetParent!.id : department.id,
+            nativeId: nativeBudgetAttribution ? oldParentTag : oldTag
           };
           const leafTarget: BudgetTarget = {
             subjectType: 'DEPARTMENT',
@@ -1528,7 +1608,7 @@ test(
           await adjust(oldDepartmentTarget, belowRecordedSpend);
           await success(primary.model.displayName, true, page);
           const oldLimited = await accounted(4);
-          expect(tag(oldLimited, oldTag).spend).toBe(tag(late, oldTag).spend);
+          expect(tag(oldLimited, oldDepartmentTarget.nativeId).spend).toBe(tag(late, oldDepartmentTarget.nativeId).spend);
           checkpoint('new-department-request-allowed-while-old-department-budget-is-exceeded');
           const reject = async (target: BudgetTarget, amount: string, count: number) => {
             const prior = await accounted(count);
@@ -1557,9 +1637,12 @@ test(
               costedLogs: count
             });
           };
-          await adjust(leafTarget, belowRecordedSpend);
-          await reject(leafTarget, belowRecordedSpend, 4);
-          await adjust(leafTarget, String(tag(initial, expected.native_id).max_budget));
+          const destinationTarget: BudgetTarget = nativeBudgetAttribution
+            ? { subjectType: 'DEPARTMENT', subjectId: destinationParent!.id, nativeId: destinationParentTag }
+            : leafTarget;
+          await adjust(destinationTarget, belowRecordedSpend);
+          await reject(destinationTarget, belowRecordedSpend, 4);
+          await adjust(destinationTarget, String(tag(initial, destinationTarget.nativeId).max_budget));
           await success(primary.model.displayName, false, page);
           const restored = await accounted(5);
           expect(tag(restored, oldTag).spend).toBe(tag(late, oldTag).spend);
@@ -1569,6 +1652,14 @@ test(
           expect(restored.logs.filter((row: any) => row.team_id === before.team_id)).toHaveLength(2);
           proof.budgetAttributionAccepted = true;
           checkpoint('new-native-tag-budget-rejects-zero-upstream-and-explicit-increase-retains-spend-and-cycle');
+          if (nativeBudgetAttribution) {
+            expect(proof.budgetRejection.status).toBe(422);
+            expect(tag(restored, oldParentTag).spend).toBe(tag(late, oldParentTag).spend);
+            proof.nativeProfile = { accepted: false };
+            await verifyNativeProfileSession({ page, additionalPages: [secondPage], deployment: deployment as NativeProfileDeployment,
+              checkpoint, proof: proof.nativeProfile });
+            return;
+          }
 
           expect(newTags).toHaveLength(3);
           const rootTarget: BudgetTarget = {
@@ -1653,59 +1744,6 @@ test(
             previewId: preview.previewId
           });
         };
-        const rejectedAfterChange = async (name: string, ids: string[], targetRoutes: string[]) => {
-          await conversation(name, false, page);
-          const previous = await calls();
-          activeGate = await deployment.armInferenceGate();
-          await send();
-          await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
-          await changeGrants(ids);
-          await expect
-            .poll(async () => (await snapshots()).map(key => key.models), { timeout: 30_000 })
-            .toEqual([targetRoutes, targetRoutes]);
-          const current = await unchanged();
-          expect(current.blocked).toBe(targetRoutes.length === 0);
-          await deployment.releaseInferenceGate(activeGate);
-          await expect.poll(() => deployment.gateResult(activeGate!), { timeout: 20_000 }).not.toBeNull();
-          const result = (await deployment.gateResult(activeGate))!;
-          (proof.accessGateResults ??= []).push(result);
-          expect(result.status).toBeGreaterThanOrEqual(400);
-          if (targetRoutes.length) expect(result.nativeModelAuthorizationRejected).toBe(true);
-          else expect(result.nativeAuthenticationRejected).toBe(true);
-          expect(result.sessionCheckRejected).toBe(false);
-          expect(await calls()).toBe(previous);
-          activeGate = undefined;
-          await unchanged();
-          return result;
-        };
-        await success('本地会话保留模型');
-        await success('本地会话保留模型', false, secondPage);
-        proof.realDesktopClients = 2;
-        proof.sameKeyTwoModels = true;
-        checkpoint('original-key-two-models-through-actual-app-server');
-        await expect.poll(() => proof.nativeDesktopDiagnostics[0].terminalEvents.length, { timeout: 5000 }).toBeGreaterThan(0);
-        proof.revokedModel = await rejectedAfterChange('本地会话整链模型', [secondary!.model.id], [secondaryRoute]);
-        await success('本地会话保留模型', true);
-        await success('本地会话保留模型', true, secondPage);
-        proof.retainedModelAfterRevocation = true;
-        checkpoint('same-key-model-revocation-zero-upstream-and-retained-model-success');
-
-        await deployment.setKeyUpdateRejection(secondKey.metadata.dw_session_ref);
-        const person = await admin.get('/enterprise/people/' + employee.id);
-        await admin.api('PUT', '/enterprise/people/' + employee.id, {
-          commandId: randomUUID(),
-          reason: '实际原 Key 部门更新验证',
-          expectedVersion: person.version,
-          name: person.name,
-          departmentId: destination!.id
-        });
-        const expected = JSON.parse(
-          await deployment.sql(
-            "select row_to_json(x) from (select native_id,team_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=" +
-              destination!.id +
-              ') x'
-          )
-        );
         const syncPath = '/api/enterprise/ai/grants/USER/' + employee.id + '/session-sync';
         const syncState = async () => {
           const response = await fetch(deployment.baseURL + syncPath, {
@@ -1713,656 +1751,177 @@ test(
             signal: AbortSignal.timeout(30_000)
           });
           const payload = await response.json();
-          const observed = { status: response.status, code: payload.errorCode ?? payload.code };
-          if (
-            !(proof.syncReadiness ??= []).some(
-              (item: any) => item.status === observed.status && item.code === observed.code
-            )
-          )
-            proof.syncReadiness.push(observed);
-          if (response.status === 409 && observed.code === 'SESSION_ACCESS_SOURCE_UNAVAILABLE') return null;
-          expect(response.status, JSON.stringify(observed)).toBe(200);
+          if (response.status === 409 && (payload.errorCode ?? payload.code) === 'SESSION_ACCESS_SOURCE_UNAVAILABLE')
+            return null;
+          expect(response.status, String(payload.errorCode ?? payload.code)).toBe(200);
           return payload.data;
         };
-        await expect
-          .poll(
-            async () => {
-              const state = await syncState();
-              return state && [state.sessions, state.nativeReadbackMatched, state.retryRequired, state.writeUnknown];
-            },
-            { timeout: 45_000 }
-          )
-          .toEqual([2, 1, 1, 0]);
-        const partial = await syncState();
-        expect(partial.failureCodes).toContain('NATIVE_KEY_UPDATE_REJECTED');
-        const partiallyMoved = await snapshots();
-        expect(partiallyMoved.find(key => key.token === before.token)!.team_id).toBe(expected.team_id);
-        expect(partiallyMoved.find(key => key.token === secondKey.token)!.team_id).toBe(secondKey.team_id);
-        await unchanged();
-        const attemptsAtPartial = await deployment.keyUpdateObservations();
-        expect(attemptsAtPartial.filter(event => event.injected)).toEqual([
-          { sessionRef: secondKey.metadata.dw_session_ref, status: 403, injected: true, step: 'RESTRICT' }
-        ]);
-        await managementPage.goto('/admin/models?tab=grants&subjectType=USER&subjectId=' + employee.id);
-        const syncPanel = managementPage
-          .locator('.ant-card')
-          .filter({
-            has: managementPage.getByText('会话 Key 授权同步', { exact: true })
-          })
-          .last();
-        const currentGrantOnPage = async () => {
-          const current = await admin.get('/enterprise/ai/grants/USER/' + employee.id);
-          const row = (label: string) =>
-            managementPage.getByRole('row').filter({
-              has: managementPage.getByText(label, { exact: true })
-            });
-          await expect(row('有效模型集合')).toContainText(current.effectiveModelIds.join('、') || '空集');
-          await expect(row('policyEpoch')).toContainText(current.policyEpoch);
-          await expect(row('组织版本')).toContainText(current.organizationVersion);
-          return {
-            effectiveModelIds: current.effectiveModelIds,
-            policyEpoch: current.policyEpoch,
-            organizationVersion: current.organizationVersion
-          };
+        const waitSync = async (confirmed: number, failed = 0, unknown = 0, afterBatch?: string) => {
+          await expect.poll(async () => {
+            const state = await syncState();
+            if (!state || state.batchId === afterBatch) return null;
+            return [state.sessions, state.nativeReadbackMatched, state.retryRequired, state.writeUnknown];
+          }, { timeout: 45_000 }).toEqual([2, confirmed, failed, unknown]);
+          return syncState();
         };
-        const reconcileOnPage = async () => {
-          const observed = managementPage.waitForResponse(
-            response => response.request().method() === 'POST' && response.url().endsWith(syncPath + ':reconcile')
+        const memberPresent = async (team: string) =>
+          (JSON.parse(await deployment.nativeSql(
+            'select members_with_roles from "LiteLLM_TeamTable" where team_id=\'' + team + "'"
+          )) as { user_id: string }[]).some(member => member.user_id === before.user_id);
+        const teamRoutes = async (team: string) =>
+          JSON.parse(await deployment.nativeSql(
+            'select to_json(models) from "LiteLLM_TeamTable" where team_id=\'' + team + "'"
+          ));
+        const rejectedAfterChange = async (
+          name: string, change: () => Promise<unknown>, reason: 'model' | 'blocked', clientPage = page
+        ) => {
+          await conversation(name, false, clientPage);
+          const previous = await calls();
+          activeGate = await deployment.armInferenceGate();
+          await send(clientPage);
+          await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
+          await change();
+          await deployment.releaseInferenceGate(activeGate);
+          await expect.poll(() => deployment.gateResult(activeGate!), { timeout: 20_000 }).not.toBeNull();
+          const result = (await deployment.gateResult(activeGate))!;
+          activeGate = undefined;
+          expect(result.status).toBeGreaterThanOrEqual(400);
+          expect(reason === 'model' ? result.nativeModelAuthorizationRejected : result.nativeAuthenticationRejected)
+            .toBe(true);
+          expect(result.sessionCheckRejected).toBe(false);
+          expect(await calls()).toBe(previous);
+          await unchanged();
+          return result;
+        };
+
+        const employeeGrant = (ids: string[]) => changeGrants(ids, 'USER', employee.id);
+        await success(secondary!.model.displayName);
+        await success(secondary!.model.displayName, false, secondPage);
+        await success(primary.model.displayName, false, secondPage);
+        proof.realDesktopClients = 2;
+        const beforeNarrowing = await deployment.keyUpdateObservations();
+        proof.revokedModel = await rejectedAfterChange(primary.model.displayName, async () => {
+          const previous = await syncState();
+          await employeeGrant([secondary!.model.id]);
+          await waitSync(2, 0, 0, previous?.batchId);
+        }, 'model');
+        expect(await deployment.keyUpdateObservations()).toEqual(beforeNarrowing);
+        expect(await teamRoutes(before.team_id)).toEqual([primaryRoute, secondaryRoute].sort());
+        await success(secondary!.model.displayName, true);
+        await success(secondary!.model.displayName, true, secondPage);
+        checkpoint('prewarmed-native-member-narrowing-rejects-removed-model-without-key-updates');
+
+        proof.zeroAuthorization = await rejectedAfterChange(secondary!.model.displayName, async () => {
+          const previous = await syncState();
+          await employeeGrant([]);
+          await waitSync(2, 0, 0, previous?.batchId);
+          expect((await snapshots()).every(key => key.blocked)).toBe(true);
+        }, 'blocked');
+        const beforeRestore = await syncState();
+        await employeeGrant([model.id, secondary!.model.id]);
+        await waitSync(2, 0, 0, beforeRestore?.batchId);
+        expect((await snapshots()).every(key => !key.blocked)).toBe(true);
+        await success(secondary!.model.displayName, true);
+        await success(secondary!.model.displayName, true, secondPage);
+        checkpoint('zero-authorization-blocks-both-keys-and-restores-original-clients');
+
+        const beforeDepartmentNarrowing = await syncState();
+        await changeGrants([secondary!.model.id], 'DEPARTMENT', department.id);
+        await waitSync(2, 0, 0, beforeDepartmentNarrowing?.batchId);
+        expect(await teamRoutes(before.team_id)).toEqual([secondaryRoute]);
+        await changeGrants([model.id], 'DEPARTMENT', destination!.id);
+        const target = JSON.parse(await deployment.sql(
+          "select row_to_json(x) from (select native_id,team_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=" +
+            destination!.id + ') x'
+        ));
+        const movingSessions = originals.map(key => key.metadata.dw_session_ref as string).sort();
+        const failedSession = movingSessions[1];
+        const beforeMove = await deployment.keyUpdateObservations();
+        expect(await memberPresent(before.team_id)).toBe(true);
+        await deployment.setKeyUpdateRejection(failedSession);
+        const person = await admin.get('/enterprise/people/' + employee.id);
+        await admin.api('PUT', '/enterprise/people/' + employee.id, {
+          commandId: randomUUID(),
+          reason: '验证两个部门模型不相交时原 Key 调岗',
+          expectedVersion: person.version,
+          name: person.name,
+          departmentId: destination!.id
+        });
+        const partial = await waitSync(0, 2);
+        expect(partial.failureCodes).toContain('UPDATE_OR_MOVE_KEYS_NATIVE_PERMISSION_WRITE_REJECTED');
+        await expect.poll(async () => (await deployment.keyUpdateObservations()).slice(beforeMove.length))
+          .toEqual([
+            { sessionRef: movingSessions[0], status: 200, deliveredStatus: 200, injected: false },
+            { sessionRef: failedSession, status: 403, deliveredStatus: 403, injected: true }
+          ]);
+        for (const key of await snapshots())
+          expect(key).toMatchObject({
+            team_id: key.metadata.dw_session_ref === failedSession ? before.team_id : target.team_id,
+            models: ['all-team-models'],
+            blocked: false
+          });
+        expect(await teamRoutes(target.team_id)).toEqual([primaryRoute]);
+        expect(await memberPresent(target.team_id)).toBe(true);
+        expect(await memberPresent(before.team_id)).toBe(true);
+        await unchanged();
+        checkpoint('partial-disjoint-department-move-preserves-original-membership-and-unblocked-keys');
+
+        await managementPage.goto('/admin/models?tab=grants&subjectType=USER&subjectId=' + employee.id);
+        const syncPanel = managementPage.locator('.ant-card').filter({
+          has: managementPage.getByText('会话 Key 授权同步', { exact: true })
+        }).last();
+        const retryOnPage = async () => {
+          const result = managementPage.waitForResponse(response =>
+            response.request().method() === 'POST' && response.url().endsWith(syncPath + ':reconcile')
           );
           await syncPanel.getByRole('button', { name: '核对并重试会话授权', exact: true }).click();
-          const response = await observed;
+          const response = await result;
           expect(response.status()).toBe(200);
           return (await response.json()).data;
         };
-        await expect(syncPanel.getByText('撤销未完成，请重试', { exact: true })).toBeVisible();
+        await expect(syncPanel.getByText('授权同步未完成，请核对重试', { exact: true })).toBeVisible();
+        const attemptsAfterPartial = await deployment.keyUpdateObservations();
         await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
-        // More than three production 2-second calculation/observation intervals:
-        // refreshing and waiting must never repeat the known-rejected native write.
-        const observeUntil = Date.now() + 6500;
-        await expect
-          .poll(
-            async () => {
-              expect(await deployment.keyUpdateObservations()).toEqual(attemptsAtPartial);
-              return Date.now() >= observeUntil;
-            },
-            { timeout: 12_000, intervals: [500, 1000] }
-          )
-          .toBe(true);
-        await unchanged();
-        // A later business change supersedes the failed transfer target. A manual
-        // retry must calculate this latest grant, rather than replay the old list.
-        await changeGrants([model.id, secondary!.model.id]);
-        await expect
-          .poll(
-            async () => {
-              const state = await syncState();
-              return (
-                state &&
-                state.batchId !== partial.batchId &&
-                state.sessions === 2 &&
-                state.nativeReadbackMatched === 1 &&
-                state.retryRequired === 1 &&
-                state.writeUnknown === 0
-              );
-            },
-            { timeout: 45_000 }
-          )
-          .toBe(true);
-        const latest = await syncState();
-        const latestRoutes = [primaryRoute, secondaryRoute].sort();
-        const beforeRetry = await snapshots();
-        expect(beforeRetry.find(key => key.token === before.token)!.models).toEqual(latestRoutes);
-        expect(beforeRetry.find(key => key.token === secondKey.token)!.models).toEqual([secondaryRoute]);
-        const attemptsBeforeRetry = await deployment.keyUpdateObservations();
-        expect(attemptsBeforeRetry.filter(event => event.injected)).toEqual([
-          { sessionRef: secondKey.metadata.dw_session_ref, status: 403, injected: true, step: 'RESTRICT' },
-          { sessionRef: secondKey.metadata.dw_session_ref, status: 403, injected: true, step: 'RESTRICT' }
-        ]);
-        await unchanged();
-        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
+        await expect(syncPanel.getByText('授权同步未完成，请核对重试', { exact: true })).toBeVisible();
+        expect(await deployment.keyUpdateObservations()).toEqual(attemptsAfterPartial);
         await deployment.setKeyUpdateRejection(null);
-        const completed = await reconcileOnPage();
-        expect([
-          completed.sessions,
-          completed.nativeReadbackMatched,
-          completed.retryRequired,
-          completed.writeUnknown
-        ]).toEqual([2, 2, 0, 0]);
-        await expect(syncPanel.getByText('原生配置回读匹配；网关执行生效尚未验证', { exact: true })).toBeVisible();
-        const attemptsAfterRetry = await deployment.keyUpdateObservations();
-        expect(attemptsAfterRetry).toEqual([
-          ...attemptsBeforeRetry,
-          { sessionRef: secondKey.metadata.dw_session_ref, status: 200, injected: false, step: 'RESTRICT' },
-          { sessionRef: secondKey.metadata.dw_session_ref, status: 200, injected: false }
-        ]);
-        proof.partialDepartmentUpdate = {
-          sessions: partial.sessions,
-          matched: partial.nativeReadbackMatched,
-          retryRequired: partial.retryRequired,
-          failureCodes: partial.failureCodes,
-          injectedTransportStatus: 403,
-          bothSessionsAndKeysPreserved: true,
-          refreshAndWaitingDidNotResend: true,
-          administratorRetriedThroughActualPage: true,
-          completedKeysNotRewritten: true,
-          originalFailedBatchSuperseded: latest.batchId !== partial.batchId,
-          latestAuthorizationModelCount: latestRoutes.length,
-          afterRetry: {
-            sessions: completed.sessions,
-            matched: completed.nativeReadbackMatched,
-            retryRequired: completed.retryRequired
-          }
-        };
-        checkpoint('two-client-partial-transfer-keeps-sessions-and-only-manual-page-retries-failed-key');
-        await expect
-          .poll(async () => (await snapshots()).map(key => key.team_id), { timeout: 30_000 })
-          .toEqual([expected.team_id, expected.team_id]);
-        const moved = await unchanged();
-        for (const key of await snapshots()) {
-          expect(key.metadata.tags).toEqual([...before.metadata.tags.slice(0, -1), expected.native_id]);
-          expect(key.models).toEqual(latestRoutes);
-        }
-        expect(await javaSessions()).toEqual(originalJavaSessions);
-        const members = JSON.parse(
-          await deployment.nativeSql(
-            'select members_with_roles from "LiteLLM_TeamTable" where team_id=\'' + expected.team_id + "'"
-          )
-        );
-        expect(members).toEqual(
-          expect.arrayContaining([expect.objectContaining({ user_id: moved.user_id, role: 'user' })])
-        );
-        const oldMembers = JSON.parse(
-          await deployment.nativeSql(
-            'select members_with_roles from "LiteLLM_TeamTable" where team_id=\'' + before.team_id + "'"
-          )
-        );
-        expect(oldMembers).toEqual(originalOldMembers);
-        expect(moved.models).toEqual(latestRoutes);
-        await success('本地会话保留模型', true);
-        await success('本地会话保留模型', true, secondPage);
-        proof.departmentUpdate = {
-          sameKey: true,
-          originalExpiry: true,
-          teamChanged: moved.team_id !== before.team_id,
-          completeAncestorTags: true,
-          newTeamMembershipConfirmed: true,
-          javaSessionAndExpiryPreserved: true,
-          clients: 2,
-          oldTeamMembershipRetained: true,
-          actualChatAccepted: true
-        };
-        expect(proof.departmentUpdate.teamChanged).toBe(true);
-        checkpoint('original-key-team-tags-updated-actual-session-hook-and-chat-pass');
-
-        const imported = await admin.commit(
-          await admin.preview([['native.employee', '导入调岗员工', department.code]], 'PEOPLE', 'UPDATE')
-        );
-        expect(imported.counts).toEqual({ added: 0, updated: 1, moved: 1, errors: 0 });
-        await expect
-          .poll(async () => (await snapshots()).map(key => key.team_id), { timeout: 45_000 })
-          .toEqual([before.team_id, before.team_id]);
-        for (const key of await snapshots()) {
-          expect(key.metadata.tags).toEqual(before.metadata.tags);
-          expect(key.models).toEqual(latestRoutes);
-        }
-        await unchanged();
-        await success('本地会话保留模型', true);
-        await success('本地会话保留模型', true, secondPage);
-        proof.importDepartmentUpdate = {
-          counts: imported.counts,
-          clients: 2,
-          originalSessionsKeysAndExpiriesPreserved: true,
-          originalTeamAndCompleteTagsRestored: true,
-          bothActualAppServersAccepted: true
-        };
-        checkpoint('actual-import-transfer-updates-both-original-keys-and-app-server-chats');
-
-        const unknownSession = secondKey.metadata.dw_session_ref;
-        const sessionWrites = async (): Promise<Record<string, any>[]> =>
-          JSON.parse(
-            await deployment.sql(
-              "select coalesce(json_agg(x order by x.created_at,x.id),'[]'::json) from (select id,session_ref,batch_id,state,read_state,sender_process_id,native_status,created_at from enterprise_ai_session_key_access_write where session_ref='" +
-                unknownSession +
-                "'::uuid) x"
-            )
-          );
-        await deployment.setKeyResultUnavailable(unknownSession);
-        const updatesBeforeLoss = await deployment.keyUpdateObservations();
-        await changeGrants([secondary!.model.id]);
-        await expect
-          .poll(
-            async () => {
-              const state = await syncState();
-              return state && [state.sessions, state.nativeReadbackMatched, state.retryRequired, state.writeUnknown];
-            },
-            { timeout: 45_000 }
-          )
-          .toEqual([2, 1, 0, 1]);
-        // The native transaction succeeded. Only its management receipt was
-        // replaced by the owned transport boundary, leaving Java uncertain.
-        expect((await snapshots()).map(key => key.models)).toEqual([[secondaryRoute], [secondaryRoute]]);
-        const originalsUnknown = (await sessionWrites()).filter(row => row.state === 'SEND_CLAIMED');
-        expect(originalsUnknown).toHaveLength(1);
-        const originalUnknown = originalsUnknown[0];
-        const lostReceipt = (await deployment.keyResultObservations()).filter(
-          event => event.intentId === originalUnknown.id
-        );
-        expect(lostReceipt).toEqual([
-          {
-            sessionRef: unknownSession,
-            intentId: originalUnknown.id,
-            processId: originalUnknown.sender_process_id,
-            action: ':write',
-            originalState: 'SUCCEEDED',
-            nativeStatus: 200,
-            deliveredStatus: 503
-          }
-        ]);
-        const updatesAfterLoss = await deployment.keyUpdateObservations();
-        expect(updatesAfterLoss).toHaveLength(updatesBeforeLoss.length + 2);
-        expect(
-          updatesAfterLoss
-            .slice(-2)
-            .map(event => event.sessionRef)
-            .sort()
-        ).toEqual(originals.map(key => key.metadata.dw_session_ref).sort());
-        await unchanged();
-        await changeGrants([model.id, secondary!.model.id]);
-        await expect
-          .poll(
-            async () => {
-              const state = await syncState();
-              return (
-                state &&
-                state.batchId !== originalUnknown.batch_id &&
-                state.sessions === 2 &&
-                state.nativeReadbackMatched === 1 &&
-                state.writeUnknown === 1
-              );
-            },
-            { timeout: 45_000 }
-          )
-          .toBe(true);
-        const latestWhileUnknown = await syncState();
-        const updatesWithNewSource = await deployment.keyUpdateObservations();
-        expect(updatesWithNewSource).toEqual([
-          ...updatesAfterLoss,
-          { sessionRef: before.metadata.dw_session_ref, status: 200, injected: false }
-        ]);
-        const unknownStableUntil = Date.now() + 6500;
-        await expect
-          .poll(
-            async () => {
-              expect(await deployment.keyUpdateObservations()).toEqual(updatesWithNewSource);
-              return Date.now() >= unknownStableUntil;
-            },
-            { timeout: 12_000, intervals: [500, 1000] }
-          )
-          .toBe(true);
-        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
-        await expect(syncPanel.getByText('撤销未完成，请重试', { exact: true })).toBeVisible();
-        const unavailable = await reconcileOnPage();
-        expect([unavailable.sessions, unavailable.nativeReadbackMatched, unavailable.writeUnknown]).toEqual([2, 1, 1]);
-        expect(await deployment.keyUpdateObservations()).toEqual(updatesWithNewSource);
-        expect((await sessionWrites()).filter(row => row.state === 'SEND_CLAIMED').map(row => row.id)).toEqual([
-          originalUnknown.id
-        ]);
-        await unchanged();
-        await deployment.setKeyResultUnavailable(null);
-        const observedOriginal = await reconcileOnPage();
-        expect([
-          observedOriginal.sessions,
-          observedOriginal.nativeReadbackMatched,
-          observedOriginal.writeUnknown,
-          observedOriginal.pending
-        ]).toEqual([2, 1, 0, 1]);
-        expect(await deployment.keyUpdateObservations()).toEqual(updatesWithNewSource);
-        const originalConfirmed = (await sessionWrites()).find(row => row.id === originalUnknown.id)!;
-        expect(originalConfirmed).toEqual({
-          ...originalUnknown,
-          state: 'SUCCEEDED',
-          read_state: 'MATCHED',
-          native_status: 200
-        });
-        const originalReads = (await deployment.keyResultObservations()).filter(
-          event => event.intentId === originalUnknown.id
-        );
-        expect(originalReads.map(event => [event.action, event.deliveredStatus])).toEqual([
-          [':write', 503],
-          [':observe', 503],
-          [':observe', 200]
-        ]);
-        for (const event of originalReads) {
-          expect(event.processId).toBe(originalUnknown.sender_process_id);
-          expect(event.originalState).toBe('SUCCEEDED');
-          expect(event.nativeStatus).toBe(200);
-        }
-        // A further explicit action now plans the latest source. It cannot
-        // reinterpret the old successful receipt as current authorization.
-        const appliedLatest = await reconcileOnPage();
-        expect([
-          appliedLatest.sessions,
-          appliedLatest.nativeReadbackMatched,
-          appliedLatest.writeUnknown,
-          appliedLatest.pending
-        ]).toEqual([2, 2, 0, 0]);
-        expect(appliedLatest.batchId).toBe(latestWhileUnknown.batchId);
-        expect(await deployment.keyUpdateObservations()).toEqual([
-          ...updatesWithNewSource,
-          { sessionRef: unknownSession, status: 200, injected: false }
-        ]);
-        const latestWrite = (await sessionWrites()).at(-1)!;
-        expect(latestWrite.id).not.toBe(originalUnknown.id);
-        expect(latestWrite.batch_id).toBe(latestWhileUnknown.batchId);
-        expect(latestWrite.state).toBe('SUCCEEDED');
-        expect((await snapshots()).map(key => key.models)).toEqual([latestRoutes, latestRoutes]);
-        await success('本地会话整链模型', true);
-        await success('本地会话整链模型', true, secondPage);
-        proof.unknownResultReconciliation = {
-          nativeWriteCommittedBeforeReceiptLoss: true,
-          originalIntentId: originalUnknown.id,
-          originalProcessId: originalUnknown.sender_process_id,
-          originalBatchId: originalUnknown.batch_id,
-          latestBatchId: latestWhileUnknown.batchId,
-          originalReceiptQuerySequence: originalReads,
-          noAutomaticWriteWhileUnknown: true,
-          manualUnavailableQueryDidNotWrite: true,
-          oldSuccessNotReportedAsLatestMatch: true,
-          furtherExplicitActionAppliedLatestOnly: true,
-          alreadyMatchedKeyNotRewritten: true,
-          originalSessionsKeysAndExpiriesPreserved: true,
-          clients: 2,
-          bothActualAppServersAccepted: true
-        };
-        checkpoint('unknown-original-result-observed-before-explicit-latest-source-write-without-replay');
-
-        proof.zeroAuthorization = await rejectedAfterChange('本地会话保留模型', [], []);
-        await changeGrants([secondary!.model.id]);
-        await expect
-          .poll(async () => (await snapshots()).map(key => key.models), { timeout: 30_000 })
-          .toEqual([[secondaryRoute], [secondaryRoute]]);
-        await success('本地会话保留模型', true);
-        await success('本地会话保留模型', true, secondPage);
-        const final = await unchanged();
-        proof.authorizationRestoredSameKey = final.blocked === false;
-        expect(proof.authorizationRestoredSameKey).toBe(true);
-        await changeGrants([secondary!.model.id], 'DEPARTMENT', department.id);
-        await changeGrants([model.id, secondary!.model.id]);
-        await changeGrants([model.id], 'DEPARTMENT', destination!.id);
-        const destinationModels = async () =>
-          JSON.parse(
-            await deployment.nativeSql(
-              'select to_json(models) from "LiteLLM_TeamTable" where team_id=\'' + expected.team_id + "'"
-            )
-          );
-        const teamRestriction = await deployment.restrictTeamModels(expected.team_id, before.organization_id, [
-          primaryRoute
-        ]);
-        await expect.poll(destinationModels, { timeout: 45_000 }).toEqual([primaryRoute]);
-        await expect
-          .poll(async () => (await snapshots()).map(key => key.models), { timeout: 45_000 })
-          .toEqual([[secondaryRoute], [secondaryRoute]]);
-        await expect.poll(async () => (await syncState())?.nativeReadbackMatched, { timeout: 45_000 }).toBe(2);
-        await unchanged();
-        checkpoint('starting-disjoint-model-transfer');
-        proof.disjointDepartmentUpdate = {
-          originalKeyModels: (await snapshots()).map(key => key.models),
-          targetTeamModels: await destinationModels(),
-          nativeTeamRestrictionReceipt: teamRestriction,
-          passed: false
-        };
-        const disjointBatch = (await syncState()).batchId;
-        await conversation('本地会话保留模型', true, page);
-        const disjointCalls = await calls();
-        activeGate = await deployment.armInferenceGate();
-        await send();
-        await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
-        const disjointPerson = await admin.get('/enterprise/people/' + employee.id);
-        await admin.api('PUT', '/enterprise/people/' + employee.id, {
-          commandId: randomUUID(),
-          reason: '模型集合不相交的原 Key 调岗验证',
-          expectedVersion: disjointPerson.version,
-          name: disjointPerson.name,
-          departmentId: destination!.id
-        });
-        await expect
-          .poll(
-            async () => {
-              const state = await syncState();
-              if (!state || state.batchId === disjointBatch) return false;
-              proof.disjointDepartmentUpdate.sync = state;
-              return state.nativeReadbackMatched + state.retryRequired + state.writeUnknown === 2;
-            },
-            { timeout: 45_000 }
-          )
-          .toBe(true);
-        await expect
-          .poll(async () => (await snapshots()).map(key => [key.team_id, key.models]), { timeout: 45_000 })
-          .toEqual([
-            [expected.team_id, [primaryRoute]],
-            [expected.team_id, [primaryRoute]]
-          ]);
-        await unchanged();
-        await deployment.releaseInferenceGate(activeGate);
-        await expect.poll(() => deployment.gateResult(activeGate!), { timeout: 20_000 }).not.toBeNull();
-        const disjointRevoked = (await deployment.gateResult(activeGate))!;
-        expect(disjointRevoked.nativeModelAuthorizationRejected).toBe(true);
-        expect(disjointRevoked.sessionCheckRejected).toBe(false);
-        expect(await calls()).toBe(disjointCalls);
-        activeGate = undefined;
-        expect(await destinationModels()).toEqual([primaryRoute]);
-        for (const key of await snapshots())
-          expect(key.metadata.tags).toEqual([...before.metadata.tags.slice(0, -1), expected.native_id]);
-        proof.disjointDepartmentUpdate.revokedModel = disjointRevoked;
-        // The cached catalog contains only the old department's model. Its
-        // rejected selection refreshes choices before the explicit new choice.
-        await success('本地会话整链模型', true, page, '本地会话保留模型');
-        await success('本地会话整链模型', true, secondPage, '本地会话保留模型');
-        proof.disjointDepartmentUpdate.passed = true;
-        proof.disjointDepartmentUpdate.originalSessionsKeysAndExpiriesPreserved = true;
-        proof.disjointDepartmentUpdate.bothActualAppServersAccepted = true;
-        checkpoint('disjoint-team-model-transfer-keeps-original-keys-and-both-app-server-chats');
-
-        // A final-write rejection can follow a successful restriction. The
-        // original Key stays blocked until an administrator applies the latest source.
-        checkpoint('starting-final-write-rejection-and-grant-refresh');
-        const membersOfBothTeams = async () =>
-          JSON.parse(
-            await deployment.nativeSql(`select json_agg(x order by x.team_id) from
-            (select team_id,members_with_roles from "LiteLLM_TeamTable"
-             where team_id in ('${before.team_id}','${expected.team_id}')) x`)
-          );
-        const retainedMembers = await membersOfBothTeams();
-        expect(retainedMembers).toHaveLength(2);
-        for (const team of retainedMembers)
-          expect(team.members_with_roles).toEqual(
-            expect.arrayContaining([expect.objectContaining({ user_id: before.user_id, role: 'user' })])
-          );
-        await deployment.restrictTeamModels(before.team_id, before.organization_id, [secondaryRoute]);
-        const transferTo = async (departmentId: string, reason: string) => {
-          const current = await admin.get('/enterprise/people/' + employee.id);
-          await admin.api('PUT', '/enterprise/people/' + employee.id, {
-            commandId: randomUUID(),
-            reason,
-            expectedVersion: current.version,
-            name: current.name,
-            departmentId
-          });
-        };
-        const failedSession = secondKey.metadata.dw_session_ref;
-        const updatesBeforeFinalFailure = await deployment.keyUpdateObservations();
-        await deployment.setKeyUpdateRejection(failedSession, 'FINAL');
-        await conversation('本地会话整链模型', false, secondPage);
-        const callsBeforeBlockedRequest = await calls();
-        activeGate = await deployment.armInferenceGate();
-        await send(secondPage);
-        await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
-        await transferTo(department.id, '原 Key 收窄成功后的最终迁移失败验证');
-        await expect
-          .poll(
-            async () => {
-              const state = await syncState();
-              return state && [state.sessions, state.nativeReadbackMatched, state.retryRequired, state.writeUnknown];
-            },
-            { timeout: 45_000 }
-          )
-          .toEqual([2, 1, 1, 0]);
-        const restrictedFailure = await syncState();
-        expect(restrictedFailure.failureCodes).toContain('NATIVE_KEY_UPDATE_REJECTED');
-        const failedKeys = await snapshots();
-        expect(failedKeys.find(key => key.token === before.token)).toMatchObject({
-          team_id: before.team_id,
-          models: [secondaryRoute],
-          blocked: false
-        });
-        expect(failedKeys.find(key => key.token === secondKey.token)).toMatchObject({
-          team_id: expected.team_id,
-          models: [],
-          blocked: true
-        });
-        const failedUpdates = await deployment.keyUpdateObservations();
-        expect(
-          failedUpdates.slice(updatesBeforeFinalFailure.length).filter(event => event.sessionRef === failedSession)
-        ).toEqual([
-          { sessionRef: failedSession, status: 200, injected: false, step: 'RESTRICT' },
-          { sessionRef: failedSession, status: 403, injected: true }
-        ]);
-        const rejectedFinalWrite = (await sessionWrites()).at(-1)!;
-        expect(rejectedFinalWrite).toMatchObject({
-          batch_id: restrictedFailure.batchId,
-          state: 'REJECTED',
-          native_status: 403
-        });
-        await unchanged();
-        expect(await membersOfBothTeams()).toEqual(retainedMembers);
-        await deployment.releaseInferenceGate(activeGate);
-        await expect.poll(() => deployment.gateResult(activeGate!), { timeout: 20_000 }).not.toBeNull();
-        const blockedResult = (await deployment.gateResult(activeGate))!;
-        expect(blockedResult.nativeAuthenticationRejected).toBe(true);
-        expect(blockedResult.sessionCheckRejected).toBe(false);
-        expect(await calls()).toBe(callsBeforeBlockedRequest);
-        activeGate = undefined;
-        await unchanged();
-        await managementPage.goto('/admin/models?tab=grants&subjectType=USER&subjectId=' + employee.id);
-        await expect(syncPanel.getByText('撤销未完成，请重试', { exact: true })).toBeVisible();
-        const grantBeforeLatestTransfer = await currentGrantOnPage();
-        checkpoint('grant-refresh-before-latest-transfer');
-        expect(grantBeforeLatestTransfer.effectiveModelIds).toEqual([secondaryRoute.replace('dw-model-', '')]);
-        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
-        const restrictedStableUntil = Date.now() + 6500;
-        await expect
-          .poll(
-            async () => {
-              expect(await deployment.keyUpdateObservations()).toEqual(failedUpdates);
-              return Date.now() >= restrictedStableUntil;
-            },
-            { timeout: 12_000, intervals: [500, 1000] }
-          )
-          .toBe(true);
-        await managementPage.screenshot({
-          path: testInfo.outputPath('restricted-final-failure.png'),
-          fullPage: true
-        });
-
-        // A newer transfer changes the desired Team and model. The old rejected
-        // final target must remain historical even when the original Key is blocked.
-        await transferTo(destination!.id, '最终迁移失败后按最新部门授权核对恢复');
-        await expect
-          .poll(
-            async () => {
-              const state = await syncState();
-              return (
-                state &&
-                state.batchId !== restrictedFailure.batchId && [
-                  state.sessions,
-                  state.nativeReadbackMatched,
-                  state.retryRequired,
-                  state.writeUnknown
-                ]
-              );
-            },
-            { timeout: 45_000 }
-          )
-          .toEqual([2, 1, 1, 0]);
-        const newestSource = await syncState();
-        const beforeFinalRetry = await deployment.keyUpdateObservations();
-        expect(
-          beforeFinalRetry.slice(failedUpdates.length).filter(event => event.sessionRef === failedSession)
-        ).toEqual([{ sessionRef: failedSession, status: 403, injected: true }]);
-        expect((await sessionWrites()).find(row => row.id === rejectedFinalWrite.id)).toEqual(rejectedFinalWrite);
-        await unchanged();
-        await managementPage.getByRole('button', { name: '重新读取', exact: true }).click();
-        const grantAfterPageRefresh = await currentGrantOnPage();
-        checkpoint('grant-refresh-after-page-refresh');
-        expect(grantAfterPageRefresh.effectiveModelIds).toEqual([primaryRoute.replace('dw-model-', '')]);
-        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
-        await expect(syncPanel.getByText('撤销未完成，请重试', { exact: true })).toBeVisible();
-        const grantAfterSyncRefresh = await currentGrantOnPage();
-        checkpoint('grant-refresh-after-sync-refresh');
-        await deployment.setKeyUpdateRejection(null);
-        const restoredLatest = await reconcileOnPage();
-        expect(restoredLatest.batchId).toBe(newestSource.batchId);
-        expect([
-          restoredLatest.sessions,
-          restoredLatest.nativeReadbackMatched,
-          restoredLatest.retryRequired,
-          restoredLatest.writeUnknown
-        ]).toEqual([2, 2, 0, 0]);
-        expect(await deployment.keyUpdateObservations()).toEqual([
-          ...beforeFinalRetry,
-          { sessionRef: failedSession, status: 200, injected: false }
-        ]);
-        const restoredFinalWrite = (await sessionWrites()).at(-1)!;
-        expect(restoredFinalWrite).toMatchObject({
-          batch_id: newestSource.batchId,
-          state: 'SUCCEEDED',
-          read_state: 'MATCHED',
-          native_status: 200
-        });
-        expect(restoredFinalWrite.id).not.toBe(rejectedFinalWrite.id);
-        expect((await sessionWrites()).find(row => row.id === rejectedFinalWrite.id)).toEqual(rejectedFinalWrite);
+        expect((await retryOnPage()).nativeReadbackMatched).toBe(2);
+        await expect.poll(() => memberPresent(before.team_id)).toBe(false);
         for (const key of await snapshots())
           expect(key).toMatchObject({
-            team_id: expected.team_id,
-            models: [primaryRoute],
+            team_id: target.team_id,
+            models: ['all-team-models'],
             blocked: false,
-            metadata: { tags: [...before.metadata.tags.slice(0, -1), expected.native_id] }
+            metadata: { tags: [...before.metadata.tags.slice(0, -1), target.native_id] }
           });
-        expect(await membersOfBothTeams()).toEqual(retainedMembers);
-        const grantAfterManualRecovery = await currentGrantOnPage();
-        checkpoint('grant-refresh-after-manual-recovery');
-        await success('本地会话整链模型', true);
-        await success('本地会话整链模型', true, secondPage);
-        await managementPage.screenshot({
-          path: testInfo.outputPath('restricted-final-recovered.png'),
-          fullPage: true
-        });
-        proof.restrictedFinalFailure = {
-          currentGrantRefresh: {
-            beforeLatestTransfer: grantBeforeLatestTransfer,
-            afterPageRefresh: grantAfterPageRefresh,
-            afterSyncRefresh: grantAfterSyncRefresh,
-            afterManualRecovery: grantAfterManualRecovery,
-            accepted: true
-          },
-          restrictionSucceededBeforeFinalRejection: true,
-          failedSession,
-          originalRejectedWrite: rejectedFinalWrite,
-          latestSuccessfulWrite: restoredFinalWrite,
-          failedBatch: restrictedFailure,
-          latestSource: newestSource,
-          afterManualRetry: restoredLatest,
-          blockedRequest: blockedResult,
-          blockedRequestUpstreamCalls: 0,
-          bothOriginalSessionsKeysSecretsAndExpiriesPreserved: true,
-          oldTeamMembersRetained: true,
-          refreshAndWaitingDidNotResend: true,
-          administratorAppliedLatestThroughActualPage: true,
-          alreadyMatchedKeyNotRewritten: true,
-          bothActualAppServersAccepted: true,
-          accepted: true
-        };
-        checkpoint('restricted-original-key-final-failure-retained-login-and-manual-latest-source-recovery');
+        await success(primary.model.displayName, true);
+        await success(primary.model.displayName, true, secondPage);
+        proof.disjointDepartmentUpdate = { originalSessionsKeysAndExpiriesPreserved: true, passed: true };
+        checkpoint('explicit-retry-finishes-disjoint-transfer-before-removing-old-member');
+
+        const beforeLoss = await deployment.keyUpdateObservations();
+        await deployment.setKeyResultUnavailable(failedSession);
+        await employeeGrant([]);
+        const unknown = await waitSync(0, 0, 2);
+        expect(unknown.failureCodes).toContain('BLOCK_EXISTING_KEYS_NATIVE_RESULT_UNKNOWN');
+        await expect.poll(async () => (await deployment.keyUpdateObservations()).slice(beforeLoss.length))
+          .toEqual([
+            { sessionRef: movingSessions[0], status: 200, deliveredStatus: 200, injected: false },
+            { sessionRef: failedSession, status: 200, deliveredStatus: 503, injected: false }
+          ]);
+        expect((await snapshots()).every(key => key.blocked)).toBe(true);
+        const attemptsAfterLoss = await deployment.keyUpdateObservations();
+        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
+        await expect(syncPanel.getByText('授权同步未完成，请核对重试', { exact: true })).toBeVisible();
+        expect(await deployment.keyUpdateObservations()).toEqual(attemptsAfterLoss);
+        await deployment.setKeyResultUnavailable(null);
+        expect((await retryOnPage()).nativeReadbackMatched).toBe(2);
+        await employeeGrant([model.id]);
+        await waitSync(2, 0, 0, unknown.batchId);
+        await success(primary.model.displayName, true);
+        await success(primary.model.displayName, true, secondPage);
+        proof.unknownResultReconciliation = { originalSessionsKeysAndExpiriesPreserved: true, passed: true };
+        checkpoint('lost-native-response-remains-unknown-until-explicit-retry');
         proof.originalIdentityAndExpiryPreserved = true;
         for (const table of [
           'enterprise_ai_execution_instance',
@@ -2375,7 +1934,6 @@ test(
           expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
         proof.zeroLegacyWritesAfterAccessUpdates = true;
         proof.accessUpdatesAccepted = true;
-        checkpoint('zero-authorization-native-rejection-and-restoration-original-key');
       }
       if (faults) {
         const send = async (text: string) => {
@@ -2625,7 +2183,7 @@ test(
         (securityRevocation && !proof.securityRevocation?.accepted) ||
         (budgetCycle && !proof.budgetCycle?.accepted) ||
         (faults && !proof.faultMatrixAccepted) ||
-        (access && !(budget ? proof.budgetMatrixAccepted : proof.accessUpdatesAccepted))
+        (access && !(nativeBudgetAttribution ? proof.budgetAttributionAccepted : budget ? proof.budgetMatrixAccepted : proof.accessUpdatesAccepted))
       ) {
         if (app)
           proof.desktopFailureText = await app
@@ -2667,7 +2225,7 @@ test(
         if (goalSteer || commandTools || hostTools || compaction || gitCommitMessage || gitFaults || gitRaces) {
           // Fixed public codes and package-relative frames only. Never persist raw messages or bodies.
           proof.nativeFailureCodes = [
-            'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_AUTHENTICATION_TERMINATED',
+            'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_SESSION_AUTHENTICATION_REQUIRED',
             'NATIVE_BACKGROUND_NOT_SUPPORTED', 'NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE',
             'model_not_found', 'invalid_request_error'
           ].filter(code => nativeLog.includes(code));
@@ -2679,13 +2237,12 @@ test(
       if (access)
         proof.accessWrites = await deployment
           .sql(
-            "select coalesce(json_agg(x),'[]'::json) from (select state,read_state,native_status,failure_code from enterprise_ai_session_key_access_write order by created_at,id) x"
+            "select coalesce(json_agg(x),'[]'::json) from (select access_state,access_failure,access_checked_at from enterprise_ai_session_key order by session_ref) x"
           )
           .then(value => JSON.parse(value))
           .catch(() => null);
       if (access) {
         proof.keyUpdateObservations = await deployment.keyUpdateObservations().catch(() => null);
-        proof.keyResultObservations = await deployment.keyResultObservations().catch(() => null);
       }
       if (providerRecovery) proof.providerRecovery.catalogObservations = await app?.evaluate(() =>
         (globalThis as any).providerRecoveryCatalogObservations).catch(() => null);

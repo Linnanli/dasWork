@@ -76,6 +76,7 @@ services:
   frontend:
     image: ${COMPOSE_PROJECT_NAME}-frontend:latest
     ports: !override ['127.0.0.1::80']
+    volumes: !reset []
     labels: *test-labels
     build:
       context: ..
@@ -90,4 +91,8 @@ volumes:
     labels: *test-labels
 networks:
   default:
+    labels: *test-labels
+  enterprise-data:
+    labels: *test-labels
+  litellm-data:
     labels: *test-labels

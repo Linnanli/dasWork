@@ -108,14 +108,12 @@ public final class NativeModelActivationRepository {
             text(row,"provider_version"),text(row,"provider_config_version"),text(row,"credential_version"),text(row,"provider_disable_epoch"),
             text(row,"model_disable_epoch"),text(row,"config_digest"),text(row,"effective_cost_digest"),text(row,"organization_version"),
             text(row,"policy_epoch"),text(row,"control_version"),text(row,"active_revision"),text(row,"active_price_revision"),List.of());
-        boolean qualifiedPrice=false;
         if(qualifications.size()!=1)blockers.add("QUALIFICATION_NOT_CONNECTED");
         else {
             var qualified=qualifications.getFirst().blockedReasons(value.binding(),value.checkId());
             if(qualified==null)blockers.add("QUALIFICATION_UNAVAILABLE");else blockers.addAll(qualified);
-            qualifiedPrice=qualified!=null && qualified.isEmpty();
         }
-        if(AiModelQualification.priceIncomplete(missing,qualifiedPrice))blockers.add("PRICE_INCOMPLETE");
+        if(AiModelQualification.priceIncomplete(missing))blockers.add("PRICE_INCOMPLETE");
         return new Candidate(value.modelId(),value.revision(),value.priceRevision(),value.checkId(),value.checkOperationId(),value.modelVersion(),
             value.providerId(),value.providerVersion(),value.providerConfigVersion(),value.credentialVersion(),value.providerDisableEpoch(),
             value.modelDisableEpoch(),value.configDigest(),value.effectiveCostDigest(),value.organizationVersion(),value.policyEpoch(),

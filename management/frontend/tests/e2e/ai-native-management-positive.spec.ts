@@ -209,7 +209,7 @@ test('真实浏览器保存凭据、当前映射及同一原生模型的配置�
     expect(response.status()).toBe(200);
     const receipt = (await response.json()).data;
     expect(receipt.state).toBe('SAVED');
-    expect(receipt.readState).toBe('MATCHED');
+    expect(receipt.acknowledgedAt).toBeTruthy();
     expect(receipt.overrides.input_cost_per_token).toBe(editing ? '0.000005' : '0.000002');
     expect(receipt.overrides.output_cost_per_token).toBe('0.000004');
     expect(receipt.overrides.cache_read_input_token_cost).toBe(editing ? '0.000005' : '0');

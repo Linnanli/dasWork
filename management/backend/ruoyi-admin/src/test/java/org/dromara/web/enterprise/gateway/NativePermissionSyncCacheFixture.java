@@ -29,11 +29,12 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
     private GenericContainer<?> process;
     private LiteLlmAdminAdapter transport;
     private NativeV1AdminAdapter adapter;
+    private HistoricalNativeTeamPermissionAdapter historicalTeams;
     private final List<char[]> materials=new ArrayList<>();
     private final Map<char[],Instant> expiry=new IdentityHashMap<>();
     private final List<Map<String,Object>> requests=new ArrayList<>();
     private final List<Map<String,Object>> generations=new ArrayList<>();
-    private final List<NativeV1AdminAdapter.ProcessTeamAuthenticationObservation> authenticationSnapshots=new ArrayList<>();
+    private final List<HistoricalNativeTeamPermissionAdapter.ProcessTeamAuthenticationObservation> authenticationSnapshots=new ArrayList<>();
     private int databaseOnlyChanges;
     private final Path artifacts=Path.of("target/native-permission-sync-cache");
     private int accepted;
@@ -70,14 +71,13 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
                 .withEnv("DATABASE_URL","postgresql://native_permission_sync:"+password+"@permission-sync-postgres:5432/native_permission_sync")
                 .withEnv("CONFIG_FILE_PATH","/fixture/config.yaml").withEnv("LITELLM_MASTER_KEY",master).withEnv("LITELLM_SALT_KEY",salt)
                 .withEnv("LITELLM_LOCAL_MODEL_COST_MAP","True").withEnv("LITELLM_TELEMETRY","False")
-                .withEnv("DASWORK_NATIVE_CONTROL_ORIGIN","https://localhost:4000").withEnv("DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256",pin)
-                .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/fixture/ca.crt").withEnv("DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE","/fixture/worker.crt")
-                .withEnv("DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE","/fixture/worker.key")
+                .withEnv("DASWORK_NATIVE_CONTROL_ORIGIN","https://localhost:4000")
+                .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/fixture/ca.crt")
                 .withCopyToContainer(MountableFile.forHostPath(config),"/fixture/config.yaml")
                 .withCopyToContainer(MountableFile.forHostPath(Path.of("src/test/resources/enterprise/litellm-native-permission-sync-fixture.py")),"/fixture/native_permission_sync_fixture.py")
                 .withCommand("--host","0.0.0.0","--port","4000","--lifespan","on","--ssl-keyfile","/fixture/server.key","--ssl-certfile","/fixture/server.crt")
                 .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
-            for(String name:List.of("server.key","server.crt","ca.crt","worker.crt","worker.key"))
+            for(String name:List.of("server.key","server.crt","ca.crt"))
                 process.withCopyToContainer(MountableFile.forHostPath(tls.root.resolve(name)),"/fixture/"+name);
             process.start();
             assertTrue(process.getLogs().contains("DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT LICENSE ACCEPTANCE"));
@@ -85,6 +85,7 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
             verifyRuntime();
             transport=new LiteLlmAdminAdapter(origin(),tls.client(null).sslContext(),pin,master.toCharArray(),JSON);
             adapter=new NativeV1AdminAdapter(transport,JSON,Clock.systemUTC());
+            historicalTeams=new HistoricalNativeTeamPermissionAdapter(transport,Clock.systemUTC());
             Files.createDirectories(artifacts);
             recordGeneration();
             sql("create schema fixture; create table fixture.team_updates(id bigserial primary key,team_id text,models text[],blocked boolean,permission_changed boolean,changed_fields text[]); "+
@@ -97,6 +98,7 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
     }
 
     public NativeV1AdminAdapter adapter(){return adapter;}
+    public HistoricalNativeTeamPermissionAdapter historicalTeams(){return historicalTeams;}
     public String processId(){return activeProcessId;}
     String certificateFingerprint(){return certificateFingerprint;}
     /** Native user setup is explicit; Java mappings and the coordinator own the tested business Key. */
@@ -109,8 +111,8 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
     char[] retain(LiteLlmAdminAdapter.NativeKey key,char[] material){
         var copy=material.clone();materials.add(copy);expiry.put(copy,key.expiresAt());return copy;
     }
-    public NativeV1AdminAdapter.ProcessTeamAuthenticationObservation authenticationSnapshot(String team,String organization){
-        var observed=adapter.observeProcessTeamAuthentication(activeProcessId,team,organization,Duration.ofSeconds(5));
+    public HistoricalNativeTeamPermissionAdapter.ProcessTeamAuthenticationObservation authenticationSnapshot(String team,String organization){
+        var observed=historicalTeams.observeProcessTeamAuthentication(activeProcessId,team,organization,Duration.ofSeconds(5));
         authenticationSnapshots.add(observed);return observed;
     }
     /** Deliberately bypass native cache invalidation to verify that inspection cannot hide stale cache entries. */
@@ -128,7 +130,7 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
         long deadline=System.nanoTime()+Duration.ofSeconds(60).toNanos();
         while(true){
             try {
-                String current=adapter.teamPermissionWriterProcess();
+                String current=historicalTeams.teamPermissionWriterProcess();
                 if(!original.equals(current))break;
             }catch(org.dromara.web.enterprise.EnterpriseException starting){/* The original socket/process is intentionally gone. */}
             if(System.nanoTime()>=deadline)fail("Restarted native process did not become ready");
@@ -137,7 +139,7 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
         verifyRuntime();recordGeneration();assertNotEquals(original,activeProcessId);
     }
     private void recordGeneration() throws Exception {
-        activeProcessId=adapter.teamPermissionWriterProcess();
+        activeProcessId=historicalTeams.teamPermissionWriterProcess();
         var container=process.getDockerClient().inspectContainerCmd(process.getContainerId()).exec();
         assertEquals(Integer.toString(process.getMappedPort(4000)),container.getNetworkSettings().getPorts().getBindings()
             .get(new com.github.dockerjava.api.model.ExposedPort(4000))[0].getHostPortSpec());
@@ -218,7 +220,7 @@ public final class NativePermissionSyncCacheFixture implements AutoCloseable {
         assertEquals(0,result.getExitCode(),result.getStderr());return result.getStdout().strip();
     }
     private void verifyRuntime() throws Exception {
-        var manifest=process.execInContainer("python","/app/daswork/verify-runtime.py","--expect","/app/daswork/build-manifest.json");
+        var manifest=process.execInContainer("python","/app/daswork/verify-runtime.py");
         assertEquals(0,manifest.getExitCode());assertTrue(manifest.getStdout().contains("\"status\": \"PASS\""));
         var modules=process.execInContainer("python","-c","import hashlib,json,pathlib; print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('/opt/daswork-policy/daswork_native_policy').glob('*.py')}))");
         assertEquals(0,modules.getExitCode());var expected=new TreeMap<String,String>();

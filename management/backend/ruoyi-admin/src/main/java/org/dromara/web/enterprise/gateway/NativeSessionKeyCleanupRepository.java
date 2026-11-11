@@ -23,9 +23,9 @@ public final class NativeSessionKeyCleanupRepository {
         and (k.cleanup_retry_at is null or k.cleanup_retry_at<=clock_timestamp())
         and (k.cleanup_claim_until is null or k.cleanup_claim_until<=clock_timestamp()) and
         """+INVALID;
-    private final EnterpriseStore store;private final NativeSessionKeyRepository keys;private final NativeSessionAccessRepository access;
-    public NativeSessionKeyCleanupRepository(EnterpriseStore store,NativeSessionKeyRepository keys,NativeSessionAccessRepository access){
-        this.store=store;this.keys=keys;this.access=access;
+    private final EnterpriseStore store;private final NativeSessionKeyRepository keys;
+    public NativeSessionKeyCleanupRepository(EnterpriseStore store,NativeSessionKeyRepository keys){
+        this.store=store;this.keys=keys;
     }
     /** One bounded lease; only monotonic cleanup can be retried after a lost reply or worker exit. */
     public Optional<Work> claim(){
@@ -47,17 +47,12 @@ public final class NativeSessionKeyCleanupRepository {
                 store.jdbc().queryForObject("select clock_timestamp()",Timestamp.class).toInstant()));
         });
     }
-    /** Read the immutable original sender, including after logout; this grants no authorization update. */
-    public Optional<NativeSessionAccessRepository.Plan> pendingAccess(Work work){return store.tx(()->{
-        var ids=store.jdbc().queryForList("select id from enterprise_ai_session_key_access_write where session_ref=?::uuid and state='SEND_CLAIMED'",work.sessionRef());
-        return ids.isEmpty()?Optional.empty():Optional.of(access.get(ids.getFirst().get("id").toString()));
-    });}
     public boolean canDelete(Work work){return store.tx(()->{
         store.lockInstance();return Boolean.TRUE.equals(store.jdbc().queryForObject("""
             select exists(select 1 from enterprise_ai_session_key k join enterprise_ai_desktop_session s on s.ref=k.session_ref
                 left join sys_user u on u.user_id=s.actor_id where k.session_ref=?::uuid and k.cleanup_claim_token=?::uuid
                     and k.cleanup_state='PENDING' and k.cleanup_claim_until>clock_timestamp() and
-            """+INVALID+" and not exists(select 1 from enterprise_ai_session_key_access_write w where w.session_ref=k.session_ref and w.state='SEND_CLAIMED'))",
+            """+INVALID+")",
             Boolean.class,work.sessionRef(),work.token()));
     });}
     public void finish(Work work,String state,String failure){

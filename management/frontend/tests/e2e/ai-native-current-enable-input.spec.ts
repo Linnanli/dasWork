@@ -45,8 +45,7 @@ async function fixture(page: Page, admin: Enterprise) {
           mappingRevision: '1',
           state: 'SAVED',
           current: true,
-          readState: 'MATCHED',
-          observedAt: '2026-11-01T00:00:00Z',
+          acknowledgedAt: '2026-11-01T00:00:00Z',
           overrides: {},
           priceSource: '交互夹具',
           errorCode: null
@@ -71,9 +70,7 @@ async function fixture(page: Page, admin: Enterprise) {
               healthObservedAt: '2026-11-01T00:00:00Z',
               state: h.qualification,
               blockedReasons: h.qualification === 'CONFIGURATION_READY' ? [] : ['NATIVE_CNY_SOURCE_UNVERIFIED'],
-              priceEvidence: h.qualification === 'CONFIGURATION_READY' ? 'REVIEWED_CNY' : 'UNVERIFIED',
-              observedAt: '2026-11-01T00:00:00Z',
-              scope: 'MANAGEMENT_CHANNEL_CONFIGURATION'
+              scope: 'LOCAL_CONFIGURATION'
             }
           }
         })

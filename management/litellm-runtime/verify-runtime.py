@@ -28,7 +28,7 @@ def canonical(value):
 def verify_patch_modules(patch, selection, package_root):
     allowed = {'litellm/router.py', 'litellm/litellm_core_utils/llm_cost_calc/utils.py', 'litellm/types/utils.py'}
     paths = [item['path'] for item in patch['files']]
-    require(bool(paths) and len(paths) == len(set(paths)) and set(paths) <= allowed,
+    require(len(paths) == len(allowed) and set(paths) == allowed,
             'Unsupported integration source manifest')
     sources = {}
     for item in patch['files']:
@@ -41,7 +41,13 @@ def verify_patch_modules(patch, selection, package_root):
     return sources
 
 
-def collect(directory, inputs=None):
+def verify_inputs(directory, inputs):
+    lock = json.loads((directory / 'runtime-lock.json').read_text())
+    for item in lock['files']:
+        require(sha(inputs / item['path']) == item['sha256'], 'Source input mismatch: ' + item['path'])
+
+
+def collect(directory, require_patch=False):
     lock = json.loads((directory / 'runtime-lock.json').read_text())
     patch = json.loads((directory / 'runtime-patch-manifest.json').read_text())
     require(sha(directory / 'rust-toolchain-artifacts.json') == lock['rustArtifactsSha256'], 'Rust artifact identity mismatch')
@@ -49,13 +55,11 @@ def collect(directory, inputs=None):
     require(rust_artifacts['channel'] == lock['rustToolchain'], 'Rust artifact release mismatch')
     selection = (directory / 'runtime-patch.txt').read_text().strip()
     require(selection in ('none', patch['patchId']), 'Unknown runtime patch identity')
+    require(not require_patch or selection != 'none', 'Required runtime patch is missing')
     require(lock['sourceCommit'] == patch['sourceCommit'], 'Runtime and patch source mismatch')
     require('.'.join(platform.python_version_tuple()[:2]) == lock['pythonMinor'], 'Unexpected Python version')
     compiler = (directory / 'rustc-version.txt').read_text().strip()
     require(compiler.startswith('rustc ' + lock['rustToolchain'] + ' '), 'Unexpected Rust compiler')
-    if inputs:
-        for item in lock['files']:
-            require(sha(inputs / item['path']) == item['sha256'], 'Source input mismatch: ' + item['path'])
     uv_lock = tomllib.loads((directory / 'uv.lock').read_text())
     require(sha(directory / 'uv.lock') == next(x['sha256'] for x in lock['files'] if x['path'] == 'uv.lock'), 'Python lock content mismatch')
     normalized = lambda name: re.sub(r'[-_.]+', '-', name).lower()
@@ -100,24 +104,27 @@ def collect(directory, inputs=None):
         installedDistributionCount=len(inventory), installedDistributionDigest=hashlib.sha256(canonical(inventory)).hexdigest(),
         installedDistributions=[list(pair) for pair in inventory], modules=modules,
         currencyEvidence='UNVERIFIED', freezeState='UNVERIFIED', formalLicensedEnterpriseAcceptance=False)
-    if len(integration_sources) > 1:
-        facts['integrationSources'] = integration_sources
-        facts['runtimePatchManifestSha256'] = sha(directory / 'runtime-patch-manifest.json')
+    facts['integrationSources'] = integration_sources
+    facts['runtimePatchManifestSha256'] = sha(directory / 'runtime-patch-manifest.json')
     return facts
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, default=Path(__file__).resolve().parent)
-    parser.add_argument('--inputs', type=Path)
-    parser.add_argument('--expect', type=Path)
-    parser.add_argument('--write', type=Path)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--check-inputs', type=Path)
+    action.add_argument('--write', type=Path)
+    action.add_argument('--require-patch', action='store_true')
     args = parser.parse_args()
-    facts = collect(args.directory, args.inputs)
+    if args.check_inputs is not None:
+        verify_inputs(args.directory, args.check_inputs)
+        print('Runtime source inputs: PASS')
+        return
+    facts = collect(args.directory, args.require_patch)
     require(json.loads(canonical(facts)) == facts, 'Runtime facts must retain their types after a JSON round trip')
-    expected = args.expect or (args.directory / 'runtime-manifest.json')
-    if args.expect or not args.write:
-        previous = json.loads(expected.read_text())
+    if not args.write:
+        previous = json.loads((args.directory / 'runtime-manifest.json').read_text())
         require(isinstance(previous, dict), 'Invalid baked verification manifest')
         changed = {}
         for key in sorted(previous.keys() | facts.keys()):

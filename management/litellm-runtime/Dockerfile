@@ -20,11 +20,11 @@ RUN --mount=type=cache,id=daswork-native-runtime-uv,target=/root/.cache/uv uv sy
 COPY . .
 RUN --mount=type=cache,id=daswork-native-runtime-uv,target=/root/.cache/uv --mount=type=cache,id=daswork-native-runtime-cargo,target=/root/.cargo --mount=type=cache,id=daswork-native-runtime-target,target=/app/litellm-rust/target uv cache clean litellm && uv sync --frozen --no-default-groups --no-editable --extra proxy --extra proxy-runtime --extra extra_proxy --extra semantic-router --extra saml --extra bedrock-realtime --group admin-mcp --python python3.13 --config-settings-package litellm:build-args=--locked
 RUN XDG_CACHE_HOME=/opt/prisma/.cache PRISMA_BINARY_CACHE_DIR=/opt/prisma/binaries npm_config_cache=/root/.npm prisma generate --schema=/app/schema.prisma
-RUN cp uv.lock daswork/uv.lock && uv pip check && python daswork/verify-runtime.py --inputs /app --write /app/daswork/build-manifest.json
+RUN cp uv.lock daswork/uv.lock && uv pip check && python daswork/verify-runtime.py --check-inputs /app
 
 FROM runtime-system AS runtime
 USER root
-ARG DASWORK_RUNTIME_PATCH=daswork-router-cost-replay-v1
+ARG DASWORK_RUNTIME_PATCH=daswork-router-cost-replay-off-peak-dates-v1
 LABEL org.daswork.profile="LITELLM_NATIVE_RUNTIME_V1" org.daswork.source-commit="246c0e126b6ef09654af058a9f0cb966ad78c18d" org.daswork.runtime-patch="${DASWORK_RUNTIME_PATCH}"
 WORKDIR /app
 ENV PATH="/app/.venv/bin:${PATH}" PRISMA_BINARY_CACHE_DIR=/opt/prisma/binaries PRISMA_CLI_PATH=/opt/prisma/binaries/node_modules/.bin/prisma PRISMA_CLI_QUERY_ENGINE_TYPE=binary PRISMA_OFFLINE_MODE=true LITELLM_LOCAL_MODEL_COST_MAP=True LITELLM_TELEMETRY=False
@@ -35,7 +35,7 @@ COPY --from=builder /app/litellm-proxy-extras /app/litellm-proxy-extras
 COPY --from=builder /app/litellm/proxy/prisma_migration.py /app/litellm/proxy/prisma_migration.py
 COPY --from=builder /app/daswork /app/daswork
 COPY --from=builder /opt/prisma /opt/prisma
-RUN chmod -R a+rX /opt/prisma && python /app/daswork/verify-runtime.py --expect /app/daswork/build-manifest.json --write /app/daswork/runtime-manifest.json
+RUN chmod -R a+rX /opt/prisma && python /app/daswork/verify-runtime.py --write /app/daswork/runtime-manifest.json
 EXPOSE 4000/tcp
 ENTRYPOINT ["/app/.venv/bin/litellm"]
 CMD ["--port", "4000"]

@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import urllib.error
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -79,6 +81,17 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(values['ENTERPRISE_NATIVE_ADMIN_ORIGIN'], 'https://litellm:4000')
         subprocess.run(['openssl', 'verify', '-CAfile', str(native / 'ca.crt'),
             '-verify_hostname', 'litellm', str(native / 'native.crt')], check=True, capture_output=True)
+        subprocess.run(['openssl', 'verify', '-CAfile', values['NATIVE_INGRESS_SMOKE_CA_FILE'],
+            '-verify_ip', '127.0.0.1', str(self.root / 'tls/inference/inference.crt')], check=True, capture_output=True)
+        with patch.object(deployment, 'require_supported_docker'), patch.object(
+            deployment, 'resolved', return_value={'services': {}, 'volumes': {}}
+        ) as resolved:
+            self.assertEqual(deployment.preflight(values)[:2], ('127.0.0.1', 4000))
+            resolved.reset_mock()
+            del values['NATIVE_INGRESS_TLS_ROOT']
+            with self.assertRaisesRegex(RuntimeError, 'NATIVE_INGRESS_TLS_ROOT.*再运行 up'):
+                deployment.preflight(values)
+            resolved.assert_not_called()
 
     def test_safe_commands_refuse_volume_deletion_and_secret_dump(self):
         self.write('DASWORK_PROJECT=owned\n')
@@ -88,24 +101,98 @@ class ConfigurationTest(unittest.TestCase):
                     deployment.main()
                 compose.assert_not_called()
 
-    def test_recovery_removes_temporary_ports_even_when_cli_fails(self):
+    def test_recovery_cleans_up_on_cli_and_health_failures(self):
         recovery_spec = importlib.util.spec_from_file_location('recovery', SOURCE.parent / 'recovery.py')
         recovery = importlib.util.module_from_spec(recovery_spec)
         recovery_spec.loader.exec_module(recovery)
         calls = []
+        recovery_network = ''
         def invoke(args, **kwargs):
+            nonlocal recovery_network
             calls.append(args)
-            if 'recover-admin' in args:
+            if not recovery_network and 'up' in args:
+                overlay = json.loads(Path(next(arg for arg in args if arg.endswith('ports.json'))).read_text())
+                recovery_network = overlay['networks']['admin-recovery']['name']
+                self.assertEqual(set(overlay['services']), {'postgres', 'redis', 'delivery-redis'})
+                for config in overlay['services'].values():
+                    self.assertEqual(config['networks'], {'admin-recovery': {}})
+                    self.assertRegex(config['ports'][0], r'^127\.0\.0\.1::(?:5432|6379)$')
+            if args[:3] == ['docker', 'network', 'ls']:
+                return subprocess.CompletedProcess(args, 0, stdout=recovery_network + '\n')
+            if failure == 'cli' and 'recover-admin' in args:
+                raise subprocess.CalledProcessError(1, args)
+            if failure == 'health' and 'up' in args and not any(arg.endswith('ports.json') for arg in args):
                 raise subprocess.CalledProcessError(1, args)
             return subprocess.CompletedProcess(args, 0, stdout='127.0.0.1:12345\n')
         values = {'DASWORK_PROJECT': 'owned', 'ENTERPRISE_JWT_SECRET': 'fixture'}
-        with patch.dict(sys.modules, {'deploy': deployment}), patch.object(recovery.subprocess, 'run', side_effect=invoke):
-            with self.assertRaises(subprocess.CalledProcessError):
-                recovery.recover(values, ['--account', 'test.admin'])
-        self.assertIn('ports.json', ' '.join(calls[0]))
-        self.assertNotIn('ports.json', ' '.join(calls[-1]))
-        self.assertEqual(calls[-1][-3:], ['postgres', 'redis', 'delivery-redis'])
-        self.assertFalse(list(self.root.glob('recovery-*')))
+        for failure in ('cli', 'health'):
+            calls.clear()
+            recovery_network = ''
+            with self.subTest(failure=failure), patch.dict(sys.modules, {'deploy': deployment}), patch.object(
+                deployment, 'require_supported_docker'
+            ), patch.object(recovery.subprocess, 'run', side_effect=invoke):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    recovery.recover(values, ['--account', 'test.admin'])
+                self.assertIn('ports.json', ' '.join(calls[0]))
+                self.assertNotIn('ports.json', ' '.join(calls[-3]))
+                self.assertEqual(calls[-3][-3:], ['postgres', 'redis', 'delivery-redis'])
+                self.assertEqual(calls[-1], ['docker', 'network', 'rm', recovery_network])
+                self.assertFalse(list(self.root.glob('recovery-*')))
+
+
+class InferenceProbeTest(unittest.TestCase):
+    def test_configured_hostname_port_and_separate_client_ca(self):
+        with patch.object(deployment.ssl, 'create_default_context') as create_context:
+            values = {'ENTERPRISE_NATIVE_INFERENCE_BASE_URL': 'https://inference.example.test:8443/v1',
+                      'NATIVE_TLS_ROOT': '/internal-ca-only',
+                      'NATIVE_INGRESS_SMOKE_CA_FILE': '/operator/ingress-ca.pem'}
+            host, port, context = deployment.inference_probe(values)
+            self.assertEqual((host, port), ('inference.example.test', 8443))
+            create_context.assert_called_once_with()
+            context.load_verify_locations.assert_called_once_with(cafile='/operator/ingress-ca.pem')
+            context.reset_mock()
+            values.pop('NATIVE_INGRESS_SMOKE_CA_FILE')
+            deployment.inference_probe(values)
+            context.load_verify_locations.assert_not_called()
+
+    def test_probe_checks_the_configured_listener_and_rejects_redirects(self):
+        with patch.object(deployment.http.client, 'HTTPSConnection') as https:
+            connection = https.return_value
+            response = connection.getresponse.return_value.__enter__
+            response.side_effect = [SimpleNamespace(status=code) for code in (401, 401, 405, 404, 404, 404, 404, 404, 404)]
+            context = object()
+            deployment.check_inference('inference.example.test', 8443, context)
+            self.assertEqual(https.call_count, 9)
+            for args in https.call_args_list:
+                self.assertEqual(args.args, ('inference.example.test', 8443))
+                self.assertEqual(args.kwargs, {'context': context, 'timeout': 10})
+            self.assertEqual([args.args for args in connection.request.call_args_list], [
+                ('POST', '/v1/responses'), ('POST', '/responses'), ('GET', '/v1/responses'),
+                ('GET', '/health/liveliness'), ('GET', '/key/list'), ('POST', '/team/member_add'),
+                ('POST', '/daswork/native-process:pricing-extensions'), ('POST', '/v1/chat/completions'),
+                ('POST', '/enterprise/internal/ai/session-admission'),
+            ])
+            response.side_effect = [SimpleNamespace(status=302)]
+            connection.reset_mock()
+            with self.assertRaisesRegex(RuntimeError, '/v1/responses'):
+                deployment.check_inference('inference.example.test', 8443, context)
+            self.assertEqual(connection.request.call_count, 1)
+
+    @patch.object(deployment, 'compose', return_value=SimpleNamespace(stdout='DENIED'))
+    @patch.object(deployment, 'resolved', return_value={'services': {}})
+    @patch.object(deployment, 'check_inference')
+    @patch.object(deployment.urllib.request, 'urlopen')
+    def test_management_probe_uses_the_bound_address(self, urlopen, check_inference, _resolved, _compose):
+        urlopen.return_value.__enter__.return_value.status = 200
+        urlopen.side_effect = [urlopen.return_value, urlopen.return_value, urllib.error.HTTPError('', 404, '', {}, None)]
+        values = {'DASWORK_BIND_ADDRESS': '192.0.2.10', 'ENTERPRISE_WEB_PORT': '8080'}
+        probe = ('inference.example.test', 443, object())
+        deployment.smoke(values, probe)
+        self.assertEqual([args.args[0] for args in urlopen.call_args_list], [
+            'http://192.0.2.10:8080/', 'http://192.0.2.10:8080/api/enterprise/setup/status',
+            'http://192.0.2.10:8080/api/enterprise/internal/ai/session-admission',
+        ])
+        check_inference.assert_called_once_with(*probe)
 
 
 @unittest.skipUnless(os.environ.get('DASWORK_COMPOSE_TEST') == '1', 'Explicit Docker Compose config check')
@@ -117,28 +204,50 @@ class ComposeTest(unittest.TestCase):
                 'ENTERPRISE_DELIVERY_REDIS_PASSWORD', 'ENTERPRISE_JWT_SECRET', 'ENTERPRISE_DELIVERY_KEY']}}
         self.env = deployment.environment(self.values)
 
-    def config(self, *overlays):
+    def config(self, *overlays, profiles=()):
         root = deployment.REPOSITORY
-        project_dir = root / 'management/testing' if overlays else deployment.DEPLOYMENT
+        project_dir = overlays[0].parent if overlays else deployment.DEPLOYMENT
         files = [deployment.DEPLOYMENT / 'compose.yaml', *overlays]
         result = subprocess.run(['docker', 'compose', '--env-file', '/dev/null', '--project-directory', str(project_dir),
-            '--project-name', self.values['DASWORK_PROJECT'], *[arg for f in files for arg in ['-f', str(f)]],
+            '--project-name', self.values['DASWORK_PROJECT'], *[arg for profile in profiles for arg in ['--profile', profile]],
+            *[arg for f in files for arg in ['-f', str(f)]],
             'config', '--format', 'json'], check=True, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         return json.loads(result.stdout)
 
+    def assert_networks(self, config):
+        membership = {'frontend': {'default'}, 'backend': {'default', 'enterprise-data'},
+                      'postgres': {'enterprise-data'}, 'redis': {'enterprise-data', 'litellm-data'},
+                      'delivery-redis': {'enterprise-data'}, 'litellm': {'default', 'litellm-data'},
+                      'litellm-postgres': {'litellm-data'}, 'backend-peer': {'default', 'enterprise-data'}}
+        for service, spec in config['services'].items():
+            self.assertEqual(set(spec['networks']), membership[service], service)
+        for name, spec in config['networks'].items():
+            self.assertEqual(spec['driver'], 'bridge')
+            self.assertEqual(spec['name'], self.values['DASWORK_PROJECT'] + '_' + name)
+            self.assertEqual(spec.get('internal', False), name != 'default')
+        self.assertEqual(config['services']['backend']['networks']['default']['interface_name'], 'daswork-edge')
+
+    def assert_test_labels(self, config):
+        for name in ('enterprise-data', 'litellm-data'):
+            self.assertEqual(config['networks'][name]['labels']['com.daswork.test-run'], 'abcdef12')
+
     def test_default_is_seven_services_with_private_stores(self):
         config = self.config()
+        self.assert_networks(config)
         self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm'})
         for name, service in config['services'].items():
             self.assertNotIn('build', service)
             self.assertEqual(service['restart'], 'no')
             self.assertFalse(any(k.startswith(('TEST_', 'DASWORK_NATIVE_CONTRACT_MOCK')) for k in service.get('environment', {})))
-            if name not in ['frontend', 'litellm']:
+            if name != 'frontend':
                 self.assertFalse(service.get('ports'))
         self.assertTrue(all(v['name'].startswith('daswork-config-test_') for v in config['volumes'].values()))
         self.assertEqual(config['services']['litellm']['command'].count('1'), 1)
         self.assertIn('@litellm-postgres:5432/', config['services']['litellm']['environment']['DATABASE_URL'])
         self.assertIn('litellm', config['services']['backend']['depends_on'])
+        frontend = config['services']['frontend']
+        self.assertEqual({(p['published'], p['target']) for p in frontend['ports']}, {('8002', 80), ('4000', 443)})
+        self.assertIn('/etc/nginx/conf.d/inference.conf', {v['target'] for v in frontend['volumes']})
         native = config['services']['litellm']
         self.assertIn('redis', native['depends_on'])
         self.assertEqual(native['environment']['DASWORK_NATIVE_REDIS_PASSWORD'], self.values['ENTERPRISE_REDIS_PASSWORD'])
@@ -146,22 +255,49 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(database_mount['source'], 'native-postgres-data')
         self.assertEqual(config['volumes']['native-postgres-data']['name'], 'daswork-config-test_native-postgres-data')
         self.assertIn('native-management', config['services']['litellm']['networks']['default']['aliases'])
+        self.assertEqual(native['environment']['DASWORK_NATIVE_CONTROL_ORIGIN'], 'https://backend:9444')
+        self.assertEqual({v['target'] for v in native['volumes'] if v['target'].startswith('/run/daswork-native')},
+                         {'/run/daswork-native/ca.crt', '/run/daswork-native/native.crt', '/run/daswork-native/native.key'})
+        self.assertFalse(any(key.startswith('DASWORK_NATIVE_CONTROL_CLIENT_') or key == 'DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256'
+                             for key in native['environment']))
+
+    def test_product_build_overlays_preserve_network_boundaries(self):
+        source = deployment.DEPLOYMENT / 'compose.dev.yaml'
+        artifact = deployment.DEPLOYMENT / 'compose.artifacts.yaml'
+        for overlays in ((source,), (source, artifact)):
+            with self.subTest(overlays=overlays):
+                config = self.config(*overlays)
+                self.assert_networks(config)
+                self.assertEqual({name for name, spec in config['services'].items() if spec.get('ports')}, {'frontend'})
+                self.assertTrue(all(config['services'][service].get('build') for service in ('backend', 'frontend', 'litellm')))
 
     def test_litellm_fixture_uses_renamed_services(self):
         self.env.update(MANAGEMENT_TEST_RUN_ID='abcdef12', TEST_SERVICE_PASSWORD='fixture', TEST_JWT_SECRET='fixture',
             TEST_DELIVERY_KEY='fixture', TEST_COMMAND_KEY_ID='fixture', TEST_COMMAND_KEYS='fixture',
             TEST_NATIVE_TLS_ROOT='/tmp/daswork-config-test', TEST_NATIVE_MASTER_KEY='fixture',
-            TEST_NATIVE_SALT_KEY='fixture', TEST_NATIVE_MANAGEMENT_JSON='{}', TEST_NATIVE_CERTIFICATE_SHA256='a' * 64)
+            TEST_NATIVE_SALT_KEY='fixture', TEST_NATIVE_MANAGEMENT_JSON='{}',
+            TEST_NATIVE_RESOURCES_ROOT=str(deployment.REPOSITORY / 'management/backend/ruoyi-admin/src/test/resources/enterprise'))
         root = deployment.REPOSITORY / 'management/testing'
         config = self.config(root / 'compose.yml', root / 'compose.native-management.yml',
             root / 'compose.native-health.yml', root / 'compose.native-session.yml')
+        self.assert_networks(config)
+        self.assert_test_labels(config)
         self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm'})
         self.assertIn('@litellm-postgres:5432/', config['services']['litellm']['environment']['DATABASE_URL'])
+        config = self.config(root / 'compose.yml', root / 'compose.native-management.yml',
+            root / 'compose.native-health.yml', root / 'compose.native-session.yml',
+            root / 'compose.native-profile-session.yml', root / 'compose.native-budget-lease.yml',
+            profiles=('budget-worker-peer',))
+        self.assert_networks(config)
+        self.assert_test_labels(config)
+        self.assertEqual(config['services']['backend-peer']['networks']['default']['interface_name'], 'daswork-edge')
 
     def test_management_fixture_uses_product_base_and_owned_paths(self):
         self.env.update(MANAGEMENT_TEST_RUN_ID='abcdef12', TEST_SERVICE_PASSWORD='fixture', TEST_JWT_SECRET='fixture',
             TEST_DELIVERY_KEY='fixture', TEST_COMMAND_KEY_ID='fixture', TEST_COMMAND_KEYS='fixture')
         config = self.config(deployment.REPOSITORY / 'management/testing/compose.yml')
+        self.assert_networks(config)
+        self.assert_test_labels(config)
         self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'backend', 'frontend'})
         backend = config['services']['backend']
         self.assertFalse(backend.get('volumes'))

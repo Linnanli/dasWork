@@ -19,7 +19,6 @@ public final class NativeCostSchema {
     }
 
     /** Fixed native implementation of OFF_PEAK_DATES_V1; this fingerprint grants no currency qualification. */
-    public static final String OFF_PEAK_DATES_SOURCE_SHA256="1025e2f61d0642db210e030e4a3b456929ce8e5b17f175100ecfdad96a7f5798";
     private static final Map<String,Object> MANIFEST=load();
     public static final String CATALOG_ID=MANIFEST.get("catalogId").toString();
     public static final String CATALOG_VERSION=MANIFEST.get("catalogVersion").toString();

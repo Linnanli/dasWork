@@ -49,7 +49,6 @@ class NativeTurnActivationIT {
     private static final AiJson JSON=new AiJson(MAPPER);
     private static final EnterpriseActor ADMIN=new EnterpriseActor(2,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
-        .withCommand(Boolean.getBoolean("daswork.native.postgres-planning-profile")?new String[]{"postgres","-c","shared_preload_libraries=pg_stat_statements","-c","pg_stat_statements.track=all","-c","pg_stat_statements.track_planning=on"}:new String[]{"postgres"})
         .withEnv("POSTGRES_DB","turn_activation").withEnv("POSTGRES_USER","turn_activation").withEnv("POSTGRES_PASSWORD",PASSWORD).withExposedPorts(5432)
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
@@ -57,7 +56,7 @@ class NativeTurnActivationIT {
     private static RedissonClient replacementCache;
     private static DeploymentTestTls tls;
     private com.zaxxer.hikari.HikariDataSource data;private EnterpriseStore store;private JdbcTemplate jdbc;private KeyPair signingKey;
-    private NativeKeyBindingResolver keyBindings;private GatewayCredentialOwnership gatewayOwner;
+    private HistoricalNativeKeyBindingResolver keyBindings;private GatewayCredentialOwnership gatewayOwner;
     private GatewayServiceIdentity identities;private GatewayServiceIdentity.Principal principal;
     private DesktopPreparedCredentialFixture.Prepared prepared;private HistoricalGatewayRequestHoldFixture holds;
     private HistoricalNativeTurnActivationFixture activation;private DesktopModelCatalogService catalog;private EnterpriseSessions sessions;
@@ -83,10 +82,7 @@ class NativeTurnActivationIT {
         // Match the production Hikari lifecycle; opening a cold PG backend for every read discards function plans.
         data=new com.zaxxer.hikari.HikariDataSource();data.setJdbcUrl("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/"+database);
         data.setUsername("turn_activation");data.setPassword(PASSWORD);data.setMinimumIdle(1);data.setMaximumPoolSize(4);data.setConnectionTimeout(5000);
-        String testName=test.getTestMethod().orElseThrow().getName();
-        javax.sql.DataSource observedData=testName.contains("QueryObservation")?new NativeDiagnosticJdbcObservation(data,true,testName.contains("Buffer")?2:2048):data;
-        jdbc=new JdbcTemplate(observedData);store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(observedData),new CommandDigest(MAPPER,"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32])));
-        if(Boolean.getBoolean("daswork.native.postgres-planning-profile"))jdbc.execute("create extension pg_stat_statements");
+        jdbc=new JdbcTemplate(data);store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(data),new CommandDigest(MAPPER,"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32])));
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','企业','ROOT'),(101,100,'0,100','父部门','PARENT'),(102,101,'0,100,101','当前部门','LEAF')");
         jdbc.update("update enterprise_instance set root_dept_id=100,state='READY' where id=1");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status,dept_id) values(2,'fixture.admin','管理员','ACTIVE',100),(42,'prepared.credential.fixture','员工','ACTIVE',102)");
@@ -108,7 +104,7 @@ class NativeTurnActivationIT {
         var subjects=new NativeSubjectService(store,JSON,api);
         for(var item:List.of(Map.entry(Subject.ORGANIZATION,1L),Map.entry(Subject.DEPARTMENT,100L),Map.entry(Subject.DEPARTMENT,101L),Map.entry(Subject.DEPARTMENT,102L),Map.entry(Subject.USER,42L))){var plan=subjects.plan(ADMIN,uuid(),item.getKey(),item.getValue(),item.getKey()==Subject.ORGANIZATION?new BigDecimal("100"):null,"明确的内部测试来源");assertEquals("VERIFIED",subjects.provision(ADMIN,plan.id()).state());}
         signingKey=KeyPairGenerator.getInstance("Ed25519").generateKeyPair();identities=new GatewayServiceIdentity(store);String pin=ExecutionProof.hash(tls.certificate("worker").getEncoded());store.tx(()->{identities.register(new GatewayServiceIdentity.Registration("hold-fixture","gateway-fixture",pin));return null;});principal=identities.authenticate(tls.certificate("worker"));
-        permissionGate=mock(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class);keyBindings=new NativeKeyBindingResolver(store,subjects,permissionGate);gatewayOwner=new GatewayCredentialOwnership(store,"hold-fixture","https://native.fixture.invalid","e".repeat(64));
+        permissionGate=mock(org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService.class);keyBindings=new HistoricalNativeKeyBindingResolver(store,subjects,permissionGate);gatewayOwner=new GatewayCredentialOwnership(store,"hold-fixture","https://native.fixture.invalid","e".repeat(64));
         String method=test.getTestMethod().orElseThrow().getName();
         prepared=DesktopPreparedCredentialFixture.prepare(store,JSON,method.contains("LeaseCeiling")?900:240,method.contains("V2SentDeadlineActiveTimeExpiry")?"10":method.contains("ContinuationActiveTime")?"30":method.contains("LeaseCeiling")?"600":"120",signingKey,keyBindings,gatewayOwner,
             method.contains("ContinuationCallLimit")||method.contains("AtomicAdmissionLastSlot")?"1":"3",method.contains("ContinuationCallLimit")?"9":method.startsWith("businessSuccessorChain")?"3":"2",method.startsWith("businessGoal")||method.startsWith("businessAtomicAdmissionGoal")||method.startsWith("businessV2SentGoal")?"GOAL":null);
@@ -143,30 +139,6 @@ class NativeTurnActivationIT {
             assertFalse(jdbc.queryForObject("select enterprise_ai_prepared_credential_source_is_current(?::uuid)",Boolean.class,prepared.binding()));
             assertEquals("8",jdbc.queryForObject("show join_collapse_limit",String.class));return null;
         });
-    }
-    /** Opt-in local planner diagnosis. Retains timings and aggregate plan facts, never SQL or parameters. */
-    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.authorization-profile",matches="true")
-    void businessAuthorizationPlanObservation() throws Exception {
-        String body=jdbc.queryForObject("select prosrc from pg_proc where oid='enterprise_ai_prepared_credential_source_is_current(uuid)'::regprocedure",String.class);
-        assertNotNull(body);
-        String query=body.replaceAll("\\bbinding\\b","'"+prepared.binding()+"'::uuid");
-        var observations=new ArrayList<Map<String,Object>>();
-        for(String jit:List.of("on","off"))for(String collapse:List.of("8","1"))store.tx(()->{
-            jdbc.execute("set local jit="+jit);jdbc.execute("set local join_collapse_limit="+collapse);
-            var plan=JSON.read(jdbc.queryForObject("explain (analyze,format json) "+query,String.class),List.class);
-            var summary=JSON.map(plan.getFirst());var record=new LinkedHashMap<String,Object>();
-            record.put("jit",jit);record.put("joinCollapseLimit",collapse);
-            record.put("planningMillis",summary.get("Planning Time"));record.put("executionMillis",summary.get("Execution Time"));
-            record.put("jitSummary",summary.get("JIT"));
-            var calls=new ArrayList<Long>();
-            for(int i=0;i<5;i++){
-                long started=System.nanoTime();
-                assertTrue(jdbc.queryForObject("select enterprise_ai_prepared_credential_source_is_current(?::uuid)",Boolean.class,prepared.binding()));
-                calls.add(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));
-            }
-            record.put("functionMillis",calls);observations.add(record);return null;
-        });
-        java.nio.file.Files.writeString(Path.of("target/native-authorization-plan-observation.json"),JSON.write(Map.of("observations",observations)));
     }
     @Test void businessBootstrapReadsCurrentNonSecretConfigurationWithoutAnyNativeEffect(){
         var source=businessBootstrap("https://inference.fixture.invalid/v1");var input=businessBootstrapInput();
@@ -327,7 +299,7 @@ class NativeTurnActivationIT {
     }
     @Test void businessDeadlineHttpRejectsQueriesAndWrites() throws Exception {
         var main=continuationMain();var beans=Map.<String,Object>of("json",JSON,"tasks",deadlineTasks(),"generations",continuationService());String token="explicit-deadline-login-"+uuid();
-        withDesktopJavaHttp(beans,token,false,DesktopContinuationHttpConfiguration.class,(base,calls)->{
+        withDesktopJavaHttp(beans,token,DesktopContinuationHttpConfiguration.class,(base,calls)->{
             var client=java.net.http.HttpClient.newHttpClient();String path=base+"/desktop/ai/tasks/"+prepared.task()+"/execution-deadline";
             var result=JSON.map(continuationHttp(client,path,token,"GET",null,200).get("data"));assertEquals(prepared.task(),result.get("taskId"));assertEquals(false,result.get("executionAuthorized"));
             assertEquals("VALIDATION_ERROR",continuationHttp(client,path+"?extend=1",token,"GET",null,400).get("errorCode"));
@@ -699,21 +671,6 @@ class NativeTurnActivationIT {
     }
     @Test void businessSentExecutionActivityCeilingMatchesOriginalIndependentCaps(){sentExecutionMatchesIndependentCaps(false);}
     @Test void businessSentExecutionLeaseCeilingMatchesOriginalIndependentCaps(){sentExecutionMatchesIndependentCaps(true);}
-    /** Opt-in measurement of the real authority path; SQL text and parameters are never written. */
-    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.deadline-query-profile",matches="true")
-    void businessSentExecutionDeadlineQueryObservation() throws Exception {
-        var original=holdsSentOriginal();String frozen=all("enterprise_ai_native_request_hold");
-        var observation=(NativeDiagnosticJdbcObservation)jdbc.getDataSource();var measured=new ArrayList<Map<String,Object>>();
-        for(int i=0;i<5;i++){
-            int before=((List<?>)observation.snapshot().get("slowQueries")).size();
-            var deadline=holds.executionDeadline(principal,original.id());assertFalse(deadline.maySend());assertEquals(original.id(),deadline.holdId());
-            var records=(List<?>)observation.snapshot().get("slowQueries");
-            var transactions=records.subList(before,records.size()).stream().map(JSON::map).filter(r->"TRANSACTION".equals(r.get("kind"))).toList();
-            assertEquals(1,transactions.size());measured.add(transactions.getFirst());
-        }
-        assertEquals(frozen,all("enterprise_ai_native_request_hold"));
-        java.nio.file.Files.writeString(Path.of("target/native-sent-deadline-query-observation.json"),JSON.write(Map.of("observations",measured,"sqlTextOrParametersRecorded",false,"maySend",false)));
-    }
     private void sentExecutionMatchesIndependentCaps(boolean leaseEarlier){
         var original=holdsSentOriginal();String frozen=all("enterprise_ai_native_request_hold");
         var source=jdbc.queryForMap("""
@@ -1353,116 +1310,6 @@ class NativeTurnActivationIT {
         assertTrue(changed.get(),"The late revocation must succeed before the original authorization or PG guard rejects the send");
         frozen.forEach((table,value)->assertEquals(value,all(table),table));
         assertEquals("CONFIRMED",holds.get(principal,held.id()).state());
-    }
-    /** Opt-in diagnosis includes the original final authorization and deferred PG guards, then rolls back every attempt. */
-    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.successor-profile",matches="true")
-    void businessSuccessorChainSendClaimPlannerObservation() throws Exception {
-        var candidate=claimedCandidate();var held=candidateObserve(candidate.credential(),uuid());confirm(held);
-        data.setMaximumPoolSize(1);var authority=businessAuthority();
-        var functions=List.of("enterprise_ai_native_credential_is_execution_leaf(uuid)",
-            "enterprise_ai_native_replacement_source_is_current(uuid)","enterprise_ai_native_claimed_candidate_is_current(uuid)",
-            "enterprise_ai_native_adopted_key_is_current(uuid)","enterprise_ai_native_candidate_source_is_current(uuid)",
-            "enterprise_ai_native_turn_hold_source_is_current(uuid,boolean)");
-        String originalSettings=jdbc.queryForObject("show join_collapse_limit",String.class);
-        var originalFunctions=new LinkedHashMap<String,String>();
-        for(String function:functions)originalFunctions.put(function,jdbc.queryForObject("select pg_get_functiondef(?::regprocedure)",String.class,function));
-        var frozen=new LinkedHashMap<String,String>();
-        for(String table:List.of("enterprise_ai_native_request_hold","enterprise_ai_native_credential_adoption","enterprise_ai_binding_lease","enterprise_ai_task_execution_limit","enterprise_ai_task_generation_clock"))frozen.put(table,all(table));
-        var records=new ArrayList<Map<String,Object>>();
-        for(String mode:List.of("ORIGINAL","ALL","TURN","SOURCE","BRANCHES","ALL","ORIGINAL","ALL")){
-            var rollback=new IllegalStateException("explicit full send-claim observation rollback");
-            var phases=new LinkedHashMap<String,Object>();long started=System.nanoTime();
-            var probe=new HistoricalGatewayRequestHoldFixture(store,JSON,identities,new Authority(){
-                @Override public Owner currentCommit(String credentialId,String logicalRequestId,Phase phase){
-                    for(int i=0;i<functions.size();i++)if(mode.equals("ALL")||mode.equals("TURN")&&i==5||mode.equals("SOURCE")&&i==4||mode.equals("BRANCHES")&&i>0&&i<4)
-                        jdbc.execute("alter function "+functions.get(i)+" set join_collapse_limit=1");
-                    long phaseStarted=System.nanoTime();var owner=authority.currentCommit(credentialId,logicalRequestId,phase);
-                    phases.put("currentAuthorityMillis",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-phaseStarted));return owner;
-                }
-                @Override public void confirmTurnCommit(Hold confirmed){throw new AssertionError("send-only observation");}
-                @Override public void requireDispatchCommit(Hold confirmed){
-                    long phaseStarted=System.nanoTime();authority.requireDispatchCommit(confirmed);
-                    phases.put("dispatchAuthorityMillis",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-phaseStarted));
-                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
-                        @Override public void beforeCommit(boolean readOnly){
-                            jdbc.execute("set constraints all immediate");
-                            assertEquals("SEND_CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_request_hold where id=?::uuid",String.class,held.id()));
-                            phases.put("mode",mode);phases.put("durationMillis",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));records.add(phases);
-                            throw rollback;
-                        }
-                    });
-                }
-            });
-            assertSame(rollback,assertThrows(IllegalStateException.class,()->probe.claim(principal,held.id())));
-            assertEquals(originalSettings,jdbc.queryForObject("show join_collapse_limit",String.class));
-            originalFunctions.forEach((function,definition)->assertEquals(definition,jdbc.queryForObject("select pg_get_functiondef(?::regprocedure)",String.class,function)));
-            frozen.forEach((table,value)->assertEquals(value,all(table),table));
-        }
-        java.nio.file.Files.writeString(Path.of("target/native-successor-send-claim-plan-observation.json"),JSON.write(Map.of("observations",records,"functionDefinitions",originalFunctions,"rolledBackEveryClaim",true)));
-    }
-    /** Compare repeated real GOAL candidate claims without changing a function or committing a send. */
-    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.claim-cache-profile",matches="true")
-    void businessGoalSendClaimPlanCacheObservation() throws Exception {
-        var candidate=claimedCandidate();data.setMaximumPoolSize(1);
-        assertEquals("GOAL",jdbc.queryForObject("select execution_mode from enterprise_ai_generation_preparation where task_id=?::uuid",String.class,prepared.task()));
-        String original=jdbc.queryForObject("show plan_cache_mode",String.class);
-        var records=new ArrayList<Map<String,Object>>();
-        for(String mode:List.of("auto","auto","auto","auto","auto","force_generic_plan","force_custom_plan","force_generic_plan","force_custom_plan","auto")){
-            var held=candidateObserve(candidate.credential(),uuid());confirm(held);var authority=businessAuthority();
-            var frozen=new LinkedHashMap<String,String>();
-            for(String table:List.of("enterprise_ai_native_request_hold","enterprise_ai_native_credential_adoption","enterprise_ai_binding_lease","enterprise_ai_task_execution_limit","enterprise_ai_task_generation_clock"))frozen.put(table,all(table));
-            var rollback=new IllegalStateException("explicit send claim plan-cache observation rollback");
-            long started=System.nanoTime();var phases=new LinkedHashMap<String,Object>();
-            var probe=new HistoricalGatewayRequestHoldFixture(store,JSON,identities,new Authority(){
-                @Override public Owner currentCommit(String credentialId,String logicalRequestId,Phase phase){
-                    jdbc.execute("set local plan_cache_mode="+mode);long phaseStarted=System.nanoTime();
-                    var result=authority.currentCommit(credentialId,logicalRequestId,phase);
-                    phases.put("currentAuthorityMillis",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-phaseStarted));return result;
-                }
-                @Override public void confirmTurnCommit(Hold h){throw new AssertionError("send-only observation");}
-                @Override public void requireDispatchCommit(Hold h){
-                    authority.requireDispatchCommit(h);
-                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
-                        @Override public void beforeCommit(boolean readOnly){
-                            jdbc.execute("set constraints all immediate");
-                            assertEquals("SEND_CLAIMED",jdbc.queryForObject("select state from enterprise_ai_native_request_hold where id=?::uuid",String.class,h.id()));
-                            phases.put("mode",mode);phases.put("durationMillis",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));records.add(phases);throw rollback;
-                        }
-                    });
-                }
-            });
-            assertSame(rollback,assertThrows(IllegalStateException.class,()->probe.claim(principal,held.id())));
-            assertEquals(original,jdbc.queryForObject("show plan_cache_mode",String.class));
-            frozen.forEach((table,value)->assertEquals(value,all(table),table));
-            assertEquals("CONFIRMED",holds.get(principal,held.id()).state());holds.cancel(principal,held.id());
-        }
-        java.nio.file.Files.writeString(Path.of("target/native-goal-send-claim-cache-observation.json"),JSON.write(Map.of("observations",records,"rolledBackEveryClaim",true,"productionFunctionDefinitionsChanged",false,"modelQualificationFixture",true)));
-    }
-    /** Opt-in diagnosis includes the original final authorization and deferred PG guards, then rolls back every attempt. */
-    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.renewal-profile",matches="true")
-    void businessSignedReplacementPlannerObservation() throws Exception {
-        replacementRunning(true);data.setMaximumPoolSize(1);var service=signedReplacement();
-        String original=jdbc.queryForObject("show join_collapse_limit",String.class),leases=all("enterprise_ai_binding_lease");
-        var records=new ArrayList<Map<String,Object>>();
-        for(String collapse:List.of("8","1","8","1")){
-            var rollback=new IllegalStateException("explicit planner observation rollback");
-            assertSame(rollback,assertThrows(IllegalStateException.class,()->store.tx(()->{
-                jdbc.execute("set local join_collapse_limit="+collapse);long started=System.nanoTime();
-                assertEquals("ACCEPTED",prepareReplacement(service,replacementIntent()).get("state"));
-                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
-                    @Override public void beforeCommit(boolean readOnly){
-                        jdbc.execute("set constraints all immediate");
-                        records.add(Map.of("requestedJoinCollapseLimit",collapse,"effectiveJoinCollapseLimit",jdbc.queryForObject("show join_collapse_limit",String.class),
-                            "durationMillis",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started)));
-                        throw rollback;
-                    }
-                });return null;
-            })));
-            assertEquals(original,jdbc.queryForObject("show join_collapse_limit",String.class));
-            assertEquals(leases,all("enterprise_ai_binding_lease"));assertEquals(0L,count("enterprise_ai_native_credential_replacement"));
-            assertEquals(0L,count("enterprise_ai_credential_replacement_receipt"));
-        }
-        java.nio.file.Files.writeString(Path.of("target/native-renewal-plan-observation.json"),JSON.write(Map.of("observations",records)));
     }
     @Test void businessSignedReplacementPlannerDoesNotLeakAfterCommitOrRollback(){
         replacementRunning(true);data.setMaximumPoolSize(1);var service=signedReplacement();
@@ -2192,591 +2039,14 @@ class NativeTurnActivationIT {
     @Test void actualMtlsHttpFirstInvalidKeyTerminatesWithoutHoldOrSendAuthority() throws Exception {
         holds=new HistoricalGatewayRequestHoldFixture(store,JSON,identities);String fingerprint=owner().nativeKeyFingerprint();
         withHoldHttp((client,base)->{
-            String body=JSON.write(new GatewayRequestHoldController.CredentialFailure(1,fingerprint));
+            String body=JSON.write(new HistoricalGatewayRequestHoldControllerFixture.CredentialFailure(1,fingerprint));
             var failed=holdHttp(client,base+"/credential-authentication-failed","POST",body);
             assertEquals(Set.of("taskId","generation","detectedAt","errorCode"),failed.keySet());assertEquals(prepared.task(),failed.get("taskId"));assertEquals("NATIVE_AUTHENTICATION_TERMINATED",failed.get("errorCode"));
             assertEquals(failed,holdHttp(client,base+"/credential-authentication-failed","POST",body));assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertEquals("PREPARED",generation());
         });
     }
-    /** Actual fixed installed LiteLLM, native PG Keys, Python policy and Java mTLS/PG. Business/runtime/price setup remains a fixture. */
-    @ParameterizedTest @ValueSource(strings={"deleted","expired","blocked","rollback"})
-    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.authentication-hook",matches="true")
-    void actualNativeAuthenticationFailureCommitsOriginalJavaDenialOverMtls(String mode) throws Exception {
-        holds=new HistoricalGatewayRequestHoldFixture(store,JSON,identities);owners.clear();
-        withHoldHttp((client,base)->{
-            int controlPort=java.net.URI.create(base).getPort();
-            org.testcontainers.Testcontainers.exposeHostPorts(controlPort,postgres.getMappedPort(5432));
-            String database="native_auth_"+uuid().replace("-","");assertEquals(0,postgres.execInContainer("createdb","-U","turn_activation",database).getExitCode());
-            var keyStore=java.security.KeyStore.getInstance("PKCS12");try(var input=java.nio.file.Files.newInputStream(tls.server)){keyStore.load(input,tls.password.toCharArray());}
-            String serverPin=ExecutionProof.hash(keyStore.getCertificate("service").getEncoded());
-            String image=System.getProperty("daswork.native.authentication-image","daswork/litellm-native-runtime:246c0e12-process-control-v1-development");
-            try(var nativeProxy=new GenericContainer<>(image)
-                .withImagePullPolicy(imageName->false).withAccessToHost(true).withLabel("daswork.test","native-authentication-mtls-20261016")
-                .withEnv("DATABASE_URL","postgresql://turn_activation:"+PASSWORD+"@host.testcontainers.internal:"+postgres.getMappedPort(5432)+"/"+database)
-                .withEnv("LITELLM_MASTER_KEY","sk-explicit-native-authentication-master-fixture-0123456789").withEnv("LITELLM_SALT_KEY",uuid())
-                .withEnv("LITELLM_TELEMETRY","False").withEnv("CONTROL_HOST_PORT",String.valueOf(controlPort)).withEnv("DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256",serverPin)
-                .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/tests/ca.crt").withEnv("DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE","/tests/worker.crt").withEnv("DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE","/tests/worker.key")
-                .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("ca.crt")),"/tests/ca.crt")
-                .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.crt")),"/tests/worker.crt")
-                .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.key")),"/tests/worker.key")
-                .withCopyToContainer(MountableFile.forClasspathResource("enterprise/litellm-native-authentication-probe.py"),"/tests/probe.py")
-                .withCreateContainerCmdModifier(command->command.withEntrypoint("sleep")).withCommand("3600")){
-                nativeProxy.start();verifyNativeAuthenticationRuntime(nativeProxy);
-                var schema=nativeProxy.execInContainer("prisma","db","push","--schema=/app/schema.prisma","--skip-generate");assertEquals(0,schema.getExitCode(),schema.getStderr());
-                if(mode.equals("rollback")){
-                    jdbc.execute("create function native_hook_denial_fault() returns trigger language plpgsql as $$begin raise exception 'explicit native hook transaction fault';end$$");
-                    jdbc.execute("create trigger native_hook_denial_fault before insert on enterprise_ai_native_credential_authentication_failure for each row execute function native_hook_denial_fault()");
-                }
-                Map<String,Object> result;
-                try{result=nativeAuthenticationProbe(nativeProxy,mode);}
-                finally{if(mode.equals("rollback")){jdbc.execute("drop trigger native_hook_denial_fault on enterprise_ai_native_credential_authentication_failure");jdbc.execute("drop function native_hook_denial_fault()");}}
-                assertEquals(400,result.get("terminalStatus"));assertEquals("NATIVE_AUTHENTICATION_TERMINATED",result.get("terminalCode"));assertEquals(false,result.get("providerConfigured"));
-                assertEquals(true,result.get("nativeAuthenticationAcceptedButAdmissionDenied"));assertEquals(true,result.get("nativeAuthenticationObservedAtControlButDenied"));assertEquals(true,result.get("presentedFingerprintSpoofCannotSelectOriginal"));
-                if(mode.equals("rollback")){assertNull(result.get("receipt"));assertEquals(0L,count("enterprise_ai_native_credential_authentication_failure"));var original=result;result=nativeAuthenticationProbe(nativeProxy,"denial-only");result.put("initialRollback",original);}
-                var receipt=JSON.map(result.get("receipt"));assertEquals(prepared.task(),receipt.get("task_id"));assertEquals("1",receipt.get("generation"));assertNotNull(receipt.get("detected_at"));
-                assertEquals(1L,count("enterprise_ai_native_credential_authentication_failure"));assertEquals(prepared.credential(),jdbc.queryForObject("select credential_id::text from enterprise_ai_native_credential_authentication_failure",String.class));
-                assertEquals("hold-fixture",jdbc.queryForObject("select service_id from enterprise_ai_native_credential_authentication_failure",String.class));
-                assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));assertEquals("PREPARED",generation());
-                assertEquals(true,jdbc.queryForObject("select enterprise_ai_native_authentication_is_terminated(?::uuid,1)",Boolean.class,prepared.task()));
-                result.put("scenario",mode);result.put("nativeImage",image);result.put("nativeRuntimeManifestVerified",true);result.put("policyModuleHashesMatched",7);result.put("javaBusinessRuntimePricePreparation","EXPLICIT_INTERNAL_FIXTURE");
-                java.nio.file.Path evidence=Path.of("target/native-authentication-hook-"+mode+".json");java.nio.file.Files.writeString(evidence,JSON.write(result));
-            }
-        });
-    }
-    /** Real fixed LiteLLM, Router/Provider HTTP and Java mTLS/PG business Authority.
-     * Main/Codex, credential issue/delivery metadata and subject/price preparation remain explicit fixtures. */
-    @ParameterizedTest @ValueSource(strings={"success","success-stream","lost-claim-ack","grant-withdrawn","provider-401","execution-deadline"})
-    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.normal-calls",matches="true")
-    void businessActualNativeHoldConfirmAndSendOverMtls(String mode) throws Exception {
-        actualNativeBusinessRequest(mode);
-    }
-    /** Actual native authentication/ASGI, policy wait and Java change-time revocation; test process stands in for Main. */
-    @ParameterizedTest @ValueSource(strings={"permission-held-grant","permission-confirmed-grant","permission-held-qualification","permission-confirmed-qualification"})
-    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.permission-wait",matches="true")
-    void businessActualNativeWaitingPermissionRecalculationRefusesRevokedKeyOverMtls(String mode) throws Exception {
-        actualNativeBusinessRequest(mode);
-    }
-    /** Fresh ten-second task after native startup; original HTTP timeouts and real Provider cancellation. */
-    @ParameterizedTest @ValueSource(strings={"execution-deadline","execution-deadline-stream","stop-after-admit","stop-after-admit-stream"})
-    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.atomic-normal-calls",matches="true")
-    void businessActualAtomicV2SentCancellationAndTaskExpiryCloseOriginalTransport(String mode) throws Exception {
-        businessActualAtomicNativeTransportUsesOneFinalAdmissionAndNeverRecoversSend(mode);
-    }
-    /** Real native HTTPS/Router/Provider HTTP and Java mTLS/PG V2; Main signing and prepared subjects/prices are fixtures. */
-    @ParameterizedTest @ValueSource(strings={"success","success-stream","lost-admit-ack","lost-admit-ack-stream",
-        "permission-withdrawn","permission-withdrawn-stream","cancel-before-admit","cancel-before-admit-stream",
-        "proof-expired","proof-expired-stream","provider-401","provider-401-stream"})
-    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.atomic-normal-calls",matches="true")
-    void businessActualAtomicNativeTransportUsesOneFinalAdmissionAndNeverRecoversSend(String mode) throws Exception {
-        businessAuthority();boolean sentControl=mode.startsWith("execution-deadline")||mode.startsWith("stop-after-admit");
-        var registrations=registrationStore(sentControl);var fixture=atomicAdmission();
-        var markers=java.nio.file.Files.createTempDirectory(Path.of("target"),"native-atomic-markers-").toAbsolutePath();
-        var evidence=new LinkedHashMap<String,Object>();evidence.put("case",mode);evidence.put("status","FAIL");
-        try {
-            withHoldHttp((client,base)->{
-                org.testcontainers.Testcontainers.exposeHostPorts(java.net.URI.create(base).getPort(),postgres.getMappedPort(5432));
-                String database="native_atomic_"+uuid().replace("-","");
-                assertEquals(0,postgres.execInContainer("createdb","-U","turn_activation",database).getExitCode());
-                String thread=jdbc.queryForObject("select thread_id from enterprise_ai_generation where task_id=?::uuid",String.class,prepared.task());
-                try(var nativeProxy=new GenericContainer<>(NativeDiagnosticWorkbenchRuntime.IMAGE)
-                    .withImagePullPolicy(name->false).withAccessToHost(true)
-                    .withFileSystemBind(markers.toString(),"/tmp/native-atomic-markers",org.testcontainers.containers.BindMode.READ_WRITE).withLabel("daswork.test","native-atomic-transport-20261026")
-                    .withEnv("DATABASE_URL","postgresql://turn_activation:"+PASSWORD+"@host.testcontainers.internal:"+postgres.getMappedPort(5432)+"/"+database)
-                    .withEnv("LITELLM_MASTER_KEY","sk-explicit-native-authentication-master-fixture-0123456789").withEnv("LITELLM_SALT_KEY",uuid())
-                    .withEnv("LITELLM_TELEMETRY","False").withEnv("CONTROL_HOST_PORT",String.valueOf(java.net.URI.create(base).getPort())).withEnv("NATIVE_THREAD_ID",thread)
-                    .withEnv("DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256",NativeDiagnosticWorkbenchRuntime.serverPin(tls))
-                    .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/tests/ca.crt").withEnv("DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE","/tests/worker.crt")
-                    .withEnv("DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE","/tests/worker.key")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("ca.crt")),"/tests/ca.crt")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.crt")),"/tests/worker.crt")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.key")),"/tests/worker.key")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("server.crt")),"/tests/server.crt")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("server.key")),"/tests/server.key")
-                    .withCopyToContainer(MountableFile.forClasspathResource("enterprise/litellm-native-atomic-call-probe.py"),"/tests/atomic-probe.py")
-                    .withCreateContainerCmdModifier(command->command.withEntrypoint("sleep")).withCommand("3600")) {
-                    nativeProxy.start();assertEquals(NativeDiagnosticWorkbenchRuntime.IMAGE_ID,nativeProxy.getContainerInfo().getImageId());
-                    verifyNativeAuthenticationRuntime(nativeProxy);
-                    var schema=nativeProxy.execInContainer("prisma","db","push","--schema=/app/schema.prisma","--skip-generate");
-                    assertEquals(0,schema.getExitCode(),schema.getStderr());
-                    String registrationBase=base.replace("native-request-holds","native-request-registrations");
-                    assertEquals(404,client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(registrationBase+"/"+uuid())).GET().build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode());
-                    try(var pool=Executors.newSingleThreadExecutor()) {
-                        var execution=pool.submit(()->nativeProxy.execInContainer("python","/tests/atomic-probe.py",mode));
-                        try {
-                            if(sentControl){
-                                long readyUntil=System.nanoTime()+TimeUnit.SECONDS.toNanos(90);
-                                while(!markerReady(markers.resolve("request-ready.json"))&&!execution.isDone()&&System.nanoTime()<readyUntil)Thread.sleep(20);
-                                boolean ready=markerReady(markers.resolve("request-ready.json"));
-                                if(!ready&&execution.isDone()){
-                                    var early=execution.get();evidence.put("earlyProbeStdout",early.getStdout());evidence.put("earlyProbeStderr",early.getStderr());
-                                }
-                                assertTrue(ready,JSON.write(evidence));
-                                signingKey=KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
-                                prepared=DesktopPreparedCredentialFixture.prepare(store,JSON,240,"10",signingKey,keyBindings,gatewayOwner,"3","2");
-                                issueAndClaimMetadata();
-                                String freshThread=jdbc.queryForObject("select thread_id from enterprise_ai_generation where task_id=?::uuid",String.class,prepared.task());
-                                java.nio.file.Files.writeString(markers.resolve("fresh-scope.json"),JSON.write(Map.of("nativeThreadId",freshThread)));
-                            }
-                            long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(90);
-                            while(count("enterprise_ai_native_request_registration")==0&&!execution.isDone()&&System.nanoTime()<until)Thread.sleep(20);
-                            if(count("enterprise_ai_native_request_registration")==0){var early=execution.get(15,TimeUnit.SECONDS);fail("No V2 registration: "+early.getStdout()+early.getStderr());}
-                            assertEquals(1L,count("enterprise_ai_native_request_registration"));
-                            String id=jdbc.queryForObject("select id::text from enterprise_ai_native_request_registration",String.class);
-                            var original=registrations.get(principal,id);assertEquals("REGISTERED",original.state());
-                            assertEquals(List.of(original),registrations.desktopDiscover(registrationDiscovery(original)));
-                            assertEquals("PROVED",registrations.prove(id,registrationSignature(original)).state());
-                            long barrier=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
-                            while(!markerReady(markers.resolve("proved.json"))&&!execution.isDone()&&System.nanoTime()<barrier)Thread.sleep(20);
-                            assertTrue(markerReady(markers.resolve("proved.json")));
-                            assertEquals(id,JSON.read(java.nio.file.Files.readString(markers.resolve("proved.json")),Map.class).get("registrationId"));
-                            assertEquals("PREPARED",generation());assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));
-                            assertEquals(0,new HistoricalTaskExecutionLimitFixture(store,"3","120","2").snapshot(prepared.task()).consumedCalls());
-                            if(mode.startsWith("permission-withdrawn")) {
-                                var policy=new ModelGrantPolicy(store,JSON,List.of(binding->List.of()));
-                                var permissions=new NativeModelPermissionService(store,policy,new NativeModelPermissionRepository(store,JSON));
-                                permissions.calculatePending().orElseThrow();saveWaitingRequestGrant(policy,false);permissions.calculatePending().orElseThrow();
-                                assertEquals("REVOKED",jdbc.queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential()));
-                                saveWaitingRequestGrant(policy,true);permissions.calculatePending().orElseThrow();
-                                evidence.put("restoredGrantDoesNotReviveOriginalKey",true);
-                            }else if(mode.startsWith("cancel-before-admit")) {
-                                assertFalse(fixture.store().cancel(principal,id).maySend());
-                            }else if(mode.startsWith("proof-expired")) {
-                                while(!Boolean.TRUE.equals(jdbc.queryForObject("select expires_at<=clock_timestamp() from enterprise_ai_native_request_registration where id=?::uuid",Boolean.class,id)))Thread.sleep(20);
-                            }
-                            java.nio.file.Files.writeString(markers.resolve("release"),"release");
-                            if(mode.startsWith("stop-after-admit")){
-                                long providerUntil=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
-                                while(!markerReady(markers.resolve("upstream-started.json"))&&!execution.isDone()&&System.nanoTime()<providerUntil)Thread.sleep(20);
-                                String controlObservation=markerReady(markers.resolve("control-observation.json"))?java.nio.file.Files.readString(markers.resolve("control-observation.json")):"No control observation";
-                                assertTrue(markerReady(markers.resolve("upstream-started.json")),controlObservation);
-                                var stopped=recordLifecycle(lifecycle(),lifecycleIntent("STOP","business-turn",null));
-                                assertEquals("ACCEPTED",stopped.get("state"));evidence.put("stopRecordedAt",stopped.get("createdAt"));
-                            }
-                            var completed=execution.get(45,TimeUnit.SECONDS);
-                            String diagnostic="DASWORK_NATIVE_ATOMIC_CALL_DIAGNOSTIC=";
-                            completed.getStdout().lines().filter(line->line.startsWith(diagnostic)).findFirst().ifPresent(line->evidence.put("probeDiagnostic",JSON.read(line.substring(diagnostic.length()),Map.class)));
-                            evidence.put("probeExitCode",completed.getExitCode());
-                            assertEquals(0,completed.getExitCode(),completed.getStdout()+completed.getStderr());
-                            String prefix="DASWORK_NATIVE_ATOMIC_CALL_RESULT=";
-                            var result=JSON.read(completed.getStdout().lines().filter(line->line.startsWith(prefix)).findFirst().orElseThrow().substring(prefix.length()),Map.class);
-                            evidence.put("probe",result);
-                            assertEquals(id,result.get("registrationId"));assertEquals(original.requestDigest(),result.get("requestDigest"));assertEquals(true,result.get("resourcesClosed"));
-                            boolean admitted=mode.startsWith("success")||mode.startsWith("lost-admit-ack")||mode.startsWith("provider-401")||mode.startsWith("execution-deadline")||mode.startsWith("stop-after-admit");
-                            var recovered=atomicAdmission().store().get(principal,id);assertFalse(recovered.maySend());
-                            assertEquals(admitted?1L:0L,count("enterprise_ai_native_request_admission"));assertEquals(admitted?1L:0L,count("enterprise_ai_native_turn_activation"));
-                            var counters=new HistoricalTaskExecutionLimitFixture(store,"3","120","2").snapshot(prepared.task());assertEquals(admitted?1:0,counters.consumedCalls());
-                            if(mode.startsWith("execution-deadline")||mode.startsWith("stop-after-admit")){
-                                assertEquals(true,result.get("providerDisconnected"));
-                                assertTrue(((Number)result.get("controlDeadlineReads")).intValue()>=1);
-                                if(mode.startsWith("stop-after-admit")){
-                                    long elapsed=((Number)result.get("providerDisconnectAtEpochMillis")).longValue()-Instant.parse(evidence.get("stopRecordedAt").toString()).toEpochMilli();
-                                    assertTrue(elapsed>=0&&elapsed<5000,"Original Provider socket must stop within existing five-second transport bound");evidence.put("stopToProviderDisconnectMillis",elapsed);
-                                }else{
-                                    assertTrue(counters.activeTimeUpperBoundMillis()>=counters.limits().maxActiveMillis());
-                                }
-                            }
-                            evidence.put("consumedCalls",counters.consumedCalls());evidence.put("unresolvedConsumedCalls",counters.unresolvedConsumedCalls());
-                            if(admitted) {
-                                assertEquals(mode.startsWith("success")?"UPSTREAM_FINISHED":"UNKNOWN",recovered.original().state());
-                                assertFalse(fixture.store().admit(principal,id).maySend());
-                                // Native transport completion does not resolve the business outcome.
-                                assertEquals(1,counters.unresolvedConsumedCalls());
-                            }else {
-                                assertNull(recovered.original());assertThrows(EnterpriseException.class,()->fixture.store().admit(principal,id));
-                            }
-                            assertEquals(mode.startsWith("provider-401")?1L:0L,count("enterprise_ai_native_credential_authentication_failure"));
-                            assertEquals(admitted?"RUNNING":"PREPARED",generation());
-                            verify(fixture.policy(),never()).snapshot();verify(fixture.policy(),never()).catalog();verify(fixture.catalog(),never()).currentCommit(any());
-                            evidence.put("registrationState",registrations.get(principal,id).state());
-                            evidence.put("executionState",recovered.original()==null?"NOT_ADMITTED":recovered.original().state());evidence.put("nativeImageId",nativeProxy.getContainerInfo().getImageId());
-                            evidence.put("nativeRuntimeAndAllTenPolicyModulesVerified",true);evidence.put("status","PASS");
-                        }finally{java.nio.file.Files.writeString(markers.resolve("release"),"release");}
-                    }
-                }
-            },registrations,fixture.store());
-        }finally{
-            java.nio.file.Files.writeString(Path.of("target/native-atomic-call-"+mode+".json"),JSON.write(evidence));
-            try(var paths=java.nio.file.Files.walk(markers)){for(var path:paths.sorted(Comparator.reverseOrder()).toList())java.nio.file.Files.delete(path);}
-        }
-    }
-    private static boolean markerReady(Path marker) throws java.io.IOException {
-        return java.nio.file.Files.isRegularFile(marker)&&java.nio.file.Files.size(marker)>0;
-    }
-    private void actualNativeBusinessRequest(String mode) throws Exception {
-        businessAuthority();
-        var main=desktopBusinessControl();
-        boolean permissionWait=mode.startsWith("permission-"),confirmedWait=mode.startsWith("permission-confirmed-");
-        var qualified=new AtomicBoolean(true);
-        var policy=new ModelGrantPolicy(store,JSON,List.of(binding->qualified.get()?List.of():List.of("QUALIFICATION_UNAVAILABLE")));
-        var permissions=new NativeModelPermissionService(store,policy,new NativeModelPermissionRepository(store,JSON));
-        if(permissionWait)permissions.calculatePending().orElseThrow();
-        withHoldHttp((client,base)->{
-            int controlPort=java.net.URI.create(base).getPort();
-            org.testcontainers.Testcontainers.exposeHostPorts(controlPort,postgres.getMappedPort(5432));
-            String database="native_normal_"+uuid().replace("-","");assertEquals(0,postgres.execInContainer("createdb","-U","turn_activation",database).getExitCode());
-            var keyStore=java.security.KeyStore.getInstance("PKCS12");try(var input=java.nio.file.Files.newInputStream(tls.server)){keyStore.load(input,tls.password.toCharArray());}
-            String serverPin=ExecutionProof.hash(keyStore.getCertificate("service").getEncoded());
-            String image=System.getProperty("daswork.native.normal-image","daswork/litellm-native-runtime:246c0e12-process-control-v1-development");
-            String thread=jdbc.queryForObject("select thread_id from enterprise_ai_generation where task_id=?::uuid",String.class,prepared.task());
-            try(var nativeProxy=new GenericContainer<>(image)
-                .withImagePullPolicy(imageName->false).withAccessToHost(true).withLabel("daswork.test","native-positive-mtls-20261017")
-                .withEnv("DATABASE_URL","postgresql://turn_activation:"+PASSWORD+"@host.testcontainers.internal:"+postgres.getMappedPort(5432)+"/"+database)
-                .withEnv("LITELLM_MASTER_KEY","sk-explicit-native-authentication-master-fixture-0123456789").withEnv("LITELLM_SALT_KEY",uuid())
-                .withEnv("LITELLM_TELEMETRY","False").withEnv("CONTROL_HOST_PORT",String.valueOf(controlPort)).withEnv("NATIVE_THREAD_ID",thread)
-                .withEnv("DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256",serverPin)
-                .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/tests/ca.crt").withEnv("DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE","/tests/worker.crt").withEnv("DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE","/tests/worker.key")
-                .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("ca.crt")),"/tests/ca.crt")
-                .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.crt")),"/tests/worker.crt")
-                .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.key")),"/tests/worker.key")
-                .withCopyToContainer(MountableFile.forClasspathResource("enterprise/litellm-native-normal-call-probe.py"),"/tests/normal-probe.py")
-                .withCreateContainerCmdModifier(command->command.withEntrypoint("sleep")).withCommand("3600")){
-                nativeProxy.start();verifyNativeAuthenticationRuntime(nativeProxy);
-                String nativeImageId=nativeProxy.getContainerInfo().getImageId();
-                String expectedImageId=System.getProperty("daswork.native.normal-image-id");
-                if(expectedImageId!=null)assertEquals(expectedImageId,nativeImageId);
-                var schema=nativeProxy.execInContainer("prisma","db","push","--schema=/app/schema.prisma","--skip-generate");assertEquals(0,schema.getExitCode(),schema.getStderr());
-                // Warm the real HTTP connector/serialization with a read-only missing-ID request before the ten-second hold window.
-                var readiness=client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(base+"/"+uuid())).timeout(Duration.ofSeconds(10)).GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString());
-                assertEquals(404,readiness.statusCode());assertEquals(0L,count("enterprise_ai_native_request_hold"));
-                try(var pool=Executors.newSingleThreadExecutor()){
-                    var execution=pool.submit(()->nativeProxy.execInContainer("python","/tests/normal-probe.py",mode));
-                    long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(90);
-                    while(count("enterprise_ai_native_request_hold")==0 && !execution.isDone() && System.nanoTime()<deadline)Thread.sleep(20);
-                    if(count("enterprise_ai_native_request_hold")==0){
-                        var early=execution.get(15,TimeUnit.SECONDS);fail("No actual native hold: "+early.getStdout()+early.getStderr());
-                    }
-                    assertEquals(1L,count("enterprise_ai_native_request_hold"));
-                    String id=jdbc.queryForObject("select id::text from enterprise_ai_native_request_hold",String.class);
-                    Hold original=holds.get(principal,id);assertEquals("HELD",original.state());assertNull(original.sendClaimedAt());assertNull(original.owner().processGeneration());assertEquals("PREPARED",generation());
-                    var discovered=main.discover(discoveryScope("business-turn"));assertEquals(1,((List<?>)discovered.get("holds")).size());
-                    if(permissionWait){
-                        try{
-                            if(confirmedWait)assertEquals("CONFIRMED",main.confirm(id,sign(original,signingKey)).get("state"));
-                            long barrierDeadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
-                            while(nativeProxy.execInContainer("test","-s","/tmp/native-permission-wait.json").getExitCode()!=0 && !execution.isDone() && System.nanoTime()<barrierDeadline)Thread.sleep(20);
-                            var barrier=nativeProxy.execInContainer("cat","/tmp/native-permission-wait.json");assertEquals(0,barrier.getExitCode(),barrier.getStderr());
-                            var waiting=JSON.read(barrier.getStdout(),Map.class);assertEquals(id,waiting.get("holdId"));
-                            assertEquals(confirmedWait?"CONFIRMED":"HELD",waiting.get("state"));
-                            if(mode.endsWith("grant"))saveWaitingRequestGrant(policy,false);else qualified.set(false);
-                            var denied=permissions.calculatePending().orElseThrow();
-                            assertEquals(1L,new NativeModelPermissionRevocations(store).status(denied.id()).originalCleanupPending());
-                            assertEquals("REVOKED",jdbc.queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential()));
-                            if(mode.endsWith("grant"))saveWaitingRequestGrant(policy,true);else qualified.set(true);
-                            permissions.calculatePending().orElseThrow();
-                            assertEquals(List.of("200"),policy.snapshot().effective(new AiGrantContracts.Subject(AiGrantContracts.SubjectType.USER,"42")).effective());
-                            if(confirmedWait)assertThrows(EnterpriseException.class,()->holds.claim(principal,id));
-                            else assertThrows(EnterpriseException.class,()->main.confirm(id,sign(original,signingKey)));
-                            assertEquals(confirmedWait?"CONFIRMED":"HELD",holds.get(principal,id).state());
-                            assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_request_hold_event where state='SEND_CLAIMED'",Long.class));
-                        }finally{assertEquals(0,nativeProxy.execInContainer("touch","/tmp/native-permission-wait-release").getExitCode());}
-                    }else if(mode.equals("grant-withdrawn")){
-                        jdbc.update("delete from enterprise_ai_model_grant_item where model_id=200");
-                        assertThrows(EnterpriseException.class,()->main.confirm(id,sign(original,signingKey)));assertEquals(0L,count("enterprise_ai_native_turn_activation"));
-                    }else{
-                        assertEquals("CONFIRMED",main.confirm(id,sign(original,signingKey)).get("state"));
-                        assertEquals(1L,count("enterprise_ai_native_turn_activation"));
-                    }
-                    var completed=execution.get(mode.equals("execution-deadline")?145:45,TimeUnit.SECONDS);
-                    String diagnosticPrefix="DASWORK_NATIVE_NORMAL_CALL_DIAGNOSTIC=";
-                    var diagnostic=completed.getStdout().lines().filter(value->value.startsWith(diagnosticPrefix)).findFirst();
-                    if(diagnostic.isPresent())java.nio.file.Files.writeString(Path.of("target/native-normal-call-"+mode+"-diagnostic.json"),diagnostic.get().substring(diagnosticPrefix.length()));
-                    assertEquals(0,completed.getExitCode(),completed.getStdout()+completed.getStderr());
-                    String prefix="DASWORK_NATIVE_NORMAL_CALL_RESULT=";String line=completed.getStdout().lines().filter(value->value.startsWith(prefix)).findFirst().orElseThrow();
-                    Map<String,Object> result=JSON.read(line.substring(prefix.length()),Map.class);
-                    assertEquals(id,result.get("holdId"));assertEquals(original.requestDigest(),result.get("requestDigest"));assertEquals(true,result.get("resourcesClosed"));
-                    Hold terminal=holds.get(principal,id);
-                    if(mode.equals("success")||mode.equals("success-stream"))assertEquals("UPSTREAM_FINISHED",terminal.state());
-                    else if(mode.equals("lost-claim-ack"))assertEquals("UNKNOWN",terminal.state());
-                    else if(mode.equals("grant-withdrawn")||permissionWait)assertEquals("CANCELLED",terminal.state());
-                    else assertEquals("UNKNOWN",terminal.state());
-                    if(mode.equals("execution-deadline")){
-                        assertEquals(true,result.get("providerDisconnectedAfterDeadline"));
-                        assertEquals(original.owner(),terminal.owner());
-                        assertFalse(Instant.parse(original.owner().expiresAt()).isAfter(Instant.now()));
-                        var counters=new HistoricalTaskExecutionLimitFixture(store,"999","999","999").snapshot(prepared.task());
-                        assertEquals(1,counters.consumedCalls());assertEquals(1,counters.unresolvedConsumedCalls());
-                        assertTrue(counters.activeTimeUpperBoundMillis()>=counters.limits().maxActiveMillis());
-                        result.put("taskActiveTimeDeadline",original.owner().expiresAt());
-                        result.put("taskConsumedCalls",counters.consumedCalls());result.put("taskUnresolvedCalls",counters.unresolvedConsumedCalls());
-                    }
-                    assertFalse(holds.claim(principal,id).maySend());
-                    assertEquals(mode.equals("provider-401")?1L:0L,count("enterprise_ai_native_credential_authentication_failure"));
-                    assertEquals(mode.equals("grant-withdrawn")||(permissionWait&&!confirmedWait)?"PREPARED":"RUNNING",generation());
-                    if(permissionWait){
-                        assertEquals(1L,count("enterprise_ai_native_request_hold"));assertEquals(confirmedWait?1L:0L,count("enterprise_ai_native_turn_activation"));
-                        assertEquals("REVOKED",jdbc.queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential()));
-                        assertEquals("INVALIDATED",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,prepared.delivery()));
-                        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_request_hold_event where state='SEND_CLAIMED'",Long.class));
-                        result.put("changeTimeCalculationAndOriginalKeyRevocation",true);result.put("restoredPermissionDoesNotReviveOriginalKey",true);
-                        result.put("nativeOriginalKeyCleanup","PENDING_NOT_EXECUTED");result.put("fullServingFleetEffectiveness","NOT_VERIFIED");
-                    }
-                    result.put("nativeImage",image);result.put("nativeImageId",nativeImageId);result.put("nativeRuntimeManifestVerified",true);result.put("policyModuleHashesMatched",9);
-                    result.put("javaBusinessAuthority","ACTUAL_PG_CURRENT_SCOPE_AND_COMMIT_RECHECK");result.put("javaHoldState",terminal.state());
-                    result.put("javaTurnActivations",count("enterprise_ai_native_turn_activation"));result.put("javaAuthenticationDenials",count("enterprise_ai_native_credential_authentication_failure"));
-                    java.nio.file.Files.writeString(Path.of("target/native-normal-call-"+mode+".json"),JSON.write(result));
-                }
-            }
-        });
-    }
-    private Map<String,Object> nativeAuthenticationProbe(GenericContainer<?> container,String mode) throws Exception {
-        var execution=container.execInContainer("python","/tests/probe.py",mode);assertEquals(0,execution.getExitCode(),execution.getStdout()+execution.getStderr());
-        String prefix="DASWORK_NATIVE_AUTHENTICATION_RESULT=";String line=execution.getStdout().lines().filter(value->value.startsWith(prefix)).findFirst().orElseThrow();return JSON.read(line.substring(prefix.length()),Map.class);
-    }
-    private void verifyNativeAuthenticationRuntime(GenericContainer<?> container) throws Exception {
-        var runtime=container.execInContainer("python","/app/daswork/verify-runtime.py");assertEquals(0,runtime.getExitCode(),runtime.getStdout()+runtime.getStderr());
-        var expected=new TreeMap<String,String>();try(var files=java.nio.file.Files.list(Path.of("../../litellm-runtime/native-policy-v1/daswork_native_policy"))){
-            for(var file:files.filter(path->path.getFileName().toString().endsWith(".py")).toList())expected.put(file.getFileName().toString(),ExecutionProof.hash(java.nio.file.Files.readAllBytes(file)));
-        }assertEquals(Set.of("__init__.py","admission.py","app.py","atomic_admission.py","context.py","control.py","credential.py","hooks.py","process.py","team_permission.py"),expected.keySet());
-        var policy=container.execInContainer("python","-c","import hashlib,json,sys;from pathlib import Path;import daswork_native_policy;expected=json.loads(sys.argv[1]);root=Path(daswork_native_policy.__file__).parent;assert {p.name for p in root.glob('*.py')}==set(expected);assert all(hashlib.sha256((root/name).read_bytes()).hexdigest()==digest for name,digest in expected.items());print('POLICY_MODULES_MATCH_SOURCE')",JSON.write(expected));
-        assertEquals(0,policy.getExitCode(),policy.getStderr());assertEquals("POLICY_MODULES_MATCH_SOURCE",policy.getStdout().trim());
-    }
-    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.desktop-java",matches="true")
-    void businessActualEmployeeSignsJavaPreparationAndRetainsNativeKeyRefusal() throws Exception {
-        businessAuthority();
-        withHoldHttp((controlClient,controlBase)->{
-            int controlPort=java.net.URI.create(controlBase).getPort();
-            org.testcontainers.Testcontainers.exposeHostPorts(controlPort,postgres.getMappedPort(5432));
-            String database="native_desktop_"+uuid().replace("-","");assertEquals(0,postgres.execInContainer("createdb","-U","turn_activation",database).getExitCode());
-            var root=java.nio.file.Files.createTempDirectory(Path.of("target").toAbsolutePath(),"native-desktop-java-");
-            String master="sk-explicit-native-desktop-master-fixture-0123456789";
-            String image=System.getProperty("daswork.native.desktop-java.image","daswork/litellm-native-runtime@sha256:c6e287d728a74543ca635eff63fe5cdaea89890ec43a72dd02cc6b7b1cfddb7c");
-            var config=root.resolve("native.yaml");java.nio.file.Files.writeString(config,JSON.write(Map.of("model_list",List.of(Map.of("model_name","dw-model-200-r1-p2","litellm_params",Map.of("model","openai/explicit-local-fixture","api_base","http://127.0.0.1:1/v1","api_key","sk-explicit-no-provider-fixture"))),"general_settings",Map.of())));
-            var keys=java.security.KeyStore.getInstance("PKCS12");try(var input=java.nio.file.Files.newInputStream(tls.server)){keys.load(input,tls.password.toCharArray());}
-            String pin=ExecutionProof.hash(keys.getCertificate("service").getEncoded());
-            try(var redis=new GenericContainer<>("redis:7.4-alpine").withImagePullPolicy(name->false).withExposedPorts(6379).withCommand("redis-server","--requirepass",PASSWORD);
-                var nativeProxy=new GenericContainer<>(image).withImagePullPolicy(name->false).withAccessToHost(true).withExposedPorts(8443)
-                    .withLabel("daswork.test","native-desktop-java-20261017")
-                    .withEnv("DATABASE_URL","postgresql://turn_activation:"+PASSWORD+"@host.testcontainers.internal:"+postgres.getMappedPort(5432)+"/"+database)
-                    .withEnv("LITELLM_MASTER_KEY",master).withEnv("LITELLM_SALT_KEY",uuid()).withEnv("LITELLM_TELEMETRY","False")
-                    .withEnv("CONTROL_HOST_PORT",String.valueOf(controlPort)).withEnv("PYTHONPATH","/tests:/opt/daswork-policy").withEnv("CONFIG_FILE_PATH","/tests/native.yaml")
-                    .withEnv("DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256",pin).withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/tests/ca.crt")
-                    .withEnv("DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE","/tests/worker.crt").withEnv("DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE","/tests/worker.key")
-                    .withCopyToContainer(MountableFile.forHostPath(config),"/tests/native.yaml")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("ca.crt")),"/tests/ca.crt")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.crt")),"/tests/worker.crt")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("worker.key")),"/tests/worker.key")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("server.crt")),"/tests/server.crt")
-                    .withCopyToContainer(MountableFile.forHostPath(tls.root.resolve("server.key")),"/tests/server.key")
-                    .withCopyToContainer(MountableFile.forClasspathResource("enterprise/litellm-native-java-server.py"),"/tests/native-java-server.py")
-                    .withCreateContainerCmdModifier(command->command.withEntrypoint("python")).withCommand("/tests/native-java-server.py")
-                    .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofSeconds(120)))) {
-                redis.start();nativeProxy.start();
-                String expectedImageId=System.getProperty("daswork.native.desktop-java.image-id");
-                if(expectedImageId!=null)assertEquals(expectedImageId,nativeProxy.getContainerInfo().getImageId(),"Native test image changed after offline verification");
-                verifyNativeAuthenticationRuntime(nativeProxy);
-                var nativeSources=nativeProxy.execInContainer("python","-c","import hashlib,importlib,json,sys;from pathlib import Path;expected=json.loads(sys.argv[1]);assert all(hashlib.sha256(Path(importlib.import_module(name).__file__).read_bytes()).hexdigest()==digest for name,digest in expected.items());print('NATIVE_GUARD_SOURCES_MATCH_FIXED_REFERENCE')",JSON.write(Map.of("litellm.proxy.management_endpoints.key_management_endpoints","97572285edefc650b174576276ae23640f86d8a4086f4ec08dc94f3af855b117","litellm.proxy.management_endpoints.common_utils","8c1dafd249d98ce8374667f034a8f3754587e37354f2728da75072271213232a","litellm.proxy.proxy_server","b9b4340c8714035315145d237162db9edcc580774b422ab94853d4c953e9262d")));
-                assertEquals(0,nativeSources.getExitCode(),nativeSources.getStderr());assertEquals("NATIVE_GUARD_SOURCES_MATCH_FIXED_REFERENCE",nativeSources.getStdout().trim());
-                String origin="https://localhost:"+nativeProxy.getMappedPort(8443);
-                var trust=javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
-                var trustKeys=java.security.KeyStore.getInstance("PKCS12");try(var input=java.nio.file.Files.newInputStream(tls.trust)){trustKeys.load(input,tls.password.toCharArray());}trust.init(trustKeys);
-                var ssl=javax.net.ssl.SSLContext.getInstance("TLS");ssl.init(null,trust.getTrustManagers(),null);
-                var binding=keyBindings.resolve(42);
-                // Native user/team setup is real. No organization, Tag, budget or license is fabricated in native PG.
-                try(var setup=new LiteLlmAdminAdapter(java.net.URI.create(origin),ssl,pin,master.toCharArray(),JSON)){
-                    assertEquals(200,setup.exchange("POST","/user/new",JSON.write(Map.of("user_id",binding.userId(),"auto_create_key",false,"send_invite_email",false,"user_role","internal_user"))).status());
-                    assertEquals(200,setup.exchange("POST","/team/new",JSON.write(Map.of("team_id",binding.teamId(),"team_alias",binding.teamId()))).status());
-                }
-                var ownership=new GatewayCredentialOwnership(store,"hold-fixture",origin,pin);
-                var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",keyBindings);providers.registerSingleton("ownership",ownership);
-                byte[] encryption=new byte[32];new SecureRandom().nextBytes(encryption);
-                try(var runtime=new NativeCredentialConfiguration().nativeCredentialRuntime(store,JSON,ownership,
-                    origin,pin,tls.trust.toString(),tls.password,master,"redis://"+redis.getHost()+":"+redis.getMappedPort(6379),PASSWORD,0,Base64.getEncoder().encodeToString(encryption))){
-                    Arrays.fill(encryption,(byte)0);
-                    var historicalCoordinator=new HistoricalGatewayCredentialFixture(store,new HistoricalGatewayBindingLeaseFixture(store),(NativeV1AdminAdapter)org.springframework.test.util.ReflectionTestUtils.getField(runtime,"sessionApi"),(GatewayCredentialDeliveryStore)org.springframework.test.util.ReflectionTestUtils.getField(runtime,"delivery"),keyBindings,ownership);
-                    providers.registerSingleton("runtime",(HistoricalNativeCredentialRuntimeFixture)()->historicalCoordinator);
-                    var main=spy(new EnterpriseSessions(store));var actor=new EnterpriseActor(42,"prepared.credential.fixture",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP);
-                    doReturn(actor).when(main).requireDesktop();doReturn(prepared.session()).when(main).desktopOriginReference();
-                    doAnswer(call->store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()))).when(main).requireDesktopOrigin(42,1,prepared.session());
-                    var instances=new ExecutionInstanceService(store,main);var limits=new HistoricalTaskExecutionLimitFixture(store,"3","120","2");
-                    var policy=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1");
-                    var models=new DesktopModelCatalogService(store,main,new ModelGrantPolicy(store,JSON,List.of(value->List.of())),JSON);
-                    var tasks=new HistoricalDesktopTaskServiceFixture(store,main,instances,limits);
-                    var preparation=new HistoricalDesktopGenerationPreparationFixture(store,limits,JSON,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
-                    var generations=new HistoricalDesktopGenerationServiceFixture(store,main,instances,new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),models,JSON,limits,preparation);
-                    var credentials=new HistoricalDesktopCredentialServiceFixture(store,main,instances,policy,models,providers.getBeanProvider(NativeCredentialRuntime.class));
-                    var beans=Map.<String,Object>of("json",JSON,"instances",instances,"models",models,"tasks",tasks,"generations",generations,"credentials",credentials,
-                        "bootstrap",new NativeThreadBootstrapService(store,main,instances,ownership,origin+"/v1"),"requestHolds",new HistoricalDesktopRequestHoldServiceFixture(store,main,instances,holds),
-                        "lifecycle",new DesktopGenerationLifecycleService(store,main,instances),
-                        "cleanup",new DesktopCredentialCleanupService(store,main,instances,providers.getBeanProvider(NativeCredentialRuntime.class)));
-                    String token="fixture-session-"+uuid();
-                    withDesktopJavaHttp(beans,token,true,(base,calls)->{
-                        var session=store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()));
-                        var input=root.resolve("desktop.json");
-                        java.nio.file.Files.writeString(input,JSON.write(Map.of("caFile",tls.root.resolve("ca.crt").toString(),"session",Map.of("baseUrl",base,"token",token,"sessionRef",session.reference(),"enterpriseId",session.enterpriseId(),"purpose","NORMAL","expiresAt",session.expiresAt().toString(),"user",Map.of("id","42","login","prepared.credential.fixture","name","隔离员工","role","EMPLOYEE","state","ACTIVE","version",1)))));
-                        java.nio.file.Files.setPosixFilePermissions(input,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
-                        var nodeReport=Path.of("target/native-desktop-java-node.json").toAbsolutePath();var nodeLog=Path.of("target/native-desktop-java-node.log").toAbsolutePath();
-                        var builder=new ProcessBuilder(System.getProperty("daswork.native.desktop-java.node","node"),"scripts/verify-workbench-native-chat.mjs","--java-refusal")
-                            .directory(Path.of("../../../desktop-app").toAbsolutePath().normalize().toFile()).redirectErrorStream(true).redirectOutput(nodeLog.toFile());
-                        builder.environment().put("DASWORK_NATIVE_JAVA_CONFIG",input.toString());builder.environment().put("DASWORK_NATIVE_CHAT_REPORT",nodeReport.toString());
-                        builder.environment().put("DASWORK_NATIVE_CHAT_FAILURE_SCREENSHOT",Path.of("target/native-desktop-java-failure.png").toAbsolutePath().toString());
-                        var child=builder.start();
-                        try {assertTrue(child.waitFor(180,TimeUnit.SECONDS),"Owned Electron verifier did not finish");assertEquals(0,child.exitValue(),"Read target/native-desktop-java-node.log for isolated diagnostics");}
-                        finally{if(child.isAlive()){child.destroy();if(!child.waitFor(5,TimeUnit.SECONDS))child.destroyForcibly();}}
-                        var node=JSON.read(java.nio.file.Files.readString(nodeReport),Map.class);assertEquals(List.of(),node.get("failures"));assertEquals(true,node.get("resourcesClosed"));
-                        var observed=JSON.map(((List<?>)node.get("scenarios")).getFirst());String task=observed.get("serverTaskId").toString();assertNotEquals(prepared.task(),task);
-                        var original=jdbc.queryForMap("select g.thread_id,g.state,p.admission_profile,p.runtime_reference,p.runtime_version,p.runtime_qualified_at,p.runtime_execution_instance_id,p.business_checked_at,p.credential_id from enterprise_ai_generation g join enterprise_ai_generation_preparation p using(task_id,generation) where g.task_id=?::uuid",task);
-                        assertEquals(observed.get("nativeThreadId"),original.get("thread_id"));assertEquals("PREPARED",original.get("state"));assertEquals("TRUSTED_MAIN_V1",original.get("admission_profile"));
-                        for(String field:List.of("runtime_reference","runtime_version","runtime_qualified_at"))assertNull(original.get(field));
-                        assertNotNull(original.get("business_checked_at"));assertEquals(JSON.map(observed.get("proof")).get("executionInstanceId"),original.get("runtime_execution_instance_id").toString());
-                        var credential=jdbc.queryForMap("select state,cleanup_state,native_fingerprint,send_started_at from enterprise_ai_native_credential where id=?::uuid",original.get("credential_id").toString());
-                        assertEquals("REVOKED",credential.get("state"));assertEquals("PENDING",credential.get("cleanup_state"));assertNull(credential.get("native_fingerprint"));assertNotNull(credential.get("send_started_at"));
-                        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_delivery where credential_id=?::uuid",Long.class,original.get("credential_id").toString()));
-                        assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));
-                        for(String path:List.of("/desktop/ai/instances/registrations","/desktop/ai/tasks","/desktop/ai/tasks/"+task+"/generations","/desktop/ai/tasks/"+task+"/credentials:issue"))assertEquals(1,calls.get("POST "+path).get());
-                        assertFalse(calls.keySet().stream().anyMatch(path->path.endsWith("credentials:claim")));
-                        var stopped=JSON.map(((List<?>)node.get("scenarios")).get(1));
-                        var lifecycle=JSON.map(((List<?>)stopped.get("lifecycles")).getFirst());
-                        var intent=JSON.map(lifecycle.get("intent"));String lifecycleId=intent.get("operationId").toString();
-                        assertEquals(task,intent.get("taskId"));assertEquals("STOP",intent.get("action"));assertNull(intent.get("nativeTurnId"));assertNull(intent.get("nativeResult"));
-                        assertEquals(lifecycle.get("receipt"),((DesktopGenerationLifecycleService)beans.get("lifecycle")).operation(lifecycleId));
-                        assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_generation_lifecycle_receipt r join enterprise_ai_generation_lifecycle_challenge c using(operation_id) where c.task_id=?::uuid and r.state='ACCEPTED' and c.consumed_at is not null",Long.class,task));
-                        assertEquals(true,jdbc.queryForObject("select enterprise_ai_native_generation_is_fenced(?::uuid,1)",Boolean.class,task));
-                        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_model_grant_item where model_id=200",Long.class));
-                        assertEquals(1,calls.get("FIXTURE MODEL_WITHDRAWAL_BEFORE_STOP").get());assertEquals(1,calls.get("FIXTURE LOST_COMMITTED_LIFECYCLE_ACK").get());
-                        String lifecyclePath="/desktop/ai/tasks/"+task+"/generations/1/lifecycle";
-                        assertEquals(1,calls.get("POST "+lifecyclePath+"/challenges").get());assertEquals(1,calls.get("POST "+lifecyclePath).get());
-                        assertTrue(calls.get("GET /desktop/ai/generation-lifecycle-operations/"+lifecycleId).get()>=1);
-                        assertEquals(1,calls.get("POST /desktop/ai/tasks/"+task+"/credentials:revoke").get());
-                        assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));
-                        var raw=nativeProxy.execInContainer("cat","/tmp/native-java-observations.json");assertEquals(0,raw.getExitCode());
-                        java.nio.file.Files.writeString(Path.of("target/native-desktop-java-observations.json"),raw.getStdout());
-                        List<?> requests=JSON.read(raw.getStdout(),List.class);var issues=requests.stream().map(JSON::map).filter(value->"/key/generate".equals(value.get("path"))).toList();
-                        assertEquals(Set.of("/user/new","/team/new","/key/generate"),requests.stream().map(JSON::map).filter(value->"POST".equals(value.get("method"))).map(value->value.get("path")).collect(java.util.stream.Collectors.toSet()));
-                        assertEquals(1,issues.size());var issue=issues.getFirst();assertEquals(403,issue.get("status"));assertEquals(true,issue.get("premiumTagsRejected"));
-                        var sent=JSON.map(issue.get("keySpecification"));assertEquals(binding.ancestorTags(),sent.get("tags"));assertEquals(binding.organizationId(),sent.get("organization_id"));assertEquals(binding.userId(),sent.get("user_id"));assertEquals(binding.teamId(),sent.get("team_id"));
-                        assertEquals(List.of("dw-model-200-r1-p2"),sent.get("models"));assertEquals("dw-credential-"+original.get("credential_id"),sent.get("key_alias"));
-                        assertEquals(0L,requests.stream().map(JSON::map).filter(value->Set.of("/responses","/v1/responses","/chat/completions","/v1/chat/completions").contains(value.get("path"))).count());
-                        var result=new LinkedHashMap<String,Object>();result.put("node",node);result.put("nativeRequests",requests);result.put("javaHttpCalls",calls);result.put("nativeKeyStateBeforeStop","ISSUE_UNKNOWN");result.put("nativeKeyStateAfterStop","REVOKED");result.put("cleanupState","PENDING");result.put("generationFenced",true);result.put("generationState","PREPARED");result.put("lifecycleReceipt",lifecycle.get("receipt"));result.put("nativeImage",image);result.put("policyModuleHashesMatched",7);result.put("nativeLicenseGuardSourcesMatched",3);result.put("paidCalls",0);result.put("licenseChecksUnchanged",true);
-                        java.nio.file.Files.writeString(Path.of("target/native-desktop-java.json"),JSON.write(result));
-                    });
-                }
-            }finally{try(var files=java.nio.file.Files.walk(root)){for(var file:files.sorted(Comparator.reverseOrder()).toList())java.nio.file.Files.delete(file);}}
-        });
-    }
-    /** Real Main/native terminal and Java/PG lifecycle; credentials, gateway and Provider remain isolated fixtures. */
-    @ParameterizedTest @ValueSource(strings={"success","lost-confirm-ack","wrong-turn","authentication-failure","deadline-before-http","deadline-gateway-silent","deadline-pending-hold"})
-    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.desktop-java-terminal",matches="true")
-    void businessActualMainReportsNativeTerminalToJava(String scenario) throws Exception {
-        boolean deadlineCase=scenario.startsWith("deadline-");
-        long fixtureMaxActiveMillis="deadline-pending-hold".equals(scenario)?8000L:deadlineCase?20000L:120000L;
-        var main=spy(new EnterpriseSessions(store));var actor=new EnterpriseActor(42,"prepared.credential.fixture",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP);
-        doReturn(actor).when(main).requireDesktop();doReturn(prepared.session()).when(main).desktopOriginReference();
-        doAnswer(call->store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()))).when(main).requireDesktopOrigin(42,1,prepared.session());
-        var instances=new ExecutionInstanceService(store,main);var limits=new HistoricalTaskExecutionLimitFixture(store,"3",Long.toString(fixtureMaxActiveMillis/1000),"2");
-        var policy=new ExecutionAdmissionPolicy("TRUSTED_MAIN_V1");
-        var models=new DesktopModelCatalogService(store,main,new ModelGrantPolicy(store,JSON,List.of(value->List.of())),JSON);
-        var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",keyBindings);providers.registerSingleton("ownership",gatewayOwner);
-        var preparation=new HistoricalDesktopGenerationPreparationFixture(store,limits,JSON,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class));
-        var lifecycle=new DesktopGenerationLifecycleService(store,main,instances);
-        var beans=Map.<String,Object>of("json",JSON,"instances",instances,"models",models,"tasks",new HistoricalDesktopTaskServiceFixture(store,main,instances,limits),
-            "generations",new HistoricalDesktopGenerationServiceFixture(store,main,instances,new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),models,JSON,limits,preparation),"lifecycle",lifecycle,
-            "closure",new DesktopGenerationClosureService(store,main,instances));
-        var root=java.nio.file.Files.createTempDirectory(Path.of("target").toAbsolutePath(),"native-main-java-terminal-");
-        try {
-            String token="fixture-session-"+uuid();
-            withDesktopJavaHttp(beans,token,false,DesktopTerminalJavaHttpConfiguration.class,(base,calls)->{
-                var session=store.tx(()->sessions.requireDesktopOriginCommit(42,1,prepared.session()));var input=root.resolve("desktop.json");
-                java.nio.file.Files.writeString(input,JSON.write(Map.of("scenario",scenario,"modelId","200","modelRoute","dw-model-200-r1-p2","session",Map.of("baseUrl",base,"token",token,"sessionRef",session.reference(),"enterpriseId",session.enterpriseId(),"purpose","NORMAL","expiresAt",session.expiresAt().toString(),"user",Map.of("id","42","login","prepared.credential.fixture","name","隔离员工","role","EMPLOYEE","state","ACTIVE","version",1)))));
-                java.nio.file.Files.setPosixFilePermissions(input,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
-                var nodeReport=Path.of("target/native-main-java-terminal-"+scenario+"-node.json").toAbsolutePath();
-                var builder=new ProcessBuilder(System.getProperty("daswork.native.desktop-java.node","node"),"scripts/verify-workbench-native-chat.mjs","--scenario",scenario)
-                    .directory(Path.of("../../../desktop-app").toAbsolutePath().normalize().toFile()).redirectErrorStream(true)
-                    .redirectOutput(Path.of("target/native-main-java-terminal-"+scenario+"-node.log").toAbsolutePath().toFile());
-                builder.environment().put("DASWORK_NATIVE_CHAT_JAVA_CONFIG",input.toString());builder.environment().put("DASWORK_NATIVE_CHAT_REPORT",nodeReport.toString());
-                builder.environment().put("DASWORK_NATIVE_CHAT_FAILURE_SCREENSHOT",Path.of("target/native-main-java-terminal-"+scenario+"-failure.png").toAbsolutePath().toString());
-                var child=builder.start();
-                try {assertTrue(child.waitFor(180,TimeUnit.SECONDS),"Owned Electron verifier did not finish");assertEquals(0,child.exitValue(),"Read target/native-main-java-terminal-"+scenario+"-node.log for isolated diagnostics");}
-                finally {if(child.isAlive()){child.destroy();if(!child.waitFor(5,TimeUnit.SECONDS))child.destroyForcibly();}}
-                var node=JSON.read(java.nio.file.Files.readString(nodeReport),Map.class);assertEquals(List.of(),node.get("failures"));assertEquals(true,node.get("resourcesClosed"));assertEquals(1,node.get("executionNativeProcessCount"));assertTrue(((Number)node.get("ownedNativeProcesses")).intValue()>=((Number)node.get("executionNativeProcessCount")).intValue());
-                var observed=JSON.map(((List<?>)node.get("scenarios")).getFirst());assertEquals(true,observed.get("javaControl"));
-                String task=observed.get("serverTaskId").toString();assertNotEquals(prepared.task(),task);
-                var source=jdbc.queryForMap("select g.thread_id,g.native_turn_id,g.state,p.operation_id,p.admission_profile,p.runtime_reference,p.runtime_version,p.runtime_qualified_at,p.runtime_execution_instance_id,p.business_checked_at,p.credential_id from enterprise_ai_generation g join enterprise_ai_generation_preparation p using(task_id,generation) where g.task_id=?::uuid",task);
-                assertEquals(observed.get("nativeThreadId"),source.get("thread_id"));assertNull(source.get("native_turn_id"));assertEquals("PREPARED",source.get("state"));assertEquals("TRUSTED_MAIN_V1",source.get("admission_profile"));
-                for(String field:List.of("runtime_reference","runtime_version","runtime_qualified_at"))assertNull(source.get(field));assertNotNull(source.get("business_checked_at"));
-                assertEquals(JSON.map(observed.get("proof")).get("executionInstanceId"),source.get("runtime_execution_instance_id").toString());
-                var credential=jdbc.queryForMap("select state,native_fingerprint,send_started_at from enterprise_ai_native_credential where id=?::uuid",source.get("credential_id").toString());
-                assertEquals("ISSUING",credential.get("state"));assertNull(credential.get("native_fingerprint"));assertNull(credential.get("send_started_at"));
-                assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_delivery where credential_id=?::uuid",Long.class,source.get("credential_id").toString()));
-                assertEquals(0L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_turn_activation"));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_attempt\')",String.class));
-                for(String path:List.of("/desktop/ai/instances/registrations","/desktop/ai/tasks","/desktop/ai/tasks/"+task+"/generations"))assertEquals(1,calls.get("POST "+path).get());
-                assertFalse(calls.keySet().stream().anyMatch(path->path.contains("credential")||path.contains("native-request-holds")),"Fixture credentials and holds must not masquerade as Java execution");
-                var reports=(List<?>)observed.get("lifecycles");boolean terminal=!deadlineCase && !"wrong-turn".equals(scenario);
-                assertEquals(terminal,jdbc.queryForObject("select enterprise_ai_native_generation_is_fenced(?::uuid,1)",Boolean.class,task));
-                long acceptedLifecycles=0,rejectedLifecycles=0;
-                if(terminal){
-                    boolean authenticationFailure="authentication-failure".equals(scenario);
-                    int expectedActions=authenticationFailure?2:1;assertEquals(expectedActions,reports.size());
-                    var actions=new HashSet<String>();var operationIds=new HashSet<String>();
-                    for(var value:reports){
-                        var report=JSON.map(value);var intent=JSON.map(report.get("intent"));var result=JSON.map(report.get("receipt"));
-                        String action=intent.get("action").toString(),operationId=intent.get("operationId").toString();
-                        assertTrue(actions.add(action),"Each lifecycle action must retain its single original operation");assertTrue(operationIds.add(operationId));
-                        assertEquals(observed.get("nativeTurnId"),intent.get("nativeTurnId"));assertEquals(source.get("operation_id").toString(),intent.get("preparationOperationId"));
-                        assertEquals(operationId,result.get("operationId"));assertEquals(action,result.get("action"));assertEquals(result,lifecycle.operation(operationId));
-                        if("STOP".equals(action)){assertTrue(authenticationFailure);assertNull(intent.get("nativeResult"));assertNull(result.get("nativeResult"));assertNull(result.get("nativeResultSource"));}
-                        else {assertEquals("NATIVE_TERMINAL",action);assertEquals(observed.get("nativeState"),intent.get("nativeResult"));assertEquals(intent.get("nativeResult"),result.get("nativeResult"));assertEquals("MAIN_REPORT",result.get("nativeResultSource"));}
-                        assertEquals("UNCONFIRMED",result.get("taskClosureState"));assertEquals("UNKNOWN",result.get("upstreamStopState"));assertEquals("UNKNOWN",result.get("costSettlementState"));
-                        assertEquals(false,result.get("executionAuthorized"));assertEquals(false,result.get("runtimeQualified"));
-                        if("ACCEPTED".equals(result.get("state"))){acceptedLifecycles++;assertNull(result.get("errorCode"));assertEquals(true,result.get("fenceRecorded"));}
-                        else {assertTrue(authenticationFailure);assertEquals("REJECTED",result.get("state"));assertEquals("LIFECYCLE_ALREADY_RECORDED",result.get("errorCode"));assertEquals(false,result.get("fenceRecorded"));rejectedLifecycles++;}
-                        assertTrue(calls.get("GET /desktop/ai/generation-lifecycle-operations/"+operationId).get()>=1);
-                    }
-                    assertEquals(authenticationFailure?Set.of("NATIVE_TERMINAL","STOP"):Set.of("NATIVE_TERMINAL"),actions);assertTrue(acceptedLifecycles>=1);
-                    String path="/desktop/ai/tasks/"+task+"/generations/1/lifecycle";
-                    assertEquals(expectedActions,calls.get("POST "+path+"/challenges").get());assertEquals(expectedActions,calls.get("POST "+path).get());
-                    assertEquals(acceptedLifecycles,jdbc.queryForObject("select count(*) from enterprise_audit where action='FENCE_DESKTOP_GENERATION' and object_id=?",Long.class,task));
-                    assertEquals(rejectedLifecycles,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_GENERATION_LIFECYCLE' and object_id=?",Long.class,task));
-                    if(authenticationFailure){
-                        var stats=JSON.map(observed.get("stats"));assertEquals(0,stats.get("upstreamCalls"));assertEquals(0,stats.get("confirmationPosts"));assertEquals(1,stats.get("cleanupPosts"));
-                        assertNull(observed.get("activityEvidence"));assertNull(observed.get("activitySnapshot"));assertEquals("LOCAL_FIXTURE_ONLY",observed.get("cleanupProjection"));
-                        var cleanups=(List<?>)observed.get("credentialCleanups");assertEquals(1,cleanups.size());var cleanup=JSON.map(cleanups.getFirst());
-                        assertEquals(JSON.map(observed.get("chatStop")).get("cleanupOperationId"),JSON.map(cleanup.get("intent")).get("operationId"));
-                        var cleanupReceipt=JSON.map(cleanup.get("receipt"));assertEquals("ACCEPTED",cleanupReceipt.get("state"));assertEquals(false,cleanupReceipt.get("executionAuthorized"));
-                        var localCredential=JSON.map(cleanupReceipt.get("credential"));assertEquals("REVOKED",localCredential.get("state"));assertEquals("PENDING",localCredential.get("cleanupState"));
-                    }
-                }else {assertEquals("UNKNOWN",observed.get("nativeState"));assertTrue(reports.isEmpty());assertFalse(calls.keySet().stream().anyMatch(path->path.contains("lifecycle")));}
-                assertEquals(acceptedLifecycles,jdbc.queryForObject("select count(*) from enterprise_ai_generation_lifecycle_receipt r join enterprise_ai_generation_lifecycle_challenge c using(operation_id) where c.task_id=?::uuid and r.state='ACCEPTED' and c.consumed_at is not null",Long.class,task));
-                assertEquals(rejectedLifecycles,jdbc.queryForObject("select count(*) from enterprise_ai_generation_lifecycle_receipt r join enterprise_ai_generation_lifecycle_challenge c using(operation_id) where c.task_id=?::uuid and r.state='REJECTED' and c.consumed_at is not null",Long.class,task));
-                var closures=(List<?>)observed.get("closures");boolean completeText=List.of("success","lost-confirm-ack").contains(scenario);
-                assertEquals(completeText?1:0,closures.size());
-                assertEquals(completeText?1L:0L,jdbc.queryForObject("select count(*) from enterprise_ai_generation_closure_receipt r join enterprise_ai_generation_closure_challenge c using(operation_id) where c.task_id=?::uuid and r.state='REJECTED' and r.error_code='CLOSURE_SOURCE_UNAVAILABLE' and c.consumed_at is not null",Long.class,task));
-                if(completeText){
-                    var closure=JSON.map(closures.getFirst());var intent=JSON.map(closure.get("intent"));var result=JSON.map(closure.get("receipt"));
-                    assertEquals(observed.get("activityEvidence"),intent.get("activityEvidence"));assertEquals(observed.get("nativeTurnId"),intent.get("nativeTurnId"));
-                    assertEquals("2",intent.get("expectedVersion"));assertEquals("REJECTED",result.get("state"));assertEquals("CLOSURE_SOURCE_UNAVAILABLE",result.get("errorCode"));
-                    assertEquals("UNCONFIRMED",result.get("taskClosureState"));assertNull(result.get("closedAt"));assertEquals("UNKNOWN",result.get("costSettlementState"));
-                    String path="/desktop/ai/tasks/"+task+"/generations/1/closure";
-                    assertEquals(1,calls.get("POST "+path+"/challenges").get());assertEquals(1,calls.get("POST "+path).get());assertTrue(calls.get("GET /desktop/ai/generation-closure-operations/"+intent.get("operationId")).get()>=1);
-                    assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_GENERATION_CLOSURE' and object_id=?",Long.class,task));
-                }else assertFalse(calls.keySet().stream().anyMatch(path->path.contains("closure")));
-                assertEquals("OPEN",jdbc.queryForObject("select state from enterprise_ai_task_generation_clock where task_id=?::uuid and generation=1",String.class,task));
-                assertEquals(terminal?("authentication-failure".equals(scenario)?"FAILED":"COMPLETED"):"UNKNOWN",observed.get("nativeState"));
-                assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_model_grant_item where model_id=200",Long.class));
-                assertEquals("READY",jdbc.queryForObject("select state from enterprise_ai_task where id=?::uuid",String.class,task));
-                assertEquals(1,calls.get("GET /desktop/ai/tasks/"+task+"/execution-deadline").get());
-                var clock=limits.snapshot(task);
-                assertEquals(fixtureMaxActiveMillis,clock.limits().maxActiveMillis());
-                if(deadlineCase){
-                    assertTrue(clock.activeTimeUpperBoundMillis()>=fixtureMaxActiveMillis,"Actual PG clock must have elapsed; no test clock replacement");
-                    var stop=JSON.map(observed.get("deadlineStopEvidence"));assertEquals(true,stop.get("beforeFixtureShutdown"));
-                    assertEquals(true,stop.get("executionNativeProcessesStopped"));
-                    assertEquals(0,JSON.map(observed.get("stats")).get("upstreamCalls"));
-                    assertEquals("TASK_ACTIVE_TIME_LIMIT_EXCEEDED",assertThrows(EnterpriseException.class,()->((DesktopTaskService)beans.get("tasks")).executionDeadline(task)).code());
-                }
-                var result=new LinkedHashMap<String,Object>();result.put("frozenTaskMaxActiveMillis",clock.limits().maxActiveMillis());result.put("actualPgActiveTimeMillis",clock.activeTimeUpperBoundMillis());result.put("clockState","OPEN");result.put("providerStopState","UNKNOWN");result.put("feeSettlementState","UNKNOWN");result.put("node",node);result.put("javaHttpCalls",calls);result.put("javaTaskState","READY");result.put("javaGenerationState","PREPARED");result.put("javaCredentialState","ISSUING");result.put("javaNativeTurnId",null);result.put("generationFenced",terminal);result.put("javaHoldAndActivationCount",0);result.put("paidCalls",0);
-                java.nio.file.Files.writeString(Path.of("target/native-main-java-terminal-"+scenario+".json"),JSON.write(result));
-            });
-        }finally {try(var files=java.nio.file.Files.walk(root)){for(var file:files.sorted(Comparator.reverseOrder()).toList())java.nio.file.Files.delete(file);}}
-    }
-    @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods=false)
-    @org.springframework.web.servlet.config.annotation.EnableWebMvc
-    @org.springframework.context.annotation.Import({ExecutionInstanceController.class,DesktopModelCatalogController.class,HistoricalDesktopTaskControllerFixture.class,HistoricalDesktopGenerationControllerFixture.class,DesktopGenerationLifecycleController.class,DesktopGenerationClosureController.class,EnterpriseGateConfig.Errors.class})
-    static class DesktopTerminalJavaHttpConfiguration { }
     @FunctionalInterface private interface DesktopJavaAction {void run(String base,Map<String,AtomicInteger> calls) throws Exception;}
-    private void withDesktopJavaHttp(Map<String,Object> beans,String token,boolean lifecycleFaults,DesktopJavaAction action) throws Exception {
-        withDesktopJavaHttp(beans,token,lifecycleFaults,DesktopJavaHttpConfiguration.class,action);
-    }
-    private void withDesktopJavaHttp(Map<String,Object> beans,String token,boolean lifecycleFaults,Class<?> configuration,DesktopJavaAction action) throws Exception {
+    private void withDesktopJavaHttp(Map<String,Object> beans,String token,Class<?> configuration,DesktopJavaAction action) throws Exception {
         var application=new org.springframework.web.context.support.AnnotationConfigWebApplicationContext();
         application.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource("desktop-java-fixture",Map.of("enterprise.enabled","true","enterprise.ai.gateway.enabled","true")));
         application.addBeanFactoryPostProcessor(factory->beans.forEach(factory::registerSingleton));application.register(configuration);
@@ -2786,29 +2056,13 @@ class NativeTurnActivationIT {
             var filter=context.addFilter("explicit-login-fixture",new org.springframework.web.filter.OncePerRequestFilter(){
                 @Override protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,jakarta.servlet.http.HttpServletResponse response,jakarta.servlet.FilterChain chain) throws jakarta.servlet.ServletException,java.io.IOException {
                     if(!("Bearer "+token).equals(request.getHeader("Authorization"))||!request.getServletPath().startsWith("/desktop/ai/")){response.setStatus(401);return;}
-                    String path=request.getServletPath();boolean post="POST".equals(request.getMethod());
+                    String path=request.getServletPath();
                     calls.computeIfAbsent(request.getMethod()+" "+path,ignored->new AtomicInteger()).incrementAndGet();
-                    if(lifecycleFaults&&post&&path.endsWith("/lifecycle/challenges")){
-                        assertEquals(1,calls.computeIfAbsent("FIXTURE MODEL_WITHDRAWAL_BEFORE_STOP",ignored->new AtomicInteger()).incrementAndGet());
-                        assertEquals(1,jdbc.update("delete from enterprise_ai_model_grant_item where model_id=200"));
-                    }
-                    if(lifecycleFaults&&post&&path.endsWith("/lifecycle")){
-                        // Test transport fault only: Java verifies and commits before its successful response is suppressed.
-                        var buffered=new org.springframework.web.util.ContentCachingResponseWrapper(response);chain.doFilter(request,buffered);
-                        assertEquals(200,buffered.getStatus());assertEquals(1,calls.computeIfAbsent("FIXTURE LOST_COMMITTED_LIFECYCLE_ACK",ignored->new AtomicInteger()).incrementAndGet());
-                        response.reset();response.setStatus(503);response.setHeader("Cache-Control","no-store");response.setContentType("application/json");
-                        response.getWriter().write("{\"code\":503,\"msg\":\"EXPLICIT_POST_COMMIT_TRANSPORT_FAULT\",\"data\":null}");return;
-                    }
                     chain.doFilter(request,response);
                 }});filter.addMappingForUrlPatterns(EnumSet.of(jakarta.servlet.DispatcherType.REQUEST),false,"/*");
         });
         try{server.start();action.run("http://127.0.0.1:"+server.getPort(),calls);}finally{server.stop();application.close();}
     }
-    @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods=false)
-    @org.springframework.web.servlet.config.annotation.EnableWebMvc
-    @org.springframework.context.annotation.Import({ExecutionInstanceController.class,DesktopModelCatalogController.class,HistoricalDesktopTaskControllerFixture.class,HistoricalDesktopGenerationControllerFixture.class,HistoricalDesktopCredentialControllerFixture.class,NativeThreadBootstrapController.class,HistoricalDesktopRequestHoldControllerFixture.class,DesktopGenerationLifecycleController.class,DesktopCredentialCleanupController.class,EnterpriseGateConfig.Errors.class})
-    static class DesktopJavaHttpConfiguration { }
-
     @FunctionalInterface private interface HoldHttpAction {void run(java.net.http.HttpClient client,String base) throws Exception;}
     private void withHoldHttp(HoldHttpAction action) throws Exception {
         withHoldHttp(action,registrationStore(),atomicAdmission().store());
@@ -3091,7 +2345,7 @@ class NativeTurnActivationIT {
         var main=continuationMain();var limits=new HistoricalTaskExecutionLimitFixture(store,"999","999","999");
         var providers=new DefaultListableBeanFactory();providers.registerSingleton("bindings",keyBindings);providers.registerSingleton("ownership",gatewayOwner);
         return new HistoricalDesktopGenerationServiceFixture(store,main,new ExecutionInstanceService(store,main),new HistoricalExecutionAdmissionPolicyFixture("TRUSTED_MAIN_V1"),catalog,JSON,limits,
-            new HistoricalDesktopGenerationPreparationFixture(store,limits,JSON,providers.getBeanProvider(NativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class)));
+            new HistoricalDesktopGenerationPreparationFixture(store,limits,JSON,providers.getBeanProvider(HistoricalNativeKeyBindingResolver.class),providers.getBeanProvider(GatewayCredentialOwnership.class)));
     }
     private DesktopGenerationProof.Intent continuationIntent(String resume){
         var models=store.tx(()->catalog.currentCommit(sessions.requireDesktopOriginCommit(42,1,prepared.session())));var model=models.models().getFirst();
@@ -3211,7 +2465,7 @@ class NativeTurnActivationIT {
         closeContinuationOriginal();var main=continuationMain();var instances=new ExecutionInstanceService(store,main);var service=continuationService();var input=continuationIntent("1");
         var beans=Map.<String,Object>of("json",JSON,"tasks",new HistoricalDesktopTaskServiceFixture(store,main,instances,new HistoricalTaskExecutionLimitFixture(store,"999","999","999")),"generations",service);
         String token="explicit-continuation-login-"+uuid();
-        withDesktopJavaHttp(beans,token,false,DesktopContinuationHttpConfiguration.class,(base,calls)->{
+        withDesktopJavaHttp(beans,token,DesktopContinuationHttpConfiguration.class,(base,calls)->{
             var client=java.net.http.HttpClient.newHttpClient();String path="/desktop/ai/tasks/"+input.taskId()+"/generations";
             var wrong=continuationHttp(client,base+"/desktop/ai/tasks/"+uuid()+"/generations/challenges",token,"POST",JSON.write(input),400);
             assertEquals("VALIDATION_ERROR",wrong.get("errorCode"));assertEquals(1L,continuationGenerationCount());
@@ -3424,30 +2678,6 @@ class NativeTurnActivationIT {
             assertEquals("8",jdbc.queryForObject("show join_collapse_limit",String.class));return null;
         });
     }
-    /** Diagnose only the R8 registration source and its insert guard in this test's disposable database. */
-    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.registration-profile",matches="true")
-    void businessRegistrationPlannerObservation() throws Exception {
-        data.setMaximumPoolSize(1);
-        String body=jdbc.queryForObject("select prosrc from pg_proc where oid='enterprise_ai_native_registration_source(text,uuid,text,text,text)'::regprocedure",String.class);
-        String query=body.replaceAll("\\bfingerprint\\b","'"+ExecutionProof.hash(NATIVE_AUTHENTICATION_FIXTURE_KEY.getBytes(StandardCharsets.US_ASCII))+"'")
-            .replaceAll("\\blogical\\b","'"+uuid()+"'::uuid").replaceAll("\\bservice\\b","'hold-fixture'")
-            .replaceAll("\\bgateway\\b","'gateway-fixture'").replaceAll("\\brequested_route\\b","'dw-model-200-r1-p2'");
-        var records=new ArrayList<Map<String,Object>>();
-        String original=jdbc.queryForObject("show join_collapse_limit",String.class);
-        try {for(String collapse:List.of("8","1","8","1")){
-            jdbc.execute("set join_collapse_limit="+collapse);
-            jdbc.execute("discard plans");
-                var plan=JSON.read(jdbc.queryForObject("explain (analyze,format json) "+query,String.class),List.class);
-                var summary=JSON.map(plan.getFirst());var record=new LinkedHashMap<String,Object>();
-                record.put("joinCollapseLimit",collapse);record.put("planningMillis",summary.get("Planning Time"));
-                record.put("executionMillis",summary.get("Execution Time"));record.put("jitSummary",summary.get("JIT"));
-                long started=System.nanoTime();var registration=register(registrationStore(),uuid());assertEquals("REGISTERED",registration.state());
-                record.put("registrationMillis",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));records.add(record);
-                assertEquals("CANCELLED",registrationStore().cancel(principal,registration.id()).state());
-        }} finally {jdbc.execute("set join_collapse_limit="+original);}
-        assertEquals(0L,count("enterprise_ai_native_request_admission"));
-        Files.writeString(Path.of("target/native-registration-plan-observation.json"),JSON.write(Map.of("observations",records,"cancelledEveryRegistration",true,"noAdmission",true)));
-    }
     @Test void businessRegistrationProofDoesNotReserveCallsActivateOrAdopt(){
         var registrations=registrationStore();var limits=new HistoricalTaskExecutionLimitFixture(store,"3","120","2");var before=limits.snapshot(prepared.task());
         var original=register(registrations,uuid());assertEquals("REGISTERED",original.state());
@@ -3649,41 +2879,6 @@ class NativeTurnActivationIT {
         frozen.forEach((table,value)->assertEquals(value,all(table),table));assertEquals(original,registrationStore().get(principal,original.id()));
         for(String table:List.of("enterprise_ai_native_request_admission","enterprise_ai_native_request_hold","enterprise_ai_native_authenticated_request","enterprise_ai_native_turn_activation"))assertEquals(0L,count(table),table);
         assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_audit where action='ADMIT_NATIVE_REQUEST'",Long.class));
-    }
-    /** Count real JDBC executions through the original committing transaction, including beforeCommit and PG guards. */
-    @ParameterizedTest @ValueSource(ints={1,2,3})
-    void businessAtomicAdmissionQueryObservation(int sample) throws Exception {
-        var fixture=atomicAdmission();var original=provedRegistration(prepared.credential(),"atomic-observation-turn");
-        var observer=(NativeDiagnosticJdbcObservation)jdbc.getDataSource();int start=((List<?>)observer.snapshot().get("slowQueries")).size();
-        var planningBefore=planningObservation();
-        var result=fixture.store().admit(principal,original.id());assertTrue(result.maySend());assertEquals("SEND_CLAIMED",result.original().state());
-        var planningAfter=planningObservation();
-        var records=(List<?>)observer.snapshot().get("slowQueries");var transactions=records.subList(start,records.size()).stream().map(JSON::map).filter(v->"TRANSACTION".equals(v.get("kind"))).toList();
-        assertEquals(1,transactions.size());assertEquals("commit",transactions.getFirst().get("outcome"));assertEquals(0,observer.snapshot().get("omitted"));
-        assertEquals(1L,count("enterprise_ai_native_request_admission"));assertEquals(1L,count("enterprise_ai_native_turn_activation"));
-        var counts=new HistoricalTaskExecutionLimitFixture(store,"3","120","2").snapshot(prepared.task());assertEquals(1,counts.consumedCalls());assertEquals(0,counts.heldCalls());
-        assertFalse(fixture.store().admit(principal,original.id()).maySend());verify(fixture.policy(),never()).snapshot();verify(fixture.catalog(),never()).currentCommit(any());
-        java.nio.file.Files.writeString(Path.of("target/native-v2-atomic-admission-query-observation-"+sample+".json"),JSON.write(Map.of(
-            "sample",sample,"transaction",transactions.getFirst(),"actualSupplierCalls",0,"qualificationFixture",true,"nativePermissionEffectivenessFixture",true,
-            "firstActivation",true,"consumedCalls",counts.consumedCalls(),"duplicateMaySend",false,"sqlTextOrParametersRecorded",false,
-            "planning",Map.of("before",planningBefore,"after",planningAfter))));
-    }
-    private List<Map<String,Object>> planningObservation(){
-        return Boolean.getBoolean("daswork.native.postgres-planning-profile")?NativeDiagnosticJdbcObservation.planningSnapshot(jdbc):List.of();
-    }
-    @Test void businessAtomicAdmissionQueryObservationRetainsFinalCommitAfterPollingBufferFills(){
-        var fixture=atomicAdmission();var original=provedRegistration(prepared.credential(),"atomic-buffer-turn");
-        var observer=(NativeDiagnosticJdbcObservation)jdbc.getDataSource();
-        for(int i=0;i<3;i++)assertFalse(fixture.store().get(principal,original.id()).maySend());
-        assertEquals(2,((List<?>)observer.snapshot().get("requestTransactions")).size());
-        assertTrue(((Number)observer.snapshot().get("omittedRequestTransactions")).intValue()>0);
-        assertTrue(fixture.store().admit(principal,original.id()).maySend());
-        var admissions=((List<?>)observer.snapshot().get("admissionTransactions")).stream().map(JSON::map).toList();
-        assertEquals(1,admissions.size());assertEquals("commit",admissions.getFirst().get("outcome"));
-        assertTrue(((Number)admissions.getFirst().get("queryCount")).longValue()>0);
-        assertEquals(0,observer.snapshot().get("omittedAdmissionTransactions"));
-        assertEquals(1,new HistoricalTaskExecutionLimitFixture(store,"3","120","2").snapshot(prepared.task()).consumedCalls());
-        assertFalse(fixture.store().admit(principal,original.id()).maySend());
     }
     @Test void businessAtomicAdmissionUnknownAndRestartNeverReturnOrRefundAnotherOpportunity(){
         var original=provedRegistration(prepared.credential(),"atomic-turn");var fixture=atomicAdmission();assertTrue(fixture.store().admit(principal,original.id()).maySend());
@@ -3973,21 +3168,6 @@ class NativeTurnActivationIT {
             assertEquals(405,client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(path)).POST(java.net.http.HttpRequest.BodyPublishers.ofString("{}")).build(),java.net.http.HttpResponse.BodyHandlers.ofString()).statusCode());
         },registrationStore(),fixture.store());
     }
-    /** Paired same-source observations; no SQL text/parameters or supplier traffic. This is not an end-to-end latency claim. */
-    @Test void businessV2SentDeadlineQueryObservation() throws Exception {
-        var fixture=atomicAdmission();var original=provedRegistration(prepared.credential(),"v2-sent-turn");assertTrue(fixture.store().admit(principal,original.id()).maySend());businessAuthority();
-        String before=all("enterprise_ai_native_request_hold");var observer=(NativeDiagnosticJdbcObservation)jdbc.getDataSource();var samples=new ArrayList<Map<String,Object>>();
-        for(int i=0;i<5;i++)for(String protocol:List.of("V1","V2")){
-            int start=((List<?>)observer.snapshot().get("slowQueries")).size();
-            if(protocol.equals("V1"))assertFalse(holds.executionDeadline(principal,original.id()).maySend());else assertFalse(fixture.store().executionDeadline(principal,original.id()).maySend());
-            var records=(List<?>)observer.snapshot().get("slowQueries");var transactions=records.subList(start,records.size()).stream().map(JSON::map).filter(v->"TRANSACTION".equals(v.get("kind"))).toList();
-            assertEquals(1,transactions.size());var sample=new LinkedHashMap<>(transactions.getFirst());sample.put("protocol",protocol);sample.put("sample",i+1);samples.add(sample);
-        }
-        long oldMin=samples.stream().filter(v->v.get("protocol").equals("V1")).mapToLong(v->EnterpriseStore.number(v.get("queryCount"))).min().orElseThrow();
-        long newMax=samples.stream().filter(v->v.get("protocol").equals("V2")).mapToLong(v->EnterpriseStore.number(v.get("queryCount"))).max().orElseThrow();assertTrue(newMax<oldMin);
-        assertEquals(before,all("enterprise_ai_native_request_hold"));verify(fixture.policy(),never()).snapshot();verify(fixture.catalog(),never()).currentCommit(any());
-        java.nio.file.Files.writeString(Path.of("target/native-v2-sent-deadline-query-observation.json"),JSON.write(Map.of("samples",samples,"sqlTextOrParametersRecorded",false,"sameRequest",true,"maySend",false)));
-    }
     private DiscoveryScope registrationDiscovery(NativeRequestRegistrationStore.Registration original){var o=original.owner();return new DiscoveryScope(o.taskId(),o.generation(),o.credentialId(),o.bindingId(),o.leaseId(),o.executionInstanceId(),o.nativeThreadId(),original.nativeTurnId());}
     private Map<String,String> registrationScope(NativeRequestRegistrationStore.Registration original){
         var scope=registrationDiscovery(original);return Map.of("taskId",scope.taskId(),"generation",scope.generation(),"credentialId",scope.credentialId(),"bindingId",scope.bindingId(),
@@ -4048,7 +3228,8 @@ class NativeTurnActivationIT {
         });
         try{
             server.start();var client=tls.client("worker");String base="https://localhost:"+transport.localPort()+"/enterprise/internal/ai/native-request-holds";
-            for(String path:List.of(base,base+"/"+original.id()+":claim")){
+            for(String path:List.of(base,base+"/"+original.id()+":claim",
+                base+"/"+original.id()+":authentication-failed",base+"/credential-authentication-failed")){
                 var request=java.net.http.HttpRequest.newBuilder(java.net.URI.create(path)).timeout(Duration.ofSeconds(10)).header("Content-Type","application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString("not-json")).build();
                 var response=client.send(request,java.net.http.HttpResponse.BodyHandlers.ofString());assertEquals(410,response.statusCode(),response.body());assertEquals("LEGACY_EXECUTION_WRITE_RETIRED",JSON.read(response.body(),Map.class).get("errorCode"));assertEquals("no-store",response.headers().firstValue("cache-control").orElseThrow());
             }
@@ -4060,9 +3241,7 @@ class NativeTurnActivationIT {
                 var result=holdHttp(client,base+"/"+original.id()+":finish","POST",JSON.write(new GatewayRequestHoldController.Completion(1,finished)));
                 assertEquals(finished?"UPSTREAM_FINISHED":"UNKNOWN",result.get("state"));assertFalse(result.containsKey("maySend"));
             }
-            var denied=holdHttp(client,base+"/"+original.id()+":authentication-failed","POST",control);assertEquals("NATIVE_AUTHENTICATION_TERMINATED",denied.get("errorCode"));assertEquals(original.id(),denied.get("holdId"));assertFalse(denied.containsKey("maySend"));
-            var credentialDenied=holdHttp(client,base+"/credential-authentication-failed","POST",JSON.write(new GatewayRequestHoldController.CredentialFailure(1,original.owner().nativeKeyFingerprint())));assertEquals(original.owner().taskId(),credentialDenied.get("taskId"));assertEquals(original.owner().generation(),credentialDenied.get("generation"));assertEquals("NATIVE_AUTHENTICATION_TERMINATED",credentialDenied.get("errorCode"));assertFalse(credentialDenied.containsKey("maySend"));
-            var recovered=holds.currentStore().get(principal,original.id());assertEquals("UPSTREAM_FINISHED",recovered.state());assertEquals(original.expiresAt(),recovered.expiresAt());assertEquals(original.nonce(),recovered.nonce());assertEquals(1L,count("enterprise_ai_native_request_hold"));assertEquals(1L,count("enterprise_ai_native_authentication_failure"));assertEquals(1L,count("enterprise_ai_native_credential_authentication_failure"));
+            var recovered=holds.currentStore().get(principal,original.id());assertEquals("UPSTREAM_FINISHED",recovered.state());assertEquals(original.expiresAt(),recovered.expiresAt());assertEquals(original.nonce(),recovered.nonce());assertEquals(1L,count("enterprise_ai_native_request_hold"));assertEquals(0L,count("enterprise_ai_native_authentication_failure"));assertEquals(0L,count("enterprise_ai_native_credential_authentication_failure"));
         }finally{server.stop();application.close();}
     }
     @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods=false)

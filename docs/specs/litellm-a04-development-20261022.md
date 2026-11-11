@@ -354,7 +354,7 @@ Java 签名/PID 读取及原报告 SQL 检查使用明确合成进程/通道或�
 
 ## 本机 Docker Compose 开发整链
 
-用户明确以本机 Docker Compose 为开发测试目标。本轮盘点发现旧验证项目只运行 PostgreSQL/Redis，`deployments/ai-gateway-validation` 本身是历史归档，没有当前 Compose 清单；未恢复旧原型或修改其数据库。新增[隔离清单](../../management/testing/compose.native-workbench.yml)和 `NativeDiagnosticComposeEnvironment`，以独立项目统一持有业务 PG、Redis、原生 PG 及固定 LiteLLM，Java 控制器/工作者和实际 Electron 保留在宿主进程。所有发布端口绑定本机回环、数据库使用 tmpfs；不自动拉取镜像、不读取 `.env.local`，随机凭据与证书位于权限受限的临时目录。实际镜像 ID 和全部原生策略模块摘要继续核对。
+用户明确以本机 Docker Compose 为开发测试目标。本轮盘点发现旧验证项目只运行 PostgreSQL/Redis，`deployments/ai-gateway-validation` 本身是历史归档，没有当前 Compose 清单；未恢复旧原型或修改其数据库。新增[隔离清单的历史说明](../../management/testing/history-hold-v2-20261110.md)和 `NativeDiagnosticComposeEnvironment`，以独立项目统一持有业务 PG、Redis、原生 PG 及固定 LiteLLM，Java 控制器/工作者和实际 Electron 保留在宿主进程。所有发布端口绑定本机回环、数据库使用 tmpfs；不自动拉取镜像、不读取 `.env.local`，随机凭据与证书位于权限受限的临时目录。实际镜像 ID 和全部原生策略模块摘要继续核对。
 
 第三轮 1 项整链与 4 项相关单元检查通过，131 份 Java 测试源码编译及 Node 语法/ESLint 通过。实际 Main 完成一次私有 Key 领取、七次受控原生 Responses、八项功能结果和原签名报告；生产工作者自动清理原 Key，原操作收敛 `SUCCEEDED / CLEANUP CONFIRMED`。七份 `/spend/logs/v2` 原日志通过生产 FEES 判定，金额来自本地虚构费率，币种证据仍为 `UNVERIFIED`；原报告的 Provider 停止未知、成本未核验与生产资格 false 均保持。
 

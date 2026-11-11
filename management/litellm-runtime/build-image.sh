@@ -4,14 +4,13 @@ runtime_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_dir="$(cd -- "$runtime_dir/../.." && pwd)"
 source_dir="$repo_dir/reference-projects/litellm"
 commit=246c0e126b6ef09654af058a9f0cb966ad78c18d
-patch_id=daswork-router-cost-replay-v1
-patch_bundle=cost-replay-v1
-image_tag=daswork/litellm-native-runtime:246c0e12-cost-replay-v1
+patch_id=daswork-router-cost-replay-off-peak-dates-v1
+patch_bundle=off-peak-dates-v1
+image_tag=daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1
 case "${1:-}" in
   "") [[ "$#" == 0 ]] || { echo 'Unexpected arguments' >&2; exit 1; } ;;
-  --baseline) [[ "$#" == 1 ]] || { echo 'Unexpected arguments' >&2; exit 1; }; patch_id=none; image_tag=daswork/litellm-native-runtime:246c0e12-unpatched ;;
-  --off-peak-dates) [[ "$#" == 1 ]] || { echo 'Unexpected arguments' >&2; exit 1; }; patch_bundle=off-peak-dates-v1; patch_id=daswork-router-cost-replay-off-peak-dates-v1; image_tag=daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1 ;;
-  *) echo 'Usage: build-image.sh [--baseline|--off-peak-dates]' >&2; exit 1 ;;
+  --test-baseline) [[ "$#" == 1 ]] || { echo 'Unexpected arguments' >&2; exit 1; }; patch_id=none; image_tag=daswork/litellm-native-runtime:246c0e12-unpatched ;;
+  *) echo 'Usage: build-image.sh' >&2; exit 1 ;;
 esac
 [[ "$(git -C "$source_dir" rev-parse HEAD)" == "$commit" ]] || { echo 'Fixed source commit mismatch' >&2; exit 1; }
 [[ -z "$(git -C "$source_dir" status --porcelain)" ]] || { echo 'Fixed reference tree must be clean' >&2; exit 1; }

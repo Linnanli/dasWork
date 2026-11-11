@@ -61,34 +61,39 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
         // A fresh raw TLS socket sends exactly one HTTP request. JDK HTTP reconnect/retry behavior cannot repeat POST.
         try(var socket=(SSLSocket)tls.getSocketFactory().createSocket()) {
             long deadline=System.nanoTime()+timeout.toNanos();
-            socket.setSoTimeout(remaining(deadline));var parameters=socket.getSSLParameters();parameters.setEndpointIdentificationAlgorithm("HTTPS");parameters.setApplicationProtocols(new String[]{"http/1.1"});socket.setSSLParameters(parameters);
-            socket.connect(new InetSocketAddress(origin.getHost(),port),remaining(deadline));socket.setSoTimeout(remaining(deadline));socket.startHandshake();
-            var peer=(X509Certificate)socket.getSession().getPeerCertificates()[0];if(!certificatePin.equals(GatewayServiceIdentity.fingerprint(peer)))throw unknown();
-            var output=socket.getOutputStream();String authority=origin.getHost()+":"+port;
-            output.write((method+" "+path+" HTTP/1.1\r\nHost: "+authority+"\r\nAuthorization: Bearer "+new String(master)+"\r\nConnection: close\r\nAccept: "+reply.mediaType+"\r\nContent-Type: application/json\r\nContent-Length: "+payload.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));output.write(payload);output.flush();
-            var input=new BufferedInputStream(new FilterInputStream(socket.getInputStream()){
-                @Override public int read() throws IOException {socket.setSoTimeout(remaining(deadline));return super.read();}
-                @Override public int read(byte[] bytes,int offset,int length) throws IOException {socket.setSoTimeout(remaining(deadline));return in.read(bytes,offset,length);}
-            });int[] headerBytes={0};String status=line(input,headerBytes,MAX_HEADERS);
-            if(!status.matches("HTTP/1\\.[01] [1-5][0-9]{2}( .*)?"))throw unknown();int code=Integer.parseInt(status.substring(9,12));
-            var headers=new HashMap<String,String>();String header;
-            while(!(header=line(input,headerBytes,MAX_HEADERS)).isEmpty()){int colon=header.indexOf(':');if(colon<1 || Character.isWhitespace(header.charAt(0)))throw unknown();String name=header.substring(0,colon).toLowerCase(Locale.ROOT);if(headers.putIfAbsent(name,header.substring(colon+1).strip())!=null)throw unknown();}
-            if(headers.containsKey("content-encoding") && !"identity".equals(headers.get("content-encoding")))throw unknown();
-            String media=headers.getOrDefault("content-type","").split(";",2)[0].strip().toLowerCase(Locale.ROOT);
-            if(!media.equals(code>=200 && code<300?reply.mediaType:"application/json"))throw unknown();
-            Reply budget=code>=200 && code<300?reply:Reply.JSON;int bodyLimit=budget.maxBody;
-            byte[] bytes;
-            if(headers.containsKey("transfer-encoding")) {
-                if(headers.containsKey("content-length") || !"chunked".equalsIgnoreCase(headers.get("transfer-encoding")))throw unknown();
-                var captured=new ByteArrayOutputStream();int[] framing={0};
-                for(int chunks=0;;chunks++){if(chunks>reply.maxChunks)throw unknown();String size=line(input,framing,reply.maxFraming);if(!size.matches("[0-9a-fA-F]{1,8}"))throw unknown();long length=Long.parseLong(size,16);
-                    if(length==0){if(!line(input,framing,reply.maxFraming).isEmpty())throw unknown();break;}
-                    if(length>bodyLimit-captured.size())throw bodyLimit(budget);captured.write(exact(input,(int)length));if(!line(input,framing,reply.maxFraming).isEmpty())throw unknown();}
-                bytes=captured.toByteArray();
-            }else if(headers.containsKey("content-length")) {
-                String length=headers.get("content-length");if(!length.matches("0|[1-9][0-9]{0,9}"))throw unknown();if(Long.parseLong(length)>bodyLimit)throw bodyLimit(budget);bytes=exact(input,Integer.parseInt(length));
-            }else{bytes=input.readNBytes(bodyLimit+1);if(bytes.length>bodyLimit)throw bodyLimit(budget);}
-            return new Response(code,bytes,headers);
+            try {
+                socket.setSoTimeout(remaining(deadline));var parameters=socket.getSSLParameters();parameters.setEndpointIdentificationAlgorithm("HTTPS");parameters.setApplicationProtocols(new String[]{"http/1.1"});socket.setSSLParameters(parameters);
+                socket.connect(new InetSocketAddress(origin.getHost(),port),remaining(deadline));socket.setSoTimeout(remaining(deadline));socket.startHandshake();
+                var peer=(X509Certificate)socket.getSession().getPeerCertificates()[0];if(!certificatePin.equals(GatewayServiceIdentity.fingerprint(peer)))throw unknown();
+                var output=socket.getOutputStream();String authority=origin.getHost()+":"+port;
+                output.write((method+" "+path+" HTTP/1.1\r\nHost: "+authority+"\r\nAuthorization: Bearer "+new String(master)+"\r\nConnection: close\r\nAccept: "+reply.mediaType+"\r\nContent-Type: application/json\r\nContent-Length: "+payload.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));output.write(payload);output.flush();
+                var input=new BufferedInputStream(new FilterInputStream(socket.getInputStream()){
+                    @Override public int read() throws IOException {socket.setSoTimeout(remaining(deadline));return super.read();}
+                    @Override public int read(byte[] bytes,int offset,int length) throws IOException {socket.setSoTimeout(remaining(deadline));return in.read(bytes,offset,length);}
+                });int[] headerBytes={0};String status=line(input,headerBytes,MAX_HEADERS);
+                if(!status.matches("HTTP/1\\.[01] [1-5][0-9]{2}( .*)?"))throw unknown();int code=Integer.parseInt(status.substring(9,12));
+                var headers=new HashMap<String,String>();String header;
+                while(!(header=line(input,headerBytes,MAX_HEADERS)).isEmpty()){int colon=header.indexOf(':');if(colon<1 || Character.isWhitespace(header.charAt(0)))throw unknown();String name=header.substring(0,colon).toLowerCase(Locale.ROOT);if(headers.putIfAbsent(name,header.substring(colon+1).strip())!=null)throw unknown();}
+                if(headers.containsKey("content-encoding") && !"identity".equals(headers.get("content-encoding")))throw unknown();
+                String media=headers.getOrDefault("content-type","").split(";",2)[0].strip().toLowerCase(Locale.ROOT);
+                if(!media.equals(code>=200 && code<300?reply.mediaType:"application/json"))throw unknown();
+                Reply budget=code>=200 && code<300?reply:Reply.JSON;int bodyLimit=budget.maxBody;
+                byte[] bytes;
+                if(headers.containsKey("transfer-encoding")) {
+                    if(headers.containsKey("content-length") || !"chunked".equalsIgnoreCase(headers.get("transfer-encoding")))throw unknown();
+                    var captured=new ByteArrayOutputStream();int[] framing={0};
+                    for(int chunks=0;;chunks++){if(chunks>reply.maxChunks)throw unknown();String size=line(input,framing,reply.maxFraming);if(!size.matches("[0-9a-fA-F]{1,8}"))throw unknown();long length=Long.parseLong(size,16);
+                        if(length==0){if(!line(input,framing,reply.maxFraming).isEmpty())throw unknown();break;}
+                        if(length>bodyLimit-captured.size())throw bodyLimit(budget);captured.write(exact(input,(int)length));if(!line(input,framing,reply.maxFraming).isEmpty())throw unknown();}
+                    bytes=captured.toByteArray();
+                }else if(headers.containsKey("content-length")) {
+                    String length=headers.get("content-length");if(!length.matches("0|[1-9][0-9]{0,9}"))throw unknown();if(Long.parseLong(length)>bodyLimit)throw bodyLimit(budget);bytes=exact(input,Integer.parseInt(length));
+                }else{bytes=input.readNBytes(bodyLimit+1);if(bytes.length>bodyLimit)throw bodyLimit(budget);}
+                return new Response(code,bytes,headers);
+            } finally {
+                // JSSE may drain the peer's input again during close. The HTTP response has already been read or failed.
+                if (!socket.isClosed()) socket.setSoTimeout(1);
+            }
         }catch(EnterpriseException failure){throw failure;}catch(Exception ignored){throw unknown();}finally{Arrays.fill(payload,(byte)0);}
     }
     private static int remaining(long deadline) throws SocketTimeoutException {

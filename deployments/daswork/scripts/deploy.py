@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Single-host deployment launcher. Secrets stay in a private dotenv file."""
 import base64
+from contextlib import closing
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -12,7 +14,9 @@ import ssl
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlsplit
 import urllib.request
+import urllib.error
 
 DEPLOYMENT = Path(__file__).resolve().parents[1]
 REPOSITORY = DEPLOYMENT.parents[1]
@@ -82,8 +86,9 @@ def initialize():
     # Generate files in a staging directory; failed initialization never leaves a half-written env.
     with tempfile.TemporaryDirectory(prefix="init-", dir=ENV_FILE.parent) as temporary:
         root = Path(temporary)
-        backend, native = root / "backend", root / "native"
-        backend.mkdir(); native.mkdir()
+        backend, native, inference = root / "backend", root / "native", root / "inference"
+        for directory in (backend, native, inference):
+            directory.mkdir()
         password = secrets.token_hex(24)
         openssl = shutil.which("openssl")
         keytool = shutil.which("keytool")
@@ -94,6 +99,7 @@ def initialize():
                     "-out", root / "ca.crt", "-subj", "/CN=DasWork local deployment CA", "-days", "365",
                     "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
         for name, usage, san in [("native", "serverAuth", "DNS:litellm,DNS:localhost,IP:127.0.0.1"),
+                                 ("inference", "serverAuth", "DNS:localhost,IP:127.0.0.1"),
                                  ("control", "serverAuth", "DNS:backend"), ("worker", "clientAuth", "")]:
             openssl_run("req", "-newkey", "rsa:2048", "-nodes", "-keyout", root / (name + ".key"),
                         "-out", root / (name + ".csr"), "-subj", "/CN=daswork-" + name)
@@ -113,6 +119,8 @@ def initialize():
                 capture=True, env=key_env)
         for name in ["native.key", "native.crt", "worker.key", "worker.crt", "ca.crt"]:
             shutil.copy2(root / name, native / name)
+        for name in ["inference.key", "inference.crt", "ca.crt"]:
+            shutil.copy2(root / name, inference / name)
         def pin(name):
             return hashlib.sha256(ssl.PEM_cert_to_DER_cert((root / (name + ".crt")).read_text())).hexdigest()
         tls = ENV_FILE.parent / "tls"
@@ -132,6 +140,8 @@ def initialize():
             "NATIVE_POSTGRES_USER": "litellm", "NATIVE_POSTGRES_PASSWORD": secrets.token_hex(24),
             "NATIVE_SALT_KEY": secrets.token_hex(32), "LITELLM_LICENSE": "",
             "ENTERPRISE_NATIVE_DEPLOYMENT_ROOT": str(tls / "backend"), "NATIVE_TLS_ROOT": str(tls / "native"),
+            "NATIVE_INGRESS_TLS_ROOT": str(tls / "inference"),
+            "NATIVE_INGRESS_SMOKE_CA_FILE": str(tls / "ca.crt"),
             "ENTERPRISE_NATIVE_ADMIN_ORIGIN": "https://litellm:4000",
             "ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256": pin("native"),
             "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD": password,
@@ -141,10 +151,10 @@ def initialize():
             "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD": password,
             "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID": "daswork-hook",
             "ENTERPRISE_NATIVE_SERVICE_IDENTITIES": "daswork-hook:daswork-gateway:" + pin("worker"),
-            "NATIVE_CONTROL_CERTIFICATE_SHA256": pin("control"),
             "ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS": "86400"}
         tls.mkdir(mode=0o700)
-        shutil.move(str(backend), tls / "backend"); shutil.move(str(native), tls / "native")
+        for directory in (backend, native, inference):
+            shutil.move(str(directory), tls / directory.name)
         for name in ["ca.crt", "ca.key"]:
             shutil.copy2(root / name, tls / name)
         for path in tls.rglob("*"):
@@ -157,6 +167,36 @@ def resolved(values):
     return json.loads(compose(values, ["config", "--format", "json"], capture=True).stdout)
 
 
+def inference_probe(values):
+    base = values.get("ENTERPRISE_NATIVE_INFERENCE_BASE_URL", "")
+    try:
+        if not re.fullmatch(r"https://(?:[a-z0-9.-]+|\[[a-f0-9:.]+\])(?::[0-9]+)?/v1", base):
+            raise ValueError()
+        target = urlsplit(base)
+        port = target.port
+        if port in (0, 443):
+            raise ValueError()
+    except ValueError:
+        raise RuntimeError("ENTERPRISE_NATIVE_INFERENCE_BASE_URL 必须是桌面使用的 HTTPS /v1 地址。") from None
+    try:
+        context = ssl.create_default_context()
+        ca_file = values.get("NATIVE_INGRESS_SMOKE_CA_FILE")
+        if ca_file:
+            context.load_verify_locations(cafile=ca_file)
+    except (OSError, ValueError):
+        raise RuntimeError("无法加载推理入口信任证书，请核对 NATIVE_INGRESS_SMOKE_CA_FILE。") from None
+    return target.hostname, port, context
+
+
+def require_supported_docker():
+    for command, minimum, name in [
+        (["docker", "version", "--format", "{{.Server.Version}}"], (28, 0), "Docker Engine 28.0"),
+        (["docker", "compose", "version", "--short"], (2, 36), "Docker Compose 2.36"),
+    ]:
+        version = re.match(r"v?(\d+)\.(\d+)", run(command, capture=True, timeout=15).stdout.strip())
+        require(version and tuple(map(int, version.groups())) >= minimum, "部署至少需要 " + name)
+
+
 def preflight(values):
     required = ["ENTERPRISE_POSTGRES_PASSWORD", "ENTERPRISE_REDIS_PASSWORD", "ENTERPRISE_DELIVERY_REDIS_PASSWORD",
                 "ENTERPRISE_DELIVERY_KEY", "ENTERPRISE_JWT_SECRET", "ENTERPRISE_COMMAND_KEY_ID", "ENTERPRISE_COMMAND_KEYS",
@@ -164,11 +204,16 @@ def preflight(values):
                 "ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256", "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY",
                 "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD", "ENTERPRISE_NATIVE_INFERENCE_BASE_URL",
                 "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD", "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD",
-                "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID", "ENTERPRISE_NATIVE_SERVICE_IDENTITIES", "NATIVE_CONTROL_CERTIFICATE_SHA256"]
+                "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID", "ENTERPRISE_NATIVE_SERVICE_IDENTITIES"]
     require(all(values.get(key) for key in required), "部署配置不完整；请核对 init 生成的配置。")
     for key, files in {"ENTERPRISE_NATIVE_DEPLOYMENT_ROOT": ["admin-trust.p12", "control-server.p12", "control-trust.p12"],
-                       "NATIVE_TLS_ROOT": ["native.key", "native.crt", "worker.key", "worker.crt", "ca.crt"]}.items():
+                       "NATIVE_TLS_ROOT": ["native.key", "native.crt", "ca.crt"]}.items():
         require(values.get(key) and all((Path(values[key]) / name).is_file() for name in files), "部署 TLS 文件缺失：" + key)
+    ingress = Path(values.get("NATIVE_INGRESS_TLS_ROOT", ""))
+    require(ingress.is_absolute() and all((ingress / name).is_file() for name in ("inference.key", "inference.crt", "ca.crt")),
+            "请先按部署说明为 NATIVE_INGRESS_TLS_ROOT 配置推理证书、私钥及内部 LiteLLM CA，再运行 up。")
+    probe = inference_probe(values)
+    require_supported_docker()
     config = resolved(values)
     project = values.get("DASWORK_PROJECT", "daswork")
     require(all(v["name"].startswith(project + "_") for v in config["volumes"].values()), "数据卷必须属于当前项目。")
@@ -180,7 +225,7 @@ def preflight(values):
             run(["docker", "image", "inspect", service["image"]], capture=True, timeout=15)
         except subprocess.CalledProcessError:
             raise RuntimeError("镜像缺失：" + name + "；先运行 ./daswork build。") from None
-    return config
+    return probe
 
 
 def initialize_native_database(values):
@@ -196,39 +241,69 @@ def initialize_native_database(values):
                      "db", "push", "--schema=/app/schema.prisma", "--skip-generate"], timeout=180)
 
 
-def smoke(values):
+def check_inference(host, port, context):
+    for method, path, expected in [
+        ("POST", "/v1/responses", 401), ("POST", "/responses", 401), ("GET", "/v1/responses", 405),
+        ("GET", "/health/liveliness", 404), ("GET", "/key/list", 404), ("POST", "/team/member_add", 404),
+        ("POST", "/daswork/native-process:pricing-extensions", 404), ("POST", "/v1/chat/completions", 404),
+        ("POST", "/enterprise/internal/ai/session-admission", 404),
+    ]:
+        try:
+            with closing(http.client.HTTPSConnection(host, port, context=context, timeout=10)) as connection:
+                if method == "POST":
+                    connection.request(method, path, body=b"{}", headers={"Content-Type": "application/json"})
+                else:
+                    connection.request(method, path)
+                with connection.getresponse() as response:
+                    status = response.status
+        except ssl.SSLCertVerificationError:
+            raise RuntimeError("推理入口证书校验失败，请核对配置的域名、证书链和 NATIVE_INGRESS_SMOKE_CA_FILE。") from None
+        except (OSError, http.client.HTTPException):
+            raise RuntimeError("无法访问配置的推理入口 " + path + "。") from None
+        require(status == expected, "网关 TLS 入口返回非预期状态：" + path)
+
+
+def smoke(values, inference):
     config = resolved(values)
     for service in config["services"]:
         row = json.loads(compose(values, ["ps", "--format", "json", service], capture=True).stdout)
         if isinstance(row, list):
             require(len(row) == 1, "服务数量异常：" + service); row = row[0]
         require(row.get("State") == "running" and row.get("Health") == "healthy", "服务未就绪：" + service)
-    web = "http://127.0.0.1:" + values.get("ENTERPRISE_WEB_PORT", "8002")
+    bind = values.get("DASWORK_BIND_ADDRESS") or "127.0.0.1"
+    web_host = {"0.0.0.0": "127.0.0.1", "[::]": "[::1]"}.get(bind, bind)
+    web = "http://" + web_host + ":" + (values.get("ENTERPRISE_WEB_PORT") or "8002")
     for path in ["/", "/api/enterprise/setup/status"]:
         with urllib.request.urlopen(web + path, timeout=10) as response:
             require(response.status == 200, "管理入口不可用。")
-    context = ssl.create_default_context(cafile=str(Path(values["NATIVE_TLS_ROOT"]) / "ca.crt"))
-    with urllib.request.urlopen("https://127.0.0.1:" + values.get("NATIVE_PORT", "4000") + "/health/liveliness", context=context, timeout=10) as response:
-        require(response.status == 200, "网关 TLS 入口不可用。")
-    # The real Hook calls Java over physical mTLS; an unknown session must be denied.
+    try:
+        with urllib.request.urlopen(web + "/api/enterprise/internal/ai/session-admission", data=b"{}", timeout=10):
+            raise RuntimeError("公网管理入口开放了内部 Hook。")
+    except urllib.error.HTTPError as failure:
+        with failure:
+            require(failure.code == 404, "公网管理入口未正确拒绝内部 Hook。")
+    check_inference(*inference)
+    # Use the installed Hook client and verify that Java actually received the unknown session.
     probe = '''import asyncio,json,os,ssl,urllib.request,urllib.error,uuid
-from daswork_native_policy.control import DenialConfiguration,MtlsControlClient,DenialUnavailable
-from daswork_native_policy.session import SessionAdmission
-c=DenialConfiguration(origin=os.environ['DASWORK_NATIVE_CONTROL_ORIGIN'],certificate_sha256=os.environ['DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256'],ca_file=os.environ['DASWORK_NATIVE_CONTROL_CA_FILE'],certificate_file=os.environ['DASWORK_NATIVE_CONTROL_CLIENT_CERTIFICATE_FILE'],private_key_file=os.environ['DASWORK_NATIVE_CONTROL_CLIENT_KEY_FILE'])
-tls=ssl.create_default_context(cafile=c.ca_file);tls.load_cert_chain(c.certificate_file,c.private_key_file)
-request=urllib.request.Request(c.origin+'/enterprise/internal/ai/session-admission',data=json.dumps({'contract':'LITELLM_SESSION_ADMISSION_V1','presentedKeyFingerprint':'f'*64,'requestId':str(uuid.uuid4())}).encode(),headers={'Content-Type':'application/json'})
+from daswork_native_policy.control import DenialConfiguration,HttpsControlClient,DenialUnavailable
+from daswork_native_policy.session import CONTRACT,PATH,SessionAdmission
+c=DenialConfiguration(origin=os.environ['DASWORK_NATIVE_CONTROL_ORIGIN'],ca_file=os.environ['DASWORK_NATIVE_CONTROL_CA_FILE'])
+tls=ssl.create_default_context(cafile=c.ca_file)
+request=urllib.request.Request(c.origin+PATH,data=json.dumps({'contract':CONTRACT,'presentedKeyFingerprint':'f'*64,'requestId':str(uuid.uuid4())}).encode(),headers={'Content-Type':'application/json'})
 try: response=urllib.request.urlopen(request,context=tls,timeout=5)
 except urllib.error.HTTPError as failure: response=failure
 with response: assert response.status==403 and json.loads(response.read()).get('errorCode')=='SESSION_KEY_NOT_ACTIVE'
-client=MtlsControlClient(c)
-try:
- try: asyncio.run(SessionAdmission(client).check('f'*64,str(uuid.uuid4())))
- except DenialUnavailable: print('DENIED')
- else: raise RuntimeError('Unknown session admitted')
-finally: client.close()
+async def check():
+ client=HttpsControlClient(c)
+ try:
+  try: await SessionAdmission(client).check('f'*64,str(uuid.uuid4()))
+  except DenialUnavailable: print('DENIED')
+  else: raise RuntimeError('Unknown session admitted')
+ finally: await client.aclose()
+asyncio.run(check())
 '''
     require(compose(values, ["exec", "-T", "litellm", "python", "-c", probe], capture=True).stdout.strip() == "DENIED", "Hook 会话拒绝检查失败。")
-    print("七个服务、管理页面、API 代理、网关 TLS 和 Hook mTLS 拒绝检查通过。")
+    print("七个服务、管理页面、API 代理、网关 TLS 和 Hook 单向 HTTPS 拒绝检查通过。")
     print("企业许可：" + ("已配置，业务有效性需单独核验" if values.get("LITELLM_LICENSE") else "未配置；企业模型调用未验收"))
 
 
@@ -260,11 +335,11 @@ def main():
         (ENV_FILE.parent / "build.json").write_text(json.dumps(metadata, indent=2) + "\n")
     elif operation == "up":
         require(not rest, "up 不接受额外参数；开发构建单独运行 build。")
-        preflight(values)
+        probe = preflight(values)
         compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
         initialize_native_database(values)
         compose(values, ["up", "-d", "--wait", "--wait-timeout", "180", "--no-build", "--pull", "never"], timeout=210)
-        smoke(values)
+        smoke(values, probe)
     elif operation == "down":
         require(not rest, "down 保留数据，不接受删卷参数。")
         compose(values, ["down", "--remove-orphans"])
@@ -280,7 +355,7 @@ def main():
         compose(values, ["exec", "-T", "postgres", "bash", "/opt/enterprise-database/migrate.sh"])
     elif operation == "smoke":
         require(not rest, "smoke 不接受额外参数。")
-        smoke(values)
+        smoke(values, inference_probe(values))
     elif operation == "compose":
         require(rest and rest[0] in {"config", "exec", "ps", "logs", "port"}, "仅开放只读管理及显式容器内维护命令。")
         if rest[0] == "config":

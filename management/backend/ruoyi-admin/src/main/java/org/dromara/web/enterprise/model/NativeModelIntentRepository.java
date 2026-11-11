@@ -103,20 +103,6 @@ public final class NativeModelIntentRepository {
                 || !plan.specification().cost().effectiveDigest().equals(observation.effectiveCostDigest()))throw sendNotAllowed();
             store.jdbc().update("update enterprise_ai_native_model_intent set observed_at=clock_timestamp(),version=version+1,updated_at=clock_timestamp() where operation_id=?::uuid",operationId);return null;});
     }
-    /** Retain safe native prices independently of write ACK, current lease and business qualification. */
-    public void observeCost(String operationId,NativeModelCostApiAdapter.Sample sample){
-        if(sample==null)throw NativeCostSchema.unavailable();
-        store.tx(()->{store.lockInstance();lock(operationId);var plan=get(operationId);
-            if(!"SEND_CLAIMED".equals(plan.sendState()) || !plan.specification().equals(sample.specification()))throw sendNotAllowed();
-            var identity=sample.specification().identity();
-            store.jdbc().update("""
-                insert into enterprise_ai_native_model_cost_sample(id,operation_id,model_id,model_revision,price_revision,deployment_id,
-                 catalog_revision,catalog_sha256,catalog_loaded_at,declared_cost_digest,pricing_digest,snapshot,observed_at)
-                values(?::uuid,?::uuid,?,?,?,?::uuid,?,?,?::timestamptz,?,?,?::jsonb,?::timestamptz)
-                on conflict(operation_id,catalog_revision,catalog_loaded_at,pricing_digest) do nothing
-                """,UUID.randomUUID().toString(),operationId,identity.modelId(),identity.modelRevision(),identity.priceRevision(),identity.deploymentId(),
-                sample.catalog().revision(),NativeCostSchema.CATALOG_SHA256,sample.catalog().loadedAt().toString(),plan.specification().cost().effectiveDigest(),sample.pricingDigest(),NativeCostSchema.writeValues(sample.evidence()),sample.observedAt().toString());return null;});
-    }
     /** A source cancellation may race an already claimed POST; keep its ACK but require unknown cleanup. */
     public boolean credentialSourceClosed(Plan plan){
         return Boolean.TRUE.equals(store.jdbc().queryForObject("""

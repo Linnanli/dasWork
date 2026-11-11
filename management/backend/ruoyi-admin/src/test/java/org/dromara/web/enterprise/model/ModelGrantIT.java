@@ -238,7 +238,7 @@ class ModelGrantIT {
             nativeFixture.seedOrganization(organization.nativeId());
             for(var team:teams.values())nativeFixture.seedTeam(team.teamId(),team.organizationId(),routes);
             permissions.calculatePending().orElseThrow();
-            var sync=new NativeModelPermissionSyncService(journal,nativeFixture.adapter());
+            var sync=new NativeModelPermissionSyncService(journal,nativeFixture.historicalTeams());
             for(int i=0;i<4;i++)sync.tick();
             for(long id:teams.keySet()){
                 assertEquals("OBSERVED_ONLY",journal.current(id).orElseThrow().writeState());
@@ -259,7 +259,7 @@ class ModelGrantIT {
             nativeFixture.changeDatabaseTeamModels(teams.get(11L).teamId(),organization.nativeId(),List.of(routes.getLast()));
             assertEquals(routes,nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId()).observation().routes(),
                 "Cache-first inspection must expose stale permissions instead of force-refreshing them from DB");
-            assertEquals(List.of(routes.getLast()),nativeFixture.adapter().observeProcessTeamModelAccess(nativeFixture.processId(),teams.get(11L).teamId(),organization.nativeId()).observation().routes());
+            assertEquals(List.of(routes.getLast()),nativeFixture.historicalTeams().observeProcessTeamModelAccess(nativeFixture.processId(),teams.get(11L).teamId(),organization.nativeId()).observation().routes());
             nativeFixture.changeDatabaseTeamModels(teams.get(11L).teamId(),organization.nativeId(),routes);
             // Real preview/save -> event calculation -> production sync consumer -> original native handler/cache.
             save(department,AllowMode.EXPLICIT,List.of("101"),List.of());permissions.calculatePending().orElseThrow();
@@ -275,7 +275,7 @@ class ModelGrantIT {
             nativeFixture.request(unaffected,routes.getFirst(),true);
             save(child,AllowMode.EXPLICIT,List.of(),List.of());permissions.calculatePending().orElseThrow();
             for(int i=0;i<4;i++)sync.tick();
-            var blocked=nativeFixture.adapter().observeTeamModelAccess(teams.get(11L).teamId(),organization.nativeId());
+            var blocked=nativeFixture.historicalTeams().observeTeamModelAccess(teams.get(11L).teamId(),organization.nativeId());
             assertTrue(blocked.blocked());assertEquals(List.of(routes.getLast()),blocked.routes(),"Empty D01 blocks without writing unrestricted models=[]");
             assertEquals(3,nativeFixture.writes());
             assertTrue(nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId()).observation().blocked());
@@ -285,11 +285,11 @@ class ModelGrantIT {
             assertEquals(firstProcess,oldWrite.senderProcessId());assertEquals(firstProcess,oldWrite.readerProcessId());
             assertNotNull(oldWrite.writeAckAt());
             nativeFixture.restart();String secondProcess=nativeFixture.processId();
-            assertThrows(EnterpriseException.class,()->nativeFixture.adapter().observeProcessTeamAuthentication(firstProcess,oldWrite.scope().teamId(),organization.nativeId(),java.time.Duration.ofSeconds(5)));
+            assertThrows(EnterpriseException.class,()->nativeFixture.historicalTeams().observeProcessTeamAuthentication(firstProcess,oldWrite.scope().teamId(),organization.nativeId(),java.time.Duration.ofSeconds(5)));
             var restartedCache=nativeFixture.authenticationSnapshot(teams.get(11L).teamId(),organization.nativeId());
             assertEquals(secondProcess,restartedCache.processId());assertTrue(restartedCache.observation().blocked());
-            assertThrows(EnterpriseException.class,()->nativeFixture.adapter().observeProcessTeamModelAccess(firstProcess,oldWrite.scope().teamId(),organization.nativeId()));
-            assertThrows(EnterpriseException.class,()->nativeFixture.adapter().observeTrackedTeamModelAccess(firstProcess,oldWrite.id(),oldWrite.sendToken(),oldWrite.scope()));
+            assertThrows(EnterpriseException.class,()->nativeFixture.historicalTeams().observeProcessTeamModelAccess(firstProcess,oldWrite.scope().teamId(),organization.nativeId()));
+            assertThrows(EnterpriseException.class,()->nativeFixture.historicalTeams().observeTrackedTeamModelAccess(firstProcess,oldWrite.id(),oldWrite.sendToken(),oldWrite.scope()));
             assertEquals(firstProcess,journal.get(oldWrite.id()).readerProcessId(),"Historical readback is retained, never relabeled as the new process");
             nativeFixture.request(removed,routes.getFirst(),false);nativeFixture.request(retained,routes.getLast(),false);
             nativeFixture.request(unaffected,routes.getFirst(),true);

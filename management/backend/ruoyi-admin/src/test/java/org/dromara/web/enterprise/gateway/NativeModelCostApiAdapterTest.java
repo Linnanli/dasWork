@@ -51,8 +51,8 @@ class NativeModelCostApiAdapterTest {
                 "input_cost_per_token",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"2",null),
                 "cache_read_input_token_cost",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"0",null))),Map.of()));
     }
-    private static NativeModelApiAdapter.ManagedObservation observed(NativeModelApiAdapter.ManagedSpecification spec){
-        return new NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),NativeCostSchema.normalize(spec.pricing().parameters()),NOW);
+    private static NativeModelCostApiAdapter.ManagedObservation observed(NativeModelApiAdapter.ManagedSpecification spec){
+        return new NativeModelCostApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),NativeCostSchema.normalize(spec.pricing().parameters()),NOW);
     }
     @Test void currentSampleSeparatesOverridesFromFallbackAndRetainsZeroWithoutCurrencyClaim() throws Exception {
         var spec=managed();var raw=new LinkedHashMap<String,Object>(spec.metadata());raw.putAll(spec.pricing().parameters());raw.put("key",spec.identity().deploymentId());

@@ -51,15 +51,6 @@ test.skip('响应夹具：检查只由显式命令受理，未知结果使用原
     configDigest: 'a'.repeat(64),
     effectiveCostDigest: 'c'.repeat(64),
     checkedAt: at,
-    workerProjection: {
-      state: 'UNAVAILABLE',
-      declaredContainerProcesses: 0,
-      checkedAt: null,
-      manifestSha256: null,
-      trustSha256: null,
-      mapCaptureIds: [],
-      censusCaptureIds: []
-    },
     diagnosticSubject: {
       state: 'CURRENT_SOURCE',
       maxCheckBudgetCny: '0.10',
@@ -67,7 +58,7 @@ test.skip('响应夹具：检查只由显式命令受理，未知结果使用原
       budgetPathSha256: null
     },
     state: 'BLOCKED',
-    blockedReasons: ['NATIVE_CNY_SOURCE_UNVERIFIED']
+    blockedReasons: ['NATIVE_DIAGNOSTIC_SUITE_UNAVAILABLE']
   };
   const operation: OperationView = {
     executionBackend: 'LITELLM_DB_API',

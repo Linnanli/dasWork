@@ -147,10 +147,6 @@ public final class NativeModelApiAdapter {
         Map<String,Object> body(){return Map.of("model_name",identity.route(),"litellm_params",parameters(),"model_info",metadata());}
     }
     public record ManagedWriteAcknowledgement(ManagedIdentity identity,String commandId,Instant acknowledgedAt) { }
-    /** Explicit overrides only. Native fallback prices and their currency remain unverified. */
-    public record ManagedObservation(ManagedIdentity identity,String commandId,Map<String,Object> overrides,Instant observedAt) {
-        public String scope(){return "PROCESS_LOCAL";}
-    }
     public record ManagedDeleteAcknowledgement(ManagedIdentity identity,Instant acknowledgedAt) { }
     public record ManagedDeletionObservation(ManagedIdentity identity,String visibility,Instant observedAt) {
         public String scope(){return "PROCESS_LOCAL";}
@@ -192,9 +188,10 @@ public final class NativeModelApiAdapter {
     }
     private ManagedWriteAcknowledgement writeCurrent(ManagedSpecification spec,String method,String path){
         if(spec==null || !spec.apiBase().equals(policy.endpoint(spec.apiBase())))throw AiJson.invalid();
-        requirePricingExtensions(spec.pricing().modelInfo());
         var response=exchange(method,path,NativeCostSchema.writeValues(spec.body()));
         try{
+            if(response.status()==401 || response.status()==403)throw new EnterpriseException("NATIVE_MODEL_AUTH_REJECTED",502,
+                "原生模型管理认证被拒绝，请核对管理凭据",Map.of("nativeStatus",response.status(),"checkpoint","NATIVE_WRITE"));
             if(response.status()>=400 && response.status()<500)throw new EnterpriseException("NATIVE_MODEL_REJECTED",502,
                 "原生模型接口拒绝配置，请核对权限和参数",Map.of("nativeStatus",response.status(),"checkpoint","NATIVE_WRITE"));
             if(response.status()!=200)throw unknown();var row=numericObject(response.body());
@@ -202,50 +199,14 @@ public final class NativeModelApiAdapter {
             Object raw=row.get("model_info");Map<?,?> info=raw instanceof String text?NativeCostSchema.readEvidence(text):raw instanceof Map<?,?> map?map:null;
             verifyCurrentMetadata(spec,info);
             return new ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),clock.instant());
-        }catch(EnterpriseException failure){if("NATIVE_MODEL_REJECTED".equals(failure.code()))throw failure;throw unknown();}
+        }catch(EnterpriseException failure){if(Set.of("NATIVE_MODEL_REJECTED","NATIVE_MODEL_AUTH_REJECTED").contains(failure.code()))throw failure;throw unknown();}
         catch(RuntimeException invalid){throw unknown();}finally{Arrays.fill(response.body(),(byte)0);}
     }
-    /** Optional extension checks never prevent ordinary native price edits or assert serving-set adoption. */
+    /** The product runtime image includes the date pricing extension. */
     public Map<String,Object> pricingSchema(){
         var result=new LinkedHashMap<>(NativeModelPricing.schema());
-        result.put("offPeakDatesSupported",false);result.put("offPeakDatesState","UNAVAILABLE");
-        try{
-            boolean supported=new NativeProcessApiAdapter(transport).inspectPricingExtensions().offPeakDatesSupported();
-            result.put("offPeakDatesSupported",supported);result.put("offPeakDatesState",supported?"SUPPORTED":"NOT_PRESENT");
-        }catch(EnterpriseException unavailable){ /* Optional capability remains explicitly unavailable. */ }
+        result.put("offPeakDatesSupported",true);result.put("offPeakDatesState","SUPPORTED");
         return Collections.unmodifiableMap(result);
-    }
-    void requirePricingExtensions(Map<String,Object> values){
-        if(!(values.get("off_peak_pricing") instanceof Map<?,?> offPeak) || !offPeak.containsKey("off_peak_dates"))return;
-        NativeProcessApiAdapter.PricingExtensions extensions;
-        try{extensions=new NativeProcessApiAdapter(transport).inspectPricingExtensions();}
-        catch(EnterpriseException unavailable){throw new EnterpriseException("NATIVE_PRICE_RUNTIME_UNVERIFIED",503,"无法确认目标运行时支持显式分时日期，尚未发送模型配置",Map.of("checkpoint","BEFORE_NATIVE_WRITE"));}
-        if(!extensions.offPeakDatesSupported())throw new EnterpriseException("NATIVE_PRICE_RUNTIME_UNSUPPORTED",422,"目标运行时未安装已核验的显式分时日期实现，尚未发送模型配置",Map.of("checkpoint","BEFORE_NATIVE_WRITE"));
-    }
-    /** Read-only reconciliation never repeats a write, including after missing/failed reads. */
-    public ManagedObservation observeManaged(ManagedSpecification spec){
-        if(spec==null || !spec.apiBase().equals(policy.endpoint(spec.apiBase())))throw AiJson.invalid();
-        var response=exchange("GET","/model/info?litellm_model_id="+spec.identity().deploymentId(),null);
-        try{
-            var result=numericObject(response.body());
-            if(response.status()!=200 || !(result.get("data") instanceof List<?> rows) || rows.size()!=1 || !(rows.getFirst() instanceof Map<?,?> row)
-                || !spec.identity().route().equals(row.get("model_name")) || !(row.get("model_info") instanceof Map<?,?> info)
-                || !(row.get("litellm_params") instanceof Map<?,?> params))throw unknown();
-            verifyCurrentMetadata(spec,info);
-            for(String forbidden:List.of("api_key","api_version","custom_llm_provider","extra_headers"))if(params.get(forbidden)!=null)throw unknown();
-            for(var e:spec.parameters().entrySet()){
-                Object actual=params.get(e.getKey());
-                if(e.getValue()==null){if(actual!=null)throw unknown();}
-                else if(NativeCostSchema.fields().contains(e.getKey())){
-                    if(!Map.of(e.getKey(),e.getValue()).equals(NativeCostSchema.normalize(Map.of(e.getKey(),actual==null?"missing":actual))))throw unknown();
-                }else if(!e.getValue().equals(actual))throw unknown();
-            }
-            var pricing=new TreeMap<String,Object>();
-            for(var e:params.entrySet())if(NativeCostSchema.fields().contains(e.getKey()) && e.getValue()!=null)pricing.put(e.getKey().toString(),e.getValue());
-            if(info.get("off_peak_pricing")!=null)pricing.put("off_peak_pricing",info.get("off_peak_pricing"));
-            var normalized=pricing.isEmpty()?Map.<String,Object>of():NativeCostSchema.normalize(pricing);
-            return new ManagedObservation(spec.identity(),spec.commandId(),normalized,clock.instant());
-        }catch(RuntimeException invalid){throw unknown();}finally{Arrays.fill(response.body(),(byte)0);}
     }
     static void verifyCurrentMetadata(ManagedSpecification spec,Map<?,?> info){
         if(info==null)throw unknown();
@@ -338,8 +299,6 @@ public final class NativeModelApiAdapter {
         }
         for(var key:actual.keySet())if(key.toString().startsWith("dw_") && !specification.metadata().containsKey(key))throw unknown();
     }
-    public NativeModelCostApiAdapter.Sample observeEffectiveCost(Specification specification){return new NativeModelCostApiAdapter(transport,clock).observe(specification);}
-    public NativeModelCostApiAdapter.ManagedSample observeEffectiveCost(ManagedSpecification specification,ManagedObservation configuration){return new NativeModelCostApiAdapter(transport,clock).observeManaged(specification,configuration);}
     private static boolean sameNumber(BigDecimal expected,Object actual){
         if(!(actual instanceof Number value))return false;
         try{return expected.compareTo(new BigDecimal(value.toString()))==0;}catch(NumberFormatException failure){return false;}

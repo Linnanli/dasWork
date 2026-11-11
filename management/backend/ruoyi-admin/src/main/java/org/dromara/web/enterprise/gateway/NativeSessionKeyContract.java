@@ -10,7 +10,8 @@ import java.util.Map;
 /** Session keys have their own contract; historical task/diagnostic keys retain their original meaning. */
 public final class NativeSessionKeyContract {
     public static final String VERSION = "LITELLM_SESSION_V1";
-    private static final List<String> ENDPOINTS = List.of("/responses", "/v1/responses", "/chat/completions", "/v1/chat/completions");
+    private static final List<String> ENDPOINTS = List.of("/responses", "/v1/responses");
+    static final List<String> INHERITED_MODELS = List.of("all-team-models");
 
     private NativeSessionKeyContract() { }
 
@@ -34,7 +35,8 @@ public final class NativeSessionKeyContract {
         public Map<String, Object> updateBody() {
             var body = new LinkedHashMap<String, Object>();
             body.put("key", key.fingerprint());
-            body.put("models", routes);
+            body.put("models", INHERITED_MODELS);
+            body.put("allowed_routes", original.endpoints());
             body.put("blocked", routes.isEmpty());
             body.put("team_id", binding.teamId());
             body.put("organization_id", binding.organizationId());
@@ -56,8 +58,21 @@ public final class NativeSessionKeyContract {
 
         public String alias() { return "dw-session-" + sessionRef; }
         public List<String> endpoints() { return ENDPOINTS; }
-        // An empty native models array means unrestricted access. Always pair it with native blocked=true.
+        // A missing or empty member model list falls back to the Team, so zero access requires blocked=true.
         public boolean blocked() { return routes.isEmpty(); }
+
+        /** An unrelated D01 publication may change versions while leaving this employee's authorization intact. */
+        boolean sameAccess(Specification desired) {
+            return sameBinding(desired) && routes.equals(desired.routes);
+        }
+
+        boolean sameBinding(Specification desired) {
+            return sessionRef.equals(desired.sessionRef) && durationSeconds == desired.durationSeconds
+                && binding.organizationId().equals(desired.binding.organizationId())
+                && binding.userId().equals(desired.binding.userId())
+                && binding.teamId().equals(desired.binding.teamId())
+                && binding.ancestorTags().equals(desired.binding.ancestorTags());
+        }
 
         public Map<String, Object> metadata() {
             return Map.of("dw_contract", VERSION, "dw_session_ref", sessionRef,
@@ -69,7 +84,7 @@ public final class NativeSessionKeyContract {
             var body = new LinkedHashMap<String, Object>();
             body.put("duration", durationSeconds + "s");
             body.put("key_alias", alias());
-            body.put("models", routes);
+            body.put("models", INHERITED_MODELS);
             body.put("blocked", blocked());
             body.put("allowed_routes", endpoints());
             body.put("user_id", binding.userId());

@@ -431,25 +431,11 @@ export interface NativeConfigurationView extends NativeCatalogContract {
   mappingRevision: string | null;
   state: 'NOT_SAVED' | 'SENDING' | 'SAVED' | 'UNKNOWN' | 'REJECTED';
   current: boolean;
-  readState: 'NOT_CHECKED' | 'MATCHED' | 'UNAVAILABLE' | 'SUPERSEDED';
-  observedAt: string | null;
+  acknowledgedAt: string | null;
   overrides: Record<string, unknown>;
   priceSource: string | null;
   errorCode: string | null;
 }
-export interface NativeEffectiveCostView extends NativeCatalogContract {
-  modelId: string;
-  commandId: string | null;
-  mappingRevision: string | null;
-  state: 'NOT_SAVED' | 'CONFIGURATION_UNCONFIRMED' | 'AVAILABLE' | 'UNAVAILABLE' | 'SUPERSEDED';
-  observedAt: string | null;
-  currencyEvidence: 'UNVERIFIED';
-  scope: 'MANAGEMENT_CHANNEL_SAMPLE';
-  pricing: Record<string, unknown>;
-  sources: Record<string, 'EXPLICIT_OVERRIDE' | 'NATIVE_FALLBACK'>;
-  errorCode: string | null;
-}
-
 /** One explicit provider probe; reads and an unconfirmed command never send it again. */
 export interface NativeModelHealthView extends NativeCatalogContract {
   modelId: string;
@@ -477,9 +463,7 @@ export interface NativeCurrentModelQualificationView extends NativeCatalogContra
   healthObservedAt: string | null;
   state: 'CONFIGURATION_READY' | 'BLOCKED' | 'SUPERSEDED';
   blockedReasons: string[];
-  priceEvidence: 'REVIEWED_CNY' | 'UNVERIFIED';
-  observedAt: string | null;
-  scope: 'MANAGEMENT_CHANNEL_CONFIGURATION';
+  scope: 'LOCAL_CONFIGURATION';
 }
 export type EnableNativeCurrentModel = CheckNativeModelHealth;
 export interface NativeCurrentModelActivationView extends NativeCatalogContract {
@@ -585,15 +569,6 @@ export interface NativeDiagnosticPreflight extends NativeCatalogContract {
   configDigest: string;
   effectiveCostDigest: string | null;
   checkedAt: string;
-  workerProjection: {
-    state: 'MANAGED_CHANNEL_CONFIGURATION_ADOPTED' | 'UNAVAILABLE';
-    declaredContainerProcesses: number;
-    checkedAt: string | null;
-    manifestSha256: string | null;
-    trustSha256: string | null;
-    mapCaptureIds: string[];
-    censusCaptureIds: string[];
-  };
   diagnosticSubject: {
     state: 'CURRENT_SOURCE' | 'UNAVAILABLE';
     maxCheckBudgetCny: string | null;

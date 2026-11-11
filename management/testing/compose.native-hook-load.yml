@@ -1,0 +1,9 @@
+# Read-only timing observations for the isolated HTTPS Hook.
+services:
+  postgres:
+    command: [postgres, -c, shared_preload_libraries=pg_stat_statements]
+  backend:
+    environment:
+      SERVER_JETTY_ACCESSLOG_ENABLED: 'true'
+      SERVER_JETTY_ACCESSLOG_FILENAME: /tmp/daswork-hook-load.log
+      SERVER_JETTY_ACCESSLOG_CUSTOMFORMAT: '%m %U %s %D'

@@ -69,9 +69,8 @@ class NativeModelRegistrationIT {
             return new NativeModelApiAdapter.WriteAcknowledgement(spec.identity(),spec.cost().effectiveDigest(),Instant.now());}).when(modelApi).create(any());
         when(modelApi.lookup(any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());lookups.incrementAndGet();if(!matched.get())throw new EnterpriseException("NATIVE_MODEL_RESULT_UNKNOWN",503,"synthetic missing local result");
             var spec=(NativeModelApiAdapter.Specification)call.getArgument(0);return new NativeModelApiAdapter.Observation(spec.identity(),spec.cost().effectiveDigest(),Instant.now());});
-        when(modelApi.observeEffectiveCost(any())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());var spec=(NativeModelApiAdapter.Specification)call.getArgument(0);var callback=duringCost.get();if(callback!=null)callback.run();if(costUnavailable.get())throw NativeCostSchema.unavailable();return sample(spec);});
         var credentialIntents=new NativeCredentialIntentRepository(store,JSON);intents=new NativeModelIntentRepository(store,sessions,JSON);
-        operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(credentialIntents,beans.getBeanProvider(NativeCredentialApiAdapter.class)),new HistoricalModelRegistrationFixture(intents,beans.getBeanProvider(NativeModelApiAdapter.class))));
+        operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(credentialIntents,beans.getBeanProvider(NativeCredentialApiAdapter.class)),new HistoricalModelRegistrationFixture(store,intents,beans.getBeanProvider(NativeModelApiAdapter.class),this::readSample)));
         worker=new AiOperationWorker(operations);models=new HistoricalNativeModelRegistrationServiceFixture(store,sessions,JSON,operations,intents);
         var metadata=new NativeProviderCredentialQueryService(store);var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),metadata)));
         var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("test-native","test-native:"+KEY),credentialIntents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
@@ -79,7 +78,7 @@ class NativeModelRegistrationIT {
         var receipt=credentials.replace(admin,origin,"20",new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"创建测试原生命名凭据","1",null,preview.previewId(),List.of(new NativeProviderCredentialContracts.Field("apiKey",FieldAction.REPLACE,"synthetic-native-key".toCharArray()))));
         credential=credentialIntents.get(receipt.operationId()).reference();drain();candidate(1);sends.set(0);lookups.set(0);
         var control=new AiControlService(jdbc);var policy=new AiCatalogPolicy("offline-contract.invalid","CNY");
-        catalog=new NativeModelCatalogService(store,sessions,JSON,policy,digest,control,credentialIntents);
+        catalog=new NativeModelCatalogService(store,sessions,JSON,policy,digest,control);
         historicalCatalog=new HistoricalNativeModelCatalogFixture(store,sessions,JSON,policy,digest,control,models,new NativeModelCredentialReferences(store));
         store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(902,'public-native-model','原生公共入口测试')");return null;});
     }
@@ -93,7 +92,7 @@ class NativeModelRegistrationIT {
         var accepted=register(request());currentWorker();drain();
         var view=operations.get(admin,accepted.operationId());assertEquals(State.FAILED,view.state());
         assertEquals("LEGACY_MODEL_REGISTRATION_RETIRED",view.error().code());assertEquals("NOT_STARTED",intents.get(accepted.operationId()).sendState());
-        assertEquals(0,sends.get());assertEquals(0,lookups.get());verify(modelApi,never()).observeEffectiveCost(any());
+        assertEquals(0,sends.get());assertEquals(0,lookups.get());
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_integration_outbox where state<>'DONE'",Integer.class));
     }
     @Test void currentWorkerKeepsOriginalLostReplyUnknownAndNeverRecreatesTheModel(){
@@ -107,33 +106,31 @@ class NativeModelRegistrationIT {
         var view=operations.get(admin,accepted.operationId());assertEquals(State.UNKNOWN,view.state());assertEquals(CleanupState.UNKNOWN,view.cleanupState());
         assertEquals("NATIVE_MODEL_CLEANUP_REQUIRED",view.error().code());assertEquals(sent,sends.get());
     }
-    @Test void credentialAdoptionAuthorityUsesTheBoundOriginalIntentAndClosesWithItsProvider() {
+    @Test void diagnosticCredentialUsesTheBoundOriginalIntentAndClosesWithItsProvider() {
         store.tx(()->{store.lockInstance();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=20");return null;});
-        var plan=catalog.credentialAdoptionPlan(admin,"901","1","1");
-        assertNotNull(plan);assertEquals(credential.operationId(),plan.content().operationId());
-        assertEquals(credential.credentialVersion(),plan.content().credentialVersion());
-        assertNotNull(plan.writeAckAt());assertEquals("SEND_CLAIMED",plan.sendState());
-        assertNull(catalog.credentialAdoptionPlan(admin,"901","1","2"));
+        assertEquals(credential.operationId(),catalog.diagnosticCredentialOperation(admin,"901","1","1"));
+        assertNull(catalog.diagnosticCredentialOperation(admin,"901","1","2"));
         store.tx(()->{store.lockInstance();jdbc.update("update enterprise_ai_provider set state='DISABLED' where id=20");return null;});
-        assertNull(catalog.credentialAdoptionPlan(admin,"901","1","1"));
+        assertNull(catalog.diagnosticCredentialOperation(admin,"901","1","1"));
     }
-    @Test void credentialAdoptionAuthorityCannotSurviveCancellationOfTheOriginalWrite() {
+
+    @Test void diagnosticCredentialCannotSurviveCancellationOfTheOriginalWrite() {
         store.tx(()->{store.lockInstance();jdbc.update("update enterprise_ai_provider set state='ENABLED' where id=20");return null;});
-        assertNotNull(catalog.credentialAdoptionPlan(admin,"901","1","1"));
+        assertEquals(credential.operationId(),catalog.diagnosticCredentialOperation(admin,"901","1","1"));
         cancel(credential.operationId());
-        assertNull(catalog.credentialAdoptionPlan(admin,"901","1","1"));
+        assertNull(catalog.diagnosticCredentialOperation(admin,"901","1","1"));
     }
-    @Test void processCostAuthorityUsesTheExactImmutableVersionAndFixedNativeCatalog() {
-        assertNull(catalog.costAdoptionExpectation(admin,"901","1","3"));
-        assertCode("NATIVE_MODEL_COST_UNVERIFIED",()->catalog.costAdoptionExpectation(admin,"901","1","1"));
+
+    @Test void diagnosticDeploymentUsesTheExactImmutableVersion() {
+        assertNull(catalog.findDeployment(admin,"901","1","3"));
         candidate(2,true);
-        var cost=catalog.costAdoptionExpectation(admin,"901","1","2");
-        assertEquals(new BigDecimal("0.000001"),cost.pricing().get("input_cost_per_token"));
-        assertEquals(Set.of("input_cost_per_token","output_cost_per_token","cache_read_input_token_cost"),cost.pricing().keySet());
-        assertEquals(jdbc.queryForObject("select effective_cost_digest from enterprise_ai_native_model_revision where model_id=901 and price_revision=2",String.class),cost.effectiveCostDigest());
+        var deployment=catalog.findDeployment(admin,"901","1","2");
+        assertEquals(jdbc.queryForObject("select effective_cost_digest from enterprise_ai_native_model_revision where model_id=901 and price_revision=2",String.class),
+            deployment.effectiveCostDigest());
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_native_model_revision set effective_cost_snapshot='{}'::jsonb where model_id=901 and price_revision=2"));
-        assertEquals(cost,catalog.costAdoptionExpectation(admin,"901","1","2"));
+        assertEquals(deployment,catalog.findDeployment(admin,"901","1","2"));
     }
+
     private NativeModelDeletionRecovery deletionRecovery(boolean configured){var beans=new DefaultListableBeanFactory();if(configured)beans.registerSingleton("modelApi",modelApi);return new NativeModelDeletionRecovery(deletions(),beans.getBeanProvider(NativeModelApiAdapter.class));}
     @Test void deletionRecoveryCallsOnlyOriginalTargetedReadsOutsideTransactions(){
         var work=deletionWork();var claim=deletionClaim(work,1);var reads=new AtomicInteger();
@@ -638,25 +635,6 @@ class NativeModelRegistrationIT {
         request.put("commandId",UUID.randomUUID().toString());request.put("expectedVersion","3");var next=historicalCatalog.addPrice(admin,origin,"902",JSON.read(JSON.write(request),NativeModelCatalogContracts.CreatePrice.class));drain();
         assertNotEquals(cost.effectiveDigest(),intents.get(next.operationId()).specification().cost().effectiveDigest());assertEquals(cost,intents.get(accepted.operationId()).specification().cost());
     }
-    @Test void pinnedCnyReviewMatchesRealStoredCatalogVersionsWithoutPromotingTheManagementSample(
-        @org.junit.jupiter.api.io.TempDir Path directory) throws Exception {
-        historicalCatalog.addRevision(admin,origin,"902",nativeRevision("902","1"));
-        var request=JSON.map(nativePrice("2"));request.put("costCatalogId",NativeCostSchema.CATALOG_ID);
-        request.put("costCatalogVersion",NativeCostSchema.CATALOG_VERSION);request.put("costCatalogDigest",NativeCostSchema.CATALOG_SHA256);
-        historicalCatalog.addPrice(admin,origin,"902",JSON.read(JSON.write(request),NativeModelCatalogContracts.CreatePrice.class));drain();
-        var revision=catalog.getRevision(admin,"902","1");var price=catalog.getPrice(admin,"902","1");
-        var cost=catalog.costAdoptionExpectation(admin,"902","1","1");assertNotNull(cost);
-        String enterprise=catalog.enterpriseId(admin);
-        assertEquals(jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class),enterprise);
-        var document=NativeCnyPriceSourceTest.document(revision,price,cost,Instant.now());document.put("enterpriseId",enterprise);
-        var source=NativeCnyPriceSourceTest.load(directory,document);
-        var proof=source.observe(enterprise,revision,price,cost,Instant.now());
-        assertEquals(price.effectiveCostDigest(),proof.effectiveCostDigest());assertEquals(revision.configDigest(),proof.configDigest());
-        assertEquals("UNVERIFIED",catalog.getPrice(admin,"902","1").nativeCostObservation().currencyEvidence());
-        assertEquals("UNVERIFIED",catalog.getPrice(admin,"902","1").nativeCostObservation().freezeState());
-        assertNull(jdbc.queryForObject("select active_revision from enterprise_ai_model where id=902",Long.class));
-        assertCode("NATIVE_CNY_SOURCE_UNVERIFIED",()->source.observe(UUID.randomUUID().toString(),revision,price,cost,Instant.now()));
-    }
     @Test void incompleteOffPeakSourceOrRatesRollBackWithoutCreatingCandidate(){
         historicalCatalog.addRevision(admin,origin,"902",nativeRevision("902","1"));
         for(var schedule:List.of(Map.of("fields",nativePrice("2").fields().subList(0,2),"windows",List.of(Map.of("hoursUtc",List.of("00:00-06:00"),"weekdays",List.of(1))),"sourceIndex",0),
@@ -727,6 +705,13 @@ class NativeModelRegistrationIT {
         assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_provider_secret_version\')",String.class));
         assertEquals("UNRECONCILED",catalog.getRevision(admin,"901","1").credentialSourceState());assertEquals("UNKNOWN",catalog.getPrice(admin,"901","1").evidenceStatus());
     }
+    private NativeModelCostApiAdapter.Sample readSample(NativeModelApiAdapter.Specification spec) {
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+        var callback=duringCost.get();
+        if(callback!=null)callback.run();
+        if(costUnavailable.get())throw NativeCostSchema.unavailable();
+        return sample(spec);
+    }
     private NativeModelCostApiAdapter.Sample sample(NativeModelApiAdapter.Specification spec){return new NativeModelCostApiAdapter.Sample(spec,new NativeModelCostApiAdapter.Catalog(NativeCostSchema.CATALOG_VERSION,Instant.parse("2026-10-15T00:00:00Z")),actualCost.get()==null?new HashMap<>(spec.cost().pricing()):actualCost.get(),Instant.now());}
     @Test void costSamplesAreImmutableDeduplicatedAndDoNotRenewTheirFirstObservation(){
         var receipt=register(request());drain();var before=jdbc.queryForMap("select * from enterprise_ai_native_model_cost_sample");recover(receipt.operationId(),RecoveryAction.RECONCILE);drain();
@@ -747,9 +732,9 @@ class NativeModelRegistrationIT {
         var receipt=register(request());duringCost.set(()->cancel(receipt.operationId()));costUnavailable.set(true);drain();var result=operations.get(admin,receipt.operationId());assertEquals(State.UNKNOWN,result.state());assertEquals(CleanupState.UNKNOWN,result.cleanupState());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_cost_sample",Integer.class));
     }
     @Test void sampleCannotInventWriteAckOrSwitchTheOriginalCandidate(){
-        loseReply.set(true);var receipt=register(request());drain();var spec=intents.get(receipt.operationId()).specification();intents.observeCost(receipt.operationId(),sample(spec));assertNull(intents.get(receipt.operationId()).writeAckAt());assertEquals(State.UNKNOWN,operations.get(admin,receipt.operationId()).state());
+        loseReply.set(true);var receipt=register(request());drain();var spec=intents.get(receipt.operationId()).specification();HistoricalModelRegistrationFixture.observeCost(store,intents,receipt.operationId(),sample(spec));assertNull(intents.get(receipt.operationId()).writeAckAt());assertEquals(State.UNKNOWN,operations.get(admin,receipt.operationId()).state());
         var other=new NativeModelApiAdapter.Specification(new NativeModelApiAdapter.Identity(901,1,2,UUID.randomUUID().toString(),spec.identity().originCommandId(),spec.identity().operationId()),spec.providerConfigVersion(),spec.protocolProfileId(),spec.apiBase(),spec.upstreamModel(),spec.credential(),spec.cost());
-        assertCode("NATIVE_MODEL_SEND_NOT_ALLOWED",()->intents.observeCost(receipt.operationId(),sample(other)));
+        assertCode("NATIVE_MODEL_SEND_NOT_ALLOWED",()->HistoricalModelRegistrationFixture.observeCost(store,intents,receipt.operationId(),sample(other)));
         rejects(()->jdbc.update("insert into enterprise_ai_native_model_cost_sample select ?::uuid,operation_id,model_id,model_revision,price_revision,?::uuid,catalog_revision,catalog_sha256,catalog_loaded_at,declared_cost_digest,pricing_digest,snapshot,observed_at,recorded_at from enterprise_ai_native_model_cost_sample",UUID.randomUUID().toString(),UUID.randomUUID().toString()));
     }
     @Test void publicNativePriceShowsSafeExactValuesWithoutQualification(){

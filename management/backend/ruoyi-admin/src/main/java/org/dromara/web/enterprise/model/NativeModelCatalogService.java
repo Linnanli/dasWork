@@ -3,7 +3,6 @@ package org.dromara.web.enterprise.model;
 import org.dromara.web.enterprise.gateway.NativeCostSchema;
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
-import org.dromara.web.enterprise.credential.NativeCredentialIntentRepository;
 import org.dromara.web.enterprise.gateway.*;
 import org.dromara.web.enterprise.integration.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -20,18 +19,13 @@ import static org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBack
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeModelCatalogService {
     private static final String VERSION=NativeV1Contracts.VERSION;
-    /** Internal mapping identity used only to challenge the deployed Router; no provider material leaves the store. */
+    /** Committed deployment identity for the diagnostic route. */
     public record DeploymentReference(String deploymentId,String route,String effectiveCostDigest) { }
     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final AiJson json;private final AiCatalogPolicy policy;
     private final CommandDigest digest;private final AiControlService control;
-    private final NativeCredentialIntentRepository credentialIntents;
     public NativeModelCatalogService(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,AiCatalogPolicy policy,CommandDigest digest,
-        AiControlService control,NativeCredentialIntentRepository credentialIntents){
-        this.store=store;this.sessions=sessions;this.json=json;this.policy=policy;this.digest=digest;this.control=control;this.credentialIntents=credentialIntents;
-    }
-    /** Nonsecret instance identity for deployment-owned price authority; same actor and organization lock as catalog reads. */
-    public String enterpriseId(EnterpriseActor actor) {
-        return read(actor,()->store.jdbc().queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class));
+        AiControlService control){
+        this.store=store;this.sessions=sessions;this.json=json;this.policy=policy;this.digest=digest;this.control=control;
     }
     /** Saves only the current business mapping. Native model/price save and activation are separate operations. */
     public RevisionResult saveMapping(EnterpriseActor actor,String origin,String id,SaveMapping request){
@@ -96,26 +90,8 @@ public final class NativeModelCatalogService {
             return new DeploymentReference(deployment,route,cost);
         });
     }
-    /** Immutable full pricing snapshot for a process-local comparison; never promotes the old management sample. */
-    public NativeCostSchema.CostExpectation costAdoptionExpectation(EnterpriseActor actor,String model,String revision,String price) {
-        long id=AiJson.version(model,false),mapping=AiJson.version(revision,false),pricing=AiJson.version(price,false);
-        return read(actor,()->{
-            var rows=store.jdbc().queryForList("""
-                select currency,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot
-                from enterprise_ai_native_model_revision where model_id=? and model_revision=? and price_revision=?
-                """,id,mapping,pricing);
-            if(rows.isEmpty())return null;
-            if(rows.size()!=1)throw NativeCostSchema.unavailable();
-            var row=rows.getFirst();
-            if(!"CNY".equals(row.get("currency")) || !NativeCostSchema.CATALOG_ID.equals(row.get("cost_catalog_id"))
-                || !NativeCostSchema.CATALOG_VERSION.equals(row.get("cost_catalog_version"))
-                || !NativeCostSchema.CATALOG_SHA256.equals(row.get("cost_catalog_digest")))throw NativeCostSchema.unavailable();
-            return new NativeCostSchema.CostExpectation(row.get("effective_cost_digest").toString(),
-                NativeCostSchema.readEvidence(row.get("effective_cost_snapshot").toString()));
-        });
-    }
-    /** Private original content authority for a process challenge. No HTTP projection exposes the intent or stamp. */
-    public NativeCredentialIntentRepository.Plan credentialAdoptionPlan(EnterpriseActor actor,String model,String revision,String price) {
+    /** The committed credential binding must still be usable by the selected deployment. */
+    public String diagnosticCredentialOperation(EnterpriseActor actor,String model,String revision,String price) {
         long id=AiJson.version(model,false),mapping=AiJson.version(revision,false),pricing=AiJson.version(price,false);
         return read(actor,()->{
             var rows=store.jdbc().queryForList("""
@@ -136,7 +112,7 @@ public final class NativeModelCatalogService {
                 """,id,mapping,pricing);
             if(rows.isEmpty())return null;
             if(rows.size()!=1)throw sourceUnavailable();
-            return credentialIntents.get(rows.getFirst().get("credential_operation_id").toString());
+            return rows.getFirst().get("credential_operation_id").toString();
         });
     }
     public AiContracts.Page<RevisionView> revisions(EnterpriseActor actor,String id,int page,int size){

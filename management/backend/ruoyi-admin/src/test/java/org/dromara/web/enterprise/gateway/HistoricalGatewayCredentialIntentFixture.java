@@ -8,8 +8,8 @@ import static org.dromara.web.enterprise.gateway.GatewayCredentialService.Metada
 
 /** Durable issue intent only. No adapter, Redis delivery, Key material or network side effect is available here. */
 public final class HistoricalGatewayCredentialIntentFixture {
-    private final EnterpriseStore store;private final HistoricalGatewayBindingLeaseFixture leases;private final NativeExecutionKeyContext nativeContext;private final GatewayCredentialOwnership ownership;
-    public HistoricalGatewayCredentialIntentFixture(EnterpriseStore store,HistoricalGatewayBindingLeaseFixture leases,NativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership){this.store=store;this.leases=leases;this.nativeContext=new NativeExecutionKeyContext(store,resolver);this.ownership=Objects.requireNonNull(ownership);}
+    private final EnterpriseStore store;private final HistoricalGatewayBindingLeaseFixture leases;private final HistoricalNativeExecutionKeyContext nativeContext;private final GatewayCredentialOwnership ownership;
+    public HistoricalGatewayCredentialIntentFixture(EnterpriseStore store,HistoricalGatewayBindingLeaseFixture leases,HistoricalNativeKeyBindingResolver resolver,GatewayCredentialOwnership ownership){this.store=store;this.leases=leases;this.nativeContext=new HistoricalNativeExecutionKeyContext(store,resolver);this.ownership=Objects.requireNonNull(ownership);}
     /** One stable issue intent, frozen recipient and route. Same ID returns original metadata; it cannot reset either expiry. */
     public Metadata prepare(String id,String deliveryId,String bindingId,String leaseId,Protocol protocol) {
         AiJson.uuid(id);AiJson.uuid(deliveryId);AiJson.uuid(bindingId);AiJson.uuid(leaseId);if(protocol==null)throw AiJson.invalid();

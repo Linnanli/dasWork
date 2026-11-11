@@ -43,37 +43,11 @@ V046 成本样本开发验证：`NativeModelCostApiAdapterTest` 使用真实 TLS
 最终探测结果：首次目录重载后两个 deployment 成本入口均不可读；Docker 重启改变了动态宿主端口，刷新端口/重建 TLS 后管理通道恢复，两个原价格摘要匹配；再次目录重载后入口又不可读。原始缓存端口导致的健康探测失败属于夹具问题，不能视为运行时重启失败。冻结验收明确未通过，保留源运行时/采用调查项；探测只证实缺失事实不会授权模型。完整过程和早期失败见 [成本观察报告](../results/litellm-native-v1-cost-observation-20261016.json)。
 
 
-## 独立诊断主体与预算读取
-
-启用原生管理通道后，可通过 `enterprise.ai.native-diagnostic-subject.path` 指定部署内绝对路径，通过 `enterprise.ai.native-diagnostic-subject.sha256` 固定该文件的 SHA-256。文件不包含密钥；组织编号和部门编号使用已有、已核验的业务映射，独立诊断 User/Team 预先在同一原生 Organization 下配置。User/Team 不复用员工或部门 Team，且不设置各自的总额度。
-
-```json
-{
-  "schemaVersion": 1,
-  "kind": "DASWORK_LITELLM_DIAGNOSTIC_SUBJECT_V1",
-  "departmentId": 102,
-  "organizationId": "dw-org-configured",
-  "userId": "dw-diagnostic-user-validation",
-  "teamId": "dw-diagnostic-team-validation",
-  "maxCheckBudgetCny": 0.10
-}
-```
-
-上例编号须换成目标环境的真实引用；`maxCheckBudgetCny` 仅为单次检查上限，不重置累计付费调用上限。省略路径和摘要时诊断主体不启用；部分配置、文件内容或摘要不一致时拒绝启动该配置。
-
-解析器读取原生诊断 User/Team、Organization 和全部祖先部门 Tag/Budget，核对预算身份、有效限额和当前上海自然月重置边界，并在读取前后比较业务预算控制版本。未完成/未知的预算调整、过期读数或中途变更返回未核验；核对成功时预检移除 `NATIVE_DIAGNOSTIC_BUDGET_NOT_CONNECTED`。预算路径摘要 V2 同时固定各层控制版本；历史摘要不自动升级，原操作仍可查询和清理，不能借此重新签发 Key。此读取不触发推理、写预算或计算余额，也不证明人民币来源、完整服务采用或正式企业预算执行。
-
-## 当前 Main 的诊断就绪来源
-
-应用 V014 后，在桌面端登录同一企业管理员并完成工作台初始化。Main 自动核对私有存储、固定凭据 helper 及共享 app-server 的版本/initialize 握手，每 20 秒尝试签名上报一次，记录最多有效 60 秒。无需额外输入 Provider Key 或许可证；探测不创建模型 turn、不调用供应商。
-
-Java 只接受当前正常管理员桌面会话和已注册 Main 的签名。Web 预检读取该管理员当前记录，原检查提交时重核同一来源；探测失败、超时、过期、换号或撤权保持不可用，重放旧 READY 不延长时效。Main 上报失败不会中断普通聊天。该来源属于 `TRUSTED_MAIN_V1`，不证明完整 suite、持续在线、独立设备/OS 身份或模型生产资格；成本、采用和正式企业预算门禁继续分别核对。
-
-分组验证与失败记录见[就绪来源报告](../results/litellm-native-diagnostic-readiness-source-20261022.json)。Main/Java 分别完成定向验证，固定 app-server 握手另有真实进程验证；尚未将当前 Main 上报、真实 Java、网关和供应商诊断连成同一次端到端测试。
+独立诊断执行已延期。旧主体、预算与桌面就绪验收说明见[历史归档](../history-hold-v2-20261110.md#独立诊断主体与预算读取)。
 
 ## 空目录启动后的成本回放补丁
 
-固定源码的默认空 Router 在后续 DB 部署加入后没有登记成本回放；因此目录重载会丢失该部署的成本项。省略参数、显式空列表、初始已有模型三种离线对照验证区分了这个问题与依赖层、动态宿主端口问题。集成补丁与内容锁定清单见 [cost-replay-v1](../../litellm-runtime/cost-replay-v1/README.md)。构建器默认保持未修改基线；只有显式 `--runtime-cost-replay` 才对导出快照应用非授权补丁，并构建独立 `246c0e12-cost-replay-v1` 标签。HTTP 测试通过 `-Ddaswork.native.cost-replay-patch=true` 选择该镜像，并严格要求重载/重启后摘要仍匹配和删除后成本不复活。
+固定源码的默认空 Router 在后续 DB 部署加入后没有登记成本回放；因此目录重载会丢失该部署的成本项。省略参数、显式空列表、初始已有模型三种离线对照验证区分了这个问题与依赖层、动态宿主端口问题。集成补丁与内容锁定清单见[日期补丁说明](../../litellm-runtime/off-peak-dates-v1/README.md)。产品默认构建日期补丁。源码对照构建器默认导出原始基线，显式传入 `--off-peak-dates` 时复用产品补丁和应用器。用 `bash management/testing/native-source-contract/build-image.sh --installed-baseline` 构建冻结安装的无补丁对照。HTTP 测试通过 `-Ddaswork.native.cost-replay-patch=true` 选择日期补丁镜像，并严格要求重载/重启后摘要仍匹配和删除后成本不复活。
 
 补丁开发镜像仍使用旧依赖层，不代表精确目标发行或正式企业验收；补丁身份必须单独记录，不能用基础版本号掩盖本地变更。无授权 Organization 403、CNY 来源及完整服务集合门禁保留。
 
@@ -83,7 +57,7 @@ Java 只接受当前正常管理员桌面会话和已注册 Main 的签名。Web
 
 ```sh
 docker run --rm -i --network none -e LITELLM_LOCAL_MODEL_COST_MAP=True \
-  --entrypoint python daswork/litellm-native-runtime:246c0e12-cost-replay-v1 - \
+  --entrypoint python daswork/litellm-native-runtime:246c0e12-unpatched - \
   < management/testing/native-source-contract/check-deepseek-cny.py
 ```
 
@@ -99,7 +73,7 @@ docker run --rm -i --network none -e LITELLM_LOCAL_MODEL_COST_MAP=True \
 docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m \
   --mount "type=bind,src=$PWD/management/testing/native-source-contract/check-late-cost.py,dst=/test-fixture/check-late-cost.py,readonly" \
   --entrypoint /app/.venv/bin/python \
-  daswork/litellm-native-policy:246c0e12-configuration-v1 /test-fixture/check-late-cost.py
+  daswork/litellm-native-policy:246c0e12-off-peak-dates-v1 /test-fixture/check-late-cost.py
 ```
 
 `NativeProcessConfigurationIT` 另把真实进程原样读回的第一价格传入 `--pricing`，核对 UTC 周日/上海周一和 UTC 周一/上海周二两个日界样本，重载和真实进程重启后均再次核对。时段始终使用 UTC，星期按明确的 `weekday_timezone=Asia/Shanghai` 判定。费率为合成测试值；这不关闭中国节假日、完整服务范围或生产 COST 来源的缺口。原始记录位于后端 `ruoyi-admin/target/native-process-configuration/late-cost-{0,1}.log`。
@@ -109,27 +83,27 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=64m
 `check-off-peak-dates.py` 使用实际安装的 LiteLLM 原生计价函数，先校验三个模块的内容哈希，再核对合成费率下的日期、上海/UTC 日界、原有窗口和非法规则。探针不发送推理，不加载国家节假日日历。基线模式明确复现旧运行时忽略日期字段的缺口；退出成功只表示缺口与预期一致。
 
 ```sh
-# 先按独立 profile 构建，见 management/litellm-runtime/off-peak-dates-v1/README.md。
+# 先构建默认产品运行时。
 docker run --rm --network none --entrypoint python \
   --mount "type=bind,src=$PWD/management/testing/native-source-contract/check-off-peak-dates.py,dst=/probe.py,readonly" \
   daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1 \
   /probe.py --expect patched --manifest /app/daswork/runtime-patch-manifest.json
 
-# 旧 cost-replay 镜像只提供基线对照，使用同一份新清单来核对原始计价/类型源码。
+# 无补丁安装镜像使用同一份清单核对原始 Router、计价和类型源码。
+bash management/testing/native-source-contract/build-image.sh --installed-baseline
 docker run --rm --network none --entrypoint python \
   --mount "type=bind,src=$PWD/management/testing/native-source-contract/check-off-peak-dates.py,dst=/probe.py,readonly" \
-  --mount "type=bind,src=$PWD/management/litellm-runtime/off-peak-dates-v1/manifest.json,dst=/manifest.json,readonly" \
-  daswork/litellm-native-runtime:246c0e12-cost-replay-v1 \
-  /probe.py --expect baseline --manifest /manifest.json
+  daswork/litellm-native-runtime:246c0e12-unpatched \
+  /probe.py --expect baseline --manifest /app/daswork/runtime-patch-manifest.json
 
 # 先从 docker image inspect 冻结本次实际 policy 镜像 ID，传入以下占位参数。
 cd management/backend
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
   -Dtest=NoUnitTestsSelected -Dsurefire.failIfNoSpecifiedTests=false \
   '-Dit.test=NativeProcessConfigurationIT,NativeModelRegistrationIT#nativePublicOffPeakPriceFreezesFullScheduleAndOriginalCommand+incompleteOffPeakSourceOrRatesRollBackWithoutCreatingCandidate' \
-  -Ddaswork.native.configuration=true -Ddaswork.native.off-peak-dates=true \
+  -Ddaswork.native.configuration=true \
   -Ddaswork.native.configuration-image=daswork/litellm-native-policy:246c0e12-off-peak-dates-v1 \
   -Ddaswork.native.configuration-image-id=sha256:REPLACE_WITH_ACTUAL_IMAGE_ID verify
 ```
 
-日期 profile 的真实 Java/HTTPS/PostgreSQL 用例会创建并原样读回 `off_peak_dates`，核对实际计价模块证明，将该进程价格交给探针；重载、重启后再次核对，并保留另一价格版本和删除隔离检查。日期 profile 的原始日志另存于 `ruoyi-admin/target/native-process-configuration/off-peak-dates/`，不覆盖此前星期规则的日志。它仍是单进程、合成费率的配置及原生函数验证；没有供应商真实收费、真实 SpendLogs 费用写入或完整服务范围证明。当次范围与失败记录见[日期规则报告](../results/litellm-native-off-peak-dates-20261022.json)。
+日期 profile 的真实 Java/HTTPS/PostgreSQL 用例会创建并原样读回 `off_peak_dates`，核对实际计价模块证明，将该进程价格交给探针；重载、重启后再次核对，并保留另一价格版本和删除隔离检查。原始日志存于 `ruoyi-admin/target/native-process-configuration/`。它仍是单进程、合成费率的配置及原生函数验证；没有供应商真实收费、真实 SpendLogs 费用写入或完整服务范围证明。当次范围与失败记录见[日期规则报告](../results/litellm-native-off-peak-dates-20261022.json)。

@@ -22,7 +22,6 @@ import { aiSessionCurrent, denied, useAiAccess } from './access';
 import AiTable from './AiTable';
 import { joinedReasons } from './labels';
 import NativeCurrentModelQualificationCard from './NativeCurrentModelQualificationCard';
-import NativeEffectiveCostCard from './NativeEffectiveCostCard';
 import NativeModelHealthCard from './NativeModelHealthCard';
 import { commonPriceFields, millionTokenDisplay } from './NativeModelPriceFields';
 import NativeModelRevisionEditor from './NativeModelRevisionEditor';
@@ -244,7 +243,7 @@ function NativeDiagnosticPreflight({ modelId, priceRevision }: { modelId: string
       <Alert
         type="info"
         title="只读核对，不执行诊断"
-        description="当前管理通道核对模型、凭据及价格；在线检查仍需独立诊断预算、执行器和资格报告。"
+        description="检查已保存的候选配置、独立诊断预算和执行器是否就绪。"
       />
       <Button onClick={() => void refresh()} disabled={current?.loading} style={{ marginTop: 8 }}>
         {current?.loading ? '正在核对' : '核对诊断前置条件'}
@@ -254,12 +253,6 @@ function NativeDiagnosticPreflight({ modelId, priceRevision }: { modelId: string
         <>
           <Typography.Paragraph>
             映射 {current.data.modelRevision} · 价格 {current.data.priceRevision} · 核对时间 {current.data.checkedAt}
-          </Typography.Paragraph>
-          <Typography.Paragraph>
-            管理通道配置：
-            {current.data.workerProjection.state === 'MANAGED_CHANNEL_CONFIGURATION_ADOPTED'
-              ? '模型、凭据及实际加载价格已核对'
-              : '无法核对'}
           </Typography.Paragraph>
           <Typography.Paragraph>
             独立诊断主体：
@@ -460,11 +453,10 @@ export function NativeModelRevisions({
           <Typography.Paragraph>
             {deleted ? '历史保存结果：' : '保存结果：'}
             {configuration.data.state} · 当前关联：
-            {configuration.data.current ? '是' : '已变化'} · 本次读回：
-            {configuration.data.readState}
+            {configuration.data.current ? '是' : '已变化'}
           </Typography.Paragraph>
           <Typography.Paragraph>
-            核对时间：{configuration.data.observedAt ?? '尚未核对'} · 价格来源：
+            保存确认时间：{configuration.data.acknowledgedAt ?? '尚未确认'} · 价格来源：
             {configuration.data.priceSource ?? '未填写'}
           </Typography.Paragraph>
           <Descriptions
@@ -483,10 +475,10 @@ export function NativeModelRevisions({
           <pre>{JSON.stringify(configuration.data.overrides, null, 2)}</pre>
           <Alert
             type="info"
-            title="保存和进程局部读回不代表基础检查、启用或真实人民币费用已通过。未设置或已清空的覆盖值不能按零价处理。"
+            title="这里展示已保存的价格声明。未设置或已清空的字段由 LiteLLM 定价。"
           />
           <Button onClick={() => void configuration.refresh()} disabled={configuration.loading}>
-            查询当前原生配置
+            刷新保存结果
           </Button>
         </Card>
       )}
@@ -502,7 +494,6 @@ export function NativeModelRevisions({
           )}
         </Card>
       )}
-      <NativeEffectiveCostCard key={`${modelId}:${model.version}`} modelId={modelId} modelVersion={model.version} />
       {!deleted && (
         <NativeModelHealthCard
           key={`health:${modelId}:${model.version}`}

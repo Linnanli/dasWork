@@ -65,10 +65,10 @@ class NativeSessionAccessIT {
         var original=keys.claim(origin,(o,seconds)->new NativeSessionKeyContract.Specification(o.reference(),seconds,binding,List.of("dw-model-200-r1-p2"))).association().specification();
         nativeKey=new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),issued.plusSeconds(86405));keys.observe(ref,nativeKey);
         publish(List.of());journal=new NativeSessionAccessRepository(store,JSON,keys,resolver,new NativeModelPermissionRepository(store,JSON));
-        api=mock(NativeV1AdminAdapter.class);when(api.channelDigest()).thenReturn(CHANNEL);when(api.sessionAccessWriterProcess()).thenReturn(UUID.randomUUID().toString());
+        api=mock(NativeV1AdminAdapter.class);
         service=new NativeSessionAccessService(journal,mock(NativeModelPermissionService.class),api,NativeSessionAdmissionService.CONTRACT);
-        cleanup=new NativeSessionKeyCleanupRepository(store,keys,journal);copies=mock(GatewayCredentialDeliveryStore.class);
-        securityCleanup=new NativeSessionKeyCleanupService(cleanup,keys,journal,api,copies,NativeSessionAdmissionService.CONTRACT);
+        cleanup=new NativeSessionKeyCleanupRepository(store,keys);copies=mock(GatewayCredentialDeliveryStore.class);
+        securityCleanup=new NativeSessionKeyCleanupService(cleanup,keys,api,copies,NativeSessionAdmissionService.CONTRACT);
     }
     private void catalog(){
         store.tx(()->{
@@ -122,19 +122,20 @@ class NativeSessionAccessIT {
         return publishRoutes(modelIds.stream().map(model->new NativeModelPermissionProjection.Route(model,"1","2")).toList(),
             List.of(new NativeModelPermissionProjection.Route("200","1","2")));
     }
-    private String publishRoutes(List<NativeModelPermissionProjection.Route> routes,List<NativeModelPermissionProjection.Route> eligible){return store.tx(()->{
+    private String publishRoutes(List<NativeModelPermissionProjection.Route> routes,List<NativeModelPermissionProjection.Route> eligible){
+        return publishRoutes(routes, eligible, Map.of());
+    }
+    private String publishRoutes(List<NativeModelPermissionProjection.Route> routes,List<NativeModelPermissionProjection.Route> eligible,
+                                 Map<AiGrantContracts.Subject,List<NativeModelPermissionProjection.Route>> overrides){return store.tx(()->{
         store.lockInstance();String id=UUID.randomUUID().toString();
         var scopes=List.of(ModelGrantPolicy.subject("ENTERPRISE","1"),ModelGrantPolicy.subject("DEPARTMENT","100"),
             ModelGrantPolicy.subject("DEPARTMENT","101"),ModelGrantPolicy.subject("DEPARTMENT","102"),ModelGrantPolicy.subject("DEPARTMENT","103"),user);
         var current=jdbc.queryForMap("select version,policy_epoch,organization_version from enterprise_ai_control_state where instance_id=1");
         jdbc.update("insert into enterprise_ai_native_permission_batch(id,control_version,policy_epoch,organization_version,digest,scope_count,eligible_routes,catalog_digest) values(?::uuid,?,?,?, ?,?,?::jsonb,?)",id,current.get("version"),current.get("policy_epoch"),current.get("organization_version"),"d".repeat(64),scopes.size(),JSON.write(eligible),"e".repeat(64));
         for(var scope:scopes)
-            jdbc.update("insert into enterprise_ai_native_permission_scope(batch_id,subject_type,subject_id,removed,models) values(?::uuid,?,?,false,?::jsonb)",id,scope.type().name(),Long.parseLong(scope.id()),JSON.write(routes));
+            jdbc.update("insert into enterprise_ai_native_permission_scope(batch_id,subject_type,subject_id,removed,models) values(?::uuid,?,?,false,?::jsonb)",id,scope.type().name(),Long.parseLong(scope.id()),JSON.write(overrides.getOrDefault(scope,routes)));
         jdbc.update("insert into enterprise_ai_native_permission_head(instance_id,batch_id) values(1,?::uuid) on conflict(instance_id) do update set batch_id=excluded.batch_id",id);return id;
     });}
-    private NativeSessionAccessRepository.Plan plan(){return journal.plan(admin,origin.reference(),CHANNEL);}
-    private NativeSessionAccessRepository.Plan start(NativeSessionAccessRepository.Plan plan){return journal.start(admin,plan,UUID.randomUUID().toString()).orElseThrow();}
-    private NativeV1AdminAdapter.SessionAccessWriteReceipt receipt(String state,Integer status){return new NativeV1AdminAdapter.SessionAccessWriteReceipt(state,status,Instant.now());}
     private void mutate(String sql,Object...args){assertThrows(DataAccessException.class,()->jdbc.update(sql,args));}
 
     /** Explicit legacy-import fixture. Real business receipt guards; native model management is mocked. */
@@ -154,7 +155,6 @@ class NativeSessionAccessIT {
     private NativeModelPermissionProjection.Route saveCurrentConfiguration(){
         var nativeModel=mock(NativeModelApiAdapter.class);
         when(nativeModel.updateManaged(any())).thenAnswer(call->{var spec=call.getArgument(0,NativeModelApiAdapter.ManagedSpecification.class);return new NativeModelApiAdapter.ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),Instant.now());});
-        when(nativeModel.observeManaged(any())).thenAnswer(call->{var spec=call.getArgument(0,NativeModelApiAdapter.ManagedSpecification.class);return new NativeModelApiAdapter.ManagedObservation(spec.identity(),spec.commandId(),spec.pricing().parameters(),Instant.now());});
         var beans=new DefaultListableBeanFactory();beans.registerSingleton("nativeModel",nativeModel);
         var configuration=new NativeModelConfigurationService(store,mock(EnterpriseSessions.class),JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class),null);
         String version=jdbc.queryForObject("select version::text from enterprise_ai_model where id=200",String.class);
@@ -166,12 +166,15 @@ class NativeSessionAccessIT {
 
     @Test void currentConfigurationRoutesReachSessionAndTeamGuardsWithoutAPriceRevision(){
         String historical=jdbc.queryForObject("select batch_id::text from enterprise_ai_native_permission_head",String.class);
+        journal.finishMember(journal.beginMember(2,historical,admin,null).orElseThrow(),"APPLIED",null);
         String oldScopes=jdbc.queryForObject("select jsonb_agg(to_jsonb(s) order by subject_type,subject_id)::text from enterprise_ai_native_permission_scope s where batch_id=?::uuid",String.class,historical);
         var route=currentConfigurationRoute();assertNull(route.priceRevision());
         String batch=publishRoutes(List.of(route),List.of(route));
         assertEquals(List.of(route),new NativeModelPermissionRepository(store,JSON).desired(user).orElseThrow().scope().models());
-        var sent=start(plan());assertEquals(batch,sent.batchId());assertEquals(List.of(route.nativeRoute()),sent.update().routes());
-        assertEquals(nativeKey,sent.update().key());assertEquals(keys.read(origin).orElseThrow().specification(),sent.update().original());
+        var work=journal.beginMember(2,batch,admin,null).orElseThrow();
+        assertEquals(batch,work.member().batchId());assertEquals(List.of(route.nativeRoute()),work.member().routes());
+        assertEquals(List.of(route.nativeRoute()),work.member().team().routes());
+        assertEquals(nativeKey,work.keys().getFirst().update().key());
         var teams=new NativeModelPermissionSyncRepository(store,JSON);assertEquals(4,teams.plan(CHANNEL));
         assertEquals(4,jdbc.queryForObject("select count(*) from enterprise_ai_native_permission_team_write where batch_id=?::uuid and routes=?::jsonb",Integer.class,batch,JSON.write(List.of(route.nativeRoute()))));
         assertEquals(oldScopes,jdbc.queryForObject("select jsonb_agg(to_jsonb(s) order by subject_type,subject_id)::text from enterprise_ai_native_permission_scope s where batch_id=?::uuid",String.class,historical));
@@ -207,11 +210,6 @@ class NativeSessionAccessIT {
     private String calculateEvents(){String batch=publish(List.of());store.tx(()->{
         store.lockInstance();jdbc.update("insert into enterprise_ai_native_permission_calculation(event_id,batch_id) select id,?::uuid from enterprise_ai_control_outbox e where not exists(select 1 from enterprise_ai_native_permission_calculation c where c.event_id=e.id)",batch);return null;
     });return batch;}
-    private void originalNativeRead(){when(api.observeSessionAccess(any())).thenAnswer(call->{
-        assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
-        var update=call.getArgument(0,NativeSessionKeyContract.AccessUpdate.class);
-        return Optional.of(new NativeV1AdminAdapter.SessionAccessObservation(update.key(),update.original().binding(),update.original().routes(),false,Instant.now()));
-    });}
     private EnterpriseSessions.DesktopOrigin addSession(int index){return addSession(index,true);}
     private EnterpriseSessions.DesktopOrigin addSession(int index,boolean observed){
         String ref=UUID.randomUUID().toString();Instant issued=jdbc.queryForObject("select clock_timestamp()",Timestamp.class).toInstant();
@@ -243,20 +241,6 @@ class NativeSessionAccessIT {
         mutate("update enterprise_ai_session_key set cleanup_state='PENDING' where session_ref=?::uuid",origin.reference());
         assertEquals(2,jdbc.queryForObject("select cleanup_attempts from enterprise_ai_session_key where session_ref=?::uuid",Integer.class,origin.reference()));
     }
-    @Test void logoutCleanupCannotOvertakeAnUnknownAuthorizationWriter(){
-        var original=start(plan());revoke(origin.reference());
-        when(api.observeTrackedSessionAccessUpdate(original.process(),original.id(),original.token(),original.update())).thenAnswer(call->{
-            assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());return receipt("NOT_FOUND",null);
-        });securityCleanup.tick();assertEquals("PENDING",cleanupState(origin.reference()));
-        assertEquals("SEND_CLAIMED",journal.get(original.id()).state());verify(api,never()).deleteSession(any(),any());
-        mutate("update enterprise_ai_session_key set cleanup_state='CONFIRMED',cleanup_checked_at=clock_timestamp() where session_ref=?::uuid",origin.reference());
-        retryCleanup(origin.reference());when(api.observeTrackedSessionAccessUpdate(original.process(),original.id(),original.token(),original.update())).thenReturn(receipt("REJECTED",403));
-        when(api.deleteSession(original.update().original(),nativeKey)).thenAnswer(call->{assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());return true;});
-        securityCleanup.tick();assertEquals("CONFIRMED",cleanupState(origin.reference()));assertEquals("REJECTED",journal.get(original.id()).state());
-        verify(api,times(2)).observeTrackedSessionAccessUpdate(original.process(),original.id(),original.token(),original.update());
-        verify(api).deleteSession(original.update().original(),nativeKey);verify(api,never()).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        verify(api,never()).generateSession(any(),any());
-    }
     @Test void unknownCreationIsRetainedUntilItsOriginalAliasYieldsNativeFacts(){
         var login=addSession(50,false);var spec=keys.read(login).orElseThrow().specification();revoke(login.reference());
         when(api.lookupSession(spec)).thenReturn(Optional.empty());securityCleanup.tick();assertEquals("PENDING",cleanupState(login.reference()));
@@ -286,32 +270,6 @@ class NativeSessionAccessIT {
         assertEquals("CONFIRMED",cleanupState(origin.reference()));
     }
 
-    @Test void initialPassCoversMoreThanOnePageAndDoesNotRetryOnLaterTicks(){
-        for(int i=0;i<36;i++)addSession(i);
-        controlEvent("USER",2);calculateEvents();var actual=new ConcurrentHashMap<String,NativeSessionKeyContract.AccessUpdate>();
-        when(api.observeSessionAccess(any())).thenAnswer(call->{
-            assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
-            var update=call.getArgument(0,NativeSessionKeyContract.AccessUpdate.class);boolean changed=actual.containsKey(update.original().sessionRef());
-            return Optional.of(new NativeV1AdminAdapter.SessionAccessObservation(update.key(),changed?update.binding():update.original().binding(),changed?update.routes():update.original().routes(),changed,Instant.now()));
-        });
-        when(api.sendTrackedSessionAccessUpdate(any(),any(),any(),any())).thenAnswer(call->{
-            assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
-            var update=call.getArgument(3,NativeSessionKeyContract.AccessUpdate.class);actual.put(update.original().sessionRef(),update);return receipt("SUCCEEDED",200);
-        });
-        service.firstAttempt();service.firstAttempt();
-        assertEquals(37,journal.view(admin,user).nativeReadbackMatched());assertEquals(37,actual.size());
-        verify(api,times(37)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox where state<>'PENDING'",Integer.class),"Initial-pass markers must not claim native adoption");
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_desktop_session where revoked_at is not null",Integer.class));
-    }
-    @Test void rejectedInitialAttemptWaitsForAnExplicitAdministratorAction(){
-        controlEvent("USER",2);calculateEvents();originalNativeRead();
-        when(api.sendTrackedSessionAccessUpdate(any(),any(),any(),any())).thenReturn(receipt("REJECTED",403));
-        service.firstAttempt();service.firstAttempt();
-        verify(api,times(1)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());assertEquals(1,journal.view(admin,user).retryRequired());
-        service.reconcile(admin,"USER","2");verify(api,times(2)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        assertNull(jdbc.queryForObject("select revoked_at from enterprise_ai_desktop_session where ref=?::uuid",Timestamp.class,origin.reference()));
-    }
     @Test void committedCommandReplayAndRollbackDoNotCreateAnotherInitialAttempt(){
         long baseline=jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox",Long.class);
         assertThrows(IllegalStateException.class,()->store.command(admin,UUID.randomUUID().toString(),"AI_SUBJECT_GRANT_SET","USER:2",Map.of(),()->{
@@ -327,7 +285,7 @@ class NativeSessionAccessIT {
         mutate("update enterprise_ai_control_outbox set session_sync_batch_id=?::uuid,session_sync_claimed_at=clock_timestamp() where session_sync_batch_id is null",stale);
         calculateEvents();assertTrue(journal.claimFirstAttempt().isPresent());
         store.command(admin,command,"AI_SUBJECT_GRANT_SET","USER:2",Map.of(),save);assertTrue(journal.claimFirstAttempt().isEmpty());
-        verify(api,never()).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
+        verifyNoInteractions(api);
     }
     @Test void concurrentInitialConsumersHaveOneDurableClaimAndItCannotBeReset() throws Exception {
         controlEvent("USER",2);String batch=calculateEvents();var executor=Executors.newFixedThreadPool(6);
@@ -339,33 +297,6 @@ class NativeSessionAccessIT {
         mutate("update enterprise_ai_control_outbox set session_sync_claimed_at=session_sync_claimed_at+interval '1 second' where session_sync_batch_id=?::uuid",batch);
         mutate("delete from enterprise_ai_control_outbox where session_sync_batch_id=?::uuid",batch);
         mutate("update enterprise_ai_control_outbox set target_id=target_id+1 where session_sync_batch_id=?::uuid",batch);
-    }
-    @Test void staleInitialSourceStopsAndNewBusinessChangeNeverRetriesAnUnknownOriginal(){
-        controlEvent("USER",2);calculateEvents();var first=journal.claimFirstAttempt().orElseThrow();
-        controlEvent("USER",2);calculateEvents();assertEquals(List.of(),journal.firstCandidates(first,"00000000-0000-0000-0000-000000000000"));
-        var unknown=start(plan());originalNativeRead();service.firstAttempt();
-        verify(api,never()).observeSessionAccess(any());verify(api,never()).observeTrackedSessionAccessUpdate(any(),any(),any(),any());
-        verify(api,never()).sendTrackedSessionAccessUpdate(any(),any(),any(),any());assertEquals("SEND_CLAIMED",journal.get(unknown.id()).state());
-    }
-    @Test void departmentFirstPassFindsEmployeesWhoMovedOutAndExcludesOtherUsers(){
-        controlEvent("USER",1);calculateEvents();service.firstAttempt();verify(api,never()).observeSessionAccess(any());
-        jdbc.update("update sys_user set dept_id=102 where user_id=2");controlEvent("DEPARTMENT",101);calculateEvents();
-        originalNativeRead();when(api.sendTrackedSessionAccessUpdate(any(),any(),any(),any())).thenReturn(receipt("REJECTED",403));
-        service.firstAttempt();verify(api,times(1)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        var updated=jdbc.queryForObject("select target::text from enterprise_ai_session_key_access_write",String.class);
-        var target=JSON.read(updated,NativeSessionKeyContract.AccessUpdate.class);assertEquals("dw-team-new",target.binding().teamId());assertEquals(nativeKey,target.key());
-    }
-    @Test void qualificationOnlyPublicationGetsOneInitialPassAndUnchangedScopesDoNotRetryFailures(){
-        String before=publish(List.of("200"));originalNativeRead();service.firstAttempt();
-        verify(api,never()).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        String expired=publish(List.of());assertEquals(before,jdbc.queryForObject("select previous_batch_id::text from enterprise_ai_native_permission_batch where id=?::uuid",String.class,expired));
-        when(api.sendTrackedSessionAccessUpdate(any(),any(),any(),any())).thenReturn(receipt("REJECTED",403));
-        service.firstAttempt();service.firstAttempt();verify(api,times(1)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        publish(List.of());service.firstAttempt();verify(api,times(1)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        String recovered=publish(List.of("200"));service.firstAttempt();
-        assertEquals(recovered,journal.get(jdbc.queryForObject("select id::text from enterprise_ai_session_key_access_write order by created_at desc limit 1",String.class)).batchId());
-        verify(api,times(1)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_control_outbox",Integer.class));
     }
     @Test void calculatedBatchClaimAndPredecessorAreImmutable(){
         String prior=jdbc.queryForObject("select batch_id::text from enterprise_ai_native_permission_head where instance_id=1",String.class);
@@ -394,87 +325,222 @@ class NativeSessionAccessIT {
         assertEquals(original,jdbc.queryForObject("select batch_id::text from enterprise_ai_native_permission_head where instance_id=1",String.class));
     }
 
-    @Test void concurrentAdministratorsShareOneIntentAndOnlyOneFinalSendClaim() throws Exception {
-        var executor=Executors.newFixedThreadPool(6);
-        try{
-            var work=new ArrayList<Callable<Optional<NativeSessionAccessRepository.Plan>>>();
-            for(int i=0;i<12;i++)work.add(()->journal.start(admin,plan(),UUID.randomUUID().toString()));
-            long owners=0;for(var future:executor.invokeAll(work))if(future.get().isPresent())owners++;
-            assertEquals(1,owners);assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_session_key_access_write",Integer.class));
-        }finally{executor.shutdownNow();}
+    @Test void logoutCleanupCanDeleteWhileAuthorizationResultIsPending() {
+        journal.beginMember(2,null,admin,null).orElseThrow();
+        var spec=keys.read(origin).orElseThrow().specification();
+        revoke(origin.reference());
+        when(api.deleteSession(spec,nativeKey)).thenReturn(true);
+        securityCleanup.tick();
+        assertEquals("CONFIRMED",cleanupState(origin.reference()));
+        verify(api).deleteSession(spec,nativeKey);
+        verifyNoMoreInteractions(api);
     }
-    @Test void newHeadWithSameVersionsCannotReuseOrClaimStaleAuthorization(){
-        var old=plan();String latest=publish(List.of("200"));
-        assertTrue(journal.start(admin,old,UUID.randomUUID().toString()).isEmpty());
-        mutate("update enterprise_ai_session_key_access_write set state='SEND_CLAIMED',send_token=?::uuid,sender_process_id=?::uuid where id=?::uuid",UUID.randomUUID().toString(),UUID.randomUUID().toString(),old.id());
-        var next=plan();assertEquals(latest,next.batchId());assertEquals(List.of("dw-model-200-r1-p2"),next.update().routes());
-        assertEquals("SUPERSEDED",journal.get(old.id()).state());assertNotEquals(old.id(),next.id());
+
+    @Test void lateCreationIsPendingUntilTheOriginalKeyReceivesCurrentAuthorization() {
+        var login=addSession(71,false);
+        controlEvent("USER",2);calculateEvents();
+        var first=journal.claimFirstAttempt().orElseThrow();
+        assertEquals(List.of(2L),journal.firstUsers(first,0,true));
+        assertEquals(1,journal.view(admin,user).keyIdentityUnknown());
+
+        var spec=keys.read(login).orElseThrow().specification();
+        var late=new LiteLlmAdminAdapter.NativeKey("d".repeat(64),spec.alias(),login.expiresAt().plusSeconds(5));
+        keys.observe(login.reference(),late);
+        keys.reserveDelivery(login,late,"f".repeat(64));
+        var association=keys.read(login).orElseThrow();
+        var permissions=new NativeModelPermissionRepository(store,JSON);
+        var bindings=new NativeKeyBindingResolver(store,new NativeSubjectService(store,JSON,api));
+        java.util.function.BiFunction<EnterpriseSessions.DesktopOrigin,Long,NativeSessionKeyContract.Specification> planner=(current,duration)->
+            new NativeSessionKeyContract.Specification(current.reference(),duration,bindings.observeCurrentInTransaction(current.userId()),
+                permissions.desired(user).orElseThrow().scope().routes());
+        assertFalse(keys.commitDelivery(login,association,planner));
+        service.completeLateCreation(login);
+        service.completeLateCreation(login);
+        assertTrue(keys.commitDelivery(login,association,planner));
+        verify(api,times(1)).sendSessionAccessUpdate(argThat(update->late.equals(update.key()) && update.target().blocked()));
+        assertEquals(2,journal.view(admin,user).nativeReadbackMatched());
     }
-    @Test void unknownOriginalBlocksNewerSourceAndLateReceiptRetainsOriginalIdentity(){
-        var old=start(plan());publish(List.of("200"));journal.receipt(old,receipt("NOT_FOUND",null));
-        assertEquals(old.id(),plan().id());assertEquals(old.update(),plan().update());
-        assertTrue(journal.start(admin,plan(),UUID.randomUUID().toString()).isEmpty());
-        assertEquals(1,journal.view(admin,user).writeUnknown());
-        var done=journal.receipt(old,receipt("SUCCEEDED",200));assertEquals(old.token(),done.token());assertEquals(old.process(),done.process());
-        var latest=plan();assertNotEquals(old.id(),latest.id());assertEquals(List.of("dw-model-200-r1-p2"),latest.update().routes());
-        assertEquals(nativeKey,latest.update().key());assertEquals(86400,latest.update().original().durationSeconds());
+
+    @Test void zeroBlocksAllExistingKeysAndRestorationWritesMemberBeforeUnblocking() {
+        addSession(72);
+        controlEvent("USER",2);calculateEvents();
+        service.firstAttempt();service.firstAttempt();
+        var ordered=inOrder(api);
+        ordered.verify(api,times(2)).sendSessionAccessUpdate(argThat(update->update.target().blocked()));
+        ordered.verify(api).synchronizeSessionMember(any(),eq("dw-user"),eq(List.of()));
+        assertEquals(2,journal.view(admin,user).nativeReadbackMatched());
+
+        publish(List.of("200"));
+        service.reconcile(admin,"USER","2");
+        ordered.verify(api).synchronizeSessionMember(any(),eq("dw-user"),eq(List.of("dw-model-200-r1-p2")));
+        ordered.verify(api,times(2)).sendSessionAccessUpdate(argThat(update->!update.target().blocked()));
+        verify(api,never()).generateSession(any(),any());
+        assertEquals(2,journal.view(admin,user).nativeReadbackMatched());
+        assertEquals(1,jdbc.queryForObject("select count(distinct auth_version) from enterprise_ai_desktop_session where revoked_at is null",Integer.class));
     }
-    @Test void completedRejectionRequiresNextManualActionAndPreservesCompletedKeys(){
-        when(api.observeSessionAccess(any())).thenAnswer(call->{var update=call.getArgument(0,NativeSessionKeyContract.AccessUpdate.class);
-            return Optional.of(new NativeV1AdminAdapter.SessionAccessObservation(update.key(),update.original().binding(),update.original().routes(),false,Instant.now()));});
-        when(api.sendTrackedSessionAccessUpdate(any(),any(),any(),any())).thenReturn(receipt("REJECTED",403));
-        var failed=service.reconcile(admin,"USER","2");assertEquals(1,failed.retryRequired());assertEquals(0,failed.nativeReadbackMatched());
-        assertEquals(List.of("NATIVE_KEY_UPDATE_REJECTED"),failed.failureCodes());
-        verify(api,times(1)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
-        doAnswer(call->{var update=call.getArgument(0,NativeSessionKeyContract.AccessUpdate.class);
-            return Optional.of(new NativeV1AdminAdapter.SessionAccessObservation(update.key(),update.binding(),update.routes(),update.routes().isEmpty(),Instant.now()));}).when(api).observeSessionAccess(any());
-        var complete=service.reconcile(admin,"USER","2");assertEquals(1,complete.nativeReadbackMatched());assertEquals("UNVERIFIED",complete.effectivenessState());
-        assertEquals(List.of(),journal.candidates(admin,user,8));service.reconcile(admin,"USER","2");
-        assertEquals(2,jdbc.queryForObject("select count(*) from enterprise_ai_session_key_access_write",Integer.class));
-        verify(api,times(1)).sendTrackedSessionAccessUpdate(any(),any(),any(),any());
+
+    @Test void nativeRejectionRequiresExplicitRetryAndLeavesTheSessionIntact() {
+        controlEvent("USER",2);calculateEvents();
+        doThrow(new EnterpriseException("NATIVE_PERMISSION_WRITE_REJECTED",502,"private"))
+            .doNothing().when(api).sendSessionAccessUpdate(any());
+        service.firstAttempt();service.firstAttempt();
+        verify(api,times(1)).sendSessionAccessUpdate(any());
+        verify(api,never()).synchronizeSessionMember(any(),any(),any());
+        assertEquals(1,journal.view(admin,user).retryRequired());
+        service.reconcile(admin,"USER","2");
+        verify(api,times(2)).sendSessionAccessUpdate(any());
+        assertEquals(1,journal.view(admin,user).nativeReadbackMatched());
         assertNull(jdbc.queryForObject("select revoked_at from enterprise_ai_desktop_session where ref=?::uuid",Timestamp.class,origin.reference()));
     }
-    @Test void movedEmployeeUpdatesTeamAndAncestorTagsWithoutChangingOriginalKeyOrExpiry(){
-        var original=plan();jdbc.update("update sys_user set dept_id=102 where user_id=2");publish(List.of());
-        var current=plan();assertEquals("dw-team-new",current.update().binding().teamId());assertEquals(List.of("dw-tag-root","dw-tag-new"),current.update().binding().ancestorTags());
-        assertEquals(original.update().key(),current.update().key());assertEquals(original.update().original(),current.update().original());
-        assertTrue(current.update().routes().isEmpty());assertTrue(current.update().target().blocked());
-        assertEquals(List.of(origin.reference()),journal.candidates(admin,ModelGrantPolicy.subject("DEPARTMENT","101"),8));
-        journal.receipt(start(current),receipt("SUCCEEDED",200));
-        jdbc.update("update sys_user set dept_id=103 where user_id=2");publish(List.of());plan();
-        assertEquals(List.of(origin.reference()),journal.candidates(admin,ModelGrantPolicy.subject("DEPARTMENT","102"),8),
-            "A second move must retain the intermediate department's native binding in manual reconciliation");
+
+    @Test void departmentWithoutSessionsReportsUnknownAndRequiresExplicitRetry() {
+        revoke(origin.reference());
+        var department = ModelGrantPolicy.subject("DEPARTMENT", "102");
+        var team = new NativeModelAccessContract.TeamScope("dw-team-new", "dw-org", List.of());
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",503,"private"))
+            .doNothing().when(api).synchronizeDepartmentTeam(team);
+        assertTrue(journal.claimFirstAttempt().isPresent());
+        service.firstAttempt();
+        publish(List.of());
+        service.firstAttempt();
+        verify(api, times(1)).synchronizeDepartmentTeam(team);
+        var view = journal.view(admin, department);
+        assertEquals(0, view.sessions());
+        assertEquals(new NativeSessionAccessRepository.TeamResult(1, 0, 1, 0, 0), view.teams());
+        assertEquals(List.of("NATIVE_RESULT_UNKNOWN"), view.failureCodes());
+        assertEquals(new NativeSessionAccessRepository.TeamResult(1, 1, 0, 0, 0),
+            service.reconcile(admin, "DEPARTMENT", "102").teams());
+        verify(api, times(2)).synchronizeDepartmentTeam(team);
+        verify(api, never()).synchronizeSessionMember(any(), any(), any());
+        verify(api, never()).sendSessionAccessUpdate(any());
     }
-    @Test void logoutOrAdministratorRevocationBeforeCommitPreventsNewWrite(){
-        var unsent=plan();jdbc.update("update enterprise_ai_desktop_session set revoked_at=clock_timestamp() where ref=?::uuid",origin.reference());
-        assertTrue(journal.start(admin,unsent,UUID.randomUUID().toString()).isEmpty());
-        jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=1");
-        assertThrows(EnterpriseException.class,()->journal.start(admin,unsent,UUID.randomUUID().toString()));
+
+    @Test void departmentRoutesChangeWithoutRewritingUnchangedEmployeeAccess() {
+        service.firstAttempt();
+        assertEquals(1, journal.view(admin, user).nativeReadbackMatched());
+        clearInvocations(api);
+        var department = ModelGrantPolicy.subject("DEPARTMENT", "101");
+        var route = new NativeModelPermissionProjection.Route("200", "1", "2");
+        publishRoutes(List.of(), List.of(route), Map.of(ModelGrantPolicy.subject("ENTERPRISE", "1"), List.of(route),
+            ModelGrantPolicy.subject("DEPARTMENT", "100"), List.of(route), department, List.of(route)));
+        service.firstAttempt();
+        verify(api).synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope("dw-team-old", "dw-org", List.of(route.nativeRoute())));
+        verify(api, never()).synchronizeSessionMember(any(), any(), any());
+        verify(api, never()).sendSessionAccessUpdate(any());
+        assertEquals(1, journal.view(admin, user).nativeReadbackMatched());
+        assertEquals(new NativeSessionAccessRepository.TeamResult(1, 1, 0, 0, 0), journal.view(admin, department).teams());
     }
-    @Test void rawSqlCannotReplaceTargetSenderEvidenceOrClaimWithoutCurrentSource(){
-        var owned=start(plan());
-        mutate("delete from enterprise_ai_session_key_access_write where id=?::uuid",owned.id());
-        mutate("update enterprise_ai_session_key_access_write set target=jsonb_set(target,'{key,fingerprint}',to_jsonb(?::text)) where id=?::uuid","f".repeat(64),owned.id());
-        mutate("update enterprise_ai_session_key_access_write set send_token=?::uuid where id=?::uuid",UUID.randomUUID().toString(),owned.id());
-        mutate("update enterprise_ai_session_key_access_write set state='NOT_STARTED',send_token=null,sender_process_id=null where id=?::uuid",owned.id());
-        mutate("update enterprise_ai_session_key_access_write set state='SUCCEEDED' where id=?::uuid",owned.id());
-        mutate("insert into enterprise_ai_session_key_access_write(id,session_ref,batch_id,target,channel_digest) values(?::uuid,?::uuid,?::uuid,?::jsonb,?)",UUID.randomUUID().toString(),origin.reference(),owned.batchId(),JSON.write(owned.update()),CHANNEL);
+
+    @Test void departmentCannotRestoreModelsUntilZeroPermissionKeysAreBlocked() {
+        var department = ModelGrantPolicy.subject("DEPARTMENT", "101");
+        var blockedTeam = new NativeModelAccessContract.TeamScope("dw-team-old", "dw-org", List.of());
+        var route = new NativeModelPermissionProjection.Route("200", "1", "2");
+        var restoredTeam = new NativeModelAccessContract.TeamScope("dw-team-old", "dw-org", List.of(route.nativeRoute()));
+        doThrow(new EnterpriseException("NATIVE_PERMISSION_WRITE_REJECTED", 502, "private"))
+            .doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN", 503, "private"))
+            .doNothing().when(api).sendSessionAccessUpdate(argThat(update -> update.target().blocked()));
+
+        service.firstAttempt();
+        verify(api).synchronizeDepartmentTeam(blockedTeam);
+        assertEquals(1, journal.view(admin, department).retryRequired());
+        clearInvocations(api);
+
+        publishRoutes(List.of(), List.of(route), Map.of(ModelGrantPolicy.subject("ENTERPRISE", "1"), List.of(route),
+            ModelGrantPolicy.subject("DEPARTMENT", "100"), List.of(route), department, List.of(route)));
+        service.firstAttempt();
+        service.firstAttempt();
+        verify(api, never()).synchronizeDepartmentTeam(restoredTeam);
+        verify(api, never()).sendSessionAccessUpdate(any());
+        assertEquals(1, journal.view(admin, department).retryRequired());
+
+        var pending = service.reconcile(admin, "DEPARTMENT", "101");
+        verify(api).sendSessionAccessUpdate(argThat(update -> update.target().blocked()));
+        verify(api, never()).synchronizeDepartmentTeam(restoredTeam);
+        assertEquals(1, pending.writeUnknown());
+        assertEquals(new NativeSessionAccessRepository.TeamResult(1, 0, 0, 0, 1), pending.teams());
+        clearInvocations(api);
+
+        var restored = service.reconcile(admin, "DEPARTMENT", "101");
+        var ordered = inOrder(api);
+        ordered.verify(api).sendSessionAccessUpdate(argThat(update -> update.target().blocked()));
+        ordered.verify(api).synchronizeDepartmentTeam(restoredTeam);
+        assertEquals(1, restored.nativeReadbackMatched());
+        assertEquals(new NativeSessionAccessRepository.TeamResult(1, 1, 0, 0, 0), restored.teams());
     }
-    @Test void rawSqlRejectsForgedRoutesAndOriginalExpiryBeforeAnySend(){
-        var expected=plan();jdbc.update("update enterprise_ai_session_key_access_write set state='SUPERSEDED' where id=?::uuid",expected.id());
-        var forged=JSON.map(expected.update());forged.put("routes",List.of("dw-model-200-r1-p2"));
-        mutate("insert into enterprise_ai_session_key_access_write(id,session_ref,batch_id,target,channel_digest) values(?::uuid,?::uuid,?::uuid,?::jsonb,?)",UUID.randomUUID().toString(),origin.reference(),expected.batchId(),JSON.write(forged),CHANNEL);
-        forged=JSON.map(expected.update());forged.put("key",new LiteLlmAdminAdapter.NativeKey(nativeKey.fingerprint(),nativeKey.alias(),nativeKey.expiresAt().plusSeconds(1)));
-        mutate("insert into enterprise_ai_session_key_access_write(id,session_ref,batch_id,target,channel_digest) values(?::uuid,?::uuid,?::uuid,?::jsonb,?)",UUID.randomUUID().toString(),origin.reference(),expected.batchId(),JSON.write(forged),CHANNEL);
+
+    @Test void multiSessionTransferPreservesKeysAndRemovesOldMemberOnlyAfterAllMoves() {
+        var second=addSession(73);
+        var secondKey=keys.read(second).orElseThrow().nativeKey();
+        jdbc.update("update sys_user set dept_id=102 where user_id=2");
+        publish(List.of("200"));
+        when(api.sessionMemberTeams("dw-user")).thenReturn(List.of("dw-team-old","dw-team-new","external-team"));
+        service.reconcile(admin,"DEPARTMENT","101");
+        var ordered=inOrder(api);
+        ordered.verify(api).synchronizeSessionMember(argThat(team->"dw-team-new".equals(team.teamId())),
+            eq("dw-user"),eq(List.of("dw-model-200-r1-p2")));
+        var sent=org.mockito.ArgumentCaptor.forClass(NativeSessionKeyContract.AccessUpdate.class);
+        ordered.verify(api,times(2)).sendSessionAccessUpdate(sent.capture());
+        assertEquals(Set.of(nativeKey,secondKey),new HashSet<>(sent.getAllValues().stream().map(NativeSessionKeyContract.AccessUpdate::key).toList()));
+        for (var update : sent.getAllValues()) {
+            assertEquals(List.of("dw-tag-root","dw-tag-new"),update.binding().ancestorTags());
+            assertEquals("dw-team-new",update.updateBody().get("team_id"));
+            assertFalse(update.target().blocked());
+            assertFalse(update.updateBody().containsKey("duration"));
+        }
+        ordered.verify(api).teamHasUserKeys("dw-team-old","dw-user");
+        ordered.verify(api).deleteSessionMember("dw-team-old","dw-user");
+        verify(api,times(1)).deleteSessionMember(any(),any());
+        assertEquals(2,journal.view(admin,user).nativeReadbackMatched());
     }
-    @Test void sessionProfileLegacyObserverOnlyTakesOverAlreadyClaimedOriginalWrites(){
-        var legacy=new NativeModelPermissionSyncRepository(store,JSON);assertEquals(4,legacy.plan(CHANNEL));
-        assertTrue(legacy.claimOriginal(CHANNEL).isEmpty(),"The session profile cannot acquire an unsent Team update");
-        var work=legacy.claim(CHANNEL).orElseThrow();String process=UUID.randomUUID().toString();
-        var original=legacy.start(work,CHANNEL,process).orElseThrow();
-        jdbc.update("update enterprise_ai_native_permission_team_write set worker_until=clock_timestamp()-interval '1 second' where id=?::uuid",work.id());
-        var observer=legacy.claimOriginal(CHANNEL).orElseThrow();assertEquals(original.id(),observer.id());
-        var retained=legacy.get(original.id());assertEquals(original.token(),retained.sendToken());assertEquals(process,retained.senderProcessId());
-        assertTrue(legacy.start(observer,CHANNEL,UUID.randomUUID().toString()).isEmpty(),"Taking over observation never creates another send");
+
+    @Test void partialMoveDoesNotRemoveMembershipOrClaimSuccess() {
+        addSession(74);
+        jdbc.update("update sys_user set dept_id=102 where user_id=2");
+        publish(List.of("200"));
+        doNothing().doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",409,"private"))
+            .when(api).sendSessionAccessUpdate(any());
+        service.reconcile(admin,"USER","2");
+        verify(api,times(2)).sendSessionAccessUpdate(any());
+        verify(api,never()).deleteSessionMember(any(),any());
+        var view=journal.view(admin,user);
+        assertEquals(0,view.nativeReadbackMatched());
+        assertEquals(2,view.writeUnknown());
+        assertEquals(List.of("UPDATE_OR_MOVE_KEYS_NATIVE_RESULT_UNKNOWN"),view.failureCodes());
+    }
+
+    @Test void moveKeepsOldMemberWhileAnotherCreationHasNoIdentity() {
+        var unknown=addSession(75,false);
+        jdbc.update("update sys_user set dept_id=102 where user_id=2");
+        publish(List.of("200"));
+        when(api.sessionMemberTeams("dw-user")).thenReturn(List.of("dw-team-old","dw-team-new"));
+        service.reconcile(admin,"USER","2");
+        verify(api,never()).deleteSessionMember(any(),any());
+        var view=journal.view(admin,user);
+        assertEquals(1,view.keyIdentityUnknown());
+        assertEquals(1,view.writeUnknown());
+        assertNull(keys.read(unknown).orElseThrow().nativeKey());
+    }
+
+    @Test void changedD01DuringNativeWriteCannotCommitOldAuthorization() {
+        controlEvent("USER",2);calculateEvents();
+        doAnswer(call->{
+            assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            controlEvent("USER",2);calculateEvents();return null;
+        }).when(api).sendSessionAccessUpdate(any());
+        service.firstAttempt();
+        verify(api,times(1)).sendSessionAccessUpdate(any());
+        verify(api,never()).synchronizeSessionMember(any(),any(),any());
+        var view=journal.view(admin,user);
+        assertEquals(1,view.writeUnknown());
+        assertEquals(List.of("SYNC_TEAM_AND_MEMBER_SESSION_ACCESS_SOURCE_CHANGED"),view.failureCodes());
+    }
+
+    @Test void staleInitialBatchHasNoDispatchAuthority() {
+        controlEvent("USER",2);calculateEvents();
+        var first=journal.claimFirstAttempt().orElseThrow();
+        controlEvent("USER",2);calculateEvents();
+        assertEquals(List.of(),journal.firstUsers(first,0,true));
+        assertTrue(journal.beginMember(2,first.batchId(),null,null).isEmpty());
+        verifyNoInteractions(api);
     }
 }

@@ -15,28 +15,13 @@ public final class NativeV1AdminAdapter {
     public record BudgetObservation(Subject subject,String nativeId,String budgetId,BigDecimal limit,Instant resetAt,String duration,
                                     BigDecimal spend,Presence spendPresence,Instant asOf) { }
     public record DiagnosticKeyObservation(LiteLlmAdminAdapter.NativeKey key,BigDecimal maxBudget,BigDecimal spend) { }
-    /** Management readback only; it is not evidence that every serving worker has invalidated its auth cache. */
-    public record TeamModelAccessObservation(String teamId,String organizationId,List<String> routes,boolean blocked,Instant observedAt) { }
-    /** Fresh native management read on one challenged process; not an authentication cache or fleet acknowledgement. */
-    public record ProcessTeamModelAccessObservation(String processId,TeamModelAccessObservation observation) { }
-    /** Snapshot of the native cache-first Team getter used by authentication on one challenged process. */
-    public record ProcessTeamAuthenticationObservation(String processId,TeamModelAccessObservation observation) { }
     public record KeyModelAccessObservation(LiteLlmAdminAdapter.NativeKey key,boolean blocked,Instant observedAt) { }
-    /** Original native handler response, not current Team readback or complete cache/fleet effectiveness. */
-    public record TeamWriteReceipt(String state,Integer nativeStatus,Instant observedAt) {
-        public boolean succeeded(){return "SUCCEEDED".equals(state)&&Integer.valueOf(200).equals(nativeStatus);}
-    }
     /** Raw native spend is not a verified CNY amount or a Provider settlement. */
     public record SpendLog(String requestId,String litellmCallId,String keyFingerprint,
                                      String deploymentId,String route,BigDecimal rawSpend,
                                      String currencyEvidence,Instant startedAt,Instant endedAt,
                                      String status,Instant observedAt,Long requestDurationMs) { }
     private static final DateTimeFormatter SPEND_DATE=DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
-    private static final Map<String,String> TEAM_AUTH_SOURCES=Map.of(
-        "litellm.proxy.auth.user_api_key_auth","8732740945bb66c5714a7e577f7d8f07a549045a2d45aeb2897bd44323763fd1",
-        "litellm.proxy.auth.auth_checks","3f9642afda18c5f141a8c1fa2fdf87ccca34daaf4ffebaa7d209731a820ef2ff",
-        "litellm.proxy.common_utils.user_api_key_cache","b40dc6b5fa8f4b9bf943f1d71e741ea39dd0746914ef84e6ace91ef24cc2e43b",
-        "litellm.caching.dual_cache","e309b4ecb25eced502a205bbb8c499f2015a1e82191e115d7319bf2fdc990188");
     private final LiteLlmAdminAdapter transport;private final Clock clock;
     public NativeV1AdminAdapter(LiteLlmAdminAdapter transport,AiJson json,Clock clock){this.transport=Objects.requireNonNull(transport);Objects.requireNonNull(json);this.clock=Objects.requireNonNull(clock);}
     /** Non-secret identity of the configured native management channel, without a network request. */
@@ -78,88 +63,51 @@ public final class NativeV1AdminAdapter {
         nativeId(teamId);nativeId(organizationId);var row=map(map(request("GET","/team/info?team_id="+teamId,null)).get("team_info"));
         if(!teamId.equals(row.get("team_id")) || !organizationId.equals(row.get("organization_id")) || row.get("max_budget")!=null)throw unknown();
     }
-    /** Caller durably owns this update first. Lost responses remain unknown and are not retried here. */
-    public TeamModelAccessObservation updateTeamModelAccess(NativeModelAccessContract.TeamScope scope){
-        if(scope==null)throw AiJson.invalid();observeTeamModelAccess(scope.teamId(),scope.organizationId());
-        sendTeamModelAccess(scope);
-        var observed=observeTeamModelAccess(scope.teamId(),scope.organizationId());
-        if(observed.blocked()!=scope.blocked() || !scope.blocked()&&!observed.routes().equals(scope.routes()))throw unknown();
-        return observed;
+    void synchronizeDepartmentTeam(NativeModelAccessContract.TeamScope scope) {
+        permissionWrite("/team/update", scope.updateBody());
     }
-    /** Exactly one POST after a durable claim. Return means write ACK only; readback and fleet adoption are separate. */
-    public void sendTeamModelAccess(NativeModelAccessContract.TeamScope scope){
-        if(scope==null)throw AiJson.invalid();request("POST","/team/update",scope.updateBody());
+
+    /** The Team has been synchronized. The native membership API owns the member's existing budget. */
+    void synchronizeSessionMember(NativeModelAccessContract.TeamScope scope, String userId, List<String> routes) {
+        nativeId(userId);
+        routes.forEach(NativeModelAccessContract::route);
+        var info=map(request("GET","/team/info?team_id="+scope.teamId(),null,Duration.ofSeconds(10)));
+        var team=map(info.get("team_info"));
+        teamModelRoutes(info,scope.teamId(),scope.organizationId());
+        if(!(team.get("members_with_roles") instanceof List<?> members))throw unknown();
+        boolean present=members.stream().map(NativeV1AdminAdapter::map).anyMatch(member->userId.equals(member.get("user_id")));
+        if(!present) {
+            permissionWrite("/team/member_add",Map.of("team_id",scope.teamId(),"member",Map.of("user_id",userId,"role","user"),"allowed_models",routes));
+        } else if(!routes.isEmpty()) {
+            // Keep the old restrictive list when blocked Keys represent zero permission.
+            permissionWrite("/team/member_update",Map.of("team_id",scope.teamId(),"user_id",userId,"allowed_models",routes));
+        }
     }
-    /** Probe the reviewed recovery capability before permanently claiming a write; no legacy POST fallback. */
-    public String teamPermissionWriterProcess(){
-        String challenge=UUID.randomUUID().toString();
-        var row=map(request("POST","/daswork/native-team-permission:ready",Map.of("schemaVersion",1,"requestId",challenge)));
-        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","state","observedAt"))
-            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_TEAM_WRITE_V1".equals(row.get("profile"))
-            || !challenge.equals(row.get("requestId")) || !"READY".equals(row.get("state")))throw unknown();
-        freshTeamReceipt(row.get("observedAt"));return AiJson.uuid(text(row.get("processId"))).toString();
+
+    List<String> sessionMemberTeams(String userId) {
+        nativeId(userId);
+        var row = map(map(request("GET", "/user/info?user_id="+userId, null, Duration.ofSeconds(10))).get("user_info"));
+        if (!userId.equals(row.get("user_id")) || !(row.get("teams") instanceof List<?> teams)) throw unknown();
+        return teams.stream().map(NativeV1AdminAdapter::text).peek(NativeV1Contracts::nativeId).distinct().toList();
     }
-    /** One private POST dispatches the native handler once; the process retains its original result for queries. */
-    public void sendTrackedTeamModelAccess(String process,String intent,String token,NativeModelAccessContract.TeamScope scope){
-        if(!trackedTeamWrite(":write",process,intent,token,scope).succeeded())throw unknown();
+
+    boolean teamHasUserKeys(String teamId, String userId) {
+        nativeId(teamId);
+        nativeId(userId);
+        var response = map(request("GET", "/key/list?team_id="+teamId+"&user_id="+userId+"&page=1&size=1",
+            null, Duration.ofSeconds(10)));
+        long count = number(response.get("total_count"));
+        if (count < 0 || number(response.get("current_page")) != 1 || !(response.get("keys") instanceof List<?> keys)
+            || keys.size() != Math.min(count, 1)) throw unknown();
+        return count != 0;
     }
-    /** A query can recover the original response only on its original process; it never retries a native update. */
-    public TeamWriteReceipt observeTrackedTeamModelAccess(String process,String intent,String token,NativeModelAccessContract.TeamScope scope){
-        return trackedTeamWrite(":observe",process,intent,token,scope);
+
+    void deleteSessionMember(String teamId, String userId) {
+        nativeId(teamId);
+        nativeId(userId);
+        permissionWrite("/team/member_delete", Map.of("team_id",teamId,"user_id",userId));
     }
-    private TeamWriteReceipt trackedTeamWrite(String action,String process,String intent,String token,NativeModelAccessContract.TeamScope scope){
-        process=AiJson.uuid(process).toString();intent=AiJson.uuid(intent).toString();token=AiJson.uuid(token).toString();if(scope==null)throw AiJson.invalid();
-        var target=new TreeMap<String,Object>();target.put("teamId",scope.teamId());target.put("organizationId",scope.organizationId());target.put("routes",scope.routes());
-        String digest=org.dromara.web.enterprise.integration.AiContentHash.sha256(NativeProtocolJson.write(target).getBytes(StandardCharsets.UTF_8));
-        String challenge=UUID.randomUUID().toString();
-        var row=map(request("POST","/daswork/native-team-permission"+action,Map.of("schemaVersion",1,"requestId",challenge,
-            "expectedProcessId",process,"intentId",intent,"sendToken",token,"scope",target)));
-        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","intentId","sendToken","scopeDigest","state","nativeStatus","observedAt"))
-            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_TEAM_WRITE_V1".equals(row.get("profile"))
-            || !challenge.equals(row.get("requestId")) || !process.equals(row.get("processId")) || !intent.equals(row.get("intentId"))
-            || !token.equals(row.get("sendToken")) || !digest.equals(row.get("scopeDigest")))throw unknown();
-        String state=text(row.get("state"));if(!Set.of("NOT_FOUND","RUNNING","SUCCEEDED","UNKNOWN").contains(state))throw unknown();
-        Integer status=row.get("nativeStatus")==null?null:Math.toIntExact(number(row.get("nativeStatus")));
-        if(status!=null&&(status<100||status>599) || "SUCCEEDED".equals(state)&&!Integer.valueOf(200).equals(status)
-            || Set.of("NOT_FOUND","RUNNING").contains(state)&&status!=null)throw unknown();
-        return new TeamWriteReceipt(state,status,freshTeamReceipt(row.get("observedAt")));
-    }
-    private Instant freshTeamReceipt(Object value){
-        Instant at=instant(value);if(at.isBefore(clock.instant().minusSeconds(30)) || at.isAfter(clock.instant().plusSeconds(5)))throw unknown();return at;
-    }
-    /** Reject foreign ownership, duplicate budgets, aliases and access groups that can broaden the projection. */
-    public TeamModelAccessObservation observeTeamModelAccess(String teamId,String organizationId){
-        nativeId(teamId);nativeId(organizationId);
-        return teamModelAccess(map(request("GET","/team/info?team_id="+teamId,null)),teamId,organizationId,clock.instant());
-    }
-    /** A restarted or different worker must reject the original expected process; no unbound GET fallback. */
-    public ProcessTeamModelAccessObservation observeProcessTeamModelAccess(String process,String teamId,String organizationId){
-        process=AiJson.uuid(process).toString();nativeId(teamId);nativeId(organizationId);String challenge=UUID.randomUUID().toString();
-        var row=map(request("POST","/daswork/native-team-permission:read",Map.of("schemaVersion",1,"requestId",challenge,
-            "expectedProcessId",process,"teamId",teamId,"organizationId",organizationId)));
-        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","teamInfo","teamModelAliases","observedAt"))
-            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_TEAM_READ_V1".equals(row.get("profile"))
-            || !challenge.equals(row.get("requestId")) || !process.equals(row.get("processId")))throw unknown();
-        Instant at=freshTeamReceipt(row.get("observedAt"));var root=new HashMap<String,Object>();
-        root.put("team_info",row.get("teamInfo"));root.put("team_model_aliases",row.get("teamModelAliases"));
-        return new ProcessTeamModelAccessObservation(process,teamModelAccess(root,teamId,organizationId,at));
-    }
-    /** Does not force a cache refresh or rerun full authentication/budget hooks; no management-read fallback. */
-    public ProcessTeamAuthenticationObservation observeProcessTeamAuthentication(String process,String teamId,String organizationId,Duration timeout){
-        process=AiJson.uuid(process).toString();nativeId(teamId);nativeId(organizationId);
-        if(timeout==null || timeout.isZero() || timeout.isNegative() || timeout.compareTo(Duration.ofSeconds(10))>0)throw AiJson.invalid();
-        String challenge=UUID.randomUUID().toString();
-        var row=map(request("POST","/daswork/native-team-permission:auth-object",Map.of("schemaVersion",1,"requestId",challenge,
-            "expectedProcessId",process,"teamId",teamId,"organizationId",organizationId),timeout));
-        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","teamInfo","teamModelAliases","nativeSources","observedAt"))
-            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_TEAM_AUTH_OBJECT_V1".equals(row.get("profile"))
-            || !challenge.equals(row.get("requestId")) || !process.equals(row.get("processId"))
-            || !TEAM_AUTH_SOURCES.equals(row.get("nativeSources")))throw unknown();
-        Instant at=freshTeamReceipt(row.get("observedAt"));var root=new HashMap<String,Object>();
-        root.put("team_info",row.get("teamInfo"));root.put("team_model_aliases",row.get("teamModelAliases"));
-        return new ProcessTeamAuthenticationObservation(process,teamModelAccess(root,teamId,organizationId,at));
-    }
-    private TeamModelAccessObservation teamModelAccess(Map<String,Object> root,String teamId,String organizationId,Instant at){
+    static List<String> teamModelRoutes(Map<String,Object> root,String teamId,String organizationId){
         var row=map(root.get("team_info"));
         if(!teamId.equals(row.get("team_id")) || !organizationId.equals(row.get("organization_id")) || row.get("max_budget")!=null
             || row.get("model_id")!=null || !emptyList(row.get("access_group_ids")) || !empty(row.get("model_aliases"))
@@ -169,7 +117,7 @@ public final class NativeV1AdminAdapter {
         for(Object route:routes){if(!(route instanceof String value))throw unknown();
             try{NativeModelAccessContract.route(value);}catch(EnterpriseException invalid){throw unknown();}checked.add(value);}
         if(new HashSet<>(checked).size()!=checked.size())throw unknown();
-        return new TeamModelAccessObservation(teamId,organizationId,checked.stream().sorted().toList(),Boolean.TRUE.equals(row.get("blocked")),at);
+        return checked;
     }
     /** A deployment-provisioned diagnostic user must remain separate from ordinary users and carry no user-wide cap. */
     public void verifyDiagnosticUser(String userId,String organizationId,String teamId) {
@@ -248,15 +196,10 @@ public final class NativeV1AdminAdapter {
         return readSessionAccess(spec).map(observation->{if(!observation.matches(spec))throw unknown();return observation.key();});
     }
     /** Native management facts, still independent from serving-worker authentication cache adoption. */
-    public record SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,List<String> routes,boolean blocked,Instant observedAt){
-        public SessionAccessObservation {routes=List.copyOf(routes);}
+    private record SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,boolean blocked){
         public boolean matches(NativeSessionKeyContract.Specification spec){
-            return binding.equals(spec.binding())&&routes.equals(spec.routes())&&blocked==spec.blocked();
+            return binding.equals(spec.binding())&&blocked==spec.blocked();
         }
-    }
-    public Optional<SessionAccessObservation> observeSessionAccess(NativeSessionKeyContract.AccessUpdate update){
-        if(update==null)throw AiJson.invalid();var found=readSessionAccess(update.original());
-        if(found.isPresent()&&!update.key().equals(found.get().key()))throw unknown();return found;
     }
     /** Exact original identity/expiry, allowing already-committed authorization changes. Never recreates a Key. */
     public boolean deleteSession(NativeSessionKeyContract.Specification original,LiteLlmAdminAdapter.NativeKey key){
@@ -283,63 +226,33 @@ public final class NativeV1AdminAdapter {
             || !empty(row.get("permissions")) || !empty(row.get("router_settings")))throw unknown();
         var metadata=map(row.get("metadata"));var expected=spec.metadata();if(!metadata.keySet().equals(expected.keySet()))throw unknown();
         if(!NativeSessionKeyContract.VERSION.equals(metadata.get("dw_contract")) || !spec.sessionRef().equals(metadata.get("dw_session_ref"))
-            || !(metadata.get("tags") instanceof List<?> tags) || !(row.get("models") instanceof List<?> models))throw unknown();
+            || !(metadata.get("tags") instanceof List<?> tags) || !NativeSessionKeyContract.INHERITED_MODELS.equals(row.get("models")))throw unknown();
         var binding=new KeyBinding(text(row.get("org_id")),text(row.get("user_id")),text(row.get("team_id")),
             tags.stream().map(NativeV1AdminAdapter::text).toList(),number(metadata.get("dw_organization_version")),number(metadata.get("dw_policy_epoch")));
-        var routes=models.stream().map(NativeV1AdminAdapter::text).toList();routes.forEach(NativeModelAccessContract::route);
-        if(routes.size()!=new HashSet<>(routes).size())throw unknown();
         return Optional.of(new SessionAccessObservation(new LiteLlmAdminAdapter.NativeKey(fingerprint,spec.alias(),instant(row.get("expires"))),
-            binding,routes.stream().sorted().toList(),blocked,clock.instant()));
+            binding,blocked));
     }
     /** Caller must own the current durable authorization write and serialize it with security revocation.
      * One dispatch only: a lost reply is UNKNOWN. This method never creates, replaces, renews or retries a Key.
      */
     public void sendSessionAccessUpdate(NativeSessionKeyContract.AccessUpdate update){
-        if(update==null)throw AiJson.invalid();request("POST","/key/update",update.updateBody());
+        if(update==null)throw AiJson.invalid();permissionWrite("/key/update",update.updateBody());
     }
-    /** Readback of the exact target and original identity/expiry, not fleet authentication-cache acceptance.
-     * An absent Key remains absent; this query never resends the update or generates a replacement.
-     */
-    public Optional<LiteLlmAdminAdapter.NativeKey> observeSessionAccessUpdate(NativeSessionKeyContract.AccessUpdate update){
-        if(update==null)throw AiJson.invalid();var found=lookupSession(update.target());
-        if(found.isPresent()&&!update.key().equals(found.get()))throw unknown();return found;
-    }
-    /** A complete 4xx ends the original handler, but can leave partial changes; UNKNOWN never permits a resend. */
-    public record SessionAccessWriteReceipt(String state,Integer nativeStatus,Instant observedAt){
-        public boolean succeeded(){return "SUCCEEDED".equals(state);}
-        public boolean rejected(){return "REJECTED".equals(state);}
-    }
-    public String sessionAccessWriterProcess(){
-        String challenge=UUID.randomUUID().toString();
-        var row=map(request("POST","/daswork/native-session-key-permission:ready",Map.of("schemaVersion",1,"requestId",challenge)));
-        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","state","observedAt"))
-            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_SESSION_KEY_WRITE_V1".equals(row.get("profile"))
-            || !challenge.equals(row.get("requestId")) || !"READY".equals(row.get("state")))throw unknown();
-        freshTeamReceipt(row.get("observedAt"));return AiJson.uuid(text(row.get("processId"))).toString();
-    }
-    public SessionAccessWriteReceipt sendTrackedSessionAccessUpdate(String process,String intent,String token,NativeSessionKeyContract.AccessUpdate update){
-        return trackedSessionAccessUpdate(":write",process,intent,token,update);
-    }
-    public SessionAccessWriteReceipt observeTrackedSessionAccessUpdate(String process,String intent,String token,NativeSessionKeyContract.AccessUpdate update){
-        return trackedSessionAccessUpdate(":observe",process,intent,token,update);
-    }
-    private SessionAccessWriteReceipt trackedSessionAccessUpdate(String action,String process,String intent,String token,NativeSessionKeyContract.AccessUpdate update){
-        AiJson.uuid(process);AiJson.uuid(intent);AiJson.uuid(token);if(update==null)throw AiJson.invalid();
-        var target=new TreeMap<String,Object>(update.updateBody());target.put("metadata",new TreeMap<>(update.target().metadata()));
-        String digest=org.dromara.web.enterprise.integration.AiContentHash.sha256(NativeProtocolJson.write(target).getBytes(StandardCharsets.UTF_8));
-        String challenge=UUID.randomUUID().toString();
-        var row=map(request("POST","/daswork/native-session-key-permission"+action,Map.of("schemaVersion",1,"requestId",challenge,
-            "expectedProcessId",process,"intentId",intent,"sendToken",token,"scope",target)));
-        if(!row.keySet().equals(Set.of("schemaVersion","profile","requestId","processId","intentId","sendToken","scopeDigest","state","nativeStatus","observedAt"))
-            || !Integer.valueOf(1).equals(row.get("schemaVersion")) || !"DASWORK_NATIVE_SESSION_KEY_WRITE_V1".equals(row.get("profile"))
-            || !challenge.equals(row.get("requestId")) || !process.equals(row.get("processId")) || !intent.equals(row.get("intentId"))
-            || !token.equals(row.get("sendToken")) || !digest.equals(row.get("scopeDigest")))throw unknown();
-        String state=text(row.get("state"));Integer status=row.get("nativeStatus")==null?null:Math.toIntExact(number(row.get("nativeStatus")));
-        if(!Set.of("NOT_FOUND","RUNNING","SUCCEEDED","REJECTED","UNKNOWN").contains(state)
-            || status!=null&&(status<100||status>599) || "SUCCEEDED".equals(state)&&!Integer.valueOf(200).equals(status)
-            || "REJECTED".equals(state)&&!Set.of(400,401,403,404,422,429).contains(status==null?0:status)
-            || Set.of("NOT_FOUND","RUNNING").contains(state)&&status!=null)throw unknown();
-        return new SessionAccessWriteReceipt(state,status,freshTeamReceipt(row.get("observedAt")));
+
+    private void permissionWrite(String path,Map<String,?> body){
+        LiteLlmAdminAdapter.Response response;
+        try {
+            response=transport.exchange("POST",path,NativeProtocolJson.write(body),Duration.ofSeconds(10));
+        } catch(EnterpriseException failure) {
+            throw unknown();
+        }
+        try {
+            if(response.status()==200)return;
+            if(response.status()>=400 && response.status()<500)
+                throw new EnterpriseException("NATIVE_PERMISSION_WRITE_REJECTED",502,"原生授权更新被拒绝",
+                    Map.of("nativeStatus",response.status()));
+            throw unknown();
+        } finally {Arrays.fill(response.body(),(byte)0);}
     }
     public void generate(KeySpecification spec,LiteLlmAdminAdapter.KeyConsumer consumer){
         if(spec==null || consumer==null)throw AiJson.invalid();

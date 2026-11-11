@@ -40,15 +40,6 @@ public final class NativeModelRegistrationHandler implements AiOperationHandler 
         if(work.operation().cancelRequested() || plan.cancelledAt()!=null || intents.credentialSourceClosed(plan))
             return new Transition(State.UNKNOWN,work.operation().phase(),CleanupState.UNKNOWN,null,"NATIVE_MODEL_CLEANUP_REQUIRED",false);
         if(plan.writeAckAt()==null || !matched)return new Transition(State.UNKNOWN,work.operation().phase(),CleanupState.NOT_REQUIRED,null,"NATIVE_MODEL_WRITE_UNCONFIRMED",false);
-        NativeModelCostApiAdapter.Sample cost=null;
-        try{cost=adapter.observeEffectiveCost(plan.specification());intents.observeCost(plan.operationId(),cost);}
-        catch(EnterpriseException unavailable){cost=null;/* Recheck cancellation and lease even after a failed sample. */}
-        lease.requireCurrent();plan=intents.get(work.operation().id());
-        if(work.operation().cancelRequested() || plan.cancelledAt()!=null || intents.credentialSourceClosed(plan))
-            return new Transition(State.UNKNOWN,work.operation().phase(),CleanupState.UNKNOWN,null,"NATIVE_MODEL_CLEANUP_REQUIRED",false);
-        if(cost==null)return new Transition(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,CleanupState.NOT_REQUIRED,null,"NATIVE_MODEL_COST_UNVERIFIED",false);
-        String gate=!cost.declaredRatesMatch()?"NATIVE_MODEL_COST_RATES_MISMATCH":!cost.catalogDeclarationMatches()?"NATIVE_MODEL_COST_CATALOG_MISMATCH":
-            !cost.undeclaredFields().isEmpty()?"NATIVE_MODEL_COST_FIELDS_UNRESOLVED":"NATIVE_MODEL_CNY_SOURCE_UNVERIFIED";
-        return new Transition(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,CleanupState.NOT_REQUIRED,null,gate,false);
+        return new Transition(State.RECOVERY_REQUIRED,Phase.VERIFYING_NATIVE,CleanupState.NOT_REQUIRED,null,"LEGACY_MODEL_REGISTRATION_RETIRED",false);
     }
 }

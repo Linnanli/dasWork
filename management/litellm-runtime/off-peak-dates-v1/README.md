@@ -1,6 +1,6 @@
 # 显式全天分时日期集成补丁 v1
 
-此 profile 基于固定提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，保留 [cost-replay-v1](../cost-replay-v1/README.md) 的 Router 改动，另在 LiteLLM 的原生分时规则和类型中加入 `off_peak_dates`。它使用独立标签，不替换原 profile 或现有部署。
+产品运行时默认使用此补丁，来源固定为提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d`。补丁为初始模型列表为空的 Router 启用费率重载，并在原生分时规则和类型中加入 `off_peak_dates`。
 
 ## 规则和职责
 
@@ -8,19 +8,18 @@
 
 原生时段仍使用 UTC；日期和星期使用声明的时区。该扩展不自动推断中国节假日、调休日或供应商日历，也不提供“某个周末排除分时价”的反向规则。录入者需给出适用日期和依据；本 profile 只补显式全天日期的表达能力。
 
-Java 和管理端负责输入、校验、来源引用、不可变版本及摘要；费用仍由安装后的 LiteLLM 原生函数计算，没有 Java 计价或汇率转换。实际进程若返回日期配置，还须返回与已安装计价模块内容一致的扩展证明；旧运行时仅能回显该字段时，Java 不接受其采用结果。该证明只标识日期实现，不证明人民币来源或完整费用冻结。
+Java 和管理端负责输入、校验、来源引用、不可变版本及摘要，费用由 LiteLLM 原生函数计算。镜像构建核对实际安装的日期计价模块和 Router 修复。原生管理表单根据产品镜像合同提供日期字段，并通过原生模型接口保存。
 
 ## 构建和核对
 
 ```sh
-bash management/litellm-runtime/build-image.sh --off-peak-dates
+bash management/litellm-runtime/build-image.sh
 
 docker run --rm --network none --entrypoint python \
   daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1 \
   /app/daswork/verify-runtime.py
 
 docker build -f management/litellm-runtime/native-policy-v1/Dockerfile \
-  --build-arg NATIVE_RUNTIME=daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1 \
   -t daswork/litellm-native-policy:246c0e12-off-peak-dates-v1 \
   management/litellm-runtime/native-policy-v1
 

@@ -101,6 +101,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     config.enterprise.ai.gateway = {
       enabled: true,
       'service-identities': 'session-chain:session-gateway:' + clientPin,
+      'session-hook': { 'interface-name': 'daswork-edge', port: 9444 },
       tls: {
         host: '0.0.0.0',
         port: 9443,
@@ -217,7 +218,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
         process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true' &&
         process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' &&
         !(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO === 'NATIVE_PROFILE'
-          && ['SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION'].includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '')) &&
+          && ['SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'TEAM_TRANSPORT'].includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '')) &&
         !['SECURITY_REVOCATION', 'PROVIDER_RECOVERY', 'GIT_FAULTS', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
     )
       throw new Error('Explicit owned session fault fixture required');
@@ -227,6 +228,31 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     const id = randomUUID();
     await writeFile(this.faultPath('arm.json'), JSON.stringify({ id }), { mode: 0o600 });
     return id;
+  }
+  async setAuthenticationFault(fault: 'GATEWAY_401' | 'UPSTREAM_401' | 'STREAM_FAILURE' | null) {
+    if (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO !== 'AUTH_RECOVERY')
+      throw new Error('Explicit owned authentication recovery fixture required');
+    const path = this.faultPath('authentication-fault');
+    if (fault === null) await rm(path, { force: true });
+    else await writeFile(path, fault, { mode: 0o600 });
+  }
+  async armKeyCreation() {
+    if (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO !== 'KEY_DELIVERY_RACE')
+      throw new Error('Explicit owned Key creation fixture required');
+    const id = randomUUID();
+    await writeFile(this.faultPath('creation-arm'), id, { mode: 0o600, flag: 'wx' });
+    return id;
+  }
+  async keyCreationStatus(id: string) {
+    return readFile(this.faultPath(id + '.arrived'), 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    });
+  }
+  async armTeamTransport(mode: 'TIMEOUT' | 'DISCONNECT') {
+    if (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO !== 'TEAM_TRANSPORT')
+      throw new Error('Explicit owned Team transport fixture required');
+    await writeFile(this.faultPath('team-transport-arm'), mode, { mode: 0o600, flag: 'wx' });
   }
   async maskProviderCredentialAcknowledgement() {
     if (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'PROVIDER_RECOVERY')
@@ -414,57 +440,18 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     if (blocked) await writeFile(this.faultPath('delete-unavailable'), '', { mode: 0o600 });
     else await rm(this.faultPath('delete-unavailable'), { force: true });
   }
-  async restrictTeamModels(teamId: string, organizationId: string, routes: string[]) {
-    if (process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true')
-      throw new Error('Explicit owned authorization fixture required');
-    const result = await this.compose(
-      [
-        'exec',
-        '-T',
-        'litellm',
-        '/app/.venv/bin/python',
-        '-c',
-        `
-import json,os,ssl,sys,urllib.request
-from uuid import uuid4
-if (os.environ.get('DASWORK_NATIVE_SESSION_CHAIN_TEST') != '1'
-        or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') != 'true'
-        or os.environ.get('DASWORK_NATIVE_CONTRACT_MOCK_LICENSE') != '1'):
-    raise RuntimeError('Owned Team setup requires explicit isolated access fixture')
-context = ssl.create_default_context(cafile='/test-native/ca.crt')
-target = json.load(sys.stdin)
-def call(action, body):
-    request = urllib.request.Request('https://localhost:4000/daswork/native-team-permission' + action,
-        data=json.dumps(body).encode(), headers={'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + os.environ['LITELLM_MASTER_KEY']}, method='POST')
-    with urllib.request.urlopen(request, context=context, timeout=30) as response:
-        return json.load(response)
-ready = call(':ready', {'schemaVersion':1, 'requestId':str(uuid4())})
-if ready['state'] != 'READY':
-    raise RuntimeError('Owned Team writer not ready')
-result = call(':write', {'schemaVersion':1, 'requestId':str(uuid4()),
-    'expectedProcessId':ready['processId'], 'intentId':str(uuid4()), 'sendToken':str(uuid4()), 'scope':target})
-if result['state'] != 'SUCCEEDED' or result['nativeStatus'] != 200:
-    raise RuntimeError('Owned Team setup not confirmed: ' + result['state'])
-print(json.dumps({name:result[name] for name in ('processId','intentId','state','nativeStatus')}))
-      `
-      ],
-      JSON.stringify({ teamId, organizationId, routes })
-    );
-    return JSON.parse(result);
-  }
-  async setKeyUpdateRejection(sessionRef: string | null, step: 'ALL' | 'RESTRICT' | 'FINAL' = 'ALL') {
+  async setKeyUpdateRejection(sessionRef: string | null) {
     if (process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true')
       throw new Error('Explicit owned authorization fixture required');
     if (sessionRef === null) await rm(this.faultPath('key-update-reject.json'), { force: true });
     else {
       if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(sessionRef))
         throw new Error('Invalid owned session reference');
-      await writeFile(this.faultPath('key-update-reject.json'), JSON.stringify({ sessionRef, step }), { mode: 0o600 });
+      await writeFile(this.faultPath('key-update-reject.json'), JSON.stringify({ sessionRef }), { mode: 0o600 });
     }
   }
   async keyUpdateObservations(): Promise<
-    { sessionRef: string; status: number | null; injected: boolean; step?: 'RESTRICT' }[]
+    { sessionRef: string; status: number | null; injected: boolean; deliveredStatus: number | null }[]
   > {
     const raw = await readFile(this.faultPath('key-update-observations.jsonl'), 'utf8').catch(
       (error: NodeJS.ErrnoException) => {
@@ -480,7 +467,7 @@ print(json.dumps({name:result[name] for name in ('processId','intentId','state',
       : [];
   }
   async setKeyResultUnavailable(sessionRef: string | null) {
-    if (process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true')
+    if (process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true' && process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO !== 'KEY_DELIVERY_CRASH')
       throw new Error('Explicit owned authorization fixture required');
     if (sessionRef === null) await rm(this.faultPath('key-result-unavailable.json'), { force: true });
     else {
@@ -488,30 +475,6 @@ print(json.dumps({name:result[name] for name in ('processId','intentId','state',
         throw new Error('Invalid owned session reference');
       await writeFile(this.faultPath('key-result-unavailable.json'), JSON.stringify({ sessionRef }), { mode: 0o600 });
     }
-  }
-  async keyResultObservations(): Promise<
-    {
-      sessionRef: string;
-      intentId: string;
-      processId: string;
-      action: ':write' | ':observe';
-      originalState: string;
-      nativeStatus: number | null;
-      deliveredStatus: number;
-    }[]
-  > {
-    const raw = await readFile(this.faultPath('key-result-observations.jsonl'), 'utf8').catch(
-      (error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT') return '';
-        throw error;
-      }
-    );
-    return raw.trim()
-      ? raw
-          .trim()
-          .split('\n')
-          .map(line => JSON.parse(line))
-      : [];
   }
   /** Explicit native-management expiry fault; never a Java production update or renewal path. */
   async shortenNativeKeyForFault(sessionRef: string) {

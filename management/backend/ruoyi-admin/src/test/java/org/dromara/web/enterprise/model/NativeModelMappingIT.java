@@ -47,7 +47,7 @@ class NativeModelMappingIT {
         store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version,native_credential_name) values(42,'fixture',1,'dw-provider-42-managed')");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(42,1,'OPENAI_CHAT_COMPLETIONS_V1','https://offline.invalid/v1')");
             jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(90,'fixture-model','模型甲'),(91,'fixture-model-b','模型乙')");return null;});
-        sessions=mock(EnterpriseSessions.class);service=new NativeModelCatalogService(store,sessions,new AiJson(MAPPER),new AiCatalogPolicy("offline.invalid","CNY"),digest,new AiControlService(jdbc),null);
+        sessions=mock(EnterpriseSessions.class);service=new NativeModelCatalogService(store,sessions,new AiJson(MAPPER),new AiCatalogPolicy("offline.invalid","CNY"),digest,new AiControlService(jdbc));
     }
     private SaveMapping input(String version,String upstream){return new SaveMapping("LITELLM_NATIVE_V1",LITELLM_DB_API,UUID.randomUUID().toString(),"保存当前映射",version,null,"42","1",upstream,"stable",List.of("TEXT"),8192L,1024L,List.of());}
     private RevisionResult save(String version,String upstream){return service.saveMapping(actor,"origin","90",input(version,upstream));}

@@ -5,6 +5,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.dromara.common.json.utils.JsonUtils;
+import org.dromara.web.enterprise.gateway.GatewayServiceFilter;
+import org.dromara.web.enterprise.gateway.NativeSessionAdmissionController;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -29,7 +31,8 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
         + "|generations/[1-9][0-9]*/(?:credential-replacement(?:/challenges)?|replacement-key(?:/challenges|:issue|:claim)))"
         + "|native-request-holds/" + LEGACY_ID + ":confirm|native-request-registrations/" + LEGACY_ID + ":prove)");
     private static final Pattern RETIRED_GATEWAY_WRITE = Pattern.compile("/enterprise/internal/ai/(?:native-request-holds(?:/"
-        + LEGACY_ID + ":claim)?|native-request-registrations(?:/" + LEGACY_ID + ":admit)?)");
+        + LEGACY_ID + ":(?:claim|authentication-failed)|/credential-authentication-failed)?"
+        + "|native-request-registrations(?:/" + LEGACY_ID + ":admit)?)");
     private static final Pattern RETIRED_DIAGNOSTIC_DESKTOP_WRITE = Pattern.compile("/desktop/ai/(?:native-diagnostic-readiness"
         + "|native-diagnostic-keys/" + LEGACY_ID + ":claim|native-diagnostic-holds/" + LEGACY_ID + ":confirm)");
     private static final Pattern RETIRED_DIAGNOSTIC_GATEWAY_WRITE = Pattern.compile("/enterprise/internal/ai/native-diagnostic-holds(?:/"
@@ -50,6 +53,12 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
         String mvcPath = PATH_PARAMETERS.matcher(path).replaceAll("");
         try {
             if ("/actuator/health".equals(path) || "/error".equals(path)) { chain.doFilter(request, response); return; }
+            if (NativeSessionAdmissionController.PATH.equals(mvcPath)) {
+                if (!GatewayServiceFilter.sessionHookAllowed(request)) {
+                    throw new EnterpriseException("SERVICE_CHANNEL_REQUIRED", 403, "会话校验仅接受专用 HTTPS 连接");
+                }
+                chain.doFilter(request, response); return;
+            }
             if (mvcPath.equals("/internal/ai/deployment") || mvcPath.startsWith("/internal/ai/deployment/")
                 || mvcPath.equals("/enterprise/internal/ai") || mvcPath.startsWith("/enterprise/internal/ai/")) {
                 if ((mvcPath.equals("/enterprise/internal/ai") || mvcPath.startsWith("/enterprise/internal/ai/"))

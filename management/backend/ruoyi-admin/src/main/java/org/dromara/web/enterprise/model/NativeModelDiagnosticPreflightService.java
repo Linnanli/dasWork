@@ -1,12 +1,9 @@
 package org.dromara.web.enterprise.model;
 
-import org.dromara.web.enterprise.gateway.NativeCostSchema;
 import org.dromara.web.enterprise.EnterpriseActor;
 import org.dromara.web.enterprise.EnterpriseException;
-import org.dromara.web.enterprise.credential.NativeCredentialIntentRepository;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
 import org.dromara.web.enterprise.gateway.NativeDiagnosticSubjectResolver;
-import org.dromara.web.enterprise.gateway.NativeManagedConfigurationService;
 import org.dromara.web.enterprise.integration.AiContracts;
 import org.dromara.web.enterprise.integration.AiOperationWorker;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,34 +23,20 @@ public final class NativeModelDiagnosticPreflightService {
     private final List<NativeDiagnosticSubjectResolver> diagnosticSubjects;
     private final List<AiOperationWorker> operationWorkers;
     private final List<NativeDiagnosticReadinessService> suiteReadiness;
-    private final List<NativeCnyPriceSource> cnyPrices;
-    private final List<NativeManagedConfigurationService> managedConfigurations;
 
     /** Immutable inputs retained for the original diagnostic command. */
     public record Inspection(DiagnosticPreflight view,NativeDiagnosticReadinessService.Source suiteSource,
-        NativeCredentialIntentRepository.Plan credentialSource,NativeCostSchema.CostExpectation costSource,
-        NativeCnyPriceSource.Source currencySource,NativeManagedConfigurationService.Observed managedSource) {
-        public Inspection(DiagnosticPreflight view,NativeDiagnosticReadinessService.Source suiteSource){this(view,suiteSource,null);}
-        public Inspection(DiagnosticPreflight view,NativeDiagnosticReadinessService.Source suiteSource,
-            NativeCredentialIntentRepository.Plan credentialSource){this(view,suiteSource,credentialSource,null);}
-        public Inspection(DiagnosticPreflight view,NativeDiagnosticReadinessService.Source suiteSource,
-            NativeCredentialIntentRepository.Plan credentialSource,NativeCostSchema.CostExpectation costSource){this(view,suiteSource,credentialSource,costSource,null);}
-        public Inspection(DiagnosticPreflight view,NativeDiagnosticReadinessService.Source suiteSource,
-            NativeCredentialIntentRepository.Plan credentialSource,NativeCostSchema.CostExpectation costSource,
-            NativeCnyPriceSource.Source currencySource){this(view,suiteSource,credentialSource,costSource,currencySource,null);}
-    }
+        NativeModelCatalogService.DeploymentReference deployment,String credentialOperation) { }
 
     public NativeModelDiagnosticPreflightService(NativeModelCatalogService catalog) {
-        this(catalog,List.of(),List.of(),List.of(),List.of(),List.of());
+        this(catalog,List.of(),List.of(),List.of());
     }
     @Autowired
     public NativeModelDiagnosticPreflightService(NativeModelCatalogService catalog,
         List<NativeDiagnosticSubjectResolver> diagnosticSubjects,List<AiOperationWorker> operationWorkers,
-        List<NativeDiagnosticReadinessService> suiteReadiness,List<NativeCnyPriceSource> cnyPrices,
-        List<NativeManagedConfigurationService> managedConfigurations) {
+        List<NativeDiagnosticReadinessService> suiteReadiness) {
         this.catalog=catalog;this.diagnosticSubjects=List.copyOf(diagnosticSubjects);
         this.operationWorkers=List.copyOf(operationWorkers);this.suiteReadiness=List.copyOf(suiteReadiness);
-        this.cnyPrices=List.copyOf(cnyPrices);this.managedConfigurations=List.copyOf(managedConfigurations);
     }
 
     public DiagnosticPreflight inspect(EnterpriseActor actor,String modelId,String priceRevision) {
@@ -71,70 +54,13 @@ public final class NativeModelDiagnosticPreflightService {
         if(!price.modelRevision().equals(revision.revision()))blockers.add("NATIVE_PRICE_MAPPING_MISMATCH");
         if(!"CNY".equals(price.currency()))blockers.add("NATIVE_PRICE_CURRENCY_UNVERIFIED");
         if(Instant.parse(price.effectiveAt()).isAfter(Instant.now()))blockers.add("NATIVE_PRICE_NOT_EFFECTIVE");
-        if(price.nativeCostObservation()==null)blockers.add("NATIVE_EFFECTIVE_COST_NOT_OBSERVED");
-        else {
-            var cost=price.nativeCostObservation();
-            if(!cost.catalogDeclarationMatches())blockers.add("NATIVE_COST_CATALOG_MISMATCH");
-            if(!cost.declaredRatesMatch())blockers.add("NATIVE_COST_RATES_MISMATCH");
-            if(!cost.undeclaredFields().isEmpty())blockers.add("NATIVE_COST_EXTRA_FIELDS");
-            if(!"VERIFIED_CNY".equals(cost.currencyEvidence()))blockers.add("NATIVE_CNY_SOURCE_UNVERIFIED");
-            if(!"VERIFIED".equals(cost.freezeState()))blockers.add("NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED");
-        }
+        if(AiModelQualification.priceIncomplete(price.missingFields()))blockers.add("NATIVE_PRICE_INCOMPLETE");
         var deployment=catalog.findDeployment(actor,modelId,revision.revision(),price.revision());
-        boolean inspectModel=deployment!=null
-            && ("dw-model-"+modelId+"-r"+revision.revision()+"-p"+price.revision()).equals(deployment.route())
-            && price.effectiveCostDigest().equals(deployment.effectiveCostDigest());
         if(deployment==null)blockers.add("NATIVE_MODEL_DEPLOYMENT_REFERENCE_UNAVAILABLE");
-        else if(!inspectModel)blockers.add("NATIVE_MODEL_DEPLOYMENT_REFERENCE_MISMATCH");
-        var credential=catalog.credentialAdoptionPlan(actor,modelId,revision.revision(),price.revision());
-        var expectedCost=catalog.costAdoptionExpectation(actor,modelId,revision.revision(),price.revision());
-        boolean credentialAdopted=false;
-        boolean costAdopted=false;
-        NativeManagedConfigurationService.Observed managedObserved=null;
-        WorkerProjection projection;
-        try {
-            if(managedConfigurations.size()!=1 || !inspectModel)
-                throw new EnterpriseException("NATIVE_MANAGED_CONFIGURATION_UNAVAILABLE",409,"原生配置管理通道不可核对");
-            managedObserved=managedConfigurations.getFirst().observe(deployment.deploymentId(),modelId,revision.revision(),
-                price.revision(),price.effectiveCostDigest(),credential,expectedCost);
-            projection=new WorkerProjection("MANAGED_CHANNEL_CONFIGURATION_ADOPTED",0,managedObserved.checkedAt().toString(),null,null,List.of(),List.of());
-            costAdopted=true;credentialAdopted=true;
-        }catch(EnterpriseException unavailable) {
-            if(!"NATIVE_MANAGED_CONFIGURATION_UNAVAILABLE".equals(unavailable.code()))throw unavailable;
-            projection=unavailableWorkers();blockers.add(unavailable.code());
-        }
-        // A network observation cannot hold the business lock. Recheck both immutable references and current source state.
-        var refreshedPrice=catalog.getPrice(actor,modelId,priceRevision);
-        var refreshedRevision=catalog.getRevision(actor,modelId,price.modelRevision());
-        var refreshedDeployment=catalog.findDeployment(actor,modelId,revision.revision(),price.revision());
-        var refreshedCredential=catalog.credentialAdoptionPlan(actor,modelId,revision.revision(),price.revision());
-        var refreshedCost=catalog.costAdoptionExpectation(actor,modelId,revision.revision(),price.revision());
-        if(!price.equals(refreshedPrice) || !revision.equals(refreshedRevision) || !Objects.equals(deployment,refreshedDeployment)
-            || !sameCredential(credential,refreshedCredential) || !Objects.equals(expectedCost,refreshedCost)) {
-            blockers.add("NATIVE_DIAGNOSTIC_SOURCE_CHANGED");
-            projection=unavailableWorkers();
-            credentialAdopted=false;
-            costAdopted=false;
-            managedObserved=null;
-        }
-        if(costAdopted)blockers.removeAll(List.of("NATIVE_EFFECTIVE_COST_NOT_OBSERVED","NATIVE_COST_CATALOG_MISMATCH",
-            "NATIVE_COST_RATES_MISMATCH","NATIVE_COST_EXTRA_FIELDS"));
-        NativeCnyPriceSource.Source currencySource=null;
-        if(costAdopted && cnyPrices.size()==1) {
-            try{currencySource=cnyPrices.getFirst().observe(catalog.enterpriseId(actor),revision,price,expectedCost,Instant.now());}
-            catch(EnterpriseException unverified){if(!"NATIVE_CNY_SOURCE_UNVERIFIED".equals(unverified.code()))throw unverified;}
-        }
-        if(currencySource==null)blockers.add("NATIVE_CNY_SOURCE_UNVERIFIED");
-        else blockers.remove("NATIVE_CNY_SOURCE_UNVERIFIED");
-        if(managedObserved==null)blockers.add("NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED");
-        else blockers.remove("NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED");
-        // Stored declarations keep their original unresolved fields. Resolve only independently observed gaps in this current projection.
-        var missingPrice=new LinkedHashSet<>(price.missingFields());
-        if(currencySource!=null)missingPrice.remove("NATIVE_CNY_SOURCE_UNVERIFIED");
-        if(managedObserved!=null)missingPrice.remove("NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED");
-        if(!missingPrice.isEmpty())blockers.add("NATIVE_PRICE_INCOMPLETE");
-        if(!credentialAdopted)blockers.add("NATIVE_CREDENTIAL_ADOPTION_UNVERIFIED");
-        if(managedObserved==null)blockers.add("NATIVE_MODEL_DEPLOYMENT_ADOPTION_UNVERIFIED");
+        else if(!price.effectiveCostDigest().equals(deployment.effectiveCostDigest()))
+            blockers.add("NATIVE_MODEL_DEPLOYMENT_REFERENCE_MISMATCH");
+        var credential=catalog.diagnosticCredentialOperation(actor,modelId,revision.revision(),price.revision());
+        if(credential==null)blockers.add("NATIVE_DIAGNOSTIC_CREDENTIAL_UNAVAILABLE");
         DiagnosticSubjectProjection diagnosticSubject;
         boolean budgetConnected=false;
         String budgetBlocker="NATIVE_DIAGNOSTIC_BUDGET_NOT_CONNECTED";
@@ -169,8 +95,7 @@ public final class NativeModelDiagnosticPreflightService {
             NativeV1Contracts.ExecutionBackend.LITELLM_DB_API)) blockers.add("CHECK_EXECUTOR_NOT_CONNECTED");
         return new Inspection(new DiagnosticPreflight(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
             modelId,revision.revision(),price.revision(),revision.configDigest(),price.effectiveCostDigest(),
-            Instant.now().toString(),projection,diagnosticSubject,blockers.isEmpty()?"READY":"BLOCKED",List.copyOf(blockers)),suiteSource,
-            credentialAdopted?credential:null,costAdopted?expectedCost:null,currencySource,managedObserved);
+            Instant.now().toString(),diagnosticSubject,blockers.isEmpty()?"READY":"BLOCKED",List.copyOf(blockers)),suiteSource,deployment,credential);
     }
 
     /** Local source recheck under the original command lock; no network reads. */
@@ -179,43 +104,11 @@ public final class NativeModelDiagnosticPreflightService {
             throw new EnterpriseException("NATIVE_DIAGNOSTIC_SUITE_UNAVAILABLE",409,"Main 诊断套件就绪来源不可核对");
         suiteReadiness.getFirst().requireCurrentCommit(actor,inspection.suiteSource());
         var view=inspection.view();
-        if(inspection.credentialSource()==null || !sameCredential(inspection.credentialSource(),
-            catalog.credentialAdoptionPlan(actor,view.modelId(),view.modelRevision(),view.priceRevision())))
-            throw new EnterpriseException("NATIVE_DIAGNOSTIC_SOURCE_CHANGED",409,"原诊断凭据来源已变化");
-        if(inspection.costSource()==null || !inspection.costSource().equals(
-            catalog.costAdoptionExpectation(actor,view.modelId(),view.modelRevision(),view.priceRevision())))
-            throw new EnterpriseException("NATIVE_DIAGNOSTIC_SOURCE_CHANGED",409,"原诊断价格来源已变化");
-        if("READY".equals(view.state()) && inspection.currencySource()==null)throw NativeCnyPriceSource.unavailable();
-        if(inspection.currencySource()!=null) {
-            if(cnyPrices.size()!=1 || !inspection.currencySource().equals(cnyPrices.getFirst().observe(catalog.enterpriseId(actor),
-                catalog.getRevision(actor,view.modelId(),view.modelRevision()),catalog.getPrice(actor,view.modelId(),view.priceRevision()),
-                inspection.costSource(),Instant.now())))throw NativeCnyPriceSource.unavailable();
-        }
-        if("READY".equals(view.state()) && inspection.managedSource()==null)throw retentionUnavailable();
-        if(inspection.managedSource()!=null) {
-            var source=inspection.managedSource();
-            var deployment=catalog.findDeployment(actor,view.modelId(),view.modelRevision(),view.priceRevision());
-            if(managedConfigurations.size()!=1 || deployment==null || !deployment.deploymentId().equals(source.adoption().deploymentId())
-                || !view.effectiveCostDigest().equals(source.adoption().effectiveCostDigest())
-                || !inspection.credentialSource().stamp().equals(source.credentialProof())
-                || !org.dromara.web.enterprise.gateway.NativeCostSchema.pricingDigest(inspection.costSource().pricing()).equals(source.pricingDigest())
-                || source.checkedAt().isBefore(Instant.now().minusSeconds(10)))throw retentionUnavailable();
-            managedConfigurations.getFirst().requireCurrent(source);
-        }
-    }
-
-    private static EnterpriseException retentionUnavailable(){return new EnterpriseException("NATIVE_EFFECTIVE_COST_FREEZE_UNVERIFIED",409,"原价格版本保持来源不可核对");}
-
-    /** Presence readbacks can advance their journal version without changing original content authority. */
-    private static boolean sameCredential(NativeCredentialIntentRepository.Plan first,NativeCredentialIntentRepository.Plan second) {
-        if(first==null || second==null)return first==second;
-        return first.content().equals(second.content()) && first.stamp().equals(second.stamp())
-            && first.providerConfigVersion()==second.providerConfigVersion() && Objects.equals(first.sendClaim(),second.sendClaim())
-            && first.sendState().equals(second.sendState()) && Objects.equals(first.writeAckAt(),second.writeAckAt());
-    }
-
-    private static WorkerProjection unavailableWorkers() {
-        return new WorkerProjection("UNAVAILABLE",0,null,null,null,List.of(),List.of());
+        if(inspection.credentialOperation()==null || !Objects.equals(inspection.credentialOperation(),
+                catalog.diagnosticCredentialOperation(actor,view.modelId(),view.modelRevision(),view.priceRevision()))
+            || inspection.deployment()==null || !Objects.equals(inspection.deployment(),
+                catalog.findDeployment(actor,view.modelId(),view.modelRevision(),view.priceRevision())))
+            throw new EnterpriseException("NATIVE_DIAGNOSTIC_SOURCE_CHANGED",409,"原诊断部署或凭据来源已变化");
     }
 
     private static DiagnosticSubjectProjection unavailableSubject() {

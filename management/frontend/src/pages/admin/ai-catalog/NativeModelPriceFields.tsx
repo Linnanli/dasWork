@@ -230,8 +230,8 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
                 label="全天使用分时价格的日期（项目扩展）"
                 extra={
                   schema.offPeakDatesSupported
-                    ? '已核对所达进程的日期计价实现；保存时仍会重新核对。'
-                    : '尚未确认目标运行时支持日期扩展，当前不可录入日期；普通时窗仍可使用。'
+                    ? '指定日期全天使用分时价格。'
+                    : '原生模型管理未启用，当前不可录入日期。'
                 }
                 rules={[
                   {

@@ -27,6 +27,8 @@ class LegacyExecutionEntryGateTest {
         "/desktop/ai/native-request-registrations/" + ID + ":prove");
     static final List<String> GATEWAY_WRITES = List.of(
         "/enterprise/internal/ai/native-request-holds", "/enterprise/internal/ai/native-request-holds/" + ID + ":claim",
+        "/enterprise/internal/ai/native-request-holds/" + ID + ":authentication-failed",
+        "/enterprise/internal/ai/native-request-holds/credential-authentication-failed",
         "/enterprise/internal/ai/native-request-registrations", "/enterprise/internal/ai/native-request-registrations/" + ID + ":admit");
     private final EnterpriseAuthService auth = mock(EnterpriseAuthService.class);
     private final EnterpriseSessions sessions = mock(EnterpriseSessions.class);
@@ -85,9 +87,7 @@ class LegacyExecutionEntryGateTest {
             for (String suffix : List.of("", "/execution-deadline")) assertEquals(204, invoke("GET", base + suffix, true).getStatus());
             for (String suffix : List.of(":cancel", ":finish")) assertEquals(204, invoke("POST", base + suffix, true).getStatus());
         }
-        assertEquals(204, invoke("POST", "/enterprise/internal/ai/native-request-holds/" + ID + ":authentication-failed", true).getStatus());
-        assertEquals(204, invoke("POST", "/enterprise/internal/ai/native-request-holds/credential-authentication-failed", true).getStatus());
-        assertEquals(204, invoke("POST", "/enterprise/internal/ai/session-admission", true).getStatus());
+        assertEquals(403, invoke("POST", "/enterprise/internal/ai/session-admission", true).getStatus());
         verifyNoInteractions(auth, sessions);
     }
     @Test void unsupportedMethodsAndLookalikeDesktopPathsStayClosed() throws Exception {
