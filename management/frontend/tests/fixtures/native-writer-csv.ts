@@ -6,16 +6,21 @@ import { loginPage } from './enterprise.js';
 import type { NativeSessionDeployment } from './native-session.js';
 
 /** Observe actual writer data through ProcessIngress, Java and browser; never seed daily rows. */
-export async function verifyNativeWriterCsv({ deployment, admin, page, organization, written, testInfo }: {
+export async function verifyNativeWriterCsv({ deployment, admin, page, organization, written, testInfo, selectedRange }: {
   deployment: NativeSessionDeployment; admin: Enterprise; page: Page; organization: string;
-  written: { started_at: string; model: string; prompt_tokens: string; completion_tokens: string }[]; testInfo: TestInfo;
+  written: { started_at: string; model: string; prompt_tokens: string; completion_tokens: string; spend: string }[];
+  testInfo: TestInfo;
+  selectedRange?: { startDate: string; endDate: string };
 }) {
-  const dates = written.map(row => row.started_at.slice(0, 10)).sort();
-  const range = { startDate: dates[0]!, endDate: dates.at(-1)! };
+  const date = (row: typeof written[number]) => row.started_at.slice(0, 10);
+  const dates = written.map(date).sort();
+  const range = selectedRange ?? { startDate: dates[0]!, endDate: dates.at(-1)! };
+  const matching = written.filter(row => date(row) >= range.startDate && date(row) <= range.endDate);
+  const artifactRange = selectedRange ? `-${range.startDate}-${range.endDate}` : '';
   const expected = {
-    api_requests: BigInt(written.length), successful_requests: BigInt(written.length), failed_requests: 0n,
-    prompt_tokens: written.reduce((sum, row) => sum + BigInt(row.prompt_tokens), 0n),
-    completion_tokens: written.reduce((sum, row) => sum + BigInt(row.completion_tokens), 0n)
+    api_requests: BigInt(matching.length), successful_requests: BigInt(matching.length), failed_requests: 0n,
+    prompt_tokens: matching.reduce((sum, row) => sum + BigInt(row.prompt_tokens), 0n),
+    completion_tokens: matching.reduce((sum, row) => sum + BigInt(row.completion_tokens), 0n)
   };
   const proof: Record<string, any> = {
     accepted: false, source: 'ACTUAL_NATIVE_DAILY_WRITER', explicitDailyRowsInserted: 0,
@@ -55,12 +60,17 @@ with urllib.request.urlopen(request,context=ssl.create_default_context(cafile='/
       expect(source.status).toBe(200);
       for (const [field, value] of Object.entries(expected))
         expect(source.rows.reduce((sum, row) => sum + BigInt(row[field]!), 0n).toString(), field).toBe(value.toString());
-      expect(source.rows).toHaveLength(new Set(written.map(row => row.started_at.slice(0, 10) +
+      expect(source.rows).toHaveLength(new Set(matching.map(row => date(row) +
         (grouping === 'daily' ? '' : ':' + row.model))).size);
       for (const row of source.rows) {
-        expect(dates).toContain(row.date);
+        const sameDate = matching.filter(item => date(item) === row.date);
+        expect(sameDate.length).toBeGreaterThan(0);
         if (grouping === 'daily') expect(row.model).toBe('');
-        else expect(written.filter(item => item.started_at.slice(0, 10) === row.date).map(item => item.model)).toContain(row.model);
+        else expect(sameDate.map(item => item.model)).toContain(row.model);
+        const expectedSpend = sameDate.filter(item => grouping === 'daily' || item.model === row.model)
+          .reduce((sum, item) => sum + Number(item.spend), 0);
+        expect(Math.abs(Number(row.spend) - expectedSpend), 'CSV spend matches writer logs for the native date and grouping')
+          .toBeLessThan(1e-12);
       }
       const bytes = Buffer.from(source.base64, 'base64');
       const response = await fetch(deployment.baseURL + '/api/enterprise/ai/usage/exports', {
@@ -87,16 +97,16 @@ with urllib.request.urlopen(request,context=ssl.create_default_context(cafile='/
       const browserBytes = await readFile((await download.path())!);expect(browserBytes).toEqual(bytes);
       const sha = (value: Buffer) => createHash('sha256').update(value).digest('hex');
       for (const [layer, value] of [['native', bytes], ['java', javaBytes], ['browser', browserBytes]] as const)
-        await writeFile(testInfo.outputPath(`actual-writer-${grouping}-${layer}.csv`), value);
+        await writeFile(testInfo.outputPath(`actual-writer${artifactRange}-${grouping}-${layer}.csv`), value);
       proof.groups.push({ grouping, rows: source.rows, bytes: bytes.length, nativeSha256: sha(bytes),
         javaSha256: sha(javaBytes), browserSha256: sha(browserBytes), byteIdentical: true });
     }
     expect(await deployment.sql('select count(*) from enterprise_ai_usage_export')).toBe('0');
     expect(await deployment.sql('select count(*) from enterprise_ai_native_request_hold')).toBe('0');
-    await card.screenshot({ path: testInfo.outputPath('actual-writer-csv.png') });
+    await card.screenshot({ path: testInfo.outputPath(`actual-writer${artifactRange}-csv.png`) });
     proof.newPersistentExportFiles = 0;proof.newRequestHolds = 0;proof.accepted = true;
     return proof;
   } finally {
-    await writeFile(testInfo.outputPath('actual-native-writer-csv-proof.json'), JSON.stringify(proof, null, 2) + '\n');
+    await writeFile(testInfo.outputPath(`actual-native-writer${artifactRange}-csv-proof.json`), JSON.stringify(proof, null, 2) + '\n');
   }
 }

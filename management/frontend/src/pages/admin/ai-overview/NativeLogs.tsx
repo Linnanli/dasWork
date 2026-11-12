@@ -7,7 +7,7 @@ import type { UsageRange } from '@/api/enterprise/usageTypes';
 import { errorText } from '@/api/enterprise/request';
 import { useEnterpriseStore, type EnterpriseIdentity } from '@/stores/enterpriseStore';
 import { denied, useAiAccess } from '../ai-catalog/access';
-import NativeLogDeployments from './NativeLogDeployments';
+import NativeLogDeployments, { OrganizationLogDays } from './NativeLogDeployments';
 
 export const canReadNativeLogs = (identity?: EnterpriseIdentity) => !!identity &&
   ['ENTERPRISE_ADMIN', 'DEPARTMENT_ADMIN'].includes(identity.role) && identity.purpose === 'NORMAL' && identity.state === 'ACTIVE';
@@ -55,6 +55,7 @@ function NativeLogsContent({ range, employeeId }: { range: UsageRange; employeeI
     {error && <Alert type="warning" title="日志读取失败，旧结果已隐藏" description={error} />}
     {view && <>
       <Typography.Paragraph>匹配的已核验日志 {view.total} 条；核对时间 {view.observedAt}。分页查询期间数据仍可能变化。</Typography.Paragraph>
+      {view.organizationDays && <OrganizationLogDays days={view.organizationDays} />}
       <Table<NativeLogRow> rowKey="nativeRequestId" dataSource={view.rows} scroll={{ x: 1200 }} pagination={false}
         locale={{ emptyText: '未查询到已核验日志，不能证明未执行或零费用' }} columns={[
           { title: '请求号', dataIndex: 'nativeRequestId' }, { title: '调用号', dataIndex: 'nativeCallId', render: unknown },

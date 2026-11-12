@@ -1,12 +1,19 @@
 package org.dromara.web.enterprise.gateway;
 
+import org.dromara.web.enterprise.EnterpriseSchedulingConfiguration;
+import org.dromara.web.enterprise.EnterpriseSessions;
+import org.dromara.web.enterprise.EnterpriseStore;
+import org.dromara.web.enterprise.integration.AiJson;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.*;
 
 /** Resolves the actual optional deployment profile through Spring ConfigData; no native requests or writes. */
 class EnterpriseNativeProfileTest {
@@ -80,6 +87,25 @@ class EnterpriseNativeProfileTest {
     @Test void configuredDurationUsesTheExistingServerSetting() {
         configured().withPropertyValues("ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS=3600").run(context ->
             assertEquals(3600,context.getEnvironment().getRequiredProperty("enterprise.desktop-session-duration-seconds",Integer.class)));
+    }
+
+    @Test void enterpriseNativeSchedulesLegacyExportCleanupWithSnailJobDisabled() {
+        var store = mock(EnterpriseStore.class);
+        var jdbc = mock(JdbcTemplate.class);
+        when(store.jdbc()).thenReturn(jdbc);
+        configured()
+            .withUserConfiguration(EnterpriseSchedulingConfiguration.class, NativeUsageExportService.class)
+            .withInitializer(context -> {
+                var beans = context.getBeanFactory();
+                beans.registerSingleton("enterpriseStore", store);
+                beans.registerSingleton("enterpriseSessions", mock(EnterpriseSessions.class));
+                beans.registerSingleton("aiJson", mock(AiJson.class));
+            })
+            .run(context -> {
+                assertNull(context.getStartupFailure());
+                assertFalse(context.getEnvironment().getRequiredProperty("snail-job.enabled", Boolean.class));
+                verify(jdbc, timeout(5000)).update(contains("delete from enterprise_ai_usage_export"));
+            });
     }
 
     @Test void registeredIdentitiesDoNotSupplyMissingGatewaySelection() {

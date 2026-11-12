@@ -2,12 +2,22 @@ import NativeAmount from './NativeAmount';
 import { Alert, Table, Typography } from 'antd';
 import type { EChartsOption } from 'echarts';
 import ReactECharts from 'echarts-for-react';
-import type { DeploymentDay, DeploymentGroup, DeploymentReference } from '@/api/enterprise/nativeLogTypes';
+import type { LogDay, DeploymentGroup, DeploymentReference } from '@/api/enterprise/nativeLogTypes';
 
 const metrics = (prefix: 'totals' | 'metrics') => ([
   ['logRows', '日志条数'], ['successfulRows', '原生成功条数'], ['failedRows', '原生失败条数'], ['unrecognizedRows', '状态未识别条数'],
   ['inputTokens', '输入 token'], ['outputTokens', '输出 token'], ['totalTokens', '总 token'], ['rawAmount', '原始金额（币种未核验）']
 ].map(([field, title]) => ({ title, dataIndex: [prefix, field], render: (value: string | null) => field === 'rawAmount' ? <NativeAmount value={value} /> : value ?? '未知' })));
+
+export function OrganizationLogDays({ days }: { days: LogDay[] }) {
+  return <section aria-label="企业日志上海日汇总">
+    <Typography.Title level={4}>企业日志上海日汇总</Typography.Title>
+    <Typography.Paragraph type="secondary">按请求开始时间汇总该企业当前日期范围内的已记录日志，包含日志其他页。采集完整性和金额币种尚未核验。</Typography.Paragraph>
+    <Table<LogDay> size="small" rowKey="shanghaiDate" dataSource={days} pagination={false} scroll={{ x: 920 }}
+      locale={{ emptyText: '未取得企业日志，无法判断是否有使用' }}
+      columns={[{ title: '上海日期', dataIndex: 'shanghaiDate' }, ...metrics('metrics')]} />
+  </section>;
+}
 
 export default function NativeLogDeployments({ reference }: { reference: DeploymentReference }) {
   const groups = [...reference.groups].sort((a, b) => Number(b.totals.logRows) - Number(a.totals.logRows) || a.deploymentId.localeCompare(b.deploymentId));
@@ -27,7 +37,7 @@ export default function NativeLogDeployments({ reference }: { reference: Deploym
         <div role="img" aria-label="部署日志条数前十排行图"><ReactECharts option={option} notMerge opts={{ renderer: 'svg' }} style={{ height: Math.max(220, top.length * 32 + 55) }} /></div>
         <Table<DeploymentGroup> size="small" rowKey="deploymentId" dataSource={groups} scroll={{ x: 1300 }} pagination={{ pageSize: 10, showSizeChanger: false }}
           columns={[{ title: '原生部署编号', dataIndex: 'deploymentId' }, ...metrics('totals')]}
-          expandable={{ expandedRowRender: group => <section aria-label={`${group.deploymentId}上海日期明细`}><Table<DeploymentDay> size="small" rowKey="shanghaiDate" dataSource={group.days}
+          expandable={{ expandedRowRender: group => <section aria-label={`${group.deploymentId}上海日期明细`}><Table<LogDay> size="small" rowKey="shanghaiDate" dataSource={group.days}
             pagination={false} columns={[{ title: '上海日期（开始时间）', dataIndex: 'shanghaiDate' }, ...metrics('metrics')]} /></section> }} />
       </>}
     </>}

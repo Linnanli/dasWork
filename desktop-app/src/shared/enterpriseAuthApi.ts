@@ -130,7 +130,7 @@ export const enterpriseMessages: Record<EnterpriseErrorCode, string> = {
   SECURE_STORAGE_UNAVAILABLE: '系统安全存储不可用，请检查系统钥匙串后重试。',
   SESSION_STORAGE_UNAVAILABLE: '企业会话存储无法读取或保存，请检查应用数据目录。',
   SERVICE_UNAVAILABLE: '企业服务暂时无法连接，请重试。',
-  INVALID_RESPONSE: '企业服务返回的数据无法核对，请重新登录。',
+  INVALID_RESPONSE: '企业服务返回的数据无法核对，请重试。',
   INVALID_CREDENTIALS: '账号或凭据无效。',
   AUTH_REVOKED: '会话已失效，请重新登录。',
   PASSWORD_CHANGE_REQUIRED: '请先设置个人密码。',

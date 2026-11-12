@@ -3,6 +3,7 @@ import { mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const calendarEnabled = () => process.env.MANAGEMENT_NATIVE_CALENDAR === 'true';
+export const scheduledCalendar = () => process.env.MANAGEMENT_NATIVE_CALENDAR_SCENARIO === 'SCHEDULED_BUDGET_CYCLE';
 
 /** Owned, explicit test dependency. Never changes a production Clock or the host clock. */
 export class NativeCalendarClock {
@@ -13,9 +14,16 @@ export class NativeCalendarClock {
   constructor(private readonly root: string) {
     const now = new Date();
     const shanghai = new Date(now.getTime() + 8 * 3_600_000);
-    const boundary = Date.UTC(shanghai.getUTCFullYear(), shanghai.getUTCMonth() + 1, 1) - 8 * 3_600_000;
+    const nextMonth = shanghai.getUTCMonth() + 1;
+    const monthStart = (month: number) => Date.UTC(shanghai.getUTCFullYear(), month, 1) - 8 * 3_600_000;
+    // Allow time for the owned database and bundled maintenance before the
+    // native 597–605 second interval and initial stagger start.
+    const leadMs = (scheduledCalendar() ? 620 : 1800) * 1000;
+    const next = monthStart(nextMonth);
+    // Keep the owned clock ahead of real time so freshly issued test certificates are valid.
+    const boundary = next - now.getTime() > leadMs + 60_000 ? next : monthStart(nextMonth + 1);
     this.boundary = new Date(boundary).toISOString();
-    this.before = new Date(boundary - 30 * 60_000).toISOString();
+    this.before = new Date(boundary - leadMs).toISOString();
     this.after = new Date(boundary + 1000).toISOString();
   }
   async prepare() {
@@ -46,6 +54,7 @@ export class NativeCalendarClock {
   }
   async set(at: string) {
     if (at !== this.before && at !== this.after) throw new Error('Only the owned month crossing phases are allowed');
+    if (scheduledCalendar() && this.offsetMs !== 0) throw new Error('Scheduled calendar offset is set only at startup');
     const path = join(this.root, 'calendar', 'current-time');
     const temporary = path + '.' + randomUUID();
     // The database/Redis processes run as non-root users in their own containers.

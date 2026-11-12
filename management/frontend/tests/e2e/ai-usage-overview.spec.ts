@@ -52,6 +52,7 @@ test('响应夹具：参考总计与日记录同筛选，大计数无损，未�
   void admin;
   const at = '2026-10-22T00:00:00Z';
   let mode: 'OBSERVED' | 'UNKNOWN' | 'WRONG_SCOPE' | 'FAILURE' | 'FORBIDDEN' | 'NO_SAMPLES' | 'TIMING_UNAVAILABLE' | 'TIMING_WRONG' | 'HUGE_TIMING' | 'ZERO_CALLS' | 'ZERO_VALUES' | 'COUNTS_CONFLICT' | 'TINY' = 'OBSERVED';
+  let diagnostic: 'FILTERED' | 'UNVERIFIED' | 'INCONSISTENT' | 'CONFLICT' = 'FILTERED';
   const methods: string[] = [];
   const fixture = (range: UsageRange): UsageOverview => {
     const counters = { nativeCalls: '3', successfulCalls: '2', failedCalls: '1', inputTokens: '9007199254740992', outputTokens: '1', totalTokens: '9007199254740993', rawSpend: '0.125' };
@@ -73,8 +74,10 @@ test('响应夹具：参考总计与日记录同筛选，大计数无损，未�
         cacheTokens: { state: 'UNKNOWN', readInputTokens: null, creationInputTokens: null, reasonCode: 'NATIVE_CACHE_TOKENS_UNAVAILABLE' },
         groupings: ['MODEL', 'MODEL_GROUP', 'PROVIDER'].map(dimension => ({ dimension: dimension as 'MODEL' | 'MODEL_GROUP' | 'PROVIDER', state: 'UNKNOWN', groups: [], reasonCode: 'NATIVE_GROUPING_UNAVAILABLE' })) },
       source: 'LITELLM_ORGANIZATION_DAILY_AGGREGATED', evidenceStatus: unknown ? 'UNKNOWN' : 'PARTIAL', asOf: at, watermark: null, stale: false,
-      coverage: { completeness: 'UNCONFIRMED', historicalDepartmentScope: 'NOT_SUPPORTED', diagnosticIsolation: unknown ? 'UNVERIFIED' : 'SEPARATE_ORGANIZATION_FILTERED', observedDays: unknown ? 0 : 1 },
-      missingFields: [{ field: 'nativeCnyCost', reason: 'CURRENCY_UNVERIFIED' }], reasonCodes: ['COMPLETENESS_UNCONFIRMED'],
+      coverage: { completeness: 'UNCONFIRMED', historicalDepartmentScope: 'NOT_SUPPORTED', diagnosticIsolation: unknown || diagnostic !== 'FILTERED' ? 'UNVERIFIED' : 'SEPARATE_ORGANIZATION_FILTERED', observedDays: unknown ? 0 : 1 },
+      missingFields: [{ field: 'nativeCnyCost', reason: 'CURRENCY_UNVERIFIED' }], reasonCodes: ['COMPLETENESS_UNCONFIRMED',
+        ...(diagnostic === 'UNVERIFIED' || diagnostic === 'CONFLICT' ? ['DIAGNOSTIC_ISOLATION_UNVERIFIED'] : []),
+        ...(diagnostic === 'CONFLICT' ? ['DIAGNOSTIC_ORGANIZATION_CONFLICT'] : [])],
       exportSnapshot: { state: 'UNAVAILABLE', expiresAt: null, stamp: null, reasonCode: 'EXPLICIT_RESPONSE_FIXTURE' }
     };
   };
@@ -88,6 +91,18 @@ test('响应夹具：参考总计与日记录同筛选，大计数无损，未�
   await loginPage(page, 'test.admin');await page.goto('/admin/home');
   const overview = page.getByRole('main', { name: 'AI 用量概览' });
   await expect(overview.getByText('9007199254740993', { exact: true }).first()).toBeVisible();
+  const diagnosticNotice = overview.getByText('诊断调用是否计入尚未核验', { exact: true });
+  await expect(diagnosticNotice).toHaveCount(0);
+  diagnostic = 'UNVERIFIED';await overview.getByRole('button', { name: '刷新统计来源' }).click();
+  await expect(diagnosticNotice).toBeVisible();
+  await expect(overview.getByText('9007199254740993', { exact: true }).first()).toBeVisible();
+  for (const invalid of ['INCONSISTENT', 'CONFLICT'] as const) {
+    diagnostic = invalid;await overview.getByRole('button', { name: '刷新统计来源' }).click();
+    await expect(overview.getByText('统计响应与当前范围不符，已隐藏', { exact: true })).toBeVisible();
+    await expect(overview.getByText('9007199254740993', { exact: true })).toHaveCount(0);
+  }
+  diagnostic = 'FILTERED';await overview.getByRole('button', { name: '刷新统计来源' }).click();
+  await expect(overview.getByText('9007199254740993', { exact: true }).first()).toBeVisible();
   await expect(overview.getByText('人民币费用（CNY）', { exact: true })).toBeVisible();
   await expect(overview.getByText('未知', { exact: true }).first()).toBeVisible();
   const timing = overview.getByRole('region', { name: '原生成功调用耗时参考' });
@@ -95,7 +110,7 @@ test('响应夹具：参考总计与日记录同筛选，大计数无损，未�
   await expect(trends.getByRole('img', { name: /^原生请求次数趋势图/ })).toBeVisible();
   await expect(trends.getByRole('img', { name: /^原生请求次数趋势图/ }).locator('svg').first()).toBeVisible();
   await expect(overview.getByText('66.67%', { exact: true }).first()).toBeVisible();
-  await expect(overview.getByText('0.041667', { exact: true }).first()).toBeVisible();
+  await expect(overview.getByText('0.04166667', { exact: true }).first()).toBeVisible();
   const queriesBeforeChartSwitch = methods.length;
   await trends.getByRole('combobox', { name: '趋势指标', exact: true }).click();
   await page.getByRole('option', { name: '上报 token', exact: true }).click();
@@ -148,7 +163,7 @@ test('响应夹具：参考总计与日记录同筛选，大计数无损，未�
   mode = 'COUNTS_CONFLICT';await overview.getByRole('button', { name: '刷新统计来源' }).click();
   await expect(overview.getByText('未知（请求计数不一致）', { exact: true }).first()).toBeVisible();
   mode = 'TINY';await overview.getByRole('button', { name: '刷新统计来源' }).click();
-  await expect(overview.getByText('<0.000001', { exact: true }).first()).toBeVisible();
+  await expect(overview.getByText('<0.00000001', { exact: true }).first()).toBeVisible();
   mode = 'OBSERVED';await overview.getByRole('button', { name: '刷新统计来源' }).click();
   await expect(overview.getByText('9007199254740993', { exact: true }).first()).toBeVisible();
   mode = 'WRONG_SCOPE';await overview.getByRole('button', { name: '刷新统计来源' }).click();

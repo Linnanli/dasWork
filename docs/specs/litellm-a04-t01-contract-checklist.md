@@ -216,11 +216,15 @@ Java 将业务范围解析为已核验 Organization、可选 User、稳定部门
 
 上海日期转换为 UTC 范围；下一日午夜再次按半开区间排除。响应仅包含公开 ID、模型路由、原生状态、脱敏错误分类、时间及可得耗时/token/原始金额；数值为十进制字符串，缺失/非法为 null，不填零。未知原生状态为 `UNRECOGNIZED`，显式成功筛选不把缺失状态推断为成功。金额币种、完整性、流式 TTFT 来源仍未核验；空结果不能证明未执行或零费用，原生成功不等于业务完成。Key/hash、owner、metadata、URL、敏感头及正文不回传。
 
+V1 日志响应增加可空 `organizationDays`。企业管理员仅按日期查询时，按记录的原 Organization 过滤，以请求开始时刻的上海日期升序汇总全部已匹配日志，包含其他分页与无部署编号记录。日期元素复用 `shanghaiDate/metrics`。范围异常、读取失败和数据容量仍沿用原日志保护，迟到记录在明确重查后归入原开始日。受限部门管理员或包含员工、部门、模型、状态、请求号的查询无此字段值。完整性继续为 `UNCONFIRMED`，币种继续为 `UNVERIFIED`。
+
 公共失败沿 401/403；映射未核验和范围变化为 409，模型不存在为 404，原生不可用/容量/时限/分页变化为 503。页面独立查询和分页，失败隐藏旧值；编辑筛选、日期/会话变化及离开页面丢弃迟到结果，允许明确手动重查。前端复核同查询响应，只保留白名单字段。实现、分轮结果及三阶段结论见[开发记录](litellm-mig10-native-logs-development-20261101.md)；合成日志不作为实际 writer、完整性、CNY、多实例或正式许可验收。
 
 ### 4.5 企业缓存 token 与原生分组（2026-11-01 增量）
 
 复用 `GET /enterprise/ai/overview` 和 `LITELLM_NATIVE_V1`，输入仍仅日期，正常 Web 企业管理员权限及可信 Organization/诊断排除不变。一次原生 `/organization/daily/activity/aggregated` 同时提供总计、每日记录、缓存 token 和三种分组；`api_key_limit=1` 仅限制原生逐 Key 列表，不从该列表计算总计或分组。查询前后复核现有会话、组织版本和映射，原生 I/O 不持有 PG 事务；不新增表、接口、采集或后台任务。
+
+2026-11-12 默认部署补充：独立诊断的新调用已退出，企业概览无需配置旧诊断主体即可读取可信 Organization 的原生记录参考。原生查询始终精确限定业务 Organization，并核对返回的每日 Organization 分组。缺少诊断主体配置时，原生数据可核对则返回 `OBSERVED / PARTIAL`，同时返回 `coverage.diagnosticIsolation=UNVERIFIED` 和 `DIAGNOSTIC_ISOLATION_UNVERIFIED`，页面明确提示无法确认是否包含历史诊断调用。已配置独立诊断 Organization 时显式排除，已知与业务 Organization 重合时整份参考保持 `UNKNOWN`。部门 Tag 日查询仍按第 4.2 节核验诊断范围。
 
 `nativeReference` 增加 `cacheTokens` 和 `groupings`，每日记录也增加 `cacheTokens`。缓存读取/创建输入 token 分别为十进制整数字符串，属于原生子项，不再次加到输入或总 token。缺失、非法或总计与日记录不一致时缓存字段为 `UNKNOWN + null`，保留可靠计数。`groupings` 固定 MODEL、MODEL_GROUP、PROVIDER，分别来自原生 `models/model_groups/providers`；每项含原生标签、同范围总计和每日明细，次数/token/原始金额保持精确字符串。单维度缺失、不安全、超界或计数冲突时仅该维度未知；来源失败则按原合同清除整份旧统计。
 

@@ -49,6 +49,7 @@ class NativeLogApiAdapterTest {
         var view=api.read(scope,q(2,3));assertEquals(8,view.total());assertEquals(3,view.totalPages());assertEquals(3,view.rows().size());
         assertEquals("history-12",view.rows().getFirst().nativeRequestId());assertEquals("8",view.deployments().groups().getFirst().totals().logRows());
         assertEquals(1,view.deployments().groups().size());assertFalse(JSON.write(view).contains("private-deployment"));
+        assertNull(view.organizationDays());
         assertFalse(JSON.write(view).contains("moved-employee"));assertFalse(JSON.write(view).contains("parent-team"));assertEquals(2,paths.size());
     }
     @Test void emptyGrantsNeverMeanEnterpriseAndMissingRecordedTeamOrTagCannotBeAuthorized(){
@@ -118,9 +119,24 @@ class NativeLogApiAdapterTest {
         var ref=view.deployments();assertEquals("OBSERVED",ref.state());assertEquals("0",ref.unassignedRows());assertEquals(2,ref.groups().size());
         var a=ref.groups().getFirst();assertEquals("deployment-a",a.deploymentId());assertEquals("11",a.totals().logRows());
         assertEquals("9007199254741003",a.totals().inputTokens());assertEquals("0.000000011",a.totals().rawAmount());assertEquals("1",a.totals().failedRows());
-        var b=ref.groups().getLast();assertEquals("1",b.totals().unrecognizedRows());assertEquals(List.of("2026-10-21","2026-10-22"),b.days().stream().map(DeploymentDay::shanghaiDate).toList());
+        var b=ref.groups().getLast();assertEquals("1",b.totals().unrecognizedRows());assertEquals(List.of("2026-10-21","2026-10-22"),b.days().stream().map(LogDay::shanghaiDate).toList());
         assertEquals("1",b.days().getFirst().metrics().logRows());assertEquals("10",b.days().getLast().metrics().logRows());
         assertFalse(JSON.write(view).contains("foreign-deployment"));assertFalse(JSON.write(view).contains("other-deployment"));
+    }
+    @Test void organizationDaysUseAllScopedPagesAndTheRequestStartAcrossShanghaiMidnight(){
+        var rows=new ArrayList<Map<String,Object>>();
+        rows.add(row("upper","org","2026-10-22T16:00:00Z"));
+        rows.add(row("other","foreign","2026-10-21T16:00:01Z"));
+        rows.add(row("midnight","org","2026-10-21T16:00:00Z"));
+        for(int i=0;i<21;i++)rows.add(row("earlier-"+i,"org","2026-10-21T15:59:59.999Z"));
+        rows.getLast().put("status","failure");rows.getLast().put("spend",0);rows.getLast().remove("prompt_tokens");
+        respond(rows);var view=api.read(org,q(2,20));
+        assertEquals(2,paths.size());assertEquals(2,view.rows().size());assertEquals("UNCONFIRMED",view.completeness());
+        assertEquals(List.of(
+            new LogDay("2026-10-21",new LogMetrics("21","20","1","0",null,"42","63","10")),
+            new LogDay("2026-10-22",new LogMetrics("1","1","0","0","1","2","3","0.5"))),view.organizationDays());
+        var filtered=new Query("2026-10-21","2026-10-22",null,null,null,"failure",null,1,20);
+        assertNull(api.read(org,filtered).organizationDays());
     }
     @Test void absentOrUnsafeDeploymentIdsStayUnassignedAndMissingMetricsPoisonOnlyTheirSum(){
         var all=new ArrayList<Map<String,Object>>();int index=0;

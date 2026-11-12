@@ -54,6 +54,15 @@ class NativeUsageApiAdapterTest {
         var truncated=response();metadata(truncated).put("has_more",true);reject(truncated);
         var wrongCount=response();metadata(wrongCount).put("total_api_requests",4);reject(wrongCount);
     }
+    @Test void exactOrganizationIsRequiredEvenWithoutDiagnosticConfiguration(){
+        var v=adapter.observe("dw-business",null,range());
+        assertEquals("3",v.totals().nativeCalls());
+        assertEquals("organization_ids=dw-business&start_date=2026-10-01&end_date=2026-10-22&api_key_limit=1",query.get());
+        var mixed=response();
+        day(mixed).put("breakdown",Map.of("entities",Map.of("dw-business",Map.of(),"foreign",Map.of())));
+        reply.set(mixed);
+        assertThrows(EnterpriseException.class,()->adapter.observe("dw-business",null,range()));
+    }
     @Test void emptyNativeRecordsAreAnObservationNotQualifiedZeroOrSyntheticDays(){
         var empty=response();empty.put("results",List.of());metadata(empty).replaceAll((k,v)->k.startsWith("total_") && !k.equals("total_pages")?0:v);
         reply.set(empty);var v=read();assertTrue(v.days().isEmpty());assertEquals("0",v.totals().rawSpend());assertEquals("UNVERIFIED",v.usagePresence());

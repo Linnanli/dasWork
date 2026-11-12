@@ -22,6 +22,7 @@ services:
       - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
   redis:
     environment: *clock
+    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly ${MANAGEMENT_NATIVE_CALENDAR_REDIS_APPENDONLY:-no} --save ""']
     volumes:
       - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
       - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
@@ -34,6 +35,11 @@ services:
     environment:
       <<: *clock
       DASWORK_NATIVE_CALENDAR_TEST: 'true'
+      DASWORK_NATIVE_CALENDAR_SCENARIO: ${MANAGEMENT_NATIVE_CALENDAR_SCENARIO:-BUDGET_CYCLE}
+      DASWORK_NATIVE_CALENDAR_RESET_SOURCE_SHA256: ${MANAGEMENT_NATIVE_CALENDAR_RESET_SOURCE_SHA256:-}
+      DASWORK_NATIVE_BUDGET_RESET_GAP_TEST: ${MANAGEMENT_NATIVE_BUDGET_RESET_GAP:-false}
+      DASWORK_NATIVE_TAG_BUDGET_PENDING_SCHEMA_TEST: ${MANAGEMENT_NATIVE_TAG_BUDGET_PENDING_SCHEMA_TEST:-false}
+      POD_NAME: ${TEST_NATIVE_CALENDAR_POD_NAME:-}
     volumes:
       - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/glibc:/test-clock:ro
       - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro

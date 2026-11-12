@@ -4,15 +4,19 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { execute, expect } from './enterprise.js';
+import { scheduledCalendar } from './native-calendar-clock.js';
 import { NativeSessionDeployment } from './native-session.js';
 
 /** Real production Compose/profile assembly with owned test artifacts and an explicit synthetic native server. */
 export class NativeProfileDeployment extends NativeSessionDeployment {
   private profileReady = false;
   private readonly productionImages?: { backend: string; frontend: string };
-  private readonly keyDeliveryDebugger = ['KEY_DELIVERY_CRASH', 'KEY_DELIVERY_RACE']
+  private readonly keyCutover = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'KEY_DELIVERY_CUTOVER';
+  private readonly keyDeliveryDebugger = this.keyCutover || ['KEY_DELIVERY_CRASH', 'KEY_DELIVERY_RACE']
     .includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '');
   private readonly hookLoad = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'HOOK_LOAD';
+  private readonly useProductBudgetConfig = this.keyCutover || ['BUDGET_ATTRIBUTION', 'BUDGET_RECOVERY', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE']
+    .includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '');
   profileEvidence: Record<string, unknown> = {};
   constructor() {
     super();
@@ -37,6 +41,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       ENTERPRISE_POSTGRES_VOLUME: this.project + '-pg', ENTERPRISE_REDIS_VOLUME: this.project + '-redis',
       ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: 'api.provider.test', ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'CNY',
       ENTERPRISE_IMPORT_VALIDATED: 'true', ENTERPRISE_NATIVE_CONTROL_PORT: '0',
+      TEST_NATIVE_REDIS_APPENDONLY: this.useProductBudgetConfig ? 'yes' : 'no',
       TEST_NATIVE_RESOURCES_ROOT: fileURLToPath(new URL('../../../backend/ruoyi-admin/src/test/resources/enterprise/', import.meta.url))
     });
     for (const name of ['POSTGRES', 'REDIS', 'DELIVERY_REDIS', 'BACKEND', 'WEB'])
@@ -60,8 +65,23 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       ...(this.profileReady ? ['-f', this.tlsRoot + '/profile.yaml'] : []),
       '-f', 'testing/compose.native-profile-session.yml',
       ...(this.productionImages ? ['-f', 'testing/compose.native-production-images.yml'] : []),
+      ...(this.keyCutover ? ['-f', 'testing/compose.native-key-cutover.yml'] : []),
       ...(this.hookLoad ? ['-f', 'testing/compose.native-hook-load.yml'] : []),
+      ...(scheduledCalendar() && (this.env as NodeJS.ProcessEnv).TEST_CALENDAR_CLOCK_ROOT
+        ? ['-f', 'testing/compose.native-calendar.yml']
+        : []),
       ...operation], this.env, input, timeout);
+  }
+  async preserveKeyCutoverPorts() {
+    if (!this.keyCutover || !this.productionImages || !this.profileReady)
+      throw new Error('Owned native Key cutover profile required');
+    for (const [service, target, name] of [
+      ['backend', '8080', 'BACKEND'], ['frontend', '80', 'FRONTEND'], ['litellm', '4000', 'NATIVE']
+    ]) {
+      const address = await this.compose(['port', service, target]);
+      expect(address).toMatch(/^127\.0\.0\.1:\d+$/);
+      Object.assign(this.env, { ['TEST_KEY_CUTOVER_' + name + '_PORT']: address.split(':')[1] });
+    }
   }
   override async start() {
     if (this.productionImages)
@@ -81,11 +101,27 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       this.profileEvidence.productionImagesBuiltInThisRun = false;
       this.profileEvidence.actualProductionImageIds = actual;
     }
+    if (this.useProductBudgetConfig) {
+      const container = await this.compose(['ps', '-q', 'litellm']);
+      const address = await this.docker(['inspect', '--format',
+        `{{(index .NetworkSettings.Networks "${this.project}_litellm-data").IPAddress}}`, container]);
+      expect(address).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+      await expect.poll(async () => {
+        const clients = await this.compose(['exec', '-T', 'redis', 'sh', '-c',
+          'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli CLIENT LIST']);
+        return clients.split('\n').some(line => line.includes(` addr=${address}:`) && line.includes(' db=2 '));
+      }).toBe(true);
+      this.profileEvidence.nativeCoordinationRedisDatabase = 2;
+    }
   }
   protected override async beforeBackendStart() {
     if (process.env.MANAGEMENT_NATIVE_PROFILE !== 'true' ||
       process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'NATIVE_PROFILE')
       throw new Error('Independent owned production-profile scenario required');
+    if (!this.tlsRoot) throw new Error('Owned profile TLS bundle required');
+    if (this.useProductBudgetConfig)
+      await copyFile(fileURLToPath(new URL('../../../../deployments/daswork/native.yaml', import.meta.url)),
+        join(this.tlsRoot, 'config.yaml'));
     await super.beforeBackendStart();
     const env = this.env as NodeJS.ProcessEnv;
     const config = JSON.parse(env.TEST_NATIVE_MANAGEMENT_JSON!);
@@ -93,7 +129,6 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     const credential = config.enterprise.ai['native-credential'];
     const management = config.enterprise.ai['native-management'];
     credential['inference-base-url'] = credential['inference-base-url'].replace('https://localhost:', 'https://127.0.0.1:');
-    if (!this.tlsRoot) throw new Error('Owned profile TLS bundle required');
     for (const [source, target] of [['server.p12', 'control-server.p12'], ['trust.p12', 'control-trust.p12'], ['trust.p12', 'admin-trust.p12']])
       await copyFile(join(this.tlsRoot, source), join(this.tlsRoot, target));
     await this.compose(['up', '--detach', '--wait', 'postgres'], undefined, 180_000);

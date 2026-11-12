@@ -247,6 +247,8 @@ Java 负责 Key 交付是否可以提交，LiteLLM 继续负责原生模型权�
 
 ## 四 部署与入口调整
 
+2026-11-12 现行部署使用 Java `9444` 单向 HTTPS 处理精确的会话检查 POST，监听地址限于边缘网卡。LiteLLM 校验服务端 CA 和主机名。旧 `9443` 双向 TLS 继续处理历史网关查询和清理。两个宿主入口均拒绝转发会话 Hook。[部署说明](../../deployments/daswork/README.md#网络与升级)、[本机隔离验收](../../management/testing/results/litellm-a04-single-instance-20261111/deployment-network/a04110f7/result.json)
+
 目标调用关系：
 
 ```text

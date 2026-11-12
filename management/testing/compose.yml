@@ -22,7 +22,7 @@ services:
     labels: *test-labels
     environment:
       REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by the test fixture}
-    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly no --save ""']
+    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly ${TEST_NATIVE_REDIS_APPENDONLY:-no} --save ""']
     healthcheck:
       test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
       interval: 2s

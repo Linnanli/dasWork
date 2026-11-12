@@ -4,7 +4,7 @@ import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test as base, execute, expect, password } from './enterprise.js';
-import { calendarEnabled, NativeCalendarClock } from './native-calendar-clock.js';
+import { calendarEnabled, NativeCalendarClock, scheduledCalendar } from './native-calendar-clock.js';
 import { NativeManagementDeployment } from './native-management.js';
 
 const run = promisify(execFile);
@@ -68,6 +68,9 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
       );
       env.TEST_CALENDAR_CLOCK_ROOT = prepared.root;
       this.calendarDependency = prepared.dependency;
+      // The fixed image hashes POD_NAME:PID into its default 300-second stagger.
+      // This owned single-worker identity places reset four seconds into that window.
+      if (scheduledCalendar()) env.TEST_NATIVE_CALENDAR_POD_NAME = 'daswork-a04-calendar-46';
     }
     const config = JSON.parse(env.TEST_NATIVE_MANAGEMENT_JSON!);
     await mkdir(join(this.tlsRoot, 'session-faults'), { mode: 0o700 });
@@ -218,7 +221,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
         process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true' &&
         process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' &&
         !(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO === 'NATIVE_PROFILE'
-          && ['SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'TEAM_TRANSPORT'].includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '')) &&
+          && ['SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'TEAM_TRANSPORT', 'BUDGET_CONCURRENCY'].includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '')) &&
         !['SECURITY_REVOCATION', 'PROVIDER_RECOVERY', 'GIT_FAULTS', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
     )
       throw new Error('Explicit owned session fault fixture required');
@@ -378,14 +381,19 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
   async releaseLongQueueStreamGate(id: string) {
     await writeFile(this.faultPath(id + '.long-release'), '', { mode: 0o600 });
   }
-  async armBudgetResponseGate() {
+  async armBudgetResponseGate(reportedPromptTokens?: number) {
     if (
       process.env.MANAGEMENT_NATIVE_SESSION_BUDGET !== 'true' &&
-      process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true'
+      process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' &&
+      process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO !== 'BUDGET_CONCURRENCY'
     )
       throw new Error('Explicit owned budget attribution fixture required');
+    if (reportedPromptTokens !== undefined && (!scheduledCalendar() ||
+      process.env.MANAGEMENT_NATIVE_BUDGET_PRECOMMIT !== 'true' ||
+      !Number.isSafeInteger(reportedPromptTokens) || reportedPromptTokens <= 10))
+      throw new Error('Custom synthetic usage requires the owned scheduled Tag commit test');
     const id = randomUUID();
-    await writeFile(this.faultPath('budget-response-arm.json'), JSON.stringify({ id, outcome: 'success' }), { mode: 0o600 });
+    await writeFile(this.faultPath('budget-response-arm.json'), JSON.stringify({ id, outcome: 'success', reportedPromptTokens }), { mode: 0o600 });
     return id;
   }
   async budgetUpstreamArrived(id: string) {
@@ -398,7 +406,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     await writeFile(this.faultPath(id + '.upstream-release'), '', { mode: 0o600 });
   }
   async budgetCycleTick(phase: 'BEFORE' | 'AFTER', boundary: string) {
-    if (process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true')
+    if (process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' || scheduledCalendar())
       throw new Error('Explicit owned budget cycle fixture required');
     const id = randomUUID();
     const marker = this.faultPath('budget-cycle-tick.json');
@@ -526,7 +534,7 @@ export const test = base.extend<{}, { deployment: NativeSessionDeployment }>({
         const gitScenario = !ready && (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? '').startsWith('GIT_');
         if (calendarEnabled() || gitScenario) {
           let logs = await deployment
-            .compose(['logs', '--no-color', '--tail', '250', 'backend', 'redis', 'delivery-redis', ...(gitScenario ? ['litellm'] : [])])
+            .compose(['logs', '--no-color', '--tail', '250', 'backend', 'redis', 'delivery-redis', 'litellm'])
             .catch(() => 'Owned startup logs unavailable');
           if (gitScenario) {
             const id = await deployment.compose(['ps', '-q', 'litellm']).catch(() => '');

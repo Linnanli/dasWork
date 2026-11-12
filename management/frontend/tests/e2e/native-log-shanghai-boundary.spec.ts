@@ -97,6 +97,7 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
       expect(group.totals).toMatchObject({ logRows: String(ids.length), successfulRows: String(ids.length - 1), failedRows: '1', inputTokens: String(ids.length * 10), totalTokens: String(ids.length * 12) });
       expect(Number(group.totals.rawAmount)).toBeCloseTo(ids.length * 1e-9, 15);
       expect(group.days).toEqual([{ shanghaiDate: '2026-11-06', metrics: group.totals }]);
+      expect(first.organizationDays).toEqual(group.days);expect(last.organizationDays).toEqual(first.organizationDays);
       return { first, last };
     };
     checkpoint = 'initial-api';proof.initialPages = await verifyPages(initialIds);
@@ -106,6 +107,8 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
     await page.getByRole('button', { name: '查询日期', exact: true }).click();
     const panel = page.locator('section[aria-label="独立原生日志"]');
     await panel.getByRole('button', { name: '查询原生日志', exact: true }).click();await expect(panel).toContainText('匹配的已核验日志 22 条');
+    const organizationDays = panel.getByRole('region', { name: '企业日志上海日汇总', exact: true });
+    await expect(organizationDays.getByRole('cell', { name: '22', exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('before-late.png'), fullPage: true });
 
     checkpoint = 'late-insert';
@@ -126,6 +129,8 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
     expect(combinedFirst.total).toBe(24);expect(combinedLast.rows).toHaveLength(4);expect(combinedFirst.deployments).toEqual(combinedLast.deployments);
     expect([...combinedFirst.rows, ...combinedLast.rows].map(row => row.nativeRequestId).sort()).toEqual([...initialIds, 'late-old-start', 'exact-upper'].sort());
     expect(combinedFirst.deployments.groups[0].days.map(day => [day.shanghaiDate, day.metrics.logRows])).toEqual([['2026-11-06', '23'], ['2026-11-07', '1']]);
+    expect(combinedFirst.organizationDays).toEqual(combinedFirst.deployments.groups[0].days);
+    expect(combinedLast.organizationDays).toEqual(combinedFirst.organizationDays);
 
     checkpoint = 'native-source';
     const native = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
@@ -153,6 +158,7 @@ print(json.dumps(dict(sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest
       if (response.url().includes('/enterprise/ai/native-logs?') && response.ok()) observed.push((await response.json()).data);
     });
     await panel.getByRole('button', { name: '查询原生日志', exact: true }).click();await expect(panel).toContainText('匹配的已核验日志 23 条');
+    await expect(organizationDays.getByRole('cell', { name: '23', exact: true })).toBeVisible();
     const groups = panel.locator('section[aria-label="日志部署分组"]');
     await expect(groups.getByRole('img', { name: '部署日志条数前十排行图', exact: true })).toBeVisible();
     const deploymentRow = groups.locator('tr.ant-table-row').filter({ hasText: 'boundary-deployment' });
@@ -162,10 +168,15 @@ print(json.dumps(dict(sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest
     await expect(days).toContainText('2026-11-06');await expect(days.getByRole('cell', { name: '23', exact: true })).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath('after-late-day.png'), fullPage: true });
     await panel.getByRole('button', { name: '下一页日志', exact: true }).click();await expect(panel).toContainText('第 2 页 / 2 页');
+    await expect(organizationDays.getByRole('cell', { name: '23', exact: true })).toBeVisible();
     await expect(panel).toContainText('late-old-start');await expect(panel).toContainText('exact-lower');await expect(panel).not.toContainText('boundary-private-canary');
     await expect.poll(() => observed.length).toBe(2);
     expect(observed.map(view => view.rows.length)).toEqual([20, 3]);expect(observed[0].deployments).toEqual(observed[1].deployments);
     proof.browser = { responses: observed, explicitRefreshRequired: true, chartVisible: true, dayDetailVisible: true };
+    await panel.getByLabel('日志请求或调用号').fill('exact-lower');
+    await expect(organizationDays).toHaveCount(0);
+    await panel.getByRole('button', { name: '查询原生日志', exact: true }).click();
+    await expect(panel).toContainText('匹配的已核验日志 1 条');await expect(organizationDays).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('after-late-page2.png'), fullPage: true });
     expect(await deployment.sql('select count(*) from enterprise_ai_native_request_hold')).toBe('0');
     expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('0');

@@ -155,6 +155,29 @@ describe('login gate before the original workbench', () => {
     expect(container.textContent).not.toContain('secret')
     expect(container.textContent).not.toContain('原工作台')
   })
+  it.each(['SERVICE_UNAVAILABLE', 'INVALID_RESPONSE'] as const)(
+    'rechecks the existing session after an account refresh returns %s',
+    async (code) => {
+      vi.mocked(api.getState)
+        .mockResolvedValueOnce(result(account))
+        .mockResolvedValueOnce({
+          ok: false,
+          state: { ...signedOut, status: 'unavailable', errorCode: code },
+          error: { code, message: '核验失败' }
+        })
+        .mockResolvedValueOnce(result(account))
+      await mount()
+      await click('账户')
+      await click('刷新账户')
+      expect(workbenchUnmounted).toHaveBeenCalledOnce()
+      expect(container.textContent).not.toContain('原工作台')
+      await click('重新核验')
+      expect(api.getState).toHaveBeenCalledTimes(3)
+      expect(api.login).not.toHaveBeenCalled()
+      expect(api.logout).not.toHaveBeenCalled()
+      expect(workbenchMounted).toHaveBeenCalledTimes(2)
+    }
+  )
   it('submits user credentials only through the enterprise API and clears inputs upon acceptance', async () => {
     await mount()
     await fill('账号', 'employee')

@@ -1,0 +1,1762 @@
+--- a/litellm/proxy/common_utils/reset_budget_job.py
++++ b/litellm/proxy/common_utils/reset_budget_job.py
+@@ -3,12 +3,13 @@
+ import math
+ import time
+ from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+-from dataclasses import dataclass, field
++from dataclasses import dataclass, field, replace
+ from datetime import datetime, timedelta, timezone
+ from enum import Enum
+ from types import MappingProxyType
+ from typing import Final, Generic, Literal, Protocol, TypeVar
+ 
++from prisma.errors import DataError
+ from typing_extensions import assert_never
+ 
+ import litellm
+@@ -50,6 +51,7 @@
+ from litellm.proxy.db.db_span import db_span, db_spanned
+ from litellm.proxy.db.db_transaction_queue.pod_lock_manager import POD_LOCK_TARGET, PodLockManager
+ from litellm.proxy.db.exception_handler import call_with_db_reconnect_retry
++from litellm.proxy.spend_tracking.tag_budget_rollover import TAG_COUNTER_PREFIX, period_identity, tag_budget_rollover
+ from litellm.proxy.spend_tracking.spend_counter_batch import SPEND_COUNTERS_TARGET
+ from litellm.proxy.utils import PrismaClient, ProxyLogging
+ from litellm.repositories.organization_repository import OrganizationRepository
+@@ -280,9 +282,21 @@
+     budgets: tuple[LiteLLM_BudgetTableFull, ...] = ()
+     budget_ids: tuple[str, ...] = ()
+     budget_resets: tuple[tuple[str, datetime], ...] = ()
++    tag_budget_links: tuple[tuple[str, str], ...] = ()
++    claimed_tag_spend: Mapping[str, float] = field(default_factory=lambda: MappingProxyType({}))
+     counter_resets: tuple[tuple[str, float], ...] = ()
+     cache_keys: tuple[str, ...] = ()
+     rollover_caps: Mapping[str, float] = field(default_factory=lambda: MappingProxyType({}))
++
++
++@dataclass(frozen=True, slots=True)
++class _TagResetAttempt:
++    cascade: _BudgetCascade
++    periods: dict[str, str]
++
++
++class _BudgetWindowChanged(RuntimeError):
++    pass
+ 
+ 
+ @dataclass(frozen=True, slots=True)
+@@ -473,6 +487,7 @@
+         self.prisma_client: PrismaClient = prisma_client
+         self.reset_settings: BudgetResetSettings = reset_settings or get_budget_reset_settings()
+         self.pod_lock_manager: PodLockManager | None = pod_lock_manager
++        self._tag_reset_attempt: _TagResetAttempt | None = None
+ 
+     @property
+     def _new_batch(self) -> Callable[[], PrismaBatch]:
+@@ -766,7 +781,7 @@
+         )
+         tags: Final[tuple[_TagRow, ...]] = await self._fetch_linked_rows(
+             table=TagRepository(self.prisma_client).table,
+-            where=_budget_link_where(budget_ids, _SPENT_ROWS_WHERE),
++            where=_budget_link_where(budget_ids),
+             log_subject="tags",
+         )
+         model_access_groups: Final[tuple[_ModelAccessGroupRow, ...]] = await self._fetch_linked_rows(
+@@ -798,6 +813,9 @@
+                 )
+                 for b in budgets_to_reset
+                 if b.budget_id is not None and b.budget_duration is not None
++            ),
++            tag_budget_links=tuple(
++                (_tag_counter_key(row), row.budget_id) for row in tags if row.budget_id is not None
+             ),
+             counter_resets=(
+                 *(
+@@ -841,27 +859,148 @@
+         )
+ 
+     async def _commit_budget_cascade_once(self, cascade: _BudgetCascade) -> None:
+-        async with (
+-            db_span("reset_budget_cascade", "LiteLLM_BudgetTable"),
+-            budget_cascade_unit_of_work(self._new_batch) as uow,
+-        ):
++        async with db_span("reset_budget_cascade", "LiteLLM_BudgetTable"):
++            tag_periods = self._tag_periods(cascade)
++            if not tag_periods:
++                await self._write_budget_cascade(cascade, self._new_batch, cascade.budget_resets)
++                return
++
++            previous = {row.budget_id: row.budget_reset_at for row in cascade.budgets}
++            async with self.prisma_client.db.tx(timeout=timedelta(seconds=60)) as tx:
++                # A competing attempt can only write while the exact old window
++                # still owns the row. Hold that lock through the native batch.
++                for budget_id, next_reset in sorted(cascade.budget_resets):
++                    updated = await tx.litellm_budgettable.update_many(
++                        where={"budget_id": budget_id, "budget_reset_at": previous[budget_id]},
++                        data={"budget_reset_at": next_reset},
++                    )
++                    if updated != 1:
++                        raise _BudgetWindowChanged("Original budget window changed before reset")
++                from litellm.proxy.spend_tracking.tag_budget_pending import (
++                    claim_tag_spend,
++                    stage_period_publications,
++                )
++
++                # PostgreSQL rolls this claim back with the budget change.
++                claims = cascade.claimed_tag_spend
++                assert isinstance(claims, dict)
++                periods = {key.removeprefix(TAG_COUNTER_PREFIX): period for key, period in tag_periods.items()}
++                pending = await claim_tag_spend(tx, tuple(periods))
++                claims.clear()
++                claims.update(pending)
++                await self._write_budget_cascade(cascade, tx.batch_, ())
++                await stage_period_publications(tx, periods)
++
++    @staticmethod
++    def _tag_periods(cascade: _BudgetCascade) -> dict[str, str]:
++        next_reset = dict(cascade.budget_resets)
++        return {
++            key: period_identity(budget_id, next_reset[budget_id])
++            for key, budget_id in cascade.tag_budget_links if budget_id in next_reset
++        }
++
++    async def _write_budget_cascade(
++        self, cascade: _BudgetCascade, new_batch: Callable[[], PrismaBatch],
++        window_advances: Sequence[tuple[str, datetime]],
++    ) -> None:
++        async with budget_cascade_unit_of_work(new_batch) as uow:
+             _queue_budget_linked_resets(uow.team_memberships, cascade)
+             _queue_budget_linked_resets(uow.keys, cascade, extra=_LINKED_KEYS_WHERE)
+             _queue_budget_linked_resets(uow.organizations, cascade, extra=_SPENT_ROWS_WHERE)
+             _queue_budget_linked_resets(uow.tags, cascade, extra=_SPENT_ROWS_WHERE)
++            for key, budget_id in cascade.tag_budget_links:
++                tag_name = key.removeprefix(TAG_COUNTER_PREFIX)
++                if (amount := cascade.claimed_tag_spend.get(tag_name)) is not None:
++                    uow.tags.table.update_many(
++                        where={"tag_name": tag_name, "budget_id": budget_id},
++                        data={"spend": {"increment": amount}},
++                    )
+             _queue_budget_linked_resets(uow.model_access_groups, cascade, extra=_SPENT_ROWS_WHERE)
+             _queue_budget_linked_resets(uow.projects, cascade, extra=_SPENT_ROWS_WHERE)
+             _queue_enduser_resets(uow.endusers, cascade)
+-            for budget_id, budget_reset_at in cascade.budget_resets:
++            for budget_id, budget_reset_at in window_advances:
+                 uow.budgets.queue_window_advance(budget_id=budget_id, budget_reset_at=budget_reset_at)
+ 
+     async def _invalidate_budget_cascade_caches(self, cascade: _BudgetCascade) -> None:
+         await self._invalidate_caches(
+-            counter_keys=tuple(counter_key for counter_key, _ in cascade.counter_resets),
++            counter_keys=tuple(
++                key for key, _ in cascade.counter_resets if not key.startswith(TAG_COUNTER_PREFIX)
++            ),
+             cache_keys=cascade.cache_keys,
+         )
+ 
++    async def _confirmed_tag_reset(self, attempt: _TagResetAttempt) -> bool:
++        cascade = attempt.cascade
++        expected = {budget_id: _as_utc(reset_at) for budget_id, reset_at in cascade.budget_resets}
++        if not expected or set(expected) != set(cascade.budget_ids):
++            return False
++        try:
++            rows = await self._with_db_retry(
++                lambda: self.prisma_client.db.litellm_budgettable.find_many(
++                    where={"budget_id": {"in": list(expected)}}
++                ),
++                reason="reset_budget_confirm_committed_window",
++            )
++        except Exception:
++            verbose_proxy_logger.exception("Unable to verify Tag budget reset outcome")
++            return False
++        observed = {
++            row.budget_id: _as_utc(row.budget_reset_at)
++            for row in rows if row.budget_reset_at is not None
++        }
++        # The old window may remain visible while the original write is still
++        # running. Only the complete intended new window confirms its commit.
++        return observed == expected
++
++    def _confirm_tag_reset(self, attempt: _TagResetAttempt, committed: bool) -> None:
++        cascade = attempt.cascade
++        if committed:
++            tag_budget_rollover.committed(
++                {
++                    key: carry + cascade.claimed_tag_spend.get(key.removeprefix(TAG_COUNTER_PREFIX), 0.0)
++                    for key, carry in cascade.counter_resets if key in attempt.periods
++                },
++                attempt.periods,
++            )
++        self._tag_reset_attempt = None
++        tag_budget_rollover.finish_reset_confirmation()
++
++    async def _complete_budget_cascade(self, cascade: _BudgetCascade) -> _BudgetCascadeCommitted:
++        try:
++            await tag_budget_rollover.finish_publication()
++        except Exception:
++            verbose_proxy_logger.exception(
++                "Tag budget cycle advanced; Redis publication will be retried before Tag access"
++            )
++        await self._invalidate_budget_cascade_caches(cascade)
++        return _BudgetCascadeCommitted(
++            cascade=cascade,
++            advanced=_count_advanced(
++                (reset_at for _, reset_at in cascade.budget_resets),
++                cutoff=datetime.now(timezone.utc),
++            ),
++            endusers=await self._invalidate_enduser_caches(cascade.budget_ids),
++        )
++
++    async def _recover_tag_reset(self, attempt: _TagResetAttempt) -> _BudgetCascadeCommitted | _BudgetCascadeFailed:
++        if not await self._confirmed_tag_reset(attempt):
++            try:
++                # Keep the affected claims unavailable but let unrelated
++                # operations run while PostgreSQL waits for the original write.
++                await self._commit_budget_cascade(attempt.cascade)
++            except Exception as error:
++                if not await self._confirmed_tag_reset(attempt):
++                    return _BudgetCascadeFailed(cascade=attempt.cascade, error=error)
++
++        async with tag_budget_rollover.reset(tuple(attempt.periods)):
++            if self._tag_reset_attempt is attempt:
++                self._confirm_tag_reset(attempt, committed=True)
++            return await self._complete_budget_cascade(attempt.cascade)
++
+     async def _reset_expired_budget_cascade(self) -> _BudgetCascadeCommitted | _BudgetCascadeFailed:
++        if self._tag_reset_attempt is not None:
++            return await self._recover_tag_reset(self._tag_reset_attempt)
++
+         now: Final = datetime.now(timezone.utc)
+         try:
+             budgets_to_reset: Final[Sequence[LiteLLM_BudgetTableFull] | None] = await self._with_db_retry(
+@@ -873,24 +1012,41 @@
+                 ),
+                 reason="reset_budget_read_budgets_failure",
+             )
+-            cascade: Final = await self._collect_budget_cascade(budgets_to_reset or ())
++            cascade = await self._collect_budget_cascade(budgets_to_reset or ())
+         except Exception as e:
+             return _BudgetCascadeFailed(cascade=_EMPTY_CASCADE, error=e)
+ 
+-        try:
+-            await self._commit_budget_cascade(cascade)
+-        except Exception as e:
+-            return _BudgetCascadeFailed(cascade=cascade, error=e)
+-
+-        await self._invalidate_budget_cascade_caches(cascade)
+-        return _BudgetCascadeCommitted(
+-            cascade=cascade,
+-            advanced=_count_advanced(
+-                (reset_at for _, reset_at in cascade.budget_resets),
+-                cutoff=datetime.now(timezone.utc),
+-            ),
+-            endusers=await self._invalidate_enduser_caches(cascade.budget_ids),
+-        )
++        tag_periods = self._tag_periods(cascade)
++        async with tag_budget_rollover.reset(tuple(tag_periods)):
++            attempt = None
++            if tag_periods:
++                try:
++                    await tag_budget_rollover.require_no_pending_intake(tag_periods)
++                    await tag_budget_rollover.finish_publication()
++                except Exception as e:
++                    return _BudgetCascadeFailed(cascade=cascade, error=e)
++                cascade = replace(cascade, claimed_tag_spend={})
++                attempt = _TagResetAttempt(
++                    cascade=cascade, periods=tag_periods,
++                )
++                self._tag_reset_attempt = attempt
++                tag_budget_rollover.begin_reset_confirmation(tag_periods)
++            try:
++                await self._commit_budget_cascade(cascade)
++            except Exception as error:
++                if attempt is None:
++                    return _BudgetCascadeFailed(cascade=cascade, error=error)
++                if (isinstance(error, DB_RETRY_SAFE_ERROR_TYPES)
++                        or isinstance(error, DataError) and error.code in {"P2002", "P2004"}):
++                    self._confirm_tag_reset(attempt, committed=False)
++                    return _BudgetCascadeFailed(cascade=cascade, error=error)
++                if not await self._confirmed_tag_reset(attempt):
++                    return _BudgetCascadeFailed(cascade=cascade, error=error)
++                self._confirm_tag_reset(attempt, committed=True)
++            else:
++                if attempt is not None:
++                    self._confirm_tag_reset(attempt, committed=True)
++            return await self._complete_budget_cascade(cascade)
+ 
+     async def reset_budget_for_litellm_budget_table(self) -> None:
+         """
+@@ -929,7 +1085,7 @@
+             case _BudgetCascadeFailed(cascade=cascade, error=error):
+                 verbose_proxy_logger.exception(
+                     "Failed to reset the budget table cascade (team member, enduser, org, tag and model access "
+-                    "group spend, plus budget_reset_at); nothing was committed and the budgets stay due for the "
++                    "group spend, plus budget_reset_at); inspect the original error and budget outcome before the "
+                     "next run: %s",
+                     error,
+                     exc_info=error,
+--- a/litellm/proxy/db/db_spend_update_writer.py
++++ b/litellm/proxy/db/db_spend_update_writer.py
+@@ -13,7 +13,7 @@
+ import random
+ import time
+ import traceback
+-from collections.abc import AsyncGenerator, Callable, Coroutine, Mapping, Sequence
++from collections.abc import AsyncGenerator, Awaitable, Callable, Coroutine, Mapping, Sequence
+ from contextlib import asynccontextmanager
+ from contextvars import ContextVar
+ from datetime import datetime, timedelta, timezone
+@@ -180,6 +180,8 @@
+ 
+     async def execute_raw(self, query: LiteralString, *args: object) -> int: ...
+ 
++    async def query_raw(self, query: LiteralString, *args: object) -> list[dict[str, Any]]: ...
++
+ 
+ class _SpendTransactionManager(Protocol):
+     async def __aenter__(self) -> _SpendTransaction: ...
+@@ -488,6 +490,7 @@
+         self.redis_update_buffer = RedisUpdateBuffer(redis_cache=self.redis_cache)
+         self.pod_lock_manager = PodLockManager()
+         self.spend_update_queue = SpendUpdateQueue()
++        self._unbuffered_spend_lock = asyncio.Lock()
+         self.tool_discovery_queue = ToolDiscoveryQueue()
+         self.daily_spend_update_queue = DailySpendUpdateQueue()
+         self.daily_team_spend_update_queue = DailySpendUpdateQueue()
+@@ -589,6 +592,12 @@
+                 verbose_proxy_logger.debug(
+                     "disable_spend_logs=True. Skipping writing spend logs to db. Other spend updates - Key/User/Team table will still occur."
+                 )
++
++            # Enqueue the Tag budget delta in the same native callback as the Redis charge.
++            try:
++                await self._update_tag_db(response_cost, payload.get("request_tags"), prisma_client)
++            except Exception:
++                verbose_proxy_logger.exception("Could not enqueue Tag budget spend")
+ 
+             # Single task replaces 11 create_task() calls
+             asyncio.create_task(
+@@ -1095,18 +1104,6 @@
+         except Exception:  # noqa: BLE001  # a project enqueue failure must not skip the sibling spend writes
+             verbose_proxy_logger.debug(
+                 "_batch_database_updates: _update_project_db failed: %s",
+-                traceback.format_exc(),
+-            )
+-
+-        try:
+-            await self._update_tag_db(
+-                response_cost=response_cost,
+-                request_tags=request_tags,
+-                prisma_client=prisma_client,
+-            )
+-        except Exception:
+-            verbose_proxy_logger.debug(
+-                "_batch_database_updates: _update_tag_db failed: %s",
+                 traceback.format_exc(),
+             )
+ 
+@@ -1452,16 +1449,18 @@
+             else:
+                 return
+ 
+-            # Update spend for each tag
+-            for tag_name in tags:
+-                if tag_name and isinstance(tag_name, str):
+-                    await self.spend_update_queue.add_update(
+-                        update=SpendUpdateQueueItem(
+-                            entity_type=Litellm_EntityType.TAG,
+-                            entity_id=tag_name,
+-                            response_cost=response_cost,
+-                        )
+-                    )
++            from litellm.proxy.spend_tracking.tag_budget_rollover import TAG_COUNTER_PREFIX, tag_budget_rollover
++
++            tag_names = tuple(tag for tag in tags if tag and isinstance(tag, str))
++            if not tag_names or not response_cost:
++                return
++            async with (
++                tag_budget_rollover.settlement(
++                    (TAG_COUNTER_PREFIX + tag for tag in tag_names), retry_publication=False,
++                ),
++                tag_budget_rollover.spend_callback(),
++            ):
++                await tag_budget_rollover.record_charge(prisma_client.db, tag_names, response_cost)
+         except Exception as e:
+             spend_log_error(
+                 "Spend tracking - failed to enqueue tag spend update. request_tags=%s, response_cost=%s - %s",
+@@ -1800,15 +1799,37 @@
+ 
+         # Aggregate all in memory spend updates (key, user, end_user, team, team_member, org) and commit to db
+         ################## Spend Update Transactions ##################
+-        db_spend_update_transactions: Final = (
+-            await self.spend_update_queue.flush_and_get_aggregated_db_spend_update_transactions()
+-        )
+-        await self._commit_spend_updates_to_db(
+-            prisma_client=prisma_client,
+-            n_retry_times=n_retry_times,
+-            proxy_logging_obj=proxy_logging_obj,
+-            db_spend_update_transactions=db_spend_update_transactions,
+-        )
++        from litellm.proxy.spend_tracking.tag_budget_rollover import TAG_COUNTER_PREFIX, tag_budget_rollover
++
++        # Recovery takes the reset barrier before entering a writer operation.
++        try:
++            await tag_budget_rollover.recover_charge_intake(prisma_client.db)
++        except Exception as error:
++            verbose_proxy_logger.warning("Tag budget charge recovery will retry (%s)", type(error).__name__)
++        try:
++            await tag_budget_rollover.recover_period_publications(prisma_client.db)
++        except Exception as error:
++            verbose_proxy_logger.warning("Tag budget period recovery will retry (%s)", type(error).__name__)
++
++        async with (
++            self._unbuffered_spend_lock,
++            tag_budget_rollover.operation((TAG_COUNTER_PREFIX,), publication="skip"),
++        ):
++            db_spend_update_transactions: Final = (
++                await self.spend_update_queue.flush_and_get_aggregated_db_spend_update_transactions()
++            )
++            await self._commit_spend_updates_to_db(
++                prisma_client=prisma_client,
++                n_retry_times=n_retry_times,
++                proxy_logging_obj=proxy_logging_obj,
++                db_spend_update_transactions=db_spend_update_transactions,
++                commit_tag_spend=lambda: self._commit_unbuffered_tag_spend(prisma_client),
++            )
++
++        try:
++            await tag_budget_rollover.clear_persisted_charge_receipts(prisma_client.db)
++        except Exception as error:
++            verbose_proxy_logger.warning("Tag budget settled receipt cleanup will retry (%s)", type(error).__name__)
+ 
+         ################## Daily Spend Update Transactions ##################
+         # Aggregate all in memory daily spend transactions and commit to db
+@@ -2076,6 +2097,19 @@
+ 
+     _handle_spend_update_failure = handle_spend_update_failure
+ 
++    async def _commit_unbuffered_tag_spend(self, prisma_client: PrismaClient) -> None:
++        from litellm.proxy.spend_tracking.tag_budget_pending import claim_tag_spend
++
++        async with _spend_update_tx(prisma_client, "LiteLLM_TagTable") as transaction:
++            spend = await claim_tag_spend(transaction)
++            if spend:
++                async with transaction.batch_() as batcher:
++                    for tag_name, amount in spend.items():
++                        batcher.litellm_tagtable.update_many(
++                            where={"tag_name": tag_name},
++                            data={"spend": {"increment": amount}},
++                        )
++
+     async def _commit_spend_updates_to_db(
+         self,
+         prisma_client: PrismaClient,
+@@ -2083,6 +2117,7 @@
+         proxy_logging_obj: ProxyLogging,
+         db_spend_update_transactions: DBSpendUpdateTransactions,
+         on_table_committed: Callable[[_SpendTableName], None] | None = None,
++        commit_tag_spend: Callable[[], Awaitable[None]] | None = None,
+     ):
+         """
+         Commits all the spend `UPDATE` transactions to the Database
+@@ -2313,15 +2348,18 @@
+ 
+         ### UPDATE TAG TABLE ###
+         tag_list_transactions: Final = db_spend_update_transactions["tag_list_transactions"]
+-        await DBSpendUpdateWriter._update_entity_spend_in_db(
+-            entity_name="Tag",
+-            transactions=tag_list_transactions,
+-            table_accessor="litellm_tagtable",
+-            where_field="tag_name",
+-            n_retry_times=n_retry_times,
+-            prisma_client=prisma_client,
+-            proxy_logging_obj=proxy_logging_obj,
+-        )
++        if commit_tag_spend is not None:
++            await commit_tag_spend()
++        else:
++            await DBSpendUpdateWriter._update_entity_spend_in_db(
++                entity_name="Tag",
++                transactions=tag_list_transactions,
++                table_accessor="litellm_tagtable",
++                where_field="tag_name",
++                n_retry_times=n_retry_times,
++                prisma_client=prisma_client,
++                proxy_logging_obj=proxy_logging_obj,
++            )
+         if on_table_committed is not None:
+             on_table_committed("tag_list_transactions")
+ 
+--- a/litellm/proxy/db/spend_counter_reseed.py
++++ b/litellm/proxy/db/spend_counter_reseed.py
+@@ -36,6 +36,7 @@
+     BudgetWindowSpendRepository,
+     EndUserRepository,
+     SpendLogsRepository,
++    TagRepository,
+     TeamMembershipRepository,
+ )
+ from litellm.repositories.team_repository import TeamRepository
+@@ -172,6 +173,9 @@
+                 return await UserRepository(prisma_client).table.find_unique(
+                     where={"user_id": counter_key[len("spend:user:") :]}
+                 )
++            if counter_key.startswith("spend:tag:"):
++                tag_name: Final = counter_key[len("spend:tag:") :]
++                return await TagRepository(prisma_client).table.find_unique(where={"tag_name": tag_name})
+             if counter_key.startswith("spend:org:"):
+                 return await OrganizationRepository(prisma_client).table.find_unique(
+                     where={"organization_id": counter_key[len("spend:org:") :]}
+--- a/litellm/proxy/hooks/proxy_track_cost_callback.py
++++ b/litellm/proxy/hooks/proxy_track_cost_callback.py
+@@ -30,6 +30,8 @@
+     get_llm_router,
+ )
+ from litellm.proxy.litellm_pre_call_utils import LiteLLMProxyRequestSetup, metadata_variable_name_for_route
++from litellm.caching.redis_batch import flush_post_call_redis_batches
++from litellm.proxy.spend_tracking.tag_budget_rollover import TAG_COUNTER_PREFIX, tag_budget_rollover
+ from litellm.proxy.spend_tracking.spend_counter_batch import post_call_counter_keys, spend_counter_batch_scope
+ from litellm.proxy.spend_tracking.spend_event import (
+     ObjectMapping,
+@@ -758,10 +760,6 @@
+     from litellm.proxy.proxy_server import spend_counter_cache
+     from litellm.proxy.spend_tracking.budget_reservation import get_reserved_counter_keys
+ 
+-    if budget_reservation is not None:
+-        await _reconcile_budget_reservation_before_db_update(
+-            budget_reservation=budget_reservation, response_cost=response_cost
+-        )
+     counter_keys: Final = frozenset(
+         get_reserved_counter_keys(budget_reservation=budget_reservation)
+     ) | post_call_counter_keys(
+@@ -774,26 +772,49 @@
+         model_access_groups=model_access_groups,
+         project_id=project_id,
+     )
+-    with spend_counter_batch_scope(spend_counter_cache.redis_cache, counter_keys=counter_keys):
+-        return await _update_database_and_spend_counters_in_batch(
+-            proxy_logging_obj=proxy_logging_obj,
+-            increment_spend_counters=increment_spend_counters,
+-            user_api_key=user_api_key,
+-            user_id=user_id,
+-            end_user_id=end_user_id,
+-            team_id=team_id,
+-            org_id=org_id,
+-            kwargs=kwargs,
+-            completion_response=completion_response,
+-            start_time=start_time,
+-            end_time=end_time,
+-            response_cost=response_cost,
+-            budget_reservation=budget_reservation,
+-            request_tags=request_tags,
+-            model_access_groups=model_access_groups,
+-            project_id=project_id,
+-            update_cache_read_keys=update_cache_read_keys,
+-        )
++    async with (
++        tag_budget_rollover.settlement(counter_keys) as deferred,
++        tag_budget_rollover.spend_callback(updates_redis=True),
++    ):
++        if deferred:
++            # The writer records these Tag charges for publication. Their old holds
++            # belong to the closed cycle and must never be applied to its successor.
++            if budget_reservation is not None:
++                budget_reservation["entries"] = [
++                    entry for entry in budget_reservation.get("entries", ())
++                    if entry.get("counter_key") not in deferred
++                ]
++            if request_tags:
++                request_tags = [tag for tag in request_tags if TAG_COUNTER_PREFIX + tag not in deferred]
++        try:
++            if budget_reservation is not None:
++                await _reconcile_budget_reservation_before_db_update(
++                    budget_reservation=budget_reservation, response_cost=response_cost
++                )
++            with spend_counter_batch_scope(spend_counter_cache.redis_cache, counter_keys=counter_keys - deferred):
++                return await _update_database_and_spend_counters_in_batch(
++                    proxy_logging_obj=proxy_logging_obj,
++                    increment_spend_counters=increment_spend_counters,
++                    user_api_key=user_api_key,
++                    user_id=user_id,
++                    end_user_id=end_user_id,
++                    team_id=team_id,
++                    org_id=org_id,
++                    kwargs=kwargs,
++                    completion_response=completion_response,
++                    start_time=start_time,
++                    end_time=end_time,
++                    response_cost=response_cost,
++                    budget_reservation=budget_reservation,
++                    request_tags=request_tags,
++                    model_access_groups=model_access_groups,
++                    project_id=project_id,
++                    update_cache_read_keys=update_cache_read_keys,
++                )
++        finally:
++            if any(key.startswith(TAG_COUNTER_PREFIX) for key in counter_keys):
++                await flush_post_call_redis_batches()
++
+ 
+ 
+ async def _update_database_and_spend_counters_in_batch(
+--- a/litellm/proxy/management_endpoints/tag_management_endpoints.py
++++ b/litellm/proxy/management_endpoints/tag_management_endpoints.py
+@@ -302,18 +302,28 @@
+         # Get model names for model_info
+         model_info: Final = await _get_model_names(prisma_client, tag.models or [])
+ 
+-        # Create new tag in database
+-        new_tag_record: Final = await _table(TagRepository(prisma_client)).create(
+-            data={
+-                "tag_name": tag.name,
+-                "description": tag.description,
+-                "models": tag.models or [],
+-                "model_info": json.dumps(model_info),
+-                "spend": 0.0,
+-                "budget_id": budget_id,
+-                "created_by": user_api_key_dict.user_id,
+-            }
+-        )
++        from litellm.proxy.proxy_server import _fail_closed_budget_enforcement
++        from litellm.proxy.spend_tracking.tag_budget_rollover import TAG_COUNTER_PREFIX, tag_budget_rollover
++
++        create_data = {
++            "tag_name": tag.name,
++            "description": tag.description,
++            "models": tag.models or [],
++            "model_info": json.dumps(model_info),
++            "spend": 0.0,
++            "budget_id": budget_id,
++            "created_by": user_api_key_dict.user_id,
++        }
++        if budget_id is not None and _fail_closed_budget_enforcement():
++            counter_key = TAG_COUNTER_PREFIX + tag.name
++            async with tag_budget_rollover.operation((counter_key,), publication="skip"):
++                async with prisma_client.db.tx() as tx:
++                    budget = await tx.litellm_budgettable.find_unique_or_raise(where={"budget_id": budget_id})
++                    new_tag_record = await tx.litellm_tagtable.create(data=create_data)
++                    if budget.budget_reset_at is not None:
++                        await tag_budget_rollover.initialize_created_tag(counter_key, budget_id, budget.budget_reset_at)
++        else:
++            new_tag_record = await _table(TagRepository(prisma_client)).create(data=create_data)
+ 
+         await _evict_tag_cache_keys((tag_cache_key(tag.name), tag_registry_cache_key()))
+ 
+--- a/litellm/proxy/proxy_server.py
++++ b/litellm/proxy/proxy_server.py
+@@ -832,6 +832,7 @@
+ from litellm.proxy.spend_tracking.spend_capture_rate import (
+     run_scheduled_spend_capture_rate_check,
+ )
++from litellm.proxy.spend_tracking.tag_budget_rollover import TAG_COUNTER_PREFIX, tag_budget_rollover
+ from litellm.proxy.spend_tracking.spend_counter_batch import (
+     SPEND_COUNTERS_TARGET,
+     PendingSpendIncrement,
+@@ -2978,47 +2979,51 @@
+     and cached in-process for a few seconds, so a persistently stale counter
+     drives at most one read per counter per window rather than one per request.
+     """
+-    current, verified = await _read_spend_counter_estimate(counter_key=counter_key, fallback_spend=fallback_spend)
+-    if fallback_authoritative:
+-        verified = True
+-
+-    if max_budget is None or current >= max_budget:
++    async with tag_budget_rollover.operation((counter_key,)):
++        if max_budget is not None and _fail_closed_budget_enforcement():
++            await tag_budget_rollover.require_current_period((counter_key,))
++        current, verified = await _read_spend_counter_estimate(counter_key=counter_key, fallback_spend=fallback_spend)
++        if fallback_authoritative:
++            verified = True
++
++        if max_budget is None or current >= max_budget:
++            return current
++
++        # Cheap staleness signal for primary counters: the counter reads below the
++        # spend this caller already knows about. Window counters have no such signal
++        # (fallback is 0), so they always re-check, bounded by the cache. Strict mode
++        # (fail_closed_budget_enforcement) always re-checks against the authoritative
++        # source too, so a counter that is stale-low at the same time as the caller's
++        # cached spend cannot slip through; the 5s cache keeps that bounded.
++        is_window: Final = window_start is not None
++        if fallback_spend > current or is_window or _fail_closed_budget_enforcement():
++            authoritative = tag_budget_rollover.settled_spend(counter_key)
++            if authoritative is None:
++                authoritative = await _authoritative_floor_spend(
++                    counter_key=counter_key,
++                    window_entity_type=window_entity_type,
++                    window_entity_id=window_entity_id,
++                    window_duration=window_duration,
++                    window_start=window_start,
++                )
++            if authoritative is not None:
++                verified = True
++                if authoritative > current:
++                    await _repair_stale_spend_counter(counter_key=counter_key, db_spend=authoritative)
++                    return authoritative
++            elif fallback_spend > current:
++                # nothing to read (tag counters, an end user without a row or a DB client, a
++                # failed read); fallback_spend is the authoritative recorded value loaded in auth.
++                return fallback_spend
++
++        # Opt-in hard guarantee: when the spend backing this admit decision came
++        # only from a per-pod cache (Redis and DB both unreadable), reject rather
++        # than admit on an unverifiable budget. No-op unless the flag is set, so
++        # default behavior is unchanged.
++        if not verified and _fail_closed_budget_enforcement():
++            _raise_budget_unverifiable(counter_key)
++
+         return current
+-
+-    # Cheap staleness signal for primary counters: the counter reads below the
+-    # spend this caller already knows about. Window counters have no such signal
+-    # (fallback is 0), so they always re-check, bounded by the cache. Strict mode
+-    # (fail_closed_budget_enforcement) always re-checks against the authoritative
+-    # source too, so a counter that is stale-low at the same time as the caller's
+-    # cached spend cannot slip through; the 5s cache keeps that bounded.
+-    is_window: Final = window_start is not None
+-    if fallback_spend > current or is_window or _fail_closed_budget_enforcement():
+-        authoritative: Final = await _authoritative_floor_spend(
+-            counter_key=counter_key,
+-            window_entity_type=window_entity_type,
+-            window_entity_id=window_entity_id,
+-            window_duration=window_duration,
+-            window_start=window_start,
+-        )
+-        if authoritative is not None:
+-            verified = True
+-            if authoritative > current:
+-                await _repair_stale_spend_counter(counter_key=counter_key, db_spend=authoritative)
+-                return authoritative
+-        elif fallback_spend > current:
+-            # nothing to read (tag counters, an end user without a row or a DB client, a
+-            # failed read); fallback_spend is the authoritative recorded value loaded in auth.
+-            return fallback_spend
+-
+-    # Opt-in hard guarantee: when the spend backing this admit decision came
+-    # only from a per-pod cache (Redis and DB both unreadable), reject rather
+-    # than admit on an unverifiable budget. No-op unless the flag is set, so
+-    # default behavior is unchanged.
+-    if not verified and _fail_closed_budget_enforcement():
+-        _raise_budget_unverifiable(counter_key)
+-
+-    return current
+-
+ 
+ @with_service_target(SPEND_COUNTERS_TARGET)
+ async def _repair_stale_spend_counter(counter_key: str, db_spend: float) -> None:
+@@ -3173,6 +3178,8 @@
+     from the per-pod in-memory copy or the caller's fallback. Only the
+     fail-closed path reads the flag; normal callers ignore it."""
+     cached_val, cached_authoritative = await read_spend_counter_cache_value(counter_key=counter_key)
++    if _fail_closed_budget_enforcement():
++        await tag_budget_rollover.require_live_spend(counter_key, cached_val if cached_authoritative else None)
+     if cached_val is not None:
+         return cached_val, cached_authoritative
+ 
+--- a/litellm/proxy/spend_tracking/budget_reservation.py
++++ b/litellm/proxy/spend_tracking/budget_reservation.py
+@@ -40,6 +40,7 @@
+     team_membership_reservation_cache_key,
+ )
+ from litellm.proxy.spend_tracking.input_tokens import count_input_tokens, count_input_tokens_for_model
++from litellm.proxy.spend_tracking.tag_budget_rollover import TAG_COUNTER_PREFIX, tag_budget_rollover
+ from litellm.proxy.spend_tracking.spend_counter_batch import PendingSpendIncrement, spend_counter_batch_scope
+ from litellm.proxy.utils import PrismaClient, ProxyLogging
+ from litellm.router import Router
+@@ -309,25 +310,29 @@
+         return None
+ 
+     applied_entries: Final[list[dict[str, float | str]]] = []
+-    try:
+-        with _counters_batch_scope(frozenset(counter.counter_key for counter in counters)):
+-            reservable: Final = await _initialize_reservation_counters(
+-                counters=counters,
+-                fail_closed_budget_enforcement=fail_closed_budget_enforcement,
+-            )
+-            reservation_cost = await _reserve_reservable_counters(
+-                reservable=reservable,
+-                valid_token=valid_token,
+-                applied_entries=applied_entries,
+-                reservation_cost=reservation_cost,
+-                fail_closed_budget_enforcement=fail_closed_budget_enforcement,
+-            )
+-    except Exception:
+-        await _release_applied_entries_best_effort(
+-            entries=applied_entries,
+-            default_reserved_cost=reservation_cost,
+-        )
+-        raise
++    counter_keys = frozenset(counter.counter_key for counter in counters)
++    async with tag_budget_rollover.operation(counter_keys):
++        try:
++            if fail_closed_budget_enforcement:
++                await tag_budget_rollover.require_current_period(counter_keys)
++            with _counters_batch_scope(counter_keys):
++                reservable: Final = await _initialize_reservation_counters(
++                    counters=counters,
++                    fail_closed_budget_enforcement=fail_closed_budget_enforcement,
++                )
++                reservation_cost = await _reserve_reservable_counters(
++                    reservable=reservable,
++                    valid_token=valid_token,
++                    applied_entries=applied_entries,
++                    reservation_cost=reservation_cost,
++                    fail_closed_budget_enforcement=fail_closed_budget_enforcement,
++                )
++        except Exception:
++            await _release_applied_entries_best_effort(
++                entries=applied_entries,
++                default_reserved_cost=reservation_cost,
++            )
++            raise
+ 
+     if not applied_entries:
+         return None
+@@ -936,7 +941,8 @@
+ 
+ async def _reservation_counter_loaded(counter: _BudgetCounter, fail_closed_budget_enforcement: bool) -> bool:
+     try:
+-        await _initialize_reservation_counter(counter=counter)
++        if not (fail_closed_budget_enforcement and tag_budget_rollover.has_uncommitted_spend(counter.counter_key)):
++            await _initialize_reservation_counter(counter=counter)
+     except _CounterReservationUnavailable:
+         if fail_closed_budget_enforcement:
+             _raise_reservation_unavailable(counter_key=counter.counter_key)
+@@ -1020,6 +1026,10 @@
+         for counter, entry, reserved_value in zip(group, entries, reserved_values):
+             if entry not in applied_entries:
+                 continue
++            if fail_closed_budget_enforcement:
++                await tag_budget_rollover.require_live_spend(
++                    counter.counter_key, None if reserved_value is None else reserved_value - charged_cost
++                )
+             if reserved_value is not None:
+                 current_spend = reserved_value - (charged_cost - reservation_cost)
+             else:
+@@ -1149,40 +1159,72 @@
+     is settled on its own after the pipeline."""
+     from litellm.proxy.proxy_server import increment_spend_counters_pipeline
+ 
+-    with _counters_batch_scope(frozenset(str(entry["counter_key"]) for entry in entries if "counter_key" in entry)):
+-        adjustments: Final = tuple(
+-            adjustment
+-            for entry in entries
+-            if (adjustment := _entry_adjustment(entry, actual_cost, default_reserved_cost)) is not None
+-        )
+-        consistent: Final = tuple(
+-            await asyncio.gather(
+-                *(
+-                    _counter_can_apply_adjustment(counter_key=item.counter_key, adjustment=item.adjustment)
+-                    for item in adjustments
++    counter_keys = frozenset(str(entry["counter_key"]) for entry in entries if "counter_key" in entry)
++    async with tag_budget_rollover.operation(counter_keys, wait_for_confirmation=True):
++        with _counters_batch_scope(counter_keys):
++            await _settle_tag_entries_from_previous_cycle(entries, actual_cost, reseed_on_inconsistent)
++            adjustments: Final = tuple(
++                adjustment
++                for entry in entries
++                if (adjustment := _entry_adjustment(entry, actual_cost, default_reserved_cost)) is not None
++            )
++            consistent: Final = tuple(
++                await asyncio.gather(
++                    *(
++                        _counter_can_apply_adjustment(counter_key=item.counter_key, adjustment=item.adjustment)
++                        for item in adjustments
++                    )
+                 )
+             )
+-        )
+-        inconsistent: Final = tuple(item for item, ok in zip(adjustments, consistent) if not ok)
+-        if inconsistent and not reseed_on_inconsistent:
+-            # Pre-call admission resize: the in-flight reservation cost is not yet
+-            # persisted, so the DB floor would discard it. Keep the original
+-            # fail-closed behavior (raise -> reserve_budget_for_request releases and
+-            # denies) rather than admitting against an inconsistent counter.
+-            raise RuntimeError(
+-                f"Cannot resize budget reservation against inconsistent counter {inconsistent[0].counter_key}"
+-            )
+-        applicable: Final = tuple(item for item, ok in zip(adjustments, consistent) if ok)
+-        applicable_pending: Final = tuple(
+-            PendingSpendIncrement(counter_key=item.counter_key, increment=item.adjustment) for item in applicable
+-        )
+-        if apply_consistent:
+-            await increment_spend_counters_pipeline(pending=applicable_pending)
+-        for item in inconsistent:
+-            await _reseed_reserved_entry(item=item, actual_cost=actual_cost)
+-        for item in adjustments if apply_consistent else inconsistent:
+-            item.entry["applied_adjustment"] = item.target_adjustment
+-        return () if apply_consistent else applicable_pending
++            inconsistent: Final = tuple(item for item, ok in zip(adjustments, consistent) if not ok)
++            if inconsistent and not reseed_on_inconsistent:
++                # Pre-call admission resize: the in-flight reservation cost is not yet
++                # persisted, so the DB floor would discard it. Keep the original
++                # fail-closed behavior (raise -> reserve_budget_for_request releases and
++                # denies) rather than admitting against an inconsistent counter.
++                raise RuntimeError(
++                    f"Cannot resize budget reservation against inconsistent counter {inconsistent[0].counter_key}"
++                )
++            applicable: Final = tuple(item for item, ok in zip(adjustments, consistent) if ok)
++            applicable_pending: Final = tuple(
++                PendingSpendIncrement(counter_key=item.counter_key, increment=item.adjustment) for item in applicable
++            )
++            if apply_consistent:
++                await increment_spend_counters_pipeline(pending=applicable_pending)
++            for item in inconsistent:
++                await _reseed_reserved_entry(item=item, actual_cost=actual_cost)
++            for item in adjustments if apply_consistent else inconsistent:
++                item.entry["applied_adjustment"] = item.target_adjustment
++            return () if apply_consistent else applicable_pending
++
++
++async def _settle_tag_entries_from_previous_cycle(entries, actual_cost, allow_reseed):
++    from litellm.proxy.proxy_server import (
++        increment_spend_counter_cache,
++        read_spend_counter_cache_value,
++        reseed_spend_counter_from_db,
++    )
++
++    for entry in entries:
++        previous_cycle = entry.get("tag_budget_cycle")
++        if previous_cycle is None:
++            continue
++        key = entry["counter_key"]
++        current_cycle = tag_budget_rollover.cycle(key)
++        if previous_cycle == current_cycle:
++            continue
++        if not allow_reseed:
++            raise RuntimeError("Cannot resize a Tag reservation after its budget reset")
++        if actual_cost > 0:
++            current_value, _ = await read_spend_counter_cache_value(key)
++            if current_value is None and not await reseed_spend_counter_from_db(key):
++                raise RuntimeError("Could not rehydrate the current Tag spend counter")
++            await increment_spend_counter_cache(counter_key=key, increment=actual_cost)
++        # This cycle never held the old estimate. Record the amount now applied
++        # so the second reconciliation or a cleanup does not repeat the charge.
++        entry["tag_budget_cycle"] = current_cycle
++        entry["reserved_cost"] = 0.0
++        entry["applied_adjustment"] = actual_cost
+ 
+ 
+ async def _reseed_reserved_entry(item: _EntryAdjustment, actual_cost: float) -> None:
+@@ -1259,13 +1301,16 @@
+     counter: _BudgetCounter,
+     reserved_cost: float,
+ ) -> dict[str, float | str]:
+-    return {
++    entry: dict[str, float | str] = {
+         "counter_key": counter.counter_key,
+         "entity_type": counter.entity_type,
+         "entity_id": counter.entity_id,
+         "reserved_cost": reserved_cost,
+         "applied_adjustment": 0.0,
+     }
++    if counter.counter_key.startswith(TAG_COUNTER_PREFIX):
++        entry["tag_budget_cycle"] = tag_budget_rollover.cycle(counter.counter_key)
++    return entry
+ 
+ 
+ def _get_entry_reserved_cost(entry: dict, default_reserved_cost: float) -> float:
+--- /dev/null
++++ b/litellm/proxy/spend_tracking/tag_budget_journal.py
+@@ -0,0 +1,95 @@
++"""Short-lived handoff for Tag costs not yet acknowledged by PostgreSQL."""
++
++import json
++from collections.abc import Sequence
++from dataclasses import asdict, dataclass, replace
++from uuid import uuid4
++
++from litellm.caching.redis_cache import RedisCache
++
++
++def pending_tag_key(tag: str) -> str:
++    return f"spend:tag-budget-intake:{tag}"
++
++
++@dataclass(frozen=True, slots=True)
++class TagBudgetCharge:
++    event_id: str
++    worker_id: str
++    names: tuple[str, ...]
++    amount: float
++    redis_accounted: bool = False
++
++
++class TagBudgetJournal:
++    def __init__(self, cache: RedisCache) -> None:
++        self.redis = cache.init_async_client()
++        self.name = cache.check_and_fix_namespace(key="spend:tag-budget-intake")
++        self.cache = cache
++
++    async def stage(self, charge: TagBudgetCharge) -> None:
++        async with self.redis.pipeline(transaction=True) as pipe:
++            pipe.hset(self.name, charge.event_id, json.dumps(asdict(charge)))
++            for tag in charge.names:
++                pipe.hset(self.cache.check_and_fix_namespace(key=pending_tag_key(tag)), charge.event_id, "1")
++            await pipe.execute()
++
++    async def acknowledge(self, charge: TagBudgetCharge) -> None:
++        async with self.redis.pipeline(transaction=True) as pipe:
++            pipe.hdel(self.name, charge.event_id)
++            for tag in charge.names:
++                pipe.hdel(self.cache.check_and_fix_namespace(key=pending_tag_key(tag)), charge.event_id)
++            await pipe.execute()
++
++    async def read(self) -> list[TagBudgetCharge]:
++        return [TagBudgetCharge(**json.loads(raw)) for raw in (await self.redis.hgetall(self.name)).values()]
++
++    async def mark_accounted(self, charge: TagBudgetCharge) -> None:
++        await self.redis.eval(
++            """
++            if redis.call('HEXISTS', KEYS[1], ARGV[1]) == 1 then
++                redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
++            end
++            """,
++            1, self.name, charge.event_id, json.dumps(asdict(replace(charge, redis_accounted=True))),
++        )
++
++    async def has_pending(self, tags: tuple[str, ...]) -> bool:
++        return bool(await self.redis.exists(
++            *(self.cache.check_and_fix_namespace(key=pending_tag_key(tag)) for tag in tags)
++        ))
++
++    async def missing_events(self, event_ids: Sequence[str]) -> list[str]:
++        values = await self.redis.hmget(self.name, event_ids)
++        return [event_id for event_id, value in zip(event_ids, values, strict=True) if value is None]
++
++    async def persist_absent(self, event_ids: Sequence[str]) -> list[str]:
++        return await self._sync_journal(event_ids, expected_membership=0)
++
++    async def persist_staged(self, charge: TagBudgetCharge) -> bool:
++        return bool(await self._sync_journal((charge.event_id,), expected_membership=1))
++
++    async def _sync_journal(self, event_ids: Sequence[str], *, expected_membership: int) -> list[str]:
++        # WAITAOF on the same connection confirms persistence up to the marker.
++        async with self.redis.pipeline(transaction=False) as pipe:
++            pipe.eval(
++                """
++                local expected = tonumber(ARGV[1])
++                local matched = {}
++                for i = 3, #ARGV do
++                    if redis.call('HEXISTS', KEYS[1], ARGV[i]) == expected then
++                        matched[#matched + 1] = ARGV[i]
++                    end
++                end
++                if #matched > 0 then
++                    redis.call('SET', KEYS[2], ARGV[2], 'EX', 60)
++                end
++                return matched
++                """,
++                2, self.name, f"{self.name}-fsync", expected_membership, uuid4().hex, *event_ids,
++            )
++            pipe.execute_command("WAITAOF", 1, 0, 1500)
++            observed, persisted = await pipe.execute()
++        if persisted[0] < 1:
++            return []
++        return [event_id.decode("utf-8") if isinstance(event_id, bytes) else event_id for event_id in observed]
+--- /dev/null
++++ b/litellm/proxy/spend_tracking/tag_budget_pending.py
+@@ -0,0 +1,154 @@
++"""Pending native Tag budget deltas. Consume them in the transaction applying spend."""
++
++import json
++from collections.abc import Mapping, Sequence
++from datetime import datetime
++from typing import Protocol
++
++from typing_extensions import LiteralString
++
++
++class _Database(Protocol):
++    async def execute_raw(self, query: LiteralString, *args: object) -> int: ...
++
++    async def query_raw(self, query: LiteralString, *args: object) -> list[dict]: ...
++
++
++async def append_tag_spend(db: _Database, event_id: str, names: Sequence[str], spend: float) -> None:
++    await db.execute_raw(
++        """
++        INSERT INTO "Daswork_TagBudgetPending" (tag_name, spend, event_id)
++        SELECT DISTINCT t.tag_name, $2::double precision, $3::text
++        FROM jsonb_array_elements_text(($1::text)::jsonb) AS requested(tag_name)
++        JOIN "LiteLLM_TagTable" AS t USING (tag_name)
++        ON CONFLICT (event_id, tag_name) WHERE event_id IS NOT NULL DO NOTHING
++        """,
++        json.dumps(names), spend, event_id,
++    )
++
++
++async def unconfirmed_tag_events(db: _Database, journal_events: Sequence[str]) -> list[str]:
++    rows = await db.query_raw(
++        """
++        SELECT DISTINCT event_id FROM "Daswork_TagBudgetPending"
++        WHERE event_id IS NOT NULL AND NOT confirmed
++          AND event_id NOT IN (SELECT jsonb_array_elements_text(($1::text)::jsonb))
++        ORDER BY event_id
++        LIMIT 512
++        """,
++        json.dumps(journal_events),
++    )
++    return [row["event_id"] for row in rows]
++
++
++async def confirm_tag_spend(db: _Database, event_ids: Sequence[str]) -> None:
++    await db.execute_raw(
++        """
++        UPDATE "Daswork_TagBudgetPending" SET confirmed = TRUE
++        WHERE NOT confirmed
++          AND event_id IN (SELECT jsonb_array_elements_text(($1::text)::jsonb))
++        """,
++        json.dumps(event_ids),
++    )
++
++
++async def claim_tag_spend(db: _Database, names: Sequence[str] | None = None) -> dict[str, float]:
++    rows = await db.query_raw(
++        """
++        WITH claimed AS (
++            UPDATE "Daswork_TagBudgetPending" SET settled = TRUE
++            WHERE period IS NULL AND confirmed AND NOT settled AND (
++                $1::text IS NULL OR tag_name IN (
++                    SELECT jsonb_array_elements_text(($1::text)::jsonb)
++                )
++            )
++            RETURNING tag_name, spend
++        )
++        SELECT tag_name, SUM(spend) AS spend
++        FROM claimed
++        GROUP BY tag_name
++        ORDER BY tag_name
++        """,
++        json.dumps(names) if names is not None else None,
++    )
++    return {row["tag_name"]: row["spend"] for row in rows}
++
++
++async def read_budget_spend(
++    db: _Database, names: Sequence[str],
++) -> dict[str, tuple[str, datetime, float, float]]:
++    rows = await db.query_raw(
++        """
++        SELECT t.tag_name, t.budget_id, b.budget_reset_at::text AS reset_at, t.spend,
++               COALESCE(p.spend, 0.0) AS pending
++        FROM "LiteLLM_TagTable" AS t
++        JOIN "LiteLLM_BudgetTable" AS b USING (budget_id)
++        LEFT JOIN LATERAL (
++            SELECT SUM(pending.spend) AS spend
++            FROM "Daswork_TagBudgetPending" AS pending
++            WHERE pending.tag_name = t.tag_name AND pending.period IS NULL AND NOT pending.settled
++        ) AS p ON TRUE
++        WHERE t.tag_name IN (SELECT jsonb_array_elements_text(($1::text)::jsonb))
++          AND b.budget_reset_at IS NOT NULL
++        """,
++        json.dumps(names),
++    )
++    return {
++        row["tag_name"]: (
++            row["budget_id"], datetime.fromisoformat(row["reset_at"]), row["spend"], row["pending"],
++        )
++        for row in rows
++    }
++
++
++async def settled_event_receipts(db: _Database) -> list[str]:
++    rows = await db.query_raw(
++        """
++        SELECT DISTINCT event_id FROM "Daswork_TagBudgetPending"
++        WHERE settled
++        ORDER BY event_id
++        LIMIT 512
++        """
++    )
++    return [row["event_id"] for row in rows]
++
++
++async def delete_settled_receipts(db: _Database, event_ids: Sequence[str]) -> None:
++    await db.execute_raw(
++        """
++        DELETE FROM "Daswork_TagBudgetPending"
++        WHERE settled AND event_id IN (SELECT jsonb_array_elements_text(($1::text)::jsonb))
++        """,
++        json.dumps(event_ids),
++    )
++
++
++async def stage_period_publications(db: _Database, periods: Mapping[str, str]) -> None:
++    await db.execute_raw(
++        """
++        INSERT INTO "Daswork_TagBudgetPending" (tag_name, spend, period)
++        SELECT tag_name, 0, period
++        FROM jsonb_each_text(($1::text)::jsonb) AS desired(tag_name, period)
++        ON CONFLICT (tag_name) WHERE period IS NOT NULL
++        DO UPDATE SET period = EXCLUDED.period
++        """,
++        json.dumps(dict(periods)),
++    )
++
++
++async def list_period_publications(db: _Database) -> dict[str, str]:
++    rows = await db.query_raw(
++        'SELECT tag_name, period FROM "Daswork_TagBudgetPending" WHERE period IS NOT NULL'
++    )
++    return {row["tag_name"]: row["period"] for row in rows}
++
++
++async def acknowledge_period_publications(db: _Database, periods: Mapping[str, str]) -> None:
++    await db.execute_raw(
++        """
++        DELETE FROM "Daswork_TagBudgetPending" AS pending
++        USING jsonb_each_text(($1::text)::jsonb) AS confirmed(tag_name, period)
++        WHERE pending.tag_name = confirmed.tag_name AND pending.period = confirmed.period
++        """,
++        json.dumps(dict(periods)),
++    )
+--- /dev/null
++++ b/litellm/proxy/spend_tracking/tag_budget_rollover.py
+@@ -0,0 +1,548 @@
++"""Single-worker experiment: order Tag writes and the rollover which deletes their old counters."""
++
++import asyncio
++import json
++from collections.abc import Iterable, Mapping
++from contextlib import asynccontextmanager
++from contextvars import ContextVar
++from dataclasses import dataclass, field
++from datetime import datetime, timedelta, timezone
++from math import isfinite
++from uuid import uuid4
++
++from litellm._logging import verbose_proxy_logger
++from litellm.proxy.spend_tracking.tag_budget_journal import TagBudgetCharge, TagBudgetJournal, pending_tag_key
++from litellm.proxy.spend_tracking.tag_budget_pending import (
++    _Database,
++    acknowledge_period_publications,
++    append_tag_spend,
++    confirm_tag_spend,
++    delete_settled_receipts,
++    list_period_publications,
++    read_budget_spend,
++    settled_event_receipts,
++    unconfirmed_tag_events,
++)
++
++TAG_COUNTER_PREFIX = "spend:tag:"
++TAG_PERIOD_PREFIX = "spend:tag-budget-period:"
++_SPEND_VERIFICATION_TIMEOUT = 2.0
++
++
++def period_marker_key(counter_key: str) -> str:
++    return TAG_PERIOD_PREFIX + counter_key.removeprefix(TAG_COUNTER_PREFIX)
++
++
++def period_identity(budget_id: str, reset_at: datetime) -> str:
++    if reset_at.tzinfo is None:
++        reset_at = reset_at.replace(tzinfo=timezone.utc)
++    return json.dumps((budget_id, reset_at.astimezone(timezone.utc).isoformat()), separators=(",", ":"))
++
++
++
++@dataclass(slots=True)
++class _Operation:
++    active: bool = True
++    settled: dict[str, float] = field(default_factory=dict)
++    pending_floor: dict[str, float] = field(default_factory=dict)
++    spend_epochs: dict[str, int] = field(default_factory=dict)
++
++
++@dataclass(slots=True)
++class _SpendCallback:
++    finished: asyncio.Event = field(default_factory=asyncio.Event)
++    keys: set[str] = field(default_factory=set)
++    staged: list[TagBudgetCharge] = field(default_factory=list)
++
++
++class TagBudgetRollover:
++    def __init__(self) -> None:
++        self._operations = 0
++        self._ready = asyncio.Event()
++        self._ready.set()
++        self._idle = asyncio.Event()
++        self._idle.set()
++        self._reset = asyncio.Lock()
++        self._unconfirmed: frozenset[str] = frozenset()
++        self._confirmed = asyncio.Event()
++        self._confirmed.set()
++        self._spend_epoch = 0
++        self._recording: dict[str, set[asyncio.Event]] = {}
++        self._callback: ContextVar[_SpendCallback | None] = ContextVar(
++            "tag_budget_spend_callback", default=None,
++        )
++        self._unverified_writes: dict[str, tuple[str, ...]] = {}
++        self._worker_id = uuid4().hex
++        self._current_operation: ContextVar[_Operation | None] = ContextVar("tag_budget_operation", default=None)
++        self._last_cycle: dict[str, int] = {}
++        self._pending_publication: dict[str, float] = {}
++        self._publication_periods: dict[str, str] = {}
++        self._publication_lock = asyncio.Lock()
++        self._deferred_keys: ContextVar[frozenset[str] | None] = ContextVar("deferred_tag_keys", default=None)
++
++    def cycle(self, counter_key: str) -> int:
++        return self._last_cycle.get(counter_key, 0)
++
++    def committed(self, new_spend: dict[str, float], periods: dict[str, str]) -> None:
++        assert not self._pending_publication and new_spend.keys() == periods.keys()
++        for key in new_spend:
++            self._last_cycle[key] = self.cycle(key) + 1
++        self._pending_publication = new_spend
++        self._publication_periods = periods
++
++    def begin_reset_confirmation(self, keys: Iterable[str]) -> None:
++        assert not self._unconfirmed
++        self._unconfirmed = frozenset(keys)
++        self._confirmed.clear()
++
++    def finish_reset_confirmation(self) -> None:
++        self._unconfirmed = frozenset()
++        self._confirmed.set()
++
++    async def finish_publication(self) -> None:
++        if not self._pending_publication:
++            return
++        from litellm.proxy.proxy_server import prisma_client
++
++        async with self._publication_lock:
++            pending = self._pending_publication
++            if not pending:
++                return
++            periods = self._publication_periods
++            await self._publish_redis_periods(pending, periods)
++            self._pending_publication = {}
++            self._publication_periods = {}
++            try:
++                await acknowledge_period_publications(
++                    prisma_client.db,
++                    {key.removeprefix(TAG_COUNTER_PREFIX): period for key, period in periods.items()},
++                )
++            except Exception as error:
++                verbose_proxy_logger.warning("Tag budget period acknowledgement will retry (%s)", type(error).__name__)
++
++    async def recover_period_publications(self, db: _Database) -> None:
++        staged = await list_period_publications(db)
++        if not staged:
++            return
++        async with self.reset(tuple(TAG_COUNTER_PREFIX + name for name in staged)):
++            # In-process settlement can have a newer seed than the original reset.
++            await self.finish_publication()
++            rows = await read_budget_spend(db, tuple(staged))
++            active = {}
++            pending = {}
++            for name, (budget_id, reset_at, settled, uncommitted) in rows.items():
++                if period_identity(budget_id, reset_at) == staged[name]:
++                    key = TAG_COUNTER_PREFIX + name
++                    active[key] = staged[name]
++                    pending[key] = settled + uncommitted
++            if active:
++                await self._publish_redis_periods(pending, active)
++            # The current SQL identity also lets us discard an obsolete stage.
++            await acknowledge_period_publications(db, staged)
++
++    @staticmethod
++    def _journal() -> TagBudgetJournal:
++        from litellm.proxy.proxy_server import spend_counter_cache
++
++        cache = spend_counter_cache.redis_cache
++        if cache is None:
++            raise RuntimeError("Tag budget intake requires the coordination Redis")
++        return TagBudgetJournal(cache)
++
++    async def require_no_pending_intake(self, periods: Mapping[str, str]) -> None:
++        names = tuple(key.removeprefix(TAG_COUNTER_PREFIX) for key in periods)
++        if await self._journal().has_pending(names):
++            raise RuntimeError("Tag budget reset awaits recovery of an unfinished charge")
++
++    async def recover_charge_intake(self, db: _Database) -> None:
++        journal = self._journal()
++        observed = await journal.read()
++        # A live callback can still hold reservations. Leave its stage alone.
++        if any(self._can_replay(charge) for charge in observed):
++            async with self.reset((TAG_COUNTER_PREFIX,)):
++                for charge in await journal.read():
++                    if self._can_replay(charge):
++                        await self._replay_charge(db, journal, charge)
++
++        # Redis can be acknowledged immediately before a process exit. Verify
++        # the absence of each SQL event after reading it, so a concurrent
++        # callback's newly staged charge does not get confirmed ahead of time.
++        unconfirmed = await unconfirmed_tag_events(db, [charge.event_id for charge in observed])
++        if unconfirmed:
++            missing = await journal.missing_events(unconfirmed)
++            if missing:
++                await confirm_tag_spend(db, missing)
++                for event_id in missing:
++                    self._unverified_writes.pop(event_id, None)
++
++    def _can_replay(self, charge: TagBudgetCharge) -> bool:
++        return charge.worker_id != self._worker_id or charge.redis_accounted
++
++    async def _replay_charge(self, db: _Database, journal: TagBudgetJournal, charge: TagBudgetCharge) -> None:
++        await append_tag_spend(db, charge.event_id, charge.names, charge.amount)
++        if not charge.redis_accounted:
++            # This worker never admitted requests on these guarded tags.
++            rows = await read_budget_spend(db, charge.names)
++            floors = {TAG_COUNTER_PREFIX + name: settled + pending
++                      for name, (_, _, settled, pending) in rows.items()}
++            periods = {TAG_COUNTER_PREFIX + name: period_identity(budget, reset_at)
++                       for name, (budget, reset_at, _, _) in rows.items()}
++            if floors:
++                await self._write_redis_periods(floors, periods)
++                self._refresh_local_period_balances(floors)
++        await journal.acknowledge(charge)
++        await confirm_tag_spend(db, (charge.event_id,))
++        self._unverified_writes.pop(charge.event_id, None)
++
++    async def clear_persisted_charge_receipts(self, db: _Database) -> None:
++        event_ids = await settled_event_receipts(db)
++        if event_ids:
++            absent = await self._journal().persist_absent(event_ids)
++            if absent:
++                await delete_settled_receipts(db, absent)
++
++    async def _publish_redis_periods(
++        self, pending: Mapping[str, float], periods: Mapping[str, str],
++    ) -> None:
++        live = await self._write_redis_periods(pending, periods, preserve_published=True)
++        self._refresh_local_period_balances(live)
++
++    @staticmethod
++    def _refresh_local_period_balances(live: Mapping[str, float]) -> None:
++        from litellm.proxy.proxy_server import spend_counter_cache
++
++        for key, value in live.items():
++            spend_counter_cache.in_memory_cache.delete_cache(key=f"spend_db_floor:{key}")
++            spend_counter_cache.in_memory_cache.set_cache(key=key, value=value)
++
++    async def _write_redis_periods(
++        self, pending: Mapping[str, float], periods: Mapping[str, str], *, preserve_published: bool = False,
++    ) -> dict[str, float]:
++        from litellm.proxy.proxy_server import spend_counter_cache
++
++        redis_cache = spend_counter_cache.redis_cache
++        if redis_cache is None:
++            raise RuntimeError("Tag budget rollover requires the coordination Redis")
++        ttl = redis_cache.get_ttl(ttl=None)
++        expires = None if ttl is None else timedelta(seconds=ttl)
++        numeric = {key: redis_cache.check_and_fix_namespace(key=key) for key in pending}
++        markers = {key: redis_cache.check_and_fix_namespace(key=period_marker_key(key)) for key in pending}
++        live = dict(pending)
++        async with redis_cache.init_async_client().pipeline(transaction=True) as transaction:
++            observed = {}
++            if preserve_published:
++                keys = (*markers.values(), *numeric.values())
++                await transaction.watch(*keys)
++                values = await transaction.mget(keys)
++                observed = dict(zip(keys, values, strict=True))
++                transaction.multi()
++
++            writes = 0
++            for key, value in pending.items():
++                amount_key, marker_key = numeric[key], markers[key]
++                marker = observed.get(marker_key)
++                if isinstance(marker, bytes):
++                    marker = marker.decode("utf-8")
++                if marker != periods[key]:
++                    transaction.set(amount_key, value, ex=expires)
++                    transaction.set(marker_key, periods[key])
++                    writes += 2
++                    continue
++
++                # A lost acknowledgement can leave this period live. Preserve
++                # reservations, settled spend and TTL from subsequent requests.
++                raw = observed.get(amount_key)
++                current = float(raw) if raw is not None else None
++                if current is not None and not isfinite(current):
++                    raise RuntimeError("Invalid Redis Tag budget counter")
++                if current is not None and current >= value:
++                    live[key] = current
++                else:
++                    transaction.set(amount_key, value, ex=expires if current is None else None, keepttl=current is not None)
++                    writes += 1
++            results = await transaction.execute()
++        if len(results) != writes or any(result is not True for result in results):
++            raise RuntimeError("Redis did not confirm all Tag budget counters")
++        return live
++
++    async def initialize_created_tag(self, counter_key: str, budget_id: str, reset_at: datetime) -> None:
++        # The caller owns the uncommitted Tag insert. No requests can use this
++        # Tag until PostgreSQL commits, and this operation excludes a reset.
++        period = period_identity(budget_id, reset_at)
++        await self._write_redis_periods({counter_key: 0.0}, {counter_key: period})
++
++    async def require_current_period(self, counter_keys: Iterable[str]) -> None:
++        from litellm.proxy.proxy_server import (
++            _raise_budget_unverifiable,
++            _repair_stale_spend_counter,
++            prisma_client,
++            spend_counter_cache,
++        )
++        keys = tuple(sorted(key for key in counter_keys if key.startswith(TAG_COUNTER_PREFIX)))
++        if not keys:
++            return
++        redis_cache = spend_counter_cache.redis_cache
++        if redis_cache is None or prisma_client is None:
++            _raise_budget_unverifiable(keys[0])
++        tags = [key.removeprefix(TAG_COUNTER_PREFIX) for key in keys]
++        try:
++            async with asyncio.timeout(_SPEND_VERIFICATION_TIMEOUT):
++                while True:
++                    await self._wait_for_spend_callbacks(keys)
++                    epoch = self._spend_epoch
++                    rows = await read_budget_spend(prisma_client.db, tags)
++                    periods = {
++                        TAG_COUNTER_PREFIX + name: (
++                            period_identity(budget_id, reset_at), settled, pending,
++                        )
++                        for name, (budget_id, reset_at, settled, pending) in rows.items()
++                    }
++                    if not periods:
++                        return
++                    lookup = [
++                        redis_cache.check_and_fix_namespace(key=key)
++                        for key in (*map(period_marker_key, periods), *periods)
++                    ]
++                    async with redis_cache.init_async_client().pipeline(transaction=False) as pipe:
++                        pipe.mget(lookup)
++                        for key in periods:
++                            pipe.exists(redis_cache.check_and_fix_namespace(
++                                key=pending_tag_key(key.removeprefix(TAG_COUNTER_PREFIX))
++                            ))
++                        values, *unconfirmed = await pipe.execute()
++                    if epoch == self._spend_epoch:
++                        break
++        except Exception:
++            _raise_budget_unverifiable(keys[0])
++        operation = self._current_operation.get()
++        assert operation is not None and operation.active
++        for (key, (expected, settled, pending)), marker, raw_amount, intake_pending in zip(
++            periods.items(), values[:len(periods)], values[len(periods):], unconfirmed, strict=True,
++        ):
++            actual = marker.decode("utf-8") if isinstance(marker, bytes) else marker
++            if intake_pending or actual != expected:
++                _raise_budget_unverifiable(key)
++            operation.spend_epochs[key] = epoch
++            operation.settled[key] = settled
++            try:
++                amount = None if raw_amount is None else float(raw_amount)
++            except (TypeError, ValueError):
++                _raise_budget_unverifiable(key)
++            if pending > 0:
++                operation.pending_floor[key] = settled + pending
++                self._require_floor(key, operation.pending_floor[key], amount)
++            else:
++                operation.pending_floor.pop(key, None)
++                if amount is not None and amount < settled:
++                    await _repair_stale_spend_counter(counter_key=key, db_spend=settled)
++
++    @asynccontextmanager
++    async def operation(
++        self, counter_keys: Iterable[str], *, publication: str = "required",
++        wait_for_confirmation: bool = False,
++    ):
++        current = self._current_operation.get()
++        keys = frozenset(key for key in counter_keys if key.startswith(TAG_COUNTER_PREFIX))
++        if (current is not None and current.active) or not keys:
++            yield
++            return
++        while True:
++            await self._ready.wait()
++            if not self._ready.is_set():
++                continue
++            unconfirmed = keys & self._unconfirmed
++            if not unconfirmed:
++                break
++            if not wait_for_confirmation:
++                from litellm.proxy.proxy_server import _raise_budget_unverifiable
++                _raise_budget_unverifiable(min(unconfirmed))
++            await self._confirmed.wait()
++        self._operations += 1
++        self._idle.clear()
++        operation = _Operation()
++        token = self._current_operation.set(operation)
++        try:
++            if publication != "skip":
++                try:
++                    await self.finish_publication()
++                except Exception:
++                    if publication == "required":
++                        from litellm.proxy.proxy_server import _raise_budget_unverifiable
++                        _raise_budget_unverifiable(next(iter(self._pending_publication), TAG_COUNTER_PREFIX))
++            yield
++        finally:
++            operation.active = False
++            self._current_operation.reset(token)
++            self._operations -= 1
++            if self._operations == 0:
++                self._idle.set()
++
++    @asynccontextmanager
++    async def settlement(self, counter_keys: Iterable[str], *, retry_publication: bool = True):
++        keys = frozenset(counter_keys)
++        mode = "attempt" if retry_publication else "skip"
++        async with self.operation(keys, publication=mode, wait_for_confirmation=True):
++            inherited = self._deferred_keys.get()
++            if inherited is not None:
++                yield inherited
++                return
++            if keys.isdisjoint(self._pending_publication):
++                yield frozenset()
++                return
++            async with self._publication_lock:
++                deferred = frozenset(self._pending_publication)
++                token = self._deferred_keys.set(deferred)
++                try:
++                    yield deferred
++                finally:
++                    self._deferred_keys.reset(token)
++
++    def has_uncommitted_spend(self, key: str) -> bool:
++        current = self._current_operation.get()
++        return current is not None and current.active and key in current.pending_floor
++
++    def settled_spend(self, key: str) -> float | None:
++        current = self._current_operation.get()
++        if current is None or not current.active:
++            return None
++        return current.settled.get(key)
++
++    async def _wait_for_spend_callbacks(self, keys: tuple[str, ...]) -> None:
++        from litellm.proxy.proxy_server import _raise_budget_unverifiable
++
++        while True:
++            for unverified in self._unverified_writes.values():
++                if affected := set(unverified).intersection(keys):
++                    _raise_budget_unverifiable(min(affected))
++            events = {event for key in keys for event in self._recording.get(key, ())}
++            if not events:
++                return
++            await asyncio.gather(*(event.wait() for event in events))
++
++    async def require_live_spend(self, key: str, amount: float | None) -> None:
++        current = self._current_operation.get()
++        if current is None or not current.active or key not in current.spend_epochs:
++            return
++        if current.spend_epochs[key] != self._spend_epoch:
++            await self.require_current_period((key,))
++            if current.spend_epochs[key] != self._spend_epoch:
++                from litellm.proxy.proxy_server import _raise_budget_unverifiable
++                _raise_budget_unverifiable(key)
++        if key in current.pending_floor:
++            self._require_floor(key, current.pending_floor[key], amount)
++        elif amount is not None:
++            self._require_floor(key, current.settled[key], amount)
++
++    @staticmethod
++    def _require_floor(key: str, floor: float, amount: float | None) -> None:
++        if floor > 0 and (amount is None or floor - amount > 1e-12):
++            from litellm.proxy.proxy_server import _raise_budget_unverifiable
++            _raise_budget_unverifiable(key)
++
++    @asynccontextmanager
++    async def spend_callback(self, *, updates_redis: bool = False):
++        if self._callback.get() is not None:
++            yield
++            return
++        callback = _SpendCallback()
++        token = self._callback.set(callback)
++        try:
++            yield
++            if updates_redis and callback.staged:
++                try:
++                    journal = self._journal()
++                    for charge in callback.staged:
++                        await journal.mark_accounted(charge)
++                except Exception as error:
++                    verbose_proxy_logger.warning(
++                        "Tag budget Redis accounting acknowledgement will retry (%s)", type(error).__name__,
++                    )
++        finally:
++            self._callback.reset(token)
++            if callback.keys:
++                self._spend_epoch += 1
++                for key in callback.keys:
++                    events = self._recording[key]
++                    events.remove(callback.finished)
++                    if not events:
++                        del self._recording[key]
++            callback.finished.set()
++
++    async def record_charge(self, db: _Database, names: tuple[str, ...], amount: float) -> None:
++        callback = self._callback.get()
++        assert callback is not None
++        keys = tuple(TAG_COUNTER_PREFIX + name for name in names)
++        new_keys = set(keys).difference(callback.keys)
++        if new_keys:
++            self._spend_epoch += 1
++            for key in new_keys:
++                self._recording.setdefault(key, set()).add(callback.finished)
++            callback.keys.update(new_keys)
++
++        charge = TagBudgetCharge(uuid4().hex, self._worker_id, names, amount)
++        journal = None
++        staged = False
++        try:
++            journal = self._journal()
++            await journal.stage(charge)
++            staged = True
++        except Exception as error:
++            verbose_proxy_logger.warning("Tag budget Redis intake unavailable (%s)", type(error).__name__)
++
++        try:
++            await append_tag_spend(db, charge.event_id, names, amount)
++        except BaseException as failure:
++            if journal is not None and isinstance(failure, Exception):
++                try:
++                    persisted = await journal.persist_staged(charge)
++                    staged = staged or persisted
++                except Exception as error:
++                    verbose_proxy_logger.warning(
++                        "Tag budget failed charge durability could not be confirmed (%s)", type(error).__name__,
++                    )
++            if staged:
++                self._carry_deferred_charge(keys, amount)
++                callback.staged.append(charge)
++            else:
++                self._unverified_writes[charge.event_id] = keys
++            raise
++
++        self._carry_deferred_charge(keys, amount)
++        if journal is None:
++            return
++        try:
++            await journal.acknowledge(charge)
++        except Exception as error:
++            if staged:
++                callback.staged.append(charge)
++            verbose_proxy_logger.warning("Tag budget intake acknowledgement will retry (%s)", type(error).__name__)
++        else:
++            try:
++                await confirm_tag_spend(db, (charge.event_id,))
++            except Exception as error:
++                verbose_proxy_logger.warning(
++                    "Tag budget pending charge confirmation will retry (%s)", type(error).__name__,
++                )
++
++    def _carry_deferred_charge(self, keys: tuple[str, ...], amount: float) -> None:
++        deferred = self._deferred_keys.get()
++        if deferred is not None:
++            for key in keys:
++                if key in deferred:
++                    self._pending_publication[key] += amount
++
++    @asynccontextmanager
++    async def reset(self, tag_keys: tuple[str, ...]):
++        if not tag_keys:
++            yield
++            return
++        async with self._reset:
++            self._ready.clear()
++            try:
++                await self._idle.wait()
++                yield
++            finally:
++                self._ready.set()
++
++
++tag_budget_rollover = TagBudgetRollover()

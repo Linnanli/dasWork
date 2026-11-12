@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import { expect } from './enterprise.js';
 import type { NativeProfileDeployment } from './native-profile-deployment.js';
 
@@ -21,6 +22,7 @@ export async function verifyNativeProfileBudget({
   proof: Record<string, any>;
 }) {
   expect(deployment.profileEvidence.productionImagesUsed).toBe(true);
+  expect(deployment.profileEvidence.nativeCoordinationRedisDatabase).toBe(2);
   expect(departmentId).toMatch(/^[1-9][0-9]*$/);
   Object.assign(proof, { accepted: false, formalAcceptance: false, paidSupplierCalls: 0,
     instantFleetPropagationClaimed: false, adjustments: [], requests: [] });
@@ -98,11 +100,17 @@ export async function verifyNativeProfileBudget({
     proof.adjustments.push({ amount, operation, nativeBudget: observed, observedAt: Date.now() });
     await unchanged();
   };
-  const send = async (success: boolean) => {
+  const send = async (status: 200 | 422 | 503) => {
+    const success = status === 200;
+    const prompt = {
+      200: 'Budget enforcement is ready. Reply with session-chain-ok.',
+      422: 'Budget is zero. Reply with session-chain-ok.',
+      503: 'Budget Redis is unreachable. Reply with session-chain-ok.'
+    }[status];
     const before = { protocol: protocol().length, observations: (await observations()).length,
       upstream: await calls(), answers: await page.getByText('session-chain-ok', { exact: true }).count(), at: Date.now() };
     await page.locator('.aui-lexical-input[contenteditable="true"]').last()
-      .fill(success ? 'Budget explicitly restored. Reply with session-chain-ok.' : 'Budget is zero. Reply with session-chain-ok.');
+      .fill(prompt);
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: '发送消息', exact: true }).click();
     let started: ReturnType<typeof protocol>[number] | undefined;
@@ -127,8 +135,10 @@ export async function verifyNativeProfileBudget({
       identitiesUnchanged: false };
     proof.requests.push(request);
     expect(resumeObserved).toBe(true);
-    expect(observed[0]).toMatchObject({ authorizationPresent: true, bearerPresent: true, status: success ? 200 : 422 });
-    expect(observed[0].failureClasses).toEqual(success ? [] : ['NATIVE_BUDGET_EXCEEDED']);
+    expect(observed[0]).toMatchObject({ authorizationPresent: true, bearerPresent: true, status });
+    expect(observed[0].failureClasses).toEqual({
+      200: [], 422: ['NATIVE_BUDGET_EXCEEDED'], 503: ['NATIVE_BUDGET_BACKEND_UNAVAILABLE']
+    }[status]);
     expect(upstreamDelta).toBe(success ? 1 : 0);
     await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
@@ -141,13 +151,51 @@ export async function verifyNativeProfileBudget({
 
   checkpoint('production-images-original-key-thread-and-processes-recorded-before-budget-adjustment');
   await adjust('0');
-  await send(false);
+  await send(422);
   checkpoint('production-images-native-budget-422-failed-terminal-zero-upstream-original-key-thread');
   await adjust(originalBudget.maximum);
-  await send(true);
+  await send(200);
   expect(proof.requests[0].turnId).not.toBe(proof.requests[1].turnId);
   proof.restoredBudget = await budget();
   expect(proof.restoredBudget).toEqual(originalBudget);
-  proof.accepted = true;
   checkpoint('production-images-explicit-original-budget-restore-completes-same-key-thread-without-restart');
+
+  const redis = await deployment.compose(['ps', '-q', 'redis']);
+  const network = deployment.project + '_litellm-data';
+  const owner = process.env.MANAGEMENT_TEST_RUN_ID;
+  expect(owner).toMatch(/^[a-f0-9]{8}$/);
+  expect(redis).toMatch(/^[a-f0-9]{64}$/);
+  expect(await deployment.docker(['inspect', '--format', '{{index .Config.Labels "com.daswork.test-run"}}', redis])).toBe(owner);
+  expect(await deployment.docker(['network', 'inspect', '--format', '{{index .Labels "com.daswork.test-run"}}', network])).toBe(owner);
+  const redisRuntime = () => deployment.docker(['inspect', '--format', '{{.Id}} {{.State.Pid}} {{.State.Running}}', redis]);
+  const redisBefore = await redisRuntime();
+  expect(redisBefore).toMatch(/^[a-f0-9]{64} [1-9][0-9]* true$/);
+  const nativeRedisReachable = () => deployment.compose(['exec', '-T', 'litellm', 'python', '-c',
+    'import socket\ntry:\n with socket.create_connection(("redis", 6379), 2):\n  print("reachable")\nexcept OSError:\n print("unreachable")']);
+  expect(await nativeRedisReachable()).toBe('reachable');
+  const recoverySeconds = Number(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c',
+    'from litellm.caching.redis_cache import REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT; print(REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT)']));
+  expect(recoverySeconds).toBe(60);
+  const redisFault = { disconnected: false, restored: false, recoverySeconds };
+  proof.coordinationRedisFault = redisFault;
+  // Isolate LiteLLM from the owned Redis. Java keeps its connection over enterprise-data.
+  await deployment.docker(['network', 'disconnect', network, redis]);
+  try {
+    await expect.poll(nativeRedisReachable).toBe('unreachable');
+    redisFault.disconnected = true;
+    await send(503);
+    checkpoint('native-redis-unreachable-rejects-on-original-key-thread-with-zero-upstream');
+  } finally {
+    await deployment.docker(['network', 'connect', '--alias', 'redis', network, redis]);
+  }
+  await expect.poll(nativeRedisReachable).toBe('reachable');
+  // A TCP probe does not clear the original process-local circuit breaker.
+  await setTimeout((recoverySeconds + 1) * 1000);
+  await send(200);
+  expect(await redisRuntime()).toBe(redisBefore);
+  expect(await budget()).toEqual(originalBudget);
+  expect(new Set(proof.requests.map((request: { turnId: string }) => request.turnId)).size).toBe(4);
+  redisFault.restored = true;
+  proof.accepted = true;
+  checkpoint('same-native-and-redis-processes-original-key-thread-recover-after-native-redis-reconnect');
 }

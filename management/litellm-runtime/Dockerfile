@@ -25,7 +25,8 @@ RUN cp uv.lock daswork/uv.lock && uv pip check && python daswork/verify-runtime.
 FROM runtime-system AS runtime
 USER root
 ARG DASWORK_RUNTIME_PATCH=daswork-router-cost-replay-off-peak-dates-v1
-LABEL org.daswork.profile="LITELLM_NATIVE_RUNTIME_V1" org.daswork.source-commit="246c0e126b6ef09654af058a9f0cb966ad78c18d" org.daswork.runtime-patch="${DASWORK_RUNTIME_PATCH}"
+ARG DASWORK_TAG_BUDGET_PATCH=none
+LABEL org.daswork.profile="LITELLM_NATIVE_RUNTIME_V1" org.daswork.source-commit="246c0e126b6ef09654af058a9f0cb966ad78c18d" org.daswork.runtime-patch="${DASWORK_RUNTIME_PATCH}" org.daswork.tag-budget-patch="${DASWORK_TAG_BUDGET_PATCH}"
 WORKDIR /app
 ENV PATH="/app/.venv/bin:${PATH}" PRISMA_BINARY_CACHE_DIR=/opt/prisma/binaries PRISMA_CLI_PATH=/opt/prisma/binaries/node_modules/.bin/prisma PRISMA_CLI_QUERY_ENGINE_TYPE=binary PRISMA_OFFLINE_MODE=true LITELLM_LOCAL_MODEL_COST_MAP=True LITELLM_TELEMETRY=False
 COPY --from=builder /app/.venv /app/.venv
@@ -35,7 +36,7 @@ COPY --from=builder /app/litellm-proxy-extras /app/litellm-proxy-extras
 COPY --from=builder /app/litellm/proxy/prisma_migration.py /app/litellm/proxy/prisma_migration.py
 COPY --from=builder /app/daswork /app/daswork
 COPY --from=builder /opt/prisma /opt/prisma
-RUN chmod -R a+rX /opt/prisma && python /app/daswork/verify-runtime.py --write /app/daswork/runtime-manifest.json
+RUN chmod -R a+rX /opt/prisma && python /app/daswork/verify-runtime.py --expected-tag-budget "$DASWORK_TAG_BUDGET_PATCH" --write /app/daswork/runtime-manifest.json
 EXPOSE 4000/tcp
 ENTRYPOINT ["/app/.venv/bin/litellm"]
 CMD ["--port", "4000"]

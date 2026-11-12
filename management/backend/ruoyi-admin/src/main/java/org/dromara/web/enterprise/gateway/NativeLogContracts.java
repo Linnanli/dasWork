@@ -30,12 +30,12 @@ public final class NativeLogContracts {
     /** Counts describe recorded log rows, never complete requests or budget counters. Null sums retain missing evidence. */
     public record LogMetrics(String logRows,String successfulRows,String failedRows,String unrecognizedRows,
                              String inputTokens,String outputTokens,String totalTokens,String rawAmount) { }
-    public record DeploymentDay(String shanghaiDate,LogMetrics metrics) { }
-    public record DeploymentGroup(String deploymentId,LogMetrics totals,List<DeploymentDay> days) { }
+    public record LogDay(String shanghaiDate,LogMetrics metrics) { }
+    public record DeploymentGroup(String deploymentId,LogMetrics totals,List<LogDay> days) { }
     public record DeploymentReference(String state,String dateBasis,String unassignedRows,List<DeploymentGroup> groups,String reasonCode) { }
     public record View(String contractVersion,Query query,List<Row> rows,int total,int totalPages,String source,
                        String timezone,String completeness,String currencyEvidence,String observedAt,List<String> reasonCodes,
-                       DeploymentReference deployments) { }
+                       DeploymentReference deployments,List<LogDay> organizationDays) { }
     static boolean publicId(String text){return text!=null && text.matches("[A-Za-z0-9._:-]{1,256}")
         && !text.matches("(?i)[0-9a-f]{64}") && !text.toLowerCase(java.util.Locale.ROOT).contains("sk-")
         && !text.toLowerCase(java.util.Locale.ROOT).contains("bearer");}

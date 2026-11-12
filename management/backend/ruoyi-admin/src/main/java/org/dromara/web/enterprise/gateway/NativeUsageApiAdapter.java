@@ -20,11 +20,17 @@ public final class NativeUsageApiAdapter {
     private final Clock clock;
     public NativeUsageApiAdapter(LiteLlmAdminAdapter transport,Clock clock){this.transport=transport;this.clock=clock;}
 
+    /** Reads the exact business organization; a null diagnostic ID leaves diagnostic exclusion unverified. */
     public Reference observe(String organizationId,String diagnosticOrganizationId,Range range) {
-        NativeV1Contracts.nativeId(organizationId);NativeV1Contracts.nativeId(diagnosticOrganizationId);
-        if(organizationId.equals(diagnosticOrganizationId))throw AiJson.invalid();
+        NativeV1Contracts.nativeId(organizationId);
+        String exclusion="";
+        if(diagnosticOrganizationId!=null){
+            NativeV1Contracts.nativeId(diagnosticOrganizationId);
+            if(organizationId.equals(diagnosticOrganizationId))throw AiJson.invalid();
+            exclusion="&exclude_organization_ids="+query(diagnosticOrganizationId);
+        }
         String path="/organization/daily/activity/aggregated?organization_ids="+query(organizationId)
-            +"&exclude_organization_ids="+query(diagnosticOrganizationId)+"&start_date="+range.startDate()
+            +exclusion+"&start_date="+range.startDate()
             +"&end_date="+range.endDate()+"&api_key_limit=1";
         var response=transport.exchange("GET",path,null);
         if(response.status()!=200)throw unavailable();

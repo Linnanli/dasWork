@@ -6,7 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import urllib.error
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -101,6 +100,46 @@ class ConfigurationTest(unittest.TestCase):
                     deployment.main()
                 compose.assert_not_called()
 
+    @patch.object(deployment, 'compose')
+    def test_tag_budget_maintenance_runs_offline_and_keeps_proof_off_command_line(self, compose):
+        compose.return_value = SimpleNamespace(stdout='running\n')
+        with self.assertRaisesRegex(RuntimeError, '停止 LiteLLM'):
+            deployment.tag_budget_maintenance({}, 'upgrade', '{"fixture":"ledger"}')
+        compose.assert_called_once()
+        compose.reset_mock()
+        compose.return_value = SimpleNamespace(stdout='exited\n')
+        deployment.tag_budget_maintenance({}, 'rollback', '{"fixture":"ledger"}')
+        call = compose.call_args
+        self.assertEqual(call.args[1][-3:], ['-m', 'daswork_native_policy.tag_budget', 'rollback'])
+        self.assertIn('--no-deps', call.args[1])
+        self.assertEqual(call.kwargs, {'input_text': '{"fixture":"ledger"}'})
+
+    @patch.object(deployment, 'compose')
+    def test_compose_stop_only_allows_the_native_service(self, compose):
+        self.write('DASWORK_PROJECT=owned\n')
+        with patch('sys.argv', ['daswork', 'compose', 'stop', 'litellm']):
+            deployment.main()
+        compose.assert_called_once_with(deployment.load_config(), ['stop', 'litellm'])
+        compose.reset_mock()
+        with patch('sys.argv', ['daswork', 'compose', 'stop', 'redis']), self.assertRaises(RuntimeError):
+            deployment.main()
+        compose.assert_not_called()
+
+    @patch.object(deployment, 'tag_budget_maintenance')
+    @patch.object(deployment, 'has_tag_budget_patch', return_value=True)
+    def test_fresh_schema_prepares_only_selected_tag_budget_image(self, selected, maintenance):
+        self.write('DASWORK_PROJECT=owned\n')
+        with (patch('sys.argv', ['daswork', 'up']), patch.object(deployment, 'preflight'),
+              patch.object(deployment, 'compose'), patch.object(deployment, 'smoke'),
+              patch.object(deployment, 'initialize_native_database') as initialize):
+            initialize.return_value = False
+            deployment.main()
+            selected.assert_not_called()
+            maintenance.assert_not_called()
+            initialize.return_value = True
+            deployment.main()
+            maintenance.assert_called_once_with(deployment.load_config(), 'upgrade', '{}')
+
     def test_recovery_cleans_up_on_cli_and_health_failures(self):
         recovery_spec = importlib.util.spec_from_file_location('recovery', SOURCE.parent / 'recovery.py')
         recovery = importlib.util.module_from_spec(recovery_spec)
@@ -141,6 +180,17 @@ class ConfigurationTest(unittest.TestCase):
 
 
 class InferenceProbeTest(unittest.TestCase):
+    def test_rejects_ports_rewritten_by_desktop_url_parser(self):
+        for authority in ('inference.example.test:08443', '[::1]:08443', 'localhost:443'):
+            with self.subTest(authority=authority), patch.object(deployment.ssl, 'create_default_context') as create_context:
+                values = {'ENTERPRISE_NATIVE_INFERENCE_BASE_URL': f'https://{authority}/v1'}
+                with self.assertRaisesRegex(RuntimeError, 'ENTERPRISE_NATIVE_INFERENCE_BASE_URL'):
+                    deployment.inference_probe(values)
+                create_context.assert_not_called()
+        with patch.object(deployment.ssl, 'create_default_context'):
+            values = {'ENTERPRISE_NATIVE_INFERENCE_BASE_URL': 'https://localhost/v1'}
+            self.assertEqual(deployment.inference_probe(values)[:2], ('localhost', None))
+
     def test_configured_hostname_port_and_separate_client_ca(self):
         with patch.object(deployment.ssl, 'create_default_context') as create_context:
             values = {'ENTERPRISE_NATIVE_INFERENCE_BASE_URL': 'https://inference.example.test:8443/v1',
@@ -181,18 +231,34 @@ class InferenceProbeTest(unittest.TestCase):
     @patch.object(deployment, 'compose', return_value=SimpleNamespace(stdout='DENIED'))
     @patch.object(deployment, 'resolved', return_value={'services': {}})
     @patch.object(deployment, 'check_inference')
-    @patch.object(deployment.urllib.request, 'urlopen')
-    def test_management_probe_uses_the_bound_address(self, urlopen, check_inference, _resolved, _compose):
-        urlopen.return_value.__enter__.return_value.status = 200
-        urlopen.side_effect = [urlopen.return_value, urlopen.return_value, urllib.error.HTTPError('', 404, '', {}, None)]
-        values = {'DASWORK_BIND_ADDRESS': '192.0.2.10', 'ENTERPRISE_WEB_PORT': '8080'}
+    @patch.object(deployment.http.client, 'HTTPConnection')
+    def test_management_probe_uses_the_bound_address(self, http, check_inference, _resolved, _compose):
+        connection = http.return_value
+        response = connection.getresponse.return_value.__enter__
         probe = ('inference.example.test', 443, object())
-        deployment.smoke(values, probe)
-        self.assertEqual([args.args[0] for args in urlopen.call_args_list], [
-            'http://192.0.2.10:8080/', 'http://192.0.2.10:8080/api/enterprise/setup/status',
-            'http://192.0.2.10:8080/api/enterprise/internal/ai/session-admission',
-        ])
-        check_inference.assert_called_once_with(*probe)
+        for bind, host in [('192.0.2.10', '192.0.2.10'), ('0.0.0.0', '127.0.0.1'), ('[::]', '::1')]:
+            with self.subTest(bind=bind):
+                http.reset_mock()
+                check_inference.reset_mock()
+                response.side_effect = [SimpleNamespace(status=code) for code in (200, 200, 404)]
+                deployment.smoke({'DASWORK_BIND_ADDRESS': bind, 'ENTERPRISE_WEB_PORT': '8080'}, probe)
+                self.assertEqual(http.call_count, 3)
+                for args in http.call_args_list:
+                    self.assertEqual(args.args, (host, 8080))
+                    self.assertEqual(args.kwargs, {'timeout': 10})
+                self.assertEqual([args.args for args in connection.request.call_args_list], [
+                    ('GET', '/'), ('GET', '/api/enterprise/setup/status'),
+                    ('POST', '/api/enterprise/internal/ai/session-admission'),
+                ])
+                check_inference.assert_called_once_with(*probe)
+
+        check_inference.reset_mock()
+        connection.reset_mock()
+        response.side_effect = [SimpleNamespace(status=302)]
+        with self.assertRaisesRegex(RuntimeError, '管理入口返回非预期状态'):
+            deployment.smoke({}, probe)
+        connection.request.assert_called_once_with('GET', '/')
+        check_inference.assert_not_called()
 
 
 @unittest.skipUnless(os.environ.get('DASWORK_COMPOSE_TEST') == '1', 'Explicit Docker Compose config check')

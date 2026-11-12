@@ -6,6 +6,7 @@ from pathlib import Path
 from .context import CaptureMiddleware, current_request, terminal_response
 from .control import HttpsControlClient, DenialConfiguration, DenialUnavailable
 from .session import SessionPolicy, SOURCE_UNAVAILABLE, CONTRACT as SESSION_CONTRACT
+from .tag_budget import check_startup_schema
 
 
 class PolicyApplication:
@@ -64,6 +65,7 @@ def create_app():
     profile = os.environ.get("DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE", SESSION_CONTRACT)
     if profile != SESSION_CONTRACT:
         raise DenialUnavailable()
+    check_startup_schema()
     import litellm
     from litellm.proxy import proxy_server
     from litellm.responses.main import base_llm_http_handler

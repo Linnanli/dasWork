@@ -40,11 +40,15 @@ export async function getUsageOverview(range: UsageRange) {
     v.logicalUsageState !== 'NOT_INTEGRATED' || v.nativeCnyCost !== null || v.shanghaiTrendState !== 'UNAVAILABLE' || v.watermark !== null ||
     !ref || !['OBSERVED', 'UNKNOWN'].includes(ref.state) || ref.dayBoundary !== 'UNVERIFIED' || ref.currencyEvidence !== 'UNVERIFIED' ||
     ref.usagePresence !== 'UNVERIFIED' || ref.callKindCoverage !== 'ALL_NATIVE_RECORDED_KINDS' || !Array.isArray(ref.days) ||
-    v.coverage?.completeness !== 'UNCONFIRMED' || v.coverage.historicalDepartmentScope !== 'NOT_SUPPORTED' || v.coverage.observedDays !== ref.days.length) throw conflict();
+    v.coverage?.completeness !== 'UNCONFIRMED' || v.coverage.historicalDepartmentScope !== 'NOT_SUPPORTED' || v.coverage.observedDays !== ref.days.length ||
+    !Array.isArray(v.reasonCodes)) throw conflict();
   if (ref.state === 'UNKNOWN') {
     if (ref.totals !== null || ref.days.length || ref.observedAt !== null || v.evidenceStatus !== 'UNKNOWN' || v.coverage.diagnosticIsolation !== 'UNVERIFIED') throw conflict();
   } else {
-    if (!counters(ref.totals) || !ref.observedAt || v.evidenceStatus !== 'PARTIAL' || v.coverage.diagnosticIsolation !== 'SEPARATE_ORGANIZATION_FILTERED' || ref.days.length > 31 ||
+    const isolationUnverified = v.reasonCodes.includes('DIAGNOSTIC_ISOLATION_UNVERIFIED');
+    const expectedIsolation = isolationUnverified ? 'UNVERIFIED' : 'SEPARATE_ORGANIZATION_FILTERED';
+    if (!counters(ref.totals) || !ref.observedAt || v.evidenceStatus !== 'PARTIAL' || v.coverage.diagnosticIsolation !== expectedIsolation ||
+      v.reasonCodes.includes('DIAGNOSTIC_ORGANIZATION_CONFLICT') || ref.days.length > 31 ||
       new Set(ref.days.map(d => d.nativeDate)).size !== ref.days.length || ref.days.some(d =>
         !validUsageRange({ startDate: d.nativeDate, endDate: d.nativeDate }) || d.nativeDate < range.startDate || d.nativeDate > range.endDate || !counters(d.counters) || !timing(d.timing, d.counters))) throw conflict();
     for (const field of ['nativeCalls', 'successfulCalls', 'failedCalls', 'inputTokens', 'outputTokens', 'totalTokens'] as const) {

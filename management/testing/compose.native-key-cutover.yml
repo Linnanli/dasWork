@@ -1,0 +1,23 @@
+# Preserve the same three data stores and host endpoints across an owned down/up.
+services:
+  postgres:
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U enterprise_test -d enterprise_test']
+  litellm-postgres:
+    tmpfs: !reset []
+    volumes:
+      - native-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U native_keys -d native_keys']
+  backend:
+    ports: !override
+      - '127.0.0.1:${TEST_KEY_CUTOVER_BACKEND_PORT:-}:8080'
+      - '127.0.0.1::5005'
+  frontend:
+    ports: !override ['127.0.0.1:${TEST_KEY_CUTOVER_FRONTEND_PORT:-}:80']
+  litellm:
+    ports: !override ['127.0.0.1:${TEST_KEY_CUTOVER_NATIVE_PORT:-}:4000']
+volumes:
+  native-postgres-data:
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}

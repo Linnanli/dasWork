@@ -26,7 +26,7 @@ function Overview() {
   const metrics = usageMetrics(ref?.totals);
   return <main aria-label="AI 用量概览" style={{ display: 'grid', gap: 16 }}>
     <Typography.Title level={2}>AI 用量概览</Typography.Title>
-    <Alert type="info" title="统计口径尚未全部核验" description="业务完成情况、人民币费用和上海日界趋势暂不可用。下方原生记录仅供参考，原生成功次数不代表任务完成；记录为空或为零，也不能证明没有调用或费用。" />
+    <Alert type="info" title="统计口径尚未全部核验" description="业务完成情况、人民币费用和完整的上海日趋势暂不可用。可在下方原生请求日志中查询企业已记录日志的上海日汇总。" />
     <Card title="查询范围">
       <Form layout="inline" onFinish={() => {
         if (!validUsageRange(draft)) { setNotice('请选择最多 31 天的有效日期范围'); return; }
@@ -54,6 +54,7 @@ function Overview() {
       <Card title="原生记录参考">
         <Typography.Paragraph type="secondary">日期采用原生记录的日期标签，日界未核验。此处包含该企业原生统计记录的各类调用；未核验 token 是否完整上报，金额未确认币种，不计入人民币费用。</Typography.Paragraph>
         {ref?.state === 'UNKNOWN' ? <Alert type="warning" title="原生来源未知" description={value.reasonCodes.join(' · ')} /> : <>
+          {value.coverage.diagnosticIsolation === 'UNVERIFIED' && <Alert type="info" title="诊断调用是否计入尚未核验" />}
           <Descriptions items={[
             { key: 'calls', label: '原生累计次数', children: ref?.totals?.nativeCalls },
             { key: 'success', label: '原生成功次数', children: ref?.totals?.successfulCalls },

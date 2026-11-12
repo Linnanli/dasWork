@@ -66,10 +66,21 @@ public class EnterpriseSessions {
     /** Opaque server-generated reference; the token itself stays exclusively in session Redis. */
     public String aiOriginReference() {
         EnterpriseActor actor = requireAiAdmin();
-        SaSession session = StpUtil.getTokenSession();
-        String token = StpUtil.getTokenValue(); String fingerprint = tokenFingerprint(token);
-        Instant expires = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseExpiresAt")));
-        Instant activity = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseLastActivity")));
+        String token = StpUtil.getTokenValue();
+        if (token == null || token.isEmpty()) throw unauthorized();
+        SaSession session;
+        Instant expires;
+        Instant activity;
+        try {
+            // The request actor can outlive its token session during an external read.
+            session = StpUtil.getStpLogic().getTokenSession(false);
+            if (session == null) throw unauthorized();
+            expires = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseExpiresAt")));
+            activity = Instant.ofEpochSecond(EnterpriseStore.number(session.get("enterpriseLastActivity")));
+        } catch (NotLoginException | NumberFormatException failure) {
+            throw unauthorized();
+        }
+        String fingerprint = tokenFingerprint(token);
         String reference = store.tx(() -> {
             // Serialize lazy legacy registration against logout even if a node cached an older session object.
             lockTokenAuthority(fingerprint);

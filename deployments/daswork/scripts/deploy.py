@@ -15,8 +15,6 @@ import subprocess
 import sys
 import tempfile
 from urllib.parse import urlsplit
-import urllib.request
-import urllib.error
 
 DEPLOYMENT = Path(__file__).resolve().parents[1]
 REPOSITORY = DEPLOYMENT.parents[1]
@@ -174,7 +172,7 @@ def inference_probe(values):
             raise ValueError()
         target = urlsplit(base)
         port = target.port
-        if port in (0, 443):
+        if port in (0, 443) or (port is not None and target.netloc.rsplit(":", 1)[1] != str(port)):
             raise ValueError()
     except ValueError:
         raise RuntimeError("ENTERPRISE_NATIVE_INFERENCE_BASE_URL 必须是桌面使用的 HTTPS /v1 地址。") from None
@@ -236,9 +234,35 @@ def initialize_native_database(values):
         identity = compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
             'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from information_schema.tables where table_schema=\'public\' and table_name in (\'LiteLLM_VerificationToken\',\'LiteLLM_OrganizationTable\')"'], capture=True).stdout.strip()
         require(identity == "2", "非空原生库缺少必要 schema；拒绝自动修改，请先核对部署版本。")
-        return  # Existing schema is preserved; upgrades are explicit maintenance work.
+        return False  # Existing schema is preserved; upgrades are explicit maintenance work.
     compose(values, ["run", "--rm", "--no-deps", "--entrypoint", "prisma", "litellm",
                      "db", "push", "--schema=/app/schema.prisma", "--skip-generate"], timeout=180)
+    return True
+
+
+def has_tag_budget_patch(values):
+    image = values.get("DASWORK_NATIVE_IMAGE") or "daswork/litellm-native-policy:local"
+    label = run(["docker", "image", "inspect", "--format",
+                 '{{index .Config.Labels "org.daswork.tag-budget-patch"}}', image], capture=True, timeout=15)
+    return label.stdout.strip() == "daswork-native-tag-budget-recovery-v1"
+
+
+def tag_budget_maintenance(values, operation, proof):
+    states = compose(values, ["ps", "--all", "--format", "{{.State}}", "litellm"], capture=True).stdout.split()
+    require(all(state in {"created", "exited", "dead"} for state in states),
+            "请先停止 LiteLLM 并核对在途费用，再维护 Tag 预算。")
+    compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
+                     "-m", "daswork_native_policy.tag_budget", operation], input_text=proof)
+
+
+def request_status(connection, method, path):
+    with closing(connection):
+        if method == "POST":
+            connection.request(method, path, body=b"{}", headers={"Content-Type": "application/json"})
+        else:
+            connection.request(method, path)
+        with connection.getresponse() as response:
+            return response.status
 
 
 def check_inference(host, port, context):
@@ -249,13 +273,7 @@ def check_inference(host, port, context):
         ("POST", "/enterprise/internal/ai/session-admission", 404),
     ]:
         try:
-            with closing(http.client.HTTPSConnection(host, port, context=context, timeout=10)) as connection:
-                if method == "POST":
-                    connection.request(method, path, body=b"{}", headers={"Content-Type": "application/json"})
-                else:
-                    connection.request(method, path)
-                with connection.getresponse() as response:
-                    status = response.status
+            status = request_status(http.client.HTTPSConnection(host, port, context=context, timeout=10), method, path)
         except ssl.SSLCertVerificationError:
             raise RuntimeError("推理入口证书校验失败，请核对配置的域名、证书链和 NATIVE_INGRESS_SMOKE_CA_FILE。") from None
         except (OSError, http.client.HTTPException):
@@ -271,17 +289,18 @@ def smoke(values, inference):
             require(len(row) == 1, "服务数量异常：" + service); row = row[0]
         require(row.get("State") == "running" and row.get("Health") == "healthy", "服务未就绪：" + service)
     bind = values.get("DASWORK_BIND_ADDRESS") or "127.0.0.1"
-    web_host = {"0.0.0.0": "127.0.0.1", "[::]": "[::1]"}.get(bind, bind)
-    web = "http://" + web_host + ":" + (values.get("ENTERPRISE_WEB_PORT") or "8002")
-    for path in ["/", "/api/enterprise/setup/status"]:
-        with urllib.request.urlopen(web + path, timeout=10) as response:
-            require(response.status == 200, "管理入口不可用。")
-    try:
-        with urllib.request.urlopen(web + "/api/enterprise/internal/ai/session-admission", data=b"{}", timeout=10):
-            raise RuntimeError("公网管理入口开放了内部 Hook。")
-    except urllib.error.HTTPError as failure:
-        with failure:
-            require(failure.code == 404, "公网管理入口未正确拒绝内部 Hook。")
+    host = bind.removeprefix("[").removesuffix("]")
+    web_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+    web_port = int(values.get("ENTERPRISE_WEB_PORT") or "8002")
+    for method, path, expected in [
+        ("GET", "/", 200), ("GET", "/api/enterprise/setup/status", 200),
+        ("POST", "/api/enterprise/internal/ai/session-admission", 404),
+    ]:
+        try:
+            status = request_status(http.client.HTTPConnection(web_host, web_port, timeout=10), method, path)
+        except (OSError, http.client.HTTPException):
+            raise RuntimeError("无法访问配置的管理入口 " + path + "。") from None
+        require(status == expected, "管理入口返回非预期状态：" + path)
     check_inference(*inference)
     # Use the installed Hook client and verify that Java actually received the unknown session.
     probe = '''import asyncio,json,os,ssl,urllib.request,urllib.error,uuid
@@ -337,7 +356,8 @@ def main():
         require(not rest, "up 不接受额外参数；开发构建单独运行 build。")
         probe = preflight(values)
         compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
-        initialize_native_database(values)
+        if initialize_native_database(values) and has_tag_budget_patch(values):
+            tag_budget_maintenance(values, "upgrade", "{}")
         compose(values, ["up", "-d", "--wait", "--wait-timeout", "180", "--no-build", "--pull", "never"], timeout=210)
         smoke(values, probe)
     elif operation == "down":
@@ -351,12 +371,21 @@ def main():
         require(all(x in resolved(values)["services"] for x in rest), "未知服务。")
         compose(values, ["logs", "--tail", "100", *rest])
     elif operation == "migrate":
-        require(not rest, "migrate 仅执行管理数据库版本迁移。")
-        compose(values, ["exec", "-T", "postgres", "bash", "/opt/enterprise-database/migrate.sh"])
+        if not rest:
+            compose(values, ["exec", "-T", "postgres", "bash", "/opt/enterprise-database/migrate.sh"])
+        else:
+            require(len(rest) in (2, 3) and rest[0] == "--native-tag-budget"
+                    and (len(rest) == 2 or rest[1] == "--rollback"),
+                    "用法：migrate --native-tag-budget [--rollback] VERIFIED_DRAIN_JSON")
+            require(has_tag_budget_patch(values), "请为 Tag 预算维护选择带对应补丁的策略镜像。")
+            tag_budget_maintenance(values, "rollback" if len(rest) == 3 else "upgrade", Path(rest[-1]).read_text())
     elif operation == "smoke":
         require(not rest, "smoke 不接受额外参数。")
         smoke(values, inference_probe(values))
     elif operation == "compose":
+        if rest == ["stop", "litellm"]:
+            compose(values, rest)
+            return
         require(rest and rest[0] in {"config", "exec", "ps", "logs", "port"}, "仅开放只读管理及显式容器内维护命令。")
         if rest[0] == "config":
             require(rest[1:] == ["--quiet"], "配置检查只允许 config --quiet，避免打印凭据。")

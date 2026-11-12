@@ -1,4 +1,4 @@
-"""Owned reset invocation. Default patches only the job clock; calendar mode uses container wall time."""
+"""Observe native scheduling or invoke the registered reset with an owned test clock."""
 import asyncio
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 from unittest.mock import patch
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -26,9 +27,20 @@ class BudgetCycleClockBoundary:
         self.app = app
         self.root = Path('/test-native-faults')
         self.calendar = os.environ.get('DASWORK_NATIVE_CALENDAR_TEST') == 'true'
+        self.scheduled = os.environ.get('DASWORK_NATIVE_CALENDAR_SCENARIO') == 'SCHEDULED_BUDGET_CYCLE'
+        self.redis_reset_gap = os.environ.get('DASWORK_NATIVE_BUDGET_RESET_GAP_TEST') == 'true'
+        candidate_reset_sha = os.environ.get('DASWORK_NATIVE_CALENDAR_RESET_SOURCE_SHA256')
+        if candidate_reset_sha and (
+                not self.scheduled or self.redis_reset_gap or not re.fullmatch('[a-f0-9]{64}', candidate_reset_sha)):
+            raise RuntimeError('Candidate reset source requires a valid SHA-256 and the owned schedule observation')
+        self.scheduled_sources = SOURCES | ({'reset_budget_job': candidate_reset_sha} if candidate_reset_sha else {})
         if self.calendar and (os.environ.get('FAKETIME_TIMESTAMP_FILE') != '/test-calendar/current-time'
                               or os.environ.get('FAKETIME_DONT_FAKE_MONOTONIC') != '1'):
             raise RuntimeError('Explicit owned container clock required')
+        if self.scheduled and not self.calendar:
+            raise RuntimeError('Scheduled reset observation requires the owned calendar clock')
+        if self.redis_reset_gap and not self.scheduled:
+            raise RuntimeError('Reset gap requires the owned scheduled budget cycle')
 
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'lifespan':
@@ -38,7 +50,10 @@ class BudgetCycleClockBoundary:
         async def startup(message):
             nonlocal task
             if message['type'] == 'lifespan.startup.complete':
-                task = asyncio.create_task(self.watch())
+                if self.scheduled:
+                    self.observe_schedule()
+                else:
+                    task = asyncio.create_task(self.watch())
             await send(message)
 
         try:
@@ -47,6 +62,67 @@ class BudgetCycleClockBoundary:
             if task is not None:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
+
+    def observe_schedule(self):
+        from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, EVENT_JOB_MISSED
+        from litellm.proxy import proxy_server
+        from litellm.proxy.common_utils import reset_budget_job, timezone_utils
+
+        modules = {'reset_budget_job': reset_budget_job, 'timezone_utils': timezone_utils}
+        for name, module in modules.items():
+            if hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest() != self.scheduled_sources[name]:
+                raise RuntimeError('Unreviewed native reset source')
+        job = proxy_server.scheduler.get_job('reset_budget_job')
+        if job is None or not isinstance(job.func.__self__, reset_budget_job.ResetBudgetJob):
+            raise RuntimeError('Real registered native reset job unavailable')
+        reset = job.func.__self__
+        settings = reset.reset_settings
+
+        def publish(name, evidence):
+            pending = self.root / (name + '.tmp')
+            pending.write_text(json.dumps(evidence))
+            pending.replace(self.root / name)
+
+        def finished(event):
+            if event.job_id != job.id:
+                return
+            publish('budget-scheduled-result.json', {
+                'scheduledAt': event.scheduled_run_time.isoformat(),
+                'observedAt': datetime.now(timezone.utc).isoformat(),
+                'state': {EVENT_JOB_EXECUTED: 'EXECUTED', EVENT_JOB_MISSED: 'MISSED', EVENT_JOB_ERROR: 'FAILED'}[event.code]
+            })
+
+        if self.redis_reset_gap:
+            invalidate = reset._invalidate_budget_cascade_caches
+            release = self.root / 'budget-reset-before-redis.release'
+
+            async def gated_invalidation(cascade):
+                tag_count = sum(key.startswith('spend:tag:') for key, _ in cascade.counter_resets)
+                if not tag_count:
+                    return await invalidate(cascade)
+                # The pinned native job invokes this method after its transaction commits.
+                reset._invalidate_budget_cascade_caches = invalidate
+                publish('budget-reset-before-redis.json', {
+                    'tagCounters': tag_count, 'observedAt': datetime.now(timezone.utc).isoformat(),
+                })
+                try:
+                    async with asyncio.timeout(85):
+                        while not release.is_file():
+                            await asyncio.sleep(0.05)
+                finally:
+                    await invalidate(cascade)
+
+            reset._invalidate_budget_cascade_caches = gated_invalidation
+
+        next_run = job.next_run_time
+        following_run = job.trigger.get_next_fire_time(next_run, next_run)
+        if following_run is None:
+            raise RuntimeError('Native reset job has no recurring trigger')
+        proxy_server.scheduler.add_listener(finished, EVENT_JOB_EXECUTED | EVENT_JOB_MISSED | EVENT_JOB_ERROR)
+        publish('budget-schedule.json', {'jobId': job.id, 'intervalSeconds': (following_run - next_run).total_seconds(),
+                'nextRun': next_run.isoformat(), 'observedAt': datetime.now(timezone.utc).isoformat(),
+                'timezone': settings.timezone, 'resetTime': settings.reset_time_of_day.isoformat(),
+                'podName': os.environ.get('POD_NAME'), 'nativeSources': self.scheduled_sources})
 
     async def watch(self):
         while True:

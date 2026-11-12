@@ -16,7 +16,7 @@ final class NativeLogDeploymentSummary {
         var groups=new TreeMap<String,SortedMap<String,Sum>>();int entries=0,unassigned=0;
         for(var row:rows){
             if(row.deploymentId()==null){unassigned++;continue;}
-            String day=Instant.parse(row.startedAt()).atZone(SHANGHAI).toLocalDate().toString();
+            String day=shanghaiDate(row);
             var days=groups.computeIfAbsent(row.deploymentId(),ignored->new TreeMap<>());
             if(!days.containsKey(day)){
                 if(++entries>MAX_DAY_ENTRIES)return new DeploymentReference("UNAVAILABLE","LOG_START_TIME_ASIA_SHANGHAI",null,List.of(),"NATIVE_LOG_DEPLOYMENT_CAPACITY");
@@ -26,11 +26,21 @@ final class NativeLogDeploymentSummary {
         }
         var result=new ArrayList<DeploymentGroup>();
         groups.forEach((id,days)->{
-            var total=new Sum();var daily=new ArrayList<DeploymentDay>();
-            days.forEach((date,sum)->{total.merge(sum);daily.add(new DeploymentDay(date,sum.metrics()));});
+            var total=new Sum();var daily=new ArrayList<LogDay>();
+            days.forEach((date,sum)->{total.merge(sum);daily.add(new LogDay(date,sum.metrics()));});
             result.add(new DeploymentGroup(id,total.metrics(),List.copyOf(daily)));
         });
         return new DeploymentReference("OBSERVED","LOG_START_TIME_ASIA_SHANGHAI",Integer.toString(unassigned),List.copyOf(result),null);
+    }
+
+    static List<LogDay> organizationDays(List<Row> rows) {
+        var days=new TreeMap<String,Sum>();
+        for(var row:rows)days.computeIfAbsent(shanghaiDate(row),ignored->new Sum()).add(row);
+        return days.entrySet().stream().map(day->new LogDay(day.getKey(),day.getValue().metrics())).toList();
+    }
+
+    private static String shanghaiDate(Row row) {
+        return Instant.parse(row.startedAt()).atZone(SHANGHAI).toLocalDate().toString();
     }
 
     private static final class Sum {

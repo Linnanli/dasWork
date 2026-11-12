@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import type { NativeLogView } from '../../src/api/enterprise/nativeLogTypes.js';
 import { loginPage, type Enterprise } from './enterprise.js';
 import type { NativeSessionDeployment } from './native-session.js';
+import { verifyNativeWriterCsv } from './native-writer-csv.js';
 
 /** Actual native daily writer only: all SQL here is read-only. No synthetic daily rows. */
 export async function verifyNativeDailyWriter({
@@ -60,6 +61,7 @@ export async function verifyNativeDailyWriter({
       'organization',(select native_id from enterprise_ai_native_subject where subject_type='ORGANIZATION'),
       'employee',(select native_id from enterprise_ai_native_subject where subject_type='USER' and subject_id=${employeeId}),
       'department',(select native_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=${departmentId}),
+      'departmentTeam',(select team_id from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=${departmentId}),
       'deployment',(select native_model_id from enterprise_ai_model where id=${modelId}))`)
     );
     for (const value of Object.values(owner)) expect(value).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
@@ -88,9 +90,9 @@ export async function verifyNativeDailyWriter({
       'organization',${daily('LiteLLM_DailyOrganizationSpend', 'organization_id', owner.organization)},
       'department',${daily('LiteLLM_DailyTagSpend', 'tag', owner.department)},
       'employee',${daily('LiteLLM_DailyUserSpend', 'user_id', owner.employee)},
-      'logs',(select coalesce(json_agg(x order by x.start_time),'[]'::json) from (select request_id,
+      'logs',(select coalesce(json_agg(x order by x.start_time),'[]'::json) from (select request_id,model,
         "startTime"::text as start_time,"endTime"::text as end_time,spend::text as amount,
-        prompt_tokens::text as input_tokens,completion_tokens::text as output_tokens
+        prompt_tokens::text as input_tokens,completion_tokens::text as output_tokens,organization_id,team_id,request_tags
         from "LiteLLM_SpendLogs" where "user"='${owner.employee}') x),
       'keys',(select json_agg(x order by x.key_alias) from (select md5(token) as token_fingerprint,
         key_alias,expires::text,user_id,organization_id,team_id,models,blocked,metadata from "LiteLLM_VerificationToken") x))`)
@@ -157,7 +159,12 @@ export async function verifyNativeDailyWriter({
     proof.afterNewRequest = settled;
     checkpoint('actual-post-Shanghai-midnight-request-still-belongs-to-original-native-date-label');
 
-    // Read the actual native API before Java adaptation; never retain keys or per-key metadata.
+    // Read the backend's configured exclusion before querying the native API directly.
+    const { organizationId: diagnosticOrganization } = JSON.parse(
+      await deployment.compose(['exec', '-T', 'backend', 'cat', '/test-native/diagnostic-subject.json'])
+    );
+    expect(diagnosticOrganization).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
+    expect(diagnosticOrganization).not.toBe(owner.organization);
     proof.nativeApi = JSON.parse(await deployment.compose([
       'exec', '-T', 'litellm', '/app/.venv/bin/python', '-c', `
 import json,os,ssl,sys,urllib.request,urllib.parse,urllib.error
@@ -165,7 +172,6 @@ from decimal import Decimal
 if os.environ.get('DASWORK_NATIVE_SESSION_CHAIN_TEST') != '1':
     raise RuntimeError('Owned native session fixture required')
 target=json.load(sys.stdin)
-diagnostic=json.load(open('/test-native/diagnostic-subject.json'))['organizationId']
 context=ssl.create_default_context(cafile='/test-native/ca.crt')
 fields=('api_requests','successful_requests','failed_requests','prompt_tokens','completion_tokens','total_tokens','spend')
 def metrics(row,prefix=''):
@@ -197,10 +203,10 @@ def read(path,params,entity):
                 for r in body.get('results',[])]}
 params={'start_date':target['startDate'],'end_date':target['endDate']}
 print(json.dumps({'organization':read('/organization/daily/activity/aggregated',
-    dict(params,organization_ids=target['organization'],exclude_organization_ids=diagnostic,api_key_limit=1),target['organization']),
+    dict(params,organization_ids=target['organization'],exclude_organization_ids=target['diagnosticOrganization'],api_key_limit=1),target['organization']),
     'department':read('/tag/daily/activity',dict(params,tags=target['department'],page=1,page_size=50),target['department'])}))
 `
-    ], JSON.stringify({ ...range, organization: owner.organization, department: owner.department })));
+    ], JSON.stringify({ ...range, organization: owner.organization, department: owner.department, diagnosticOrganization })));
 
     const read = async (path: string, contract: string, params: Record<string, string>) => {
       const response = await fetch(
@@ -259,6 +265,17 @@ print(json.dumps({'organization':read('/organization/daily/activity/aggregated',
     expect(proof.logs.before.total).toBe(2);
     expect(proof.logs.after.total).toBe(1);
     expect(proof.logs.after.rows[0].nativeRequestId).toBe(fresh[0].request_id);
+    for (const row of settled.logs) {
+      expect(row.organization_id).toBe(owner.organization);
+      expect(row.team_id).toBe(owner.departmentTeam);
+      expect(typeof row.request_tags === 'string' ? JSON.parse(row.request_tags) : row.request_tags)
+        .toContain(owner.department);
+    }
+    const userDailyScopeColumns = JSON.parse(await deployment.nativeSql(`select coalesce(json_agg(column_name order by column_name),'[]')
+      from information_schema.columns where table_schema=current_schema() and table_name='LiteLLM_DailyUserSpend'
+      and column_name in ('date','user_id','team_id','organization_id','department_id','request_tags')`));
+    expect(userDailyScopeColumns).toEqual(['date', 'user_id']);
+    proof.historicalSource = { loggedDirectTeamAndTag: true, userDailyScopeColumns };
     const groups = proof.logs.all.deployments;
     expect(groups).toMatchObject({ state: 'OBSERVED', dateBasis: 'LOG_START_TIME_ASIA_SHANGHAI' });
     expect(groups.groups).toHaveLength(1);
@@ -315,6 +332,20 @@ print(json.dumps({'organization':read('/organization/daily/activity/aggregated',
       fullPage: true
     });
     checkpoint('actual-management-browser-keeps-native-trend-and-Shanghai-log-details-separate');
+
+    const written = settled.logs.map((row: { start_time: string; model: string; input_tokens: string;
+      output_tokens: string; amount: string }) => ({
+      started_at: row.start_time, model: row.model, prompt_tokens: row.input_tokens,
+      completion_tokens: row.output_tokens, spend: row.amount
+    }));
+    proof.csv = [];
+    for (const date of [nativeDay, afterDay]) {
+      proof.csv.push(await verifyNativeWriterCsv({
+        deployment, admin: reader, page: managementPage, organization: owner.organization, written, testInfo,
+        selectedRange: { startDate: date, endDate: date }
+      }));
+    }
+    checkpoint('actual-native-java-browser-csv-agrees-by-native-date-across-Shanghai-midnight');
 
     const files = [
       'proxy/db/db_spend_update_writer.py',

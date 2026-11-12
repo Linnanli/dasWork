@@ -37,7 +37,7 @@ async function main() {
   await assertFile(serverPath, 'daswork-app-tools MCP server')
   await assertFile(packagedExecutable, 'packaged Electron executable')
 
-  await assertLauncherNeedsExplicitRuntime(launcher, serverPath, pluginRoot)
+  await assertLauncherNeedsExplicitRuntime(launcher, serverPath, pluginRoot, packagedExecutable)
 
   const pipePath =
     process.platform === 'win32'
@@ -94,17 +94,23 @@ async function main() {
   }
 }
 
-async function assertLauncherNeedsExplicitRuntime(launcher, serverPath, pluginRoot) {
-  const child = spawn(launcher, [serverPath], {
-    cwd: pluginRoot,
-    env: { PATH: '' },
-    shell: process.platform === 'win32'
-  })
-  const { code, stderr } = await collectExit(child)
-  assert(
-    code === 127 && stderr.includes('could not find a Node runtime'),
-    `Launcher used an undeclared Node fallback (${code}): ${stderr}`
-  )
+async function assertLauncherNeedsExplicitRuntime(launcher, serverPath, pluginRoot, executable) {
+  const cases = [
+    { env: { ELECTRON_RUN_AS_NODE: '1' }, missing: 'DASWORK_MCP_NODE_PATH' },
+    { env: { DASWORK_MCP_NODE_PATH: executable }, missing: 'ELECTRON_RUN_AS_NODE=1' }
+  ]
+  for (const { env, missing } of cases) {
+    const child = spawn(launcher, [serverPath], {
+      cwd: pluginRoot,
+      env: { PATH: '', ...env },
+      shell: process.platform === 'win32'
+    })
+    const { code, stderr } = await collectExit(child)
+    assert(
+      code === 127 && stderr.includes(`${missing} is required.`),
+      `Launcher did not reject missing ${missing} (${code}): ${stderr}`
+    )
+  }
 }
 
 async function assertFile(path, label) {

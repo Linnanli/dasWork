@@ -14,7 +14,8 @@ gate_lock = Lock()
 
 def wait_for_budget_response_release():
     if (os.environ.get("DASWORK_NATIVE_SESSION_BUDGET_TEST") != "true"
-            and os.environ.get("DASWORK_NATIVE_BUDGET_CYCLE_TEST") != "true"):
+            and os.environ.get("DASWORK_NATIVE_BUDGET_CYCLE_TEST") != "true"
+            and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") != "BUDGET_CONCURRENCY"):
         return
     if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
             or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
@@ -32,6 +33,13 @@ def wait_for_budget_response_release():
                 raise RuntimeError("Explicit owned reservation failure fixture required")
             if str(uuid.UUID(identity)) != identity:
                 raise ValueError("Invalid owned response barrier identity")
+            reported_prompt_tokens = plan.get("reportedPromptTokens")
+            if reported_prompt_tokens is not None and (
+                os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") != "BUDGET_SCHEDULE"
+                or os.environ.get("DASWORK_NATIVE_BUDGET_CYCLE_TEST") != "true"
+                or type(reported_prompt_tokens) is not int or not 10 < reported_prompt_tokens <= 1_000_000
+            ):
+                raise ValueError("Invalid synthetic usage for the owned scheduled budget response")
             marker.unlink()
         except FileNotFoundError:
             return
@@ -41,7 +49,7 @@ def wait_for_budget_response_release():
         if time.monotonic() >= deadline:
             raise RuntimeError("Owned upstream response release timed out")
         time.sleep(0.025)
-    return outcome
+    return plan
 
 
 def wait_for_session_stream_release():
@@ -116,7 +124,9 @@ def wait_for_long_queue_release(identity, emit):
 
 def take_stop_stream_gate():
     """Claim one owned stream; another thread may independently claim the next gate."""
-    if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "STOP_ISOLATION":
+    scenario = os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO")
+    if scenario != "STOP_ISOLATION" and not (scenario == "NATIVE_PROFILE"
+            and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "BUDGET_CANCELLATION"):
         return None
     if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
             or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
@@ -471,7 +481,8 @@ class SessionFixture(BaseHTTPRequestHandler):
                 # An incomplete chunked body produces a real transport error after the first event.
                 self.close_connection = True
                 return
-        if wait_for_budget_response_release() == "failure":
+        budget_response = wait_for_budget_response_release()
+        if budget_response and budget_response["outcome"] == "failure":
             payload = b'{"error":{"message":"Owned synthetic upstream failure","type":"fixture_failure"}}'
             self.send_response(500)
             self.send_header("Content-Type", "application/json")
@@ -482,7 +493,8 @@ class SessionFixture(BaseHTTPRequestHandler):
         native_command = native_command_response(body) or native_host_response(body) or native_mcp_response(body)
         native_compaction = native_compaction_response(body)
         identity = {"id": "chatcmpl-session-" + str(uuid.uuid4()), "created": int(time.time()), "model": body["model"]}
-        usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+        prompt_tokens = budget_response.get("reportedPromptTokens", 10) if budget_response else 10
+        usage = {"prompt_tokens": prompt_tokens, "completion_tokens": 5, "total_tokens": prompt_tokens + 5}
         if native_compaction:
             usage = native_compaction.get("usage", usage)
         self.send_response(200)

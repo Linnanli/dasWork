@@ -37,6 +37,21 @@ test('日志只发业务筛选，无 A09/Key 前置，保留大整数与未核�
 
 const metrics = () => ({ logRows: '1', successfulRows: '1', failedRows: '0', unrecognizedRows: '0',
   inputTokens: '9007199254740993', outputTokens: '2', totalTokens: '9007199254740995', rawAmount: '0.000000001' });
+test('企业上海日汇总覆盖整次查询，冲突或旧响应只隐藏汇总', async () => {
+  const range = { ...query, startDate: '2026-10-21', pageSize: 1 };
+  const organizationDays = [{ shanghaiDate: '2026-10-21', metrics: { ...metrics(), inputTokens: null } },
+    { shanghaiDate: '2026-10-22', metrics: { ...metrics(), rawAmount: '0.000060599999999999996' } }];
+  const reply = { ...fixture(), query: range, total: 2, totalPages: 2, organizationDays };
+  expect((await load(reply).getNativeLogs(range)).organizationDays).toEqual(organizationDays);
+  for (const badDays of [undefined, [organizationDays[1]], [...organizationDays].reverse(),
+    [organizationDays[0], { ...organizationDays[1], metrics: { ...metrics(), successfulRows: '0', failedRows: '1' } }]]) {
+    const view = await load({ ...reply, organizationDays: badDays }).getNativeLogs(range);
+    expect(view.rows).toHaveLength(1);
+    expect(view.organizationDays).toBeNull();
+  }
+  const employeeQuery = { ...range, employeeId: '2' };
+  expect((await load({ ...reply, query: employeeQuery }).getNativeLogs(employeeQuery)).organizationDays).toBeNull();
+});
 function deploymentFixture() {
   return { ...fixture(), rows: fixture().rows.map(row => ({ ...row, deploymentId: 'deployment-a' })), deployments: {
     state: 'OBSERVED', dateBasis: 'LOG_START_TIME_ASIA_SHANGHAI', unassignedRows: '0', reasonCode: null,

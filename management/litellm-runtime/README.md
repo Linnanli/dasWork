@@ -34,6 +34,21 @@ cd management/backend
 
 真实 HTTP 测试通过显式 profile 选镜像，保留无授权 Organization 403；该模式没有授权替身和 Provider 推理。源码覆盖开发夹具仍由 `management/testing/native-source-contract` 独立维护，默认不进入此 profile，不因新目标镜像尚未构建而静默回退。
 
+### 构建可选的 Tag 预算候选
+
+```sh
+bash management/litellm-runtime/build-image.sh --tag-budget
+docker build --pull=false \
+  --build-arg NATIVE_RUNTIME=daswork/litellm-native-runtime:246c0e12-off-peak-dates-tag-budget-v1 \
+  -t daswork/litellm-native-policy:246c0e12-off-peak-dates-tag-budget-v1 \
+  management/litellm-runtime/native-policy-v1
+docker run --rm --network none --entrypoint python \
+  daswork/litellm-native-policy:246c0e12-off-peak-dates-tag-budget-v1 \
+  /app/daswork/verify-runtime.py --require-patch --expected-tag-budget daswork-native-tag-budget-recovery-v1
+```
+
+该选项在固定源码和日期补丁之上打包 10 个 Tag 预算模块。原生进程用待写表恢复未确认的费用及周期发布，部署维护用该表的版本注释记录初始化状态。镜像构建逐一核对实际安装文件及随附 SQL。部署时用 `DASWORK_NATIVE_IMAGE` 显式选择上述策略镜像。存量库的部署与回滚见[维护说明](../../deployments/daswork/README.md#tag-预算补丁的存量切换)。
+
 ## 验收边界
 
 以当次构建结果、实际镜像内容摘要、镜像内清单和真实 HTTP/PostgreSQL 测试报告验收。企业授权、人民币价格来源、历史费用冻结、实际部署采用和模型启用独立验收。[开发部署说明](../../deployments/daswork/README.md)

@@ -2,7 +2,7 @@ import { validNativeAmount } from '../../utils/nativeAmount';
 import { EnterpriseError, enterpriseRequest } from './request';
 import { validUsageRange } from './usage';
 import type { NativeLogQuery, NativeLogView } from './nativeLogTypes';
-import { publicDeploymentId, readLogDeployments } from './logDeployments';
+import { publicDeploymentId, readLogDeployments, readOrganizationLogDays } from './logDeployments';
 
 const version = 'LITELLM_NATIVE_LOGS_V1';
 const publicId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9._:-]{1,256}$/.test(v) &&
@@ -52,5 +52,6 @@ export async function getNativeLogs(input: NativeLogQuery): Promise<NativeLogVie
   return { contractVersion: version, query, rows, total: v.total, totalPages: v.totalPages, source: v.source,
     timezone: v.timezone, completeness: v.completeness, currencyEvidence: v.currencyEvidence, observedAt: v.observedAt,
     reasonCodes: ['ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF', 'PAGINATION_NOT_ATOMIC', 'CURRENCY_UNVERIFIED', 'TTFT_STREAMING_MODE_UNVERIFIED'],
-    deployments: readLogDeployments(v.deployments, query, rows, v.total) };
+    deployments: readLogDeployments(v.deployments, query, rows, v.total),
+    organizationDays: readOrganizationLogDays(v.organizationDays, query, rows, v.total) };
 }

@@ -71,11 +71,15 @@ public final class NativeLogApiAdapter {
         if(System.nanoTime()>deadline)throw failure("NATIVE_LOG_DEADLINE");
         found.sort(Comparator.comparing((Row row)->Instant.parse(row.startedAt())).reversed().thenComparing(Row::nativeRequestId));
         var deployments=NativeLogDeploymentSummary.build(found);
+        // A department grant or any drill-down filter limits the observed population.
+        var organizationDays=scope.departmentTeams()==null && scope.employee()==null && scope.departmentTag()==null
+            && scope.modelRoutes().isEmpty() && query.status()==null && query.requestId()==null
+            ? NativeLogDeploymentSummary.organizationDays(found) : null;
         if(System.nanoTime()>deadline)throw failure("NATIVE_LOG_DEADLINE");
         int from=Math.min(found.size(),(query.page()-1)*query.pageSize()),to=Math.min(found.size(),from+query.pageSize());
         return new View(VERSION,query,List.copyOf(found.subList(from,to)),found.size(),(found.size()+query.pageSize()-1)/query.pageSize(),
             "LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",clock.instant().toString(),
-            List.of("ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF","PAGINATION_NOT_ATOMIC","CURRENCY_UNVERIFIED","TTFT_STREAMING_MODE_UNVERIFIED"),deployments);
+            List.of("ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF","PAGINATION_NOT_ATOMIC","CURRENCY_UNVERIFIED","TTFT_STREAMING_MODE_UNVERIFIED"),deployments,organizationDays);
     }
     private Map<String,Object> request(String path,Duration timeout){
         try{var reply=transport.exchange("GET",path,null,timeout);if(reply.status()!=200)throw unavailable();return map(NativeProtocolJson.read(reply.body()));}

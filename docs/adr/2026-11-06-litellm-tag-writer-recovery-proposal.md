@@ -64,3 +64,5 @@
 本批只完成固定安装内容核对与设计提案。源码读取轮次 `f4575837` 退出 0，不是业务恢复测试；前批恢复失败未重跑、未修复。原 28 个容器及 8 个运行容器的实际 host PID、镜像、状态和端口保持；本轮只读容器已删除，没有创建网络或卷，零模型/付费调用。原证据、Git HEAD、暂存区和其他修改保留。
 
 业务恢复本机验收、正式验收和全包目标均未完成。新修复的授权来自用户对业务逻辑错误的确认，architecture 技能本身没有要求审批；本提案不替代用户授权。最终核对见[本批记录](../../management/testing/results/litellm-writer-recovery-review-20261106-evidence/final-review.json)。
+
+2026-11-12 在无网络容器中读取固定日期策略镜像与可选 Tag 预算策略镜像的实际安装源码。两者的 Redis 缓冲模块文件哈希相同。Tag 日统计的入队、Redis LPOP、提交及恢复等七处函数的 AST 哈希均相同。此次核对覆盖安装源码，崩溃漏记仍以原故障轮次为据，方案 C 保持提案状态。[镜像及函数摘要](../../management/testing/results/litellm-a04-single-instance-20261111/statistics-day-boundary/a04110d0/tag-daily-writer-image-ast.json)

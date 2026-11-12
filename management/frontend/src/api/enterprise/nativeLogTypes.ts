@@ -36,8 +36,8 @@ export interface LogMetrics {
   totalTokens: string | null;
   rawAmount: string | null;
 }
-export interface DeploymentDay { shanghaiDate: string; metrics: LogMetrics }
-export interface DeploymentGroup { deploymentId: string; totals: LogMetrics; days: DeploymentDay[] }
+export interface LogDay { shanghaiDate: string; metrics: LogMetrics }
+export interface DeploymentGroup { deploymentId: string; totals: LogMetrics; days: LogDay[] }
 export interface DeploymentReference {
   state: 'OBSERVED' | 'UNAVAILABLE';
   dateBasis: 'LOG_START_TIME_ASIA_SHANGHAI';
@@ -58,4 +58,5 @@ export interface NativeLogView {
   observedAt: string;
   reasonCodes: string[];
   deployments: DeploymentReference;
+  organizationDays: LogDay[] | null;
 }

@@ -11,6 +11,20 @@ import re
 import sys
 import tomllib
 
+TAG_BUDGET_PATCH = 'daswork-native-tag-budget-recovery-v1'
+TAG_BUDGET_MODULES = {
+    'litellm/proxy/common_utils/reset_budget_job.py',
+    'litellm/proxy/db/db_spend_update_writer.py',
+    'litellm/proxy/db/spend_counter_reseed.py',
+    'litellm/proxy/hooks/proxy_track_cost_callback.py',
+    'litellm/proxy/management_endpoints/tag_management_endpoints.py',
+    'litellm/proxy/proxy_server.py',
+    'litellm/proxy/spend_tracking/budget_reservation.py',
+    'litellm/proxy/spend_tracking/tag_budget_journal.py',
+    'litellm/proxy/spend_tracking/tag_budget_pending.py',
+    'litellm/proxy/spend_tracking/tag_budget_rollover.py',
+}
+
 
 def require(condition, message):
     if not condition:
@@ -45,6 +59,32 @@ def verify_inputs(directory, inputs):
     lock = json.loads((directory / 'runtime-lock.json').read_text())
     for item in lock['files']:
         require(sha(inputs / item['path']) == item['sha256'], 'Source input mismatch: ' + item['path'])
+    verify_tag_budget(directory, inputs, lock['sourceCommit'])
+
+
+def verify_tag_budget(directory, source_root, source_commit):
+    manifest = directory / 'tag-budget-manifest.json'
+    schema = directory / 'tag-budget-pending.sql'
+    if not manifest.exists():
+        require(not schema.exists(), 'Tag budget schema has no runtime manifest')
+        return {}
+    patch = json.loads(manifest.read_text())
+    require(patch['patchId'] == TAG_BUDGET_PATCH and patch['schemaVersion'] == 1
+            and patch['sourceCommit'] == source_commit and patch['schemaFile'] == schema.name,
+            'Unsupported Tag budget manifest')
+    paths = [item['path'] for item in patch['files']]
+    require(len(paths) == len(TAG_BUDGET_MODULES) and set(paths) == TAG_BUDGET_MODULES,
+            'Unsupported Tag budget source manifest')
+    sources = {}
+    for item in patch['files']:
+        name = item['path']
+        installed = (source_root / name).resolve()
+        require(installed.is_relative_to(source_root.resolve()), 'Tag budget module is outside the runtime: ' + name)
+        require(sha(installed) == item['patchedSha256'], 'Tag budget source mismatch: ' + name)
+        sources[name] = item['patchedSha256']
+    require(sha(schema) == patch['schemaSha256'], 'Tag budget schema content mismatch')
+    return dict(tagBudgetPatch=TAG_BUDGET_PATCH, tagBudgetSources=sources,
+                tagBudgetPatchManifestSha256=sha(manifest), tagBudgetSchemaSha256=patch['schemaSha256'])
 
 
 def collect(directory, require_patch=False):
@@ -106,6 +146,8 @@ def collect(directory, require_patch=False):
         currencyEvidence='UNVERIFIED', freezeState='UNVERIFIED', formalLicensedEnterpriseAcceptance=False)
     facts['integrationSources'] = integration_sources
     facts['runtimePatchManifestSha256'] = sha(directory / 'runtime-patch-manifest.json')
+    facts.update(verify_tag_budget(directory, Path(modules['litellm']).parents[1], lock['sourceCommit']))
+    require('tagBudgetPatch' not in facts or selection != 'none', 'Tag budget requires the date patch')
     return facts
 
 
@@ -116,12 +158,15 @@ def main():
     action.add_argument('--check-inputs', type=Path)
     action.add_argument('--write', type=Path)
     action.add_argument('--require-patch', action='store_true')
+    parser.add_argument('--expected-tag-budget', choices=('none', TAG_BUDGET_PATCH))
     args = parser.parse_args()
     if args.check_inputs is not None:
         verify_inputs(args.directory, args.check_inputs)
         print('Runtime source inputs: PASS')
         return
     facts = collect(args.directory, args.require_patch)
+    if args.expected_tag_budget is not None:
+        require(facts.get('tagBudgetPatch', 'none') == args.expected_tag_budget, 'Unexpected Tag budget patch selection')
     require(json.loads(canonical(facts)) == facts, 'Runtime facts must retain their types after a JSON round trip')
     if not args.write:
         previous = json.loads((args.directory / 'runtime-manifest.json').read_text())

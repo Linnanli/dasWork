@@ -219,7 +219,10 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
                   {message}
                 </p>
               )}
-              {(!state || state.errorCode === 'NOT_CONFIGURED') && (
+              {(!state ||
+                state.errorCode === 'NOT_CONFIGURED' ||
+                state.errorCode === 'SERVICE_UNAVAILABLE' ||
+                state.errorCode === 'INVALID_RESPONSE') && (
                 <button className={buttonClass} disabled={busy} onClick={() => void refresh()}>
                   {busy ? '正在核验…' : '重新核验'}
                 </button>

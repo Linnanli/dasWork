@@ -67,18 +67,28 @@ class NativeUsageReadIT {
     @AfterEach void clearRequest(){org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();}
     @Test void scopedReadPreservesRawFactsWithoutQualifiedZerosOrWrites(){
         String before=database();var v=read();assertEquals(before,database());assertEquals("PARTIAL",v.evidenceStatus());
+        assertEquals("SEPARATE_ORGANIZATION_FILTERED",v.coverage().diagnosticIsolation());
+        assertFalse(v.reasonCodes().contains("DIAGNOSTIC_ISOLATION_UNVERIFIED"));
         assertEquals("3",v.nativeReference().totals().nativeCalls());assertEquals("UNVERIFIED",v.nativeReference().dayBoundary());
         assertEquals("7",v.nativeReference().cacheTokens().readInputTokens());assertEquals("fixture-model",v.nativeReference().groupings().getFirst().groups().getFirst().value());
         assertNull(v.nativeCnyCost());assertNull(v.watermark());assertEquals("UNAVAILABLE",v.shanghaiTrendState());assertEquals("NOT_INTEGRATED",v.logicalUsageState());
         verify(api).observe(organization.nativeId(),"dw-diagnostic",range());assertFalse(JSON.write(v).contains(organization.nativeId()));
     }
-    @Test void unavailableIsolationOrManagementClearsAllNativeValues(){
-        when(pin.configured()).thenReturn(false);var v=read();assertEquals("UNKNOWN",v.evidenceStatus());assertNull(v.nativeReference().totals());verifyNoInteractions(api);
+    @Test void unconfiguredDiagnosticPinKeepsScopedReferenceAndMarksIsolationUnverified(){
+        when(pin.configured()).thenReturn(false);
+        var v=read();
+        assertEquals("PARTIAL",v.evidenceStatus());
+        assertEquals("OBSERVED",v.nativeReference().state());
+        assertEquals("3",v.nativeReference().totals().nativeCalls());
+        assertEquals("UNVERIFIED",v.coverage().diagnosticIsolation());
         assertTrue(v.reasonCodes().contains("DIAGNOSTIC_ISOLATION_UNVERIFIED"));
+        assertNull(v.nativeCnyCost());
+        verify(api).observe(organization.nativeId(),null,range());
     }
     @Test void diagnosticOrganizationConflictNeverQueriesItAsBusiness(){
         when(pin.document()).thenReturn(new NativeDiagnosticSubjectPin.Document(1,"DASWORK_LITELLM_DIAGNOSTIC_SUBJECT_V1",100,organization.nativeId(),"u","t",BigDecimal.ONE));
-        assertTrue(read().reasonCodes().contains("DIAGNOSTIC_ORGANIZATION_CONFLICT"));verifyNoInteractions(api);
+        var v=read();assertEquals("UNKNOWN",v.evidenceStatus());assertNull(v.nativeReference().totals());
+        assertTrue(v.reasonCodes().contains("DIAGNOSTIC_ORGANIZATION_CONFLICT"));verifyNoInteractions(api);
     }
     @Test void nativeFailureDoesNotDiscloseErrorOrReturnPreviousCounters(){
         read();doThrow(new RuntimeException("synthetic-native-secret")).when(api).observe(any(),any(),any());
@@ -164,7 +174,7 @@ class NativeUsageReadIT {
         var adapter=mock(NativeLogApiAdapter.class);var beans=new DefaultListableBeanFactory();beans.registerSingleton("logs",adapter);
         var service=new NativeLogReadService(store,sessions,new EnterpriseScopeService(store),beans.getBeanProvider(NativeLogApiAdapter.class));
         var query=new NativeLogContracts.Query("2026-10-21","2026-10-22",null,null,null,null,null,1,20);
-        var view=new NativeLogContracts.View(NativeLogContracts.VERSION,query,List.of(),0,0,"LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",Instant.now().toString(),List.of(),NativeLogDeploymentSummary.build(List.of()));
+        var view=new NativeLogContracts.View(NativeLogContracts.VERSION,query,List.of(),0,0,"LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",Instant.now().toString(),List.of(),NativeLogDeploymentSummary.build(List.of()),null);
         doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
             assertEquals(new NativeLogApiAdapter.Scope(organization.nativeId(),null,null,Set.of(),null),call.getArgument(0));return view;}).when(adapter).read(any(),eq(query));
         String before=database();assertSame(view,service.read(ADMIN,query));assertEquals(before,database());
@@ -243,7 +253,7 @@ class NativeUsageReadIT {
         return subjects.provision(ADMIN,subjects.plan(ADMIN,UUID.randomUUID().toString(),type,id,null,"fixture historical mapping").id());
     }
     private static NativeLogContracts.View logView(NativeLogContracts.Query query){return new NativeLogContracts.View(NativeLogContracts.VERSION,query,List.of(),0,0,
-        "LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",Instant.now().toString(),List.of(),NativeLogDeploymentSummary.build(List.of()));}
+        "LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",Instant.now().toString(),List.of(),NativeLogDeploymentSummary.build(List.of()),null);}
     /** Seed a pre-migration file, not a new production export or a signing fixture. Original authority digest remains unchanged. */
     private NativeUsageExportService.ExportView legacyFile(){
         var authority=Map.of("actorId","1","authVersion","1","origin","fixture-origin","organizationVersion","1",

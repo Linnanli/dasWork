@@ -4,7 +4,10 @@ import faulthandler
 import json
 import os
 import re
+import subprocess
 import sys
+from contextvars import ContextVar
+from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 from urllib.parse import urlsplit
@@ -18,8 +21,28 @@ if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
         or database.hostname != "litellm-postgres" or database.path != "/native_keys"):
     raise SystemExit("Mock licence requires the owned session-chain test database")
 
+bundled_tag_budget = Path("/app/daswork/tag-budget-manifest.json").is_file()
+temporary_tag_budget = os.environ.get("DASWORK_NATIVE_TAG_BUDGET_PENDING_SCHEMA_TEST") == "true"
+if bundled_tag_budget:
+    if (temporary_tag_budget or os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "NATIVE_PROFILE"
+            or not os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO", "").startswith("BUDGET_")):
+        raise SystemExit("Bundled Tag budget requires the owned native budget profile and product maintenance command")
+    # Prisma has initialized the owned database. There are no existing Tag periods to reconcile.
+    subprocess.run([
+        sys.executable, "-m", "daswork_native_policy.tag_budget", "upgrade",
+    ], input="{}", text=True, check=True)
+elif temporary_tag_budget:
+    if os.environ.get("DASWORK_NATIVE_CALENDAR_SCENARIO") != "SCHEDULED_BUDGET_CYCLE":
+        raise SystemExit("Tag budget candidate schema requires the isolated scheduled calendar")
+    subprocess.run([
+        "prisma", "db", "execute", "--schema=/app/schema.prisma",
+        "--file=/app/daswork-a04-test/tag-budget-pending.sql",
+    ], check=True)
+
 _profile_startup_trace = os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
 _hook_load = _profile_startup_trace and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') == 'HOOK_LOAD'
+_observe_stop_budget = _profile_startup_trace and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') == 'BUDGET_CANCELLATION'
+_stop_budget_trace = ContextVar('stop_budget_trace', default=None)
 if _profile_startup_trace:
     # Stack names only, before heavyweight imports; never locals, credentials or request data.
     faulthandler.dump_traceback_later(75, repeat=False)
@@ -300,8 +323,56 @@ class TeamWriteTransportBoundary:
         await self.app(scope, receive, observed)
 
 
+def reservation_snapshot(reservation):
+    if not isinstance(reservation, dict):
+        return None
+    return {'callbackBound': reservation.get('callback_bound') is True,
+            'finalized': reservation.get('finalized') is True,
+            'reservedCost': reservation.get('reserved_cost'), 'inputCost': reservation.get('input_cost'),
+            'entryCount': len(reservation.get('entries') or [])}
+
+
+def observe_stop_budget_cleanup():
+    from litellm.proxy import common_request_processing as processing
+
+    cleanup = processing.ProxyBaseLLMRequestProcessing.finalize_streaming_generator_cleanup
+    partial_billing = processing._bill_partial_streamed_spend_on_disconnect
+
+    async def observed_partial_billing(request_data, response):
+        outcome = await partial_billing(request_data, response)
+        trace = _stop_budget_trace.get()
+        if trace is not None:
+            trace['partialBillingDispatchedSuccess'] = outcome
+        return outcome
+
+    async def observed_cleanup(request, request_data, response, stream_completed=False, client_disconnected=False,
+                               user_api_key_dict=None, proxy_logging_obj=None):
+        trace = _stop_budget_trace.get()
+        if trace is None:
+            return await cleanup(request, request_data, response, stream_completed, client_disconnected,
+                                 user_api_key_dict, proxy_logging_obj)
+        chunks = getattr(response, 'chunks', None)
+        call_id = request_data.get('litellm_call_id')
+        reservation = getattr(user_api_key_dict, 'budget_reservation', None)
+        stream = {'responseType': type(response).__name__, 'streamCompleted': stream_completed,
+                  'clientDisconnected': client_disconnected,
+                  'chunkListLength': len(chunks) if isinstance(chunks, list) else None,
+                  'providerCompletedResponse': getattr(response, 'completed_response', None) is not None,
+                  'callIdSha256': sha256(call_id.encode()).hexdigest() if isinstance(call_id, str) else None,
+                  'before': reservation_snapshot(reservation)}
+        trace['streamCleanup'] = stream
+        try:
+            return await cleanup(request, request_data, response, stream_completed, client_disconnected,
+                                 user_api_key_dict, proxy_logging_obj)
+        finally:
+            stream['after'] = reservation_snapshot(reservation)
+
+    processing._bill_partial_streamed_spend_on_disconnect = observed_partial_billing
+    processing.ProxyBaseLLMRequestProcessing.finalize_streaming_generator_cleanup = staticmethod(observed_cleanup)
+
+
 class SessionInferenceObservation:
-    """Observe header presence and fixed public failure classes, never values or bodies."""
+    """Observe header presence and fixed public failure classes, without retaining bodies."""
     def __init__(self, app):
         self.app = app
 
@@ -313,12 +384,20 @@ class SessionInferenceObservation:
         result = {'authorizationPresent': bool(authorization),
                   'bearerPresent': authorization.lower().startswith(b'bearer '),
                   'status': None, 'failureClasses': []}
+        observe_disconnect = _observe_stop_budget
+        observe_scheduled_budget = (_profile_startup_trace
+                                    and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') == 'BUDGET_SCHEDULE')
+        if observe_disconnect:
+            result['clientDisconnected'] = False
+            result['responseEnded'] = False
         markers = {b'No api key passed in.': 'MISSING_API_KEY',
                    b'Malformed API Key passed in.': 'MALFORMED_API_KEY',
                    b'NATIVE_SESSION_AUTHENTICATION_REQUIRED': 'NATIVE_SESSION_AUTHENTICATION_REQUIRED',
                    b'NATIVE_SESSION_CHECK_UNAVAILABLE': 'NATIVE_SESSION_CHECK_UNAVAILABLE',
                    b'budget_exceeded': 'NATIVE_BUDGET_EXCEEDED',
-                   b'Budget has been exceeded': 'NATIVE_BUDGET_EXCEEDED'}
+                   b'Budget has been exceeded': 'NATIVE_BUDGET_EXCEEDED',
+                   b'Budget enforcement unavailable: the budget reservation could not': 'NATIVE_BUDGET_BACKEND_UNAVAILABLE',
+                   b'Budget enforcement unavailable: current spend could not be verified': 'NATIVE_BUDGET_BACKEND_UNAVAILABLE'}
         if (os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
                 and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') == 'AUTH_RECOVERY'):
             markers[b'response.failed'] = 'SSE_RESPONSE_FAILED'
@@ -333,6 +412,12 @@ class SessionInferenceObservation:
                 scope = {**scope, 'headers': [(name, value) for name, value in scope['headers'] if name != b'authorization']
                          + [(b'authorization', b'Bearer sk-owned-unissued-session-fixture')]}
 
+        async def observed_receive():
+            message = await receive()
+            if message['type'] == 'http.disconnect':
+                result['clientDisconnected'] = True
+            return message
+
         async def observed(message):
             if message['type'] == 'http.response.start':
                 result['status'] = message['status']
@@ -341,11 +426,26 @@ class SessionInferenceObservation:
                 for marker, name in markers.items():
                     if marker in body and name not in result['failureClasses']:
                         result['failureClasses'].append(name)
+                if observe_scheduled_budget and result['status'] == 422:
+                    budget = re.search(rb'Budget has been exceeded! [Tt][Aa][Gg]=[^ ,]+ '
+                                       rb'Current cost: ([0-9.eE+\-]+), '
+                                       rb'(?:Estimated request cost: ([0-9.eE+\-]+), )?'
+                                       rb'Max budget: ([0-9.eE+\-]+)', body)
+                    if budget:
+                        cost, estimate, maximum = budget.groups()
+                        result['tagBudget'] = {'currentCost': float(cost), 'maximum': float(maximum),
+                                               'estimatedCost': float(estimate) if estimate else None}
             await send(message)
+            if observe_disconnect and message['type'] == 'http.response.body' and not message.get('more_body'):
+                result['responseEnded'] = True
 
+        trace_token = _stop_budget_trace.set(result) if observe_disconnect else None
         try:
-            await self.app(scope, receive, observed)
+            await self.app(scope, observed_receive if observe_disconnect else receive, observed)
         finally:
+            if trace_token is not None:
+                _stop_budget_trace.reset(trace_token)
+                result['reservationAtRequestEnd'] = reservation_snapshot(scope.get('state', {}).get('budget_reservation'))
             print('DASWORK_SESSION_INFERENCE_AUTH ' + json.dumps(result), flush=True)
 
 
@@ -355,6 +455,8 @@ if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'COMPACTION':
     faulthandler.dump_traceback_later(75, repeat=False)
 with patch.object(LicenseCheck, "is_premium", return_value=True):
     app = create_app()
+    if _observe_stop_budget:
+        observe_stop_budget_cleanup()
     if _profile_startup_trace:
         faulthandler.cancel_dump_traceback_later()
         print('DASWORK_PROFILE_STARTUP APP_CREATED', flush=True)

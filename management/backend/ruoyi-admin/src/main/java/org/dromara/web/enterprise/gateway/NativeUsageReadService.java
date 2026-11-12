@@ -27,14 +27,15 @@ public final class NativeUsageReadService {
         actor.requireAiAdmin();Context before=context(actor);String origin=sessions.aiOriginReference();
         Reference reference=null;String reason="NATIVE_MANAGEMENT_UNAVAILABLE";
         var adapter=adapters.getIfAvailable();var pin=diagnosticPins.getIfAvailable();
+        String diagnosticOrganizationId=pin!=null && pin.configured()?pin.document().organizationId():null;
         if(before.organization()==null || !"VERIFIED".equals(before.organization().state()))reason="NATIVE_ORGANIZATION_UNVERIFIED";
-        else if(pin==null || !pin.configured())reason="DIAGNOSTIC_ISOLATION_UNVERIFIED";
-        else if(before.organization().nativeId().equals(pin.document().organizationId()))reason="DIAGNOSTIC_ORGANIZATION_CONFLICT";
+        else if(before.organization().nativeId().equals(diagnosticOrganizationId))reason="DIAGNOSTIC_ORGANIZATION_CONFLICT";
         else if(adapter!=null){
-            try{reference=adapter.observe(before.organization().nativeId(),pin.document().organizationId(),range);reason=null;}
+            try{reference=adapter.observe(before.organization().nativeId(),diagnosticOrganizationId,range);reason=null;}
             catch(RuntimeException unavailable){reason="NATIVE_SOURCE_UNAVAILABLE";}
         }
         var observed=reference;var sourceReason=reason;
+        boolean diagnosticFiltered=observed!=null && diagnosticOrganizationId!=null;
         return store.tx(()->{
             if(!actor.equals(sessions.requireAiAdmin()) || !actor.equals(sessions.requireAiOrigin(actor.userId(),actor.authVersion(),origin)))
                 throw new EnterpriseException("FORBIDDEN",403,"读取期间管理员会话已变化");
@@ -53,10 +54,11 @@ public final class NativeUsageReadService {
             var reasons=new ArrayList<>(List.of("BUSINESS_USAGE_NOT_INTEGRATED","NATIVE_DAILY_BOUNDARY_UNVERIFIED",
                 "CURRENCY_UNVERIFIED","DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF","COMPLETENESS_UNCONFIRMED","NON_MODEL_KIND_NOT_EXCLUDED"));
             if(sourceReason!=null)reasons.add(sourceReason);
+            if(observed!=null && !diagnosticFiltered)reasons.add("DIAGNOSTIC_ISOLATION_UNVERIFIED");
             var view=new View(NativeV1Contracts.VERSION,UUID.randomUUID().toString(),new Scope("ENTERPRISE","1",before.organizationVersion()),range,
                 NativeV1Contracts.ZONE.getId(),"NOT_INTEGRATED",null,"UNAVAILABLE",value,"LITELLM_ORGANIZATION_DAILY_AGGREGATED",
                 observed==null?"UNKNOWN":"PARTIAL",Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString(),null,false,
-                new Coverage("UNCONFIRMED","NOT_SUPPORTED",observed==null?"UNVERIFIED":"SEPARATE_ORGANIZATION_FILTERED",value.days().size()),List.copyOf(gaps),List.copyOf(reasons),null);
+                new Coverage("UNCONFIRMED","NOT_SUPPORTED",diagnosticFiltered?"SEPARATE_ORGANIZATION_FILTERED":"UNVERIFIED",value.days().size()),List.copyOf(gaps),List.copyOf(reasons),null);
             return view.withExport(new ExportSnapshot("UNAVAILABLE",null,null,"NATIVE_EXPORT_V2_REQUIRED"));
         });
     }
