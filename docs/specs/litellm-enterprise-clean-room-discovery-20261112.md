@@ -108,7 +108,7 @@
 | 同一镜像的配对性能首轮 | 同一负载下参考与候选均成功入账 448 笔；延迟、吞吐、连接数和排空达标。候选执行 1,277 条 PostgreSQL 语句，超过参考 1,006 条的 125% 上限。`candidate-performance/round-20261113T064530Z-5b8fc6/comparison.json` 的 SHA-256 为 `0447702ebe9c26e7ede87e420909eafb3823f9124b892db8a79c169a0ec9e3b8`。 |
 | Fork CI `e6bfd0f89569e5b79397c45c3b1fd18a45f6311d` 与 subtree `1b2993acf` | 导入文件树为 `c4006ebe5d16981711ec16a315180daf4eee9243`，相对 `25f196e8` 只改 GitHub Actions 工作流。该路径不进入候选 Dockerfile 的构建输入。安装从固定锁读取，Rust 在空目录安装固定工具链及组件，解决预装 `cargo-fmt` 冲突。[此轮远端记录](https://github.com/Linnanli/litellm/actions/runs/43381161028)。 |
 
-## 当前候选验收 2026-11-13
+## 候选复验记录 2026-11-13
 
 候选 fork 为 `042d7af491beaae9872af6879f38ddc34f159972`，subtree 导入提交为 `ea24098508524586fd5eb67e3125becbbedf433a`。远端分支与导入文件树 `71f06648d4770aa7bbb5e9d6e2b7f9253d97ccde` 已核对。以下文件路径均相对于 `management/testing/results/litellm-clean-room-20261113/`。
 
@@ -122,4 +122,26 @@
 | Java CSV 上限与权限 | 较早 Java 镜像复现了已知的注销 500。换用包含既有修复的生产 Java 镜像 `sha256:6fcb8319cf505bce28876c31b52371da332b4ae151d65e5d9a756d4912c1b2d3` 后，空结果和 10,000 行的下载与原生响应字节相同；10,001 行及超过 4 MiB 分别返回 413，查询中注销返回 401 `AUTH_REVOKED`，组织版本变化返回 409 `USAGE_SCOPE_CHANGED`，四种拒绝均无附件。`candidate-desktop/175545bd-JAVA_CSV_BOUNDARY` 下的 `clean-room-java-csv-proof.json` SHA-256 为 `c79b9b5a0bb0b9ffd471b2449ce9ecbae4989c42a0c348b31d5e669adb2878ee`。 |
 | 配对性能 | 两边均只入账 448 笔，延迟、吞吐、连接数及排空达标。候选共 1,164 条 SQL（664 次预算查询、448 次结算写入），同轮参考共 571 条。参考的后台语句数随轮次变化，不能借用上一轮参考结果判定通过。`candidate-performance/round-20261113T071349Z-fcd138/comparison.json` 的 SHA-256 为 `19283021503b64e07528a48f37419dcefeadfa2c003fee50975948a3fdbc74f3`。 |
 
-交付未通过。配对 PostgreSQL 语句数仍超过同轮参考的 125% 上限；继续减少读写次数，保留预算、费用恢复及隔离验收条件。
+该候选未通过配对 PostgreSQL 语句数门槛，由下一节的候选替代。
+
+## 当前候选验收 2026-11-13
+
+[Fork 候选 `a530cd8b`](https://github.com/Linnanli/litellm/commit/a530cd8b8747e1dcfe15b8153d1e3c60de3bffe9) 已导入 dasCowork 的 `codex/litellm-clean-room`，subtree 导入提交为 `7174cf3b4b3f7d0781d8c2237d7e3633c73a3a07`。远端提交与主仓 `litellm/` 的文件树均为 `1b6e4a004b219a2c4f1be852794fe77cfaa1633f`。以下证据路径相对于 `management/testing/results/litellm-clean-room-20261113/`。
+
+预算读取和费用结算各自最多等候 6 毫秒，每批最多 16 项，复用原有 Prisma 连接池和 Redis 持久记录。预算判断仍使用当次数据库快照及进程内预占；结算按调用 ID 去重，保留请求发出时的归属及已有月界规则。
+
+| 范围 | 已验证事实 |
+| --- | --- |
+| 源码和质量 | 4,710 个文件与 216 项受限参考条目的路径及非空 blob 无匹配。`make check-daswork` 和真实 PostgreSQL、Redis 的 41 项测试通过；新包零类型诊断，开源核心相对审查基线无新增诊断。测试覆盖同批不同 Key 的权限隔离、跨月结算、并发预算、重复入账和失败恢复。主仓部署及 Compose 配置 27 项通过，联验代码的类型和 lint 检查通过。证据为 `subtree-preflight/candidate-a530cd8b-source-audit.json`、`candidate-qa/a530cd8b/evidence.sha256` 及 `candidate-qa/a530cd8b/host-evidence.sha256`。 |
+| 远端 CI | [该提交的 GitHub Actions](https://github.com/Linnanli/litellm/actions/runs/43388151015) 完整通过，包括依赖锁、质量检查、真实数据库测试和镜像构建。`codex/daswork-enterprise-clean-room` 分支已启用 `gateway` 必过检查，对管理员同样生效。结果及分支设置回读见 `candidate-qa/a530cd8b-ci.json` 和 `candidate-qa/a530cd8b-protection.json`。 |
+| Linux 镜像 | `sha256:95ad3aed7e262e9aead3d3e2e5a1cfda5876ae059f48abf40acd22b0f976c333`。核对镜像各层、安装依赖及断网运行导入，无上游企业源码或企业包；镜像源码标签与本节提交、文件树一致。 |
+| 配对性能 | 同轮参考执行 1,000 条 PostgreSQL 语句，候选 549 条；两边都按调用 ID 恰好入账 448 笔，每笔 `0.026`。并发 2、4、8 的候选 p95 为 77、221、509 毫秒，参考为 138、364、463 毫秒；候选吞吐均达标。连接峰值为候选 3、参考 4，候选排空 0.64 秒。所有指标通过首批规格的原定门槛。证据 `candidate-performance/round-20261113T075049Z-f17dea/comparison.json`。 |
+| 隔离部署 | 同一镜像在新建项目及空白 PostgreSQL/Redis 上运行实际 `./daswork up` 和 `./daswork smoke`，七个服务、管理入口、网关 TLS、预算 schema 和 Hook 拒绝均通过。未观察到许可查询；测试资源已清理，既有部署无变化。证据 `product-deployment/daswork-clean-room-6909810083f0/smoke.log`。 |
+| Desktop 和现有 Java | 实际登录、推理、注销撤销原 Key 通过；超额 422 和 Redis 中断 503 都无新增上游，恢复后同一 Key 和会话可继续；调岗前后的两笔费用保留各自部门归属，撤销管理权限后历史不可见。三轮分别在 `candidate-desktop/e6e425f1-NORMAL`、`candidate-desktop/d6d89469-BUDGET_RECOVERY`、`candidate-desktop/be2caeb9-WRITER_TREE_HISTORY`。报告的结构化 `nativeProfile.cleanRoom` 字段核对了候选源码、实际镜像、产品入口及无企业包、无许可；此前报告的自由文本 `scope` 沿用了参考版说明，已修正生成代码。 |
+| Java CSV 上限与权限 | 现有 Java 镜像 `sha256:6fcb8319cf505bce28876c31b52371da332b4ae151d65e5d9a756d4912c1b2d3` 的空结果及 10,000 行下载与原生响应字节一致；10,001 行和超过 4 MiB 各返回 413。查询中注销返回 401 `AUTH_REVOKED`，组织范围变化返回 409 `USAGE_SCOPE_CHANGED`，四次拒绝均无附件。证据在 `candidate-desktop/257e618a-JAVA_CSV_BOUNDARY`。 |
+| 直接网关的准入和预算 | 企业、员工及三级部门均通过零额度拒绝和恢复；同时覆盖兄弟部门隔离、伪造 Tags、过期或撤销 Key、越权模型和管理权限。12 条并发请求只有 1 条到达上游。账本的 8 个调用 ID 各写一次，每笔 `0.026`，归属可信祖先 Tags。证据 `candidate-behavior/budget-20261113T081017Z-f58297/candidate-http.jsonl`。 |
+| 取消、跨月与持久恢复 | 取消释放额度且无费用。调岗前发出的流在 PostgreSQL 暂停期间跨上海月界完成，费用写入 Redis AOF。强制重启网关和 Redis 后，按原归属补记 `0.102`；重复回放仍仅一条账目，恢复后原 Key 可用。证据 `candidate-behavior/fault-20261113T081114Z-8db392/ledger-proof.txt` 及同目录 `recovery.txt`。 |
+| 模型与计价 | 空模型健康检查持续为 200，管理员模型清单为空数组，无凭据返回 401。两套数据库费率在重载、重启、重启后重载均保持；删除的部署返回 404。镜像内 12 个上海时间分时费率用例通过。证据在 `candidate-behavior/empty-model-20261113T081411Z-374a72`、`candidate-behavior/price-replay-20261113T081311Z-808fa7` 及总验收目录的 `date-pricing.log`。 |
+| 历史报表与 CSV | 日聚合、Tag 历史、日志和分页结果符合合同。跨上海午夜及 UTC 午夜的费用按既有 UTC 报表日期归组；按日及按日和模型两种 CSV 的字段与金额通过。证据 `candidate-reporting/round-20261113T081507Z-096fcd/comparison.json`。 |
+
+重写交付验收通过。[证据清单](litellm-enterprise-clean-room-evidence-20261113.json) 将同一镜像的 13 组验收、源码审计和远端 CI 关联到 60 份证据文件，清单 SHA-256 为 `d4a5ab5eae4c2a33d23ff47a0ec3d05435f325b272790c6b399a2c718d400eac`。正式上线及存量切换另行执行。

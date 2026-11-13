@@ -231,8 +231,9 @@ test(
   async ({ admin, deployment, page: managementPage }, testInfo) => {
     const scenarioStartedAt = Date.now();
     const proof: Record<string, any> = {
-      scope:
-        'actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider',
+      scope: process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true'
+        ? 'actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; no enterprise licence and synthetic provider'
+        : 'actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider',
       formalAcceptance: false,
       paidSupplierCalls: 0,
       costCny: '0.00',
