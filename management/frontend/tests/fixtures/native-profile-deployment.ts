@@ -4,18 +4,22 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { execute, expect } from './enterprise.js';
+import { startNativeBudgetIngress } from './native-budget-ingress.js';
 import { scheduledCalendar } from './native-calendar-clock.js';
 import { NativeSessionDeployment } from './native-session.js';
 
-/** Real production Compose/profile assembly with owned test artifacts and an explicit synthetic native server. */
+/** Real production Compose/profile assembly with owned test artifacts and a synthetic provider. */
 export class NativeProfileDeployment extends NativeSessionDeployment {
   private profileReady = false;
+  private readonly cleanRoom = process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true';
+  private cleanRoomSource?: { commit: string; tree: string };
+  private budgetIngress?: Awaited<ReturnType<typeof startNativeBudgetIngress>>;
   private readonly productionImages?: { backend: string; frontend: string };
   private readonly keyCutover = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'KEY_DELIVERY_CUTOVER';
   private readonly keyDeliveryDebugger = this.keyCutover || ['KEY_DELIVERY_CRASH', 'KEY_DELIVERY_RACE']
     .includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '');
   private readonly hookLoad = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'HOOK_LOAD';
-  private readonly useProductBudgetConfig = this.keyCutover || ['BUDGET_ATTRIBUTION', 'BUDGET_RECOVERY', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE']
+  private readonly useProductBudgetConfig = this.cleanRoom || this.keyCutover || ['BUDGET_ATTRIBUTION', 'BUDGET_RECOVERY', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE']
     .includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '');
   profileEvidence: Record<string, unknown> = {};
   constructor() {
@@ -29,6 +33,10 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
         throw new Error('Independent native profile and two immutable local production image IDs required');
       this.productionImages = { backend, frontend };
     }
+    if (this.cleanRoom && (!this.productionImages || !process.env.MANAGEMENT_NATIVE_IMAGE ||
+      ![process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT, process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE]
+        .every(value => /^[a-f0-9]{40}$/.test(value ?? ''))))
+      throw new Error('Clean-room validation requires the selected image, Git source identity and immutable Java/Web images');
     Object.assign(this.env, {
       ENTERPRISE_POSTGRES_DB: 'enterprise_test', ENTERPRISE_POSTGRES_USER: 'enterprise_test',
       ENTERPRISE_POSTGRES_PASSWORD: this.env.TEST_SERVICE_PASSWORD,
@@ -47,8 +55,10 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     for (const name of ['POSTGRES', 'REDIS', 'DELIVERY_REDIS', 'BACKEND', 'WEB'])
       Object.assign(this.env, { ['ENTERPRISE_' + name + '_PORT']: '0' });
   }
+  protected override requiresLocalAppArtifacts(): boolean { return !this.productionImages; }
   override compose(args: string[], input?: string, timeout?: number) {
     const operation = [...args];
+    if (this.cleanRoom && operation[0] === 'logs' && operation.includes('litellm')) operation.push('synthetic-provider');
     if (this.productionImages) {
       if (operation[0] === 'up') {
         const build = operation.indexOf('--build');
@@ -61,9 +71,10 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     }
     return execute(['compose', '--env-file', '/dev/null', '--project-name', this.project,
       '-f', 'testing/compose.yml', '-f', 'testing/compose.native-management.yml',
-      '-f', 'testing/compose.native-health.yml', '-f', 'testing/compose.native-session.yml',
+      ...(this.cleanRoom ? ['-f', 'testing/compose.native-clean-room.yml'] :
+        ['-f', 'testing/compose.native-health.yml', '-f', 'testing/compose.native-session.yml']),
       ...(this.profileReady ? ['-f', this.tlsRoot + '/profile.yaml'] : []),
-      '-f', 'testing/compose.native-profile-session.yml',
+      ...(!this.cleanRoom ? ['-f', 'testing/compose.native-profile-session.yml'] : []),
       ...(this.productionImages ? ['-f', 'testing/compose.native-production-images.yml'] : []),
       ...(this.keyCutover ? ['-f', 'testing/compose.native-key-cutover.yml'] : []),
       ...(this.hookLoad ? ['-f', 'testing/compose.native-hook-load.yml'] : []),
@@ -71,6 +82,42 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
         ? ['-f', 'testing/compose.native-calendar.yml']
         : []),
       ...operation], this.env, input, timeout);
+  }
+  protected override async startNativeService() {
+    if (!this.cleanRoom) return super.startNativeService();
+    const config = JSON.parse(await this.compose(['config', '--format', 'json']));
+    const service = config.services.litellm;
+    expect(service.entrypoint).toBeFalsy();
+    expect(service.image).toBe(process.env.MANAGEMENT_NATIVE_IMAGE);
+    expect(service.environment.LITELLM_LICENSE).toBe('');
+    expect(service.environment.DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE).toBe('LITELLM_SESSION_ADMISSION_V1');
+    expect(service.environment.DASWORK_NATIVE_CONTROL_ORIGIN).toBe('https://backend:9444');
+    expect(Object.keys(service.environment)).not.toContain('DASWORK_NATIVE_CONTRACT_MOCK_LICENSE');
+    expect(Object.keys(service.environment)).not.toContain('DASWORK_NATIVE_SESSION_CHAIN_TEST');
+    const image = process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID!;
+    const labels = JSON.parse(await this.docker(['image', 'inspect', '--format', '{{json .Config.Labels}}', image]));
+    expect(labels['org.daswork.litellm-runtime']).toBe('clean-room');
+    const commit = labels['org.daswork.source-commit'], tree = labels['org.daswork.source-tree'];
+    expect(commit).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT);
+    expect(tree).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE);
+    this.cleanRoomSource = { commit, tree };
+    await this.compose(['up', '--detach', '--wait', 'litellm-postgres', 'redis']);
+    await this.compose(['run', '--rm', '--no-deps', '--pull', 'never', '-T', '--entrypoint', 'python', 'litellm',
+      '-m', 'daswork_enterprise', '--initialize-schema']);
+    await this.compose(['up', '--detach', '--wait', 'litellm']);
+  }
+  protected override async verifyNativeRuntime(containerId: string) {
+    if (!this.cleanRoom) return super.verifyNativeRuntime(containerId);
+    const image = process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID!;
+    expect(await this.docker(['inspect', '--format', '{{json .Config.Entrypoint}}', containerId]))
+      .toBe(await this.docker(['image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image]));
+    await this.compose(['exec', '-T', 'litellm', 'python', '-m', 'daswork_enterprise', '--check-schema']);
+    const packages = JSON.parse(await this.compose(['exec', '-T', 'litellm', 'python', '-c',
+      'import importlib.metadata as m, importlib.util as u, json, os; print(json.dumps({' +
+      '"core":m.version("litellm"),"enterprise":u.find_spec("litellm_enterprise") is not None,' +
+      '"license":bool(os.environ.get("LITELLM_LICENSE"))}))']));
+    expect(packages).toEqual({ core: '1.109.1', enterprise: false, license: false });
+    this.profileEvidence.cleanRoom = { image, source: this.cleanRoomSource, packages, productionEntrypoint: true };
   }
   async preserveKeyCutoverPorts() {
     if (!this.keyCutover || !this.productionImages || !this.profileReady)
@@ -129,6 +176,10 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     const credential = config.enterprise.ai['native-credential'];
     const management = config.enterprise.ai['native-management'];
     credential['inference-base-url'] = credential['inference-base-url'].replace('https://localhost:', 'https://127.0.0.1:');
+    if (this.cleanRoom && process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'BUDGET_RECOVERY') {
+      this.budgetIngress = await startNativeBudgetIngress(new URL(credential['inference-base-url']), this.tlsRoot);
+      credential['inference-base-url'] = this.budgetIngress.url;
+    }
     for (const [source, target] of [['server.p12', 'control-server.p12'], ['trust.p12', 'control-trust.p12'], ['trust.p12', 'admin-trust.p12']])
       await copyFile(join(this.tlsRoot, source), join(this.tlsRoot, target));
     await this.compose(['up', '--detach', '--wait', 'postgres'], undefined, 180_000);
@@ -197,7 +248,8 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       productionProfileSha256: createHash('sha256').update(source).digest('hex'),
       realCurrentNativeContainerAndImageBound: true, deploymentFilesAreOwnedTestInputs: true,
       ...(!this.productionImages ? { productionDockerfilesBuilt: false } : {}),
-      nativeLicenceAndProviderSynthetic: true, strictTls: true, paidSupplierCalls: 0, formalAcceptance: false };
+      nativeLicenceAndProviderSynthetic: !this.cleanRoom, syntheticProvider: true,
+      strictTls: true, paidSupplierCalls: 0, formalAcceptance: false };
   }
   override async pinSyntheticCurrentPrice(entries: Record<string, unknown>[]) {
     const env = this.env as NodeJS.ProcessEnv;
@@ -206,6 +258,16 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     env.TEST_NATIVE_MANAGEMENT_JSON = JSON.stringify(config);
     await super.pinSyntheticCurrentPrice(entries);
     expect(Object.keys(JSON.parse(env.TEST_NATIVE_MANAGEMENT_JSON!).enterprise.ai)).toEqual(['native-cny-price']);
+  }
+  budgetInferenceObservations() {
+    return this.budgetIngress?.observations();
+  }
+  override async stop() {
+    try {
+      await this.budgetIngress?.close();
+    } finally {
+      await super.stop();
+    }
   }
 }
 

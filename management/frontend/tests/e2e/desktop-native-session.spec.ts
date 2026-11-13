@@ -73,6 +73,7 @@ if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'BUDGET_CONCURRENCY', '
   || (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO && !nativeProfile))
   throw new Error('Select an explicit supported native profile scenario');
 const nativeProfileBudget = nativeProfile && nativeProfileScenario === 'BUDGET_RECOVERY';
+const cleanRoomBudget = nativeProfileBudget && process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true';
 const nativeBudgetAttribution = nativeProfile && nativeProfileScenario === 'BUDGET_ATTRIBUTION';
 const nativeBudgetConcurrency = nativeProfile && nativeProfileScenario === 'BUDGET_CONCURRENCY';
 const nativeBudgetCancellation = nativeProfile && nativeProfileScenario === 'BUDGET_CANCELLATION';
@@ -276,7 +277,8 @@ test(
     try {
       const historyParents = nativeWriterTreeHistory
         ? { original: await admin.department('HISTORY-OLD'), destination: await admin.department('HISTORY-NEW') } : null;
-      const budgetParent = budget || nativeBudgetConcurrency ? await admin.department('SESSION-PARENT') : historyParents?.original ?? null;
+      const budgetParent = budget || nativeBudgetConcurrency || cleanRoomBudget
+        ? await admin.department('SESSION-PARENT') : historyParents?.original ?? null;
       const destinationParent = nativeBudgetAttribution ? await admin.department('SESSION-DEST-PARENT') : budgetParent;
       const department = await admin.department('SESSION', budgetParent ? { parentId: budgetParent.id } : {});
       const employee = await admin.person('native.employee', department.id);
@@ -1086,7 +1088,7 @@ test(
         if (nativeProfileBudget) {
           proof.nativeProfile.budgetRecovery = { accepted: false };
           await verifyNativeProfileBudget({ page, deployment: deployment as NativeProfileDeployment, native,
-            departmentId: department.id, diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
+            departmentId: cleanRoomBudget ? budgetParent!.id : department.id, diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
             checkpoint, proof: proof.nativeProfile.budgetRecovery });
         }
         if (nativeProfileSessionRecovery) {

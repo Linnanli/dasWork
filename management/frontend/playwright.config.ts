@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 process.env.MANAGEMENT_TEST_RUN_ID ??= randomUUID().slice(0, 8);
+const junitOutput = process.env.PLAYWRIGHT_JUNIT_OUTPUT_FILE ?? 'test-results/playwright.xml';
 
 export default defineConfig({
   testDir: './tests',
@@ -16,11 +17,11 @@ export default defineConfig({
   // Sensitive native form inputs must not enter HTML reporter API-step metadata.
   reporter:
     process.env.MANAGEMENT_NATIVE_BROWSER === 'true'
-      ? [['list'], ['junit', { outputFile: 'test-results/playwright.xml' }]]
+      ? [['list'], ['junit', { outputFile: junitOutput }]]
       : [
           ['list'],
           ['html', { outputFolder: 'playwright-report', open: 'never' }],
-          ['junit', { outputFile: 'test-results/playwright.xml' }]
+          ['junit', { outputFile: junitOutput }]
         ],
   use: {
     ...devices['Desktop Chrome'],

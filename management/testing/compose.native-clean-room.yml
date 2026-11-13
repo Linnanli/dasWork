@@ -1,0 +1,40 @@
+# Local integration over product Compose. The gateway uses its image entrypoint.
+services:
+  litellm-postgres:
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U native_keys -d native_keys']
+  litellm:
+    entrypoint: !reset null
+    ports: ['127.0.0.1::4000']
+    environment:
+      LITELLM_LICENSE: ''
+      DASWORK_NATIVE_REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
+      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9444
+      SSL_CERT_FILE: /test-native/ca.crt
+    depends_on:
+      redis: {condition: service_healthy}
+      synthetic-provider: {condition: service_healthy}
+  synthetic-provider:
+    image: ${TEST_NATIVE_IMAGE:?Selected candidate image required}
+    entrypoint: [python, -u, /tests/session-upstream.py]
+    command: []
+    labels:
+      com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+    environment:
+      TEST_SYNTHETIC_PROVIDER_BIND: 0.0.0.0
+      DASWORK_NATIVE_SESSION_SCENARIO: NATIVE_PROFILE
+      DASWORK_NATIVE_PROFILE_SCENARIO: ${MANAGEMENT_NATIVE_PROFILE_SCENARIO:-NORMAL}
+    networks:
+      default:
+        aliases: [api.provider.test]
+    volumes:
+      - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.crt:/tests/upstream.crt:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.key:/tests/upstream.key:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/session-faults:/test-native-faults
+    healthcheck:
+      test: [CMD, python, -c, 'import socket; socket.create_connection(("127.0.0.1", 443), timeout=2).close()']
+      interval: 2s
+      timeout: 3s
+      retries: 30

@@ -30,9 +30,18 @@ export async function verifyNativeProfileBudget({
   const terminals = () => diagnostics().flatMap(value => value.terminalEvents);
   const logs = () => deployment.compose(['logs', '--no-color', 'litellm']);
   const calls = async () => ((await logs()).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
-  const observations = async () => [...(await logs()).matchAll(/DASWORK_SESSION_INFERENCE_AUTH (\{[^\n]*\})/g)]
-    .map(match => JSON.parse(match[1]) as { authorizationPresent: boolean; bearerPresent: boolean;
-      status: number; failureClasses: string[] });
+  type Observation = { authorizationPresent: boolean; bearerPresent: boolean; status: number;
+    failureClasses: string[]; callId?: string | null };
+  const candidate = deployment.profileEvidence.cleanRoom !== undefined;
+  const observations = async (): Promise<Observation[]> => {
+    if (candidate) {
+      const observed = deployment.budgetInferenceObservations();
+      if (!observed) throw new Error('Candidate budget ingress observations are unavailable');
+      return observed;
+    }
+    return [...(await logs()).matchAll(/DASWORK_SESSION_INFERENCE_AUTH (\{[^\n]*\})/g)]
+      .map(match => JSON.parse(match[1]) as Observation);
+  };
   const javaKeys = () => deployment.sql(`select json_agg(x order by x.ref)::text from (
     select s.ref,s.auth_version,s.issued_at,s.expires_at,s.revoked_at,k.native_fingerprint,k.native_expires_at
     from enterprise_ai_desktop_session s join enterprise_ai_session_key k on k.session_ref=s.ref) x`);
@@ -79,6 +88,26 @@ export async function verifyNativeProfileBudget({
   const originalBudget = await budget();
   expect(Number(originalBudget.maximum)).toBeGreaterThan(0);
   proof.originalBudget = originalBudget;
+  const candidateFee = async (callId: string) => {
+    expect(callId).toMatch(/^[a-f0-9-]{36}$/);
+    const keys = JSON.parse(original.nativeKeys);
+    const [key] = keys;
+    expect(key.metadata.tags).toHaveLength(3);
+    const rows = JSON.parse(await deployment.nativeSql(`select coalesce(json_agg(x),'[]')::text from (
+      select request_id,litellm_call_id,organization_id,"user",team_id,request_tags,spend
+      from "LiteLLM_SpendLogs" where litellm_call_id='${callId}') x`));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ request_id: callId, litellm_call_id: callId, organization_id: key.organization_id,
+      user: key.user_id, team_id: key.team_id, request_tags: key.metadata.tags });
+    expect(rows[0].spend).toBeGreaterThan(0);
+    return rows[0];
+  };
+  if (candidate) {
+    await expect.poll(async () => (await observations()).length, { timeout: 15_000 }).toBe(1);
+    const [initial] = await observations();
+    expect(initial).toMatchObject({ authorizationPresent: true, bearerPresent: true, status: 200 });
+    proof.initialFee = await candidateFee(initial!.callId!);
+  }
   const controlPath = '/budgets/DEPARTMENT/' + departmentId;
   const contract = { contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API' };
   const adjust = async (amount: string) => {
@@ -108,6 +137,7 @@ export async function verifyNativeProfileBudget({
       503: 'Budget Redis is unreachable. Reply with session-chain-ok.'
     }[status];
     const before = { protocol: protocol().length, observations: (await observations()).length,
+      fees: candidate ? await deployment.nativeSql('select count(*) from "LiteLLM_SpendLogs"') : undefined,
       upstream: await calls(), answers: await page.getByText('session-chain-ok', { exact: true }).count(), at: Date.now() };
     await page.locator('.aui-lexical-input[contenteditable="true"]').last()
       .fill(prompt);
@@ -132,7 +162,8 @@ export async function verifyNativeProfileBudget({
     const request = { threadId, turnId: started!.turnId, terminal, native: observed[0], upstreamDelta,
       elapsedMs: Date.now() - before.at, success, resumeObserved,
       initializeCountAfter: protocol().filter(event => event.method === 'initialize').length,
-      identitiesUnchanged: false };
+      identitiesUnchanged: false,
+      ...(candidate && success ? { fee: await candidateFee(observed[0]!.callId!) } : {}) };
     proof.requests.push(request);
     expect(resumeObserved).toBe(true);
     expect(observed[0]).toMatchObject({ authorizationPresent: true, bearerPresent: true, status });
@@ -140,6 +171,8 @@ export async function verifyNativeProfileBudget({
       200: [], 422: ['NATIVE_BUDGET_EXCEEDED'], 503: ['NATIVE_BUDGET_BACKEND_UNAVAILABLE']
     }[status]);
     expect(upstreamDelta).toBe(success ? 1 : 0);
+    if (candidate && !success)
+      expect(await deployment.nativeSql('select count(*) from "LiteLLM_SpendLogs"')).toBe(before.fees);
     await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
     if (success) await expect.poll(() => page.getByText('session-chain-ok', { exact: true }).count(),
@@ -173,9 +206,9 @@ export async function verifyNativeProfileBudget({
   const nativeRedisReachable = () => deployment.compose(['exec', '-T', 'litellm', 'python', '-c',
     'import socket\ntry:\n with socket.create_connection(("redis", 6379), 2):\n  print("reachable")\nexcept OSError:\n print("unreachable")']);
   expect(await nativeRedisReachable()).toBe('reachable');
-  const recoverySeconds = Number(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c',
+  const recoverySeconds = candidate ? 0 : Number(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c',
     'from litellm.caching.redis_cache import REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT; print(REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT)']));
-  expect(recoverySeconds).toBe(60);
+  if (!candidate) expect(recoverySeconds).toBe(60);
   const redisFault = { disconnected: false, restored: false, recoverySeconds };
   proof.coordinationRedisFault = redisFault;
   // Isolate LiteLLM from the owned Redis. Java keeps its connection over enterprise-data.
@@ -190,7 +223,7 @@ export async function verifyNativeProfileBudget({
   }
   await expect.poll(nativeRedisReachable).toBe('reachable');
   // A TCP probe does not clear the original process-local circuit breaker.
-  await setTimeout((recoverySeconds + 1) * 1000);
+  if (recoverySeconds) await setTimeout((recoverySeconds + 1) * 1000);
   await send(200);
   expect(await redisRuntime()).toBe(redisBefore);
   expect(await budget()).toEqual(originalBudget);

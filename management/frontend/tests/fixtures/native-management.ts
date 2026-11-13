@@ -232,6 +232,9 @@ litellm_settings:
     await super.start();
     const id = await this.compose(['ps', '-q', 'litellm']);
     expect(await this.docker(['container', 'inspect', '--format', '{{.Image}}', id])).toBe(imageId);
+    await this.verifyNativeRuntime(id);
+  }
+  protected async verifyNativeRuntime(_containerId: string) {
     const verified = JSON.parse(
       await this.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])
     );

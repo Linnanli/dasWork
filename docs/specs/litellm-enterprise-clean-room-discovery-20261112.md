@@ -1,0 +1,94 @@
+# LiteLLM 洁净室首批调研记录
+
+2026-11-12。首批范围为会话 Key、可信祖先 Tags 和预算主链。以下证据用于调研和验证。实施交接需要单独生成行为规格，并完成输入审查。[重写执行计划](litellm-enterprise-clean-room-implementation-plan.md)
+
+## 参考环境
+
+| 对照 | 版本和条件 | 已确认的用途 |
+| --- | --- | --- |
+| 现行源码 | `246c0e126b6ef09654af058a9f0cb966ad78c18d`，原参考工作树干净 | 区分上游默认行为和 dasWork 的日期计价、费用恢复及 Tag 预算补丁。 |
+| 旧 Tag 预算对照 | 产品镜像 ID `sha256:569f3050195d7a34d9d801e0fc50efc583f380c16db32285b0b8fa66946b8932`，运行时镜像 ID `sha256:da96d28664811e227036bf6c1268a8abfb2ed061fdf6aa6e86bd703d79679a2e` | 本机镜像和原始测试记录身份一致。按每条记录的启动条件判断证据适用性。 |
+| 新版上游 | `v1.109.1`，固定 `6c4ead4fc064d14e36b0c69d6795acc130c866bf`，已取得首批相关源码 | 官方镜像索引 `sha256:11175975a3093e05e92faee2fe2fe3412a3ae2fcaa849eb0fe25d5f0d8bcb2e9`，Linux amd64 清单 `sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9`。镜像内核对 `1.109.1` / `0.1.82`。 |
+
+## 新版参考实测 2026-11-13
+
+用 LiteLLM 公布的轮换后公钥验证了镜像索引签名、仓库名和摘要。透明日志尚未核对。各轮在独立的内网运行，使用空白 PostgreSQL 和 Redis、合成模型及价格。试验后各轮专用容器和网络均清理。逐请求输入、脱敏响应和运行脚本留存在工作树的 `management/testing/results/litellm-clean-room-20261113/reference-v1.109.1/`，供验证方回放。[LiteLLM 公钥指纹](https://docs.litellm.ai/blog/security-incident-oct-21-2026#image-signing-key-rotation)
+
+| 轮次与响应文件 SHA-256 | 实际观察 |
+| --- | --- |
+| `unlicensed-http.jsonl` · `4428fd846918e98cceaab70a493c27e02c4c1cc1515e143c248d9bef94a6be9b` | Organization 新建及读取、Tag 和 Budget 回读，均在无凭据时返回 401 `auth_error`。使用 Master Key 且无企业许可时，Organization 新建和读取均为 403；不存在的 Tag 回读外层为 500，不存在的 Budget 返回 200 和空数组。 |
+| `isolated-fixture-http.jsonl` · `ee190e9b682c82f1061bdcae87be430a07b5543947af9a4dbb4df5285df6fdc7` | 既有测试专用许可夹具下，Master Key 创建及回读主体、Team、Tag 和会话 Key 均返回 200；会话 Key 调 Organization、Tag、Budget 管理接口均为 403。调岗更新保留原 Key 指纹、别名、员工和期限。根部门下调为零后返回 422；删除原 Key 后返回 401 `token_not_found_in_db`。两次拒绝的上游增量均为零。 |
+| `fee-and-trusted-tags/isolated-fixture-http.jsonl` · `55676b8440899ef97fe37c792d8b8a6660198aab672b581f1d3795107e86a0a0` | 第一次推理按调用 ID 查到一条费用记录，20 输入、3 输出 token，金额 `0.026`，归属正确的企业、员工、原 Team 与三层祖先 Tags。根部门归零后，普通请求和带伪造企业、员工、Team、Tag 元数据的请求都返回 422 `budget_exceeded`，上游计数保持 1。该轮仅验证此种输入在超额场景无法绕过祖先约束。 |
+| `java-adapter/java-adapter-output.txt` · `3efbc6b6dc3b420988906722cc477da67589bc3dc1b31c208434de5eecb64075` | 从现有 Java 镜像 `sha256:daea503b354f09476642ba07e842e62229df73adde76e7744141912b0d00a604` 运行原 JAR 中的管理适配器，使用严格 HTTPS 和证书固定。主体回读、Key 签发、调岗后原 Key 及期限回读、根部门调零、删除均通过。推理探针依次返回 200、422、401，合成上游只收到一次调用。该轮使用独立驱动调用镜像内适配器，完整 Java 会话 Hook 和 Desktop 联验仍待执行。 |
+| `cross-organization/isolated-fixture-http.jsonl` · `cf4ccf0ac8a86b60a8c2f06f1df130107a663f1036b7b6e67fe593fe54e70a20` | 普通会话 Key 查询另一企业及其 Budget、Tag、Team、员工，尝试将原 Key 迁到另一企业，调用另一企业的专属模型，均返回 403。专属模型上游增量为零，原 Key 及绑定保持。合法模型路径上，正文顶层、`metadata`、`litellm_metadata` 和 `x-litellm-tags` 等请求头携带的外部 Tags 会进入费用日志。费用日志的企业、员工和 Team 字段仍使用原 Key 的绑定。 |
+| `foreign-budget-isolation/isolated-fixture-http.jsonl` · `0c6d52fbdfac391cc8f271e4392ba61322e45ed26a6aff231f24c374d81456a5` | 将另一企业的祖先 Tag 额度设为零后，正常请求仍返回 200。注入顶层 Tags、`litellm_metadata` 或 Tags 请求头均触发 422，且没有新增上游调用。注入普通 `metadata.tags` 仍返回 200，费用日志含外部 Tags。候选按现行业务合同拒绝调用方覆盖可信归属，并验证外部 Tags 不影响预算及账务。[预算设计](litellm-enterprise-budget-design.md) |
+| `price-replay/price-replay-verified.json` · `879039763dcc6f656eecd980030f5e833fd0b2fcbdb3b9937865e10bb51c464f` | 空初始模型列表、无许可、强制本地价格表。通过 HTTP 动态添加两个不同费率的模型部署，核对 `/utils/model_info` 返回的 `model_info`。三次价格表重载返回 200，加载时间变化。两个部署的三项显式费率在重载、重启和重启后重载后保持。删除一个部署并重载后，删除项返回 404，另一项费率保持。零上游、零费用记录。此轮覆盖产品合同使用的数据库部署方式。 |
+| `redis-recovery/isolated-fixture-http.jsonl` · `ba0316b00d891a2f65cd804a453f9fd9e3a7fce8e8e00bfd8bd1fba682fc234a` | 专用 Redis 停止处理客户端命令期间，两条 Responses 路径均从 200 变为 503 `auth_error`，错误指向预算预占写入，均无新增上游。解除暂停且 Redis 已响应 `PING` 后，接下来六组请求仍返回 503。短时窗口内未观察到网关恢复。独立断网重连轮也未立即恢复，其中一次断网请求在客户端等待 12 秒后超时。 |
+| `performance/performance-summary.json` · `1eebc3f07db766fd5ad3805d35c3bdbdf52aaae4df21c872a05cd64c1041bd18` | 单工作进程、8 个 Docker 虚拟 CPU、约 4 GB 内存，并发 2、4、8 各三轮。各档 p95 中位数约 353、488、717 毫秒，吞吐分别为 8.829、12.514、13.436 请求每秒。448 次上游调用和 448 条正费用逐一按调用 ID 匹配，每笔均为 `0.026` 和 20/3 token。启动后观察到 PostgreSQL 语句 1,080 次，含测试主体及排空查询。101 个采样点中连接峰值为 4，活跃连接峰值为 1。首次排空查询即读取全部费用。此轮使用许可夹具和合成上游，没有接入 Java Hook。 |
+| `usage-and-csv-tag-pages/isolated-fixture-http.jsonl` · `c18bacb1d2f0738fa1ff7d4fedad28fe0c9c9db6c6bd70f05c4655aa55f45e4d` | 固定新版、许可夹具、两笔目标企业推理和一笔诊断企业推理。目标企业日聚合和两份 CSV 均为两笔、40 输入、6 输出、`0.052`，三种分组分别保留模型、模型组和供应商。初次探针在企业日表写入后立即查询三个 Tag 时仍为空。复测在 Tag 写入后观察三层各两笔，日和页总计均为 `0.052`；越界页为空，未用 Tag 的页数与计数为零。两种 CSV 实测固定 17 列和 CRLF。会话 Key 查询所属或外部组织聚合、Tag 和 CSV 返回 403，上游总计保持三笔。非空多页、历史归属和日期边界待补。[第二批行为规格](litellm-enterprise-clean-room-batch-02-contract.md) |
+| `usage-and-csv-history/isolated-fixture-http.jsonl` · `e0df084814afdd355c2170148bdc79079a4711ad001e8098dc3aa56c09186d9b` | 两把 Key 发出三笔业务请求。更新原 Key 后新叶子只含一笔 `0.026`，旧叶子仍有两笔 `0.052`，共同祖先为三笔 `0.078`。企业聚合 `api_key_limit=1` 时仍汇总全部两把 Key，两份 CSV 同为三笔。共同祖先 `page_size=1` 得到同一天的两个非空页，分别是一笔和两笔，金额分别 `0.026` 与 `0.052`，越界页为空。日界和在途请求跨调岗仍独立回放。 |
+| `usage-and-csv-calendar/isolated-fixture-http.jsonl` · `064242aba74c26cf657654ba051992116447e7edbc63aaaa9abc9c09ec947668` | 固定参考镜像及隔离时钟下，三笔请求逐笔按调用 ID 对上日志开始时刻。上海 `11-13 23:25` 和 `11-14 00:25` 两笔均计入 UTC `11-13`，上海 `11-14 08:25` 计入 UTC `11-14`。企业聚合、祖先 Tag 日表和两种 CSV 均为首日两笔 `0.052`、次日一笔 `0.026`。隔离资源已清理。 |
+| `desktop-profile/test-results/…/native-session-chain-proof.json` · `1c5bb644d28b81f83ed70dbe25761e66d4d49164301b6bcd4b9dd0223884322e` | 参考镜像 `sha256:0b89789cbd1234bf994d7fdd161c58ae82af07cb500e46d47859478afa81c4ba` 基于固定官方镜像，仅为既有宿主 policy 更新版本检查。用固定 Java/Web 镜像、现有 Desktop 构建及真实 HTTPS Hook 完成员工启用、预算主体、供应商凭据、模型授权、Desktop 登录、对话和注销清理。Playwright 1 项通过，使用合成上游及参考许可夹具，注销零新增上游。应用进程和本轮 Docker 资源均清理，常驻项目容器无变动。该结果用于参考行为对照。 |
+
+## 首批入口及依赖发现
+
+- 现行 Java 会话创建使用 `POST /key/generate`，随后按精确别名从 `GET /key/list` 回读；回读中的企业归属字段是 `org_id`。`POST /key/update` 发送原 Key 指纹并省略 `duration`，以 HTTP 200 回执推进状态。验收需独立回读并比较原 Key 身份、秘密和期限，同时验证旧在途请求与新请求的费用归属。删除使用 `POST /key/delete`，读回原别名为空后才确认清理。[现行 Key 合同](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionKeyContract.java) · [会话合同](litellm-a04-t01-contract-checklist.md)
+- 预算管理使用 `POST /budget/new` 和 `POST /budget/info`。企业调额是 `PATCH /organization/update`，部门调额和回读是 `POST /tag/update` 和 `POST /tag/info`，员工调额和回读是 `POST /user/update` 和 `GET /user/info`。部门当前周期消费需要独立核对，Java 不从 `/tag/info` 推导。产品会话使用 `POST /responses` 和 `POST /v1/responses`，反向会话检查经过后端专用 `9444` HTTPS 通道。[管理适配器](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapter.java) · [部署接线](../../deployments/daswork/compose.yaml)
+- 上游 `v1.109.1` 的 `proxy` 额外依赖仍显式安装 `litellm-enterprise==0.1.82`，UV 同时将 `enterprise` 声明为工作区成员。根许可文件划分 MIT 和 `enterprise/` 的单独许可，企业包元数据标记为 `LicenseRef-Proprietary`。候选的依赖锁、启动导入及镜像检查均须覆盖这条依赖；企业目录及构件不进入实施输入。该记录用于区分文件来源和构建范围，最终商用许可仍按计划单独核对。[根包配置](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/pyproject.toml) · [根许可证](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/LICENSE) · [企业包配置](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/enterprise/pyproject.toml) · [企业许可证](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/enterprise/LICENSE.md)
+- 新版核心的 Organization 路由组仍有企业许可门槛。Proxy 启动尝试加载企业路由和配置，另有 Batch 与后台 Responses 费用轮询的企业包导入。`litellm/proxy/enterprise` 是指向根目录 `enterprise/` 的符号链接，制作实施输入和导出 fork 文件树时一并排除。Tag 和 Budget 有各自的认证路由，可复用范围以实际行为为准。[Organization 路由](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/litellm/proxy/management_endpoints/organization_endpoints.py#L100) · [Proxy 启动导入](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/litellm/proxy/proxy_server.py#L1136)
+- 日期计价用两份镜像内实际安装的公式对照同一组 12 个合成输入。旧补丁全部匹配合同。新版在指定上海日期 09:00 与 14:00 算得 `0.002408`，旧补丁及合同为 `0.001204`。候选保留显式日期计价，并对已观察到由新版支持的数据库费率回放保留接口回归。日期对照 `date-compare/upstream.json` SHA-256 为 `06a9df6a64abfbd76e37f330dd8a8d81bafc8854ee0abfdf9421f362860c4cae`，`date-compare/patched.json` 为 `bcf81aa8da3920ab51a236459c16441d8d9182885d4d822dea58816a5e58595b`。[日期计价补丁](../../management/litellm-runtime/off-peak-dates-v1/README.md)
+
+## 构建输入核对
+
+- 调研用归档 SHA-256 为 `c569648e8e4facf43dd308b79b230779fb6723716bd542d6f2de3afb10ea6244`。对照固定提交逐项核对了 15,152 条 Git 路径的文件模式和 blob SHA。初筛暂留在调研侧的内容包括 216 条企业路径及其符号链接、两个授权缓存、834 条预构建控制台文件、一个控制台供应包、183 个其他预构建或压缩文件和另一个符号链接。初筛后的文件经依赖审查后方可列入实施材料清单。逐路径记录 `input-audit/source-audit.json` SHA-256 为 `5f594dba4f7c28f9152ef8180fe0e997e8ec6b2b7a3c93402dbf1292ac6c0a1b`。
+- 上游 Dockerfile 将企业目录直接复制到最终镜像。Maturin 构建依赖 Rust Python bridge，并配置打包控制台静态导出。上游构建还包含独立 LiteAdmin Agent、`admin-mcp` 依赖组及源码构建的 `litellm-proxy-extras`。两个外部管理组件的固定提交和 Rust 工作区声明 MIT，仍需分别核对产品用途和实际选用的传递依赖。复杂度路由分类器单文件声明 Apache-2.0。控制台供应包内带 MIT 声明，仍待核对其所含构件及其构建来源。[上游 Dockerfile](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/Dockerfile) · [Python 打包配置](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/pyproject.toml#L317) · [Rust 工作区](https://github.com/BerriAI/litellm/blob/6c4ead4fc064d14e36b0c69d6795acc130c866bf/litellm-rust/Cargo.toml) · [LiteAdmin Agent 许可证](https://github.com/BerriAI/litellm-admin-agent/blob/5661c805ce479a0cf11b842ea133cf8d22cd7e34/LICENSE) · [LiteAdmin MCP 许可证](https://github.com/BerriAI/liteadmin-mcp/blob/31fb096904ae05684c0779110a93b135b5601182/LICENSE)
+- 2026-11-13 导出第一版待交接的开源快照。4,683 个文件覆盖 Python 核心、Rust bridge、数据库包及筛选后的质量检查脚本与测试。保留 LiteLLM 根许可证及 NVIDIA 分类器的文件署名，补入已核对 Git blob 的固定版 NVIDIA LICENSE 和 NOTICE。逐文件校验 Git blob 和 SHA-256，排除了与企业目录同内容的非空文件。Bundle 可单独克隆，克隆后仅一个根提交，未配置远端或对象共享，也没有企业目录、授权缓存、预构建控制台和符号链接。Maturin 入口和 Rust 工作区路径检查通过。原上游构建元数据和开源核心中仍有对可选企业包的引用，移除及完整构建属于实施和候选验证。[NVIDIA 许可证和署名](https://github.com/NVIDIA-NeMo/Switchyard/tree/1fc9ab887d1c663b0048ae24d5f473d15ed8daaa)
+
+| 快照证据 | 标识 |
+| --- | --- |
+| 独立根提交和文件树 | `b2bae43fdefdeab4ac7aae08dba402dbd9dddff7`，文件树 `7d93942d967e8d6476707b25d4774c3243a3a681` |
+| `input-audit/reviewed-oss/source-manifest.json` | SHA-256 `7e369213ce50c9f8674bf7588cd30f27f7bcb631b7baab4fcdb8d905172edc4c` |
+| `input-audit/reviewed-oss/litellm-oss-input.tar.gz` | SHA-256 `df6e10b15cbcdb97a5ee3d4cd1208ae8f1ce05cdc3fa9b7364931a9374ed55fd` |
+| `input-audit/reviewed-oss/litellm-oss-input.bundle` | SHA-256 `ce0698d173695f624dc9cf4b2c600793ad3c24fed7779eb5de140b9081ca2cac` |
+
+## 已核对的原始记录
+
+原始文件由验证方保管。表中各轮 `result.json` 位于原工作树 `management/testing/results/litellm-a04-single-instance-20261111/`，其他文件以 `management/testing/results/` 为根。所有条目均为既有本机隔离证据。[旧版验收记录](litellm-a04-l23-s05-followup-20261112.md)
+
+| 轮次与文件 SHA-256 | 实际观察 | 对照范围 |
+| --- | --- | --- |
+| `litellm-mig09-budget-matrix-20261101.json` · `4d0ac520a3e4fe60c42af30a5fc53d767d967e9fd0f9c9e7ca9f301e4fa4344a` | 旧参考镜像使用合成上游和价格，企业、员工和三级部门均触发预算拒绝。报告共记录 11 次 HTTP 422 且零上游、7 次恢复或移除后放行，以及原 Key、期限和预算周期保持。 | 作为五层额度、零值及移除的旧版对照。 |
+| `litellm-a04-single-instance-20261111/summary.json` · `5d6ce3265d7da32241ce5fcefcdf666448962db108d3f791d7abb0ffb40eac42` | `a0411062` 记录双客户端调岗和新旧费用归属。`a0411063` 记录额度下调 422、Redis 故障 503，均为零上游，恢复后同 Key 放行。`a0411067` 记录兄弟部门隔离、共享祖先预占和超限争抢拒绝。 | 作为现行单实例并发、故障拒绝与恢复对照。 |
+| `live-provider/a0411139` · `bf53fcca1201e834b7ee93c57638d54454003e0fa7f382c7fc93288f7dd1314a` | 两种 Responses 路径在注销前各返回 200，调用 ID 匹配日志。注销并确认原生 Key 删除后，两路同 Key 均返回 401 `token_not_found_in_db` 且零上游。该轮使用合成上游。 | 作为原 Key 删除后两路拒绝对照。 |
+| `litellm-mig12-session-faults-20261101.json` · `abdf8d7e74c1ff48a63447e917373e8636ad207d6d7743c001fc2343ee4da868` | 历史轮次分别观察到原生 Key 先过期和 Java 会话先过期，均为零上游。Hook 不可用时记录了 HTTP 400 `NATIVE_SESSION_CHECK_UNAVAILABLE`。 | 保留到期顺序和失败拒绝场景，在当前 HTTPS 接线上重放。 |
+| `tag-rollover-intake/a04110d6-product-desktop` · `8bffe6f3dc04964a2bba54894bbf1a8b63fa6779eb397f1c2f6956b2fc8e38a7` | 使用旧 Tag 预算镜像、模拟许可和合成上游。上海月界后迟到费用 `0.1010202` 超过上限 `0.07576515`，PostgreSQL 费用提交前后两次均为 HTTP 422，上游增量均为 0，最终仅一条正费用记录。 | 保留为月界、迟到费用及超额拒绝的旧版正向对照。固定版 `a0411076` 在同样条件下曾两次返回 200，均发送上游。 |
+| `tag-rollover-intake/a04110da-product-budget` · `e212ec927eee3096880fd06f4157b67927e423d3aacacaea604172c3b516a9eb` | 两条 Desktop 流并发时，停止其中一条保留原会话、Key 和期限，另一条成功结算。所选流的预算预占在 30 秒断言时仍存在，首次观察到消失约在 91.757 秒。该轮退出 1。 | 保留为取消释放的回归反例。预占释放仍按产品合同及相应验收要求验证。 |
+| `csv-capacity-fixed/a0411152` · `26ffd2dd80b5ef85cec292d9b720a67eb9007c9d524a892d40a44a4bac7b285c` | 10,000 行时原生和 Java 下载字节一致；10,001 行或超过 4 MiB 时，原生仍返回 200，Java 返回 413 且无附件。 | 后续 CSV 批次分别核对原生响应及 Java 的下载容量门槛。 |
+| `csv-authority-fixed/a0411153` · `21a88e3fe0ab283efde7286147f0dab905ff90134ec9857f69040fb0cc95a874` | 原生查询等待期间，Java 会话注销导致 401 `AUTH_REVOKED`，组织范围变化导致 409 `USAGE_SCOPE_CHANGED`；均无附件。 | 后续 CSV 批次复验现有 Java 的输出前复核和显式重试。 |
+
+## 实施交接记录
+
+`sc-clean-room` 调研流程固定为提交 `f514fdc07c33c56b7e30abb2d5d92ec0ec268052`，技能文件 blob 为 `4874c29c4bc543af87f703bdab7c68c333e1f18a`。Java 接口盘点由独立调研会话完成。[固定技能版本](https://github.com/kylesnowschwartz/SimpleClaude/blob/f514fdc07c33c56b7e30abb2d5d92ec0ec268052/plugins/sc-extras/skills/sc-clean-room/SKILL.md)
+
+2026-11-13 已启动首批实现子 agent，启动参数为 `fork_turns: "none"`。提示词仅列入审查后源码工作目录、第一批行为规格和质量要求，并限定后续输入须经验证方明确批准。初始工作树的唯一根提交为 `b2bae43fdefdeab4ac7aae08dba402dbd9dddff7`，无 Git 远端。交接证据保存在 `management/testing/results/litellm-clean-room-20261113/implementation-batch-01/`。[实施交接标准](litellm-enterprise-clean-room-implementation-plan.md#第二阶段-分批交接洁净室规格)
+
+| 交接材料 | SHA-256 |
+| --- | --- |
+| `launch-prompt.txt` | `685400f3bd4c6510a79607bde4c4f5056123121e1776527d123401705cb5ef0c` |
+| `batch-01-contract.md` | `ffdf0222cd28674c3f44053ee08f56467e7ac6766abcc9c60c815de30b81514b` |
+| `quality.md` | `7f137eb8c0ea4650cb239c87576892ee0c85e169042a9bf5991e5911e96e8bef` |
+| `manifest.json` | `627479948a701e14b3fbd538c68cf8e7ef9509f6e71efabba19a9612d0a7529e` |
+
+启动后明确批准追加 `batch-01-contract-rev2.md`，SHA-256 为 `4a25e3126bfecf32a04ca01b2ed4172ce7aa54477d58053d395a33a7c4b8da9d`。该版补充日期分时字段、合成用量及宿主部署配置，保留初始交接文件及其摘要。首批提交 `a02eca090f7f19b9f2d5edc04be8e86d3670b722` 复用 LiteLLM Proxy 启动、路由和原生数据库 schema。以该提交预演 `git subtree add --squash`，确认导入文件树一致、原企业路径和文件无重合，且实现历史未成为主仓的祖先。预演记录 `subtree-preflight/source-audit.json` 的 SHA-256 为 `d98cae4887f06d9b3fba420bcc74d6d6a1e3e9b28d3b1fced53e29bb6e352b47`。此记录覆盖首批预演提交。
+
+2026-11-13 以 `fork_turns: "none"` 启动第二批实现子 agent，使用同一独立根提交及另建的工作目录。启动时只授权 [第二批行为规格](litellm-enterprise-clean-room-batch-02-contract.md)、对应质量要求和审查源码。三项材料及启动提示词摘要保存在 `management/testing/results/litellm-clean-room-20261113/implementation-batch-02/manifest.json`。
+
+第二批提交 `9c4a1526d6ae28323b32915fc5ac9ec6b08c38a6` 通过审查后以增量 bundle 交接，SHA-256 为 `876e24bccb425ca35226fda9b45c71c53876493659dd7a6df1f3d8be05156701`，唯一先决历史为独立开源根提交。13 项 FastAPI/PostgreSQL 合成用例覆盖 UTC 日期、历史归属、分页和 CSV 边界。去掉组织过滤或 Tag 过滤的两次反例均被测试发现。`implementation-batch-02/reporting-explain.log` 记录 72 万条合成记录的查询计划，SHA-256 为 `28d80194109f198171ee300642a66c645023579341e6c69ef57a74d111a31d25`。该轮使用合成鉴权和 PostgreSQL 测试连接，原生 Prisma 联验及同镜像性能对照另行记录。
+
+2026-11-13 的早期探索在临时容器中验证了合成输入的文件访问和出网限制。设备登录流程已停止，临时容器和网络已清理。历史探针记录 `implementation-isolation/probe-results.json` SHA-256 为 `3224a806dcd18e2c09284fc38f27cf5afe205f785c266ea80c0a3afcb6a19b7a`。
+
+## 首批待采集证据
+
+- 在候选上回放当前 Java 会话 Hook 和完整客户端链，再覆盖调岗续聊和预算拒绝。
+- 对照 Tag 月界和费用恢复补丁，分别保留合成输入、预期响应、费用记录、上游计数及真实 PostgreSQL/Redis 状态。对已有证据还原不了的输入补采。
+- 使用验证方独立留存的原始用例回放首批候选，将脱敏差异和修复后的结果关联到实现提交。

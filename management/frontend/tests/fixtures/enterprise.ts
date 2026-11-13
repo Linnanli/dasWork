@@ -102,9 +102,12 @@ export class Deployment {
   docker(args: string[], input?: string) {
     return execute(args, this.env, input);
   }
+  protected requiresLocalAppArtifacts(): boolean { return true; }
   async start() {
-    await access(root + '/backend/ruoyi-admin/target/ruoyi-admin.jar');
-    await access(root + '/frontend/dist/index.html');
+    if (this.requiresLocalAppArtifacts()) {
+      await access(root + '/backend/ruoyi-admin/target/ruoyi-admin.jar');
+      await access(root + '/frontend/dist/index.html');
+    }
     await this.compose(['up', '--detach', '--build'], undefined, 300_000);
     this.baseURL = 'http://' + (await this.compose(['port', 'frontend', '80']));
     this.backendURL = 'http://' + (await this.compose(['port', 'backend', '8080']));

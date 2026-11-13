@@ -8,6 +8,16 @@
 
 ## 构建和校验
 
+### 洁净室候选源码入口
+
+将选定 fork 提交以 squash subtree 同步至 `litellm/` 后，使用该提交的完整 SHA 和单独的候选镜像标签运行 `bash management/litellm-runtime/build-clean-room-image.sh <fork-sha> <image-tag>`。脚本核对当前已提交文件树和 subtree 导入记录，并用 Git 对象导出 Docker 构建上下文。镜像标签记录 fork 提交和文件树。候选构建与部署验收进展见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
+
+使用 `python3 management/litellm-runtime/verify-clean-room-image.py <image-id> --source-commit <fork-sha> --source-tree <tree-sha>` 保存镜像检查 JSON。该命令核对源码标签，流式扫描 Docker 导出的各层和 Python 依赖元数据，再以同一镜像 ID 离线验证 Proxy、Rust 扩展和产品工厂导入。独立环境的实际启动、Hook 和行为仍按执行计划验收。
+
+Java 和 Desktop 联验复用 `management/frontend/tests/e2e/desktop-native-session.spec.ts`。在原 `NATIVE_PROFILE` 和固定 Java/Web 镜像选项上加 `MANAGEMENT_NATIVE_CLEAN_ROOM=true`，设置 `MANAGEMENT_NATIVE_IMAGE`、`MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`、`MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT` 和 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE`。该配置直接运行候选镜像入口，将合成供应商放在独立测试容器中，保留生产 Java Hook 和 TLS。当前测试报告中的参考镜像结果仅用于对照。[现有联验说明](../testing/README.md)
+
+### 固定参考运行时
+
 ```sh
 bash management/litellm-runtime/build-image.sh
 

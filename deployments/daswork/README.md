@@ -154,7 +154,9 @@ cd ../..
 ./daswork migrate
 ```
 
-`down` 保留数据，不接受删卷参数。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock；旧 AI 数据不提供自动转换。原生库仅在全空时使用固定镜像中的 Prisma schema 初始化；已有 schema 不自动升级，不使用 `--accept-data-loss`。版本升级应先备份、核对兼容性，再单独执行对应版本的维护。
+`down` 保留数据，不接受删卷参数。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock；旧 AI 数据不提供自动转换。原生库仅在全空时使用所选镜像初始化。参考镜像使用 Prisma，洁净室镜像使用镜像内的 schema 初始化命令，并对非空库执行只读检查。版本升级应先备份、核对兼容性，再单独执行对应版本的维护。
+
+洁净室验收通过现有 `DASWORK_NATIVE_IMAGE` 指向选定候选，`LITELLM_LICENSE` 留空。`./daswork smoke` 核对运行容器的镜像 ID、数据库 schema 和实际 Java Hook 拒绝。候选构建来源和验收要求见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
 
 停止 LiteLLM 时，Uvicorn 给已开始的流最多 30 秒收尾，容器给进程 40 秒退出。等待超时的流会提前结束，客户端只收到退出前已发送的事件。单实例停止期间推理暂停。隔离验收结果见 [Runtime 裁剪执行计划](../../docs/adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
 

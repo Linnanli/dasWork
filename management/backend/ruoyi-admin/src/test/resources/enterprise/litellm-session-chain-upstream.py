@@ -544,7 +544,7 @@ class SessionFixture(BaseHTTPRequestHandler):
             self.wfile.write(raw)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 443), SessionFixture)
+server = ThreadingHTTPServer((os.environ.get("TEST_SYNTHETIC_PROVIDER_BIND", "127.0.0.1"), 443), SessionFixture)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain("/tests/upstream.crt", "/tests/upstream.key")
 server.socket = context.wrap_socket(server.socket, server_side=True)

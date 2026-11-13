@@ -98,7 +98,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     await chmod(join(this.tlsRoot, 'server.p12'), 0o600);
     const certificate = new X509Certificate(await readFile(join(this.tlsRoot, 'worker.crt')));
     const clientPin = certificate.fingerprint256.replaceAll(':', '').toLowerCase();
-    await this.compose(['up', '--detach', 'litellm'], undefined, 240_000);
+    await this.startNativeService();
     const port = (await this.compose(['port', 'litellm', '4000'])).split(':').at(-1);
     if (!port || !/^[0-9]+$/.test(port)) throw new Error('Owned native inference port unavailable');
     config.enterprise.ai.gateway = {
@@ -128,6 +128,9 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
       }
     };
     env.TEST_NATIVE_MANAGEMENT_JSON = JSON.stringify(config);
+  }
+  protected async startNativeService() {
+    await this.compose(['up', '--detach', 'litellm'], undefined, 240_000);
   }
   /** Deployment review fixture only. It is never presented as real supplier currency or fee evidence. */
   async pinSyntheticCurrentPrice(entries: Record<string, unknown>[]) {

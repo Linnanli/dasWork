@@ -2,6 +2,7 @@
 """Single-host deployment launcher. Secrets stay in a private dotenv file."""
 import base64
 from contextlib import closing
+from dataclasses import dataclass
 import hashlib
 import http.client
 import json
@@ -19,6 +20,14 @@ from urllib.parse import urlsplit
 DEPLOYMENT = Path(__file__).resolve().parents[1]
 REPOSITORY = DEPLOYMENT.parents[1]
 ENV_FILE = Path(os.environ.get("DASWORK_ENV_FILE", DEPLOYMENT / ".local/deployment.env")).expanduser().absolute()
+DEFAULT_NATIVE_IMAGE = "daswork/litellm-native-policy:local"
+
+
+@dataclass(frozen=True)
+class NativeImage:
+    image_id: str
+    clean_room: bool
+    tag_budget_patch: bool
 
 
 def require(condition, message):
@@ -56,7 +65,11 @@ def load_config():
 
 def environment(values):
     # Host dotenv/Compose settings must not silently change the selected deployment.
-    return {**{k: v for k, v in os.environ.items() if not k.startswith(("COMPOSE_", "ENTERPRISE_", "NATIVE_", "DASWORK_"))}, **values}
+    inherited = {
+        key: value for key, value in os.environ.items()
+        if key != "LITELLM_LICENSE" and not key.startswith(("COMPOSE_", "ENTERPRISE_", "NATIVE_", "DASWORK_"))
+    }
+    return {**inherited, **values}
 
 
 def compose(values, arguments, *, capture=False, input_text=None, build=False, artifacts=False, timeout=180):
@@ -126,7 +139,7 @@ def initialize():
         values = {
             "DASWORK_PROJECT": "daswork", "DASWORK_BIND_ADDRESS": "127.0.0.1", "DASWORK_RESTART_POLICY": "no",
             "DASWORK_BACKEND_IMAGE": "daswork/backend:local", "DASWORK_FRONTEND_IMAGE": "daswork/frontend:local",
-            "DASWORK_NATIVE_IMAGE": "daswork/litellm-native-policy:local",
+            "DASWORK_NATIVE_IMAGE": DEFAULT_NATIVE_IMAGE,
             "DASWORK_NATIVE_RUNTIME_IMAGE": "daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1",
             "ENTERPRISE_POSTGRES_DB": "daswork_enterprise", "ENTERPRISE_POSTGRES_USER": "daswork_enterprise",
             "ENTERPRISE_POSTGRES_PASSWORD": secrets.token_hex(24), "ENTERPRISE_REDIS_PASSWORD": secrets.token_hex(24),
@@ -226,11 +239,36 @@ def preflight(values):
     return probe
 
 
-def initialize_native_database(values):
+def native_image(values):
+    image = values.get("DASWORK_NATIVE_IMAGE") or DEFAULT_NATIVE_IMAGE
+    result = run(["docker", "image", "inspect", "--format", "{{json .}}", image], capture=True, timeout=15)
+    data = json.loads(result.stdout)
+    image_id = data.get("Id", "")
+    require(re.fullmatch(r"sha256:[0-9a-f]{64}", image_id), "无法核对原生镜像摘要。")
+    config = data.get("Config") or {}
+    labels = config.get("Labels") or {}
+    clean_room = labels.get("org.daswork.litellm-runtime") == "clean-room"
+    tag_budget = labels.get("org.daswork.tag-budget-patch") == "daswork-native-tag-budget-recovery-v1"
+    if clean_room:
+        require(all(re.fullmatch(r"[0-9a-f]{40}", labels.get(name, "")) for name in
+                    ("org.daswork.source-commit", "org.daswork.source-tree")), "洁净室镜像缺少有效的源码标识。")
+        require(not tag_budget, "洁净室镜像混用了旧 Tag 预算补丁。")
+        require(not values.get("LITELLM_LICENSE") and not any(
+            key.partition("=")[2] for key in (config.get("Env") or ()) if key.startswith("LITELLM_LICENSE=")),
+            "洁净室镜像需要空的 LITELLM_LICENSE。")
+    return NativeImage(image_id, clean_room, tag_budget)
+
+
+def initialize_native_database(values, runtime):
     tables = compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
         'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from information_schema.tables where table_schema=\'public\'"'], capture=True).stdout.strip()
+    require(tables.isdigit(), "无法核对原生 schema。")
+    if runtime.clean_room:
+        action = "--initialize-schema" if tables == "0" else "--check-schema"
+        compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
+                         "-m", "daswork_enterprise", action], timeout=180)
+        return tables == "0"
     if tables != "0":
-        require(tables.isdigit(), "无法核对原生 schema。")
         identity = compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
             'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from information_schema.tables where table_schema=\'public\' and table_name in (\'LiteLLM_VerificationToken\',\'LiteLLM_OrganizationTable\')"'], capture=True).stdout.strip()
         require(identity == "2", "非空原生库缺少必要 schema；拒绝自动修改，请先核对部署版本。")
@@ -238,13 +276,6 @@ def initialize_native_database(values):
     compose(values, ["run", "--rm", "--no-deps", "--entrypoint", "prisma", "litellm",
                      "db", "push", "--schema=/app/schema.prisma", "--skip-generate"], timeout=180)
     return True
-
-
-def has_tag_budget_patch(values):
-    image = values.get("DASWORK_NATIVE_IMAGE") or "daswork/litellm-native-policy:local"
-    label = run(["docker", "image", "inspect", "--format",
-                 '{{index .Config.Labels "org.daswork.tag-budget-patch"}}', image], capture=True, timeout=15)
-    return label.stdout.strip() == "daswork-native-tag-budget-recovery-v1"
 
 
 def tag_budget_maintenance(values, operation, proof):
@@ -281,13 +312,19 @@ def check_inference(host, port, context):
         require(status == expected, "网关 TLS 入口返回非预期状态：" + path)
 
 
-def smoke(values, inference):
+def smoke(values, inference, runtime):
     config = resolved(values)
     for service in config["services"]:
         row = json.loads(compose(values, ["ps", "--format", "json", service], capture=True).stdout)
         if isinstance(row, list):
             require(len(row) == 1, "服务数量异常：" + service); row = row[0]
         require(row.get("State") == "running" and row.get("Health") == "healthy", "服务未就绪：" + service)
+        if service == "litellm" and runtime.clean_room:
+            container_id = row.get("ID", "")
+            require(re.fullmatch(r"[0-9a-f]{12,64}", container_id), "无法核对运行中的洁净室容器。")
+            active_image = run(["docker", "container", "inspect", "--format", "{{.Image}}", container_id],
+                               capture=True, timeout=15).stdout.strip()
+            require(active_image == runtime.image_id, "运行中的洁净室镜像与部署配置不一致。")
     bind = values.get("DASWORK_BIND_ADDRESS") or "127.0.0.1"
     host = bind.removeprefix("[").removesuffix("]")
     web_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
@@ -302,6 +339,14 @@ def smoke(values, inference):
             raise RuntimeError("无法访问配置的管理入口 " + path + "。") from None
         require(status == expected, "管理入口返回非预期状态：" + path)
     check_inference(*inference)
+    if runtime.clean_room:
+        command = ["exec", "-T", "litellm", "python", "-m", "daswork_enterprise"]
+        compose(values, [*command, "--check-schema"], capture=True)
+        result = compose(values, [*command, "--smoke-hook"], capture=True)
+        require(result.stdout.strip() == "DENIED", "Hook 会话拒绝检查失败。")
+        print("七个服务、管理入口、网关 TLS、预算 schema 和 Hook 单向 HTTPS 拒绝检查通过。")
+        print("洁净室镜像 " + runtime.image_id)
+        return
     # Use the installed Hook client and verify that Java actually received the unknown session.
     probe = '''import asyncio,json,os,ssl,urllib.request,urllib.error,uuid
 from daswork_native_policy.control import DenialConfiguration,HttpsControlClient,DenialUnavailable
@@ -355,11 +400,12 @@ def main():
     elif operation == "up":
         require(not rest, "up 不接受额外参数；开发构建单独运行 build。")
         probe = preflight(values)
+        runtime = native_image(values)
         compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
-        if initialize_native_database(values) and has_tag_budget_patch(values):
+        if initialize_native_database(values, runtime) and runtime.tag_budget_patch:
             tag_budget_maintenance(values, "upgrade", "{}")
         compose(values, ["up", "-d", "--wait", "--wait-timeout", "180", "--no-build", "--pull", "never"], timeout=210)
-        smoke(values, probe)
+        smoke(values, probe, runtime)
     elif operation == "down":
         require(not rest, "down 保留数据，不接受删卷参数。")
         compose(values, ["down", "--remove-orphans"])
@@ -377,11 +423,11 @@ def main():
             require(len(rest) in (2, 3) and rest[0] == "--native-tag-budget"
                     and (len(rest) == 2 or rest[1] == "--rollback"),
                     "用法：migrate --native-tag-budget [--rollback] VERIFIED_DRAIN_JSON")
-            require(has_tag_budget_patch(values), "请为 Tag 预算维护选择带对应补丁的策略镜像。")
+            require(native_image(values).tag_budget_patch, "请为 Tag 预算维护选择带对应补丁的策略镜像。")
             tag_budget_maintenance(values, "rollback" if len(rest) == 3 else "upgrade", Path(rest[-1]).read_text())
     elif operation == "smoke":
         require(not rest, "smoke 不接受额外参数。")
-        smoke(values, inference_probe(values))
+        smoke(values, inference_probe(values), native_image(values))
     elif operation == "compose":
         if rest == ["stop", "litellm"]:
             compose(values, rest)

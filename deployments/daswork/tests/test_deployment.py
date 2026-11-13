@@ -14,6 +14,9 @@ SOURCE = Path(__file__).resolve().parents[1] / 'scripts/deploy.py'
 spec = importlib.util.spec_from_file_location('deployment', SOURCE)
 deployment = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deployment)
+IMAGE_ID = 'sha256:' + '1' * 64
+REFERENCE = deployment.NativeImage(IMAGE_ID, clean_room=False, tag_budget_patch=False)
+CANDIDATE = deployment.NativeImage(IMAGE_ID, clean_room=True, tag_budget_patch=False)
 
 
 class ConfigurationTest(unittest.TestCase):
@@ -126,7 +129,7 @@ class ConfigurationTest(unittest.TestCase):
         compose.assert_not_called()
 
     @patch.object(deployment, 'tag_budget_maintenance')
-    @patch.object(deployment, 'has_tag_budget_patch', return_value=True)
+    @patch.object(deployment, 'native_image', return_value=deployment.NativeImage(IMAGE_ID, False, True))
     def test_fresh_schema_prepares_only_selected_tag_budget_image(self, selected, maintenance):
         self.write('DASWORK_PROJECT=owned\n')
         with (patch('sys.argv', ['daswork', 'up']), patch.object(deployment, 'preflight'),
@@ -134,11 +137,55 @@ class ConfigurationTest(unittest.TestCase):
               patch.object(deployment, 'initialize_native_database') as initialize):
             initialize.return_value = False
             deployment.main()
-            selected.assert_not_called()
+            selected.assert_called_once_with(deployment.load_config())
             maintenance.assert_not_called()
             initialize.return_value = True
             deployment.main()
             maintenance.assert_called_once_with(deployment.load_config(), 'upgrade', '{}')
+
+    @patch.object(deployment, 'run')
+    def test_clean_room_image_requires_source_identity_and_empty_license(self, run):
+        labels = {'org.daswork.litellm-runtime': 'clean-room',
+                  'org.daswork.source-commit': 'a' * 40, 'org.daswork.source-tree': 'b' * 40}
+        values = {'DASWORK_NATIVE_IMAGE': 'test/candidate:fixture'}
+
+        def inspect(env):
+            run.return_value = SimpleNamespace(stdout=json.dumps({
+                'Id': IMAGE_ID, 'Config': {'Labels': labels, 'Env': env},
+            }))
+
+        inspect(['LITELLM_LICENSE='])
+        self.assertEqual(deployment.native_image(values), CANDIDATE)
+        self.assertEqual(run.call_args.args[0][-1], values['DASWORK_NATIVE_IMAGE'])
+        with self.assertRaisesRegex(RuntimeError, 'LITELLM_LICENSE'):
+            deployment.native_image({**values, 'LITELLM_LICENSE': 'fixture'})
+        inspect(['LITELLM_LICENSE=fixture'])
+        with self.assertRaisesRegex(RuntimeError, 'LITELLM_LICENSE'):
+            deployment.native_image(values)
+        del labels['org.daswork.source-tree']
+        inspect([])
+        with self.assertRaisesRegex(RuntimeError, '源码标识'):
+            deployment.native_image(values)
+
+    @patch.object(deployment, 'compose')
+    def test_clean_room_schema_initializes_only_an_empty_database(self, compose):
+        for tables, action in [('0', '--initialize-schema'), ('11', '--check-schema')]:
+            with self.subTest(tables=tables):
+                compose.reset_mock()
+                compose.return_value = SimpleNamespace(stdout=tables)
+                self.assertEqual(deployment.initialize_native_database({}, CANDIDATE), tables == '0')
+                self.assertEqual(compose.call_count, 2)
+                self.assertEqual(compose.call_args.args[1], [
+                    'run', '--rm', '--no-deps', '--pull', 'never', '-T', '--entrypoint', 'python', 'litellm',
+                    '-m', 'daswork_enterprise', action,
+                ])
+
+    @patch.dict(os.environ, {'LITELLM_LICENSE': 'ambient', 'DASWORK_NATIVE_IMAGE': 'ambient'}, clear=True)
+    def test_license_is_only_taken_from_the_deployment_config(self):
+        values = {'DASWORK_NATIVE_IMAGE': IMAGE_ID}
+        self.assertEqual(deployment.environment(values), values)
+        configured = {**values, 'LITELLM_LICENSE': 'configured'}
+        self.assertEqual(deployment.environment(configured), configured)
 
     def test_recovery_cleans_up_on_cli_and_health_failures(self):
         recovery_spec = importlib.util.spec_from_file_location('recovery', SOURCE.parent / 'recovery.py')
@@ -241,7 +288,7 @@ class InferenceProbeTest(unittest.TestCase):
                 http.reset_mock()
                 check_inference.reset_mock()
                 response.side_effect = [SimpleNamespace(status=code) for code in (200, 200, 404)]
-                deployment.smoke({'DASWORK_BIND_ADDRESS': bind, 'ENTERPRISE_WEB_PORT': '8080'}, probe)
+                deployment.smoke({'DASWORK_BIND_ADDRESS': bind, 'ENTERPRISE_WEB_PORT': '8080'}, probe, REFERENCE)
                 self.assertEqual(http.call_count, 3)
                 for args in http.call_args_list:
                     self.assertEqual(args.args, (host, 8080))
@@ -256,9 +303,33 @@ class InferenceProbeTest(unittest.TestCase):
         connection.reset_mock()
         response.side_effect = [SimpleNamespace(status=302)]
         with self.assertRaisesRegex(RuntimeError, '管理入口返回非预期状态'):
-            deployment.smoke({}, probe)
+            deployment.smoke({}, probe, REFERENCE)
         connection.request.assert_called_once_with('GET', '/')
         check_inference.assert_not_called()
+
+    @patch.object(deployment, 'run')
+    @patch.object(deployment, 'compose')
+    @patch.object(deployment, 'resolved', return_value={'services': {'litellm': {}}})
+    @patch.object(deployment, 'check_inference')
+    @patch.object(deployment, 'request_status', side_effect=[200, 200, 404])
+    def test_clean_room_smoke_checks_running_image_before_schema_and_hook(self, _http, _inference, _config,
+                                                                        compose, run):
+        container_id = '2' * 64
+        service = SimpleNamespace(stdout=json.dumps({'State': 'running', 'Health': 'healthy', 'ID': container_id}))
+        run.return_value = SimpleNamespace(stdout='sha256:' + '3' * 64)
+        compose.return_value = service
+        with self.assertRaisesRegex(RuntimeError, '镜像与部署配置不一致'):
+            deployment.smoke({}, ('localhost', 8443, object()), CANDIDATE)
+        self.assertEqual(compose.call_count, 1)
+        self.assertEqual(run.call_args.args[0], ['docker', 'container', 'inspect', '--format', '{{.Image}}', container_id])
+
+        run.return_value = SimpleNamespace(stdout=IMAGE_ID + '\n')
+        compose.reset_mock()
+        compose.side_effect = [service, SimpleNamespace(stdout='SCHEMA OK'), SimpleNamespace(stdout='DENIED')]
+        deployment.smoke({}, ('localhost', 8443, object()), CANDIDATE)
+        self.assertEqual([call.args[1][-3:] for call in compose.call_args_list[1:]], [
+            ['-m', 'daswork_enterprise', '--check-schema'], ['-m', 'daswork_enterprise', '--smoke-hook'],
+        ])
 
 
 @unittest.skipUnless(os.environ.get('DASWORK_COMPOSE_TEST') == '1', 'Explicit Docker Compose config check')
@@ -284,7 +355,8 @@ class ComposeTest(unittest.TestCase):
         membership = {'frontend': {'default'}, 'backend': {'default', 'enterprise-data'},
                       'postgres': {'enterprise-data'}, 'redis': {'enterprise-data', 'litellm-data'},
                       'delivery-redis': {'enterprise-data'}, 'litellm': {'default', 'litellm-data'},
-                      'litellm-postgres': {'litellm-data'}, 'backend-peer': {'default', 'enterprise-data'}}
+                      'litellm-postgres': {'litellm-data'}, 'backend-peer': {'default', 'enterprise-data'},
+                      'synthetic-provider': {'default'}}
         for service, spec in config['services'].items():
             self.assertEqual(set(spec['networks']), membership[service], service)
         for name, spec in config['networks'].items():
@@ -372,6 +444,35 @@ class ComposeTest(unittest.TestCase):
         for mount in config['services']['postgres']['volumes']:
             if mount['type'] == 'bind':
                 self.assertTrue(Path(mount['source']).exists())
+
+    def test_clean_room_fixture_uses_candidate_entrypoint_and_no_license_fixture(self):
+        root = deployment.REPOSITORY / 'management/testing'
+        self.env.update(MANAGEMENT_TEST_RUN_ID='abcdef12', TEST_SERVICE_PASSWORD='fixture', TEST_JWT_SECRET='fixture',
+            TEST_DELIVERY_KEY='fixture', TEST_COMMAND_KEY_ID='fixture', TEST_COMMAND_KEYS='fixture',
+            TEST_NATIVE_TLS_ROOT='/tmp/daswork-config-test', TEST_NATIVE_MASTER_KEY='fixture',
+            TEST_NATIVE_SALT_KEY='fixture', TEST_NATIVE_MANAGEMENT_JSON='{}', TEST_NATIVE_IMAGE=IMAGE_ID,
+            TEST_NATIVE_RESOURCES_ROOT=str(deployment.REPOSITORY / 'management/backend/ruoyi-admin/src/test/resources/enterprise'),
+            MANAGEMENT_PRODUCTION_BACKEND_IMAGE_ID=IMAGE_ID, MANAGEMENT_PRODUCTION_FRONTEND_IMAGE_ID=IMAGE_ID)
+        config = self.config(root / 'compose.yml', root / 'compose.native-management.yml',
+            root / 'compose.native-clean-room.yml', root / 'compose.native-production-images.yml')
+        self.assert_networks(config)
+        self.assert_test_labels(config)
+        gateway = config['services']['litellm']
+        self.assertEqual(gateway['image'], IMAGE_ID)
+        self.assertIsNone(gateway.get('entrypoint'))
+        self.assertEqual(gateway['environment']['LITELLM_LICENSE'], '')
+        self.assertNotIn('DASWORK_NATIVE_CONTRACT_MOCK_LICENSE', gateway['environment'])
+        self.assertNotIn('DASWORK_NATIVE_SESSION_CHAIN_TEST', gateway['environment'])
+        self.assertEqual(gateway['environment']['DASWORK_NATIVE_REDIS_PASSWORD'], self.env['TEST_SERVICE_PASSWORD'])
+        self.assertEqual(gateway['environment']['DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE'], 'LITELLM_SESSION_ADMISSION_V1')
+        self.assertEqual(gateway['environment']['DASWORK_NATIVE_CONTROL_ORIGIN'], 'https://backend:9444')
+        self.assertEqual(gateway['depends_on']['synthetic-provider']['condition'], 'service_healthy')
+        provider = config['services']['synthetic-provider']
+        self.assertNotIn('ports', provider)
+        self.assertEqual(provider['networks']['default']['aliases'], ['api.provider.test'])
+        for service in ('backend', 'frontend'):
+            self.assertEqual(config['services'][service]['image'], IMAGE_ID)
+            self.assertNotIn('build', config['services'][service])
 
 
 if __name__ == '__main__':
