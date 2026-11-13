@@ -29,13 +29,10 @@ if any(importlib.util.find_spec(name) is not None for name in names):
 if os.environ.get('LITELLM_LICENSE'):
     raise RuntimeError('The image configured a LiteLLM license')
 from litellm.proxy import proxy_server
-from litellm.rust_bridge import get_native_bridge
+from litellm.rust_bridge import _native as bridge
 from daswork_enterprise.app import create_app
 if any(name in sys.modules for name in names) or not callable(create_app) or not callable(proxy_server.app):
     raise RuntimeError('Proxy or product factory import failed')
-bridge = get_native_bridge()
-if bridge is None:
-    raise RuntimeError('Compiled Rust bridge unavailable')
 path = pathlib.Path(bridge.__file__)
 with path.open('rb') as stream:
     if stream.read(4) != b'\\x7fELF':
@@ -166,7 +163,9 @@ def main():
     runtime = subprocess.run([
         "docker", "run", "--rm", "--pull", "never", "--network", "none", "-i", "--entrypoint", "python",
         args.image_id, "-B", "-",
-    ], input=RUNTIME_PROBE, check=True, capture_output=True, text=True, timeout=120)
+    ], input=RUNTIME_PROBE, capture_output=True, text=True, timeout=120)
+    if runtime.returncode:
+        raise RuntimeError("The offline runtime probe failed: " + runtime.stderr.strip())
     marker = "DASWORK_CLEAN_ROOM_PROBE "
     probes = [json.loads(line.removeprefix(marker)) for line in runtime.stdout.splitlines() if line.startswith(marker)]
     if len(probes) != 1:

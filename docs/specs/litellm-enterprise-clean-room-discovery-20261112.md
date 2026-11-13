@@ -87,6 +87,16 @@
 
 2026-11-13 的早期探索在临时容器中验证了合成输入的文件访问和出网限制。设备登录流程已停止，临时容器和网络已清理。历史探针记录 `implementation-isolation/probe-results.json` SHA-256 为 `3224a806dcd18e2c09284fc38f27cf5afe205f785c266ea80c0a3afcb6a19b7a`。
 
+## 候选预验记录 2026-11-13
+
+以下记录保留各自的源码或镜像身份，供最终候选验收复用验证方法。
+
+| 范围 | 已验证事实 |
+| --- | --- |
+| Fork `4e1be09eca49cae4a0757ef1d4203099d4cff18e` 与 subtree `33b994ed8877711011fa7f1bfd6eff41d7189de1` | 提交文件树均为 `0111cd9341f2ce3dbc5e125f62202d6ce4936588`。4,708 个文件未发现受限路径、相同非空企业文件或非普通文件。`subtree-preflight/candidate-4e1be09e-source-audit.json` 的 SHA-256 为 `cf7e3887552c2c2faecd24ee907a61a38e6bde73fc2b2bedca6b67646c196b7f`。 |
+| Fork `4e1be09e` 的代码质量 | 新包类型检查零错误，五个改动的开源核心文件相对审查基线没有新增诊断，改动行也没有诊断。临时植入的类型错误使门禁失败。25 项测试通过，包括真实 PostgreSQL 报表用例。`candidate-qa/evidence.sha256` 的 SHA-256 为 `c53d00b9dc4cbdbb40c44686a8d5fd666b6a55b64e48799b0fbbe47b6338b4c4`。同一证据清单中的本机故障回放使用行为等同的 `58154078fe325ed16192e9b2c5168cde93aca23f`，核对了 PostgreSQL 不可用后完成在途流、Redis AOF 恢复、重复回放仍仅一笔费用，以及原 Key 恢复。 |
+| Linux 预演镜像 `sha256:ff7332fab4ad5778815a3bee08cd61fcd75eef3b99ae850a1cae069daecd9180` | 在新建项目及空库上实际运行 `./daswork up` 和 `./daswork smoke`，七服务、TLS、预算 schema 及 Hook 拒绝通过，测试资源已清理。`product-deployment/daswork-clean-room-d963741d7c5d/smoke.log` 的 SHA-256 为 `97ca4dc52716b6fb93c843519408a7e3dd532ddc2c67c54457f7d95cb11c548a`。启动日志还观察到空许可环境变量触发远端查询，后续候选须验证不再触发。 |
+
 ## 首批待采集证据
 
 - 在候选上回放当前 Java 会话 Hook 和完整客户端链，再覆盖调岗续聊和预算拒绝。
