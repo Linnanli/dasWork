@@ -29,19 +29,22 @@ export async function startNativeBudgetIngress(target: URL, tlsRoot: string) {
           authorizationPresent: Boolean(authorization), bearerPresent: /^Bearer \S+$/i.test(authorization),
           status, failureClasses: [], callId: typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : null
         };
-        let body = '';
-        if (status >= 400) response.on('data', chunk => { body = (body + String(chunk)).slice(0, 8192); });
-        response.once('end', () => {
-          if (status >= 400) {
+        if (status < 400) {
+          // The client may close a successful SSE connection after the terminal event.
+          observations.push(observation);
+        } else {
+          let body = '';
+          response.on('data', chunk => { body = (body + String(chunk)).slice(0, 8192); });
+          response.once('end', () => {
             try {
               const category: unknown = JSON.parse(body).error?.type;
               if (category === 'budget_exceeded') observation.failureClasses.push('NATIVE_BUDGET_EXCEEDED');
               if (category === 'budget_enforcement_unavailable')
                 observation.failureClasses.push('NATIVE_BUDGET_BACKEND_UNAVAILABLE');
             } catch { /* A malformed error stays visible as a missing failure class. */ }
-          }
-          observations.push(observation);
-        });
+            observations.push(observation);
+          });
+        }
       }
       outgoing.writeHead(status, response.headers);
       response.once('error', () => outgoing.destroy());
