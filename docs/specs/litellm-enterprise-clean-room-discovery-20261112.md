@@ -106,8 +106,18 @@
 | 同一镜像的历史报表和 CSV | 历史归属、分页、权限拒绝、按日及按日和模型两种 CSV 的字段和金额均通过。跨上海午夜及 UTC 午夜的三个调用按既有 UTC 报表日期归组。`candidate-reporting/round-20261113T064300Z-77f8ca/comparison.json` 的 SHA-256 为 `28b88019ca43b20858eb9e6027b1efd369e4819b36e6f7a98c3d1eb567f0794e`。 |
 | 同一镜像的取消和跨上海月界恢复 | 取消后额度释放且该请求无费用。调岗前发出的流在 PostgreSQL 暂停期间跨月完成；待入账费用由 Redis AOF 持久化。强制停止并恢复 Proxy 和 Redis 后，旧部门的一笔 `0.102` 落账；再次回放只保留同一笔。预算拒绝期间无新增上游请求，上调后原 Key 可继续。`candidate-behavior/fault-20261113T065118Z-e5fd6c/recovery.txt` 及同目录 `ledger-proof.txt` 的 SHA-256 分别为 `2a4665767d587ed85f6a48e7dc0230cd7d034b1c7b5e55dd21e70123afb24929` 和 `8e21f16a0de55f3ab497d8bef55e9bd60cd6b486f36f797d6226f9d2526df6a7`。 |
 | 同一镜像的配对性能首轮 | 同一负载下参考与候选均成功入账 448 笔；延迟、吞吐、连接数和排空达标。候选执行 1,277 条 PostgreSQL 语句，超过参考 1,006 条的 125% 上限。`candidate-performance/round-20261113T064530Z-5b8fc6/comparison.json` 的 SHA-256 为 `0447702ebe9c26e7ede87e420909eafb3823f9124b892db8a79c169a0ec9e3b8`。 |
-| Fork CI `e6bfd0f89569e5b79397c45c3b1fd18a45f6311d` 与 subtree `1b2993acf` | 导入文件树为 `c4006ebe5d16981711ec16a315180daf4eee9243`，相对 `25f196e8` 只改 GitHub Actions 工作流。该路径不进入候选 Dockerfile 的构建输入。安装从固定锁读取，Rust 在空目录安装固定工具链及组件，解决预装 `cargo-fmt` 冲突。[远端复验](https://github.com/Linnanli/litellm/actions/runs/43381161028) 已通过工具链安装，完整结果待确认。 |
+| Fork CI `e6bfd0f89569e5b79397c45c3b1fd18a45f6311d` 与 subtree `1b2993acf` | 导入文件树为 `c4006ebe5d16981711ec16a315180daf4eee9243`，相对 `25f196e8` 只改 GitHub Actions 工作流。该路径不进入候选 Dockerfile 的构建输入。安装从固定锁读取，Rust 在空目录安装固定工具链及组件，解决预装 `cargo-fmt` 冲突。[此轮远端记录](https://github.com/Linnanli/litellm/actions/runs/43381161028)。 |
 
-## 首批待采集证据
+## 当前候选验收 2026-11-13
 
-- 修复并发结算触发的预算重查后，在新的最终镜像上重新对照原定 SQL 上限及复验完整交付门禁；确认远端 CI 完整结果。
+候选 fork 为 `042d7af491beaae9872af6879f38ddc34f159972`，subtree 导入提交为 `ea24098508524586fd5eb67e3125becbbedf433a`。远端分支与导入文件树 `71f06648d4770aa7bbb5e9d6e2b7f9253d97ccde` 已核对。以下文件路径均相对于 `management/testing/results/litellm-clean-room-20261113/`。
+
+| 范围 | 已验证事实 |
+| --- | --- |
+| 源码和质量 | 4,709 个文件与 216 项受限参考条目的路径和非空 blob 无匹配。`subtree-preflight/candidate-042d7af4-source-audit.json` 的 SHA-256 为 `b9c3f2daeb20ba6587365a178cf7ccbe24aa1119be0ca56f0a88f5d70d682dba`。`make check-daswork` 和真实 PostgreSQL/Redis 的 36 项测试通过。四项并发回归覆盖提前完成 Redis 探测、同步预占及结算后重读；恢复旧次序会使其中三项失败。`candidate-qa/042d7af4-evidence.sha256` 的 SHA-256 为 `707e20be1a3edc3f5f796c29f0e2aa903f3c6efff73ddf4c405ee1a5648de18a`。 |
+| Linux 镜像 | `sha256:59605b7c57c90f26170d53cbb974248b1a28fe3dfce635ce96ce2bd59cb5c9fb`。首次构建已完成层、配置、manifest 导出及标记；本机 Docker 存储在解包时空间耗尽。恢复存储后以原摘要读取全部镜像层，并在断网容器中验证 Proxy、网关及 Rust 扩展导入，源码标签与本节提交一致。构建日志 `candidate-build/042d7af4-build-first-io-failure.log` 和审计 `candidate-build/042d7af4-recovered-image-audit.log` 的 SHA-256 分别为 `af621e852935bf1c5844b38e0a40d227eae8302a6c84d81c88fa1523a24b3b3d`、`dc54c87a0659ddb6c7413473302620c3289092eba9c69d723e0844771432d74b`。 |
+| 远端 CI | [该提交的 GitHub Actions](https://github.com/Linnanli/litellm/actions/runs/43382219361) 完整通过，包括锁定依赖安装、质量检查、真实数据库测试和镜像构建。`candidate-qa/042d7af4-ci.json` 的 SHA-256 为 `3595d4d4cb4efa2b2632399b30e0e98f54927ade6a888afec20c9c80df730060`。 |
+| 隔离部署入口 | 同一镜像通过隔离空库 `./daswork up`、`./daswork smoke`，确认七个服务、管理入口、网关 TLS、预算 schema 和 Hook 的拒绝路径。无许可查询，隔离资源清理后既有部署状态无差异。`product-deployment/daswork-clean-room-3fd4f87a6555/smoke.log` 的 SHA-256 为 `64f275a6264894f184db6fc74cc4e6467259a64d88e75a3519448cc5c9a21f2f`。 |
+| 配对性能 | 两边均只入账 448 笔，延迟、吞吐、连接数及排空达标。候选共 1,164 条 SQL（664 次预算查询、448 次结算写入），同轮参考共 571 条。参考的后台语句数随轮次变化，不能借用上一轮参考结果判定通过。`candidate-performance/round-20261113T071349Z-fcd138/comparison.json` 的 SHA-256 为 `19283021503b64e07528a48f37419dcefeadfa2c003fee50975948a3fdbc74f3`。 |
+
+交付未通过。配对 PostgreSQL 语句数仍超过同轮参考的 125% 上限；继续减少读写次数，保留预算、费用恢复及隔离验收条件。
