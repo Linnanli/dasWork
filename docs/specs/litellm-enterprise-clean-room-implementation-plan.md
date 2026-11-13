@@ -1,6 +1,6 @@
 # LiteLLM 企业能力洁净室重写执行计划
 
-2026-11-13，独立实现已接通原生 Proxy、账务恢复和用量报表。本机合成回放已覆盖记账、三层祖先归属和跨月费用恢复。新版参考镜像已完成现有 Java 和 Desktop 的登录、对话、注销联验以及日期与 CSV 对照。最终候选的 Linux 构建、同镜像联验和隔离部署仍待验收。[调研及证据记录](litellm-enterprise-clean-room-discovery-20261112.md) · [首批行为规格](litellm-enterprise-clean-room-batch-01-contract.md) · [第二批行为规格](litellm-enterprise-clean-room-batch-02-contract.md)
+2026-11-13，独立实现已接通原生 Proxy、账务恢复和用量报表，已推送到 fork 并以 subtree 导入。预演镜像已通过隔离空库启动、部署冒烟和镜像审计，部署预演发现的空许可查询已修复。修复后仍须在同一最终镜像上完成行为对照、现有 Java/Desktop 联验、镜像审计和隔离部署验收。[调研及证据记录](litellm-enterprise-clean-room-discovery-20261112.md) · [首批行为规格](litellm-enterprise-clean-room-batch-01-contract.md) · [第二批行为规格](litellm-enterprise-clean-room-batch-02-contract.md)
 
 ## 目标与交付边界
 

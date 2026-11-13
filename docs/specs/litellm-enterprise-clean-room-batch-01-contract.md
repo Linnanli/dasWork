@@ -32,6 +32,7 @@
 - `POST /responses` 与 `POST /v1/responses` 支持现有 JSON 和 SSE 请求。会话使用唯一 Bearer Key，两种路径都拒绝重复认证头和替代认证头。保留正常完成事件、网关生成的 `x-litellm-call-id` 及与费用日志的关联。拒绝后台执行及未授权模型。跨企业专属模型返回 403 且零新增上游。
 - 每次实际发送上游之前，网关经专用 HTTPS 连接调用 `POST /enterprise/internal/ai/session-admission`。请求固定为 `{contract:"LITELLM_SESSION_ADMISSION_V1",presentedKeyFingerprint,requestId}`，指纹来自实际认证 Key，关联号由网关生成。成功信封为 `{code:200,msg,data:{contract,requestId,checkedAt}}`，合同和关联号须匹配，时间为 UTC。Java 核对当前会话和账户，网关执行模型和预算。Hook 拒绝或不可用时，现有公开行为为 400 `NATIVE_SESSION_CHECK_UNAVAILABLE` 且零新增上游。失效 Key 可能先在认证环节被拒绝。
 - 每个会话请求按 Key 的服务端绑定确定企业、员工、直接部门 Team 及完整祖先 Tags。请求正文顶层、普通 `metadata`、`litellm_metadata` 和请求头中尝试覆盖受信主体或 Tags 时均须拒绝，且无上游、无正费用记录、无对其他企业预算的影响。候选对这类请求使用 HTTP 400 和 `{"error":{"message":"NATIVE_SESSION_ATTRIBUTION_INVALID","type":"daswork_policy_rejected"}}`。这是候选对既有拒绝要求的公开错误定义，沿用现有网关 policy 的错误信封。正常请求的归属保持准确。
+- 现有 Desktop 的 Responses 请求包含可选的 `client_metadata`，其格式为字符串到字符串的映射。接受合法的客户端关联字段；该字段不参与认证、路由、预算或账务，也不传给上游。尝试通过它覆盖受信主体或 Tags 时沿用上述拒绝行为。
 - 同一笔用量分别受企业、员工、直属部门及全部祖先部门约束。兄弟部门共享共同祖先的约束，消费各自叶子部门额度。预计超额返回 422 `budget_exceeded`，无新增上游。争抢最后可用额度时，只允许符合共享额度的请求发送。恢复足够额度后同 Key 可继续使用。提交、结算及释放须处理并发、失败、取消和服务重启，费用和预算在对应主体内每笔只记一次。实际费用可高于请求前估算。
 - 以 `GET /spend/logs/v2?start_date=<UTC>&end_date=<UTC>&page=<n>&page_size=20&sort_by=startTime&sort_order=desc` 回读记录。返回 `data,total,total_pages,page,page_size,total_is_capped`，记录至少保留 `litellm_call_id,organization_id,user,team_id,request_tags,spend,prompt_tokens,completion_tokens`。每个成功的合成调用按响应关联号查到对应费用，历史行保留发出时的企业、员工、Team 和完整祖先 Tags。普通诊断 Tags 不得成为预算归属。
 
