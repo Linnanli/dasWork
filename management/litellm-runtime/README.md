@@ -16,6 +16,8 @@
 
 Java 和 Desktop 联验复用 `management/frontend/tests/e2e/desktop-native-session.spec.ts`。在原 `NATIVE_PROFILE` 和固定 Java/Web 镜像选项上加 `MANAGEMENT_NATIVE_CLEAN_ROOM=true`，设置 `MANAGEMENT_NATIVE_IMAGE`、`MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`、`MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT` 和 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE`。该配置直接运行候选镜像入口，将合成供应商放在独立测试容器中，保留生产 Java Hook 和 TLS。当前测试报告中的参考镜像结果仅用于对照。[现有联验说明](../testing/README.md)
 
+用同一组镜像选项运行 `management/frontend/tests/e2e/ai-usage-clean-room-csv.spec.ts` 验证 Java 下载上限和输出前权限复核。Java 镜像须包含既有的 CSV 会话复核修复；该用例用候选原生报表生成数据，核对下载字节、10,000 行、4 MiB 及查询中注销或组织变化时的拒绝。[CSV 会话复核记录](../../docs/specs/litellm-a04-l23-s05-followup-20261112.md)
+
 ### 固定参考运行时
 
 ```sh
