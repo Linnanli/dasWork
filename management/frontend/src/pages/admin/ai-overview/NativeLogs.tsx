@@ -1,7 +1,7 @@
 import NativeAmount from './NativeAmount';
 import { Alert, Button, Form, Input, Select, Space, Table, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
-import { getNativeLogs } from '@/api/enterprise/nativeLogs';
+import { getNativeLogs, NATIVE_LOG_REQUEST_ID_MAX_LENGTH } from '@/api/enterprise/nativeLogs';
 import type { NativeLogQuery, NativeLogRow, NativeLogView } from '@/api/enterprise/nativeLogTypes';
 import type { UsageRange } from '@/api/enterprise/usageTypes';
 import { errorText } from '@/api/enterprise/request';
@@ -46,7 +46,7 @@ function NativeLogsContent({ range, employeeId }: { range: UsageRange; employeeI
     <Form layout="inline" onFinish={() => void run({ ...range, employeeId: employeeId ?? (filters.employeeId || null), departmentId: filters.departmentId || null,
       modelId: filters.modelId || null, requestId: filters.requestId || null, status: status ?? null, page: 1, pageSize: 20 })}>
       {([['employeeId', '员工编号'], ['departmentId', '部门编号'], ['modelId', '模型编号'], ['requestId', '请求或调用号']] as const).map(([field, label]) =>
-        <Form.Item key={field} label={label}><Input aria-label={'日志' + label} value={field === 'employeeId' && employeeId ? employeeId : filters[field]} disabled={field === 'employeeId' && !!employeeId} maxLength={field === 'requestId' ? 256 : 19}
+        <Form.Item key={field} label={label}><Input aria-label={'日志' + label} value={field === 'employeeId' && employeeId ? employeeId : filters[field]} disabled={field === 'employeeId' && !!employeeId} maxLength={field === 'requestId' ? NATIVE_LOG_REQUEST_ID_MAX_LENGTH : 19}
           onChange={e => { edit();setFilters({ ...filters, [field]: e.target.value }); }} style={{ width: 180 }} /></Form.Item>)}
       <Form.Item label="原生状态"><Select aria-label="日志原生状态" allowClear value={status} style={{ width: 120 }}
         options={[{ value: 'success', label: '原生成功' }, { value: 'failure', label: '原生失败' }]} onChange={value => { edit();setStatus(value); }} /></Form.Item>

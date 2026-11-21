@@ -4,11 +4,14 @@ import org.dromara.web.enterprise.integration.AiJson;
 import java.time.*;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Independent, readonly native logs. No task admission, Key, payload or raw native parameter contract. */
 public final class NativeLogContracts {
     private NativeLogContracts() { }
     public static final String VERSION="LITELLM_NATIVE_LOGS_V1";
+    private static final int REQUEST_ID_MAX_LENGTH=2048;
+    private static final Pattern ENCODED_RESPONSE_ID=Pattern.compile("resp_(?:v2:gcm:)?([A-Za-z0-9_+/-]{24,}={0,2})");
     public record Query(String startDate,String endDate,String employeeId,String departmentId,String modelId,
                         String status,String requestId,int page,int pageSize) {
         public Query {
@@ -19,7 +22,7 @@ public final class NativeLogContracts {
             }
             if(page<1 || page>10000 || pageSize<1 || pageSize>50)throw AiJson.invalid();
             if(status!=null && !Set.of("success","failure").contains(status))throw AiJson.invalid();
-            if(requestId!=null && !publicId(requestId))throw AiJson.invalid();
+            if(requestId!=null && !validRequestId(requestId))throw AiJson.invalid();
         }
         public Instant start(){return LocalDate.parse(startDate).atStartOfDay(ZoneId.of("Asia/Shanghai")).toInstant();}
         public Instant endExclusive(){return LocalDate.parse(endDate).plusDays(1).atStartOfDay(ZoneId.of("Asia/Shanghai")).toInstant();}
@@ -36,7 +39,25 @@ public final class NativeLogContracts {
     public record View(String contractVersion,Query query,List<Row> rows,int total,int totalPages,String source,
                        String timezone,String completeness,String currencyEvidence,String observedAt,List<String> reasonCodes,
                        DeploymentReference deployments,List<LogDay> organizationDays) { }
-    static boolean publicId(String text){return text!=null && text.matches("[A-Za-z0-9._:-]{1,256}")
+    private static boolean shortNativeId(String text){return text!=null && text.matches("[A-Za-z0-9._:-]{1,256}");}
+
+    static boolean publicId(String text){return shortNativeId(text)
         && !text.matches("(?i)[0-9a-f]{64}") && !text.toLowerCase(java.util.Locale.ROOT).contains("sk-")
         && !text.toLowerCase(java.util.Locale.ROOT).contains("bearer");}
+
+    /** LiteLLM also uses padded Base64 routing IDs and sealed Responses IDs as spend log keys. */
+    static boolean validRequestId(String text){
+        return publicId(text) || encodedResponseId(text);
+    }
+
+    /** Diagnostics accept the original native ID syntax and the encoded Responses format. */
+    public static boolean validDiagnosticRequestId(String text){
+        return shortNativeId(text) || encodedResponseId(text);
+    }
+
+    private static boolean encodedResponseId(String text){
+        if(text==null || text.length()>REQUEST_ID_MAX_LENGTH)return false;
+        var encoded=ENCODED_RESPONSE_ID.matcher(text);
+        return encoded.matches() && (encoded.end(1)-encoded.start(1))%4==0;
+    }
 }

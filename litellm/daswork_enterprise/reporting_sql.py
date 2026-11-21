@@ -1,12 +1,22 @@
-from typing import Final
+from typing import Final, Literal
 
-from litellm.constants import BILLED_RETRY_ATTEMPT_METADATA_KEY, INTERNAL_CALL_ORIGIN_METADATA_KEY
+from litellm.proxy.db.daily_spend_bulk_upsert import DAILY_SPEND_TABLES
+from litellm.proxy.route_llm_request import ROUTE_ENDPOINT_MAPPING
+from litellm.repositories.daily_activity_sql import SqlQuery, build_aggregated_sql
+from litellm.types.repositories.daily_activity import DailyActivityScope, DailyActivityTable
 
-_WINDOW: Final = """
-    "startTime" >= $1::text::date AND "startTime" < $2::text::date + INTERVAL '1 day'
-"""
-_ORGANIZATION: Final = f"{_WINDOW} AND organization_id = $3::text AND organization_id IS DISTINCT FROM $4::text"
-_TAG: Final = f"{_WINDOW} AND request_tags @> jsonb_build_array($3::text)"
+_DISPLAY_METRICS: Final = (
+    "spend",
+    "prompt_tokens",
+    "completion_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+    "api_requests",
+    "successful_requests",
+    "failed_requests",
+)
+_STORED_METRICS: Final = (*_DISPLAY_METRICS, "total_response_time_ms", "timed_requests")
+_RECORD_KEY: Final = "date, api_key, model, custom_llm_provider, mcp_namespaced_tool_name, endpoint"
 
 
 def _cache_count(explicit: str, *details: str) -> str:
@@ -22,102 +32,150 @@ def _cache_count(explicit: str, *details: str) -> str:
 
 _CACHE_READ: Final = _cache_count("cache_read_input_tokens", "cached_tokens")
 _CACHE_CREATION: Final = _cache_count("cache_creation_input_tokens", "cache_write_tokens", "cache_creation_tokens")
+_RESPONSES_ENDPOINT: Final = ROUTE_ENDPOINT_MAPPING["aresponses"]
 
 
-def _report_source(scope: str, page: str = "") -> str:
+def _sum_metrics(columns: tuple[str, ...]) -> str:
+    return ",\n".join(
+        f"COALESCE(SUM({column}), 0)::{('double precision' if column == 'spend' else 'bigint')} AS {column}"
+        for column in columns
+    )
+
+
+def _upsert(entity: Literal["org", "tag", "team", "user"], source: str) -> str:
+    table: Final = DAILY_SPEND_TABLES[entity]
+    key: Final = f"{table.entity_id_column}, {_RECORD_KEY}"
+    metrics: Final = ", ".join(_STORED_METRICS)
+    increments: Final = ",\n".join(f"{column} = daily.{column} + EXCLUDED.{column}" for column in _STORED_METRICS)
+    request_column: Final = ", request_id" if table.carries_request_id else ""
+    request_value: Final = ", MIN(request_id)" if table.carries_request_id else ""
+    request_update: Final = ", request_id = COALESCE(EXCLUDED.request_id, daily.request_id)" if request_column else ""
     return f"""
-        matched AS (
-            SELECT request_id, "startTime", api_key, NULLIF(model, '') AS model,
-                NULLIF(model_group, '') AS model_group, NULLIF(custom_llm_provider, '') AS provider,
-                spend, prompt_tokens, completion_tokens, total_tokens, request_duration_ms,
-                metadata -> 'usage_object' AS usage,
-                COALESCE(metadata ->> 'status', status) IS NOT DISTINCT FROM 'failure' AS failed,
-                COALESCE(metadata ->> '{INTERNAL_CALL_ORIGIN_METADATA_KEY}', '') NOT IN ('', 'false') AS internal,
-                COALESCE(metadata -> '{BILLED_RETRY_ATTEMPT_METADATA_KEY}' = 'true'::jsonb, FALSE) AS retry
-            FROM "LiteLLM_SpendLogs"
-            WHERE {scope}
-        ),
-        usage_rows AS (
-            SELECT "startTime"::date AS day, api_key, model, model_group, provider,
-                spend, prompt_tokens, completion_tokens, total_tokens, request_duration_ms,
-                failed, NOT (internal OR retry) AS caller_request, NOT internal AND NOT failed
-                    AND request_duration_ms >= 0 AS timed_request,
-                {_CACHE_READ} AS cache_read_input_tokens,
-                {_CACHE_CREATION} AS cache_creation_input_tokens
-            FROM (SELECT * FROM matched {page}) AS selected
+        INSERT INTO "{table.name}" AS daily (
+            id, {key}, model_group, {metrics}, updated_at{request_column}
         )
+        SELECT gen_random_uuid()::text, {key}, (ARRAY_AGG(model_group ORDER BY request_id))[1],
+            {_sum_metrics(_STORED_METRICS)}, NOW() AT TIME ZONE 'UTC'{request_value}
+        FROM {source}
+        WHERE NULLIF({table.entity_id_column}, '') IS NOT NULL
+        GROUP BY {key}
+        ORDER BY {key}
+        ON CONFLICT ({key}) DO UPDATE SET
+            {increments},
+            updated_at = EXCLUDED.updated_at{request_update}
     """
 
 
-_METRICS: Final = """
-    COALESCE(SUM(spend), 0)::double precision AS spend,
-    COALESCE(SUM(prompt_tokens), 0)::bigint AS prompt_tokens,
-    COALESCE(SUM(completion_tokens), 0)::bigint AS completion_tokens,
-    COALESCE(SUM(cache_read_input_tokens), 0)::bigint AS cache_read_input_tokens,
-    COALESCE(SUM(cache_creation_input_tokens), 0)::bigint AS cache_creation_input_tokens,
-    COUNT(*) FILTER (WHERE caller_request) AS api_requests,
-    COUNT(*) FILTER (WHERE caller_request AND NOT failed) AS successful_requests,
-    COUNT(*) FILTER (WHERE caller_request AND failed) AS failed_requests
+# The aggregate dependencies serialize budget, user, team, organization and Tag row locks
+# even when a write returns zero rows.
+DAILY_REPORT_WRITES: Final = f"""
+    , report_usage AS (
+        SELECT call_id AS request_id, organization_id, user_id, team_id, tags AS request_tags,
+            TO_CHAR(started AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date,
+            token AS api_key, COALESCE(logged_model, '') AS model, model AS model_group,
+            COALESCE(provider, '') AS custom_llm_provider,
+            '' AS mcp_namespaced_tool_name, '{_RESPONSES_ENDPOINT}' AS endpoint,
+            amount AS spend, prompt AS prompt_tokens, completion AS completion_tokens, duration_ms AS request_duration_ms,
+            usage_details AS usage, status IS NOT DISTINCT FROM 'failure' AS failed,
+            billed_retry_attempt IS NOT TRUE AS caller_request
+        FROM new_fee
+        WHERE count_only IS NOT TRUE
+        AND NULLIF(organization_id, '') IS NOT NULL
+        AND (SELECT COUNT(*) FROM budget_write) >= 0
+    ), report_events AS (
+        SELECT report_usage.*, {_CACHE_READ} AS cache_read_input_tokens,
+            {_CACHE_CREATION} AS cache_creation_input_tokens,
+            caller_request::integer AS api_requests,
+            (caller_request AND NOT failed)::integer AS successful_requests,
+            (caller_request AND failed)::integer AS failed_requests,
+            CASE WHEN caller_request AND NOT failed AND request_duration_ms >= 0 THEN request_duration_ms ELSE 0 END
+                AS total_response_time_ms,
+            (caller_request AND NOT failed AND COALESCE(request_duration_ms >= 0, FALSE))::integer AS timed_requests
+        FROM report_usage
+    ), user_daily_write AS (
+        {_upsert("user", "report_events")}
+        RETURNING 1
+    ), team_events AS (
+        SELECT * FROM report_events WHERE (SELECT COUNT(*) FROM user_daily_write) >= 0
+    ), team_daily_write AS (
+        {_upsert("team", "team_events")}
+        RETURNING 1
+    ), organization_events AS (
+        SELECT * FROM report_events WHERE (SELECT COUNT(*) FROM team_daily_write) >= 0
+    ), organization_daily_write AS (
+        {_upsert("org", "organization_events")}
+        RETURNING 1
+    ), tag_events AS (
+        SELECT report_events.*, scope.tag
+        FROM report_events
+        CROSS JOIN LATERAL (SELECT DISTINCT jsonb_array_elements_text(request_tags) AS tag) AS scope
+        WHERE (SELECT COUNT(*) FROM organization_daily_write) >= 0
+    ), tag_daily_write AS (
+        {_upsert("tag", "tag_events")}
+    )
 """
 
-_PAGED_ACTIVITY: Final = """
-    ORDER BY "startTime" DESC, request_id DESC
-    LIMIT $4::bigint OFFSET $5::bigint
-"""
 
-
-def _activity_sql(source: str, key_limit: str, row_count: str) -> str:
-    return f"""
-        WITH {source},
-        top_keys AS (
-            SELECT api_key
-            FROM usage_rows
-            GROUP BY api_key
-            ORDER BY SUM(spend) DESC, api_key
-            LIMIT {key_limit}::bigint
-        ),
-        counts AS (
-            SELECT {row_count} AS row_count, COUNT(DISTINCT api_key) AS total_api_keys
-            FROM usage_rows
-        ),
-        rollups AS (
-            SELECT day AS date,
-                CASE WHEN GROUPING(model) = 0 THEN 'models'
-                     WHEN GROUPING(model_group) = 0 THEN 'model_groups'
-                     WHEN GROUPING(provider) = 0 THEN 'providers' END AS dimension,
-                COALESCE(model, model_group, provider) AS label,
-                GROUPING(top_keys.api_key) = 0 AS by_key, top_keys.api_key,
-                {_METRICS},
-                COALESCE(SUM(total_tokens), 0)::bigint AS total_tokens,
-                COALESCE(SUM(request_duration_ms) FILTER (WHERE timed_request), 0)::bigint AS total_response_time_ms,
-                COUNT(*) FILTER (WHERE timed_request) AS timed_requests
-            FROM usage_rows
-            LEFT JOIN top_keys USING (api_key)
-            GROUP BY GROUPING SETS (
-                (), (day), (day, model), (day, model_group), (day, provider),
-                (day, top_keys.api_key), (day, model, top_keys.api_key),
-                (day, model_group, top_keys.api_key), (day, provider, top_keys.api_key)
-            )
-            HAVING GROUPING(top_keys.api_key) <> 0 OR top_keys.api_key IS NOT NULL
-        )
-        SELECT rollups.*, counts.row_count, counts.total_api_keys
-        FROM rollups CROSS JOIN counts
-        ORDER BY date DESC NULLS FIRST, dimension NULLS FIRST, label NULLS FIRST, by_key, api_key
+def organization_activity_query(
+    start_date: str, end_date: str, organization_id: str, excluded_id: str | None, api_key_limit: int
+) -> SqlQuery:
+    scope: Final = DailyActivityScope(
+        table=DailyActivityTable.ORGANIZATION,
+        entity_id_field="organization_id",
+        entity_ids=(organization_id,),
+        exclude_entity_ids=(excluded_id,) if excluded_id else (),
+        api_keys=None,
+        start_date=start_date,
+        end_date=end_date,
+        model=None,
+        timezone_offset_minutes=None,
+    )
+    rollups: Final = build_aggregated_sql(scope, api_key_limit=api_key_limit)
+    sql: Final = f"""
+        SELECT activity.*, (
+            SELECT jsonb_build_object('organization_alias', organization_alias)
+            FROM "LiteLLM_OrganizationTable" WHERE organization_id = ${len(rollups.params) + 1}::text
+        ) AS organization_metadata
+        FROM ({rollups.sql}) AS activity
     """
+    return SqlQuery(sql=sql, params=(*rollups.params, organization_id))
 
 
-ORGANIZATION_ACTIVITY: Final = _activity_sql(_report_source(_ORGANIZATION), "$5", "COUNT(*)")
-TAG_ACTIVITY: Final = _activity_sql(_report_source(_TAG, _PAGED_ACTIVITY), "$4", "(SELECT COUNT(*) FROM matched)")
+_TAG_TABLE: Final = DAILY_SPEND_TABLES["tag"]
+TAG_ACTIVITY: Final = f"""
+    WITH matched AS NOT MATERIALIZED (
+        SELECT daily.*
+        FROM "{_TAG_TABLE.name}" AS daily
+        WHERE date BETWEEN $1::text AND $2::text
+            AND ($3::text[] IS NULL OR tag = ANY($3::text[]))
+            AND ($4::text IS NULL OR model = $4::text
+                OR ($4::text = $5::text AND (model IS NULL OR model = '')))
+            AND ($6::text IS NULL OR api_key = $6::text)
+    ), page AS (
+        SELECT *
+        FROM matched
+        ORDER BY date DESC, id
+        LIMIT $7::bigint OFFSET $8::bigint
+    )
+    SELECT (SELECT COUNT(*) FROM matched) AS row_count,
+        COALESCE(jsonb_agg(to_jsonb(page) ORDER BY date DESC, id), '[]'::jsonb) AS records
+    FROM page
+"""
 
 ORGANIZATION_EXPORT: Final = f"""
-    WITH {_report_source(_ORGANIZATION)}
-    SELECT TO_CHAR(day, 'YYYY-MM-DD') AS date, $3::text AS entity_id,
+    WITH usage_rows AS (
+        SELECT date AS day, model, {", ".join(_DISPLAY_METRICS)}
+        FROM "{DAILY_SPEND_TABLES["org"].name}"
+        WHERE organization_id = $3::text AND organization_id IS DISTINCT FROM $4::text
+            AND date BETWEEN TO_CHAR($1::text::date, 'YYYY-MM-DD') AND TO_CHAR($2::text::date, 'YYYY-MM-DD')
+    )
+    SELECT day AS date, $3::text AS entity_id,
         (SELECT organization_alias FROM "LiteLLM_OrganizationTable" WHERE organization_id = $3::text)
             AS entity_alias,
         NULL::text AS api_key, NULL::text AS key_alias, NULL::text AS user_id, NULL::text AS user_email,
-        CASE WHEN $5::boolean THEN model END AS model, 0.0::double precision AS flat_cost,
-        {_METRICS}
+        CASE WHEN $5::boolean THEN NULLIF(model, '') END AS model, 0.0::double precision AS flat_cost,
+        {_sum_metrics(_DISPLAY_METRICS)}
     FROM usage_rows
-    GROUP BY day, CASE WHEN $5::boolean THEN model END
-    ORDER BY day, CASE WHEN $5::boolean THEN model END
+    GROUP BY day, CASE WHEN $5::boolean THEN NULLIF(model, '') END
+    ORDER BY day, CASE WHEN $5::boolean THEN NULLIF(model, '') END
 """

@@ -13,7 +13,9 @@ Endpoints for /organization operations
 
 #### ORGANIZATION MANAGEMENT ####
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from functools import partial
+from inspect import getdoc
 from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
@@ -21,6 +23,7 @@ from typing import (
     Final,
     NamedTuple,
     Protocol,
+    TypeAlias,
     cast,  # noqa: TID251  # prisma types Json columns as fields.Json but reads back plain python values
     overload,
 )
@@ -364,12 +367,6 @@ def handle_nested_budget_structure_in_organization_update_request(
     return transformed_data
 
 
-@router.post(
-    "/organization/new",
-    tags=["organization management"],
-    dependencies=[Depends(user_api_key_auth)],
-    response_model=NewOrganizationResponse,
-)
 async def new_organization(
     data: NewOrganizationRequest,
     user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
@@ -696,12 +693,6 @@ async def _set_object_permission(
     return None
 
 
-@router.patch(
-    "/organization/update",
-    tags=["organization management"],
-    dependencies=[Depends(user_api_key_auth)],
-    response_model=LiteLLM_OrganizationTableWithMembers,
-)
 async def update_organization(
     request: Request,
     user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
@@ -1202,12 +1193,6 @@ async def list_organization(
     return response
 
 
-@router.get(
-    "/organization/info",
-    tags=["organization management"],
-    dependencies=[Depends(user_api_key_auth)],
-    response_model=LiteLLM_OrganizationTableWithMembers,
-)
 async def info_organization(
     organization_id: str,
     user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
@@ -1709,3 +1694,70 @@ async def add_member_to_organization(
 
     except Exception as e:
         raise ValueError(f"Error adding member={member} to organization={organization_id}: {e}")
+
+
+OrganizationAction: TypeAlias = Callable[[], Awaitable[object]]
+_OrganizationActionDependency: TypeAlias = Callable[..., Awaitable[OrganizationAction]]
+_OrganizationActor: TypeAlias = Annotated[UserAPIKeyAuth, Depends(user_api_key_auth)]
+
+
+async def organization_create_action(data: NewOrganizationRequest, actor: _OrganizationActor) -> OrganizationAction:
+    return partial(new_organization, data, actor)
+
+
+async def organization_read_action(organization_id: str, actor: _OrganizationActor) -> OrganizationAction:
+    return partial(info_organization, organization_id, actor)
+
+
+async def organization_update_action(request: Request, actor: _OrganizationActor) -> OrganizationAction:
+    return partial(update_organization, request, actor)
+
+
+def build_organization_actions_router(
+    *,
+    create: _OrganizationActionDependency = organization_create_action,
+    read: _OrganizationActionDependency = organization_read_action,
+    update: _OrganizationActionDependency = organization_update_action,
+) -> APIRouter:
+    actions: Final = APIRouter()
+
+    async def new_organization_http(action: Annotated[OrganizationAction, Depends(create)]) -> object:
+        return await action()
+
+    async def info_organization_http(action: Annotated[OrganizationAction, Depends(read)]) -> object:
+        return await action()
+
+    async def update_organization_http(action: Annotated[OrganizationAction, Depends(update)]) -> object:
+        return await action()
+
+    actions.add_api_route(
+        "/organization/new",
+        new_organization_http,
+        methods=["POST"],
+        tags=["organization management"],
+        name="new_organization",
+        description=getdoc(new_organization),
+        response_model=NewOrganizationResponse,
+    )
+    actions.add_api_route(
+        "/organization/info",
+        info_organization_http,
+        methods=["GET"],
+        tags=["organization management"],
+        name="info_organization",
+        description=getdoc(info_organization),
+        response_model=LiteLLM_OrganizationTableWithMembers,
+    )
+    actions.add_api_route(
+        "/organization/update",
+        update_organization_http,
+        methods=["PATCH"],
+        tags=["organization management"],
+        name="update_organization",
+        description=getdoc(update_organization),
+        response_model=LiteLLM_OrganizationTableWithMembers,
+    )
+    return actions
+
+
+router.include_router(build_organization_actions_router())

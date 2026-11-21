@@ -1,18 +1,34 @@
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
+from re import compile as compile_regex
 from typing import Annotated, Final, Literal, TypeAlias
 from zoneinfo import ZoneInfo
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, StringConstraints, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 RESPONSES_PATHS: Final = frozenset({"/responses", "/v1/responses"})
 SESSION_CONTRACT: Final = "LITELLM_SESSION_V1"
 ADMISSION_CONTRACT: Final = "LITELLM_SESSION_ADMISSION_V1"
+_ADMISSION_TIMESTAMP: Final = compile_regex(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z")
 SHANGHAI: Final = ZoneInfo("Asia/Shanghai")
 Money: TypeAlias = Annotated[Decimal, Field(ge=0, max_digits=30, decimal_places=18, allow_inf_nan=False)]
 Identifier: TypeAlias = Annotated[str, StringConstraints(min_length=1, max_length=256)]
 Fingerprint: TypeAlias = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
+KeyRPM: TypeAlias = Annotated[int, Field(ge=0, le=2**63 - 1)]
+KeyTPM: TypeAlias = Annotated[int, Field(ge=0, le=2**63 - 1)]
+KeyParallelLimit: TypeAlias = Annotated[int, Field(ge=-(2**31), le=2**31 - 1)]
+KEY_RATE_LIMIT_FIELDS: Final = ("rpm_limit", "tpm_limit", "max_parallel_requests")
+TEAM_RATE_LIMIT_FIELDS: Final = ("rpm_limit", "tpm_limit")
 JsonObject: TypeAlias = Mapping[str, JsonValue]
 
 
@@ -25,6 +41,11 @@ class PublicError(Exception):
         super().__init__(message)
         self.status = status
         self.category = category or message
+
+
+class BudgetExceededError(PublicError):
+    def __init__(self, message: str = "budget_exceeded") -> None:
+        super().__init__(422, message, "budget_exceeded")
 
 
 class BudgetNew(Contract):
@@ -89,6 +110,8 @@ class TeamUpdate(Contract):
     team_id: Identifier
     blocked: bool | None = None
     models: tuple[Identifier, ...] | None = None
+    rpm_limit: KeyRPM | None = None
+    tpm_limit: KeyTPM | None = None
 
 
 class Member(Contract):
@@ -107,6 +130,11 @@ class MemberIdentity(Contract):
     user_id: Identifier
 
 
+class MemberDeleteNotFound(PublicError):
+    def __init__(self, message: str) -> None:
+        super().__init__(400, message)
+
+
 class MemberUpdate(MemberIdentity):
     allowed_models: tuple[Identifier, ...] = ()
 
@@ -119,7 +147,13 @@ class SessionMetadata(Contract):
     tags: Annotated[tuple[Identifier, ...], Field(min_length=1, max_length=128)]
 
 
-class KeyPolicy(Contract):
+class KeyLimits(Contract):
+    rpm_limit: KeyRPM | None = None
+    tpm_limit: KeyTPM | None = None
+    max_parallel_requests: KeyParallelLimit | None = None
+
+
+class KeyPolicy(KeyLimits):
     team_id: Identifier
     organization_id: Identifier
     models: tuple[Literal["all-team-models"]]
@@ -152,14 +186,37 @@ class KeyUpdate(KeyPolicy):
     key: Fingerprint
 
 
-class KeyDelete(Contract):
-    keys: Annotated[tuple[Fingerprint, ...], Field(min_length=1, max_length=100)]
+class KeyLimitUpdate(KeyLimits):
+    key: Fingerprint
+
+    @model_validator(mode="after")
+    def require_limit(self) -> "KeyLimitUpdate":
+        if self.model_fields_set.isdisjoint(KEY_RATE_LIMIT_FIELDS):
+            raise ValueError("at least one key limit is required")
+        return self
+
+
+class KeyAliasConflict(PublicError):
+    def __init__(self) -> None:
+        super().__init__(400, "key_alias_already_exists", "bad_request_error")
+
+
+class KeyUpdateNotFound(PublicError):
+    def __init__(self) -> None:
+        super().__init__(404, "record_not_found", "not_found_error")
 
 
 class AdmissionData(Contract):
     contract: Literal["LITELLM_SESSION_ADMISSION_V1"]
     requestId: str
     checkedAt: AwareDatetime
+
+    @field_validator("checkedAt", mode="before")
+    @classmethod
+    def require_utc_z(cls, value: object) -> str:
+        if not isinstance(value, str) or _ADMISSION_TIMESTAMP.fullmatch(value) is None:
+            raise ValueError("invalid hook timestamp")
+        return value
 
 
 class AdmissionReply(Contract):

@@ -7,6 +7,14 @@ import { publicDeploymentId, readLogDeployments, readOrganizationLogDays } from 
 const version = 'LITELLM_NATIVE_LOGS_V1';
 const publicId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9._:-]{1,256}$/.test(v) &&
   !/^[0-9a-f]{64}$/i.test(v) && !/sk-|bearer/i.test(v);
+export const NATIVE_LOG_REQUEST_ID_MAX_LENGTH = 2048;
+const encodedResponseId = /^resp_(?:v2:gcm:)?([A-Za-z0-9_+/-]{24,}={0,2})$/;
+const validRequestId = (v: unknown): boolean => {
+  if (typeof v !== 'string' || v.length > NATIVE_LOG_REQUEST_ID_MAX_LENGTH) return false;
+  if (publicId(v)) return true;
+  const encoded = encodedResponseId.exec(v);
+  return encoded !== null && encoded[1].length % 4 === 0;
+};
 export const validNativeLogBusinessId = (v: unknown): v is string => typeof v === 'string' && /^[1-9][0-9]{0,18}$/.test(v) && BigInt(v) <= 9223372036854775807n;
 const id = (v: unknown) => v == null || validNativeLogBusinessId(v);
 const integer = (v: unknown) => v === null || typeof v === 'string' && /^(0|[1-9][0-9]{0,55})$/.test(v);
@@ -18,7 +26,7 @@ export async function getNativeLogs(input: NativeLogQuery): Promise<NativeLogVie
     employeeId: input.employeeId ?? null, departmentId: input.departmentId ?? null, modelId: input.modelId ?? null,
     status: input.status ?? null, requestId: input.requestId ?? null, page: input.page, pageSize: input.pageSize };
   if (!validUsageRange(query) || ![query.employeeId, query.departmentId, query.modelId].every(id) ||
-    query.status != null && !['success', 'failure'].includes(query.status) || query.requestId != null && !publicId(query.requestId) ||
+    query.status != null && !['success', 'failure'].includes(query.status) || query.requestId != null && !validRequestId(query.requestId) ||
     !Number.isInteger(query.page) || query.page < 1 || query.page > 10000 || !Number.isInteger(query.pageSize) || query.pageSize < 1 || query.pageSize > 50)
     throw new EnterpriseError('请核对日志日期、业务编号及分页范围', 'INVALID_LOG_QUERY', 400);
   const v = await enterpriseRequest<NativeLogView>({ url: '/enterprise/ai/native-logs', method: 'get', params: query,
@@ -31,7 +39,7 @@ export async function getNativeLogs(input: NativeLogQuery): Promise<NativeLogVie
     v.rows.length !== Math.max(0, Math.min(query.pageSize, v.total - (query.page - 1) * query.pageSize))) throw conflict();
   const seen = new Set<string>();
   const rows = v.rows.map(row => {
-    if (!publicId(row.nativeRequestId) || row.nativeCallId !== null && !publicId(row.nativeCallId) || seen.has(row.nativeRequestId) ||
+    if (!validRequestId(row.nativeRequestId) || row.nativeCallId !== null && !publicId(row.nativeCallId) || seen.has(row.nativeRequestId) ||
       !['success', 'failure', 'UNRECOGNIZED'].includes(row.status) || query.status && row.status !== query.status ||
       row.errorCategory !== null && !['RATE_LIMIT', 'UPSTREAM_CLIENT_ERROR', 'UPSTREAM_SERVER_ERROR', 'UNRECOGNIZED'].includes(row.errorCategory) ||
       !instant(row.startedAt) || row.endedAt !== null && (!instant(row.endedAt) || Date.parse(row.endedAt) < Date.parse(row.startedAt)) ||

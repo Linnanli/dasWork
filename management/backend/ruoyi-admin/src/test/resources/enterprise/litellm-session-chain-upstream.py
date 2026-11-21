@@ -1,4 +1,5 @@
 """Local synthetic OpenAI Chat stream. No external network or price calculation."""
+import base64
 import json
 import os
 import ssl
@@ -6,10 +7,54 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
+from urllib.parse import parse_qs, urlsplit
 
 
 gate_lock = Lock()
+count_credential_test = (os.environ.get("DASWORK_NATIVE_SYNTHETIC_PROVIDER_TEST") == "1"
+                         and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "WRITER_TREE_HISTORY"
+                         and os.environ.get("DASWORK_NATIVE_COUNT_CREDENTIAL_TEST") == "true")
+cache_revocation_test = (os.environ.get("DASWORK_NATIVE_SYNTHETIC_PROVIDER_TEST") == "1"
+                         and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "LOGOUT_REJECTION"
+                         and os.environ.get("DASWORK_NATIVE_CACHE_REVOCATION_TEST") == "true")
+fault_root = Path("/test-native-faults")
+
+
+class CountCredentialFixture(BaseHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+    def do_GET(self):
+        path = urlsplit(self.path)
+        if (path.path != "/computeMetadata/v1/instance/service-accounts/default/identity"
+                or parse_qs(path.query).get("audience") != ["daswork-count-fixture"]
+                or self.headers.get("Metadata-Flavor") != "Google"):
+            self.send_error(404)
+            return
+        with gate_lock:
+            marker = fault_root / "count-credential-arm"
+            try:
+                identity = str(uuid.UUID(marker.read_text()))
+                marker.unlink()
+            except FileNotFoundError:
+                identity = None
+        if identity is not None:
+            (fault_root / (identity + ".credential-arrived")).write_text(identity)
+            deadline = time.monotonic() + 40
+            while not (fault_root / (identity + ".credential-release")).exists():
+                if time.monotonic() >= deadline:
+                    self.send_error(503)
+                    return
+                time.sleep(0.025)
+        claims = json.dumps({"exp": int(time.time()) + 30, "count_fixture": identity}).encode()
+        payload = base64.urlsafe_b64encode(claims).rstrip(b"=")
+        token = b"eyJhbGciOiJub25lIn0." + payload + b".fixture"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(token)))
+        self.end_headers()
+        self.wfile.write(token)
 
 
 def wait_for_budget_response_release():
@@ -128,8 +173,10 @@ def take_stop_stream_gate():
     if scenario != "STOP_ISOLATION" and not (scenario == "NATIVE_PROFILE"
             and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "BUDGET_CANCELLATION"):
         return None
-    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
-            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
+    clean_room_fixture = os.environ.get("DASWORK_NATIVE_SYNTHETIC_PROVIDER_TEST") == "1"
+    native_fixture = (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") == "1"
+                      and os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") == "1")
+    if not (clean_room_fixture or native_fixture):
         raise RuntimeError("Stop stream requires the explicit owned synthetic fixture")
     with gate_lock:
         try:
@@ -156,10 +203,15 @@ def wait_for_stop_stream_release(identity):
 
 def native_command_response(body):
     """Select an advertised native tool only in this explicit, owned test scenario."""
-    if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "COMMAND_TOOLS":
+    scenario = os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO")
+    profile = (scenario == "NATIVE_PROFILE"
+               and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "COMMAND_TOOLS")
+    if scenario != "COMMAND_TOOLS" and not profile:
         return None
-    if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
-            or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
+    clean_room_fixture = profile and os.environ.get("DASWORK_NATIVE_SYNTHETIC_PROVIDER_TEST") == "1"
+    native_fixture = (not profile and os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") == "1"
+                      and os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") == "1")
+    if not (clean_room_fixture or native_fixture):
         raise RuntimeError("Native command fixture requires explicit owned synthetic mode")
     if not body.get("stream"):
         return None
@@ -429,6 +481,9 @@ class SessionFixture(BaseHTTPRequestHandler):
 
     def do_POST(self):
         credential = self.headers.get("Authorization")
+        if count_credential_test and self.path == "/v1/responses/input_tokens":
+            self.count_input_tokens(credential)
+            return
         accepted = credential == "Bearer native-price-fixture"
         if os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") == "PROVIDER_RECOVERY":
             if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
@@ -441,7 +496,11 @@ class SessionFixture(BaseHTTPRequestHandler):
             accepted = label != "REJECTED"
             with (Path("/test-native-faults") / "provider-upstream-auth.jsonl").open("a") as output:
                 output.write(json.dumps({"credentialLabel": label, "accepted": accepted}) + "\n")
-        if self.path != "/v1/chat/completions" or not accepted:
+        retry_fixture = (os.environ.get("DASWORK_NATIVE_SYNTHETIC_PROVIDER_TEST") == "1"
+                         and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "WRITER_TREE_HISTORY")
+        direct_retry = retry_fixture and self.path == "/v1/responses"
+        direct_cache = cache_revocation_test and self.path == "/v1/responses"
+        if (self.path != "/v1/chat/completions" and not direct_retry and not direct_cache) or not accepted:
             self.send_error(400)
             return
         size = int(self.headers.get("Content-Length", "0"))
@@ -451,6 +510,28 @@ class SessionFixture(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(size))
         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
+        if direct_cache:
+            self.native_responses(body)
+            return
+        if direct_retry:
+            retry_fault = Path("/test-native-faults/retry-revocation-once")
+            with gate_lock:
+                armed = body.get("stream") is True and retry_fault.exists()
+                if armed:
+                    retry_fault.unlink()
+            if armed:
+                payload = b'{"error":{"message":"Owned retry wait","type":"server_error"}}'
+                self.send_response(503)
+                self.send_header("Retry-After", "50")
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                self.wfile.flush()
+                print("DASWORK_SESSION_RETRY_WAIT_503", flush=True)
+            else:
+                self.send_error(400)
+            return
         if (os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") == "NATIVE_PROFILE"
                 and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "AUTH_RECOVERY"):
             try:
@@ -543,7 +624,74 @@ class SessionFixture(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
 
+    def native_responses(self, body):
+        identity = uuid.uuid4().hex
+        message = {"type": "message", "id": "msg_" + identity, "role": "assistant", "status": "completed",
+                   "content": [{"type": "output_text", "text": "session-chain-ok", "annotations": []}]}
+        response = {"id": "resp_" + identity, "object": "response", "created_at": int(time.time()),
+                    "status": "completed", "model": body["model"], "output": [message],
+                    "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15,
+                              "input_tokens_details": {"cached_tokens": 0},
+                              "output_tokens_details": {"reasoning_tokens": 0}}}
+        self.send_response(200)
+        if not body.get("stream"):
+            raw = json.dumps(response).encode()
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        frames = (
+            {"type": "response.created", "response": {**response, "status": "in_progress", "output": [], "usage": None}},
+            {"type": "response.output_item.added", "output_index": 0,
+             "item": {**message, "status": "in_progress", "content": []}},
+            {"type": "response.content_part.added", "output_index": 0, "content_index": 0,
+             "item_id": message["id"], "part": {"type": "output_text", "text": "", "annotations": []}},
+            {"type": "response.output_text.delta", "output_index": 0, "content_index": 0,
+             "item_id": message["id"], "delta": "session-chain-ok", "logprobs": []},
+            {"type": "response.completed", "response": response},
+        )
+        for index, event in enumerate(frames):
+            self.wfile.write(("data: " + json.dumps({**event, "sequence_number": index}) + "\n\n").encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+        self.wfile.flush()
 
+    def count_input_tokens(self, authorization):
+        size = int(self.headers.get("Content-Length", "0"))
+        if not 0 < size <= 8192:
+            self.send_error(400)
+            return
+        prompt = json.loads(self.rfile.read(size)).get("input")
+        try:
+            identity = str(uuid.UUID(prompt))
+        except (AttributeError, TypeError, ValueError):
+            self.send_error(400)
+            return
+        with (fault_root / (identity + ".count-sends")).open("a") as output:
+            output.write("sent\n")
+        try:
+            header, payload, signature = (authorization or "").removeprefix("Bearer ").split(".")
+            claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+            accepted = (header == "eyJhbGciOiJub25lIn0" and signature == "fixture"
+                        and claims["count_fixture"] == identity)
+        except (KeyError, TypeError, ValueError):
+            accepted = False
+        if not accepted:
+            self.send_error(401)
+            return
+        raw = b'{"object":"response.input_tokens","input_tokens":19}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+
+if count_credential_test:
+    credential_server = ThreadingHTTPServer(("0.0.0.0", 8080), CountCredentialFixture)
+    Thread(target=credential_server.serve_forever, daemon=True).start()
 server = ThreadingHTTPServer((os.environ.get("TEST_SYNTHETIC_PROVIDER_BIND", "127.0.0.1"), 443), SessionFixture)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain("/tests/upstream.crt", "/tests/upstream.key")

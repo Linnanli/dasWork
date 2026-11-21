@@ -53,7 +53,9 @@ from typing import (
     get_args,
     get_origin,
     get_type_hints,
+    overload,
 )
+from weakref import WeakValueDictionary
 
 import anyio
 import anyio.lowlevel
@@ -482,7 +484,9 @@ from litellm.proxy.common_request_processing import (  # noqa: F401, RUF100  # l
 from litellm.proxy.common_utils.auth_cache_invalidation_pubsub import (
     AuthCacheInvalidationSubscriber,
 )
-from litellm.proxy.common_utils.callback_utils import initialize_callbacks_on_proxy
+from litellm.proxy.common_utils.callback_utils import (
+    initialize_callbacks_on_proxy,  # pyright: ignore[reportUnknownVariableType]  # native YAML loader accepts its full legacy configuration
+)
 from litellm.proxy.common_utils.codex_model_catalog import codex_model_list_body
 from litellm.proxy.common_utils.config_includes import resolve_include_file_path, resolve_includes
 from litellm.proxy.common_utils.config_sync_pubsub import ConfigSyncSubscriber
@@ -5793,6 +5797,7 @@ class ProxyConfig:
 
     def __init__(self) -> None:
         self.config: Mapping[str, object] = MappingProxyType({})
+        self._configured_custom_callbacks: Final = WeakValueDictionary[int, CustomLogger]()
         self.auto_router_db_catalog: tuple[AutoRouterCatalogEntry, ...] | None = None
         self._last_semantic_filter_config: dict[str, object] | None = None
         self._last_websearch_interception_config: dict[str, object] | None = None
@@ -5834,6 +5839,17 @@ class ProxyConfig:
                 "environment_variables": self.environment_variables,
             }
         )
+
+    def sync_configured_custom_callbacks(self, new_callbacks: tuple[CustomLogger, ...]) -> None:
+        active_ids: Final = {id(callback) for callback in litellm.callbacks}
+        for callback_id in tuple(self._configured_custom_callbacks):
+            if callback_id not in active_ids:
+                self._configured_custom_callbacks.pop(callback_id, None)
+        for callback in new_callbacks:
+            self._configured_custom_callbacks[id(callback)] = callback
+
+    def is_configured_custom_callback(self, callback: CustomLogger) -> bool:
+        return self._configured_custom_callbacks.get(id(callback)) is callback
 
     def _load_yaml_settings_stores(self, config: Mapping[str, object]) -> None:
         for section, store in self._settings_stores.items():
@@ -6841,6 +6857,7 @@ class ProxyConfig:
                         config_file_path=config_file_path,
                         litellm_settings=litellm_settings,
                         callback_specific_params=callback_settings,
+                        on_custom_callbacks_registered=self.sync_configured_custom_callbacks,
                     )
 
                 elif key == "model_group_settings":
@@ -10327,14 +10344,22 @@ async def _apply_streaming_chunk_hooks(
     return chunk, str_so_far
 
 
-def _format_streaming_sse_chunk(chunk: object) -> str | bytes:
+@overload
+def format_streaming_sse_chunk(chunk: str) -> str: ...
+
+
+@overload
+def format_streaming_sse_chunk(chunk: object) -> str | bytes: ...
+
+
+def format_streaming_sse_chunk(chunk: object) -> str | bytes:
     if isinstance(chunk, bytes):
         return b"data: " + chunk + b"\n\n"
     return f"data: {chunk}\n\n"
 
 
 _SSE_FRAME_DELIMITERS: Final = ("\r\n\r\n", "\n\n", "\r\r")
-_OPENAI_STREAM_DONE_FRAME: Final = "data: [DONE]\n\n"
+OPENAI_STREAM_DONE_FRAME: Final = "data: [DONE]\n\n"
 _MAX_RAW_SSE_BUFFER_CHARS: Final = 8 * 1024 * 1024
 
 
@@ -10731,9 +10756,9 @@ async def async_data_generator(
             if not raw_passthrough:
                 try:
                     if error_state is not None:
-                        yield error_state.mark_emitted(_format_streaming_sse_chunk(chunk=chunk))
+                        yield error_state.mark_emitted(format_streaming_sse_chunk(chunk=chunk))
                     else:
-                        yield _format_streaming_sse_chunk(chunk=chunk)
+                        yield format_streaming_sse_chunk(chunk=chunk)
                 except Exception as e:
                     if error_state is not None:
                         raise
@@ -10760,7 +10785,7 @@ async def async_data_generator(
             yield error_message
         # OpenAI-compatible streams terminate with data: [DONE]; Google GenAI (?alt=sse) does not.
         if ends_with_openai_done:
-            yield _OPENAI_STREAM_DONE_FRAME
+            yield OPENAI_STREAM_DONE_FRAME
     except (asyncio.CancelledError, GeneratorExit):
         # Client disconnected mid-stream. CancelledError / GeneratorExit are
         # BaseException, so they bypass the success/failure logging callbacks
@@ -10796,7 +10821,7 @@ async def async_data_generator(
             if error_frame is not None:
                 yield error_frame
             if ends_with_openai_done:
-                yield _OPENAI_STREAM_DONE_FRAME
+                yield OPENAI_STREAM_DONE_FRAME
             return
         if isinstance(e, HTTPException) and (not stream_started or not ends_with_openai_done):
             raise client_error
@@ -10815,7 +10840,7 @@ async def async_data_generator(
         stream_completed = True
         yield f"data: {error_returned}\n\n"
         if ends_with_openai_done:
-            yield _OPENAI_STREAM_DONE_FRAME
+            yield OPENAI_STREAM_DONE_FRAME
     finally:
         await ProxyBaseLLMRequestProcessing.finalize_streaming_generator_cleanup(
             request=request,

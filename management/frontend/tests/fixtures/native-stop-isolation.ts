@@ -3,6 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
+import { setNativeDepartmentBudget, type NativeBudgetControl } from './native-profile-budget.js';
+import type { NativeProfileDeployment } from './native-profile-deployment.js';
 import type { NativeSessionDeployment } from './native-session.js';
 
 type ProtocolEvent = { direction: string; method: string; threadId: string | null; turnId: string | null };
@@ -35,6 +37,7 @@ type NativeStreamObservation = {
 };
 type CounterSnapshot = { counter: number | null; ttlMs: number };
 type SpendRows = { rows: number; chargedRows: number; spend: number };
+type CandidateBudget = { deployment: NativeProfileDeployment; native: NativeBudgetControl; model: string };
 
 /** Existing UI Stop and actual native interrupt, with two independently held synthetic streams. */
 export async function verifyNativeStopIsolation({
@@ -44,7 +47,8 @@ export async function verifyNativeStopIsolation({
   checkpoint,
   diagnostics,
   proof,
-  budgetDepartmentId
+  budgetDepartmentId,
+  candidateBudget
 }: {
   page: Page;
   deployment: NativeSessionDeployment;
@@ -53,6 +57,7 @@ export async function verifyNativeStopIsolation({
   diagnostics(): Diagnostics;
   proof: Record<string, any>;
   budgetDepartmentId?: string;
+  candidateBudget?: CandidateBudget;
 }) {
   const scenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO;
   const observeBudget = scenario === 'NATIVE_PROFILE' && process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'BUDGET_CANCELLATION';
@@ -120,8 +125,12 @@ export async function verifyNativeStopIsolation({
     await page.locator('[data-slot="model-selector-trigger"]').last().click();
     await page.getByRole('option', { name: '本地会话整链模型', exact: true }).click();
   };
-  const budget = budgetDepartmentId ? await observeDepartmentBudget(deployment, budgetDepartmentId) : undefined;
+  const budgetObserver = candidateBudget
+    ? (id: string) => observeCandidateDepartmentBudget(candidateBudget, id, calls)
+    : (id: string) => observeDepartmentBudget(deployment, id);
+  const budget = budgetDepartmentId ? await budgetObserver(budgetDepartmentId) : undefined;
   if (budget) proof.budgetCancellation = budget.evidence;
+  const calibrationCalls = () => budget && 'calibrationCalls' in budget ? budget.calibrationCalls : 0;
   await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0);
   await expect.poll(conversations).toHaveLength(1);
   const first = (await conversations())[0].threadId!;
@@ -162,7 +171,7 @@ export async function verifyNativeStopIsolation({
     await expect(firstRunning()).toBeVisible();
     await expect(secondRunning()).toBeVisible();
     expect(terminals().filter(event => event.turnId === firstTurn || event.turnId === secondTurn)).toHaveLength(0);
-    expect(await calls()).toBe(baseline + 2);
+    expect(await calls()).toBe(baseline + calibrationCalls() + 2);
     expect(await keysDigest()).toBe(originalKeys);
     Object.assign(proof, {
       backgroundThread: first,
@@ -184,7 +193,7 @@ export async function verifyNativeStopIsolation({
     await expect(firstRunning()).toBeVisible();
     await expect(secondRunning()).toHaveCount(0);
     expect(terminals().filter(event => event.turnId === firstTurn)).toHaveLength(0);
-    expect(await calls()).toBe(baseline + 2);
+    expect(await calls()).toBe(baseline + calibrationCalls() + 2);
     expect(await keysDigest()).toBe(originalKeys);
     proof.nativeInterrupts = interrupts;
     checkpoint('normal-ui-stop-interrupts-only-selected-native-turn-and-keeps-background-running');
@@ -196,6 +205,7 @@ export async function verifyNativeStopIsolation({
       expect(terminals().filter(event => event.turnId === firstTurn)).toHaveLength(0);
       checkpoint('selected-reservation-observed-after-stop-with-background-and-upstream-gates-held');
     }
+    const afterStopBaseline = baseline + calibrationCalls() + (candidateBudget ? 1 : 0);
 
     await released(firstGate);
     await select(firstTitle);
@@ -208,14 +218,15 @@ export async function verifyNativeStopIsolation({
     await select(secondTitle);
     await expect(page.getByText(marker(secondGate), { exact: true })).toBeVisible();
     await expect(page.getByText(marker(secondGate) + '-done', { exact: true })).toHaveCount(0);
-    expect(await calls()).toBe(baseline + 2);
+    expect(await calls()).toBe(afterStopBaseline + 2);
     expect(await keysDigest()).toBe(originalKeys);
     checkpoint('background-native-turn-completes-after-other-conversation-stop-without-key-revocation');
     if (budget) {
       await budget.recordAfterBothEnded(stopAt);
-      expect(await calls()).toBe(baseline + 2);
-      checkpoint('native-cancellation-spend-and-shared-counter-lifetime-observed-before-any-continuation');
+      expect(await calls()).toBe(afterStopBaseline + 2 + (candidateBudget ? 1 : 0));
+      checkpoint('native-cancellation-spend-and-budget-observed-before-any-continuation');
     }
+    const continuationBaseline = afterStopBaseline + (candidateBudget ? 1 : 0);
 
     const continueOrdinary = async (expectedAnswers: number, expectedCalls: number) => {
       await send('Explicit continuation after Stop isolation: reply with session-chain-ok.');
@@ -226,9 +237,9 @@ export async function verifyNativeStopIsolation({
       expect(await calls()).toBe(expectedCalls);
       expect(await keysDigest()).toBe(originalKeys);
     };
-    await continueOrdinary(1, baseline + 3);
+    await continueOrdinary(1, continuationBaseline + 3);
     await select(firstTitle);
-    await continueOrdinary(2, baseline + 4);
+    await continueOrdinary(2, continuationBaseline + 4);
     checkpoint('both-original-native-threads-accept-explicit-continuation-after-selected-stop');
 
     const readHistory = async (stage: string) => {
@@ -243,7 +254,7 @@ export async function verifyNativeStopIsolation({
       await expect(page.getByText(marker(secondGate) + '-done', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0);
       expect((await conversations()).map(value => value.threadId).sort()).toEqual([first, second].sort());
-      expect(await calls()).toBe(baseline + 4);
+      expect(await calls()).toBe(continuationBaseline + 4);
       expect(await keysDigest()).toBe(originalKeys);
       (proof.readStages ??= []).push(stage);
       checkpoint('stopped-and-completed-native-history-read-with-zero-replay-' + stage);
@@ -254,7 +265,7 @@ export async function verifyNativeStopIsolation({
     await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible({ timeout: 30_000 });
     await readHistory('cold-main-restart');
     await chooseModel();
-    await continueOrdinary(2, baseline + 5);
+    await continueOrdinary(2, continuationBaseline + 5);
     await budget?.verifyProcess();
     for (const table of [
       'enterprise_ai_execution_instance',
@@ -268,7 +279,7 @@ export async function verifyNativeStopIsolation({
     Object.assign(proof, {
       accepted: true,
       originalSessionKeyAndBothDeadlinesPreserved: true,
-      actualSyntheticModelCallIncrement: 5,
+      actualSyntheticModelCallIncrement: continuationBaseline + 5 - baseline,
       legacyExecutionWrites: 0,
       formalAcceptance: false
     });
@@ -277,6 +288,142 @@ export async function verifyNativeStopIsolation({
   } finally {
     for (const id of gates) await released(id);
   }
+}
+
+async function observeCandidateDepartmentBudget(
+  { deployment, native, model }: CandidateBudget,
+  departmentId: string, calls: () => Promise<number>
+) {
+  const tag = await deployment.sql(`select native_id from enterprise_ai_native_subject
+    where subject_type='DEPARTMENT' and subject_id=${departmentId}`);
+  expect(tag).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
+  const budget = async (): Promise<{ maximum: string; settled: number }> =>
+    JSON.parse(await deployment.nativeSql(`select json_build_object('maximum',b.max_budget::text,'settled',coalesce(w.spend,0))
+      from "LiteLLM_TagTable" t join "LiteLLM_BudgetTable" b using(budget_id)
+      left join "LiteLLM_BudgetWindowSpend" w on w.entity_type='tag' and w.entity_id=t.tag_name and w.window_duration='1mo'
+      where t.tag_name='${tag}'`));
+  const container = await deployment.compose(['ps', '-q', 'litellm']);
+  expect(container).toMatch(/^[a-f0-9]{64}$/);
+  const identity = () => deployment.docker(['inspect', '--format', '{{.Id}} {{.State.Pid}} {{.State.Running}}', container]);
+  const originalProcess = await identity();
+  expect(originalProcess).toMatch(/^[a-f0-9]{64} [1-9][0-9]* true$/);
+  await expect.poll(async () => (await budget()).settled, { timeout: 30_000 }).toBeGreaterThan(0);
+  const original = await budget();
+  const reason = '隔离桌面取消释放原会话预算';
+  const observe = () => {
+    const result = deployment.budgetInferenceObservations();
+    if (!result) throw new Error('Candidate budget ingress is unavailable');
+    return result;
+  };
+  expect(observe()).toHaveLength(1);
+  const held = { background: '', both: '' };
+  const evidence = { settledBeforeStop: original.settled, held,
+    calibration: [] as { maximum: string; status: number }[],
+    samples: [] as { status: number; elapsedMs: number; selectedDisconnected: boolean; settled: number }[],
+    probeMaximum: '',
+    shortProbeBeforeStop: null as number | null,
+    largeProbe: null as { maxOutputTokens: number; whileBackgroundHeld: number; afterBothEnded?: number } | null,
+    releasedWithin30Seconds: false, nativeDisconnectedAfterStreamStarted: false, nativeProcessPreserved: false,
+    selectedSpend: null as SpendRows | null, backgroundSpend: null as SpendRows | null };
+  let tightenedBudget: string | undefined;
+  const adjust = async (amount: string) => {
+    await setNativeDepartmentBudget(native, departmentId, amount, reason);
+    expect(Number((await budget()).maximum)).toBe(Number(amount));
+  };
+  let calibrationCalls = 0;
+  const spend = async (callId: string) => JSON.parse(await deployment.nativeSql(`select json_build_object('rows',count(*),
+      'chargedRows',count(*) filter (where spend>0),'spend',coalesce(sum(spend),0)) from "LiteLLM_SpendLogs"
+      where litellm_call_id='${callId}'`)) as SpendRows;
+  return {
+    evidence,
+    get calibrationCalls() { return calibrationCalls; },
+    async recordHeld(stage: keyof typeof held) {
+      const streams = observe();
+      const current = streams.at(-1);
+      expect(streams).toHaveLength(stage === 'background' ? 2 : 3);
+      expect(current).toMatchObject({ status: 200, bearerPresent: true });
+      expect(current?.callId).toMatch(/^[a-f0-9-]{36}$/);
+      held[stage] = current!.callId!;
+      expect(await spend(held[stage])).toMatchObject({ rows: 0, spend: 0 });
+      if (stage === 'background') {
+        expect((await budget()).settled).toBe(original.settled);
+        const before = await calls();
+        for (const maximum of ['0.014', '0.021', '0.032', '0.048']) {
+          await adjust(maximum);
+          const sample = await deployment.probeOriginalDesktopBudget(model, 128);
+          evidence.calibration.push({ maximum, status: sample.status });
+          if (sample.status === 200) {
+            // Leave room for a fee on the text already relayed when the selected stream is stopped.
+            tightenedBudget = (Number(maximum) + 0.007).toFixed(3);
+            calibrationCalls = 1;
+            break;
+          }
+          expect(sample).toEqual({ status: 422, budgetExceeded: true });
+        }
+        expect(tightenedBudget, 'probe must fit while only the background stream is held').toBeDefined();
+        expect(await calls()).toBe(before + calibrationCalls);
+        await adjust(original.maximum);
+      } else {
+        await adjust(tightenedBudget!);
+        evidence.probeMaximum = tightenedBudget!;
+        const before = await calls();
+        const sample = await deployment.probeOriginalDesktopBudget(model, 16);
+        expect(sample).toEqual({ status: 422, budgetExceeded: true });
+        evidence.shortProbeBeforeStop = sample.status;
+        expect(await calls()).toBe(before);
+      }
+    },
+    async recordAfterStop(startedAt: number) {
+      const before = await calls();
+      await expect.poll(async () => {
+        const sample = await deployment.probeOriginalDesktopBudget(model, 16);
+        const selectedDisconnected = observe().find(row => row.callId === held.both)?.clientDisconnected === true;
+        evidence.samples.push({ status: sample.status, elapsedMs: Math.round(performance.now() - startedAt),
+          selectedDisconnected, settled: (await budget()).settled });
+        if (sample.status !== 200) expect(sample).toEqual({ status: 422, budgetExceeded: true });
+        return sample.status;
+      }, { timeout: Math.max(1, 30_000 - (performance.now() - startedAt)) }).toBe(200);
+      evidence.releasedWithin30Seconds = evidence.samples.at(-1)!.elapsedMs <= 30_000;
+      expect(evidence.releasedWithin30Seconds).toBe(true);
+      expect(await calls()).toBe(before + 1);
+      await expect.poll(async () => {
+        evidence.selectedSpend = await spend(held.both);
+        return evidence.selectedSpend.chargedRows;
+      }, { timeout: 5_000 }).toBe(1);
+      const remaining = Number(tightenedBudget) - (await budget()).settled;
+      // Use the configured output price and leave room for prompt tokens and the background stream's final fee.
+      const maxOutputTokens = Math.floor((remaining - 0.001) / 0.00000202);
+      expect(maxOutputTokens).toBeGreaterThan(128);
+      const largeProbe = await deployment.probeOriginalDesktopBudget(model, maxOutputTokens);
+      expect(largeProbe).toEqual({ status: 422, budgetExceeded: true });
+      evidence.largeProbe = { maxOutputTokens, whileBackgroundHeld: largeProbe.status };
+      expect(await calls()).toBe(before + 1);
+      const streams = observe();
+      expect(streams.find(row => row.callId === held.both)?.clientDisconnected).toBe(true);
+      expect(streams.find(row => row.callId === held.background)?.clientDisconnected).toBeUndefined();
+      evidence.nativeDisconnectedAfterStreamStarted = true;
+    },
+    async recordAfterBothEnded() {
+      await expect.poll(async () => {
+        evidence.backgroundSpend = await spend(held.background);
+        return evidence.backgroundSpend.chargedRows;
+      }, { timeout: 30_000 }).toBe(1);
+      expect(evidence.selectedSpend).toMatchObject({ rows: 1, chargedRows: 1 });
+      expect(await spend(held.both)).toEqual(evidence.selectedSpend);
+      expect(evidence.backgroundSpend).toMatchObject({ rows: 1, chargedRows: 1 });
+      const largeProbe = evidence.largeProbe!;
+      expect(Number((await budget()).maximum)).toBe(Number(tightenedBudget));
+      const sample = await deployment.probeOriginalDesktopBudget(model, largeProbe.maxOutputTokens);
+      expect(sample).toEqual({ status: 200, budgetExceeded: false });
+      largeProbe.afterBothEnded = sample.status;
+      await setNativeDepartmentBudget(native, departmentId, original.maximum, reason);
+      expect((await budget()).maximum).toBe(original.maximum);
+    },
+    async verifyProcess() {
+      expect(await identity()).toBe(originalProcess);
+      evidence.nativeProcessPreserved = true;
+    }
+  };
 }
 
 async function observeDepartmentBudget(deployment: NativeSessionDeployment, departmentId: string) {

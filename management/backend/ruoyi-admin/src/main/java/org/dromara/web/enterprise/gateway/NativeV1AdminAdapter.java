@@ -381,7 +381,7 @@ public final class NativeV1AdminAdapter {
             String fingerprint,String deploymentId,String lookupId,boolean policyCallId){
         if(fingerprint==null || !fingerprint.matches("[0-9a-f]{64}")
             || deploymentId==null || !deploymentId.matches("[0-9a-fA-F-]{36}")
-            || lookupId==null || !lookupId.matches("[A-Za-z0-9._:-]{1,256}"))throw AiJson.invalid();
+            || !NativeLogContracts.validDiagnosticRequestId(lookupId))throw AiJson.invalid();
         AiJson.uuid(deploymentId);
         String path="/spend/logs/v2?start_date="+query(SPEND_DATE.format(expiresAt.minusSeconds(300)))
             +"&end_date="+query(SPEND_DATE.format(expiresAt.plusSeconds(1)))
@@ -395,7 +395,7 @@ public final class NativeV1AdminAdapter {
         if(rows.isEmpty())return Optional.empty();
         var row=map(rows.getFirst());
         if(!(row.get("request_id") instanceof String requestId)
-            || !requestId.matches("[A-Za-z0-9._:-]{1,256}"))throw unknown();
+            || !NativeLogContracts.validDiagnosticRequestId(requestId))throw unknown();
         String litellmCallId=row.get("litellm_call_id")==null?null:text(row.get("litellm_call_id"));
         if(!(policyCallId ? lookupId.equals(litellmCallId) : lookupId.equals(requestId))
             || !fingerprint.equals(row.get("api_key")) || !deploymentId.equals(row.get("model_id"))

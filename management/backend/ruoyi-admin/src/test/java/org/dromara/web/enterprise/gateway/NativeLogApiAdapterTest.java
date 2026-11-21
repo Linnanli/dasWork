@@ -36,6 +36,17 @@ class NativeLogApiAdapterTest {
         respond(List.of(a,b));var v=api.read(new NativeLogApiAdapter.Scope("org",null,"ancestor",Set.of(),null),q(1,20));
         assertEquals(List.of("a"),v.rows().stream().map(Row::nativeRequestId).toList());assertEquals(1,v.total());
     }
+    @Test void diagnosticHeaderTagsDoNotBlockOrAuthorizeDepartmentHistory(){
+        var allowed=row("allowed","org","2026-10-21T16:00:00Z");
+        allowed.put("team_id","parent-team");
+        allowed.put("request_tags",JSON.write(List.of("parent-tag","User-Agent: "+"x".repeat(600))));
+        var spoofed=row("spoofed","org","2026-10-21T15:00:00Z");
+        spoofed.put("team_id","parent-team");
+        spoofed.put("request_tags",List.of("User-Agent: parent-tag"));
+        respond(List.of(allowed,spoofed));
+        var scope=new NativeLogApiAdapter.Scope("org",null,"parent-tag",Set.of(),Map.of("parent-team","parent-tag"));
+        assertEquals(List.of("allowed"),api.read(scope,q(1,20)).rows().stream().map(Row::nativeRequestId).toList());
+    }
     @Test void scopedHistoryIntersectsRecordedOrganizationTeamAndDirectTagBeforeTotalsAndPaging(){
         var rows=new ArrayList<Map<String,Object>>();
         for(int i=0;i<22;i++){
@@ -65,6 +76,25 @@ class NativeLogApiAdapterTest {
         assertEquals(1,api.read(new NativeLogApiAdapter.Scope("org","employee",null,Set.of(),null),q).rows().size());
         assertTrue(paths.getFirst().contains("&user_id=employee"));assertTrue(paths.getFirst().contains("&request_id=call-a"));
         a.put("user","other");respond(List.of(a));assertThrows(EnterpriseException.class,()->api.read(new NativeLogApiAdapter.Scope("org","employee",null,Set.of(),null),q));
+    }
+    @Test void encodedResponsesRequestIdsCanBeReadByRequestOrCallWithoutChangingOwnership(){
+        var sealed="resp_"+"A_-0".repeat(85)+"Yw==";
+        var routing="resp_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOm9wZW5haTttb2RlbF9pZDpjbGVhbi1yb29tLXByb2JlLW1vZGVsO3Jlc3BvbnNlX2lkOnJlc3Bfc3ludGhldGljXzQ=";
+        var latest=row(sealed,"org","2026-10-21T16:00:01Z");latest.put("litellm_call_id","call-json");
+        var streamed=row(routing,"org","2026-10-21T16:00:00Z");streamed.put("litellm_call_id","call-sse");
+        respond(List.of(latest,streamed,row("foreign","different-org","2026-10-21T16:00:00Z")));
+        assertEquals(List.of(sealed,routing),api.read(org,q(1,20)).rows().stream().map(Row::nativeRequestId).toList());
+        respond(List.of(latest));
+        for(String lookup:List.of(sealed,"call-json")){
+            var exact=new Query("2026-10-21","2026-10-22",null,null,null,null,lookup,1,20);
+            assertEquals(sealed,api.read(org,exact).rows().getFirst().nativeRequestId());
+            assertTrue(paths.getLast().endsWith("&request_id="+java.net.URLEncoder.encode(lookup,StandardCharsets.UTF_8)));
+        }
+        streamed.put("litellm_call_id",sealed);respond(List.of(streamed));
+        assertThrows(EnterpriseException.class,()->api.read(org,q(1,20)));
+        for(String invalid:List.of(sealed+"\n",sealed+"=", "resp_"+"a".repeat(2044))){
+            assertThrows(EnterpriseException.class,()->new Query("2026-10-21","2026-10-22",null,null,null,null,invalid,1,20));
+        }
     }
     @Test void timestampsTokenDecimalsAndOnlyPublicErrorCategoriesAreReturned(){
         var a=row("a","org","2026-10-21T16:00:00.001Z");a.put("prompt_tokens",9007199254740993L);a.put("spend",new java.math.BigDecimal("0.000000001"));

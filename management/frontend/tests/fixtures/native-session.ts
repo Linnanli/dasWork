@@ -224,7 +224,7 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
         process.env.MANAGEMENT_NATIVE_SESSION_ACCESS !== 'true' &&
         process.env.MANAGEMENT_NATIVE_BUDGET_CYCLE !== 'true' &&
         !(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO === 'NATIVE_PROFILE'
-          && ['SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'TEAM_TRANSPORT', 'BUDGET_CONCURRENCY'].includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '')) &&
+          && ['SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'SECURITY_REVOCATION', 'WRITER_TREE_HISTORY', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'TEAM_TRANSPORT', 'BUDGET_CONCURRENCY', 'COMMAND_TOOLS'].includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '')) &&
         !['SECURITY_REVOCATION', 'PROVIDER_RECOVERY', 'GIT_FAULTS', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION'].includes(process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? ''))
     )
       throw new Error('Explicit owned session fault fixture required');
@@ -311,7 +311,11 @@ export class NativeSessionDeployment extends NativeManagementDeployment {
     return id;
   }
   async armNativeCommandTool(mode: 'allow' | 'deny', workspace: string) {
-    if (process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO !== 'COMMAND_TOOLS')
+    const scenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO;
+    const cleanRoomProfile = scenario === 'NATIVE_PROFILE' &&
+      process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'COMMAND_TOOLS' &&
+      process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true';
+    if (scenario !== 'COMMAND_TOOLS' && !cleanRoomProfile)
       throw new Error('Explicit owned native command scenario required');
     const id = randomUUID();
     await writeFile(this.faultPath('native-command-arm.json'), JSON.stringify({ id, mode, workspace }), { mode: 0o600 });

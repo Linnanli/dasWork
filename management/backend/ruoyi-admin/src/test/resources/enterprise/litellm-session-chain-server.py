@@ -472,8 +472,7 @@ with patch.object(LicenseCheck, "is_premium", return_value=True):
         app = TeamWriteTransportBoundary(app)
     if (os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true'
             or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true'
-            or (os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
-                and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') in ('SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION'))
+            or (profile and profile_scenario in ('SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'SECURITY_REVOCATION'))
             or os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') in ('SECURITY_REVOCATION', 'PROVIDER_RECOVERY')):
         app = SessionFaultBoundary(app)
     if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION':

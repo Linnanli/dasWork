@@ -56,41 +56,46 @@ with urllib.request.urlopen(req,context=ssl.create_default_context(cafile='/test
     observations.push({ source, javaStatus: response.status, attachment: true, bytesEqual: true });
   };
   const rejectLimit = async (expectedRows: number, bytesExceeded: boolean) => {
-    const source = await native(), response = await download(admin);
+    const source = await native(), started = performance.now(), response = await download(admin);
+    const errorCode = response.headers.get('content-type')?.startsWith('application/json')
+      ? (await response.json()).errorCode
+      : undefined;
     expect(source).toMatchObject({ status: 200, rows: expectedRows });
     expect(source.bytes > maxBytes).toBe(bytesExceeded);
-    expect(response.status).toBe(413);
+    expect(response.status, `CSV ${expectedRows} rows, ${source.bytes} bytes, ${Math.round(performance.now() - started)} ms: ${errorCode}`).toBe(413);
     expect(response.headers.get('content-disposition')).toBeNull();
-    expect((await response.json()).errorCode).toBe('NATIVE_USAGE_EXPORT_LIMIT');
+    expect(errorCode).toBe('NATIVE_USAGE_EXPORT_LIMIT');
     observations.push({ source, javaStatus: response.status, attachment: false });
   };
-  const seed = (from: number, to: number) => deployment.nativeSql(`insert into "LiteLLM_SpendLogs"
-    (request_id, call_type, organization_id, model, "startTime", "endTime", prompt_tokens, completion_tokens, total_tokens, spend)
-    select 'csv-limit-'||i, 'aresponses', '${org}', 'fixture-model-'||i, '${request.startDate} 12:00:00',
-      '${request.startDate} 12:00:01', 20, 3, 23, 0.026 from generate_series(${from},${to}) as n(i);`);
+  const seed = (from: number, to: number) => deployment.nativeSql(`insert into "LiteLLM_DailyOrganizationSpend"
+    (id, organization_id, date, api_key, model, custom_llm_provider, mcp_namespaced_tool_name, endpoint,
+     prompt_tokens, completion_tokens, spend, api_requests, successful_requests, updated_at)
+    select 'csv-limit-'||i, '${org}', '${request.startDate}', 'csv-fixture-key', 'fixture-model-'||i,
+      'openai', '', '/responses', 20, 3, 0.026, 1, 1, now() from generate_series(${from},${to}) as n(i);`);
   await success(0);
   await seed(1, 10_000);
   await success(10_000);
   await seed(10_001, 10_001);
   await rejectLimit(10_001, false);
-  await deployment.nativeSql(`delete from "LiteLLM_SpendLogs" where request_id='csv-limit-10001';
+  await deployment.nativeSql(`delete from "LiteLLM_DailyOrganizationSpend" where id='csv-limit-10001';
     update "LiteLLM_OrganizationTable" set organization_alias=repeat('x', 440) where organization_id='${org}';`);
   await rejectLimit(10_000, true);
-  await deployment.nativeSql(`delete from "LiteLLM_SpendLogs" where organization_id='${org}' and request_id<>'csv-limit-1';
+  await deployment.nativeSql(`delete from "LiteLLM_DailyOrganizationSpend" where organization_id='${org}' and id<>'csv-limit-1';
     update "LiteLLM_OrganizationTable" set organization_alias='csv fixture' where organization_id='${org}';`);
 
   const pending = async (change: (actor: Enterprise) => Promise<unknown>, expected: number, errorCode: string) => {
     const actor = await admin.login('test.admin');
     const label = 'csv_boundary_' + randomUUID().replaceAll('-', '');
     const lock = deployment.nativeSql(`set application_name='${label}';begin;
-      lock table "LiteLLM_SpendLogs" in access exclusive mode;select pg_sleep(25);commit;`).catch(() => undefined);
+      lock table "LiteLLM_DailyOrganizationSpend" in access exclusive mode;select pg_sleep(25);commit;`).catch(() => undefined);
     let outgoing: Promise<Response> | undefined;
     try {
       await expect.poll(() => deployment.nativeSql(`select count(*) from pg_stat_activity where application_name='${label}' and wait_event='PgSleep'`), { timeout: 3_000 }).toBe('1');
       outgoing = download(actor);
       void outgoing.catch(() => undefined);
       await expect.poll(() => deployment.nativeSql(`select count(*) from pg_stat_activity
-        where wait_event_type='Lock' and query like '%WITH%matched AS%' and query like '%LiteLLM_SpendLogs%'`), { timeout: 3_000 }).toBe('1');
+        where wait_event_type='Lock' and query like '%WITH%usage_rows AS%'
+          and query like '%LiteLLM_DailyOrganizationSpend%'`), { timeout: 3_000 }).toBe('1');
       await change(actor);
     } finally {
       await deployment.nativeSql(`select pg_terminate_backend(pid) from pg_stat_activity where application_name='${label}'`);

@@ -59,7 +59,7 @@ public final class NativeLogApiAdapter {
                 if(query.status()!=null && !query.status().equals(state))continue;
                 String call=raw.get("litellm_call_id")==null?null:string(raw.get("litellm_call_id"));
                 if(query.requestId()!=null && !query.requestId().equals(id) && !query.requestId().equals(call))throw unavailable();
-                if(!publicId(id) || call!=null && !publicId(call))throw unavailable();
+                if(!validRequestId(id) || call!=null && !publicId(call))throw unavailable();
                 Instant end=nullableInstant(raw.get("endTime"));if(end!=null && end.isBefore(start))throw unavailable();
                 String model=safeModel(raw.get("model_group"));
                 found.add(new Row(id,call,model,state,error(raw),start.toString(),end==null?null:end.toString(),
@@ -109,7 +109,16 @@ public final class NativeLogApiAdapter {
         // Prisma raw JSONB columns may be JSON strings; v2 only explicitly hydrates metadata.
         if(raw instanceof String s){if(s.length()>16384)throw unavailable();raw=transport.decodeValue(s.getBytes(StandardCharsets.UTF_8));}
         if(!(raw instanceof List<?> list) || list.size()>256)throw unavailable();
-        var result=new HashSet<String>();for(Object value:list){if(!(value instanceof String s) || s.length()>512)throw unavailable();result.add(s);}return result;}
+        var result=new HashSet<String>();
+        for(Object value:list){
+            if(!(value instanceof String s))throw unavailable();
+            // Native diagnostic headers use "Name: Value". A mapped department ID cannot contain a colon.
+            if(s.contains(": "))continue;
+            if(s.length()>512)throw unavailable();
+            result.add(s);
+        }
+        return result;
+    }
     private static Instant instant(Object raw){Instant t=nullableInstant(raw);if(t==null)throw unavailable();return t;}
     private static Instant nullableInstant(Object raw){if(raw==null)return null;if(!(raw instanceof String s))throw unavailable();
         try{return Instant.parse(s);}catch(RuntimeException ignored){try{return LocalDateTime.parse(s).toInstant(ZoneOffset.UTC);}catch(RuntimeException invalid){throw unavailable();}}}

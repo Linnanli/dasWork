@@ -61,6 +61,14 @@ LiteLLM 通过单向 HTTPS 请求 `https://backend:9444`，使用部署 CA 验�
 
 若启动或冒烟失败，先停止新版，再恢复对应版本的部署目录、镜像、私有配置和 TLS，使用该版本的启动和冒烟命令。对于原先使用 `9443` 双向 TLS Hook 的环境，回滚时一并恢复该 Hook 的客户端证书挂载和服务端证书指纹配置。用[旧存量盘点](#旧存量盘点)复核存量，用[运行状态核验](#目标机运行状态核验)核对管理迁移和协调 Redis，并复核原生历史费用。
 
+洁净室镜像向旧版回切时，先暂停推理并保留协调 Redis 和原生 PostgreSQL。仍有待结算记录时，使用写入它们的镜像恢复入账，按调用 ID 核对费用，再停止 LiteLLM 并查询队列长度。
+
+```bash
+./daswork compose exec -T redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli -e -n 2 HLEN daswork:session:uncommitted-fees:v1'
+```
+
+队列长度为零且在途费用已核对后，按上文切回旧镜像。旧镜像已在含新版诊断标签和含新版原生费用日志 ID 的两次回切测试中返回就绪 503。用原写入镜像恢复入账后，所测旧镜像可继续接受同一会话 Key。Java 若也回切，需复核它对已写入的新版诊断费用 ID 的读取。[诊断标签回切](../../docs/specs/litellm-enterprise-behavior-parity-execution-20261114.md#第-118-轮--含诊断标签的费用恢复与镜像回切) · [日志 ID 回切](../../docs/specs/litellm-enterprise-behavior-parity-execution-20261114.md#第-120-轮--成功费用日志写入诊断回读和恢复)
+
 切换和回滚都保留业务 PostgreSQL 和会话 Redis。历史 V1 CSV 仍由原会话按当前权限和原有效期读取。包含企业调度配置的 Java 后端会按原有效期清理文件。若回滚到尚未启用企业调度的后端，先记录仍待清理的文件，恢复修复版本后由原任务接续。部署负责人在目标环境盘点文件和清理责任，确认两者均已清空后再退出旧下载与清理路径。[旧链退出计划](../../docs/specs/litellm-legacy-exit-plan-20261030.md#2-存量与持久化)
 
 ### 旧存量盘点
@@ -156,7 +164,7 @@ cd ../..
 
 `down` 保留数据，不接受删卷参数。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock；旧 AI 数据不提供自动转换。原生库仅在全空时使用所选镜像初始化。参考镜像使用 Prisma，洁净室镜像使用镜像内的 schema 初始化命令，并对非空库执行只读检查。版本升级应先备份、核对兼容性，再单独执行对应版本的维护。
 
-洁净室验收通过现有 `DASWORK_NATIVE_IMAGE` 指向选定候选，`LITELLM_LICENSE` 留空。`./daswork smoke` 核对运行容器的镜像 ID、数据库 schema 和实际 Java Hook 拒绝。候选构建来源和验收要求见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
+洁净室验收通过现有 `DASWORK_NATIVE_IMAGE` 指向选定候选，`LITELLM_LICENSE` 留空。`./daswork smoke` 核对运行容器的镜像 ID、内部 TLS 就绪探针、数据库 schema 和实际 Java Hook 拒绝。候选构建来源和验收要求见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
 
 停止 LiteLLM 时，Uvicorn 给已开始的流最多 30 秒收尾，容器给进程 40 秒退出。等待超时的流会提前结束，客户端只收到退出前已发送的事件。单实例停止期间推理暂停。隔离验收结果见 [Runtime 裁剪执行计划](../../docs/adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
 

@@ -1,6 +1,8 @@
 # LiteLLM 企业能力洁净室重写执行计划
 
-2026-11-13，重写交付验收通过。独立实现已推送到 fork 并以 subtree 导入，代码质量检查通过。同一最终镜像通过行为对照、配对性能、现有 Java/Desktop 联验、去企业依赖检查及隔离空库部署。正式上线及存量切换另行执行。[调研及证据记录](litellm-enterprise-clean-room-discovery-20261112.md#当前候选验收-2026-11-13) · [首批行为规格](litellm-enterprise-clean-room-batch-01-contract.md) · [第二批行为规格](litellm-enterprise-clean-room-batch-02-contract.md)
+2026-11-16，当前候选**尚未达到行为一致性验收条件**。逐项审查文档统一维护首轮 7 项发现和后续 85 项检查。第 7 节记录第 142 轮正式镜像 `5c7a4a30` 的实库回归、产品联验、性能、逐场景配对和剩余差异。第 143 轮开发镜像修复预算重置时间回读，第 144 轮补齐 Team RPM、TPM 管理写入，热缓存准入仍有差异。第 145 轮补验两组织的跨版本恢复，并在开发镜像修复跨企业、跨员工响应缓存复用。回切第 144 轮仍会命中未到期的共享缓存。第 133 轮已结算费用的 Key 累计仍缺，生产存量原地替换尚未验收。早期镜像和结果按版本保留。[第 145 轮](litellm-enterprise-behavior-parity-execution-plan.md#第-145-轮跨版本账务与响应缓存隔离) · [第 144 轮定向验证](litellm-enterprise-behavior-parity-execution-plan.md#第-144-轮-team-限额管理与热更新)[第 143 轮定向验证](litellm-enterprise-behavior-parity-execution-plan.md#第-143-轮限额热更新与月度预算时间戳) · [当前检查清单](litellm-enterprise-behavior-parity-execution-plan.md) · [第 142 轮结果](litellm-enterprise-behavior-parity-execution-plan.md#第-142-轮正式候选-5c7a4a30) · [配对验证记录](litellm-enterprise-behavior-parity-execution-20261114.md)
+
+历史记录：2026-11-13，候选 `a530cd8b` 在当时列明的场景下通过重写交付验收，包括行为对照、配对性能、现有 Java/Desktop 联验、去企业依赖检查及隔离空库部署。此记录不代表当前候选及所有原生分支已完整等价；正式上线及存量切换另行执行。[调研及历史证据记录](litellm-enterprise-clean-room-discovery-20261112.md#候选验收记录-2026-11-13) · [首批行为规格](litellm-enterprise-clean-room-batch-01-contract.md) · [第二批行为规格](litellm-enterprise-clean-room-batch-02-contract.md)
 
 ## 目标与交付边界
 

@@ -9,13 +9,33 @@ type Diagnostics = {
   terminalEvents: { status: string; threadId?: string | null; turnId?: string | null }[];
 }[];
 
+export type NativeBudgetControl = (method: string, path: string, body?: object, expected?: number) => Promise<any>;
+
+export async function setNativeDepartmentBudget(native: NativeBudgetControl, departmentId: string, amount: string, reason: string) {
+  const path = '/budgets/DEPARTMENT/' + departmentId;
+  const contract = { contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API' };
+  const current = await native('GET', path + '/control');
+  expect(current).toMatchObject({ ...contract, subjectType: 'DEPARTMENT', subjectId: departmentId });
+  const selection = { ...contract, expectedVersion: current.version, action: 'LIMIT', maxBudget: amount };
+  const preview = await native('POST', path + ':preview', selection);
+  expect(preview.blockedReasons).toEqual([]);
+  const result = await native('POST', path + ':adjust', { ...selection, commandId: randomUUID(),
+    previewId: preview.previewId, reason }, 202);
+  let operation: any;
+  await expect.poll(async () => {
+    operation = await native('GET', '/operations/' + result.operationId);
+    return operation.state;
+  }, { timeout: 60_000 }).toBe('SUCCEEDED');
+  return operation;
+}
+
 /** Actual production images and ordinary control APIs; inference stays in Renderer/Main/app-server. */
 export async function verifyNativeProfileBudget({
   page, deployment, native, departmentId, diagnostics, checkpoint, proof
 }: {
   page: Page;
   deployment: NativeProfileDeployment;
-  native(method: string, path: string, body?: object, expected?: number): Promise<any>;
+  native: NativeBudgetControl;
   departmentId: string;
   diagnostics(): Diagnostics;
   checkpoint(name: string): void;
@@ -88,41 +108,41 @@ export async function verifyNativeProfileBudget({
   const originalBudget = await budget();
   expect(Number(originalBudget.maximum)).toBeGreaterThan(0);
   proof.originalBudget = originalBudget;
-  const candidateFee = async (callId: string) => {
-    expect(callId).toMatch(/^[a-f0-9-]{36}$/);
+  const candidateFee = async (callId: string | null | undefined, requestStatus: 200 | 422) => {
+    const callIdPattern = /^[a-f0-9-]{36}$/;
+    if (requestStatus === 200) expect(callId).toMatch(callIdPattern);
+    else expect(callId).toBeNull();
     const keys = JSON.parse(original.nativeKeys);
     const [key] = keys;
     expect(key.metadata.tags).toHaveLength(3);
+    // Budget denials have no public call ID. The owned deployment handles one request at a time here.
+    const selectCall = requestStatus === 200 ? `where litellm_call_id='${callId}'` : 'order by "startTime" desc limit 1';
     const rows = JSON.parse(await deployment.nativeSql(`select coalesce(json_agg(x),'[]')::text from (
-      select request_id,litellm_call_id,organization_id,"user",team_id,request_tags,spend
-      from "LiteLLM_SpendLogs" where litellm_call_id='${callId}') x`));
+      select request_id,litellm_call_id,api_key,organization_id,"user",team_id,request_tags,spend,
+        prompt_tokens,completion_tokens,status,metadata->'error_information' as error_information
+      from "LiteLLM_SpendLogs" ${selectCall}) x`));
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ request_id: callId, litellm_call_id: callId, organization_id: key.organization_id,
-      user: key.user_id, team_id: key.team_id, request_tags: key.metadata.tags });
-    expect(rows[0].spend).toBeGreaterThan(0);
+    expect(rows[0].litellm_call_id).toMatch(callIdPattern);
+    expect(rows[0]).toMatchObject({ request_id: rows[0].litellm_call_id, organization_id: key.organization_id,
+      api_key: key.token, user: key.user_id, team_id: key.team_id });
+    if (requestStatus === 200) {
+      expect(rows[0]).toMatchObject({ status: 'success', request_tags: key.metadata.tags });
+      expect(rows[0].spend).toBeGreaterThan(0);
+    } else {
+      expect(rows[0]).toMatchObject({ status: 'failure', request_tags: [], spend: 0,
+        prompt_tokens: 0, completion_tokens: 0,
+        error_information: { error_code: '422', error_class: 'BudgetExceededError' } });
+    }
     return rows[0];
   };
   if (candidate) {
     await expect.poll(async () => (await observations()).length, { timeout: 15_000 }).toBe(1);
     const [initial] = await observations();
     expect(initial).toMatchObject({ authorizationPresent: true, bearerPresent: true, status: 200 });
-    proof.initialFee = await candidateFee(initial!.callId!);
+    proof.initialFee = await candidateFee(initial!.callId, 200);
   }
-  const controlPath = '/budgets/DEPARTMENT/' + departmentId;
-  const contract = { contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API' };
   const adjust = async (amount: string) => {
-    const current = await native('GET', controlPath + '/control');
-    expect(current).toMatchObject({ ...contract, subjectType: 'DEPARTMENT', subjectId: departmentId });
-    const selection = { ...contract, expectedVersion: current.version, action: 'LIMIT', maxBudget: amount };
-    const preview = await native('POST', controlPath + ':preview', selection);
-    expect(preview.blockedReasons).toEqual([]);
-    const result = await native('POST', controlPath + ':adjust', { ...selection, commandId: randomUUID(),
-      previewId: preview.previewId, reason: '生产镜像隔离预算拒绝与原会话恢复验收' }, 202);
-    let operation: any;
-    await expect.poll(async () => {
-      operation = await native('GET', '/operations/' + result.operationId);
-      return operation.state;
-    }, { timeout: 60_000 }).toBe('SUCCEEDED');
+    const operation = await setNativeDepartmentBudget(native, departmentId, amount, '生产镜像隔离预算拒绝与原会话恢复验收');
     const observed = await budget();
     for (const field of ['budgetId', 'duration', 'resetAt']) expect(observed[field]).toBe(originalBudget[field]);
     expect(Number(observed.maximum)).toBe(Number(amount));
@@ -137,7 +157,7 @@ export async function verifyNativeProfileBudget({
       503: 'Budget Redis is unreachable. Reply with session-chain-ok.'
     }[status];
     const before = { protocol: protocol().length, observations: (await observations()).length,
-      fees: candidate ? await deployment.nativeSql('select count(*) from "LiteLLM_SpendLogs"') : undefined,
+      fees: candidate ? Number(await deployment.nativeSql('select count(*) from "LiteLLM_SpendLogs"')) : 0,
       upstream: await calls(), answers: await page.getByText('session-chain-ok', { exact: true }).count(), at: Date.now() };
     await page.locator('.aui-lexical-input[contenteditable="true"]').last()
       .fill(prompt);
@@ -163,7 +183,7 @@ export async function verifyNativeProfileBudget({
       elapsedMs: Date.now() - before.at, success, resumeObserved,
       initializeCountAfter: protocol().filter(event => event.method === 'initialize').length,
       identitiesUnchanged: false,
-      ...(candidate && success ? { fee: await candidateFee(observed[0]!.callId!) } : {}) };
+      ...(candidate && status !== 503 ? { fee: await candidateFee(observed[0]!.callId, status) } : {}) };
     proof.requests.push(request);
     expect(resumeObserved).toBe(true);
     expect(observed[0]).toMatchObject({ authorizationPresent: true, bearerPresent: true, status });
@@ -171,8 +191,10 @@ export async function verifyNativeProfileBudget({
       200: [], 422: ['NATIVE_BUDGET_EXCEEDED'], 503: ['NATIVE_BUDGET_BACKEND_UNAVAILABLE']
     }[status]);
     expect(upstreamDelta).toBe(success ? 1 : 0);
-    if (candidate && !success)
-      expect(await deployment.nativeSql('select count(*) from "LiteLLM_SpendLogs"')).toBe(before.fees);
+    if (candidate) {
+      const feeCount = Number(await deployment.nativeSql('select count(*) from "LiteLLM_SpendLogs"'));
+      expect(feeCount).toBe(before.fees + (status === 503 ? 0 : 1));
+    }
     await expect(page.getByRole('button', { name: '停止生成', exact: true })).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
     if (success) await expect.poll(() => page.getByText('session-chain-ok', { exact: true }).count(),

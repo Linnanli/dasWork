@@ -66,6 +66,13 @@ def _proxy_signing_key() -> str | None:
     return master_key if salt_key is None else salt_key
 
 
+def seal_managed_response_id(response_id: str, user_id: str, team_id: str, *, signing_key: str | None = None) -> str:
+    managed_id: Final = SpecialEnums.LITELLM_MANAGED_RESPONSE_API_RESPONSE_ID_COMPLETE_STR.value.format(
+        response_id, user_id, team_id
+    )
+    return f"resp_{encrypt_value_helper(value=managed_id, new_encryption_key=signing_key)}"
+
+
 _RESPONSE_PAYLOAD_ADAPTER: Final = TypeAdapter(Mapping[str, object])
 
 
@@ -294,12 +301,9 @@ class ResponsesIDSecurity(CustomLogger):
             if cached is not None:
                 return cached
 
-            managed_id: Final = SpecialEnums.LITELLM_MANAGED_RESPONSE_API_RESPONSE_ID_COMPLETE_STR.value.format(
-                original_id,
-                user_api_key_dict.user_id or "",
-                user_api_key_dict.team_id or "",
+            encrypted_id: Final = seal_managed_response_id(
+                original_id, user_api_key_dict.user_id or "", user_api_key_dict.team_id or ""
             )
-            encrypted_id: Final = f"resp_{encrypt_value_helper(value=managed_id)}"
             if request_cache is not None:
                 request_cache[original_id] = encrypted_id
             return encrypted_id

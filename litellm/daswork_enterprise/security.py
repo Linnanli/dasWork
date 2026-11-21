@@ -1,13 +1,17 @@
-import hashlib
+import json
 import logging
-from collections.abc import Sequence
-from datetime import UTC
+from collections.abc import Mapping, Sequence
+from io import BytesIO
 from secrets import token_urlsafe
-from typing import Final
+from types import MappingProxyType
+from typing import Final, Literal, NoReturn
 from uuid import uuid4
 
+import anyio
 import httpx
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter
+
+from litellm.proxy.utils import hash_token as fingerprint
 
 from .contracts import ADMISSION_CONTRACT, AdmissionReply, JsonObject, PublicError
 from .settings import Settings
@@ -34,6 +38,7 @@ _ATTRIBUTION: Final = frozenset(
         "dworganizationversion",
         "dwpolicyepoch",
         "litellmcallid",
+        "userapikeytpmsettlementowner",
         "requestid",
     }
 )
@@ -42,8 +47,39 @@ _ALT_AUTH: Final = frozenset(
 )
 
 
-def fingerprint(key: str) -> str:
-    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+def references_unscoped_responses_input(value: JsonValue) -> bool:
+    if isinstance(value, list):
+        return any(map(references_unscoped_responses_input, value))
+    if not isinstance(value, dict):
+        return False
+    kind: Final = value.get("type")
+    return (
+        kind == "item_reference"
+        or (kind in ("input_file", "input_image") and bool(value.get("file_id")))
+        or references_unscoped_responses_input(value.get("content"))
+    )
+
+
+def references_unscoped_responses_tool(value: JsonValue) -> bool:
+    if not isinstance(value, dict):
+        return False
+    match value.get("type"):
+        case "file_search":
+            return bool(value.get("vector_store_ids"))
+        case "code_interpreter":
+            container: Final = value.get("container")
+            return isinstance(container, str) or (isinstance(container, dict) and bool(container.get("file_ids")))
+        case "shell":
+            environment: Final = value.get("environment")
+            return isinstance(environment, dict) and (
+                environment.get("type") == "container_reference" or bool(environment.get("container_id"))
+            )
+        case _:
+            return False
+
+
+def has_auth_header(headers: Sequence[tuple[str, str]]) -> bool:
+    return any(name == "authorization" or name in _ALT_AUTH for name, _ in headers)
 
 
 def bearer(headers: Sequence[tuple[str, str]]) -> str:
@@ -74,31 +110,92 @@ def reject_attribution(body: JsonObject, headers: Sequence[tuple[str, str]]) -> 
 _LOG: Final = logging.getLogger(__name__)
 
 
+_HOOK_TIMEOUT_SECONDS: Final = 2.0
+_MAX_HOOK_BYTES: Final = 2048
+_HOOK_HEADERS: Final = TypeAdapter(Mapping[str, str])
+
+
+def _unique_json_object(items: Sequence[tuple[str, object]]) -> Mapping[str, object]:
+    fields: Final = dict(items)
+    if len(fields) != len(items):
+        raise ValueError("duplicate hook field")
+    return MappingProxyType(fields)
+
+
+def _reject_json_constant(_: str) -> NoReturn:
+    raise ValueError("invalid hook JSON constant")
+
+
+class InactiveSessionReply(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+    code: Literal[403]
+    errorCode: Literal["SESSION_KEY_NOT_ACTIVE"]
+    msg: str
+
+
+class AdmissionError(PublicError):
+    def __init__(self, call_id: str | None = None) -> None:
+        super().__init__(400, "NATIVE_SESSION_CHECK_UNAVAILABLE", "daswork_policy_rejected")
+        self.call_id: Final = call_id
+
+
 class Admission:
     def __init__(self, client: httpx.AsyncClient, endpoint: str) -> None:
         self.client = client
         self.endpoint = endpoint
 
-    async def request(self, presented: str, call_id: str) -> httpx.Response:
-        return await self.client.post(
-            self.endpoint,
-            json={
-                "contract": ADMISSION_CONTRACT,
-                "presentedKeyFingerprint": presented,
-                "requestId": call_id,
-            },
-        )
+    async def _request(self, presented: str, call_id: str, expected_status: Literal[200, 403]) -> object:
+        with anyio.fail_after(_HOOK_TIMEOUT_SECONDS):
+            async with self.client.stream(
+                "POST",
+                self.endpoint,
+                json={
+                    "contract": ADMISSION_CONTRACT,
+                    "presentedKeyFingerprint": presented,
+                    "requestId": call_id,
+                },
+                headers={"Accept-Encoding": "identity"},
+                follow_redirects=False,
+            ) as reply:
+                if reply.status_code != expected_status:
+                    raise ValueError("unexpected hook status")
+                headers: Final = _HOOK_HEADERS.validate_python(dict(reply.headers))
+                media_type: Final = headers.get("content-type", "").partition(";")[0].strip().casefold()
+                if media_type != "application/json":
+                    raise ValueError("invalid hook media type")
+                if headers.get("content-encoding", "identity").strip().casefold() != "identity":
+                    raise ValueError("invalid hook encoding")
+                content_length: Final = headers.get("content-length")
+                if content_length is not None and int(content_length) > _MAX_HOOK_BYTES:
+                    raise ValueError("oversized hook reply")
+                body: Final = BytesIO()
+                async for chunk in reply.aiter_bytes():
+                    if body.tell() + len(chunk) > _MAX_HOOK_BYTES:
+                        raise ValueError("oversized hook reply")
+                    body.write(chunk)
+                decoded: Final[object] = json.loads(  # pyright: ignore[reportAny]  # the contract validates the decoded JSON
+                    body.getvalue().decode("utf-8"),
+                    object_pairs_hook=_unique_json_object,
+                    parse_constant=_reject_json_constant,
+                )
+                return decoded
 
     async def check(self, presented: str, call_id: str) -> None:
         try:
-            reply: Final = await self.request(presented, call_id)
-            reply.raise_for_status()
-            payload: Final = AdmissionReply.model_validate_json(reply.content)
-            if payload.data.requestId != call_id or payload.data.checkedAt.utcoffset() != UTC.utcoffset(None):
+            reply: Final = await self._request(presented, call_id, 200)
+            payload: Final = AdmissionReply.model_validate(reply)
+            if payload.data.requestId != call_id:
                 raise ValueError("invalid hook acknowledgement")
-        except (httpx.HTTPError, ValidationError, ValueError) as exc:
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, RecursionError) as exc:
             _LOG.warning("checkpoint=session_admission call=%s category=%s", call_id, type(exc).__name__)
-            raise PublicError(400, "NATIVE_SESSION_CHECK_UNAVAILABLE", "daswork_policy_rejected") from exc
+            raise AdmissionError() from None
+
+    async def require_inactive(self, presented: str, call_id: str) -> None:
+        try:
+            reply: Final = await self._request(presented, call_id, 403)
+            InactiveSessionReply.model_validate(reply)
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, RecursionError):
+            raise ValueError("Java admission did not report an inactive session") from None
 
 
 def admission_client(settings: Settings, transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
@@ -106,7 +203,7 @@ def admission_client(settings: Settings, transport: httpx.AsyncBaseTransport | N
         verify=settings.tls(),
         trust_env=False,
         transport=transport,
-        timeout=3.0,
+        timeout=_HOOK_TIMEOUT_SECONDS,
         follow_redirects=False,
     )
 
@@ -114,10 +211,8 @@ def admission_client(settings: Settings, transport: httpx.AsyncBaseTransport | N
 async def require_hook_denied(admission: Admission, presented: str) -> None:
     try:
         await admission.check(presented, str(uuid4()))
-    except PublicError as error:
-        if error.status == 400 and str(error) == "NATIVE_SESSION_CHECK_UNAVAILABLE":
-            return
-        raise ValueError("unexpected admission rejection") from error
+    except AdmissionError:
+        return
     raise ValueError("unexpected admission success")
 
 
@@ -125,12 +220,6 @@ async def smoke_hook() -> None:
     settings: Final = Settings.load()
     async with admission_client(settings) as client:
         production: Final = Admission(client, settings.admission_endpoint)
-        await require_hook_denied(production, fingerprint(token_urlsafe(32)))
-        try:
-            reply: Final = await production.request(fingerprint(token_urlsafe(32)), str(uuid4()))
-        except httpx.HTTPError as exc:
-            raise ValueError("Java admission probe was unavailable") from exc
-        if reply.status_code != 403 or b"SESSION_KEY_NOT_ACTIVE" not in reply.content:
-            raise ValueError("Java admission did not report an inactive session")
+        await production.require_inactive(fingerprint(token_urlsafe(32)), str(uuid4()))
         offline: Final = Admission(client, "https://127.0.0.1:1/enterprise/internal/ai/session-admission")
         await require_hook_denied(offline, fingerprint(token_urlsafe(32)))

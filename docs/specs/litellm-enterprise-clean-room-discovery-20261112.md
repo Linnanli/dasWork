@@ -2,6 +2,8 @@
 
 2026-11-12。首批范围为会话 Key、可信祖先 Tags 和预算主链。以下证据用于调研和验证。实施交接需要单独生成行为规格，并完成输入审查。[重写执行计划](litellm-enterprise-clean-room-implementation-plan.md)
 
+2026-11-14 状态说明：本文件保留各日期、版本和场景的历史记录。当前候选尚未达到行为一致性验收条件，统一见[逐项审查执行文档](litellm-enterprise-behavior-parity-execution-plan.md)；下列历史通过结果不能外推为完整行为等价。
+
 ## 参考环境
 
 | 对照 | 版本和条件 | 已确认的用途 |
@@ -124,7 +126,7 @@
 
 该候选未通过配对 PostgreSQL 语句数门槛，由下一节的候选替代。
 
-## 当前候选验收 2026-11-13
+## 候选验收记录 2026-11-13
 
 [Fork 候选 `a530cd8b`](https://github.com/Linnanli/litellm/commit/a530cd8b8747e1dcfe15b8153d1e3c60de3bffe9) 已导入 dasCowork 的 `codex/litellm-clean-room`，subtree 导入提交为 `7174cf3b4b3f7d0781d8c2237d7e3633c73a3a07`。远端提交与主仓 `litellm/` 的文件树均为 `1b6e4a004b219a2c4f1be852794fe77cfaa1633f`。以下证据路径相对于 `management/testing/results/litellm-clean-room-20261113/`。
 
@@ -144,4 +146,4 @@
 | 模型与计价 | 空模型健康检查持续为 200，管理员模型清单为空数组，无凭据返回 401。两套数据库费率在重载、重启、重启后重载均保持；删除的部署返回 404。镜像内 12 个上海时间分时费率用例通过。证据在 `candidate-behavior/empty-model-20261113T081411Z-374a72`、`candidate-behavior/price-replay-20261113T081311Z-808fa7` 及总验收目录的 `date-pricing.log`。 |
 | 历史报表与 CSV | 日聚合、Tag 历史、日志和分页结果符合合同。跨上海午夜及 UTC 午夜的费用按既有 UTC 报表日期归组；按日及按日和模型两种 CSV 的字段与金额通过。证据 `candidate-reporting/round-20261113T081507Z-096fcd/comparison.json`。 |
 
-重写交付验收通过。[证据清单](litellm-enterprise-clean-room-evidence-20261113.json) 将同一镜像的 13 组验收、源码审计和远端 CI 关联到 60 份证据文件，清单 SHA-256 为 `d4a5ab5eae4c2a33d23ff47a0ec3d05435f325b272790c6b399a2c718d400eac`。正式上线及存量切换另行执行。
+2026-11-13，候选 `a530cd8b` 在本节列明的场景下通过重写交付验收。[证据清单](litellm-enterprise-clean-room-evidence-20261113.json) 将同一镜像的 13 组验收、源码审计和远端 CI 关联到 60 份证据文件，清单 SHA-256 为 `d4a5ab5eae4c2a33d23ff47a0ec3d05435f325b272790c6b399a2c718d400eac`。当前行为一致性结论以[逐项审查执行文档](litellm-enterprise-behavior-parity-execution-plan.md)为准；正式上线及存量切换另行执行。

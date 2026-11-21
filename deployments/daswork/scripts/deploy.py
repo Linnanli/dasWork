@@ -340,11 +340,23 @@ def smoke(values, inference, runtime):
         require(status == expected, "管理入口返回非预期状态：" + path)
     check_inference(*inference)
     if runtime.clean_room:
+        readiness_probe = """from contextlib import closing
+from http.client import HTTPSConnection
+from ssl import create_default_context
+
+context = create_default_context(cafile="/run/daswork-native/ca.crt")
+with closing(HTTPSConnection("localhost", 4000, context=context, timeout=5)) as connection:
+    connection.request("GET", "/health/readiness")
+    with connection.getresponse() as response:
+        print(response.status)
+"""
+        readiness = compose(values, ["exec", "-T", "litellm", "python", "-c", readiness_probe], capture=True)
+        require(readiness.stdout.strip() == "200", "洁净室 LiteLLM 未就绪，请检查待结算费用和数据库状态。")
         command = ["exec", "-T", "litellm", "python", "-m", "daswork_enterprise"]
         compose(values, [*command, "--check-schema"], capture=True)
         result = compose(values, [*command, "--smoke-hook"], capture=True)
         require(result.stdout.strip() == "DENIED", "Hook 会话拒绝检查失败。")
-        print("七个服务、管理入口、网关 TLS、预算 schema 和 Hook 单向 HTTPS 拒绝检查通过。")
+        print("七个服务、管理入口、网关 TLS 与就绪状态、预算 schema 和 Hook 单向 HTTPS 拒绝检查通过。")
         print("洁净室镜像 " + runtime.image_id)
         return
     # Use the installed Hook client and verify that Java actually received the unknown session.

@@ -284,6 +284,19 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_check_fee_observation",Integer.class));
     }
 
+    @Test void feeJournalKeepsEncodedResponsesIdAndLegacyNativeId() {
+        observeKey("MISSING");
+        retainFee("connection","PRESENT","native-connection","success");
+        String encodedId="resp_v2:gcm:"+"Ab+/".repeat(88)+"AA==";
+        retainFee("streaming","PRESENT",encodedId,"success");
+        assertEquals(List.of("native-connection",encodedId),jdbc.queryForList("""
+            select native_request_id from enterprise_ai_native_model_check_fee_observation order by ordinal
+            """,String.class));
+        assertCode("NATIVE_DIAGNOSTIC_SPEND_SOURCE_UNAVAILABLE",
+            ()->retainFee("streaming","PRESENT",encodedId+"=","success"));
+        assertThrows(DataAccessException.class,()->retainFee("connection","PRESENT",encodedId,"success"));
+    }
+
     @Test void feeAppendRechecksTheOriginalAdminSessionBeforeCommit() {
         var journal=new NativeModelCheckFeeJournal(store,webSessions);
         var original=journal.begin(outcome.operationId(),"connection","a".repeat(64));

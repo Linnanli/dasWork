@@ -295,13 +295,13 @@ class OpenAITokenCounter(BaseTokenCounter):
                     }
                 )
         except OpenAIError as e:
-            verbose_logger.warning("OpenAI CountTokens API error: status=%s, message=%s", e.status_code, e.message)
+            verbose_logger.warning("OpenAI CountTokens API error: status=%s", e.status_code)
             return _count_error(model_to_use, request_model, e.message, e.status_code)
         except openai.AuthenticationError as e:
-            verbose_logger.warning("OpenAI workload identity token exchange failed: %s", e.message)
+            verbose_logger.warning("OpenAI workload identity token exchange failed: status=401")
             return _count_error(model_to_use, request_model, e.message, 401)
         except Exception as e:
-            verbose_logger.warning("Error calling OpenAI CountTokens API: %s", e)
+            verbose_logger.warning("OpenAI CountTokens error: category=%s", type(e).__name__)
             return _count_error(model_to_use, request_model, str(e), 500)
 
         return None

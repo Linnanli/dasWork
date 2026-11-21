@@ -312,8 +312,8 @@ class InferenceProbeTest(unittest.TestCase):
     @patch.object(deployment, 'resolved', return_value={'services': {'litellm': {}}})
     @patch.object(deployment, 'check_inference')
     @patch.object(deployment, 'request_status', side_effect=[200, 200, 404])
-    def test_clean_room_smoke_checks_running_image_before_schema_and_hook(self, _http, _inference, _config,
-                                                                        compose, run):
+    def test_clean_room_smoke_checks_running_image_and_readiness_before_schema_and_hook(self, http, _inference,
+                                                                                       _config, compose, run):
         container_id = '2' * 64
         service = SimpleNamespace(stdout=json.dumps({'State': 'running', 'Health': 'healthy', 'ID': container_id}))
         run.return_value = SimpleNamespace(stdout='sha256:' + '3' * 64)
@@ -325,9 +325,20 @@ class InferenceProbeTest(unittest.TestCase):
 
         run.return_value = SimpleNamespace(stdout=IMAGE_ID + '\n')
         compose.reset_mock()
-        compose.side_effect = [service, SimpleNamespace(stdout='SCHEMA OK'), SimpleNamespace(stdout='DENIED')]
+        compose.side_effect = [service, SimpleNamespace(stdout='503\n'),
+                               SimpleNamespace(stdout='SCHEMA OK'), SimpleNamespace(stdout='DENIED')]
+        with self.assertRaisesRegex(RuntimeError, 'LiteLLM 未就绪'):
+            deployment.smoke({}, ('localhost', 8443, object()), CANDIDATE)
+        self.assertEqual(compose.call_count, 2)
+        self.assertEqual(compose.call_args.args[1][:-1], ['exec', '-T', 'litellm', 'python', '-c'])
+        self.assertIn('"/health/readiness"', compose.call_args.args[1][-1])
+
+        http.side_effect = [200, 200, 404]
+        compose.reset_mock()
+        compose.side_effect = [service, SimpleNamespace(stdout='200\n'),
+                               SimpleNamespace(stdout='SCHEMA OK'), SimpleNamespace(stdout='DENIED')]
         deployment.smoke({}, ('localhost', 8443, object()), CANDIDATE)
-        self.assertEqual([call.args[1][-3:] for call in compose.call_args_list[1:]], [
+        self.assertEqual([call.args[1][-3:] for call in compose.call_args_list[2:]], [
             ['-m', 'daswork_enterprise', '--check-schema'], ['-m', 'daswork_enterprise', '--smoke-hook'],
         ])
 

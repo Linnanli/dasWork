@@ -2,12 +2,39 @@ import { expect, type Page } from '@playwright/test';
 import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { NativeSessionDeployment } from './native-session.js';
+import { NativeProfileDeployment } from './native-profile-deployment.js';
 
 type Diagnostic = {
   terminalEvents: { status: string }[];
   protocolEvents: { direction: string; method: string }[];
   commandEvents: { method: string; status: string | null; exitCode: number | null }[];
 };
+
+type CommandSpend = {
+  key: { user_id: string; team_id: string; organization_id: string; tags: string[] };
+  fees: { litellm_call_id: string; user_id: string; team_id: string; organization_id: string;
+    model_id: string; request_tags: string[]; status: string; spend: number;
+    prompt_tokens: number; completion_tokens: number }[];
+  daily: { tag: string; count: number; success: number; failure: number; amount: number;
+    input: number; output: number }[];
+};
+
+async function commandSpend(deployment: NativeProfileDeployment): Promise<CommandSpend> {
+  return JSON.parse(await deployment.nativeSql(`WITH key AS (
+    SELECT token,user_id,team_id,organization_id,metadata->'tags' AS tags FROM "LiteLLM_VerificationToken"
+    WHERE metadata->>'dw_contract'='LITELLM_SESSION_V1'
+  ), fees AS (
+    SELECT f.litellm_call_id,f."user" AS user_id,f.team_id,f.organization_id,f.model_id,f.request_tags,
+           f.status,f.spend,f.prompt_tokens,f.completion_tokens FROM "LiteLLM_SpendLogs" f JOIN key ON f.api_key=key.token
+  ), daily AS (
+    SELECT d.tag,sum(d.api_requests) AS count,sum(d.successful_requests) AS success,sum(d.failed_requests) AS failure,
+           sum(d.spend) AS amount,sum(d.prompt_tokens) AS input,sum(d.completion_tokens) AS output
+    FROM "LiteLLM_DailyTagSpend" d JOIN key ON d.api_key=key.token GROUP BY d.tag
+  ) SELECT json_build_object('key',(SELECT row_to_json(k) FROM
+      (SELECT user_id,team_id,organization_id,tags FROM key) k),
+      'fees',COALESCE((SELECT json_agg(fees ORDER BY litellm_call_id) FROM fees),'[]'),
+      'daily',COALESCE((SELECT json_agg(daily ORDER BY tag) FROM daily),'[]'))`));
+}
 
 /** Actual native command and approval UI, with file effects confined to the owned workspace. */
 export async function verifyNativeCommandTools({
@@ -49,6 +76,12 @@ export async function verifyNativeCommandTools({
   expect(threadId).toMatch(/^[a-f0-9-]{36}$/);
   const originalKeys = await keys();
   const baselineCalls = await calls();
+  const cleanRoom = deployment instanceof NativeProfileDeployment && deployment.profileEvidence.cleanRoom ? deployment : null;
+  const beforeObservations = cleanRoom?.budgetInferenceObservations()?.length ?? 0;
+  if (cleanRoom) {
+    await expect.poll(async () => (await commandSpend(cleanRoom)).fees.length, { timeout: 30_000 }).toBe(1);
+  }
+  const spendBefore = cleanRoom ? await commandSpend(cleanRoom) : null;
   const commands = () => diagnostics().flatMap(value => value.commandEvents);
   const approvals = () => commands().filter(event => event.method === 'item/commandExecution/requestApproval').length;
   const turns = () => diagnostics().flatMap(value => value.protocolEvents).filter(event =>
@@ -155,6 +188,43 @@ export async function verifyNativeCommandTools({
   expect(await file(approved)).toBe('NATIVE_TOOL_EXECUTED\n');
   expect(await file(denied)).toBeNull();
   await unchanged();
+  if (cleanRoom && spendBefore) {
+    const observations = cleanRoom.budgetInferenceObservations()!.slice(beforeObservations);
+    expect(observations).toHaveLength(4);
+    for (const observation of observations) {
+      expect(observation).toMatchObject({ status: 200, authorizationPresent: true, bearerPresent: true });
+      expect(observation.callId).toMatch(/^[a-f0-9-]{36}$/);
+    }
+    const expectedIds = observations.map(observation => observation.callId).sort();
+    expect(new Set(expectedIds).size).toBe(4);
+    await expect.poll(async () => (await commandSpend(cleanRoom)).fees.length, { timeout: 30_000 })
+      .toBe(spendBefore.fees.length + 4);
+    const after = await commandSpend(cleanRoom);
+    const previousIds = new Set(spendBefore.fees.map(fee => fee.litellm_call_id));
+    const fees = after.fees.filter(fee => !previousIds.has(fee.litellm_call_id));
+    proof.settlement = { observations, fees, dailyBefore: spendBefore.daily, dailyAfter: after.daily };
+    expect(fees.map(fee => fee.litellm_call_id)).toEqual(expectedIds);
+    expect(after.key).toEqual(spendBefore.key);
+    const { tags, ...scope } = after.key;
+    expect(tags.length).toBeGreaterThan(0);
+    for (const fee of fees) {
+      expect(fee).toMatchObject({ ...scope, model_id: spendBefore.fees[0]!.model_id,
+        status: 'success', prompt_tokens: 10, completion_tokens: 5 });
+      expect(fee.request_tags.filter(tag => !tag.startsWith('User-Agent: '))).toEqual(tags);
+      // The fixture provisions 1.01 and 2.02 CNY per million input and output tokens.
+      expect(fee.spend).toBeCloseTo((10 * 1.01 + 5 * 2.02) / 1_000_000, 12);
+    }
+    expect(after.daily.map(row => row.tag)).toEqual([...tags].sort());
+    for (const row of after.daily) {
+      const before = spendBefore.daily.find(value => value.tag === row.tag);
+      expect(row.count - (before?.count ?? 0)).toBe(4);
+      expect(row.success - (before?.success ?? 0)).toBe(4);
+      expect(row.failure - (before?.failure ?? 0)).toBe(0);
+      expect(row.input - (before?.input ?? 0)).toBe(40);
+      expect(row.output - (before?.output ?? 0)).toBe(20);
+      expect(row.amount - (before?.amount ?? 0)).toBeCloseTo(0.0000808, 12);
+    }
+  }
   for (const table of ['enterprise_ai_execution_instance', 'enterprise_ai_task', 'enterprise_ai_generation',
     'enterprise_ai_binding', 'enterprise_ai_binding_lease', 'enterprise_ai_native_credential'])
     expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
@@ -167,4 +237,5 @@ export async function verifyNativeCommandTools({
   proof.legacyExecutionWrites = 0;
   proof.formalAcceptance = false;
   checkpoint('ordinary-chat-after-native-command-and-restart-keeps-original-key-and-zero-legacy-writes');
+  return page;
 }

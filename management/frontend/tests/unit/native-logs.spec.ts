@@ -35,6 +35,20 @@ test('日志只发业务筛选，无 A09/Key 前置，保留大整数与未核�
   expect(JSON.stringify(view)).not.toContain('private-canary');expect(view.completeness).toBe('UNCONFIRMED');
 });
 
+test('原生 Responses 请求编号按原样发送和回读，调用号仍使用原有格式', async () => {
+  const responseId = 'resp_' + 'A_-0'.repeat(85) + 'Yw==';
+  const filter = { ...query, requestId: responseId };
+  const reply = { ...fixture(), query: filter, rows: [{ ...fixture().rows[0], nativeRequestId: responseId }] };
+  const api = load(reply);
+  expect((await api.getNativeLogs(filter)).rows[0].nativeRequestId).toBe(responseId);
+  expect(api.requests[0]).toMatchObject({ params: { requestId: responseId } });
+  reply.rows[0].nativeCallId = responseId;
+  await refused(load(reply).getNativeLogs(filter), 409);
+  for (const requestId of [responseId + '\n', responseId + '=', 'resp_' + 'a'.repeat(2044)]) {
+    await refused(load(reply).getNativeLogs({ ...filter, requestId }), 400);
+  }
+});
+
 const metrics = () => ({ logRows: '1', successfulRows: '1', failedRows: '0', unrecognizedRows: '0',
   inputTokens: '9007199254740993', outputTokens: '2', totalTokens: '9007199254740995', rawAmount: '0.000000001' });
 test('企业上海日汇总覆盖整次查询，冲突或旧响应只隐藏汇总', async () => {

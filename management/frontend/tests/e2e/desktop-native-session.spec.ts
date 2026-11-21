@@ -55,13 +55,11 @@ const staleBudgetRedis = process.env.MANAGEMENT_NATIVE_BUDGET_STALE_REDIS === 't
 const resetRedisGap = process.env.MANAGEMENT_NATIVE_BUDGET_RESET_GAP === 'true';
 const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
 if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION', 'PROVIDER_RECOVERY', 'MODEL_CONTROLS', 'COLD_HISTORY', 'NATIVE_PROFILE', 'MCP_TOOLS', 'STOP_ISOLATION'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
-const securityRevocation = sessionScenario === 'SECURITY_REVOCATION';
 const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
 const gitFaults = sessionScenario === 'GIT_FAULTS';
 const gitRaces = sessionScenario === 'GIT_RACES';
 const longQueue = sessionScenario === 'LONG_QUEUE';
 const goalSteer = sessionScenario === 'GOAL_STEER';
-const commandTools = sessionScenario === 'COMMAND_TOOLS';
 const hostTools = sessionScenario === 'HOST_TOOLS';
 const compaction = sessionScenario === 'COMPACTION';
 const providerRecovery = sessionScenario === 'PROVIDER_RECOVERY';
@@ -69,9 +67,14 @@ const modelControls = sessionScenario === 'MODEL_CONTROLS';
 const coldHistory = sessionScenario === 'COLD_HISTORY';
 const nativeProfile = sessionScenario === 'NATIVE_PROFILE';
 const nativeProfileScenario = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? 'NORMAL';
-if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE', 'SESSION_CHECK_RECOVERY', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'KEY_DELIVERY_CUTOVER', 'TEAM_TRANSPORT', 'HOOK_LOAD'].includes(nativeProfileScenario)
+const profileCommandTools = nativeProfile && nativeProfileScenario === 'COMMAND_TOOLS';
+const commandTools = sessionScenario === 'COMMAND_TOOLS' || profileCommandTools;
+if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE', 'SESSION_CHECK_RECOVERY', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'SECURITY_REVOCATION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'KEY_DELIVERY_CUTOVER', 'TEAM_TRANSPORT', 'HOOK_LOAD', 'COMMAND_TOOLS'].includes(nativeProfileScenario)
   || (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO && !nativeProfile))
   throw new Error('Select an explicit supported native profile scenario');
+if (profileCommandTools && (process.env.MANAGEMENT_NATIVE_CLEAN_ROOM !== 'true' ||
+  process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true'))
+  throw new Error('Clean-room command tool continuation requires the immutable production images');
 const nativeProfileBudget = nativeProfile && nativeProfileScenario === 'BUDGET_RECOVERY';
 const cleanRoomBudget = nativeProfileBudget && process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true';
 const nativeBudgetAttribution = nativeProfile && nativeProfileScenario === 'BUDGET_ATTRIBUTION';
@@ -81,6 +84,8 @@ const nativeProfileSessionRecovery = nativeProfile && nativeProfileScenario === 
 const nativeWriterTreeHistory = nativeProfile && nativeProfileScenario === 'WRITER_TREE_HISTORY';
 const nativeProfileLogoutRecovery = nativeProfile && nativeProfileScenario === 'LOGOUT_RECOVERY';
 const nativeProfileLogoutRejection = nativeProfile && nativeProfileScenario === 'LOGOUT_REJECTION';
+const nativeProfileSecurityRevocation = nativeProfile && nativeProfileScenario === 'SECURITY_REVOCATION';
+const securityRevocation = sessionScenario === 'SECURITY_REVOCATION' || nativeProfileSecurityRevocation;
 const nativeProfileAuthenticationRecovery = nativeProfile && nativeProfileScenario === 'AUTH_RECOVERY';
 const nativeProfileKeyDeliveryRace = nativeProfile && nativeProfileScenario === 'KEY_DELIVERY_RACE';
 const nativeProfileKeyDeliveryCrash = nativeProfile && nativeProfileScenario === 'KEY_DELIVERY_CRASH';
@@ -90,7 +95,7 @@ if (packagedDesktopExecutable && !nativeProfileKeyCutover)
   throw new Error('Packaged Desktop executable is supported by the owned Key cutover fixture only');
 const nativeProfileTeamTransport = nativeProfile && nativeProfileScenario === 'TEAM_TRANSPORT';
 const nativeProfileHookLoad = nativeProfile && nativeProfileScenario === 'HOOK_LOAD';
-if ((nativeProfileBudget || nativeBudgetAttribution || nativeBudgetConcurrency || nativeBudgetCancellation || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection || nativeProfileAuthenticationRecovery || nativeProfileKeyDeliveryRace || nativeProfileKeyDeliveryCrash || nativeProfileKeyCutover || nativeProfileTeamTransport || nativeProfileHookLoad) && process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true')
+if ((nativeProfileBudget || nativeBudgetAttribution || nativeBudgetConcurrency || nativeBudgetCancellation || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection || nativeProfileSecurityRevocation || nativeProfileAuthenticationRecovery || nativeProfileKeyDeliveryRace || nativeProfileKeyDeliveryCrash || nativeProfileKeyCutover || nativeProfileTeamTransport || nativeProfileHookLoad) && process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true')
   throw new Error('Production recovery scenarios require immutable production images');
 const mcpTools = sessionScenario === 'MCP_TOOLS';
 const stopIsolation = sessionScenario === 'STOP_ISOLATION' || nativeBudgetCancellation;
@@ -161,6 +166,8 @@ test(
     ? 'actual native Stop interrupts only the selected conversation while a background turn keeps the original session Key'
     : mcpTools
     ? 'actual manual MCP tools and optional outage keep the original Desktop session and ordinary chat'
+    : commandTools
+    ? 'actual native command approval, refusal and history retain the original session Key without replay'
     : nativeProfile
     ? nativeProfileBudget
       ? 'actual production images enforce zero budget and recover the original Desktop Key and thread after coordination Redis failure'
@@ -176,6 +183,8 @@ test(
       ? 'actual production logout revokes the session while native delete fails and retries cleanup of the original Key without inference'
       : nativeProfileLogoutRejection
       ? 'actual production session Hook rejects a received app-server request after logout while original native Key cleanup is pending'
+      : nativeProfileSecurityRevocation
+      ? 'actual production account disable and password reset reject received app-server requests while original native Keys remain'
       : nativeProfileAuthenticationRecovery
       ? 'actual Desktop preserves login and recovers the original thread after native 401 and failed streams'
       : nativeProfileKeyDeliveryRace
@@ -199,8 +208,6 @@ test(
     ? 'actual native auto-compaction and history retain original session Key across restart'
     : hostTools
     ? 'actual native host tools read owned terminal output and retain original session Key across restart'
-    : commandTools
-    ? 'actual native command approval, refusal and history retain the original session Key without replay'
     : goalSteer
     ? 'actual Desktop Goal continuation and running-turn steer preserve the original native session Key'
     : longQueue
@@ -1050,6 +1057,9 @@ test(
           expect((deployment as NativeProfileDeployment).profileEvidence.nativeCoordinationRedisDatabase).toBe(2);
         page = await verifyNativeStopIsolation({ page, deployment, checkpoint, proof: proof.stopIsolation,
           budgetDepartmentId: nativeBudgetCancellation ? department.id : undefined,
+          candidateBudget: nativeBudgetCancellation && (deployment as NativeProfileDeployment).profileEvidence.cleanRoom
+            ? { deployment: deployment as NativeProfileDeployment, native, model: 'dw-model-' + model.id }
+            : undefined,
           diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
           restart: async () => {
             await app!.close();
@@ -1068,7 +1078,36 @@ test(
             return app.firstWindow();
           } });
       }
-      if (nativeProfile && !nativeBudgetAttribution && !scheduledBudgetCycle) {
+      if (securityRevocation) {
+        proof.securityRevocation = { accepted: false };
+        const profile = nativeProfileSecurityRevocation ? deployment as NativeProfileDeployment : undefined;
+        if (profile) {
+          expect(profile.profileEvidence.productionImagesUsed).toBe(true);
+          proof.nativeProfile = { ...profile.profileEvidence, accepted: false };
+        }
+        await verifyNativeSecurityRevocation({
+          deployment, admin, managementPage, primaryPage: page,
+          employeeId: employee.id, departmentId: department.id, modelName: model.displayName,
+          workspaceRoot: join(root, 'workspace'), launchClient,
+          provisionUser: id => provision('USER', id),
+          onGate: id => { activeGate = id; }, checkpoint, proof: proof.securityRevocation, profile
+        });
+        if (profile) proof.nativeProfile.accepted = true;
+      }
+      if (commandTools) {
+        proof.commandTools = { accepted: false };
+        page = await verifyNativeCommandTools({
+          page, workspace: join(root, 'workspace'), deployment, checkpoint, proof: proof.commandTools,
+          diagnostics: () => proof.nativeDesktopDiagnostics,
+          restart: async () => {
+            await app!.close();
+            clients.splice(clients.indexOf(app!), 1);
+            app = await launchClient('');
+            return app.firstWindow();
+          }
+        });
+      }
+      if (nativeProfile && !nativeProfileSecurityRevocation && !nativeBudgetAttribution && !scheduledBudgetCycle) {
         proof.nativeProfile = { accepted: false };
         if (cutoverPending) {
           const profile = deployment as NativeProfileDeployment;
@@ -1081,9 +1120,9 @@ test(
         if (nativeWriterTreeHistory) {
           proof.nativeProfile.writerTreeHistory = { accepted: false };
           await verifyNativeWriterTreeHistory({ page, managementPage, testInfo, deployment: deployment as NativeProfileDeployment,
-            admin, employeeId: employee.id, departmentId: department.id, modelId: model.id,
+            admin, native, employeeId: employee.id, departmentId: department.id, modelId: model.id,
             originalParentId: historyParents!.original.id, destinationParentId: historyParents!.destination.id,
-            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], checkpoint,
+            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; }, checkpoint,
             proof: proof.nativeProfile.writerTreeHistory });
         }
         if (nativeProfileBudget) {
@@ -1112,7 +1151,7 @@ test(
             checkpoint, proof: proof.nativeProfile.teamTransport });
         }
         if (nativeProfileLogoutRejection)
-          await verifyNativeProfileLogoutRejection({ page, deployment: deployment as NativeProfileDeployment,
+          await verifyNativeProfileLogoutRejection({ page, deployment: deployment as NativeProfileDeployment, modelId: model.id,
             diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; },
             checkpoint, proof: proof.nativeProfile });
         else if (nativeProfileLogoutRecovery)
@@ -1171,19 +1210,6 @@ test(
         proof.hostTools = { accepted: false };
         await verifyNativeHostTools({
           page, workspace: join(root, 'workspace'), deployment, checkpoint, proof: proof.hostTools,
-          diagnostics: () => proof.nativeDesktopDiagnostics,
-          restart: async () => {
-            await app!.close();
-            clients.splice(clients.indexOf(app!), 1);
-            app = await launchClient('');
-            return app.firstWindow();
-          }
-        });
-      }
-      if (commandTools) {
-        proof.commandTools = { accepted: false };
-        await verifyNativeCommandTools({
-          page, workspace: join(root, 'workspace'), deployment, checkpoint, proof: proof.commandTools,
           diagnostics: () => proof.nativeDesktopDiagnostics,
           restart: async () => {
             await app!.close();
@@ -1265,16 +1291,6 @@ test(
             app = await launchClient('');
             return app.firstWindow();
           }
-        });
-      }
-      if (securityRevocation) {
-        proof.securityRevocation = { accepted: false };
-        await verifyNativeSecurityRevocation({
-          deployment, admin, managementPage, primaryPage: page,
-          employeeId: employee.id, departmentId: department.id, modelName: model.displayName,
-          workspaceRoot: join(root, 'workspace'), launchClient,
-          provisionUser: id => provision('USER', id),
-          onGate: id => { activeGate = id; }, checkpoint, proof: proof.securityRevocation
         });
       }
       if (logWriter) {

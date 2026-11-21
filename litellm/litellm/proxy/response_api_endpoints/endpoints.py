@@ -121,6 +121,8 @@ if TYPE_CHECKING:
     from litellm.proxy.utils import ProxyLogging
 
 router: Final = APIRouter()
+responses_create_router: Final = APIRouter()
+responses_input_count_router: Final = APIRouter()
 _RESPONSES_WS_CONFIG_VALUE_ADAPTER: Final[TypeAdapter[object | None]] = TypeAdapter(object | None)
 _DECODED_JSON: Final = TypeAdapter(object)
 _PROXY_SERVER_REQUEST_ADAPTER: Final[TypeAdapter[Mapping[str, object]]] = TypeAdapter(Mapping[str, object])
@@ -294,28 +296,39 @@ async def _resolve_cursor_model_variant_before_auth(request: Request) -> None:
         safe_set_request_parsed_body(request=request, parsed_body=resolved)
 
 
-@router.post(
+class ResponsesCreatePolicy(Protocol):
+    """Request-scoped policy for installations that handle admission and settlement locally."""
+
+    async def audit_parse_failure(self, request: Request, error: ProxyException) -> None: ...
+
+    async def handle(self, request: Request, body: Mapping[str, object]) -> Response: ...
+
+
+async def responses_create_auth(
+    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+) -> UserAPIKeyAuth | ResponsesCreatePolicy:
+    return user_api_key_dict
+
+
+@responses_create_router.post(
     "/v1/responses",
-    dependencies=[Depends(user_api_key_auth)],
     tags=["responses"],
     responses=RESPONSES_API_RESPONSE_SCHEMAS,
 )
-@router.post(
+@responses_create_router.post(
     "/responses",
-    dependencies=[Depends(user_api_key_auth)],
     tags=["responses"],
     responses=RESPONSES_API_RESPONSE_SCHEMAS,
 )
 @router.post(
     "/openai/v1/responses",
-    dependencies=[Depends(user_api_key_auth)],
     tags=["responses"],
     responses=RESPONSES_API_RESPONSE_SCHEMAS,
 )
 async def responses_api(
     request: Request,
     fastapi_response: Response,
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: UserAPIKeyAuth | ResponsesCreatePolicy = Depends(responses_create_auth),
 ):
     """
     Follows the OpenAI Responses API spec: https://platform.openai.com/docs/api-reference/responses
@@ -349,6 +362,7 @@ async def responses_api(
         general_settings,
         llm_router,
         native_background_mode,
+        openai_exception_handler,
         polling_cache_ttl,
         polling_via_cache_enabled,
         proxy_config,
@@ -364,8 +378,23 @@ async def responses_api(
         version,
     )
 
+    try:
+        data = await read_request_body(request=request)  # pyright: ignore[reportUnknownVariableType]  # legacy parser returns an untyped dict  # rebind-ok: polling updates the request
+    except ProxyException as error:
+        if isinstance(user_api_key_dict, UserAPIKeyAuth):
+            raise
+        await user_api_key_dict.audit_parse_failure(request, error)
+        return await openai_exception_handler(request, error)
+    if not isinstance(user_api_key_dict, UserAPIKeyAuth):
+        try:
+            return await user_api_key_dict.handle(
+                request,
+                cast(Mapping[str, object], data),  # cast-ok: the parser supplies string keys
+            )
+        except ProxyException as error:
+            return await openai_exception_handler(request, error)
+
     native_data_generator: Final = partial(select_data_generator, responses_stream_errors=True)
-    data = await read_request_body(request=request)  # rebind-ok: pre-existing rebinding on a rename-only line
 
     # Check if polling via cache should be used for this request
     from litellm.proxy.response_polling.polling_handler import (
@@ -552,6 +581,9 @@ async def responses_api(
             proxy_logging_obj=proxy_logging_obj,
             version=version,
         )
+
+
+router.include_router(responses_create_router)
 
 
 @router.get(
@@ -1655,7 +1687,7 @@ def _provider_error_message(raw_message: str) -> str:
         return raw_message if flat_message == error_json else flat_message
 
 
-def _provider_count_error_body(raw_message: str, status_code: int) -> _ResponsesApiErrorBody:
+def provider_count_error_body(raw_message: str, status_code: int) -> _ResponsesApiErrorBody:
     try:
         provider_error: Final = _PROVIDER_OPENAI_ERROR.validate_json(_provider_error_json(raw_message))["error"]
     except ValidationError:
@@ -1685,7 +1717,7 @@ def _provider_count_error_response(exc: ProxyException, request: Request) -> JSO
 
     status_code: Final = error_status_code(exc, 500)
     _close_dangling_otel_server_span(request, status_code, exc=exc)
-    body: Final = _provider_count_error_body(exc.message, status_code)
+    body: Final = provider_count_error_body(exc.message, status_code)
     call_id: Final = error_body_call_id(general_settings_view(), exc.headers.get(LITELLM_CALL_ID_HEADER))
     return JSONResponse(
         status_code=status_code,
@@ -1694,12 +1726,24 @@ def _provider_count_error_response(exc: ProxyException, request: Request) -> JSO
     )
 
 
-def _missing_responses_param_response(param: str) -> JSONResponse:
+def missing_responses_param_response(param: str) -> JSONResponse:
     return _responses_invalid_request_response(
         message=f"Missing required parameter: '{param}'.",
         param=param,
         code="missing_required_parameter",
     )
+
+
+def empty_responses_input_response() -> JSONResponse:
+    return _responses_invalid_request_response(
+        message="""One of "input" or "previous_response_id" or 'prompt' or 'conversation' must be provided.""",
+        param=None,
+        code="missing_required_parameter",
+    )
+
+
+def _responses_input_count_result(result: TokenCountResponse) -> _ResponsesInputTokensResult:
+    return {"object": "response.input_tokens", "input_tokens": result.total_tokens, **count_source_fields(result)}
 
 
 def _responses_input_as_token_count_messages(
@@ -1721,26 +1765,57 @@ def _responses_input_as_token_count_messages(
     )
 
 
-@router.post(
+@dataclass(frozen=True)
+class ScopedResponsesInputCount:
+    """An authenticated count request whose model and deployment are authorized by the caller."""
+
+    body: Mapping[str, object]
+    call_id: str
+    authorize_model: Callable[[str], JSONResponse | None]
+    count: Callable[[str], Awaitable[TokenCountResponse | JSONResponse]]
+
+
+async def responses_input_count_auth(
+    user_api_key_dict: UserAPIKeyAuth = _user_api_key_auth_dep,
+) -> UserAPIKeyAuth | ScopedResponsesInputCount | JSONResponse:
+    return user_api_key_dict
+
+
+async def _count_scoped_responses_input(scope: ScopedResponsesInputCount) -> _ResponsesInputTokensResult | JSONResponse:
+    model: Final = scope.body.get("model")
+    if not isinstance(model, str) or not model:
+        return rejected_token_count(missing_responses_param_response("model"), scope.call_id, None)
+    denied: Final = scope.authorize_model(model)
+    if denied is not None:
+        return rejected_token_count(denied, scope.call_id, None)
+    input_value: Final = scope.body.get("input")
+    if input_value is None:
+        return rejected_token_count(missing_responses_param_response("input"), scope.call_id, None)
+    if isinstance(input_value, (str, list)) and not input_value:
+        return rejected_token_count(empty_responses_input_response(), scope.call_id, None)
+    result: Final = await scope.count(model)
+    if isinstance(result, JSONResponse):
+        return rejected_token_count(result, scope.call_id, None) if result.status_code >= 400 else result
+    return _responses_input_count_result(result)
+
+
+@responses_input_count_router.post(
     "/v1/responses/input_tokens",
-    dependencies=(_user_api_key_auth_dep,),
     tags=_RESPONSES_TAGS,
 )
-@router.post(
+@responses_input_count_router.post(
     "/responses/input_tokens",
-    dependencies=(_user_api_key_auth_dep,),
     tags=_RESPONSES_TAGS,
 )
-@router.post(
+@responses_input_count_router.post(
     "/openai/v1/responses/input_tokens",
-    dependencies=(_user_api_key_auth_dep,),
     tags=_RESPONSES_TAGS,
 )
 async def responses_input_tokens(
     request: Request,
     token_counter: _TokenCounter = _token_counter_dep,
     llm_router: Router | None = _llm_router_dep,
-    user_api_key_dict: UserAPIKeyAuth = _user_api_key_auth_dep,
+    user_api_key_dict: UserAPIKeyAuth | ScopedResponsesInputCount | JSONResponse = Depends(responses_input_count_auth),
     response_id_security: ResponsesIDSecurity | None = _response_id_security_dep,
     managed_files: _ManagedFileAccess | None = _managed_files_hook_dep,
 ):
@@ -1761,24 +1836,21 @@ async def responses_input_tokens(
 
     Returns: `{"object": "response.input_tokens", "input_tokens": <count>}`
     """
+    if isinstance(user_api_key_dict, JSONResponse):
+        return user_api_key_dict
+    if isinstance(user_api_key_dict, ScopedResponsesInputCount):
+        return await _count_scoped_responses_input(user_api_key_dict)
+
     litellm_call_id: Final = resolve_litellm_call_id(request.headers.get(LITELLM_CALL_ID_HEADER))
     data: Final = await read_request_body(request=request)
     model_name: Final = data.get("model")
     input_value: Final = data.get("input")
     if not isinstance(model_name, str) or not model_name:
-        return rejected_token_count(_missing_responses_param_response("model"), litellm_call_id, None)
+        return rejected_token_count(missing_responses_param_response("model"), litellm_call_id, None)
     if input_value is None:
-        return rejected_token_count(_missing_responses_param_response("input"), litellm_call_id, model_name)
+        return rejected_token_count(missing_responses_param_response("input"), litellm_call_id, model_name)
     if isinstance(input_value, (str, list)) and not input_value:
-        return rejected_token_count(
-            _responses_invalid_request_response(
-                message="""One of "input" or "previous_response_id" or 'prompt' or 'conversation' must be provided.""",
-                param=None,
-                code="missing_required_parameter",
-            ),
-            litellm_call_id,
-            model_name,
-        )
+        return rejected_token_count(empty_responses_input_response(), litellm_call_id, model_name)
 
     counted_fields: Final = {
         name: data[name] for name in ("model", "drop_params", "additional_drop_params", *TOOL_FIELDS) if name in data
@@ -1845,12 +1917,10 @@ async def responses_input_tokens(
         if e.type != _PROVIDER_COUNT_ERROR_TYPE:
             raise
         return _provider_count_error_response(e, request)
-    result: Final[_ResponsesInputTokensResult] = {
-        "object": "response.input_tokens",
-        "input_tokens": token_response.total_tokens,
-        **count_source_fields(token_response),
-    }
-    return result
+    return _responses_input_count_result(token_response)
+
+
+router.include_router(responses_input_count_router)
 
 
 @router.post(

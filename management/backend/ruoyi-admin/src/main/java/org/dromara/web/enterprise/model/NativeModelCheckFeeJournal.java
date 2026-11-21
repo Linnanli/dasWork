@@ -4,6 +4,7 @@ import org.dromara.web.enterprise.EnterpriseActor;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.EnterpriseSessions;
 import org.dromara.web.enterprise.EnterpriseStore;
+import org.dromara.web.enterprise.gateway.NativeLogContracts;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -79,8 +80,8 @@ public final class NativeModelCheckFeeJournal {
             if("PRESENT".equals(reading.state())) {
                 var amount=new BigDecimal(reading.rawAmount());
                 if(amount.signum()<0 || amount.precision()>38 || Math.abs(amount.scale())>128
-                    || !"UNVERIFIED".equals(reading.currencyEvidence()) || reading.nativeRequestId()==null
-                    || !reading.nativeRequestId().matches("[A-Za-z0-9._:-]{1,256}")
+                    || !"UNVERIFIED".equals(reading.currencyEvidence())
+                    || !NativeLogContracts.validDiagnosticRequestId(reading.nativeRequestId())
                     || reading.nativeStatus()!=null && !reading.nativeStatus().matches("[A-Za-z0-9_-]{1,64}")
                     || Instant.parse(reading.endedAt()).isBefore(Instant.parse(reading.startedAt()))
                     || Instant.parse(reading.endedAt()).isAfter(observed.plusSeconds(5)))throw unavailable();

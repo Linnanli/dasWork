@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect } from './enterprise.js';
 import { verifyNativeProfileSession, type NativeProfileDeployment } from './native-profile-deployment.js';
 
-/** Existing cleanup worker retries the exact original Key after an owned native transport outage. */
+/** Existing cleanup worker retries the original Key after a failure at the native deletion endpoint. */
 export async function verifyNativeProfileLogoutRecovery({ page, deployment, checkpoint, proof, afterPending }: {
   page: Page; deployment: NativeProfileDeployment; checkpoint(value: string): void; proof: Record<string, any>;
   afterPending?(): Promise<void>;
@@ -23,7 +23,11 @@ export async function verifyNativeProfileLogoutRecovery({ page, deployment, chec
     from "LiteLLM_VerificationToken") x`));
   const logs = () => deployment.compose(['logs', '--no-color', 'litellm']);
   const calls = async () => ((await logs()).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
-  const deleteFailures = async () => ((await logs()).match(/DASWORK_TEST_SESSION_DELETE_UNAVAILABLE/g) ?? []).length;
+  const cleanRoom = deployment.profileEvidence.cleanRoom !== undefined;
+  const deleteFailures = async () => {
+    const output = cleanRoom ? await deployment.compose(['logs', '--no-color', 'litellm-postgres']) : await logs();
+    return (output.match(/(?:^|\s)DASWORK_TEST_SESSION_DELETE_UNAVAILABLE\s*$/gm) ?? []).length;
+  };
   const runtime = async () => {
     const result: Record<string, unknown> = {};
     for (const service of ['backend', 'frontend', 'litellm']) {
@@ -77,7 +81,8 @@ export async function verifyNativeProfileLogoutRecovery({ page, deployment, chec
       detail.nativeKeyRemainingDuringOutage = facts;
       detail.actualDeleteFailures = await deleteFailures();
       expect(detail.actualDeleteFailures).toBeGreaterThan(0);
-      checkpoint('production-logout-signed-out-java-revoked-original-native-key-pending-after-real-delete-503');
+      checkpoint(cleanRoom ? 'production-logout-java-revoked-original-key-pending-after-native-db-error'
+        : 'production-logout-signed-out-java-revoked-original-native-key-pending-after-real-delete-503');
       await afterPending?.();
       await deployment.setDeleteUnavailable(false);
       blocked = false;

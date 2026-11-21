@@ -14,6 +14,8 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
   private readonly cleanRoom = process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true';
   private cleanRoomSource?: { commit: string; tree: string };
   private budgetIngress?: Awaited<ReturnType<typeof startNativeBudgetIngress>>;
+  private logoutGateConfig?: string;
+  private readonly nativeResourcesRoot = fileURLToPath(new URL('../../../backend/ruoyi-admin/src/test/resources/enterprise/', import.meta.url));
   private readonly productionImages?: { backend: string; frontend: string };
   private readonly keyCutover = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'KEY_DELIVERY_CUTOVER';
   private readonly keyDeliveryDebugger = this.keyCutover || ['KEY_DELIVERY_CRASH', 'KEY_DELIVERY_RACE']
@@ -50,7 +52,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: 'api.provider.test', ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'CNY',
       ENTERPRISE_IMPORT_VALIDATED: 'true', ENTERPRISE_NATIVE_CONTROL_PORT: '0',
       TEST_NATIVE_REDIS_APPENDONLY: this.useProductBudgetConfig ? 'yes' : 'no',
-      TEST_NATIVE_RESOURCES_ROOT: fileURLToPath(new URL('../../../backend/ruoyi-admin/src/test/resources/enterprise/', import.meta.url))
+      TEST_NATIVE_RESOURCES_ROOT: this.nativeResourcesRoot
     });
     for (const name of ['POSTGRES', 'REDIS', 'DELIVERY_REDIS', 'BACKEND', 'WEB'])
       Object.assign(this.env, { ['ENTERPRISE_' + name + '_PORT']: '0' });
@@ -73,6 +75,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       '-f', 'testing/compose.yml', '-f', 'testing/compose.native-management.yml',
       ...(this.cleanRoom ? ['-f', 'testing/compose.native-clean-room.yml'] :
         ['-f', 'testing/compose.native-health.yml', '-f', 'testing/compose.native-session.yml']),
+      ...(this.logoutGateConfig ? ['-f', this.logoutGateConfig] : []),
       ...(this.profileReady ? ['-f', this.tlsRoot + '/profile.yaml'] : []),
       ...(!this.cleanRoom ? ['-f', 'testing/compose.native-profile-session.yml'] : []),
       ...(this.productionImages ? ['-f', 'testing/compose.native-production-images.yml'] : []),
@@ -85,6 +88,39 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
   }
   protected override async startNativeService() {
     if (!this.cleanRoom) return super.startNativeService();
+    if (['LOGOUT_REJECTION', 'SECURITY_REVOCATION', 'WRITER_TREE_HISTORY'].includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? '')) {
+      const root = this.tlsRoot!;
+      const configPath = join(root, 'config.yaml');
+      const config = await readFile(configPath, 'utf8');
+      expect(config).toContain('\nlitellm_settings:\n');
+      const retrySettings = this.retryRevocationEnabled ? '\nrouter_settings:\n  num_retries: 1\n  disable_cooldowns: true\n' : '';
+      if (retrySettings) expect(config).not.toContain('\nrouter_settings:');
+      const cacheSettings = this.cacheRevocationEnabled
+        ? '  cache: true\n  cache_params:\n    type: redis\n    host: redis\n    port: 6379\n' +
+          '    password: os.environ/DASWORK_NATIVE_REDIS_PASSWORD\n    db: 4\n    ttl: 300\n' +
+          '    supported_call_types: [aresponses, responses]\n'
+        : '';
+      await writeFile(configPath, config.replace('\nlitellm_settings:\n',
+        '\nlitellm_settings:\n  callbacks: [daswork_test_logout_gate.instance]\n' + cacheSettings) + retrySettings);
+      this.logoutGateConfig = join(root, 'logout-gate.yaml');
+      await writeFile(this.logoutGateConfig, JSON.stringify({ services: {
+        litellm: {
+          ...(this.countCredentialRevocationEnabled ? {
+            environment: { GCE_METADATA_HOST: 'api.provider.test:8080', GCE_METADATA_TIMEOUT: '45' }
+          } : {}),
+          volumes: [
+            { type: 'bind', source: join(root, 'session-faults'), target: '/test-native-faults' },
+            { type: 'bind', source: join(this.nativeResourcesRoot, 'litellm-session-logout-gate.py'),
+              target: '/test-native/daswork_test_logout_gate.py', read_only: true }
+          ]
+        },
+        ...(this.countCredentialRevocationEnabled ? {
+          'synthetic-provider': { environment: { DASWORK_NATIVE_COUNT_CREDENTIAL_TEST: 'true' } }
+        } : this.cacheRevocationEnabled ? {
+          'synthetic-provider': { environment: { DASWORK_NATIVE_CACHE_REVOCATION_TEST: 'true' } }
+        } : {})
+      } }));
+    }
     const config = JSON.parse(await this.compose(['config', '--format', 'json']));
     const service = config.services.litellm;
     expect(service.entrypoint).toBeFalsy();
@@ -94,6 +130,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     expect(service.environment.DASWORK_NATIVE_CONTROL_ORIGIN).toBe('https://backend:9444');
     expect(Object.keys(service.environment)).not.toContain('DASWORK_NATIVE_CONTRACT_MOCK_LICENSE');
     expect(Object.keys(service.environment)).not.toContain('DASWORK_NATIVE_SESSION_CHAIN_TEST');
+    expect(service.environment.DASWORK_NATIVE_SYNTHETIC_PROVIDER_TEST).toBeUndefined();
     const image = process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID!;
     const labels = JSON.parse(await this.docker(['image', 'inspect', '--format', '{{json .Config.Labels}}', image]));
     expect(labels['org.daswork.litellm-runtime']).toBe('clean-room');
@@ -102,16 +139,26 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     expect(tree).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE);
     this.cleanRoomSource = { commit, tree };
     await this.compose(['up', '--detach', '--wait', 'litellm-postgres', 'redis']);
+    const initializedDatabase = await this.compose(['ps', '-q', 'litellm-postgres']);
     await this.compose(['run', '--rm', '--no-deps', '--pull', 'never', '-T', '--entrypoint', 'python', 'litellm',
-      '-m', 'daswork_enterprise', '--initialize-schema']);
+      '-m', 'daswork_enterprise', '--initialize-schema']).catch(async error => {
+      const tables = await this.nativeSql("select count(*) from information_schema.tables where table_schema=current_schema()");
+      throw new Error(`Owned native schema initialization failed with ${tables} existing tables`, { cause: error });
+    });
     await this.compose(['up', '--detach', '--wait', 'litellm']);
+    this.initializedDatabase = initializedDatabase;
   }
+  private initializedDatabase?: string;
   protected override async verifyNativeRuntime(containerId: string) {
     if (!this.cleanRoom) return super.verifyNativeRuntime(containerId);
     const image = process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID!;
     expect(await this.docker(['inspect', '--format', '{{json .Config.Entrypoint}}', containerId]))
       .toBe(await this.docker(['image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image]));
-    await this.compose(['exec', '-T', 'litellm', 'python', '-m', 'daswork_enterprise', '--check-schema']);
+    await this.compose(['exec', '-T', 'litellm', 'python', '-m', 'daswork_enterprise', '--check-schema']).catch(async error => {
+      const database = await this.compose(['ps', '-q', 'litellm-postgres']);
+      const tables = await this.nativeSql('select count(*) from information_schema.tables where table_schema=current_schema()');
+      throw new Error(`Owned live native schema check failed (database changed: ${database !== this.initializedDatabase}, tables: ${tables})`, { cause: error });
+    });
     const packages = JSON.parse(await this.compose(['exec', '-T', 'litellm', 'python', '-c',
       'import importlib.metadata as m, importlib.util as u, json, os; print(json.dumps({' +
       '"core":m.version("litellm"),"enterprise":u.find_spec("litellm_enterprise") is not None,' +
@@ -176,8 +223,10 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     const credential = config.enterprise.ai['native-credential'];
     const management = config.enterprise.ai['native-management'];
     credential['inference-base-url'] = credential['inference-base-url'].replace('https://localhost:', 'https://127.0.0.1:');
-    if (this.cleanRoom && process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'BUDGET_RECOVERY') {
-      this.budgetIngress = await startNativeBudgetIngress(new URL(credential['inference-base-url']), this.tlsRoot);
+    const budgetScenario = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO;
+    if (this.cleanRoom && (this.logoutGateConfig || ['BUDGET_RECOVERY', 'BUDGET_CANCELLATION', 'COMMAND_TOOLS'].includes(budgetScenario ?? ''))) {
+      this.budgetIngress = await startNativeBudgetIngress(new URL(credential['inference-base-url']), this.tlsRoot,
+        budgetScenario === 'BUDGET_CANCELLATION' || budgetScenario === 'WRITER_TREE_HISTORY' || this.cacheRevocationEnabled);
       credential['inference-base-url'] = this.budgetIngress.url;
     }
     for (const [source, target] of [['server.p12', 'control-server.p12'], ['trust.p12', 'control-trust.p12'], ['trust.p12', 'admin-trust.p12']])
@@ -261,6 +310,148 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
   }
   budgetInferenceObservations() {
     return this.budgetIngress?.observations();
+  }
+  override async armInferenceGate() {
+    const gate = await super.armInferenceGate();
+    if (this.logoutGateConfig) this.budgetIngress!.retainNextResponseAcrossDisconnect(gate);
+    return gate;
+  }
+  retainedInferenceObservation(gate: string) {
+    return this.budgetIngress?.retainedObservation(gate);
+  }
+  override async setDeleteUnavailable(unavailable: boolean) {
+    if (!this.cleanRoom) return super.setDeleteUnavailable(unavailable);
+    if (!['LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'SECURITY_REVOCATION']
+      .includes(process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? ''))
+      throw new Error('Explicit owned Key deletion fault scenario required');
+    if (unavailable) {
+      await this.nativeSql(`BEGIN;
+        CREATE FUNCTION daswork_test_reject_key_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'DASWORK_TEST_SESSION_DELETE_UNAVAILABLE'; END;
+        $$;
+        CREATE TRIGGER daswork_test_reject_key_audit BEFORE INSERT ON "LiteLLM_DeletedVerificationToken"
+        FOR EACH ROW EXECUTE FUNCTION daswork_test_reject_key_audit();
+        COMMIT;`);
+    } else {
+      await this.nativeSql(`BEGIN;
+        DROP TRIGGER IF EXISTS daswork_test_reject_key_audit ON "LiteLLM_DeletedVerificationToken";
+        DROP FUNCTION IF EXISTS daswork_test_reject_key_audit();
+        COMMIT;`);
+    }
+  }
+  async verifyRejectedSessionSpend(callId: string | null, fingerprint: string) {
+    if (!callId || !/^[a-f0-9-]{36}$/.test(callId) || !/^[a-f0-9]{64}$/.test(fingerprint))
+      throw new Error('Owned rejected Native call ID and Key fingerprint required');
+    const logs = await this.compose(['logs', '--no-color', 'litellm']);
+    expect(logs).toContain(`checkpoint=session_admission call=${callId} category=ValueError`);
+    const fee = async () => JSON.parse(await this.nativeSql(`select json_build_object('rows',count(*),
+      'spend',coalesce(sum(spend),0),'input',coalesce(sum(prompt_tokens),0),'output',coalesce(sum(completion_tokens),0),
+      'status',min(status),'attributedToOriginalKey',coalesce(bool_and(api_key='${fingerprint}'),false))
+      from "LiteLLM_SpendLogs" where litellm_call_id='${callId}'`));
+    await expect.poll(fee, { timeout: 15_000 }).toEqual({
+      rows: 1, spend: 0, input: 0, output: 0, status: 'failure', attributedToOriginalKey: true
+    });
+    return fee();
+  }
+  async probeOriginalDesktopBudget(model: string, maxOutputTokens: number) {
+    if (!this.cleanRoom || process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO !== 'BUDGET_CANCELLATION' || !this.budgetIngress)
+      throw new Error('Owned clean-room cancellation scenario required');
+    const { status, errorType } = await this.budgetIngress.probeResponses(model, 'Owned reservation-release probe', maxOutputTokens);
+    return { status, budgetExceeded: errorType === 'budget_exceeded' };
+  }
+  get retryRevocationEnabled() {
+    return this.cleanRoom && process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'WRITER_TREE_HISTORY'
+      && process.env.MANAGEMENT_NATIVE_RETRY_REVOCATION === 'true';
+  }
+  get countCredentialRevocationEnabled() {
+    return this.cleanRoom && process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'WRITER_TREE_HISTORY'
+      && process.env.MANAGEMENT_NATIVE_COUNT_CREDENTIAL_REVOCATION === 'true';
+  }
+  get cacheRevocationEnabled() {
+    return this.cleanRoom && process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO === 'LOGOUT_REJECTION'
+      && process.env.MANAGEMENT_NATIVE_CACHE_REVOCATION === 'true';
+  }
+  async probeOriginalDesktopCache(path: '/responses' | '/v1/responses', model: string, input: string, stream: boolean) {
+    if (!this.cacheRevocationEnabled || !this.budgetIngress)
+      throw new Error('Owned clean-room cache revocation scenario required');
+    return this.budgetIngress.probeCache(path, model, input, stream);
+  }
+  async useNativeResponsesForCacheProbe(model: string) {
+    if (!this.cacheRevocationEnabled || !/^dw-model-[1-9][0-9]*$/.test(model))
+      throw new Error('Owned clean-room cache revocation model required');
+    const id = await this.nativeSql(`select model_id from "LiteLLM_ProxyModelTable" where model_name='${model}'`);
+    await this.setOwnedProviderRoute(id, true);
+    return id;
+  }
+  async setOwnedRetryProviderRoute(deploymentId: string, direct: boolean) {
+    if (!this.retryRevocationEnabled)
+      throw new Error('Owned clean-room retry deployment required');
+    await this.setOwnedProviderRoute(deploymentId, direct);
+  }
+  private async setOwnedProviderRoute(deploymentId: string, direct: boolean) {
+    await this.patchOwnedDeployment(deploymentId, {
+      litellm_params: { use_chat_completions_api: !direct },
+      model_info: { supported_endpoints: direct ? ['/v1/responses'] : [] }
+    });
+  }
+  private async patchOwnedDeployment(deploymentId: string, patch: object) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(deploymentId)) throw new Error('Owned clean-room deployment required');
+    await this.compose(['exec', '-T', 'litellm', 'python', '-c', `
+import os, ssl, urllib.request
+deployment_id, payload = ${JSON.stringify([deploymentId, JSON.stringify(patch)])}
+request = urllib.request.Request(
+    'https://localhost:4000/model/' + deployment_id + '/update',
+    data=payload.encode(),
+    headers={'Authorization': 'Bearer ' + os.environ['LITELLM_MASTER_KEY'], 'Content-Type': 'application/json'},
+    method='PATCH',
+)
+with urllib.request.urlopen(request, context=ssl.create_default_context(cafile='/test-native/ca.crt'), timeout=15) as result:
+    assert result.status == 200
+`]);
+  }
+  async setOwnedCountCredential(deploymentId: string, enabled: boolean) {
+    if (!this.countCredentialRevocationEnabled) throw new Error('Owned clean-room count credential scenario required');
+    await this.patchOwnedDeployment(deploymentId, enabled
+      ? { litellm_params: { api_key: 'oidc/google/daswork-count-fixture' } }
+      : { litellm_params_to_remove: ['api_key'] });
+  }
+  async probeOriginalDesktopCount(model: string, path: '/responses/input_tokens' | '/v1/responses/input_tokens',
+    id: string, whileCredentialHeld: () => Promise<void>) {
+    if (!this.countCredentialRevocationEnabled || !this.budgetIngress || !this.tlsRoot || !/^[a-f0-9-]{36}$/.test(id))
+      throw new Error('Owned clean-room count credential scenario required');
+    const root = join(this.tlsRoot, 'session-faults');
+    await writeFile(join(root, 'count-credential-arm'), id, { flag: 'wx' });
+    const [reply, barrier] = await Promise.allSettled([
+      this.budgetIngress.probeCount(path, model, id),
+      (async () => {
+        try {
+          await expect.poll(() => readFile(join(root, id + '.credential-arrived'), 'utf8').catch(() => ''),
+            { timeout: 15_000 }).toBe(id);
+          await whileCredentialHeld();
+        } finally {
+          await writeFile(join(root, id + '.credential-release'), '');
+        }
+      })()
+    ]);
+    if (barrier.status === 'rejected') throw barrier.reason;
+    if (reply.status === 'rejected') throw reply.reason;
+    const sends = await readFile(join(root, id + '.count-sends'), 'utf8').catch(error => {
+      if (error?.code === 'ENOENT') return '';
+      throw error;
+    });
+    return { ...reply.value, actualSends: sends.trim().split('\n').filter(Boolean).length };
+  }
+  async probeOriginalDesktopRetry(model: string) {
+    if (!this.retryRevocationEnabled || !this.budgetIngress || !this.tlsRoot)
+      throw new Error('Owned clean-room retry revocation scenario required');
+    await writeFile(join(this.tlsRoot, 'session-faults', 'retry-revocation-once'), '', { flag: 'wx' });
+    return this.budgetIngress.probeResponses(model, 'Owned retry revocation probe', 16, true);
+  }
+  async probeOriginalDesktopPolicy(model: string) {
+    if (!this.cleanRoom || process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO !== 'WRITER_TREE_HISTORY' || !this.budgetIngress)
+      throw new Error('Owned clean-room access update scenario required');
+    const { status, errorType } = await this.budgetIngress.probeResponses(model, 'Owned post-revocation probe', 16);
+    return { status, errorType };
   }
   override async stop() {
     try {

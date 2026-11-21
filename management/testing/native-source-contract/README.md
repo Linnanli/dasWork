@@ -107,3 +107,9 @@ cd management/backend
 ```
 
 日期 profile 的真实 Java/HTTPS/PostgreSQL 用例会创建并原样读回 `off_peak_dates`，核对实际计价模块证明，将该进程价格交给探针；重载、重启后再次核对，并保留另一价格版本和删除隔离检查。原始日志存于 `ruoyi-admin/target/native-process-configuration/`。它仍是单进程、合成费率的配置及原生函数验证；没有供应商真实收费、真实 SpendLogs 费用写入或完整服务范围证明。当次范围与失败记录见[日期规则报告](../results/litellm-native-off-peak-dates-20261022.json)。
+
+## Responses 配对投影校验
+
+运行 `python3 verify-paired-projection.py EXPECTED.json PROJECTION.json`。预期文件按探针场景名提供两侧固定运行身份、按请求顺序排列的样本和两侧日报预期。每个样本声明 HTTP `status`、`content_type`、已核验的原版响应头 `reference_headers` 与主费用和附属费用的总行数 `fee_rows`。投影保留每个场景的 `<场景>-reference` 和 `<场景>-after`，包括实际发送顺序、终态、用量、主费用与附属费用，以及名为 `daily` 的实际日报和查询结果。实库结果以明确的范围和主体为键，包含金额和计数。每个场景分别声明日报预期，允许零调用时断言计数为零。
+
+响应头默认逐字段比较。合同例外在相应样本的 `header_exceptions` 中列出原版值、候选值、原因及 `accepted: true`，用 `null` 表示该头应缺席。日报合同差异在场景 `daily.exceptions` 中按范围和主体说明。历史证据复核可加 `--audit`，输出明确声明的未解决差异。历史场景若缺日报，填 `daily: null` 并记录缺口。正式验收使用默认模式，要求每组日报齐备，所有差异均已处理或有合同依据。

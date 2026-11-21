@@ -1,6 +1,6 @@
 from os import environ
 from pathlib import Path
-from ssl import SSLContext, create_default_context
+from ssl import SSLContext, TLSVersion, create_default_context
 from typing import Final, Literal
 from urllib.parse import urlsplit
 
@@ -24,6 +24,10 @@ class General(BaseModel):
     fail_closed_budget_enforcement: Literal[True] = True
     disable_budget_reservation: Literal[False] = False
     disable_reset_budget: Literal[False] = False
+    # The native writer only keeps spend logs when this YAML value is literally False.
+    disable_spend_logs: object = False
+    disable_responses_id_security: bool | None = None
+    allow_unmanaged_response_ids: bool | None = None
 
 
 class LiteLLMSettings(BaseModel):
@@ -80,4 +84,7 @@ class Settings(Contract):
         )
 
     def tls(self) -> SSLContext:
-        return create_default_context(cafile=str(self.admission_ca))
+        context: Final = create_default_context(cafile=str(self.admission_ca))
+        context.minimum_version = TLSVersion.TLSv1_2
+        context.hostname_checks_common_name = False
+        return context

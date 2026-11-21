@@ -638,6 +638,14 @@ class NativeV1AdminAdapterTest {
         assertEquals("request-1",observed.requestId());assertEquals(policyCallId,observed.litellmCallId());
         assertEquals("UNVERIFIED",observed.currencyEvidence());
         assertTrue(query.get().contains("request_id="+policyCallId));
+        String encodedId="resp_v2:gcm:"+"Ab+/".repeat(88)+"AA==";
+        row.put("request_id",encodedId);
+        assertEquals(encodedId,adapter.observeDiagnosticSpendByPolicyCallId(spec,fingerprint,deployment,policyCallId).orElseThrow().requestId());
+        assertEquals(encodedId,adapter.observeDiagnosticSpendLog(spec,fingerprint,deployment,encodedId).orElseThrow().requestId());
+        assertTrue(query.get().contains("request_id="+encodedId+"&"));
+        row.put("request_id",encodedId+"=");
+        assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
+            ()->adapter.observeDiagnosticSpendByPolicyCallId(spec,fingerprint,deployment,policyCallId)).code());
         row.put("request_id",policyCallId);row.put("litellm_call_id",UUID.randomUUID().toString());
         assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
             ()->adapter.observeDiagnosticSpendByPolicyCallId(spec,fingerprint,deployment,policyCallId)).code());

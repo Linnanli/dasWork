@@ -1,40 +1,51 @@
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date
-from itertools import groupby
 from math import isfinite
+from types import MappingProxyType
 from typing import Annotated, Final, Literal, Protocol, TypeAlias, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from prisma.errors import PrismaError
-from pydantic import ConfigDict, FiniteFloat, TypeAdapter, ValidationError
+from pydantic import ConfigDict, TypeAdapter, ValidationError
 
 from litellm._logging import verbose_proxy_logger
+from litellm.constants import PTU_SENTINEL_API_KEY, UNKNOWN_MODEL_SPEND_LOG_MODEL
 from litellm.proxy.management_endpoints.common_daily_activity import (
     InvalidDateRange,
+    _aggregate_grouping_sets_records_sync,  # pyright: ignore[reportPrivateUsage]  # reuse native SQL rollup folding
+    _aggregate_spend_records_sync,  # pyright: ignore[reportPrivateUsage]  # reuse native daily breakdowns
     parse_canonical_date_range,
     raise_public,
+    spend_logs_window,
 )
 from litellm.proxy.management_endpoints.daily_activity_routes import (
     _content_disposition,  # pyright: ignore[reportPrivateUsage]  # Reuse the native filename convention.
     _stream_export_rows,  # pyright: ignore[reportPrivateUsage]  # Reuse the native CSV format and formula protection.
 )
 from litellm.proxy.management_endpoints.team_endpoints import aggregated_date_range_error
-from litellm.repositories.daily_activity_buckets import api_key_bucket
+from litellm.repositories.daily_activity_buckets import api_key_from_bucket
 from litellm.types.proxy.management_endpoints.common_daily_activity import (
-    BreakdownMetrics,
-    DailySpendData,
     DailySpendMetadata,
-    KeyMetricWithMetadata,
     MetricWithMetadata,
     SpendAnalyticsPaginatedResponse,
     SpendMetrics,
 )
-from litellm.types.repositories.daily_activity import ExportRow, ExportType
+from litellm.types.repositories.daily_activity import (
+    ExportRow,
+    ExportType,
+    GroupingSetsRow,
+    KeyMetadataRow,
+    SpendLogsWindow,
+)
 
-from .reporting_sql import ORGANIZATION_ACTIVITY, ORGANIZATION_EXPORT, TAG_ACTIVITY
+from .reporting_sql import ORGANIZATION_EXPORT, TAG_ACTIVITY, organization_activity_query
 
-Dimension: TypeAlias = Literal["models", "model_groups", "providers"]
+ORGANIZATION_ACTIVITY_ROUTE: Final = "/organization/daily/activity/aggregated"
+TAG_ACTIVITY_ROUTE: Final = "/tag/daily/activity"
+
 ExportGroup: TypeAlias = Literal["daily", "daily_with_models"]
 
 
@@ -42,19 +53,39 @@ class ReportingQuery(Protocol):
     async def __call__(self, query: str, /, *values: object) -> Sequence[Mapping[str, object]] | None: ...
 
 
-class _Rollup(SpendMetrics):
-    model_config = ConfigDict(frozen=True)
-    spend: FiniteFloat = 0.0
-    date: date | None
-    dimension: Dimension | None
-    label: str | None
-    by_key: bool
-    api_key: str | None
+@dataclass(frozen=True, slots=True)
+class ReportingReader:
+    query: ReportingQuery
+    key_metadata: Callable[[frozenset[str], SpendLogsWindow | None], Awaitable[Mapping[str, KeyMetadataRow]]]
+
+
+@dataclass(frozen=True, slots=True)
+class _OrganizationRollup(GroupingSetsRow):
+    __pydantic_config__ = ConfigDict(allow_inf_nan=False)
+
+    organization_metadata: Mapping[str, str | None] | None
+
+
+class _TagSpendRow(SpendMetrics):
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
+    date: str
+    api_key: str
+    tag: str | None
+    model: str | None
+    model_group: str | None
+    custom_llm_provider: str | None
+    mcp_namespaced_tool_name: str | None
+    endpoint: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class _TagPage:
     row_count: int
-    total_api_keys: int
+    records: tuple[_TagSpendRow, ...]
 
 
-_ROLLUPS: Final = TypeAdapter(tuple[_Rollup, ...])
+_TAG_PAGES: Final = TypeAdapter(tuple[_TagPage, ...])
+_ROLLUPS: Final = TypeAdapter(tuple[_OrganizationRollup, ...])
 _EXPORT_ROWS: Final = TypeAdapter(tuple[ExportRow, ...])
 _T: Final = TypeVar("_T")
 
@@ -65,8 +96,7 @@ async def _read(
     try:
         raw: Final = await query(sql, *params)
     except (PrismaError, ConnectionError, TimeoutError) as exc:
-        verbose_proxy_logger.error("Reporting read failed operation=%s category=%s", operation, type(exc).__name__)
-        raise HTTPException(status_code=503, detail="Reporting database unavailable") from None
+        raise _unavailable(operation, exc) from None
     try:
         return adapter.validate_python(raw or ())
     except ValidationError as exc:
@@ -74,10 +104,41 @@ async def _read(
         raise HTTPException(status_code=500, detail="Reporting result invalid") from None
 
 
-def _required_rollup(rows: Sequence[_Rollup]) -> _Rollup:
-    if rows:
-        return rows[0]
-    raise HTTPException(status_code=500, detail="Reporting result invalid")
+def _unavailable(operation: str, exc: Exception) -> HTTPException:
+    verbose_proxy_logger.error("Reporting read failed operation=%s category=%s", operation, type(exc).__name__)
+    return HTTPException(status_code=503, detail="Reporting database unavailable")
+
+
+async def _report_key_metadata(
+    reader: ReportingReader, operation: str, records: Sequence[_TagSpendRow | _OrganizationRollup]
+) -> Mapping[str, KeyMetadataRow]:
+    keys: Final = frozenset(row.api_key for row in records if row.api_key and row.api_key != PTU_SENTINEL_API_KEY)
+    if not keys:
+        return MappingProxyType({})
+    try:
+        return await reader.key_metadata(keys, spend_logs_window(frozenset(row.date for row in records)))
+    except (PrismaError, ConnectionError, TimeoutError) as exc:
+        raise _unavailable(operation, exc) from None
+
+
+async def _tag_page(
+    reader: ReportingReader, page_data: _TagPage, page: int, page_size: int
+) -> SpendAnalyticsPaginatedResponse:
+    records: Final = page_data.records
+    metadata: Final = await _report_key_metadata(reader, "tag_key_metadata", records)
+    aggregated: Final = await asyncio.to_thread(
+        _aggregate_spend_records_sync,
+        records=records,
+        api_key_metadata=metadata,
+        entity_id_field="tag",
+        entity_metadata_field=None,
+    )
+    return SpendAnalyticsPaginatedResponse(
+        results=aggregated["results"],
+        metadata=_page_metadata(
+            aggregated["totals"], page=page, total_pages=(page_data.row_count + page_size - 1) // page_size
+        ),
+    )
 
 
 def _validate_organization_dates(start_date: str, end_date: str) -> None:
@@ -86,85 +147,69 @@ def _validate_organization_dates(start_date: str, end_date: str) -> None:
         raise_public(InvalidDateRange(reason=range_error))
 
 
-def _metrics(row: _Rollup) -> SpendMetrics:
-    return SpendMetrics(
-        spend=row.spend,
-        prompt_tokens=row.prompt_tokens,
-        completion_tokens=row.completion_tokens,
-        total_tokens=row.total_tokens,
-        cache_read_input_tokens=row.cache_read_input_tokens,
-        cache_creation_input_tokens=row.cache_creation_input_tokens,
-        api_requests=row.api_requests,
-        successful_requests=row.successful_requests,
-        failed_requests=row.failed_requests,
-        total_response_time_ms=row.total_response_time_ms,
-        timed_requests=row.timed_requests,
+def _page_metadata(
+    totals: SpendMetrics,
+    *,
+    page: int,
+    total_pages: int,
+    api_key_limit: int | None = None,
+    total_api_keys: int | None = None,
+    entity_total_api_keys: Mapping[str, int] | None = None,
+) -> DailySpendMetadata:
+    return DailySpendMetadata(
+        total_spend=totals.spend,
+        total_flat_cost=totals.flat_cost,
+        total_prompt_tokens=totals.prompt_tokens,
+        total_completion_tokens=totals.completion_tokens,
+        total_tokens=totals.total_tokens,
+        total_cache_read_input_tokens=totals.cache_read_input_tokens,
+        total_cache_creation_input_tokens=totals.cache_creation_input_tokens,
+        total_compression_saved_tokens=totals.compression_saved_tokens,
+        total_compression_savings_spend=totals.compression_savings_spend,
+        total_prompt_caching_savings_spend=totals.prompt_caching_savings_spend,
+        total_gateway_injected_caching_savings_spend=totals.gateway_injected_caching_savings_spend,
+        total_autorouter_savings_spend=totals.autorouter_savings_spend,
+        total_api_requests=totals.api_requests,
+        total_successful_requests=totals.successful_requests,
+        total_failed_requests=totals.failed_requests,
+        total_response_time_ms=totals.total_response_time_ms,
+        total_timed_requests=totals.timed_requests,
+        page=page,
+        total_pages=total_pages,
+        has_more=page < total_pages,
+        api_key_limit=api_key_limit,
+        total_api_keys=total_api_keys,
+        entity_total_api_keys=dict(entity_total_api_keys) if entity_total_api_keys is not None else None,
     )
 
 
-def _key_metrics(rows: Sequence[_Rollup]) -> dict[str, KeyMetricWithMetadata]:  # mutable-ok: native response field
-    return {api_key_bucket(row.api_key): KeyMetricWithMetadata(metrics=_metrics(row)) for row in rows if row.by_key}
-
-
-def _entity_metric(rows: Sequence[_Rollup]) -> MetricWithMetadata:
-    return MetricWithMetadata(metrics=_metrics(_required_rollup(rows)), api_key_breakdown=_key_metrics(rows))
-
-
-def _dimension_metrics(
-    rows: Sequence[_Rollup], dimension: Dimension
-) -> dict[str, MetricWithMetadata]:  # mutable-ok: native response field
-    matching: Final = (row for row in rows if row.dimension == dimension)
-    return {
-        label: _entity_metric(tuple(bucket))
-        for label, bucket in groupby(matching, key=lambda row: row.label)
-        if label is not None
-    }
-
-
-def _day(date_value: date, entity_id: str, rows: Sequence[_Rollup]) -> DailySpendData:
-    entity_rows: Final = tuple(row for row in rows if row.dimension is None)
-    entity: Final = _entity_metric(entity_rows)
-    return DailySpendData(
-        date=date_value,
-        metrics=entity.metrics,
-        breakdown=BreakdownMetrics(
-            entities={entity_id: entity},
-            models=_dimension_metrics(rows, "models"),
-            model_groups=_dimension_metrics(rows, "model_groups"),
-            providers=_dimension_metrics(rows, "providers"),
-            api_keys=entity.api_key_breakdown,
-        ),
-    )
-
-
-def _activity(
-    rows: Sequence[_Rollup], entity_id: str, *, page: int, page_size: int, api_key_limit: int | None = None
+async def _organization_activity(
+    reader: ReportingReader, rows: Sequence[_OrganizationRollup], entity_id: str, api_key_limit: int
 ) -> SpendAnalyticsPaginatedResponse:
-    totals: Final = _required_rollup(rows)
-    total_pages: Final = 1 if api_key_limit is not None else (totals.row_count + page_size - 1) // page_size
+    if not rows:
+        raise HTTPException(status_code=500, detail="Reporting result invalid")
+    key_metadata: Final = await _report_key_metadata(reader, "organization_key_metadata", rows)
+    aggregated: Final = await asyncio.to_thread(
+        _aggregate_grouping_sets_records_sync, records=rows, api_key_metadata=key_metadata
+    )
+    results: Final = aggregated["results"]
+    organization_metadata: Final = rows[0].organization_metadata
+    for day in results:
+        day.breakdown.entities[entity_id] = MetricWithMetadata(
+            metrics=day.metrics,
+            api_key_breakdown=day.breakdown.api_keys,
+            metadata=dict(organization_metadata or {}),
+        )
+    total_keys: Final = next((row.distinct_api_keys for row in rows if row.distinct_api_keys is not None), 0)
     return SpendAnalyticsPaginatedResponse(
-        results=[
-            _day(day, entity_id, tuple(day_rows))
-            for day, day_rows in groupby(rows, key=lambda row: row.date)
-            if day is not None
-        ],
-        metadata=DailySpendMetadata(
-            total_spend=totals.spend,
-            total_prompt_tokens=totals.prompt_tokens,
-            total_completion_tokens=totals.completion_tokens,
-            total_tokens=totals.total_tokens,
-            total_cache_read_input_tokens=totals.cache_read_input_tokens,
-            total_cache_creation_input_tokens=totals.cache_creation_input_tokens,
-            total_api_requests=totals.api_requests,
-            total_successful_requests=totals.successful_requests,
-            total_failed_requests=totals.failed_requests,
-            total_response_time_ms=totals.total_response_time_ms,
-            total_timed_requests=totals.timed_requests,
-            page=page,
-            total_pages=total_pages,
-            has_more=page < total_pages,
+        results=results,
+        metadata=_page_metadata(
+            aggregated["totals"],
+            page=1,
+            total_pages=1,
             api_key_limit=api_key_limit,
-            total_api_keys=totals.total_api_keys,
+            total_api_keys=total_keys,
+            entity_total_api_keys={entity_id: total_keys} if results else {},
         ),
     )
 
@@ -172,13 +217,13 @@ def _activity(
 def build_reporting_router(
     *,
     require_master_key: Callable[..., Awaitable[None]],
-    get_query: Callable[..., ReportingQuery | Awaitable[ReportingQuery]],
+    get_reader: Callable[..., ReportingReader | Awaitable[ReportingReader]],
 ) -> APIRouter:
     router: Final = APIRouter(dependencies=[Depends(require_master_key)])
 
-    @router.get("/organization/daily/activity/aggregated")
+    @router.get(ORGANIZATION_ACTIVITY_ROUTE)
     async def organization_activity(  # pyright: ignore[reportUnusedFunction]  # registered by the FastAPI decorator
-        query: Annotated[ReportingQuery, Depends(get_query)],
+        reader: Annotated[ReportingReader, Depends(get_reader)],
         organization_ids: Annotated[str, Query(min_length=1)],
         start_date: str,
         end_date: str,
@@ -186,47 +231,51 @@ def build_reporting_router(
         exclude_organization_ids: str | None = None,
     ) -> SpendAnalyticsPaginatedResponse:
         _validate_organization_dates(start_date, end_date)
-        rows: Final = await _read(
-            query,
-            "organization_activity",
-            _ROLLUPS,
-            ORGANIZATION_ACTIVITY,
-            start_date,
-            end_date,
-            organization_ids,
-            exclude_organization_ids,
-            api_key_limit,
+        query: Final = organization_activity_query(
+            start_date, end_date, organization_ids, exclude_organization_ids, api_key_limit
         )
-        return _activity(rows, organization_ids, page=1, page_size=1, api_key_limit=api_key_limit)
+        rows: Final = await _read(reader.query, "organization_activity", _ROLLUPS, query.sql, *query.params)
+        return await _organization_activity(reader, rows, organization_ids, api_key_limit)
 
-    @router.get("/tag/daily/activity")
+    @router.get(TAG_ACTIVITY_ROUTE)
     async def tag_activity(  # pyright: ignore[reportUnusedFunction]  # registered by the FastAPI decorator
-        query: Annotated[ReportingQuery, Depends(get_query)],
-        tags: Annotated[str, Query(min_length=1)],
-        start_date: str,
-        end_date: str,
-        page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
-        page_size: Annotated[int, Query(ge=1, le=1000)] = 50,
+        reader: Annotated[ReportingReader, Depends(get_reader)],
+        tags: str | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        model: str | None = None,
+        api_key: str | None = None,
+        page: int = 1,
+        page_size: int = 10,
     ) -> SpendAnalyticsPaginatedResponse:
         window: Final = parse_canonical_date_range(start_date, end_date)
         if isinstance(window, InvalidDateRange):
             raise_public(window)
-        rows: Final = await _read(
-            query,
+        if page < 1 or page_size < 1:
+            raise HTTPException(
+                status_code=400, detail=f"page and page_size must be >= 1, got page={page}, page_size={page_size}"
+            )
+        pages: Final = await _read(
+            reader.query,
             "tag_activity",
-            _ROLLUPS,
+            _TAG_PAGES,
             TAG_ACTIVITY,
-            start_date,
-            end_date,
-            tags,
+            window.start.isoformat(),
+            window.end.isoformat(),
+            tags.split(",") if tags else None,
+            model or None,
+            UNKNOWN_MODEL_SPEND_LOG_MODEL,
+            api_key_from_bucket(api_key) if api_key else None,
             page_size,
             (page - 1) * page_size,
         )
-        return _activity(rows, tags, page=page, page_size=page_size)
+        if len(pages) != 1:
+            raise HTTPException(status_code=500, detail="Reporting result invalid")
+        return await _tag_page(reader, pages[0], page, page_size)
 
     @router.get("/organization/daily/activity/export", response_class=StreamingResponse)
     async def organization_export(  # pyright: ignore[reportUnusedFunction]  # registered by the FastAPI decorator
-        query: Annotated[ReportingQuery, Depends(get_query)],
+        reader: Annotated[ReportingReader, Depends(get_reader)],
         organization_ids: Annotated[str, Query(min_length=1)],
         start_date: str,
         end_date: str,
@@ -235,7 +284,7 @@ def build_reporting_router(
     ) -> StreamingResponse:
         _validate_organization_dates(start_date, end_date)
         rows: Final = await _read(
-            query,
+            reader.query,
             "organization_export",
             _EXPORT_ROWS,
             ORGANIZATION_EXPORT,
