@@ -20,8 +20,7 @@ import threading
 import time
 import weakref
 from collections import Counter
-from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator, Mapping, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import timedelta
@@ -81,8 +80,6 @@ class _AsyncRedisCommands(Protocol):
     """
 
     def ping(self) -> Awaitable[bool]: ...
-
-    def get(self, name: str) -> Awaitable[bytes | str | None]: ...
 
     def delete(self, *names: str) -> Awaitable[int]: ...
 
@@ -259,7 +256,6 @@ class RedisCircuitBreaker:
         self.recovery_timeout = recovery_timeout
         self.enabled = enabled
         self.timeout_min_duration = timeout_min_duration
-        self.reopen_on_probe_cancellation = False
         self._failure_count = 0
         self._hard_failure_count = 0
         self._timeout_count = 0
@@ -340,10 +336,6 @@ class RedisCircuitBreaker:
         self._timeout_count = 0
         self._timeout_streak_started_at = None
         self._set_state(self.CLOSED)
-
-    def cancel_probe(self, generation: int) -> None:
-        if self.reopen_on_probe_cancellation and self._state == self.HALF_OPEN and self.generation == generation:
-            self._set_state(self.OPEN)
 
     def _set_state(self, state: str) -> None:
         if state == self._state:
@@ -584,9 +576,6 @@ async def _run_under_circuit_breaker(
     admission: Final = _enter_circuit_breaker(breaker, name)
     try:
         result: Final = await call()
-    except asyncio.CancelledError:
-        breaker.cancel_probe(admission.generation)
-        raise
     except Exception as e:
         if _is_redis_health_failure(e):
             breaker.record_failure(is_timeout=is_redis_timeout_failure(e))
@@ -720,33 +709,6 @@ class RedisCache(BaseCache):
     def _admit_async_call(self, call: Callable[[], Awaitable[_RedisCallResult]]) -> Awaitable[_RedisCallResult]:
         return call()
 
-    @asynccontextmanager
-    async def recover_cancelled_probes(self) -> AsyncGenerator[None, None]:
-        breaker: Final = self._circuit_breaker
-        previous: Final = breaker.reopen_on_probe_cancellation
-        breaker.reopen_on_probe_cancellation = True
-        try:
-            yield
-        finally:
-            breaker.reopen_on_probe_cancellation = previous
-
-    async def ping_for_admission(self) -> bool:
-        """Use the coordination client's timeout and shared circuit breaker."""
-
-        async def ping() -> bool:
-            return await self._async_commands().ping()
-
-        return await _run_under_circuit_breaker(self._circuit_breaker, "ping_for_admission", ping)
-
-    async def read_key_for_admission(self, key: str) -> None:
-        """Verify scoped Redis access under the shared circuit breaker."""
-        namespaced: Final = self.check_and_fix_namespace(key=key)
-
-        async def read() -> None:
-            await self._async_commands().get(namespaced)
-
-        await _run_under_circuit_breaker(self._circuit_breaker, "read_key_for_admission", read)
-
     def _setup_health_pings(self):
         """Setup async and sync health pings for Redis."""
         # ASYNC HEALTH PING
@@ -865,10 +827,7 @@ class RedisCache(BaseCache):
         return pubsub_client  # pyright: ignore[reportUnknownVariableType]  # redis generics
 
     def _async_commands(self) -> _AsyncRedisCommands:
-        return cast(  # cast-ok: Redis cluster client stubs omit the supported async command methods
-            "_AsyncRedisCommands",
-            self.init_async_client(),  # pyright: ignore[reportUnknownMemberType]  # Redis generics are narrowed here
-        )
+        return self.init_async_client()
 
     def check_and_fix_namespace(self, key: str) -> str:
         """

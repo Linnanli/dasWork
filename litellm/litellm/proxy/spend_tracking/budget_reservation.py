@@ -101,11 +101,7 @@ def _raise_reservation_unavailable(counter_key: str) -> NoReturn:
         "fail_closed_budget_enforcement: rejecting request — budget reservation for %s could not be written",
         counter_key,
     )
-    raise budget_reservation_unavailable_error()
-
-
-def budget_reservation_unavailable_error() -> HTTPException:
-    return HTTPException(
+    raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail=(
             "Budget enforcement unavailable: the budget reservation could not "
@@ -1406,8 +1402,8 @@ def _estimate_request_max_cost_for_model(
     input_tokens: int | None = None,
 ) -> float | None:
     estimates: Final = [
-        estimate_max_cost_for_model_info(
-            request_body=cast(dict[str, object], request_body),
+        _max_cost_for_cost_info(
+            request_body=request_body,
             route=route,
             model=model,
             model_info=model_info,
@@ -1419,14 +1415,13 @@ def _estimate_request_max_cost_for_model(
     return max(valid_estimates) if valid_estimates else None
 
 
-def estimate_max_cost_for_model_info(
-    request_body: dict[str, object],
+def _max_cost_for_cost_info(
+    request_body: dict,
     route: str,
     model: str,
     model_info: Mapping[str, object],
     input_tokens: int | None = None,
 ) -> float | None:
-    """Estimate with caller-provided pricing for an already authorized deployment."""
     image_cost: Final = _estimate_image_generation_cost(
         request_body=request_body,
         model_info=model_info,

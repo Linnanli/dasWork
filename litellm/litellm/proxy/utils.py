@@ -634,25 +634,6 @@ class _StreamIteratorHook(Protocol[_T]):
     def __call__(self, *, response: AsyncIterator[_T]) -> AsyncIterator[_T]: ...
 
 
-class _ProcessGuardrailMetadata(Protocol):
-    def __call__(
-        self,
-        data: dict[str, object],  # mutable-ok: native helper updates the request in place
-        *,
-        skip_guardrails: bool,
-    ) -> None: ...
-
-
-class _ProcessPreCallHookResponse(Protocol):
-    def __call__(
-        self,
-        *,
-        response: object,
-        data: dict[str, object],  # mutable-ok: native helper receives the original callback payload
-        call_type: CallTypesLiteral,
-    ) -> Awaitable[dict[str, object]]: ...  # mutable-ok: native callback can return an updated payload
-
-
 def _is_client_error_exception(exc: Exception) -> bool:
     if isinstance(exc, HTTPException):
         return exc.status_code < 500
@@ -1912,8 +1893,6 @@ class ProxyLogging:
         ## INITIALIZE  LITELLM CALLBACKS ##
         self.call_details: dict = {}
         self.call_details["user_api_key_cache"] = user_api_key_cache
-        self.user_api_key_cache = user_api_key_cache
-        self.on_key_cache_invalidation: Callable[[Sequence[str]], None] | None = None
         self.internal_usage_cache: InternalUsageCache = InternalUsageCache(
             dual_cache=DualCache(default_in_memory_ttl=1)  # ping redis cache every 1s
         )
@@ -2521,58 +2500,6 @@ class ProxyLogging:
             else:
                 raise HTTPException(status_code=400, detail={"error": response})
         return data
-
-    async def apply_pre_call_callback(
-        self,
-        callback: CustomLogger,
-        user_api_key_dict: UserAPIKeyAuth,
-        data: dict[str, object],  # mutable-ok: configured callbacks may edit their request in place
-        call_type: CallTypesLiteral,
-        *,
-        endpoint_type: EndpointType = EndpointType.GENERIC,
-    ) -> dict[str, object]:  # mutable-ok: the callback may replace the request
-        response: Final = _DELEGATED_ATTRIBUTE.validate_python(
-            await callback.async_pre_call_hook(  # pyright: ignore[reportUnknownMemberType]  # native limiter accepts an untyped request dictionary
-                user_api_key_dict=user_api_key_dict,
-                cache=self.user_api_key_cache,
-                data=data,
-                call_type=call_type,
-                endpoint_type=endpoint_type,
-            )
-            if isinstance(callback, PROXY_MaxParallelRequestsHandler_v3)
-            else await callback.async_pre_call_hook(  # pyright: ignore[reportUnknownMemberType]  # native callback contract uses untyped request dictionaries
-                user_api_key_dict=user_api_key_dict,
-                cache=self.user_api_key_cache,
-                data=data,
-                call_type=call_type,
-            )
-        )
-        if response is None:
-            return data
-        return await cast(  # cast-ok: native callback result processor
-            _ProcessPreCallHookResponse, attrgetter("process_pre_call_hook_response")(self)
-        )(response=response, data=data, call_type=call_type)
-
-    @staticmethod
-    def has_pre_call_hook(callback: CustomLogger) -> bool:
-        cls: Final = type(callback)
-        return "async_pre_call_hook" in vars(cls) and cls.async_pre_call_hook != CustomLogger.async_pre_call_hook  # pyright: ignore[reportUnknownMemberType]  # preserve native override detection
-
-    async def run_selected_pre_call_hooks(
-        self,
-        user_api_key_dict: UserAPIKeyAuth,
-        data: Mapping[str, object],
-        call_type: CallTypesLiteral,
-        callbacks: tuple[CustomLogger, ...],
-        run_callback: Callable[[CustomLogger, dict[str, object]], Awaitable[dict[str, object]]],
-    ) -> Mapping[str, object]:
-        """Run the caller's selected hooks in order, delegating non-guardrail edits to the caller."""
-        return (
-            await self._walk_pre_call_hooks(
-                user_api_key_dict, dict(data), call_type, selected_callbacks=callbacks, run_callback=run_callback
-            )
-            or {}
-        )
 
     def _should_use_guardrail_load_balancing(
         self,
@@ -3198,12 +3125,12 @@ class ProxyLogging:
     async def pre_call_hook(
         self,
         user_api_key_dict: UserAPIKeyAuth,
-        data: dict[str, object] | None,  # mutable-ok: legacy callbacks receive the request in place
+        data: dict | None,
         call_type: CallTypesLiteral,
         guardrails_only: bool = False,
         skip_guardrails: bool = False,
         endpoint_type: EndpointType = EndpointType.GENERIC,
-    ) -> dict[str, object] | None:  # mutable-ok: legacy callbacks can return an updated request
+    ) -> dict | None:
         """
         Allows users to modify/reject the incoming request to the proxy, without having to deal with parsing Request body.
 
@@ -3212,49 +3139,28 @@ class ProxyLogging:
         2. /embeddings
         3. /image/generation
 
-        With ``guardrails_only=True`` the walk is limited to content enforcement.
+        With ``guardrails_only`` the walk is limited to guardrails and guardrail pipelines: rate
+        limiting, budget accounting, prompt templates and hanging-request alerting are skipped.
         Use it to scan a payload that is not itself a request, such as one record of a batch file.
         """
-        return await self._walk_pre_call_hooks(
-            user_api_key_dict,
-            data,
-            call_type,
-            guardrails_only=guardrails_only,
-            skip_guardrails=skip_guardrails,
-            endpoint_type=endpoint_type,
-        )
-
-    async def _walk_pre_call_hooks(
-        self,
-        user_api_key_dict: UserAPIKeyAuth,
-        data: dict[str, object] | None,  # mutable-ok: legacy callbacks receive the request in place
-        call_type: CallTypesLiteral,
-        *,
-        guardrails_only: bool = False,
-        selected_callbacks: tuple[CustomLogger, ...] | None = None,
-        run_callback: Callable[[CustomLogger, dict[str, object]], Awaitable[dict[str, object]]] | None = None,
-        skip_guardrails: bool = False,
-        endpoint_type: EndpointType = EndpointType.GENERIC,
-    ) -> dict[str, object] | None:  # mutable-ok: legacy callbacks can return an updated request
         verbose_proxy_logger.debug("Inside Proxy Logging Pre-call hook!")
 
-        standalone: Final = selected_callbacks is not None
-        content_only: Final = guardrails_only or standalone
-        if content_only and skip_guardrails:
+        if guardrails_only and skip_guardrails:
             raise ValueError("guardrails_only and skip_guardrails are mutually exclusive")
 
-        if not content_only:
+        if not guardrails_only:
             self._init_response_taking_too_long_task(data=data)
 
         if data is None:
             return None
+
         litellm_logging_obj: Final = cast(Optional["LiteLLMLoggingObj"], data.get("litellm_logging_obj", None))
-        prompt_id: Final = cast(str | None, data.get("prompt_id"))  # cast-ok: legacy prompt parsing handles the value
+        prompt_id: Final[str | None] = data.get("prompt_id", None)
 
         ## PROMPT TEMPLATE CHECK ##
 
         if (
-            not content_only
+            not guardrails_only
             and litellm_logging_obj is not None
             and prompt_id is not None
             and (call_type == "completion" or call_type == "acompletion" or call_type == "aresponses")
@@ -3279,20 +3185,16 @@ class ProxyLogging:
         # independent_snapshot (not safe_deep_copy) since this isolation
         # guarantee must hold even under litellm.safe_memory_mode, which
         # otherwise makes deep copies return the original object.
-        raw_callbacks: Final = (
-            ProxyLogging.callback_capabilities().resolved_callbacks
-            if selected_callbacks is None
-            else selected_callbacks
-        )
         needs_raw_request_snapshot: Final = any(
-            isinstance(cb, CustomGuardrail) and cb.scan_raw_request for cb in raw_callbacks
+            isinstance(cb, CustomGuardrail) and cb.scan_raw_request
+            for cb in ProxyLogging.callback_capabilities().resolved_callbacks
         )
         raw_request_snapshot: Final[dict | None] = (  # mutable-ok: same request-payload shape as data
             independent_snapshot(data) if needs_raw_request_snapshot else None
         )
 
         try:
-            if not (standalone or skip_guardrails):
+            if not skip_guardrails:
                 data, _ = await self._maybe_execute_pipelines(  # rebind-ok: pipeline edits feed the callback loop below
                     data=data,
                     user_api_key_dict=user_api_key_dict,
@@ -3303,26 +3205,22 @@ class ProxyLogging:
 
             # Get pipeline-managed guardrails to skip in normal loop
             pipeline_managed: Final[frozenset[str]] = (
-                frozenset() if standalone or skip_guardrails else pipeline_managed_guardrail_names(data, "pre_call")  # pyright: ignore[reportUnknownArgumentType]  # pipelines annotate the native request dictionary
+                frozenset() if skip_guardrails else pipeline_managed_guardrail_names(data, "pre_call")
             )
 
-            caps: Final = ProxyLogging.callback_capabilities() if not standalone else None
-            callbacks: Final = caps.resolved_callbacks if caps is not None else raw_callbacks
+            caps: Final = ProxyLogging.callback_capabilities()
             # Skip the per-request callback walk entirely when nothing in
             # ``litellm.callbacks`` overrides ``async_pre_call_hook`` and no
             # CustomGuardrail is configured. Saves the loop overhead +
             # ``time.time()`` x2 per registered callback for the common
             # "callbacks=[]" case on small / dev deployments.
             if (
-                caps is not None
-                and (skip_guardrails or not caps.has_guardrail)
+                (skip_guardrails or not caps.has_guardrail)
                 and not caps.has_content_enforcer
-                and (content_only or not caps.has_pre_call_override)
+                and (guardrails_only or not caps.has_pre_call_override)
             ):
-                process_metadata: Final = cast(  # cast-ok: this helper updates the native payload and returns None
-                    _ProcessGuardrailMetadata, attrgetter("_process_guardrail_metadata")(self)
-                )
-                process_metadata(data, skip_guardrails=skip_guardrails)
+                if data is not None:
+                    self._process_guardrail_metadata(data, skip_guardrails=skip_guardrails)
                 return data
 
             parallel_guardrails: Final[tuple[CustomGuardrail, ...]] = (
@@ -3330,7 +3228,7 @@ class ProxyLogging:
                 if skip_guardrails
                 else tuple(
                     cb
-                    for cb in callbacks
+                    for cb in caps.resolved_callbacks
                     if isinstance(cb, CustomGuardrail)
                     and getattr(cb, "run_in_parallel", False)
                     and not (cb.guardrail_name and cb.guardrail_name in pipeline_managed)
@@ -3338,10 +3236,10 @@ class ProxyLogging:
             )
 
             deferred_route_exc: SensitiveDataRouteException | None = None
-            for _callback in callbacks:
+            for _callback in caps.resolved_callbacks:
                 start_time = time.time()
                 try:
-                    if isinstance(_callback, CustomGuardrail):
+                    if isinstance(_callback, CustomGuardrail) and data is not None:
                         if skip_guardrails:
                             continue
 
@@ -3360,21 +3258,36 @@ class ProxyLogging:
                             call_type=call_type,
                         )
 
-                    elif run_callback is not None and isinstance(_callback, CustomLogger):
-                        data = await run_callback(_callback, data)
                     elif (
-                        not standalone
-                        and _callback is not None
+                        _callback is not None
                         and isinstance(_callback, CustomLogger)
-                        and (not content_only or _callback.enforces_request_content)
-                        and self.has_pre_call_hook(_callback)
+                        and (not guardrails_only or _callback.enforces_request_content)
+                        and "async_pre_call_hook" in vars(_callback.__class__)
+                        and _callback.__class__.async_pre_call_hook != CustomLogger.async_pre_call_hook
                     ):
                         if call_type in MCP_GUARDRAIL_CALL_TYPES and user_api_key_dict is None:
                             continue
 
-                        data = await self.apply_pre_call_callback(
-                            _callback, user_api_key_dict, data, call_type, endpoint_type=endpoint_type
+                        response: Exception | str | Mapping[str, object] | None = (
+                            await _callback.async_pre_call_hook(
+                                user_api_key_dict=user_api_key_dict,
+                                cache=self.call_details["user_api_key_cache"],
+                                data=data,
+                                call_type=call_type,
+                                endpoint_type=endpoint_type,
+                            )
+                            if isinstance(_callback, PROXY_MaxParallelRequestsHandler_v3)
+                            else await _callback.async_pre_call_hook(
+                                user_api_key_dict=user_api_key_dict,
+                                cache=self.call_details["user_api_key_cache"],
+                                data=data,
+                                call_type=call_type,
+                            )
                         )
+                        if response is not None:
+                            data = await self.process_pre_call_hook_response(
+                                response=response, data=data, call_type=call_type
+                            )
                 except SensitiveDataRouteException as e:
                     # Defer the reroute until remaining guardrails have run so later
                     # security checks are not skipped; the first reroute wins and a
@@ -3398,7 +3311,7 @@ class ProxyLogging:
                         end_time=end_time,
                     )
 
-            if deferred_route_exc is not None and not standalone:
+            if deferred_route_exc is not None and data is not None:
                 data = await self._handle_sensitive_data_route_exception(deferred_route_exc, data, user_api_key_dict)
 
             if parallel_guardrails and data is not None:
@@ -3410,22 +3323,16 @@ class ProxyLogging:
                     call_type=call_type,
                 )
 
-            if standalone and deferred_route_exc is not None:
-                raise deferred_route_exc
-            if not standalone and data is not None:
+            if data is not None:
                 self._process_guardrail_metadata(data, skip_guardrails=skip_guardrails)
 
             return data
         except SensitiveDataRouteException as e:
-            if standalone:
-                raise
             data = await self._handle_sensitive_data_route_exception(e, data, user_api_key_dict)
             if data is not None:
                 self._process_guardrail_metadata(data, skip_guardrails=skip_guardrails)
             return data
         except Exception:
-            if standalone:
-                raise
             if data is not None:
                 self._process_guardrail_metadata(data, skip_guardrails=skip_guardrails)
             raise
@@ -4411,11 +4318,9 @@ class ProxyLogging:
 
     async def post_call_success_hook(
         self,
-        data: dict[str, object],  # mutable-ok: legacy callbacks annotate the native request payload
+        data: dict,
         response: LLMResponseTypes,
         user_api_key_dict: UserAPIKeyAuth,
-        *,
-        selected_guardrails: tuple[CustomGuardrail, ...] | None = None,
     ):
         """
         Allow user to modify outgoing data
@@ -4430,30 +4335,19 @@ class ProxyLogging:
         from litellm.proxy.proxy_server import llm_router
         from litellm.types.guardrails import GuardrailEventHooks
 
-        direct: Final = selected_guardrails is not None
-        pipeline_response: Final = (
-            None
-            if direct
-            else await self._run_post_call_pipelines(data=data, user_api_key_dict=user_api_key_dict, response=response)
+        pipeline_response: Final = await self._run_post_call_pipelines(
+            data=data,
+            user_api_key_dict=user_api_key_dict,
+            response=response,
         )
         if pipeline_response is not None:
             response = pipeline_response  # rebind-ok: adopt the pipeline's replacement response, same contract as the callback loops below
 
-        pipeline_managed: Final[frozenset[str]] = (
-            frozenset() if direct else pipeline_managed_guardrail_names(data, "post_call")
-        )
-        guardrail_callbacks, other_callbacks = (
-            _partition_post_call_callbacks() if selected_guardrails is None else (selected_guardrails, ())
-        )
+        pipeline_managed: Final = pipeline_managed_guardrail_names(data, "post_call")
+        guardrail_callbacks, other_callbacks = _partition_post_call_callbacks()
         try:
             # Merge model-level guardrails before checking which guardrails to run
-            guardrail_data: Final[dict[str, object]] = (  # mutable-ok: callbacks can annotate the native payload
-                data
-                if direct
-                else cast(  # cast-ok: the native helper returns the input dict or a shallow copy
-                    "dict[str, object]", check_and_merge_model_level_guardrails(data=data, llm_router=llm_router)
-                )
-            )
+            guardrail_data: Final = check_and_merge_model_level_guardrails(data=data, llm_router=llm_router)
 
             parallel_guardrails: Final[tuple[CustomGuardrail, ...]] = tuple(
                 callback
@@ -4534,8 +4428,8 @@ class ProxyLogging:
     async def _run_parallel_post_call_guardrails(
         self,
         guardrails: tuple[CustomGuardrail, ...],
-        data: dict[str, object],  # mutable-ok: legacy callbacks annotate the native request payload
-        guardrail_data: dict[str, object],  # mutable-ok: preserve native guardrail selection payload
+        data: dict,
+        guardrail_data: dict,
         response: LLMResponseTypes,
         user_api_key_dict: UserAPIKeyAuth,
     ) -> None:

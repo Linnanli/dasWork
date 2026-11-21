@@ -39,7 +39,6 @@ from litellm.llms.base_llm.chat.transformation import BaseLLMException
 from litellm.llms.custom_httpx.http_handler import (
     _DEFAULT_TTL_FOR_HTTPX_CLIENTS,
     AsyncHTTPHandler,
-    authorize_responses_provider_send,
     get_ssl_configuration,
     http2_enabled,
 )
@@ -136,7 +135,6 @@ class OpenAIAsyncHTTPClient(httpx.AsyncClient):
             timeout=_OPENAI_HTTPX_DEFAULT_TIMEOUT,
             limits=_OPENAI_HTTPX_CONNECTION_LIMITS,
             follow_redirects=True,
-            event_hooks={"request": [authorize_responses_provider_send]},
         )
 
     def __del__(self) -> None:
@@ -447,10 +445,7 @@ class BaseOpenAILLM:
         if getattr(litellm, "network_mock", False):
             from litellm.llms.custom_httpx.mock_transport import MockOpenAITransport
 
-            return httpx.AsyncClient(
-                transport=MockOpenAITransport(),
-                event_hooks={"request": [authorize_responses_provider_send]},
-            )
+            return httpx.AsyncClient(transport=MockOpenAITransport())
 
         # Get unified SSL configuration
         ssl_config: Final = get_ssl_configuration()
@@ -466,7 +461,6 @@ class BaseOpenAILLM:
             mounts=AsyncHTTPHandler.create_httpx_proxy_mounts(transport, verify=ssl_config, cert=None),
             follow_redirects=True,
             http2=http2_enabled(),
-            event_hooks={"request": [authorize_responses_provider_send]},
         )
 
     @classmethod

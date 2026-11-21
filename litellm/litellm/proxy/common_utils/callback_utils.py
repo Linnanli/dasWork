@@ -140,27 +140,14 @@ def initialize_callbacks_on_proxy(
     config_file_path: str,
     litellm_settings: dict,
     callback_specific_params: dict | None = None,
-    *,
-    on_custom_callbacks_registered: Callable[[tuple[CustomLogger, ...]], None] | None = None,
 ):
     if not isinstance(callback_specific_params, dict):
         callback_specific_params = {}
+    from litellm.integrations.custom_logger import CustomLogger
     from litellm.litellm_core_utils.logging_callback_manager import (
         LoggingCallbackManager,
     )
     from litellm.proxy.proxy_server import prisma_client
-
-    previous_ids: Final[set[int]] = (
-        {id(callback) for callback in litellm.callbacks} if on_custom_callbacks_registered is not None else set()
-    )
-    new_custom_callbacks: Final[dict[int, CustomLogger]] = {}
-
-    def collect_custom_callback(callback: CustomLogger | Callable[..., object]) -> CustomLogger | Callable[..., object]:
-        if on_custom_callbacks_registered is not None and isinstance(callback, CustomLogger):
-            callback_id: Final = id(callback)
-            if callback_id not in previous_ids:
-                new_custom_callbacks[callback_id] = callback
-        return callback
 
     verbose_proxy_logger.debug("%sinitializing callbacks=%s on proxy%s", blue_color_code, value, reset_color_code)
     if isinstance(value, list):
@@ -396,18 +383,19 @@ def initialize_callbacks_on_proxy(
                 datadog_cost_management_obj = DatadogCostManagementLogger(**init_params)
                 imported_list.append(datadog_cost_management_obj)
             elif isinstance(callback, CustomLogger):
-                imported_list.append(collect_custom_callback(callback))
+                imported_list.append(callback)
             else:
                 verbose_proxy_logger.debug(
                     "%s attempting to import custom calback=%s %s", blue_color_code, callback, reset_color_code
                 )
                 imported_list.append(
-                    collect_custom_callback(
-                        _loaded_callback_or_raise(
-                            entry=callback,  # pyright: ignore[reportUnknownArgumentType]  # native YAML list entry
-                            loaded=_LOADED_CALLBACK.validate_python(
-                                get_instance_fn(value=callback, config_file_path=config_file_path)  # pyright: ignore[reportUnknownArgumentType]  # native YAML list entry
-                            ),
+                    _loaded_callback_or_raise(
+                        entry=callback,
+                        loaded=_LOADED_CALLBACK.validate_python(
+                            get_instance_fn(
+                                value=callback,
+                                config_file_path=config_file_path,
+                            )
                         ),
                     )
                 )
@@ -422,17 +410,16 @@ def initialize_callbacks_on_proxy(
             PrometheusLogger._mount_metrics_endpoint()
     else:
         litellm.callbacks = [
-            collect_custom_callback(
-                _loaded_callback_or_raise(
-                    entry=value,  # pyright: ignore[reportAny]  # native scalar YAML entry
-                    loaded=_LOADED_CALLBACK.validate_python(
-                        get_instance_fn(value=value, config_file_path=config_file_path)  # pyright: ignore[reportAny]  # native scalar YAML entry
-                    ),
+            _loaded_callback_or_raise(
+                entry=value,
+                loaded=_LOADED_CALLBACK.validate_python(
+                    get_instance_fn(
+                        value=value,
+                        config_file_path=config_file_path,
+                    )
                 ),
             )
         ]
-    if on_custom_callbacks_registered is not None:
-        on_custom_callbacks_registered(tuple(new_custom_callbacks.values()))
     verbose_proxy_logger.debug("%s Initialized Callbacks - %s %s", blue_color_code, litellm.callbacks, reset_color_code)
 
 

@@ -1,1 +1,0 @@
-"""Daswork contract tests."""

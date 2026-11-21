@@ -1,5 +1,5 @@
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from http import HTTPStatus
 from types import MappingProxyType
 from typing import Final
@@ -133,13 +133,11 @@ class ResponsesStreamErrorState:
             self.terminal_emitted = True
         return frame
 
-    def format_failure(self, exception: Exception, *, redact: Callable[[str], str] | None = None) -> str | None:
+    def format_failure(self, exception: Exception) -> str | None:
         if self.terminal_emitted:
             return None
         original: Final = _original_failure(exception)
         details: Final = _failure_details(original)
-        code: Final = _response_error_code(details)
-        message: Final = redact_internal_details_from_client_message(details.message or str(original))
         response: Final = ResponsesAPIResponse.model_validate(
             MappingProxyType(
                 {
@@ -151,8 +149,8 @@ class ResponsesStreamErrorState:
                     "output": (),
                     "error": MappingProxyType(
                         {
-                            "code": redact(code) if redact is not None else code,
-                            "message": redact(message) if redact is not None else message,
+                            "code": _response_error_code(details),
+                            "message": redact_internal_details_from_client_message(details.message or str(original)),
                         }
                     ),
                 }

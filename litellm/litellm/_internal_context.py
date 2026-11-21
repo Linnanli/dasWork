@@ -12,13 +12,7 @@ from contextlib import contextmanager, suppress
 from contextvars import ContextVar, Token
 from datetime import datetime, timezone
 from functools import wraps
-from typing import TYPE_CHECKING, Final, ParamSpec, TypeVar, cast
-
-if TYPE_CHECKING:
-    from httpx import Response
-
-    from litellm.litellm_core_utils.litellm_logging import Logging
-    from litellm.types.llms.openai import ResponsesAPIResponse
+from typing import Final, ParamSpec, TypeVar, cast
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
@@ -35,21 +29,6 @@ internal_parent_request_id: Final[ContextVar[str | None]] = ContextVar("internal
 _billing_time: Final[ContextVar[datetime | None]] = ContextVar("billing_time", default=None)
 
 _post_response: Final[ContextVar[bool]] = ContextVar("post_response", default=False)
-before_responses_provider_send: Final[ContextVar[Callable[[], Awaitable[None]] | None]] = ContextVar(
-    "before_responses_provider_send", default=None
-)
-observe_completed_responses: Final[ContextVar[Callable[[str, "ResponsesAPIResponse"], None] | None]] = ContextVar(
-    "observe_completed_responses", default=None
-)
-observe_responses_stream_error: Final[ContextVar[Callable[["Response"], None] | None]] = ContextVar(
-    "observe_responses_stream_error", default=None
-)
-observe_responses_logging: Final[ContextVar[Callable[["Logging"], None] | None]] = ContextVar(
-    "observe_responses_logging", default=None
-)
-responses_post_call_guardrail_owner: Final[ContextVar[str | None]] = ContextVar(
-    "responses_post_call_guardrail_owner", default=None
-)
 
 _service_target: Final[ContextVar[str | None]] = ContextVar("service_target", default=None)
 # Event-metadata key under which a Redis pipeline reports the sorted, comma-joined families its ops were

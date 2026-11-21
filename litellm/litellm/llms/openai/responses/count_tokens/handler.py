@@ -57,7 +57,7 @@ class OpenAICountTokensHandler(OpenAICountTokensConfig):
                 text=text,
             )
         except ValueError as e:
-            verbose_logger.error("CountTokens request validation failed: category=%s", type(e).__name__)
+            verbose_logger.error("Error in CountTokens handler: %s", e)
             raise OpenAIError(status_code=500, message=f"CountTokens processing error: {e}")
         return await self.post_count_request(request_body, api_key, api_base, timeout)
 
@@ -70,6 +70,8 @@ class OpenAICountTokensHandler(OpenAICountTokensConfig):
     ) -> Mapping[str, object]:
         try:
             endpoint_url: Final = self.get_openai_count_tokens_endpoint(api_base)
+
+            verbose_logger.debug("Making request to: %s", endpoint_url)
 
             headers: Final = self.get_required_headers(api_key)
 
@@ -88,24 +90,26 @@ class OpenAICountTokensHandler(OpenAICountTokensConfig):
 
             if response.status_code != 200:
                 error_text: Final = response.text
+                verbose_logger.error("OpenAI API error: %s", error_text)
                 raise OpenAIError(
                     status_code=response.status_code,
                     message=error_text,
                 )
 
             openai_response: Final = response.json()
+            verbose_logger.debug("OpenAI response: %s", openai_response)
             return openai_response
 
         except OpenAIError:
             raise
         except httpx.HTTPStatusError as e:
-            verbose_logger.error("OpenAI CountTokens HTTP error: status=%s", e.response.status_code)
+            verbose_logger.error("HTTP error in CountTokens handler: %s", e)
             raise OpenAIError(
                 status_code=e.response.status_code,
                 message=e.response.text,
             )
         except (httpx.RequestError, json.JSONDecodeError, ValueError) as e:
-            verbose_logger.error("OpenAI CountTokens transport error: category=%s", type(e).__name__)
+            verbose_logger.error("Error in CountTokens handler: %s", e)
             raise OpenAIError(
                 status_code=500,
                 message=f"CountTokens processing error: {e}",

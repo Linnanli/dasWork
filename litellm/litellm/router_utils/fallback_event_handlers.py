@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final, cast
+from typing import TYPE_CHECKING, Any, Final
 
 import httpx
 from pydantic import TypeAdapter
@@ -23,7 +23,6 @@ from litellm.litellm_core_utils.credential_accessor import reject_api_key_secret
 from litellm.litellm_core_utils.get_llm_provider_logic import inferred_provider
 from litellm.litellm_core_utils.litellm_logging import Logging, same_attempt_marker
 from litellm.litellm_core_utils.sensitive_data_masker import mask_sensitive_structure
-from litellm.router_api import ResponsesDeploymentScope
 from litellm.router_deprecated import renamed_router_param
 from litellm.router_utils.cooldown_handlers import (
     _first_present,  # pyright: ignore[reportPrivateUsage] - shared internal helper, used across router_utils
@@ -843,11 +842,7 @@ async def run_async_fallback(
             reject_server_owned_wif_params(target)
             reject_api_key_secret_reference(target)
 
-    request: Final = cast(Mapping[str, object], kwargs)  # cast-ok: legacy fallback kwargs have string keys
-    scoped_responses: Final = isinstance(request.get("_responses_deployment_scope"), ResponsesDeploymentScope)
     for mg in fallback_model_group:
-        if scoped_responses and fallback_depth >= max_fallbacks:
-            break
         if mg == failed_model_group:
             continue
         if same_model_group_only and _get_fallback_target_model_group(mg) != original_model_group:
@@ -927,10 +922,6 @@ async def run_async_fallback(
                     exception=e,
                     model_call_details=failure_callbacks_blocked_logging_obj.model_call_details,
                 )
-    # A failed fallback is re-raised while its parent attempt is being handled.
-    # Keep its existing chain so that the parent's response does not replace the fallback's.
-    if scoped_responses:
-        raise error_from_fallbacks from (error_from_fallbacks.__cause__ or error_from_fallbacks.__context__)
     raise error_from_fallbacks
 
 

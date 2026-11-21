@@ -7,7 +7,7 @@ import json
 import time
 import traceback
 import uuid
-from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine, Iterable, Mapping, Sequence
+from collections.abc import AsyncIterable, Awaitable, Callable, Coroutine, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import lru_cache
@@ -32,11 +32,6 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from typing_extensions import TypeIs
 
 import litellm
-from litellm._internal_context import (
-    before_responses_provider_send,
-    observe_completed_responses,
-    observe_responses_stream_error,
-)
 from litellm.constants import (
     EMPTY_MAPPING,
     LITELLM_MAX_STREAMING_DURATION_SECONDS,
@@ -621,13 +616,6 @@ class BaseResponsesAPIStreamingIterator:
                         else openai_responses_api_chunk.model_copy(update={"response": _billed_response})
                     )
                     self.completed_response = _terminal_chunk
-                    observer: Final = observe_completed_responses.get()
-                    if (
-                        observer is not None
-                        and _chunk_type == openai_types.ResponsesAPIStreamEvents.RESPONSE_COMPLETED
-                        and _billed_response is not None
-                    ):
-                        observer(self.logging_obj.litellm_call_id, _billed_response)
                     stamp_responses_usage_cost(_billed_response, self.logging_obj)
 
                     if _chunk_type == openai_types.ResponsesAPIStreamEvents.RESPONSE_FAILED:
@@ -791,9 +779,6 @@ class BaseResponsesAPIStreamingIterator:
             else _error_event_error_object(result)
         )
 
-        observer: Final = observe_responses_stream_error.get()
-        if observer is not None:
-            observer(self.response)
         mapped_exception: Final = self._map_error_event_exception(error_obj)
         if not _mid_stream_fallback_eligible(mapped_exception):
             raise mapped_exception
@@ -1231,10 +1216,6 @@ async def call_post_streaming_hooks_for_testing(
     return await hook_fn(chunk)
 
 
-class _BufferedResponsesBytesExhausted(Exception):
-    """The SSE decoder has exhausted bytes already read from the provider."""
-
-
 class ResponsesAPIStreamingIterator(BaseResponsesAPIStreamingIterator):
     """
     Async iterator for processing streaming responses from the Responses API.
@@ -1263,59 +1244,7 @@ class ResponsesAPIStreamingIterator(BaseResponsesAPIStreamingIterator):
             call_type,
         )
         self._replays_stored_stream = replays_stored_stream
-        # Native callers keep the original decoder path. Only externally managed
-        # Responses requests can inspect buffered frames during teardown.
-        self._buffered_bytes_only: bool | None = (
-            False if before_responses_provider_send.get() is not None and not replays_stored_stream else None
-        )
-        body: Final = response.aiter_bytes() if self._buffered_bytes_only is None else self._response_bytes()
-        self.stream_iterator = SSEDecoder().aiter_bytes(body)
-
-    async def _response_bytes(self) -> AsyncIterator[bytes]:
-        body = self.response.aiter_bytes()
-        while not self._buffered_bytes_only:
-            try:
-                yield await anext(body)
-            except StopAsyncIteration:
-                return
-        # EOF would flush an incomplete SSE frame. End this read without flushing it.
-        raise _BufferedResponsesBytesExhausted
-
-    async def terminal_event_on_disconnect(self) -> ResponsesAPIStreamingResponse | None:
-        """Settle an already received terminal without reading the transport or running delivery hooks."""
-        terminal_types = (ResponsesAPIStreamEvents.RESPONSE_COMPLETED, ResponsesAPIStreamEvents.RESPONSE_INCOMPLETE)
-        if self._buffered_bytes_only is None:
-            return None
-        completed: Final = self.completed_response
-        if completed is not None:
-            completed_kind: Final[object] = getattr(completed, "type", None)
-            return completed if completed_kind in terminal_types else None
-        if self.finished:
-            return None
-        self._buffered_bytes_only = True
-        pending: list[str] = []
-        try:
-            async for sse in self.stream_iterator:
-                if sse.data == STREAM_SSE_DONE_STRING:
-                    break
-                try:
-                    payload = _load_json_value(sse.data)
-                except json.JSONDecodeError:
-                    continue
-                if not _is_json_object(payload):
-                    continue
-                kind = payload.get("type")
-                if kind in (ResponsesAPIStreamEvents.ERROR, ResponsesAPIStreamEvents.RESPONSE_FAILED):
-                    break
-                if kind in terminal_types:
-                    # Prior deltas may supply the usage estimate when the terminal omits usage.
-                    for chunk in pending:
-                        self._process_chunk(chunk)
-                    return self._process_chunk(sse.data)
-                pending.append(sse.data)
-        except _BufferedResponsesBytesExhausted:
-            pass
-        return None
+        self.stream_iterator = SSEDecoder().aiter_bytes(response.aiter_bytes())
 
     def __aiter__(self):
         return self
@@ -1786,9 +1715,7 @@ def partial_responses_incomplete_event_on_disconnect(stream: object) -> Response
     try:
         partial: Final = stream.partial_response_on_disconnect()
     except Exception as e:  # noqa: BLE001  # disconnect billing is best-effort; never break stream teardown
-        verbose_logger.debug(
-            "Failed to build partial Responses API response for disconnect billing: %s", type(e).__name__
-        )
+        verbose_logger.debug("Failed to build partial Responses API response for disconnect billing: %s", e)
         return None
     return partial if isinstance(partial, ResponseIncompleteEvent) else None
 
@@ -1933,7 +1860,7 @@ def _estimate_usage_safely(
             use_default_image_token_count=use_default_image_token_count,
         )
     except Exception as e:
-        verbose_logger.debug("Could not estimate usage from stream text, billing $0: %s", type(e).__name__)
+        verbose_logger.debug("Could not estimate usage from stream text, billing $0: %s", e)
         return None
 
 

@@ -563,7 +563,7 @@ async def _dispatch_disconnect_billing_event(logging_obj: LiteLLMLoggingObj, par
     return True
 
 
-async def _cancel_pending_gather_tasks(tasks: Sequence["asyncio.Task[_ResponseT]"]) -> None:
+async def _cancel_pending_gather_tasks(tasks: Sequence["asyncio.Task[object]"]) -> None:
     pending_tasks: Final = [task for task in tasks if not task.done()]
     for task in pending_tasks:
         task.cancel()
@@ -1297,8 +1297,6 @@ async def create_response(
     request: Request | None = None,
     refresh_headers: Callable[[], Awaitable[Mapping[str, str]]] | None = None,
     general_settings: Mapping[str, object] = _NO_GENERAL_SETTINGS,
-    *,
-    refresh_headers_on_error: bool = True,
 ) -> StreamingResponse | JSONResponse:
     """
     Create streaming response, checking if the first chunk is an error.
@@ -1306,13 +1304,11 @@ async def create_response(
     Otherwise, return StreamingResponse and stream all content.
 
     ``refresh_headers`` is consulted once the first chunk has been buffered, for
-    callers whose headers can only be known then. Set ``refresh_headers_on_error`` to
-    false to use the initial headers for early errors. ``general_settings`` decides whether
+    callers whose headers can only be known then. ``general_settings`` decides whether
     the first-chunk error body also carries the ``x-litellm-call-id`` header's value.
     """
     first_chunk_value: str | None = None
     final_status_code = default_status_code
-    error_header_refresh: Final = refresh_headers if refresh_headers_on_error else None
 
     try:
         # Handle coroutine that returns a generator
@@ -1321,7 +1317,7 @@ async def create_response(
 
         # Now get the first chunk from the actual generator
         first_chunk_value = await _buffer_first_chunk_honoring_disconnect(generator, request)
-        resolved_headers: Final = await _resolve_stream_headers(headers, error_header_refresh)
+        resolved_headers: Final = await _resolve_stream_headers(headers, refresh_headers)
 
         if isinstance(first_chunk_value, AnthropicErrorSseFrame):
             with contextlib.suppress(Exception):
@@ -1396,7 +1392,7 @@ async def create_response(
         return StreamingResponse(
             error_gen_message(),
             media_type=media_type,
-            headers=_sse_stream_headers(await _resolve_stream_headers(headers, error_header_refresh)),
+            headers=_sse_stream_headers(await _resolve_stream_headers(headers, refresh_headers)),
             status_code=error_status,
         )
 
@@ -1418,9 +1414,7 @@ async def create_response(
     return _UpstreamClosingStreamingResponse(
         combined_generator(),
         media_type=media_type,
-        headers=_sse_stream_headers(
-            resolved_headers if refresh_headers_on_error else await _resolve_stream_headers(headers, refresh_headers)
-        ),
+        headers=_sse_stream_headers(resolved_headers),
         status_code=final_status_code,
         upstream_generator=generator,
     )
@@ -2033,22 +2027,6 @@ async def _await_llm_call_cancelling_on_disconnect(
         monitor.cancel()
 
 
-async def await_routed_proxy_call(
-    request: Request,
-    call: Coroutine[object, object, _LlmCallT] | asyncio.Future[_LlmCallT],
-    *,
-    cancel_on_disconnect: bool,
-    tasks: Sequence[asyncio.Task[_ResponseT]] = (),
-) -> _LlmCallT:
-    """Await the routed call and close any parallel tasks when the request ends."""
-    try:
-        if cancel_on_disconnect:
-            return await _await_llm_call_cancelling_on_disconnect(request, asyncio.ensure_future(call))
-        return await call
-    finally:
-        await _cancel_pending_gather_tasks(tasks)
-
-
 def _timing_values(
     *,
     hidden_params: Mapping[str, object],
@@ -2180,17 +2158,6 @@ def _metadata_logged_on(logged_on: LiteLLMLoggingObj) -> Mapping[str, object]:
     return MappingProxyType(
         {key: logged_params[key] for key in ("metadata", "litellm_metadata") if key in logged_params}
     )
-
-
-def check_request_model_type(model: object, *, call_id: str | None = None) -> None:
-    if model is not None and not isinstance(model, str):
-        raise ProxyException(
-            message="'model' must be a string.",
-            type=ProxyErrorTypes.bad_request_error,
-            param="model",
-            code=status.HTTP_400_BAD_REQUEST,
-            headers={LITELLM_CALL_ID_HEADER: call_id} if call_id is not None else None,
-        )
 
 
 class ProxyBaseLLMRequestProcessing:
@@ -2495,8 +2462,14 @@ class ProxyBaseLLMRequestProcessing:
     ) -> tuple[dict, LiteLLMLoggingObj]:
         start_time: Final = datetime.now()  # start before calling guardrail hooks
 
-        request_for_model: Final = cast(dict[str, object], self.data)  # cast-ok: native ingress supplies string keys
-        check_request_model_type(request_for_model.get("model"))
+        requested_model: Final = self.data.get("model")
+        if requested_model is not None and not isinstance(requested_model, str):
+            raise ProxyException(
+                message="'model' must be a string.",
+                type=ProxyErrorTypes.bad_request_error,
+                param="model",
+                code=status.HTTP_400_BAD_REQUEST,
+            )
         self.data = await add_litellm_data_to_request(
             data=self.data,
             request=request,
@@ -3129,14 +3102,17 @@ class ProxyBaseLLMRequestProcessing:
         )
         llm_call_task: Final = asyncio.create_task(with_proxy_compaction_executor(llm_call, request))
         tasks.append(llm_call_task)
+
         llm_responses: Final = asyncio.gather(*tasks)  # run the moderation check in parallel to the actual llm api call
 
-        responses = await await_routed_proxy_call(  # pyright: ignore[reportUnknownVariableType]  # native routing retains the endpoint's response type
-            request,
-            llm_responses,  # pyright: ignore[reportUnknownArgumentType]  # native routing returns heterogeneous responses
-            cancel_on_disconnect=bool(general_settings.get("cancel_on_disconnect", False)),
-            tasks=tasks,  # pyright: ignore[reportUnknownArgumentType]  # teardown uses the tasks without reading their results
-        )
+        try:
+            if general_settings.get("cancel_on_disconnect", False):
+                responses = await _await_llm_call_cancelling_on_disconnect(request, llm_responses)
+            else:
+                responses = await llm_responses
+        finally:
+            await _cancel_pending_gather_tasks(tasks)
+
         response = responses[1]
 
         _exception_raised = False
@@ -3376,7 +3352,7 @@ class ProxyBaseLLMRequestProcessing:
 
             prepare_response_cost(logging_obj, response, datetime.now(timezone.utc))
             response = await proxy_logging_obj.post_call_success_hook(
-                data=cast(dict[str, object], self.data),  # cast-ok: native ingress creates a string-keyed dict
+                data=self.data,
                 user_api_key_dict=user_api_key_dict,
                 response=response,
             )
@@ -4082,7 +4058,7 @@ class ProxyBaseLLMRequestProcessing:
         if logging_obj is not None and not logging_obj.stream:
             prepare_response_cost(logging_obj, response, datetime.now(timezone.utc))
         processed: Final = await proxy_logging_obj.post_call_success_hook(
-            data=cast(dict[str, object], self.data),  # cast-ok: native ingress creates a string-keyed dict
+            data=self.data,
             user_api_key_dict=user_api_key_dict,
             response=parsed,
         )

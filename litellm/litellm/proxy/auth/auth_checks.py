@@ -3457,8 +3457,6 @@ async def delete_cache_key_object(
     """
     key: Final = hashed_token
 
-    if proxy_logging_obj is not None and proxy_logging_obj.on_key_cache_invalidation is not None:
-        proxy_logging_obj.on_key_cache_invalidation((key,))
     try:
         user_api_key_cache.delete_cache(key=key)
 
@@ -3499,8 +3497,6 @@ async def delete_cache_key_objects(
     an auth refill source, so its batch delete runs beside that chain and a hung Redis costs one
     bounded wait there instead of another in line.
     """
-    if proxy_logging_obj is not None and proxy_logging_obj.on_key_cache_invalidation is not None:
-        proxy_logging_obj.on_key_cache_invalidation(hashed_tokens)
     evict_local(cache_keys=hashed_tokens, user_api_key_cache=user_api_key_cache)
     usage_eviction: Final = (
         ()

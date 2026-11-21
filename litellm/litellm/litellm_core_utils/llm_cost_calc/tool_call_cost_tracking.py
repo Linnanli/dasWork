@@ -194,6 +194,8 @@ class StandardBuiltInToolCostTracking:
         response_object: object = None,
     ) -> float:
         """Handle web search cost calculation."""
+        from litellm.llms import get_cost_for_web_search_request
+
         # A provider-prefixed model (e.g. gemini/gemini-3.1-flash-lite) may not map under the
         # request's custom_llm_provider. _resolve_model_info re-resolves from the prefix and adopts
         # that provider so the cost is routed and priced with the model_info that was actually
@@ -201,33 +203,15 @@ class StandardBuiltInToolCostTracking:
         model_info, resolved_provider = StandardBuiltInToolCostTracking._resolve_model_info(
             model=model, custom_llm_provider=custom_llm_provider
         )
-        return StandardBuiltInToolCostTracking.price_web_search_calls(
-            response_object=response_object,
-            usage=usage,
-            model_info=model_info,
-            custom_llm_provider=resolved_provider,
-            web_search_options=standard_built_in_tools_params.get("web_search_options"),
-        )
-
-    @staticmethod
-    def price_web_search_calls(
-        response_object: object,
-        usage: Usage | None,
-        model_info: ModelInfo | None,
-        custom_llm_provider: str | None,
-        web_search_options: WebSearchOptions | None,
-    ) -> float:
-        """Price observed web search calls using resolved model information."""
-        from litellm.llms import get_cost_for_web_search_request
 
         resolved_usage: Final = StandardBuiltInToolCostTracking._usage_with_anthropic_web_search(
             usage=usage, response_object=response_object
         )
 
         response_model: Final = _output_item_field(response_object, "model")
-        if model_info is not None and resolved_usage is not None and custom_llm_provider is not None:
+        if model_info is not None and resolved_usage is not None and resolved_provider is not None:
             result: Final = get_cost_for_web_search_request(
-                custom_llm_provider=custom_llm_provider,
+                custom_llm_provider=resolved_provider,
                 usage=resolved_usage,
                 model_info=model_info,
                 response_model=response_model if isinstance(response_model, str) else None,
@@ -237,7 +221,7 @@ class StandardBuiltInToolCostTracking:
                 return result
 
         per_call_cost = StandardBuiltInToolCostTracking.get_cost_for_web_search(
-            web_search_options=web_search_options,
+            web_search_options=standard_built_in_tools_params.get("web_search_options", None),
             model_info=model_info,
         )
         return per_call_cost * StandardBuiltInToolCostTracking._count_web_search_calls(response_object)
