@@ -19,6 +19,16 @@ REFERENCE = deployment.NativeImage(IMAGE_ID, clean_room=False, tag_budget_patch=
 CANDIDATE = deployment.NativeImage(IMAGE_ID, clean_room=True, tag_budget_patch=False)
 
 
+class LedgerCutoverTest(unittest.TestCase):
+    def test_cutover_requires_the_writer_to_exit_normally(self):
+        for state in ('', 'running 0', 'exited 137', 'exited 0\nexited 0'):
+            with (self.subTest(state=state),
+                  patch.object(deployment, 'compose', return_value=SimpleNamespace(stdout=state)) as compose):
+                with self.assertRaisesRegex(RuntimeError, '正常退出'):
+                    deployment.ledger_cutover({}, 'rollback', None)
+                compose.assert_called_once()
+
+
 class ConfigurationTest(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

@@ -96,12 +96,20 @@ class _CounterReservationUnavailable(Exception):
         super().__init__("Counter reservation unavailable")
 
 
+class _ReservationBackendUnavailable(Exception):
+    """The counter backend failed before a request was admitted."""
+
+
 def _raise_reservation_unavailable(counter_key: str) -> NoReturn:
     verbose_proxy_logger.warning(
         "fail_closed_budget_enforcement: rejecting request — budget reservation for %s could not be written",
         counter_key,
     )
-    raise HTTPException(
+    raise _ReservationBackendUnavailable
+
+
+def budget_reservation_unavailable_error() -> HTTPException:
+    return HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail=(
             "Budget enforcement unavailable: the budget reservation could not "
@@ -309,11 +317,24 @@ async def reserve_budget_for_request(
                 reservation_cost=reservation_cost,
                 fail_closed_budget_enforcement=fail_closed_budget_enforcement,
             )
-    except Exception:
+    except Exception as error:
         await _release_applied_entries_best_effort(
             entries=applied_entries,
             default_reserved_cost=reservation_cost,
         )
+        if isinstance(error, _ReservationBackendUnavailable):
+            from litellm.proxy.proxy_server import proxy_config
+
+            unavailable: Final = budget_reservation_unavailable_error()
+            on_unavailable: Final = proxy_config.on_budget_reservation_unavailable
+            if on_unavailable is not None:
+                raise on_unavailable(
+                    unavailable,
+                    route,
+                    valid_token,
+                    frozenset(counter.entity_type for counter in counters),
+                ) from None
+            raise unavailable from None
         raise
 
     if not applied_entries:
@@ -1402,8 +1423,8 @@ def _estimate_request_max_cost_for_model(
     input_tokens: int | None = None,
 ) -> float | None:
     estimates: Final = [
-        _max_cost_for_cost_info(
-            request_body=request_body,
+        estimate_max_cost_for_model_info(
+            request_body=cast(dict[str, object], request_body),
             route=route,
             model=model,
             model_info=model_info,
@@ -1415,13 +1436,14 @@ def _estimate_request_max_cost_for_model(
     return max(valid_estimates) if valid_estimates else None
 
 
-def _max_cost_for_cost_info(
-    request_body: dict,
+def estimate_max_cost_for_model_info(
+    request_body: dict[str, object],
     route: str,
     model: str,
     model_info: Mapping[str, object],
     input_tokens: int | None = None,
 ) -> float | None:
+    """Estimate with caller-provided pricing for an already authorized deployment."""
     image_cost: Final = _estimate_image_generation_cost(
         request_body=request_body,
         model_info=model_info,

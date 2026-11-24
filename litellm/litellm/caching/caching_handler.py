@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, Final, Optional, TypeVar
 from pydantic import ConfigDict, SkipValidation, TypeAdapter, ValidationError
 
 import litellm
-from litellm._internal_context import is_internal_call, post_response_phase
+from litellm._internal_context import is_internal_call, post_response_phase, responses_admission
 from litellm._logging import print_verbose, verbose_logger
 from litellm.caching import InMemoryCache
 from litellm.caching.caching import S3Cache, response_cache_phase
@@ -355,6 +355,10 @@ class LLMCachingHandler:
                 cache_check_end_time = time.perf_counter()
 
                 if cached_result is not None and not isinstance(cached_result, list):
+                    if call_type == CallTypes.aresponses.value:
+                        admission: Final = responses_admission.get()
+                        if admission is not None:
+                            await admission.verify()
                     verbose_logger.debug("Cache Hit!")
                     cache_hit: Final = True
                     end_time: Final = datetime.datetime.now()

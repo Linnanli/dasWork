@@ -110,6 +110,10 @@ public final class NativeSessionAccessService {
                 work = planned.get();
                 var member = work.member();
                 boolean blocked = member.routes().isEmpty();
+                checkpoint = "VERIFY_DEPARTMENT_TAGS";
+                if (work.keys().stream().anyMatch(NativeSessionAccessRepository.KeyAccess::writeKey)) {
+                    api.requireSessionDepartmentTags(member.binding());
+                }
                 if (blocked) {
                     checkpoint = "BLOCK_EXISTING_KEYS";
                     for (var key : work.keys()) if (key.sameTeam()) syncKey(member, key);
@@ -131,7 +135,8 @@ public final class NativeSessionAccessService {
                     if (actor != null || lateSession != null) throw failure;
                     return;
                 }
-                boolean rejected = "NATIVE_PERMISSION_WRITE_REJECTED".equals(reason);
+                boolean rejected = "NATIVE_PERMISSION_WRITE_REJECTED".equals(reason)
+                    || "NATIVE_DEPARTMENT_TAG_BINDING_INVALID".equals(reason);
                 journal.finishMember(work, rejected ? "FAILED" : "UNKNOWN", checkpoint+"_"+reason);
             }
         }

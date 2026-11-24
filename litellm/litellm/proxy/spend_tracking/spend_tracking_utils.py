@@ -14,6 +14,7 @@ from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 from typing_extensions import ReadOnly, TypedDict
 
 import litellm
+from litellm._internal_context import responses_admission
 from litellm._logging import verbose_proxy_logger
 from litellm.constants import (
     BILLED_RETRY_ATTEMPT_METADATA_KEY,
@@ -906,13 +907,22 @@ def get_logging_payload(
             _error_information_without_ip_addresses(_OBJECT_MAPPING.validate_python(error_information)),
         )
 
-    if litellm.cache is None:
+    admission: Final = responses_admission.get()
+    scoped_request: Final = admission if admission is not None and admission.call_id == litellm_call_id else None
+    spend_fields: Final = cast(Mapping[str, object], kwargs)  # cast-ok: spend callbacks supply string field names
+    if scoped_request is not None:
+        id = scoped_request.call_id
+    elif admission is not None and spend_fields.get("parent_request_id") == admission.call_id:
+        id = litellm_call_id
+    if scoped_request is not None and scoped_request.denial is not None:
+        cache_key = ""
+    elif litellm.cache is None:
         cache_key = "Cache OFF"
     elif litellm_params.get("preset_cache_key") is not None:
         cache_key = litellm_params["preset_cache_key"]
     else:
         cache_key = litellm.cache.get_cache_key(**kwargs)
-    if cache_hit is True or response_served_from_cache:
+    if scoped_request is None and (cache_hit is True or response_served_from_cache):
         import time
 
         id = f"{id}_cache_hit{time.time()}"  # SpendLogs does not allow duplicate request_id

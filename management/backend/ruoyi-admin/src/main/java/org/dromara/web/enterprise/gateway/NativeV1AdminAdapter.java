@@ -22,6 +22,7 @@ public final class NativeV1AdminAdapter {
                                      String currencyEvidence,Instant startedAt,Instant endedAt,
                                      String status,Instant observedAt,Long requestDurationMs) { }
     private static final DateTimeFormatter SPEND_DATE=DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
+    private static final String DEPARTMENT_TAG_PATH = "/internal/daswork/department-tag";
     private final LiteLlmAdminAdapter transport;private final Clock clock;
     public NativeV1AdminAdapter(LiteLlmAdminAdapter transport,AiJson json,Clock clock){this.transport=Objects.requireNonNull(transport);Objects.requireNonNull(json);this.clock=Objects.requireNonNull(clock);}
     /** Non-secret identity of the configured native management channel, without a network request. */
@@ -46,9 +47,44 @@ public final class NativeV1AdminAdapter {
         try {if(!(map(request("GET","/model/info",null)).get("data") instanceof List<?>))throw unknown();}
         catch(EnterpriseException unavailable){throw new EnterpriseException("NATIVE_MANAGEMENT_NOT_READY",503,"原生部门管理前置条件尚未核验");}
     }
-    public void createDepartment(String tag,String budgetId){
-        nativeId(tag);nativeId(budgetId);request("POST","/tag/new",Map.of("name",tag,"budget_id",budgetId));
-        if(!budgetId.equals(observeBudget(Subject.DEPARTMENT,tag).budgetId()))throw unknown();
+    public void provisionDepartmentTag(String tag, String budgetId, String organizationId) {
+        nativeId(tag);
+        nativeId(budgetId);
+        nativeId(organizationId);
+        var binding = map(request("PUT", DEPARTMENT_TAG_PATH,
+            Map.of("name", tag, "budget_id", budgetId, "organization_id", organizationId)));
+        if (!tag.equals(binding.get("name")) || !budgetId.equals(binding.get("budget_id"))
+            || !organizationId.equals(binding.get("organization_id"))) throw unknown();
+    }
+
+    public boolean departmentTagBound(String tag, String budgetId, String organizationId) {
+        var binding = readDepartmentTag(tag).orElseThrow(NativeV1AdminAdapter::unknown);
+        if (!budgetId.equals(binding.get("budget_id"))) throw unknown();
+        var owner = binding.get("organization_id");
+        if (owner == null) return false;
+        if (!organizationId.equals(owner)) throw unknown();
+        return true;
+    }
+
+    void requireSessionDepartmentTags(KeyBinding binding) {
+        for (String tag : binding.ancestorTags()) {
+            var tagBinding = readDepartmentTag(tag);
+            if (tagBinding.isEmpty() || !binding.organizationId().equals(tagBinding.get().get("organization_id"))) {
+                throw new EnterpriseException("NATIVE_DEPARTMENT_TAG_BINDING_INVALID", 409, "部门 Tag 未开通或不属于当前组织");
+            }
+        }
+    }
+
+    private Optional<Map<String, Object>> readDepartmentTag(String tag) {
+        nativeId(tag);
+        var response = exchange("GET", DEPARTMENT_TAG_PATH + "?name=" + tag, null);
+        if (response.status() == 404) {
+            Arrays.fill(response.body(), (byte) 0);
+            return Optional.empty();
+        }
+        var binding = map(result(response));
+        if (!tag.equals(binding.get("name")) || !binding.containsKey("organization_id")) throw unknown();
+        return Optional.of(binding);
     }
     public void createUser(String userId){
         nativeId(userId);var body=new LinkedHashMap<String,Object>();body.put("user_id",userId);body.put("max_budget",null);body.put("budget_duration","1mo");

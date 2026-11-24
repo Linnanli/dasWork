@@ -257,7 +257,17 @@ def _stream_export_rows(
     return stream()
 
 
+async def organization_usage_access() -> None:
+    return None
+
+
 def _register_aggregated_route(router: APIRouter, resolver: EntityScopeResolver, prefix: str) -> None:
+    dependencies: Final = (
+        (Depends(user_api_key_auth), Depends(organization_usage_access))
+        if resolver.entity == "organization"
+        else (Depends(user_api_key_auth),)
+    )
+
     @management_endpoint_wrapper
     async def aggregated(
         entity_query: Annotated[EntityQuery, Depends(resolver.query)],
@@ -300,7 +310,7 @@ def _register_aggregated_route(router: APIRouter, resolver: EntityScopeResolver,
         methods=["GET"],
         name=resolver.operation_names["aggregated"],
         tags=list(resolver.tags),
-        dependencies=(Depends(user_api_key_auth),),
+        dependencies=dependencies,
         response_model=SpendAnalyticsPaginatedResponse,
         include_in_schema=prefix != "/end_user",
     )
@@ -478,6 +488,12 @@ def _register_model_top_keys_route(router: APIRouter, resolver: EntityScopeResol
 
 
 def _register_export_route(router: APIRouter, resolver: EntityScopeResolver, prefix: str) -> None:
+    dependencies: Final = (
+        (Depends(user_api_key_auth), Depends(organization_usage_access))
+        if resolver.entity == "organization"
+        else (Depends(user_api_key_auth),)
+    )
+
     @management_endpoint_wrapper
     async def export(
         entity_query: Annotated[EntityQuery, Depends(resolver.query)],
@@ -523,7 +539,7 @@ def _register_export_route(router: APIRouter, resolver: EntityScopeResolver, pre
         methods=["GET"],
         name=resolver.operation_names["export"],
         tags=list(resolver.tags),
-        dependencies=(Depends(user_api_key_auth),),
+        dependencies=dependencies,
         response_class=StreamingResponse,
         responses={
             200: {

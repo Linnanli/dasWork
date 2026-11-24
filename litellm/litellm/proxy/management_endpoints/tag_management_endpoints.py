@@ -30,7 +30,7 @@ from litellm.proxy.management_endpoints.common_daily_activity import (
     SpendAnalyticsPaginatedResponse,
     get_daily_activity,
 )
-from litellm.proxy.management_helpers.utils import handle_budget_for_entity
+from litellm.proxy.management_helpers.utils import handle_budget_for_entity, subject_budget_scope, subject_budget_writer
 from litellm.repositories.daily_activity_buckets import api_key_from_bucket
 from litellm.repositories.model_repository import ModelRepository
 from litellm.repositories.table_repositories import (
@@ -401,7 +401,7 @@ async def _add_tag_to_deployment(deployment: "Deployment", tag: str):
 @router.post(
     "/tag/update",
     tags=["tag management"],
-    dependencies=[Depends(user_api_key_auth)],
+    dependencies=[Depends(user_api_key_auth), Depends(subject_budget_scope)],
 )
 async def update_tag(
     tag: TagUpdateRequest,
@@ -429,6 +429,12 @@ async def update_tag(
 
     if prisma_client is None:
         raise HTTPException(status_code=500, detail="Database not connected")
+
+    write_budget: Final = subject_budget_writer.get()
+    if write_budget is not None:
+        budget_response: Final = await write_budget(tag, user_api_key_dict, prisma_client)
+        if budget_response is not None:
+            return budget_response
 
     try:
         # Check if tag exists
@@ -726,11 +732,15 @@ async def delete_tag(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+async def tag_usage_access() -> None:
+    return None
+
+
 @router.get(
     "/tag/daily/activity",
     response_model=SpendAnalyticsPaginatedResponse,
     tags=["tag management"],
-    dependencies=[Depends(user_api_key_auth)],
+    dependencies=[Depends(user_api_key_auth), Depends(tag_usage_access)],
 )
 async def get_tag_daily_activity(
     tags: str | None = None,

@@ -254,8 +254,10 @@ class NativeV1SourceContractIT {
             assertNotEquals(sampled.get(0).pricingDigest(),sampled.get(1).pricingDigest());
             assertEquals(candidates.get(1).cost().offPeakPricing(),sampled.get(1).pricing().get("off_peak_pricing"));assertFalse(sampled.get(1).undeclaredFields().contains("off_peak_pricing"));
             var budgets=new NativeV1AdminAdapter(transport,JSON,Clock.systemUTC());String tag="dw-tag-"+UUID.randomUUID(),budget="dw-budget-"+UUID.randomUUID();Instant intent=Instant.now();
-            budgets.requireDepartmentManagementReady();budgets.createBudget(budget,null,NativeV1Contracts.Subject.DEPARTMENT,intent);budgets.createDepartment(tag,budget);
+            budgets.requireDepartmentManagementReady();budgets.createBudget(budget,null,NativeV1Contracts.Subject.DEPARTMENT,intent);
+            assertEquals(200, call("POST", "/tag/new", Map.of("name", tag, "budget_id", budget)).statusCode());
             var before=budgets.observeBudget(NativeV1Contracts.Subject.DEPARTMENT,tag);assertNull(before.spend());
+            assertEquals(budget, before.budgetId());
             assertEquals(NativeV1Contracts.Presence.SOURCE_UNAVAILABLE,before.spendPresence());
             var changed=budgets.adjustBudget(tag,new NativeV1Contracts.BudgetChange(NativeV1Contracts.Subject.DEPARTMENT,NativeV1Contracts.BudgetAction.LIMIT,new java.math.BigDecimal("100")));
             assertEquals(before.resetAt(),changed.resetAt());assertEquals(before.budgetId(),changed.budgetId());

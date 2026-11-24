@@ -15,6 +15,7 @@ import java.nio.file.*;
 import java.security.KeyStore;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.*;
@@ -33,6 +34,37 @@ class NativeV1AdminAdapterTest {
     @BeforeAll static void certificates(){tls=new DeploymentTestTls();}
     @AfterAll static void closeCertificates() throws Exception {tls.close();}
     @AfterEach void close(){if(transport!=null)transport.close();if(server!=null)server.stop(0);}
+    @Test void departmentTagsMustAllExistAndBelongToTheKeyOrganization() throws Exception {
+        var names = new ConcurrentLinkedQueue<String>();
+        var leafState = new AtomicReference<>("dw-org");
+        start(exchange -> {
+            assertEquals("GET",exchange.getRequestMethod());
+            assertEquals("/internal/daswork/department-tag",exchange.getRequestURI().getPath());
+            String name = exchange.getRequestURI().getQuery().substring("name=".length());
+            names.add(name);
+            String owner = name.equals("dw-root") ? "dw-org" : leafState.get();
+            if (owner.equals("missing")) {
+                exchange.getResponseHeaders().set("Content-Type","application/json");
+                exchange.sendResponseHeaders(404,-1);
+                exchange.close();
+                return;
+            }
+            var tag = new LinkedHashMap<String,Object>();
+            tag.put("name",name);
+            tag.put("organization_id",owner.equals("unbound") ? null : owner);
+            reply(exchange,tag);
+        });
+        var binding = new KeyBinding("dw-org","dw-user","dw-team",List.of("dw-root","dw-leaf"),1,1);
+
+        adapter.requireSessionDepartmentTags(binding);
+        assertEquals(binding.ancestorTags(),List.copyOf(names));
+        for (String state : List.of("missing","unbound","dw-other-org")) {
+            leafState.set(state);
+            var rejected = assertThrows(EnterpriseException.class,() -> adapter.requireSessionDepartmentTags(binding));
+            assertEquals("NATIVE_DEPARTMENT_TAG_BINDING_INVALID",rejected.code(),state);
+        }
+    }
+
     @Test void trackedTeamWriteRequiresReviewedReadyProcessAndBindsOriginalReceipt() throws Exception {
         String process=UUID.randomUUID().toString(),intent=UUID.randomUUID().toString(),token=UUID.randomUUID().toString();
         start(exchange->{var request=body(exchange);payload.set(request);

@@ -39,7 +39,7 @@ bash management/litellm-runtime/build-image.sh
 
 首次构建或更新 Runtime 后，先构建 LiteLLM 基础镜像。产品派生镜像在构建时通过安装清单确认日期计价与费率重载补丁。升级时一起更新派生镜像和后端，因为旧版后端启动仍会调用已移除的日期探测接口。Compose 等待 LiteLLM 健康后启动 Java，Java 通过现有内部 TLS 通道调用原生管理 API。
 
-正常部署没有许可模拟、测试上游或测试时钟。`LITELLM_LICENSE` 默认空，服务可启动，但原生企业模型能力仍需真实许可。配置 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 为实际允许的 Provider 主机后再接入模型。实际许可、Provider 凭据、人民币价格与计费需要分别验收。
+正常部署关闭许可模拟、测试上游和测试时钟。原生 Proxy 的洁净室候选使用空的 `LITELLM_LICENSE`，通过 `native.yaml` 的 `daswork_enterprise` 注册 DasWork 所需能力。先配置 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS`，再配置实际 Provider 凭据并验收人民币费率与计费。
 
 原生预算协调通过 `native.yaml` 的 `general_settings.coordination_redis` 连接现有 `redis`，密码引用由 Compose 注入，未新增 Redis 服务。2026-11-07 本轮补齐该接线并通过固定镜像隔离检查；常驻容器未重启／重建，新环境引用尚未应用。实际配置状态、最小验证及后续维护边界见[单实例收口](../../docs/specs/litellm-single-instance-closeout-20261107.md)。
 
@@ -164,9 +164,28 @@ cd ../..
 
 `down` 保留数据，不接受删卷参数。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock；旧 AI 数据不提供自动转换。原生库仅在全空时使用所选镜像初始化。参考镜像使用 Prisma，洁净室镜像使用镜像内的 schema 初始化命令，并对非空库执行只读检查。版本升级应先备份、核对兼容性，再单独执行对应版本的维护。
 
-洁净室验收通过现有 `DASWORK_NATIVE_IMAGE` 指向选定候选，`LITELLM_LICENSE` 留空。`./daswork smoke` 核对运行容器的镜像 ID、内部 TLS 就绪探针、数据库 schema 和实际 Java Hook 拒绝。候选构建来源和验收要求见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
+原生 Proxy 洁净室验收通过私有部署配置的 `DASWORK_NATIVE_IMAGE` 指向已构建候选。候选的默认入口为 `python -m uvicorn litellm.proxy.proxy_server:app`，端口、单 worker、生命周期和 TLS 参数来自 Compose。`./daswork smoke` 核对运行容器的镜像 ID、内部 TLS 就绪探针、数据库 schema 和实际 Java Hook 拒绝。候选构建和冻结见[原生接入执行计划](../../docs/specs/litellm-daswork-enterprise-integration-plan.md)及[洁净室候选源码入口](../../management/litellm-runtime/README.md#洁净室候选源码入口)。
 
 停止 LiteLLM 时，Uvicorn 给已开始的流最多 30 秒收尾，容器给进程 40 秒退出。等待超时的流会提前结束，客户端只收到退出前已发送的事件。单实例停止期间推理暂停。隔离验收结果见 [Runtime 裁剪执行计划](../../docs/adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
+
+### 旧 Ledger 与原生费用写入交接
+
+Key 接点冻结候选已完成开发旧库的正常交接和回切演练。交接依赖原写入方排空费用并正常退出。批写前强停的请求可能已经成功返回，费用仍未入账。 [交接证据](../../management/litellm-runtime/native-integration-verification.md#本次改造验证) · [原生强停观察](../../management/litellm-runtime/native-integration-verification.md#原生记账的强停观察)
+
+开发旧库演练使用独立 PostgreSQL 和 Redis AOF 卷，保留实际旧 Ledger 镜像 ID、库和 AOF 的配套备份。在维护窗口切断推理入口与 Java 预算管理写入，等旧进程完成在途请求及费用回放。按调用 ID 从独立预期核对费用、收据、Key 累计和预算，确认旧 Redis 的 `daswork:session:uncommitted-fees:v1` 已空并正常停止旧进程。排空有差异时，保留旧镜像排障并复核，交接命令不会接管旧回放。
+
+保持入口关闭，在私有部署配置改用本轮原生 Proxy 候选镜像。保留同一存储与现有 Key、salt 和密钥。先采集只读快照，核对各表的记录数和摘要以及当期上海月度消费，再用该快照执行交接。
+
+```bash
+./daswork compose stop litellm
+./daswork migrate --native-ledger-cutover upgrade > /path/to/drained.json
+./daswork migrate --native-ledger-cutover upgrade /path/to/drained.json
+./daswork up
+```
+
+交接要求旧回放与原生费用缓冲均为空，并检查 Redis AOF 状态。迁移使用 Java 管理的 Organization、User、部门 Tag 及其当前上海月度预算，将旧月窗的消费写入原生主体累计。旧 Ledger 仍使用历史重置点时，交接在同一事务内将其推进到下个上海月初，确保候选启动时保留已导入的本月余额。快照记录预算绑定、当前月份和消费摘要，以及逐笔费用、旧收据、四类日报和会话 Key 累计的计数与摘要。已有预算额度、Key 累计、日志、收据和日报保持在各自原表。Redis 只清理这些主体的消费缓存，等待 AOF 确认。失败时保持入口关闭，按报错复核后重试；原快照一致时重复执行只会得到相同金额。启动后用两个原 Key 各完成一次调用，对照独立供应商发送与持久化结果，再开放入口。
+
+回切同样先停新入口，等待原生 Proxy 排空并正常退出。升级和回切均保留已正常退出的原写入容器供命令检查，核对快照后再由 Compose 替换容器。在私有配置仍选原生候选时，将命令中的 `upgrade` 换为 `rollback`，使用回切前新采集、已核对的快照，再切回原 Ledger 镜像。回切把当前原生主体累计写回同一上海月窗，继续使用已排空的 Redis。历史 AOF 只用于隔离恢复验证，使用实际旧镜像在副本上复放已结算的旧费用并核对收据去重。每次交接的快照及应用均在同一上海月份内完成，窗口切换后重新对账。回切须等候选完成当月的原生预算重置。
 
 ### Tag 预算补丁的存量切换
 
@@ -199,6 +218,8 @@ sudo ./daswork recover-admin --account admin.login
 默认只监听回环地址。现有 frontend Nginx 在推理端口终止 TLS，仅转发 `POST /responses` 和 `POST /v1/responses`。Java 管理 API 走容器内部。跨机器访问时，将 `ENTERPRISE_NATIVE_INFERENCE_BASE_URL` 设为 Desktop 和部署机均可访问的 HTTPS 地址，例如 `https://inference.example.com/v1`，并配置相应监听地址、完整证书链及 Desktop 信任。Nginx 使用入口目录中的 `ca.crt` 独立验证内部 LiteLLM 证书，内部证书须覆盖 `litellm`。若升级时更新了内部证书，同步更新 Java 管理连接的证书指纹和信任配置。管理页 HTTPS 由部署侧入口反向代理负责。
 
 `./daswork init` 为新环境生成独立推理入口证书，并为本机探测配置 CA。已有环境升级时，在原部署配置中设置 `NATIVE_INGRESS_TLS_ROOT`，指向仅含入口证书 `inference.crt`、其私钥 `inference.key` 及内部 LiteLLM CA `ca.crt` 的绝对目录。探测默认信任系统 CA。入口使用私有 CA 时，另设 `NATIVE_INGRESS_SMOKE_CA_FILE` 指向部署机用于验证入口证书的 CA PEM 文件。改用受系统信任的入口证书时，可移除此项。
+
+业务部门仍由 Java 管理，LiteLLM 管理接口不对外开放。确认网关 Team 不再使用后，如需清理，使用原生 `/team/delete`，保留对应 Tag 和预算。运行期间不要绕过 Java 删除托管部门 Tag 或变更其归属，会话 Key 改绑依赖 Java 查到的部门归属。
 
 ## 验证
 

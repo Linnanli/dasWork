@@ -16,6 +16,7 @@ UPSTREAM_PACKAGE = re.compile(r"^litellm[-_.]+enterprise(?:$|[-_.])", re.IGNOREC
 UPSTREAM_REQUIREMENT = re.compile(r"^litellm[-_.]+enterprise(?=\s|[<>=!~;\[@(]|$)", re.IGNORECASE)
 RUNTIME_PROBE = """\
 import importlib.metadata as metadata
+import importlib.resources
 import importlib.util
 import json
 import os
@@ -30,9 +31,12 @@ if os.environ.get('LITELLM_LICENSE'):
     raise RuntimeError('The image configured a LiteLLM license')
 from litellm.proxy import proxy_server
 from litellm.rust_bridge import _native as bridge
-from daswork_enterprise.app import create_app
-if any(name in sys.modules for name in names) or not callable(create_app) or not callable(proxy_server.app):
-    raise RuntimeError('Proxy or product factory import failed')
+from daswork_enterprise.native import register
+if any(name in sys.modules for name in names) or not callable(register) or not callable(proxy_server.app):
+    raise RuntimeError('Native Proxy or DasWork registration import failed')
+schema = importlib.resources.files('daswork_enterprise').joinpath('schema.sql')
+if not schema.read_text(encoding='utf-8').strip():
+    raise RuntimeError('The packaged DasWork schema is empty')
 path = pathlib.Path(bridge.__file__)
 with path.open('rb') as stream:
     if stream.read(4) != b'\\x7fELF':
@@ -45,9 +49,10 @@ for distribution in metadata.distributions():
     installed.append([name, distribution.version])
 print('DASWORK_CLEAN_ROOM_PROBE ' + json.dumps({
     'distributions': sorted(installed),
-    'gatewayModule': create_app.__module__,
+    'gatewayModule': register.__module__,
     'nativeBridge': str(path),
     'proxyModule': proxy_server.__name__,
+    'schema': str(schema),
     'python': '.'.join(map(str, sys.version_info[:3])),
 }, sort_keys=True))
 """
@@ -135,7 +140,7 @@ def scan_archive(stream, inspected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image_id", help="Immutable local image ID (sha256:...)")
-    parser.add_argument("--source-commit", required=True, help="Full fork commit used for the subtree import")
+    parser.add_argument("--source-commit", required=True, help="Full commit in the exported product repository")
     parser.add_argument("--source-tree", required=True, help="Full Git tree object of that commit")
     args = parser.parse_args()
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", args.image_id) or not all(
@@ -144,6 +149,8 @@ def main():
         parser.error("Expected an immutable Docker image ID and two full Git object IDs")
     config = json.loads(subprocess.check_output(["docker", "image", "inspect", args.image_id]))[0]
     labels = config["Config"].get("Labels") or {}
+    if config["Config"].get("Entrypoint") != ["python", "-m", "uvicorn", "litellm.proxy.proxy_server:app"]:
+        raise RuntimeError("The image does not start the native Proxy")
     if config["Id"] != args.image_id or any(labels.get(key) != value for key, value in {
         "org.daswork.litellm-runtime": "clean-room",
         "org.daswork.source-commit": args.source_commit,

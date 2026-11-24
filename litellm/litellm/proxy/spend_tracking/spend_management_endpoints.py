@@ -2493,10 +2493,14 @@ def _build_spend_log_search_condition(
     return _SpendLogSearchCondition(sql=sql, params=(search, start_date, end_date))
 
 
+async def spend_logs_v2_access() -> None:
+    return None
+
+
 @router.get(
     "/spend/logs/v2",
     tags=["Budget & Spend Tracking"],
-    dependencies=[Depends(user_api_key_auth)],
+    dependencies=[Depends(spend_logs_v2_access), Depends(user_api_key_auth)],
     responses={
         200: {"model": dict[str, object]},
     },

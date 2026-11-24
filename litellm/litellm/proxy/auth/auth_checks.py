@@ -3457,6 +3457,8 @@ async def delete_cache_key_object(
     """
     key: Final = hashed_token
 
+    if proxy_logging_obj is not None and proxy_logging_obj.on_key_cache_invalidation is not None:
+        proxy_logging_obj.on_key_cache_invalidation((key,))
     try:
         user_api_key_cache.delete_cache(key=key)
 
@@ -3497,6 +3499,8 @@ async def delete_cache_key_objects(
     an auth refill source, so its batch delete runs beside that chain and a hung Redis costs one
     bounded wait there instead of another in line.
     """
+    if proxy_logging_obj is not None and proxy_logging_obj.on_key_cache_invalidation is not None:
+        proxy_logging_obj.on_key_cache_invalidation(hashed_tokens)
     evict_local(cache_keys=hashed_tokens, user_api_key_cache=user_api_key_cache)
     usage_eviction: Final = (
         ()
@@ -7734,6 +7738,9 @@ async def tag_max_budget_check_for_tags(
     if prisma_client is None or not tags:
         return
 
+    from litellm.proxy.proxy_server import general_settings_view, get_current_spend
+
+    require_remaining_budget: Final = general_settings_view().get("daswork_enterprise") is True
     tag_objects: Final = await get_tag_objects_batch(
         tag_names=tags,
         prisma_client=prisma_client,
@@ -7749,20 +7756,20 @@ async def tag_max_budget_check_for_tags(
 
         # Check if tag has budget limits
         if tag_object.litellm_budget_table is not None and tag_object.litellm_budget_table.max_budget is not None:
-            from litellm.proxy.proxy_server import get_current_spend
-
+            maximum = tag_object.litellm_budget_table.max_budget
             tag_spend = await get_current_spend(
                 counter_key=f"spend:tag:{tag_name}",
                 fallback_spend=tag_object.spend or 0.0,
-                max_budget=tag_object.litellm_budget_table.max_budget,
+                max_budget=maximum,
                 fallback_authoritative=True,
             )
-            if tag_spend <= tag_object.litellm_budget_table.max_budget:
+            # The managed department must have remaining budget, including before its first request.
+            if tag_spend <= maximum and not (require_remaining_budget and tag_spend == maximum):
                 continue
             raise litellm.BudgetExceededError(
                 current_cost=tag_spend,
-                max_budget=tag_object.litellm_budget_table.max_budget,
-                message=f"Budget has been exceeded! Tag={tag_name} Current cost: {tag_spend}, Max budget: {tag_object.litellm_budget_table.max_budget}",
+                max_budget=maximum,
+                message=f"Budget has been exceeded! Tag={tag_name} Current cost: {tag_spend}, Max budget: {maximum}",
                 entity_type=Litellm_EntityType.TAG.value,
                 entity_id=tag_name,
             )

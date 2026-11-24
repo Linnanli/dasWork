@@ -25,7 +25,7 @@ from httpx import Response, Timeout
 from pydantic import BaseModel, JsonValue, TypeAdapter
 
 import litellm
-from litellm._internal_context import in_mirrored_call, outside_mirrored_call, post_response_phase
+from litellm._internal_context import in_mirrored_call, outside_mirrored_call, post_response_phase, responses_admission
 from litellm._logging import (
     is_debugging_on,
     redact_string,
@@ -7511,6 +7511,9 @@ class StandardLoggingPayloadSetup:
         litellm_params: dict[str, object],
         proxy_server_request: Mapping[str, object],
     ) -> list[str]:
+        admission: Final = responses_admission.get()
+        if admission is not None and admission.trusted_tags is not None:
+            return list(admission.trusted_tags)
         metadata: Final = cast(  # cast-ok: request metadata is caller-provided
             Mapping[str, object], litellm_params.get("metadata") or {}
         )
@@ -8133,13 +8136,9 @@ def _get_traceback_str_for_error(error_str: str) -> str:
     return traceback.format_exc()
 
 
-from decimal import Decimal
-
-# used for unit testing
-from typing import Any
-
-
 def create_dummy_standard_logging_payload() -> StandardLoggingPayload:
+    from decimal import Decimal
+
     # First create the nested objects with proper typing
     model_info: Final = StandardLoggingModelInformation(model_map_key="gpt-3.5-turbo", model_map_value=None)
 

@@ -83,7 +83,11 @@ from litellm.proxy.management_helpers.object_permission_utils import (  # noqa: 
     handle_update_object_permission_common,
     set_object_permission,
 )
-from litellm.proxy.management_helpers.utils import management_endpoint_wrapper
+from litellm.proxy.management_helpers.utils import (
+    management_endpoint_wrapper,
+    subject_budget_scope,
+    subject_budget_writer,
+)
 from litellm.proxy.utils import handle_exception_on_proxy, hash_password
 from litellm.repositories.organization_repository import OrganizationRepository
 from litellm.repositories.prisma_protocols import TableActions
@@ -1693,7 +1697,7 @@ def can_user_call_user_update(
 @router.post(
     "/user/update",
     tags=["Internal User management"],
-    dependencies=[Depends(user_api_key_auth)],
+    dependencies=[Depends(user_api_key_auth), Depends(subject_budget_scope)],
 )
 @management_endpoint_wrapper
 async def user_update(
@@ -1752,6 +1756,14 @@ async def user_update(
         - budget_limits: Optional[list] - List of concurrent budget windows for the user. Each window specifies a budget_limit, time_period, and optional budget_duration. Example - [{"budget_limit": 10.0, "time_period": "1d"}, {"budget_limit": 50.0, "time_period": "7d"}].
 
     """
+    from litellm.proxy.proxy_server import prisma_client
+
+    write_budget: Final = subject_budget_writer.get()
+    if write_budget is not None and prisma_client is not None:
+        budget_response: Final = await write_budget(data, user_api_key_dict, prisma_client)
+        if budget_response is not None:
+            return budget_response
+
     try:
         verbose_proxy_logger.debug("/user/update: Received data = %s", data)
 

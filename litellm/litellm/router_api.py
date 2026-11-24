@@ -36,7 +36,7 @@ import hashlib
 import inspect
 import json
 import warnings
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -1373,6 +1373,20 @@ class RegistryReader(Protocol):
     def registry(self) -> "RouterRegistry": ...
 
 
+@dataclass(frozen=True, slots=True)
+class ResponsesDeploymentScope:
+    """Bound a host-authorized attempt to a single registry snapshot."""
+
+    deployment_ids: frozenset[str]
+    registry_version: int
+    on_dispatch: Callable[[str], None]
+    on_failure: Callable[[Exception], None] | None = None
+    can_retry: Callable[[Exception], bool] | None = None
+    on_stream_open: Callable[["BaseResponsesAPIStreamingIterator"], None] | None = None
+    can_continue_stream: Callable[[Exception, bool], bool] | None = None
+    on_retry_recorded: Callable[[Exception], None] | None = None
+
+
 class RoutingContext:
     """
     What a routing plugin (strategy, pre-call check, sub-router) may use of the router. Plugins get
@@ -1563,6 +1577,7 @@ __all__ = [
     "SETTING_FIELDS",
     "ApplyResult",
     "ChangeSet",
+    "ResponsesDeploymentScope",
     "RouterHealth",
     "RouterRegistry",
     "RouterSettings",

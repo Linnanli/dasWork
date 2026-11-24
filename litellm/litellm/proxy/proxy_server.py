@@ -54,6 +54,7 @@ from typing import (
     get_origin,
     get_type_hints,
 )
+from weakref import WeakValueDictionary
 
 import anyio
 import anyio.lowlevel
@@ -221,6 +222,8 @@ if TYPE_CHECKING:
 
     from litellm.integrations.opentelemetry import OpenTelemetry
     from litellm.proxy.health_check_utils.shared_health_check_manager import SharedHealthCheckManager
+    from litellm.proxy.management_endpoints.key_management_endpoints import KeyGenerateHook, KeyUpdateHook
+    from litellm.proxy.management_endpoints.team_endpoints import TeamMembersWrittenHook
 
     Span = _Span | Any
 else:
@@ -312,7 +315,7 @@ from functools import lru_cache, partial
 import litellm
 import litellm._redis
 from litellm import Router
-from litellm._internal_context import service_target, with_service_target
+from litellm._internal_context import responses_admission, service_target, with_service_target
 from litellm._logging import (
     STARTUP_OUTPUT_SETTINGS,
     print_startup_message,
@@ -482,7 +485,9 @@ from litellm.proxy.common_request_processing import (  # noqa: F401, RUF100  # l
 from litellm.proxy.common_utils.auth_cache_invalidation_pubsub import (
     AuthCacheInvalidationSubscriber,
 )
-from litellm.proxy.common_utils.callback_utils import initialize_callbacks_on_proxy
+from litellm.proxy.common_utils.callback_utils import (
+    initialize_callbacks_on_proxy,  # pyright: ignore[reportUnknownVariableType]  # native YAML loader accepts its full legacy configuration
+)
 from litellm.proxy.common_utils.codex_model_catalog import codex_model_list_body
 from litellm.proxy.common_utils.config_includes import resolve_include_file_path, resolve_includes
 from litellm.proxy.common_utils.config_sync_pubsub import ConfigSyncSubscriber
@@ -1508,14 +1513,21 @@ def _forget_prisma_client() -> None:
 
 
 @asynccontextmanager
-async def proxy_startup_event(app: FastAPI) -> AsyncGenerator[ProxyLifespanState, None]:
+async def proxy_startup_event(
+    app: FastAPI, *, register_spend_callbacks: bool = True
+) -> AsyncGenerator[ProxyLifespanState, None]:
     with GracefulShutdownManager.capture_sigterm():
-        async with AsyncExitStack() as resources, _proxy_lifespan(app, resources) as state:
+        async with (
+            AsyncExitStack() as resources,
+            _proxy_lifespan(app, resources, register_spend_callbacks=register_spend_callbacks) as state,
+        ):
             yield state
 
 
 @asynccontextmanager
-async def _proxy_lifespan(app: FastAPI, resources: AsyncExitStack) -> AsyncGenerator[ProxyLifespanState, None]:
+async def _proxy_lifespan(
+    app: FastAPI, resources: AsyncExitStack, *, register_spend_callbacks: bool = True
+) -> AsyncGenerator[ProxyLifespanState, None]:
     global \
         prisma_client, \
         master_key, \
@@ -1720,6 +1732,7 @@ async def _proxy_lifespan(app: FastAPI, resources: AsyncExitStack) -> AsyncGener
         llm_router=llm_router,
         proxy_logging_obj=proxy_logging_obj,
         redis_usage_cache=transaction_buffer_redis_cache,
+        register_spend_callbacks=register_spend_callbacks,
     )
 
     ## V2 OTEL: publish the chosen V2 logger's TracerProvider as the OTel global.
@@ -1910,6 +1923,12 @@ async def _proxy_lifespan(app: FastAPI, resources: AsyncExitStack) -> AsyncGener
             async with AsyncExitStack() as admin_mcp_stack:
                 try:
                     await admin_mcp_stack.enter_async_context(admin_mcp_lifespan(app))
+                    if general_settings_view().get("daswork_enterprise") is True:
+                        if not register_spend_callbacks:
+                            raise RuntimeError("DasWork requires the native spend writer")
+                        from daswork_enterprise.native import register
+
+                        await admin_mcp_stack.enter_async_context(register(app, premium_user))
                     gc.freeze()
                     verbose_proxy_logger.warning("gc.freeze pinned %d startup objects", gc.get_freeze_count())
                     yield state
@@ -5785,6 +5804,14 @@ class ProxyConfig:
 
     def __init__(self) -> None:
         self.config: Mapping[str, object] = MappingProxyType({})
+        self._configured_custom_callbacks: Final = WeakValueDictionary[int, CustomLogger]()
+        self.on_key_generate: KeyGenerateHook | None = None
+        self.prepare_key_update: KeyUpdateHook | None = None
+        self.on_team_members_written: TeamMembersWrittenHook | None = None
+        self.on_budget_reservation_unavailable: (
+            Callable[[HTTPException, str, UserAPIKeyAuth, frozenset[str]], HTTPException | ProxyException] | None
+        ) = None
+        self.should_track_spend_failure: Callable[[str, Exception], bool] | None = None
         self.auto_router_db_catalog: tuple[AutoRouterCatalogEntry, ...] | None = None
         self._last_semantic_filter_config: dict[str, object] | None = None
         self._last_websearch_interception_config: dict[str, object] | None = None
@@ -5826,6 +5853,17 @@ class ProxyConfig:
                 "environment_variables": self.environment_variables,
             }
         )
+
+    def sync_configured_custom_callbacks(self, new_callbacks: tuple[CustomLogger, ...]) -> None:
+        active_ids: Final = {id(callback) for callback in litellm.callbacks}
+        for callback_id in tuple(self._configured_custom_callbacks):
+            if callback_id not in active_ids:
+                self._configured_custom_callbacks.pop(callback_id, None)
+        for callback in new_callbacks:
+            self._configured_custom_callbacks[id(callback)] = callback
+
+    def is_configured_custom_callback(self, callback: CustomLogger) -> bool:
+        return self._configured_custom_callbacks.get(id(callback)) is callback
 
     def _load_yaml_settings_stores(self, config: Mapping[str, object]) -> None:
         for section, store in self._settings_stores.items():
@@ -6833,6 +6871,7 @@ class ProxyConfig:
                         config_file_path=config_file_path,
                         litellm_settings=litellm_settings,
                         callback_specific_params=callback_settings,
+                        on_custom_callbacks_registered=self.sync_configured_custom_callbacks,
                     )
 
                 elif key == "model_group_settings":
@@ -10932,10 +10971,12 @@ class ProxyStartupEvent:
         llm_router: Router | None,
         proxy_logging_obj: ProxyLogging,
         redis_usage_cache: RedisCache | None,
+        *,
+        register_spend_callbacks: bool = True,
     ):
         """Initialize logging and alerting on startup"""
-        ## COST TRACKING ##
-        cost_tracking()
+        if register_spend_callbacks:
+            cost_tracking()
 
         proxy_logging_obj.startup_event(llm_router=llm_router, redis_usage_cache=redis_usage_cache)
 
@@ -15504,15 +15545,30 @@ async def _with_anthropic_content_errors(count: Awaitable[TokenCountResponse]) -
 async def _routed_count_deployment(
     model: str, responses_request: Mapping[str, object] | None
 ) -> Mapping[str, object] | None:
+    admission: Final = responses_admission.get() if responses_request is not None else None
+    scope: Final = admission.count_scope if admission is not None else None
+    routing: Final = dict(_responses_routing_kwargs(responses_request))
+    if scope is not None and scope.team_id is not None:
+        routing["metadata"] = {"user_api_key_team_id": scope.team_id}
     if llm_router is None:
         return None
     try:
-        return await llm_router.select(model, dict(_responses_routing_kwargs(responses_request)))
+        selected: Final = await llm_router.select(model, routing)
     except Exception:
         verbose_proxy_logger.exception(
             "litellm.proxy.proxy_server.token_counter(): Exception occured while getting deployment"
         )
+        if scope is not None and scope.team_id is not None:
+            raise ProxyException("model_not_allowed", "model_not_allowed", "model", code=403) from None
         return None
+    if scope is not None and scope.team_id is not None:
+        info: Final = as_str_mapping(selected.get("model_info")) or {}
+        if info.get("team_id") not in (None, scope.team_id) or info.get("organization_id") not in (
+            None,
+            scope.organization_id,
+        ):
+            raise ProxyException("model_not_allowed", "model_not_allowed", "model", code=403)
+    return selected
 
 
 async def _count_request_tokens(
@@ -15569,6 +15625,11 @@ async def _count_request_tokens(
         provider_counter = _with_client_oauth_token(routed_counter, client_oauth_token)
         if _model is not None:
             model_to_use = _model
+
+    admission: Final = responses_admission.get() if responses_request is not None else None
+    provider_required: Final = admission is not None and admission.count_scope is not None
+    if provider_required and not isinstance(provider_counter, OpenAITokenCounter):
+        raise ProxyException("provider_count_unavailable", "provider_count_unavailable", None, code=503)
 
     sent_params: Final[Mapping[str, object]] = {**_router_default_litellm_params(llm_router), **request_litellm_params}
     count_deployment: Final = _deployment_with_request_drop_params(deployment, sent_params.get("drop_params"))
@@ -15636,11 +15697,16 @@ async def _count_request_tokens(
             model_to_use=model_to_use,
             request_model=request.model,
             settings=settings,
-            local_estimate_allowed=litellm.disable_token_counter is not True and contents_estimable,
+            local_estimate_allowed=not provider_required
+            and litellm.disable_token_counter is not True
+            and contents_estimable,
         )
     )
     if isinstance(ladder, TokenCountResponse):
         return ladder
+
+    if provider_required:
+        raise ProxyException("provider_count_unavailable", "provider_count_unavailable", None, code=503)
 
     local_count_error: Final = malformed_tool_result_count_error(request_messages, messages_format, count_deployment)
     if local_count_error is not None:

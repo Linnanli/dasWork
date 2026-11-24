@@ -10,9 +10,16 @@ import inspect
 from collections.abc import Awaitable, Callable, Generator
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar, Token
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import wraps
-from typing import Final, ParamSpec, TypeVar, cast
+from typing import TYPE_CHECKING, Final, ParamSpec, TypeVar, cast
+
+if TYPE_CHECKING:
+    from httpx import Response
+
+    from litellm.litellm_core_utils.litellm_logging import Logging
+    from litellm.types.llms.openai import ResponsesAPIResponse
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
@@ -23,12 +30,64 @@ _T = TypeVar("_T")
 is_internal_call: Final[ContextVar[bool]] = ContextVar("is_internal_call", default=False)
 internal_parent_request_id: Final[ContextVar[str | None]] = ContextVar("internal_parent_request_id", default=None)
 
+
+@dataclass(frozen=True, slots=True)
+class ResponsesCountScope:
+    team_id: str | None = None
+    organization_id: str | None = None
+
+
+class ResponsesAdmission:
+    """Keep a local denial distinct from errors returned by a provider."""
+
+    def __init__(
+        self,
+        call_id: str,
+        check: Callable[[], Awaitable[None]],
+        *,
+        count_scope: ResponsesCountScope | None = None,
+        trusted_tags: tuple[str, ...] | None = None,
+    ) -> None:
+        self.call_id: Final = call_id
+        self.count_scope: Final = count_scope
+        self.trusted_tags: Final = trusted_tags
+        self._check = check
+        self.denial: Exception | None = None
+
+    async def verify(self) -> None:
+        if self.denial is not None:
+            raise self.denial
+        try:
+            await self._check()
+        except Exception as error:
+            self.denial = error
+            raise
+
+
+responses_admission: Final[ContextVar[ResponsesAdmission | None]] = ContextVar("responses_admission", default=None)
+before_responses_provider_send: Final[ContextVar[Callable[[], Awaitable[None]] | None]] = ContextVar(
+    "before_responses_provider_send", default=None
+)
+
 # One request prices its totals, its per-token-type lines and the rates it reports on
 # separate code paths. Each reads the clock for off-peak pricing, so without a pinned
 # moment they can land on either side of a window boundary and disagree with each other.
 _billing_time: Final[ContextVar[datetime | None]] = ContextVar("billing_time", default=None)
 
 _post_response: Final[ContextVar[bool]] = ContextVar("post_response", default=False)
+
+observe_completed_responses: Final[ContextVar[Callable[[str, "ResponsesAPIResponse"], None] | None]] = ContextVar(
+    "observe_completed_responses", default=None
+)
+observe_responses_stream_error: Final[ContextVar[Callable[["Response"], None] | None]] = ContextVar(
+    "observe_responses_stream_error", default=None
+)
+observe_responses_logging: Final[ContextVar[Callable[["Logging"], None] | None]] = ContextVar(
+    "observe_responses_logging", default=None
+)
+responses_post_call_guardrail_owner: Final[ContextVar[str | None]] = ContextVar(
+    "responses_post_call_guardrail_owner", default=None
+)
 
 _service_target: Final[ContextVar[str | None]] = ContextVar("service_target", default=None)
 # Event-metadata key under which a Redis pipeline reports the sorted, comma-joined families its ops were

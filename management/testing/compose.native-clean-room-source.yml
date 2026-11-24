@@ -1,0 +1,10 @@
+services:
+  litellm:
+    entrypoint: [/bin/sh, /product/daswork_enterprise/develop.sh]
+    volumes:
+      - type: bind
+        source: ${TEST_NATIVE_PRODUCT_SOURCE:?Select an exported product source tree}
+        target: /product
+        read_only: true
+        bind:
+          create_host_path: false

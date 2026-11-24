@@ -2,10 +2,11 @@
 ## Helper utils for the management endpoints (keys/users/teams)
 from collections.abc import Awaitable, Callable, Mapping, MutableMapping, Sequence
 from collections.abc import Set as AbstractSet
+from contextvars import ContextVar
 from datetime import datetime
 from functools import wraps
 from types import MappingProxyType
-from typing import Any, Final, ParamSpec, Protocol, TypeVar
+from typing import Any, Final, ParamSpec, Protocol, TypeAlias, TypeVar
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, TypeAdapter
@@ -46,8 +47,19 @@ from litellm.proxy.utils import PrismaClient, jsonify_object
 from litellm.repositories.budget_repository import BudgetRepository
 from litellm.repositories.table_repositories import TeamMembershipRepository
 from litellm.repositories.user_repository import UserRepository
+from litellm.types.tag_management import TagUpdateRequest
 
 _BUDGET_DATA_MAPPING: Final = TypeAdapter(Mapping[str, object])
+
+SubjectBudgetWriter: TypeAlias = Callable[
+    [TagUpdateRequest | UpdateUserRequest, UserAPIKeyAuth, PrismaClient],
+    Awaitable[Mapping[str, object] | None],
+]
+subject_budget_writer: Final[ContextVar[SubjectBudgetWriter | None]] = ContextVar("subject_budget_writer", default=None)
+
+
+async def subject_budget_scope() -> None:
+    return None
 
 
 class _PrismaRecord(Protocol):
@@ -571,10 +583,10 @@ def _delete_customer_id_from_cache(kwargs):
 
 
 async def send_management_endpoint_alert(
-    request_kwargs: dict,
+    request_kwargs: dict[str, object],
     user_api_key_dict: UserAPIKeyAuth,
     function_name: str,
-):
+) -> None:
     """
     Sends a slack alert when:
     - A virtual key is created, updated, or deleted
@@ -603,12 +615,18 @@ async def send_management_endpoint_alert(
         # Virtual Key Events
         if function_name in management_function_to_event_name:
             _event_name: Final[AlertType] = management_function_to_event_name[function_name]
+            data: Final[object] = request_kwargs.get("data")
+            alert_kwargs: Final[dict[str, object]] = (
+                {"key_count": len(data.keys or ()), "key_alias_count": len(data.key_aliases or ())}
+                if _event_name == AlertType.virtual_key_deleted and isinstance(data, KeyRequest)
+                else request_kwargs
+            )
 
             key_event: Final = VirtualKeyEvent(
                 created_by_user_id=user_api_key_dict.user_id or "Unknown",
                 created_by_user_role=user_api_key_dict.user_role or "Unknown",
                 created_by_key_alias=user_api_key_dict.key_alias,
-                request_kwargs=request_kwargs,
+                request_kwargs=alert_kwargs,
             )
 
             # replace all "_" with " " and capitalize

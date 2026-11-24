@@ -1,5 +1,6 @@
 import { X509Certificate, createHash } from 'node:crypto';
-import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -12,6 +13,7 @@ import { NativeSessionDeployment } from './native-session.js';
 export class NativeProfileDeployment extends NativeSessionDeployment {
   private profileReady = false;
   private readonly cleanRoom = process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true';
+  private readonly productSource = process.env.MANAGEMENT_NATIVE_PRODUCT_SOURCE;
   private cleanRoomSource?: { commit: string; tree: string };
   private budgetIngress?: Awaited<ReturnType<typeof startNativeBudgetIngress>>;
   private logoutGateConfig?: string;
@@ -52,7 +54,8 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: 'api.provider.test', ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'CNY',
       ENTERPRISE_IMPORT_VALIDATED: 'true', ENTERPRISE_NATIVE_CONTROL_PORT: '0',
       TEST_NATIVE_REDIS_APPENDONLY: this.useProductBudgetConfig ? 'yes' : 'no',
-      TEST_NATIVE_RESOURCES_ROOT: this.nativeResourcesRoot
+      TEST_NATIVE_RESOURCES_ROOT: this.nativeResourcesRoot,
+      TEST_NATIVE_PRODUCT_SOURCE: this.productSource
     });
     for (const name of ['POSTGRES', 'REDIS', 'DELIVERY_REDIS', 'BACKEND', 'WEB'])
       Object.assign(this.env, { ['ENTERPRISE_' + name + '_PORT']: '0' });
@@ -75,6 +78,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       '-f', 'testing/compose.yml', '-f', 'testing/compose.native-management.yml',
       ...(this.cleanRoom ? ['-f', 'testing/compose.native-clean-room.yml'] :
         ['-f', 'testing/compose.native-health.yml', '-f', 'testing/compose.native-session.yml']),
+      ...(this.cleanRoom && this.productSource ? ['-f', 'testing/compose.native-clean-room-source.yml'] : []),
       ...(this.logoutGateConfig ? ['-f', this.logoutGateConfig] : []),
       ...(this.profileReady ? ['-f', this.tlsRoot + '/profile.yaml'] : []),
       ...(!this.cleanRoom ? ['-f', 'testing/compose.native-profile-session.yml'] : []),
@@ -123,7 +127,8 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     }
     const config = JSON.parse(await this.compose(['config', '--format', 'json']));
     const service = config.services.litellm;
-    expect(service.entrypoint).toBeFalsy();
+    if (this.productSource) expect(service.entrypoint).toEqual(['/bin/sh', '/product/daswork_enterprise/develop.sh']);
+    else expect(service.entrypoint).toBeFalsy();
     expect(service.image).toBe(process.env.MANAGEMENT_NATIVE_IMAGE);
     expect(service.environment.LITELLM_LICENSE).toBe('');
     expect(service.environment.DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE).toBe('LITELLM_SESSION_ADMISSION_V1');
@@ -135,9 +140,23 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     const labels = JSON.parse(await this.docker(['image', 'inspect', '--format', '{{json .Config.Labels}}', image]));
     expect(labels['org.daswork.litellm-runtime']).toBe('clean-room');
     const commit = labels['org.daswork.source-commit'], tree = labels['org.daswork.source-tree'];
-    expect(commit).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT);
-    expect(tree).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE);
-    this.cleanRoomSource = { commit, tree };
+    if (this.productSource) {
+      const source = await realpath(this.productSource);
+      const git = (...args: string[]) => execFileSync('git', ['-C', source, ...args], { encoding: 'utf8' }).trim();
+      git('diff', '--quiet');
+      expect(git('ls-files', '--exclude-standard', '--others')).toBe('');
+      const mountedTree = git('write-tree');
+      const manifest = await readFile(join(source, '.git', 'daswork-export'), 'utf8');
+      const mainCommit = /^main_commit=([a-f0-9]{40})$/m.exec(manifest)?.[1];
+      expect(mainCommit).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT);
+      expect(mountedTree).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE);
+      expect(manifest).toContain(`product_tree=${mountedTree}\n`);
+      this.cleanRoomSource = { commit: mainCommit!, tree: mountedTree };
+    } else {
+      expect(commit).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT);
+      expect(tree).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE);
+      this.cleanRoomSource = { commit, tree };
+    }
     await this.compose(['up', '--detach', '--wait', 'litellm-postgres', 'redis']);
     const initializedDatabase = await this.compose(['ps', '-q', 'litellm-postgres']);
     await this.compose(['run', '--rm', '--no-deps', '--pull', 'never', '-T', '--entrypoint', 'python', 'litellm',
@@ -152,8 +171,47 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
   protected override async verifyNativeRuntime(containerId: string) {
     if (!this.cleanRoom) return super.verifyNativeRuntime(containerId);
     const image = process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID!;
-    expect(await this.docker(['inspect', '--format', '{{json .Config.Entrypoint}}', containerId]))
-      .toBe(await this.docker(['image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image]));
+    expect(await this.docker(['inspect', '--format', '{{.Image}}', containerId])).toBe(image);
+    if (this.productSource) {
+      const mounts = JSON.parse(await this.docker(['inspect', '--format', '{{json .Mounts}}', containerId]));
+      expect(mounts).toContainEqual(expect.objectContaining({
+        Source: this.productSource, Destination: '/product', Type: 'bind', RW: false
+      }));
+    } else {
+      expect(await this.docker(['image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image]))
+        .toBe(JSON.stringify(['python', '-m', 'uvicorn', 'litellm.proxy.proxy_server:app']));
+    }
+    const runtime = JSON.parse(await this.compose(['exec', '-T', 'litellm', 'python', '-c', `
+import importlib.util, json, os, ssl, sys
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+args = Path('/proc/1/cmdline').read_bytes().rstrip(b'\\0').decode().split('\\0')
+worker_paths = next((part[11:].decode().split(':') for part in Path('/proc/1/environ').read_bytes().split(b'\\0')
+                     if part.startswith(b'PYTHONPATH=')), [])
+sys.path[:0] = worker_paths
+modules = {name: str(Path(importlib.util.find_spec(name).origin).resolve()) for name in (
+  'litellm.proxy.proxy_server', 'litellm.proxy.response_api_endpoints.endpoints', 'daswork_enterprise.native')}
+context = ssl.create_default_context(cafile='/test-native/ca.crt')
+def read(path):
+    headers = {'Authorization': 'Bearer ' + os.environ['LITELLM_MASTER_KEY']}
+    with urlopen(Request('https://localhost:4000' + path, headers=headers), context=context, timeout=10) as response:
+        return response.status, json.load(response)
+
+route = [item['endpoint'] for item in read('/routes')[1]['routes']
+         if item['path'] == '/v1/responses' and 'POST' in (item['methods'] or [])]
+license = read('/health/license')[1]
+print(json.dumps({'args': args, 'modules': modules, 'responses': route, 'readiness': read('/health/readiness')[0],
+                  'license': license['license_type'], 'hasLicense': license['has_license']}))
+`]));
+    expect(runtime.args.slice(1, 4)).toEqual(['-m', 'uvicorn', 'litellm.proxy.proxy_server:app']);
+    expect(runtime.responses).toEqual(['responses_api']);
+    expect(runtime).toMatchObject({ readiness: 200, license: 'community', hasLicense: false });
+    for (const [module, file] of Object.entries(runtime.modules)) {
+      const suffix = `/${module.replaceAll('.', '/')}.py`;
+      if (this.productSource) expect(file).toBe(`/product${suffix}`);
+      else expect(String(file).endsWith(`/site-packages${suffix}`)).toBe(true);
+    }
     await this.compose(['exec', '-T', 'litellm', 'python', '-m', 'daswork_enterprise', '--check-schema']).catch(async error => {
       const database = await this.compose(['ps', '-q', 'litellm-postgres']);
       const tables = await this.nativeSql('select count(*) from information_schema.tables where table_schema=current_schema()');
@@ -164,7 +222,8 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       '"core":m.version("litellm"),"enterprise":u.find_spec("litellm_enterprise") is not None,' +
       '"license":bool(os.environ.get("LITELLM_LICENSE"))}))']));
     expect(packages).toEqual({ core: '1.109.1', enterprise: false, license: false });
-    this.profileEvidence.cleanRoom = { image, source: this.cleanRoomSource, packages, productionEntrypoint: true };
+    this.profileEvidence.cleanRoom = { image, source: this.cleanRoomSource, packages, runtime,
+      productionEntrypoint: !this.productSource };
   }
   async preserveKeyCutoverPorts() {
     if (!this.keyCutover || !this.productionImages || !this.profileReady)

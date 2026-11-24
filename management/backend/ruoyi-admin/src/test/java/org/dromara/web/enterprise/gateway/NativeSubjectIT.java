@@ -155,8 +155,33 @@ class NativeSubjectIT {
         doThrow(new EnterpriseException("NATIVE_MANAGEMENT_NOT_READY",503,"synthetic missing Router")).when(api).requireDepartmentManagementReady();
         assertEquals("NATIVE_MANAGEMENT_NOT_READY",assertThrows(EnterpriseException.class,()->service.provision(ADMIN,dept.id())).code());
         assertEquals("NOT_STARTED",sql("select state from enterprise_ai_native_write where subject_ref='"+dept.id()+"' and action='CREATE_ENTITY'"));
-        verify(api,never()).createDepartment(any(),any());doNothing().when(api).requireDepartmentManagementReady();
-        assertEquals("VERIFIED",service.provision(ADMIN,dept.id()).state());verify(api,times(1)).createDepartment(dept.nativeId(),dept.budgetId());
+        verify(api, never()).provisionDepartmentTag(any(), any(), any());
+        doNothing().when(api).requireDepartmentManagementReady();
+        assertEquals("VERIFIED", service.provision(ADMIN, dept.id()).state());
+        verify(api).provisionDepartmentTag(dept.nativeId(), dept.budgetId(), dept.organizationId());
+    }
+    @Test void reopeningVerifiedDepartmentSynchronizesItsExistingTagWithoutRecreatingTheBudget() {
+        migrate();
+        businessIdentity();
+        var store = store();
+        var api = mock(NativeV1AdminAdapter.class);
+        var service = new NativeSubjectService(store, JSON, api);
+        nativeObservations(api);
+        var organization = ready(service, Subject.ORGANIZATION, 1, new BigDecimal("100"));
+        var department = ready(service, Subject.DEPARTMENT, 100, null);
+        assertEquals(organization.nativeId(), department.organizationId());
+        clearInvocations(api);
+
+        assertEquals(department, service.reconcile(ADMIN, department.id()));
+        verifyNoInteractions(api);
+
+        when(api.departmentTagBound(department.nativeId(), department.budgetId(), organization.nativeId()))
+            .thenReturn(false, true);
+        assertEquals(department, service.provision(ADMIN, department.id()));
+        assertEquals(department, service.provision(ADMIN, department.id()));
+        verify(api, times(2)).departmentTagBound(department.nativeId(), department.budgetId(), organization.nativeId());
+        verify(api).provisionDepartmentTag(department.nativeId(), department.budgetId(), organization.nativeId());
+        verifyNoMoreInteractions(api);
     }
     @Test void publicSubjectCommandReplaysOnlyItsReceiptAndMetadataReadsDoNotCallNative(){
         migrate();businessIdentity();var store=store();var api=mock(NativeV1AdminAdapter.class);nativeObservations(api);

@@ -10,11 +10,11 @@
 
 ### 洁净室候选源码入口
 
-将选定 fork 提交以 squash subtree 同步至 `litellm/` 后，使用该提交的完整 SHA 和单独的候选镜像标签运行 `bash management/litellm-runtime/build-clean-room-image.sh <fork-sha> <image-tag>`。脚本核对当前已提交文件树和 subtree 导入记录，并用 Git 对象导出 Docker 构建上下文。镜像标签记录 fork 提交和文件树。候选构建与部署验收进展见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
+开发时运行 `bash management/litellm-runtime/build-clean-room-image.sh --export --worktree <新目录>`。脚本在批准的开源快照上重放主仓 LiteLLM 的产品改动，记录来源、文件清单、树 ID 和补丁摘要。冻结时用主仓完整 SHA 替换 `--worktree`，核对并提交独立产品源码。然后运行 `bash management/litellm-runtime/build-clean-room-image.sh <主仓SHA> <产品源码目录> <产品提交SHA> <镜像标签>`。脚本重新导出主仓提交并比对 Git 树，再使用冻结产品提交构建镜像。 [接入执行计划](../../docs/specs/litellm-daswork-enterprise-integration-plan.md)
 
-使用 `python3 management/litellm-runtime/verify-clean-room-image.py <image-id> --source-commit <fork-sha> --source-tree <tree-sha>` 保存镜像检查 JSON。该命令核对源码标签，流式扫描 Docker 导出的各层和 Python 依赖元数据，再以同一镜像 ID 离线验证 Proxy、Rust 扩展和产品工厂导入。独立环境的实际启动、Hook 和行为仍按执行计划验收。
+使用 `python3 management/litellm-runtime/verify-clean-room-image.py <镜像ID> --source-commit <产品提交SHA> --source-tree <产品树ID>` 保存镜像检查 JSON。该命令核对默认启动入口和源码标签，扫描镜像各层及 Python 依赖，再用同一镜像 ID 离线检查原生 Proxy、DasWork 注册入口、Rust 扩展和包内 schema。
 
-Java 和 Desktop 联验复用 `management/frontend/tests/e2e/desktop-native-session.spec.ts`。在原 `NATIVE_PROFILE` 和固定 Java/Web 镜像选项上加 `MANAGEMENT_NATIVE_CLEAN_ROOM=true`，设置 `MANAGEMENT_NATIVE_IMAGE`、`MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`、`MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT` 和 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE`。该配置直接运行候选镜像入口，将合成供应商放在独立测试容器中，保留生产 Java Hook 和 TLS。当前测试报告中的参考镜像结果仅用于对照。[现有联验说明](../testing/README.md)
+Java 和 Desktop 联验复用 `management/frontend/tests/e2e/desktop-native-session.spec.ts`。在原 `NATIVE_PROFILE` 和固定 Java/Web 镜像选项上加 `MANAGEMENT_NATIVE_CLEAN_ROOM=true`，设置 `MANAGEMENT_NATIVE_IMAGE`、`MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`、`MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT` 和 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE`。开发验证再设置 `MANAGEMENT_NATIVE_PRODUCT_SOURCE` 为导出目录，预期提交填导出清单中的主仓 SHA；正式镜像验证的预期提交填产品 SHA。两种方式都使用原生 Proxy、生产 Java Hook、TLS 和独立合成供应商容器。 [现有联验说明](../testing/README.md)
 
 用同一组镜像选项运行 `management/frontend/tests/e2e/ai-usage-clean-room-csv.spec.ts` 验证 Java 下载上限和输出前权限复核。Java 镜像须包含既有的 CSV 会话复核修复；该用例用候选原生报表生成数据，核对下载字节、10,000 行、4 MiB 及查询中注销或组织变化时的拒绝。[CSV 会话复核记录](../../docs/specs/litellm-a04-l23-s05-followup-20261112.md)
 

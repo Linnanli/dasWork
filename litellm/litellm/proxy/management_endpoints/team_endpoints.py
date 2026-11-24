@@ -29,6 +29,7 @@ from typing import (
     NamedTuple,
     NoReturn,
     Protocol,
+    TypeAlias,
     TypeVar,
     cast,
 )
@@ -3315,6 +3316,9 @@ async def _lock_requested_member_rows(tx: "Prisma", members: Sequence[Member]) -
     await tx.query_raw(USER_ROWS_LOCK_SQL, sorted({*named, *(row.user_id for row in matched)}))
 
 
+TeamMembersWrittenHook: TypeAlias = Callable[["Prisma", str, str | None, Sequence[LiteLLM_UserTable]], Awaitable[None]]
+
+
 async def _add_team_members_to_team(
     data: TeamMemberAddRequest,
     complete_team_data: LiteLLM_TeamTable,
@@ -3339,6 +3343,8 @@ async def _add_team_members_to_team(
     a waiter that can deadlock the pool, since enough concurrent adds for one team would
     hold every connection waiting on the lock while the holder waits for a free one.
     """
+    from litellm.proxy.proxy_server import proxy_config
+
     gone_detail: Final[_ErrorDetail] = {"error": f"Team={data.team_id} was deleted while this member add was running"}
     async with prisma_client.tx() as tx:
         await tx.query_raw(TEAM_ADVISORY_LOCK_SQL, data.team_id)
@@ -3371,6 +3377,9 @@ async def _add_team_members_to_team(
         )
         if updated_team is None:
             raise HTTPException(status_code=404, detail=gone_detail)
+        on_members_written: Final = proxy_config.on_team_members_written
+        if on_members_written is not None:
+            await on_members_written(tx, data.team_id, updated_team.organization_id, updated_users)
 
     return updated_team, updated_users, updated_team_memberships
 

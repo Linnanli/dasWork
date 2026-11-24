@@ -196,7 +196,12 @@ class NativeV1EnterpriseDevelopmentIT {
             var adapter=new NativeV1AdminAdapter(transport,JSON,Clock.systemUTC());
             adapter.createBudget(organizationBudget,new java.math.BigDecimal("100"),NativeV1Contracts.Subject.ORGANIZATION,intent);adapter.createOrganization(organization,organizationBudget);
             adapter.createUser(user);adapter.createTeam(team,organization);adapter.requireDepartmentManagementReady();
-            for(String tag:tags){String budget="dw-budget-"+UUID.randomUUID();adapter.createBudget(budget,new java.math.BigDecimal("100"),NativeV1Contracts.Subject.DEPARTMENT,intent);adapter.createDepartment(tag,budget);}
+            for (String tag : tags) {
+                String budget = "dw-budget-" + UUID.randomUUID();
+                adapter.createBudget(budget, new java.math.BigDecimal("100"), NativeV1Contracts.Subject.DEPARTMENT, intent);
+                assertEquals(200, call("POST", "/tag/new", Map.of("name", tag, "budget_id", budget)).statusCode());
+                assertEquals(budget, adapter.observeBudget(NativeV1Contracts.Subject.DEPARTMENT, tag).budgetId());
+            }
             var binding=new NativeV1Contracts.KeyBinding(organization,user,team,tags,4,7);
             var spec=new NativeV1Contracts.KeySpecification(UUID.randomUUID().toString(),UUID.randomUUID().toString(),route,Protocol.RESPONSES,binding);
             var delivered=new AtomicReference<NativeKey>();var deliveredBuffer=new AtomicReference<char[]>();

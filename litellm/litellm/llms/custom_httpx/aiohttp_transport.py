@@ -14,12 +14,13 @@ import aiohttp
 import aiohttp.client_exceptions
 import aiohttp.http_exceptions
 import httpx
-from aiohttp.client import ClientResponse, ClientSession
+from aiohttp.client import ClientResponse, ClientSession, UploadTracker
 from pydantic import TypeAdapter
 from typing_extensions import ReadOnly, TypedDict
 
 import litellm
 from litellm._logging import verbose_logger
+from litellm.llms.custom_httpx.http_handler import UPLOAD_COMPLETED_BEFORE_TIMEOUT
 from litellm.secret_managers.main import str_to_bool
 from litellm.types.llms.base import LiteLLMBaseModel
 
@@ -33,6 +34,10 @@ class HttpxTimeoutExtension(LiteLLMBaseModel):
 
 class AiohttpSslRequestOption(TypedDict, total=False):
     ssl: ReadOnly[bool | ssl.SSLContext]
+
+
+class AiohttpUploadRequestOption(TypedDict, total=False):
+    upload_tracker: ReadOnly[UploadTracker]
 
 
 _TIMEOUT_EXTENSION: Final = TypeAdapter(HttpxTimeoutExtension)
@@ -423,24 +428,35 @@ class LiteLLMAiohttpTransport(AiohttpTransport):
         # not a valid value for aiohttp's ssl parameter).
         ssl_option: Final[AiohttpSslRequestOption] = _NO_SSL_OVERRIDE if ssl_verify is None else {"ssl": ssl_verify}
 
-        response: Final = await client_session.request(
-            method=request.method,
-            url=YarlURL(str(request.url), encoded=True),
-            headers=request.headers,
-            data=data,
-            allow_redirects=False,
-            auto_decompress=False,
-            timeout=ClientTimeout(
-                sock_connect=timeout.connect,
-                sock_read=timeout.read,
-                connect=timeout.pool,
-            ),
-            proxy=proxy,
-            server_hostname=sni_hostname,
-            **ssl_option,
-        ).__aenter__()
-
-        return response
+        upload: Final = UploadTracker() if UPLOAD_COMPLETED_BEFORE_TIMEOUT in request.extensions else None
+        upload_option: Final[AiohttpUploadRequestOption] = {"upload_tracker": upload} if upload is not None else {}
+        try:
+            return await client_session.request(
+                method=request.method,
+                url=YarlURL(str(request.url), encoded=True),
+                headers=request.headers,
+                data=data,
+                allow_redirects=False,
+                auto_decompress=False,
+                timeout=ClientTimeout(
+                    sock_connect=timeout.connect,
+                    sock_read=timeout.read,
+                    connect=timeout.pool,
+                ),
+                proxy=proxy,
+                server_hostname=sni_hostname,
+                **upload_option,
+                **ssl_option,
+            ).__aenter__()
+        except aiohttp.SocketTimeoutError:
+            if (
+                upload is not None
+                and upload.upload_complete.done()
+                and not upload.upload_complete.cancelled()
+                and upload.upload_complete.exception() is None
+            ):
+                request.extensions[UPLOAD_COMPLETED_BEFORE_TIMEOUT] = True
+            raise
 
     async def handle_async_request(
         self,

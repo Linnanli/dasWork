@@ -1,6 +1,9 @@
 # Local integration over product Compose. The gateway uses its image entrypoint.
 services:
   litellm-postgres:
+    tmpfs: !reset []
+    volumes:
+      - native-postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U native_keys -d native_keys']
   litellm:

@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, Final, NoReturn, Optional, TypeAlias, TypedDict, TypeVar
 
 import certifi
+import httpcore
 import httpx
 from aiohttp import ClientSession, DummyCookieJar, TCPConnector
 from httpx import USE_CLIENT_DEFAULT, AsyncHTTPTransport, HTTPTransport
@@ -24,6 +25,7 @@ from httpx._utils import get_environment_proxies
 from pydantic import TypeAdapter
 
 import litellm
+from litellm._internal_context import before_responses_provider_send
 from litellm._logging import verbose_logger
 from litellm.constants import (
     _DEFAULT_TTL_FOR_HTTPX_CLIENTS,
@@ -69,6 +71,7 @@ except Exception:
 # versions don't — detect once and skip the keep-alive wiring there.
 # https://docs.aiohttp.org/en/stable/client_reference.html#aiohttp.TCPConnector
 _AIOHTTP_SUPPORTS_SOCKET_FACTORY: Final = "socket_factory" in inspect.signature(TCPConnector.__init__).parameters
+UPLOAD_COMPLETED_BEFORE_TIMEOUT: Final = "litellm_upload_completed_before_timeout"
 
 _AddrInfo: TypeAlias = tuple[int | socket.AddressFamily, int | socket.SocketKind, int, str, tuple[object, ...]]
 
@@ -79,6 +82,70 @@ _IPV4_LOCAL_ADDRESS: Final = "0.0.0.0"
 _HttpxTransportT: Final = TypeVar("_HttpxTransportT", httpx.BaseTransport, httpx.AsyncBaseTransport)
 
 HTTPEventHooks: TypeAlias = Mapping[str, list[Callable[..., object]]]
+
+
+class _ResponsesUploadTrace:
+    def __init__(self, previous: object) -> None:
+        self.previous: Final = previous
+        self.protocol: str | None = None
+        self.body_sent = False
+        self.header_timeout: httpcore.ReadTimeout | None = None
+
+    async def __call__(self, event: str, info: Mapping[str, object]) -> None:
+        protocol, _, phase = event.partition(".")
+        if protocol in ("http11", "http2"):
+            if phase == "send_request_headers.started":
+                request: Final = info.get("request")
+                self.protocol = (
+                    protocol if isinstance(request, httpcore.Request) and request.method == b"POST" else None
+                )
+                self.body_sent = False
+                self.header_timeout = None
+            elif protocol == self.protocol and phase == "send_request_body.complete":
+                self.body_sent = True
+            elif protocol == self.protocol and phase == "receive_response_headers.failed" and self.body_sent:
+                error: Final = info.get("exception")
+                if isinstance(error, httpcore.ReadTimeout):
+                    self.header_timeout = error
+
+        if callable(self.previous):
+            pending: Final[object] = self.previous(event, info)  # pyright: ignore[reportAny]  # HTTPX extensions are untyped
+            if not inspect.iscoroutine(pending):
+                raise TypeError("The async HTTPX trace callback must return a coroutine")
+            await pending
+
+
+async def authorize_responses_provider_send(_: httpx.Request) -> None:
+    authorize: Final = before_responses_provider_send.get()
+    if authorize is not None:
+        await authorize()
+
+
+async def _attach_responses_upload_trace(request: httpx.Request) -> None:
+    extensions: Final = request.extensions
+    if extensions.get(UPLOAD_COMPLETED_BEFORE_TIMEOUT) is not False:
+        return
+    previous: Final[object] = extensions.get("trace")  # pyright: ignore[reportAny]  # HTTPX extensions are untyped
+    original: Final = previous.previous if isinstance(previous, _ResponsesUploadTrace) else previous
+    if original is not None and not callable(original):
+        return
+    if request.method == "POST":
+        extensions["trace"] = _ResponsesUploadTrace(original)
+    elif isinstance(previous, _ResponsesUploadTrace):
+        if original is None:
+            del extensions["trace"]
+        else:
+            extensions["trace"] = original
+
+
+def upload_completed_before_timeout(error: httpx.ReadTimeout) -> bool:
+    extensions: Final = error.request.extensions
+    trace: Final[object] = extensions.get("trace")  # pyright: ignore[reportAny]  # HTTPX extensions are untyped
+    return extensions.get(UPLOAD_COMPLETED_BEFORE_TIMEOUT) is True or (
+        isinstance(trace, _ResponsesUploadTrace)
+        and trace.header_timeout is not None
+        and error.__cause__ is trace.header_timeout
+    )
 
 
 def http2_enabled() -> bool:
@@ -742,10 +809,12 @@ class AsyncHTTPHandler:
         ssl_verify: VerifyTypes | None = None,
         shared_session: Optional["ClientSession"] = None,
     ) -> httpx.AsyncClient:
+        request_hooks: Final = [*(event_hooks or {}).get("request", ()), authorize_responses_provider_send]
+        provider_hooks: Final = {**(event_hooks or {}), "request": request_hooks}
         if self.transport is not None:
             return httpx.AsyncClient(
                 transport=self.transport,
-                event_hooks=event_hooks,
+                event_hooks=provider_hooks,
                 timeout=timeout if timeout is not None else _DEFAULT_TIMEOUT,
                 headers=get_default_headers(),
                 cookies=blocked_cookie_jar(),
@@ -778,6 +847,9 @@ class AsyncHTTPHandler:
         # Get default headers (User-Agent, overridable via LITELLM_USER_AGENT)
         default_headers: Final = get_default_headers()
         trust_env: Final = not (replaces_aiohttp and _aiohttp_env_proxies_disabled())
+        trace_upload: Final = transport is None or isinstance(
+            transport, (AsyncHTTPTransport, AsyncHTTP2ConnectionSpread)
+        )
 
         return httpx.AsyncClient(
             transport=transport,
@@ -787,7 +859,9 @@ class AsyncHTTPHandler:
             if trust_env
             else None,
             limits=limits,
-            event_hooks=event_hooks,
+            event_hooks={**provider_hooks, "request": [*request_hooks, _attach_responses_upload_trace]}
+            if trace_upload
+            else provider_hooks,
             timeout=timeout,
             verify=ssl_config,
             cert=cert,
@@ -945,6 +1019,12 @@ class AsyncHTTPHandler:
         content: _RequestContent | None = None,
     ):
         start_time: Final = time.time()
+        call_type: Final[object] = getattr(logging_obj, "call_type", None)  # pyright: ignore[reportAny]  # Logging.call_type is untyped
+        track_upload: Final = before_responses_provider_send.get() is not None and call_type in (
+            "responses",
+            "aresponses",
+        )
+        extensions: Final = {UPLOAD_COMPLETED_BEFORE_TIMEOUT: False} if track_upload else None
         try:
             if timeout is None:
                 timeout = self.timeout
@@ -962,6 +1042,7 @@ class AsyncHTTPHandler:
                 timeout=timeout,
                 files=files,
                 content=request_content,
+                extensions=extensions,
             )
             response: Final = await self.client.send(req, stream=stream)
             if stream:
@@ -1196,6 +1277,12 @@ class AsyncHTTPHandler:
             headers=headers,
             content=request_content,
         )
+        if (
+            req.method == "POST"
+            and before_responses_provider_send.get() is not None
+            and req.url.path.rstrip("/").endswith("/responses")
+        ):
+            req.extensions[UPLOAD_COMPLETED_BEFORE_TIMEOUT] = False
         response: Final = await client.send(req, stream=stream)
         response.raise_for_status()
         return response

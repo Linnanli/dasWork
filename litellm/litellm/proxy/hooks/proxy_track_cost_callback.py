@@ -475,6 +475,15 @@ class _ProxyDBLogger(CustomLogger):
             and RouteChecks.is_dashboard_session_info_route(request_route, user_api_key_dict.team_id)
         ):
             return
+        from litellm.proxy.proxy_server import proxy_config
+
+        should_track: Final = proxy_config.should_track_spend_failure
+        if (
+            request_route is not None
+            and should_track is not None
+            and not should_track(request_route, original_exception)
+        ):
+            return
 
         _metadata = dict(
             LiteLLMProxyRequestSetup.get_sanitized_user_information_from_key(user_api_key_dict=user_api_key_dict)

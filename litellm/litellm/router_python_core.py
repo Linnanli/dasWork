@@ -60,7 +60,13 @@ from typing_extensions import assert_never, overload
 from litellm import exceptions as litellm_exceptions
 from litellm import get_secret_str
 from litellm import utils as litellm_utils
-from litellm._internal_context import in_mirrored_call, mirrored_call, service_target, with_service_target
+from litellm._internal_context import (
+    in_mirrored_call,
+    mirrored_call,
+    responses_admission,
+    service_target,
+    with_service_target,
+)
 from litellm._logging import verbose_router_logger
 from litellm._uuid import uuid
 from litellm.caching.caching import Cache as LitellmCache
@@ -245,6 +251,7 @@ from litellm.router_api import (
     SETTING_FIELDS,
     ApplyResult,
     ChangeSet,
+    ResponsesDeploymentScope,
     RouterHealth,
     RouterRegistry,
     RouterSettings,
@@ -4357,6 +4364,7 @@ class PythonCore(DeprecatedRouterMembers):
             iterators on terminate.
         """
         from litellm.exceptions import MidStreamFallbackError
+        from litellm.llms.anthropic.messages.native.streaming_iterator import aclose_if_supported
         from litellm.responses.streaming_iterator import (
             BaseResponsesAPIStreamingIterator,
             get_openai_response_types,
@@ -4440,6 +4448,8 @@ class PythonCore(DeprecatedRouterMembers):
             def adopt_fallback_headers(self, fallback_response: object) -> tuple[dict[str, object], dict[str, object]]:
                 prepared: Final = PythonCore._prepare_fallback_hidden_params(fallback_response)
                 self._billing_source = fallback_response
+                if scoped and isinstance(fallback_response, BaseResponsesAPIStreamingIterator):
+                    self.response = fallback_response.response
                 self._hidden_params = {**prepared[0], "additional_headers": prepared[1]}
                 self.fallback_headers_adopted = True
                 return prepared
@@ -4503,9 +4513,22 @@ class PythonCore(DeprecatedRouterMembers):
                 # async generators always expose aclose — no defensive check needed.
                 await self._async_generator.aclose()
 
+        scope: Final = initial_kwargs.get("_responses_deployment_scope")
+        scoped: Final = isinstance(scope, ResponsesDeploymentScope)
+        can_continue: Final = scope.can_continue_stream if isinstance(scope, ResponsesDeploymentScope) else None
+
         async def stream_with_fallbacks():
             held_lifecycle_events: tuple[object, ...] = ()  # rebind-ok: flushed at first output, dropped on fallback
             response_id_exposed = False  # rebind-ok: set once, before an early-released lifecycle event is yielded
+            source_closed = False
+
+            async def close_source() -> None:
+                with anyio.CancelScope(shield=True):
+                    try:
+                        await aclose_if_supported(source_iterator)
+                    except Exception as exc:
+                        verbose_router_logger.debug("stream_with_fallbacks(aresponses): error closing source: %s", exc)
+
             try:
                 async for item in cast(  # cast-ok: response iterators are async streams
                     AsyncIterator[object], source_iterator
@@ -4517,6 +4540,8 @@ class PythonCore(DeprecatedRouterMembers):
                     if not response_id_exposed and _responses_stream_holds_event(item, len(held_lifecycle_events)):
                         held_lifecycle_events = (*held_lifecycle_events, item)
                         continue
+                    if scoped and _responses_stream_holds_event(item, 0):
+                        response_id_exposed = True
                     for held_event in held_lifecycle_events:
                         yield held_event
                     held_lifecycle_events = ()
@@ -4537,6 +4562,13 @@ class PythonCore(DeprecatedRouterMembers):
                 )
                 if response_id_exposed:
                     self._raise_released_stream_error(e, initial_kwargs)
+                if can_continue is not None and not can_continue(e, wrapper.yielded_first_chunk):
+                    for held_event in held_lifecycle_events:
+                        yield held_event
+                    raise
+                if scoped:
+                    await close_source()
+                    source_closed = True
                 async with contextlib.aclosing(
                     self._aresponses_fallback_attempt(
                         e, source_iterator, initial_kwargs, wrapper.adopt_fallback_headers, held_lifecycle_events
@@ -4549,15 +4581,8 @@ class PythonCore(DeprecatedRouterMembers):
                     yield held_event
                 raise
             finally:
-                with anyio.CancelScope(shield=True):
-                    if hasattr(source_iterator, "aclose"):
-                        try:
-                            await source_iterator.aclose()
-                        except Exception as exc:
-                            verbose_router_logger.debug(
-                                "stream_with_fallbacks(aresponses): error closing source: %s",
-                                exc,
-                            )
+                if not source_closed:
+                    await close_source()
 
         wrapper: Final = FallbackResponsesStreamWrapper(stream_with_fallbacks())
         return wrapper
@@ -4673,7 +4698,11 @@ class PythonCore(DeprecatedRouterMembers):
             PythonCore._responses_continuation_ceilings(e, initial_kwargs) if continuation is not None else {}
         )
         seam: Final = ResponsesContinuationSeam(continuation.emitted_text if continuation is not None else "")
-        partial_usage: Final = PythonCore._extract_partial_responses_usage(source_iterator)
+        scope: Final = initial_kwargs.get("_responses_deployment_scope")
+        host_settles_stream: Final = isinstance(scope, ResponsesDeploymentScope) and scope.on_stream_open is not None
+        partial_usage: Final = (
+            None if host_settles_stream else PythonCore._extract_partial_responses_usage(source_iterator)
+        )
         fallback_response = None  # rebind-ok: pre-init so finally can close it if a fallback was actually attempted
         fallback_yielded = False  # rebind-ok: flipped on the first fallback item so a fallback that dies before its first event still replays the primary's held announcement
         try:
@@ -4738,9 +4767,12 @@ class PythonCore(DeprecatedRouterMembers):
                 yield fallback_response
         except Exception as fallback_error:
             verbose_router_logger.error("Responses streaming fallback also failed: %s", fallback_error)
-            if not fallback_yielded:
+            scoped: Final = isinstance(initial_kwargs.get("_responses_deployment_scope"), ResponsesDeploymentScope)
+            if not fallback_yielded and (fallback_response is None or not scoped):
                 for held_event in held_lifecycle_events:
                     yield held_event
+            if host_settles_stream and fallback_response is None:
+                raise e from None
             if isinstance(fallback_error, MidStreamFallbackError) and fallback_error.original_exception is not None:
                 raise fallback_error.original_exception from fallback_error
             raise
@@ -5379,10 +5411,11 @@ class PythonCore(DeprecatedRouterMembers):
             tuple(get_tags_from_request_kwargs(kwargs, metadata_variable_name=metadata_variable_name)),
         )
 
-        ## DEPLOYMENT-LEVEL TAGS
         deployment_tags: Final = deployment.get("litellm_params", {}).get("tags")
         merged_tags: Final = tags_with_serving_deployment_tags(kwargs[metadata_variable_name], deployment_tags)
-        if merged_tags is not None:
+        # A scoped Responses request already carries its billing tags from authentication.
+        include_provider_tags: Final = responses_admission.get() is None
+        if include_provider_tags and merged_tags is not None:
             kwargs[metadata_variable_name]["tags"] = list(merged_tags)
 
         baggage_stamp: Final = baggage_stamp_for_serving_deployment(kwargs[metadata_variable_name], deployment_tags)
@@ -5391,7 +5424,7 @@ class PythonCore(DeprecatedRouterMembers):
 
         ## CREDENTIAL NAME AS TAG
         credential_name: Final = deployment.get("litellm_params", {}).get("litellm_credential_name")
-        if credential_name:
+        if include_provider_tags and credential_name:
             credential_tag: Final = f"Credential: {credential_name}"
             existing_tags = kwargs[metadata_variable_name].get("tags") or []
             if credential_tag not in existing_tags:
@@ -6788,6 +6821,8 @@ class PythonCore(DeprecatedRouterMembers):
         passthrough_on_no_deployment: Final = kwargs.pop("passthrough_on_no_deployment", False)
         function_name: Final = "_ageneric_api_call_with_fallbacks"
         handler_name: Final[str | None] = getattr(original_generic_function, "__name__", None)
+        scoped_kwargs: Final = cast(dict[str, object], kwargs)  # cast-ok: Python keyword arguments have string keys
+        deployment_scope: Final = scoped_kwargs.get("_responses_deployment_scope")
         deployment = None  # rebind-ok: pre-init so the except block can stamp a failure with no deployment picked
         try:
             parent_otel_span: Final = get_parent_otel_span_from_kwargs(kwargs)
@@ -6803,10 +6838,17 @@ class PythonCore(DeprecatedRouterMembers):
                         )
                     )
             except Exception as e:
-                if passthrough_on_no_deployment:
+                if passthrough_on_no_deployment and not isinstance(deployment_scope, ResponsesDeploymentScope):
                     return await original_generic_function(model=model, **kwargs)
                 raise e
 
+            scoped_kwargs.pop("_responses_deployment_scope", None)
+            if isinstance(deployment_scope, ResponsesDeploymentScope):
+                self._ensure_responses_deployment(
+                    model,
+                    deployment_scope,
+                    PythonCore._deployment_ids(_DEPLOYMENTS_ADAPTER.validate_python((deployment,))),
+                )
             self._update_kwargs_with_deployment(
                 deployment=deployment,
                 kwargs=kwargs,
@@ -6849,6 +6891,15 @@ class PythonCore(DeprecatedRouterMembers):
                 surface_for_call(generic_function_name),
             )
             async with self._deployment_slot(deployment=deployment, kwargs=kwargs, parent_otel_span=parent_otel_span):
+                if isinstance(deployment_scope, ResponsesDeploymentScope):
+                    deployment_id: Final = routed_deployment_id(compacted_input)
+                    self._ensure_responses_deployment(
+                        model,
+                        deployment_scope,
+                        frozenset({deployment_id}) if deployment_id is not None else frozenset(),
+                    )
+                    if deployment_id is not None:
+                        deployment_scope.on_dispatch(deployment_id)
                 response = await original_generic_function(**compacted_input)
 
             if self._should_raise_anthropic_refusal_error(
@@ -6877,6 +6928,8 @@ class PythonCore(DeprecatedRouterMembers):
             if deployment is not None:
                 self._set_deployment_num_retries_on_exception(e, deployment)
                 self._stamp_failed_deployment_id_with_effective_model_info(e, deployment, kwargs)
+            if isinstance(deployment_scope, ResponsesDeploymentScope) and deployment_scope.on_failure is not None:
+                deployment_scope.on_failure(e)
             raise e
 
     async def _aresponses_with_streaming_fallbacks(
@@ -6892,6 +6945,14 @@ class PythonCore(DeprecatedRouterMembers):
             attempt_function=self._ageneric_api_call_with_fallbacks_responses_attempt,
             **kwargs,
         )
+
+    def _ensure_responses_deployment(
+        self, model: str, scope: ResponsesDeploymentScope, selected_ids: frozenset[str]
+    ) -> None:
+        if not selected_ids & scope.deployment_ids or self._registry_version != scope.registry_version:
+            raise litellm_exceptions.ServiceUnavailableError(
+                message="The selected Responses deployment is unavailable.", model=model, llm_provider=""
+            )
 
     async def _ageneric_api_call_with_fallbacks_responses_attempt(
         self,
@@ -6922,6 +6983,9 @@ class PythonCore(DeprecatedRouterMembers):
         carry_over_pre_routing_selection(live_kwargs=kwargs, snapshot=hop_kwargs)
         carry_over_routed_deployment(live_kwargs=kwargs, snapshot=hop_kwargs)
         if kwargs.get("stream") and isinstance(response, BaseResponsesAPIStreamingIterator):
+            scope: Final = hop_kwargs.get("_responses_deployment_scope")
+            if isinstance(scope, ResponsesDeploymentScope) and scope.on_stream_open is not None:
+                scope.on_stream_open(response)
             return await self._aresponses_streaming_iterator(response=response, initial_kwargs=hop_kwargs)
         return response
 
@@ -9134,11 +9198,24 @@ class PythonCore(DeprecatedRouterMembers):
         _request_team_id: Final[str | None] = (kwargs.get("metadata", {}) or {}).get("user_api_key_team_id")
         # Use wildcard-aware lookup so order-based fallback also works for model
         # groups resolved via pattern routing (e.g. `openai/*` -> `openai/gpt-4.1-mini`).
-        order_model_group: Final = get_pre_routing_selection(kwargs) or original_model_group
-        all_deployments: Final = self._core_get_model_list(model_name=order_model_group, team_id=_request_team_id) or ()
+        request: Final = cast(Mapping[str, object], kwargs)  # cast-ok: legacy routing kwargs have string keys
+        responses_scope: Final = request.get("_responses_deployment_scope")
+        team_id: Final = (
+            get_request_team_id(request)
+            if isinstance(responses_scope, ResponsesDeploymentScope)
+            else cast(str | None, _request_team_id)  # cast-ok: proxy auth writes a nullable string Team ID
+        )
+        legacy_model_group: Final = cast(str | None, original_model_group)  # cast-ok: legacy model group is nullable
+        order_model_group: Final = get_pre_routing_selection(request) or legacy_model_group
+        all_deployments: Final = self._core_get_model_list(model_name=order_model_group, team_id=team_id) or ()
+        eligible_deployments: Final = (
+            self._responses_scoped_deployments(all_deployments, responses_scope)
+            if isinstance(responses_scope, ResponsesDeploymentScope)
+            else all_deployments
+        )
         _order_set: Final[set] = {
             litellm_utils.get_deployment_order(d)
-            for d in all_deployments
+            for d in eligible_deployments
             if litellm_utils.get_deployment_order(d) is not None
         }
         order_values: Final[list] = sorted(_order_set)
@@ -9186,7 +9263,7 @@ class PythonCore(DeprecatedRouterMembers):
             response = await self._maybe_run_weighted_failover(
                 exception=e,
                 original_model_group=original_model_group,
-                all_deployments=all_deployments,
+                all_deployments=eligible_deployments,
                 args=args,
                 kwargs=kwargs,
                 input_kwargs=input_kwargs,
@@ -9418,6 +9495,9 @@ class PythonCore(DeprecatedRouterMembers):
             )
             return response
         except Exception as e:
+            admission: Final = responses_admission.get()
+            if admission is not None and admission.denial is not None:
+                raise admission.denial from None
             return await self.async_function_with_fallbacks_common_utils(
                 e,
                 disable_fallbacks,
@@ -9497,6 +9577,9 @@ class PythonCore(DeprecatedRouterMembers):
     @tracer.wrap()
     async def async_function_with_retries(self, *args, **kwargs):
         verbose_router_logger.debug("Inside async function with retries.")
+        request: Final = cast(Mapping[str, object], kwargs)  # cast-ok: legacy routing kwargs have string keys
+        responses_scope: Final = request.get("_responses_deployment_scope")
+        can_retry: Final = responses_scope.can_retry if isinstance(responses_scope, ResponsesDeploymentScope) else None
         original_function: Final = kwargs.pop("original_function")
         fallbacks: Final = kwargs.pop("fallbacks", self._core_fallbacks)
         parent_otel_span: Final = get_parent_otel_span_from_kwargs(kwargs)
@@ -9532,7 +9615,10 @@ class PythonCore(DeprecatedRouterMembers):
             response = add_retry_headers_to_response(response=response, attempted_retries=0, max_retries=None)
             return response
         except Exception as e:
-            if is_guardrail_intervention(e):
+            admission: Final = responses_admission.get()
+            if admission is not None and admission.denial is not None:
+                raise admission.denial from None
+            if is_guardrail_intervention(e) or (can_retry is not None and not can_retry(e)):
                 raise
             current_attempt = None
             original_exception = e
@@ -9640,6 +9726,10 @@ class PythonCore(DeprecatedRouterMembers):
                     return response
 
                 except Exception as e:
+                    if admission is not None and admission.denial is not None:
+                        raise admission.denial from None
+                    if can_retry is not None and not can_retry(e):
+                        raise
                     # Always track the latest error so we raise the most
                     # recent exception instead of the first one.
                     original_exception = e
@@ -10366,6 +10456,11 @@ class PythonCore(DeprecatedRouterMembers):
             )
         kwargs[_metadata_var]["previous_models"] = breadcrumbs  # rebind-ok: the logging object already holds this dict
         kwargs[_metadata_var]["request_retry_count"] = request_retry_count  # rebind-ok: same dict, read by the cap
+        scope: Final = cast(Mapping[str, object], kwargs).get(  # cast-ok: legacy routing kwargs use string keys
+            "_responses_deployment_scope"
+        )
+        if isinstance(scope, ResponsesDeploymentScope) and scope.on_retry_recorded is not None:
+            scope.on_retry_recorded(e)
         return kwargs
 
     def _deployment_params_base_model(self, deployment_id: str | None) -> str | None:
@@ -15704,6 +15799,15 @@ class PythonCore(DeprecatedRouterMembers):
                 )
             return healthy_deployments
 
+        scope: Final = cast(Mapping[str, object], request_kwargs).get(
+            "_responses_deployment_scope"
+        )  # cast-ok: Python keyword arguments have string keys
+        if isinstance(scope, ResponsesDeploymentScope):
+            healthy_deployments = self._responses_scoped_deployments(
+                cast(Sequence[dict[str, object]], healthy_deployments),  # cast-ok: router candidates are plain dicts
+                scope,
+            )
+
         request_deployments: Final = cast(  # cast-ok: router deployments are plain dicts
             Sequence[DeploymentTypedDict], healthy_deployments
         )
@@ -15874,6 +15978,14 @@ class PythonCore(DeprecatedRouterMembers):
             raise exception
 
         return healthy_deployments
+
+    @staticmethod
+    def _responses_scoped_deployments(
+        deployments: Sequence[_DeploymentT], scope: ResponsesDeploymentScope
+    ) -> list[_DeploymentT]:  # mutable-ok: existing router filters take a list
+        return [
+            deployment for deployment in deployments if PythonCore._deployment_ids((deployment,)) & scope.deployment_ids
+        ]
 
     @staticmethod
     def _pop_effort_from_nested_carrier(request_kwargs: dict[str, object], carrier: str) -> None:
@@ -16997,6 +17109,12 @@ class PythonCore(DeprecatedRouterMembers):
             return healthy_deployments
 
         parent_otel_span: Final[Span | None] = get_parent_otel_span_from_kwargs(request_kwargs)
+        scope: Final = routing_kwargs.get("_responses_deployment_scope") if routing_kwargs is not None else None
+        if isinstance(scope, ResponsesDeploymentScope):
+            healthy_deployments = self._responses_scoped_deployments(
+                cast(Sequence[dict[str, object]], healthy_deployments),  # cast-ok: router candidates are plain dicts
+                scope,
+            )
         request_deployments: Final = cast(  # cast-ok: router deployments are plain dicts
             Sequence[DeploymentTypedDict], healthy_deployments
         )

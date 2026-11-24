@@ -44,7 +44,20 @@ public final class NativeSubjectService {
     /** Recovery only observes original claimed writes. It never sends a not-started step, including later dependent steps. */
     public Mapping reconcile(EnterpriseActor actor,String id){return advance(actor,id,false);}
     private Mapping advance(EnterpriseActor actor,String id,boolean maySend){
-        var mapping=read(actor,id);if("VERIFIED".equals(mapping.state()))return mapping;
+        var mapping=read(actor,id);
+        if ("VERIFIED".equals(mapping.state())) {
+            if (maySend && mapping.subject() == Subject.DEPARTMENT
+                && !nativeApi.departmentTagBound(mapping.nativeId(), mapping.budgetId(), mapping.organizationId())) {
+                store.tx(() -> {
+                    store.lockInstance();
+                    authorize(actor);
+                    requireBusinessSubject(mapping.subject(), Long.parseLong(mapping.subjectId()));
+                    return null;
+                });
+                nativeApi.provisionDepartmentTag(mapping.nativeId(), mapping.budgetId(), mapping.organizationId());
+            }
+            return mapping;
+        }
         var writes=new NativeWriteCoordinator(store,()->{authorize(actor);requireBusinessSubject(mapping.subject(),Long.parseLong(mapping.subjectId()));});
         if(mapping.subject()!=Subject.USER && !step(writes,mapping,Action.CREATE_BUDGET,maySend,
             ()->nativeApi.createBudget(mapping.budgetId(),mapping.initialLimit(),mapping.subject(),Instant.parse(mapping.createdAt())),
@@ -54,11 +67,16 @@ public final class NativeSubjectService {
         if(!step(writes,mapping,Action.CREATE_ENTITY,maySend,()->{
             switch(mapping.subject()){
                 case ORGANIZATION -> nativeApi.createOrganization(mapping.nativeId(),mapping.budgetId());
-                case DEPARTMENT -> nativeApi.createDepartment(mapping.nativeId(),mapping.budgetId());
+                case DEPARTMENT -> nativeApi.provisionDepartmentTag(mapping.nativeId(), mapping.budgetId(), mapping.organizationId());
                 case USER -> nativeApi.createUser(mapping.nativeId());
             }
             verifyEntity(mapping);
-        },()->verifyEntity(mapping)))return read(actor,id);
+        },()->{
+            if (mapping.subject() == Subject.DEPARTMENT
+                && !nativeApi.departmentTagBound(mapping.nativeId(), mapping.budgetId(), mapping.organizationId()))
+                throw new EnterpriseException("NATIVE_RESULT_UNKNOWN", 503, "原生部门 Tag 归属尚未核验");
+            verifyEntity(mapping);
+        }))return read(actor,id);
         if(mapping.subject()==Subject.DEPARTMENT && !step(writes,mapping,Action.CREATE_TEAM,maySend,
             ()->nativeApi.createTeam(mapping.teamId(),mapping.organizationId()),()->nativeApi.verifyTeam(mapping.teamId(),mapping.organizationId())))return read(actor,id);
         return store.tx(()->{store.lockInstance();authorize(actor);requireBusinessSubject(mapping.subject(),Long.parseLong(mapping.subjectId()));

@@ -11,6 +11,7 @@ import openai
 from pydantic import JsonValue
 from typing_extensions import assert_never
 
+from litellm._internal_context import responses_admission
 from litellm._logging import verbose_logger
 from litellm.litellm_core_utils.asyncify import asyncify
 from litellm.litellm_core_utils.core_helpers import as_str_mapping
@@ -295,13 +296,16 @@ class OpenAITokenCounter(BaseTokenCounter):
                     }
                 )
         except OpenAIError as e:
-            verbose_logger.warning("OpenAI CountTokens API error: status=%s, message=%s", e.status_code, e.message)
+            verbose_logger.warning("OpenAI CountTokens API error: status=%s", e.status_code)
             return _count_error(model_to_use, request_model, e.message, e.status_code)
         except openai.AuthenticationError as e:
-            verbose_logger.warning("OpenAI workload identity token exchange failed: %s", e.message)
+            verbose_logger.warning("OpenAI workload identity token exchange failed: status=401")
             return _count_error(model_to_use, request_model, e.message, 401)
         except Exception as e:
-            verbose_logger.warning("Error calling OpenAI CountTokens API: %s", e)
+            admission: Final = responses_admission.get()
+            if admission is not None and admission.denial is not None:
+                raise admission.denial from None
+            verbose_logger.warning("OpenAI CountTokens error: category=%s", type(e).__name__)
             return _count_error(model_to_use, request_model, str(e), 500)
 
         return None

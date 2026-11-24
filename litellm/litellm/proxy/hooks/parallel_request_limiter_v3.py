@@ -390,6 +390,7 @@ return results
 
 WINDOW_GUARDED_TOKEN_INCREMENT_SCRIPT: Final = """
 local results = {}
+local refresh_ttl = ARGV[(#KEYS / 2) * 3 + 1] == '1'
 for i = 1, #KEYS, 2 do
     local window_key = KEYS[i]
     local counter_key = KEYS[i + 1]
@@ -402,7 +403,7 @@ for i = 1, #KEYS, 2 do
     if active_window_start and active_window_start == expected_window_start then
         local new_counter = redis.call('INCRBY', counter_key, increment)
         local current_ttl = redis.call('TTL', counter_key)
-        if current_ttl == -1 and ttl > 0 then
+        if ttl > 0 and (current_ttl == -1 or refresh_ttl) then
             redis.call('EXPIRE', counter_key, ttl)
         end
         table.insert(results, 1)
@@ -589,6 +590,12 @@ def _as_counter_values(reply: object) -> list[CacheCounterValue]:
     return values
 
 
+def _redis_reply_integers(reply: Sequence[CacheCounterValue]) -> tuple[int, ...]:
+    if any(type(value) not in (int, str, bytes) for value in reply):
+        raise ValueError("Expected integer Redis rate limit counters")
+    return tuple(int(value) for value in reply)
+
+
 ReservationWindowIdentity: TypeAlias = tuple[str, str, Literal["redis", "local"]]
 
 ParallelGaugeCacheValue: TypeAlias = dict[str, object] | int | float | str | bytes
@@ -730,6 +737,7 @@ class RequestRateLimiterStash:
     reserved_tokens: int = 0
     reserved_model: RateLimitedModel | None = None
     reserved_scopes: frozenset[tuple[str, str]] = field(default_factory=frozenset)
+    externally_settled_tpm_scopes: frozenset[str] = field(default_factory=frozenset)
     ptu_ceiling: PTUTeamCeiling | None = None
     ptu_reserved_tokens: int = 0
     ptu_reserved_window_identities: frozenset[ReservationWindowIdentity] = field(default_factory=frozenset)
@@ -1716,7 +1724,11 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
             )
             return await self._batch_get_counter_values(keys=keys, parent_otel_span=parent_otel_span, local_only=True)
 
-    def _reject_if_rate_limit_unverifiable(self, failed_operation: str, error: BaseException) -> None:
+    def _reject_if_rate_limit_unverifiable(
+        self, failed_operation: str, error: BaseException, *, require_redis: bool = False
+    ) -> None:
+        if require_redis:
+            raise RateLimitUnverifiableError() from error
         if not self._fail_closed_resolver():
             return
         log_redis_failure(
@@ -1732,6 +1744,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         self,
         keys_to_fetch: list[str],
         now_int: int,
+        *,
+        require_redis: bool = False,
     ) -> CacheCounterValues:
         """
         Execute Redis operations grouped by hash tag for cluster compatibility.
@@ -1762,15 +1776,20 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                     if group_result is None
                     else _as_counter_values(await group_result)
                 )
+                if require_redis and (
+                    len(group_cache_values) != len(group_keys)
+                    or any(type(value) not in (int, str, bytes) or int(value) <= 0 for value in group_cache_values)
+                ):
+                    raise ValueError("Invalid Redis rate limit counters")
                 all_cache_values.extend(group_cache_values)
             except Exception as e:
-                if self._fail_closed_resolver():
+                if require_redis or self._fail_closed_resolver():
                     applied_keys = tuple(itertools.chain.from_iterable(keys for _tag, keys in key_groups[:index]))
                     await self._refund_counter_increments(
                         self._counter_refunds_from_batch_values(applied_keys, all_cache_values)
                     )
                     await self._refund_later_pipelined_groups(key_groups[index + 1 :], pipelined[index + 1 :])
-                self._reject_if_rate_limit_unverifiable("batch_rate_limiter_script", e)
+                self._reject_if_rate_limit_unverifiable("batch_rate_limiter_script", e, require_redis=require_redis)
                 log_redis_failure(
                     verbose_proxy_logger, logging.WARNING, f"Redis Lua script failed for hash tag {hash_tag}", e
                 )
@@ -1809,6 +1828,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         skip_tpm_check: bool = False,
         parallel_slot_id: str | None = None,
         skip_parallel_check: bool = False,
+        *,
+        require_redis: bool = False,
     ) -> RateLimitResponse:
         """
         Check if any of the rate limit descriptors should be rate limited.
@@ -1828,6 +1849,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
             skip_parallel_check: If True, ``max_parallel_requests`` gauges are
                 neither checked nor acquired, for a call that runs inside a
                 request already holding its slot.
+            require_redis: Require Redis for windowed counter writes and slot
+                acquisition, with no fallback when a write cannot be verified.
 
         ``max_parallel_requests`` descriptors are enforced by the dedicated
         concurrency-gauge path (``_check_parallel_request_gauges``), never by
@@ -1851,6 +1874,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
 
         windowed_response = RateLimitResponse(overall_code="OK", statuses=[])
         if keys_to_fetch:
+            if require_redis and (self.batch_rate_limiter_script is None or self.window_size <= 0):
+                raise RateLimitUnverifiableError()
             ## CHECK IN-MEMORY CACHE
             cache_values = await self._batch_get_counter_values(  # rebind-ok: refreshed by the Redis read below when the in-memory pass is under limit
                 keys=keys_to_fetch,
@@ -1884,6 +1909,7 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                 cache_values = await self._execute_redis_batch_rate_limiter_script(
                     keys_to_fetch=keys_to_fetch,
                     now_int=now_int,
+                    require_redis=require_redis,
                 )
 
                 # update in-memory cache with new values
@@ -1928,6 +1954,7 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
             slot_id=parallel_slot_id or uuid.uuid4().hex,
             parent_otel_span=parent_otel_span,
             read_only=read_only,
+            require_redis=require_redis,
         )
         return RateLimitResponse(
             overall_code=gauge_response["overall_code"],
@@ -2021,6 +2048,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         slot_id: str,
         parent_otel_span: Span | None = None,
         read_only: bool = False,
+        *,
+        require_redis: bool = False,
     ) -> RateLimitResponse:
         """
         Enforce max_parallel_requests as a concurrency gauge over a per-slot
@@ -2035,6 +2064,9 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         slot.
         """
         gauge_keys: Final = [gauge["counter_key"] for gauge in gauges]
+
+        if require_redis and (read_only or self.parallel_acquire_script is None or self.window_size <= 0):
+            raise RateLimitUnverifiableError()
 
         if read_only:
             if self.parallel_count_script is not None:
@@ -2061,13 +2093,14 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                 statuses.append(self._gauge_status(gauge, in_flight, code))
             return RateLimitResponse(overall_code=overall_code, statuses=statuses)
 
-        local_counts: Final = await self._read_local_gauge_counts(gauge_keys, parent_otel_span)
-        for gauge, in_flight in zip(gauges, local_counts):
-            if in_flight >= gauge["limit"]:
-                return RateLimitResponse(
-                    overall_code="OVER_LIMIT",
-                    statuses=[self._gauge_status(gauge, in_flight, "OVER_LIMIT")],
-                )
+        if not require_redis:
+            local_counts: Final = await self._read_local_gauge_counts(gauge_keys, parent_otel_span)
+            for gauge, in_flight in zip(gauges, local_counts):
+                if in_flight >= gauge["limit"]:
+                    return RateLimitResponse(
+                        overall_code="OVER_LIMIT",
+                        statuses=[self._gauge_status(gauge, in_flight, "OVER_LIMIT")],
+                    )
 
         if self.parallel_acquire_script is not None:
             try:
@@ -2077,8 +2110,12 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                         arg for gauge in gauges for arg in (gauge["limit"], PARALLEL_REQUEST_SLOT_TTL_SECONDS, slot_id)
                     ],
                 )
+                if require_redis:
+                    counts = _redis_reply_integers(raw)
+                    if not self._valid_parallel_acquire(counts, gauges):
+                        raise ValueError("Invalid Redis parallel acquisition counters")
             except Exception as e:  # noqa: BLE001 - any Redis/Lua failure degrades to in-memory enforcement, never a 500
-                self._reject_if_rate_limit_unverifiable("parallel_acquire_script", e)
+                self._reject_if_rate_limit_unverifiable("parallel_acquire_script", e, require_redis=require_redis)
                 log_redis_failure(
                     verbose_proxy_logger,
                     logging.WARNING,
@@ -2107,6 +2144,18 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
 
         async with self._check_and_increment_lock:
             return await self._acquire_parallel_slots_in_memory(gauges, slot_id, parent_otel_span)
+
+    @staticmethod
+    def _valid_parallel_acquire(reply: tuple[int, ...], gauges: Sequence[ParallelRequestGauge]) -> bool:
+        match reply:
+            case (1, index, in_flight, limit) if 1 <= index <= len(gauges):
+                return limit == gauges[index - 1]["limit"] and in_flight >= max(0, limit)
+            case (0, *counts):
+                return len(counts) == len(gauges) and all(
+                    1 <= count <= gauge["limit"] for count, gauge in zip(counts, gauges)
+                )
+            case _:
+                return False
 
     async def _read_local_gauge_counts(
         self,
@@ -2198,10 +2247,18 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                 await self._release_parallel_request_slots(acquisition, parent_otel_span)
             stash.parallel_slot = None  # rebind-ok: marks this request's slot as released
 
+    async def release_key_parallel_slot(self, token: str, slot_id: str) -> None:
+        acquisition: Final = ParallelSlotAcquisition(
+            slot_id=slot_id, counter_keys=[self.create_rate_limit_keys("api_key", token, "max_parallel_requests")]
+        )
+        await self._release_parallel_request_slots(acquisition, require_redis=True)
+
     async def _release_parallel_request_slots(
         self,
         acquisition: ParallelSlotAcquisition,
         parent_otel_span: Span | None = None,
+        *,
+        require_redis: bool = False,
     ) -> None:
         """
         Release the max_parallel_requests slots acquired at pre-call by
@@ -2221,15 +2278,23 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                     keys=counter_keys,
                     args=[slot_id for _ in counter_keys],
                 )
+                if require_redis and (
+                    len(raw) != len(counter_keys) or any(count < 0 for count in _redis_reply_integers(raw))
+                ):
+                    raise ValueError("Invalid Redis parallel release counters")
                 await self._mirror_released_parallel_slots(counter_keys, raw, parent_otel_span)
                 return
             except Exception as e:  # noqa: BLE001 - any Redis/Lua failure degrades to the in-memory release, never a 500
+                if require_redis:
+                    self._reject_if_rate_limit_unverifiable("parallel_release_script", e, require_redis=True)
                 log_redis_failure(
                     verbose_proxy_logger,
                     logging.WARNING,
                     "parallel_release_script failed, falling back to in-memory release",
                     e,
                 )
+        if require_redis:
+            raise RateLimitUnverifiableError()
         await self._release_parallel_request_slots_in_memory(counter_keys, slot_id, parent_otel_span)
 
     async def _defer_parallel_slot_release(
@@ -2308,6 +2373,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         descriptors: list[RateLimitDescriptor],
         increments: list[dict[Literal["requests", "tokens"], int]],
         parent_otel_span: Span | None = None,
+        *,
+        require_redis: bool = False,
     ) -> RateLimitResponse:
         """
         Atomic check-and-increment-by-N across one or more descriptors.
@@ -2353,15 +2420,35 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         if not descriptor_groups:
             return RateLimitResponse(overall_code="OK", statuses=[])
 
+        if require_redis and (
+            self.check_and_increment_by_n_script is None
+            or self.window_guarded_token_increment_script is None
+            or self.window_size <= 0
+        ):
+            raise RateLimitUnverifiableError()
+
         # Multi-process atomicity via Redis Lua, per descriptor for slot
         # co-location. Single-process atomicity falls back to the
         # asyncio.Lock + in-memory sliding window below — there are no
         # cluster slot concerns locally, so we keep the batched 2-phase
         # critical section for true cross-descriptor atomicity.
         if self.check_and_increment_by_n_script is not None:
+            # Strict standalone callers can check all scopes in one Lua transaction.
+            atomic_groups: Final = (
+                [
+                    (
+                        list(itertools.chain.from_iterable(keys for keys, _args, _meta in descriptor_groups)),
+                        list(itertools.chain.from_iterable(args for _keys, args, _meta in descriptor_groups)),
+                        list(itertools.chain.from_iterable(meta for _keys, _args, meta in descriptor_groups)),
+                    )
+                ]
+                if require_redis and len(descriptor_groups) > 1 and not self._is_redis_cluster()
+                else descriptor_groups
+            )
             return await self._atomic_lua_per_descriptor(
-                descriptor_groups=descriptor_groups,
+                descriptor_groups=atomic_groups,
                 parent_otel_span=parent_otel_span,
+                require_redis=require_redis,
             )
 
         flat_meta: Final[list[AtomicCounterMeta]] = [
@@ -2434,6 +2521,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         self,
         descriptor_groups: list[DescriptorAtomicGroup],
         parent_otel_span: Span | None = None,
+        *,
+        require_redis: bool = False,
     ) -> RateLimitResponse:
         """
         Run Lua check-and-increment one descriptor at a time so each call's
@@ -2458,7 +2547,9 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         )
         batched: Final = tuple(result for result in pipelined if result is not None)
         if len(batched) == len(descriptor_groups):
-            return await self._settle_pipelined_descriptor_groups(descriptor_groups, batched, parent_otel_span)
+            return await self._settle_pipelined_descriptor_groups(
+                descriptor_groups, batched, parent_otel_span, require_redis=require_redis
+            )
 
         for keys, args, meta in descriptor_groups:
             try:
@@ -2466,13 +2557,17 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                     keys=keys,
                     args=args,
                 )
+                if require_redis:
+                    self._validate_atomic_reply(raw, meta)
             except Exception as e:
                 # Lua failure (timeout, OOM, network partition) leaves Redis
                 # state ambiguous. Refund any prior groups so Redis returns
                 # to its pre-call state, then fall back to in-memory for the
                 # whole call (counters there are independent of Redis).
                 await self._refund_applied_descriptor_groups(applied)
-                self._reject_if_rate_limit_unverifiable("check_and_increment_by_n_script", e)
+                self._reject_if_rate_limit_unverifiable(
+                    "check_and_increment_by_n_script", e, require_redis=require_redis
+                )
                 log_redis_failure(
                     verbose_proxy_logger,
                     logging.ERROR,
@@ -2509,6 +2604,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         descriptor_groups: list[DescriptorAtomicGroup],
         results: Sequence[BatchResult[object]],
         parent_otel_span: Span | None,
+        *,
+        require_redis: bool = False,
     ) -> RateLimitResponse:
         """Every group's Lua call left in one pipeline, so each group has already checked and incremented on
         its own before any result is read. A failed or over-limit group therefore refunds every group that
@@ -2517,7 +2614,7 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         Redis never gave."""
         replies: Final = await asyncio.gather(*results, return_exceptions=True)
         responses: Final = tuple(
-            self._pipelined_group_response(reply, meta)
+            self._pipelined_group_response(reply, meta, require_redis=require_redis)
             for reply, (_keys, _args, meta) in zip(replies, descriptor_groups)
         )
         applied: Final[list[tuple[CounterRefund, ...]]] = []  # mutable-ok: filled by the group loop
@@ -2539,7 +2636,9 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         failure: Final = next((r for r in responses if isinstance(r, BaseException)), None)
         if failure is not None:
             await self._refund_applied_descriptor_groups(applied)
-            self._reject_if_rate_limit_unverifiable("check_and_increment_by_n_script", failure)
+            self._reject_if_rate_limit_unverifiable(
+                "check_and_increment_by_n_script", failure, require_redis=require_redis
+            )
             log_redis_failure(
                 verbose_proxy_logger,
                 logging.ERROR,
@@ -2565,12 +2664,15 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         )
 
     def _pipelined_group_response(
-        self, reply: object, per_counter_meta: list[AtomicCounterMeta]
+        self, reply: object, per_counter_meta: list[AtomicCounterMeta], *, require_redis: bool = False
     ) -> RateLimitResponse | BaseException:
         if isinstance(reply, BaseException):
             return reply
         try:
-            return self._build_atomic_response(_as_counter_values(reply), per_counter_meta)
+            raw: Final = _as_counter_values(reply)
+            if require_redis:
+                self._validate_atomic_reply(raw, per_counter_meta)
+            return self._build_atomic_response(raw, per_counter_meta)
         except Exception as e:  # noqa: BLE001  # a reply this group cannot read is that group's Lua failure
             return e
 
@@ -2700,6 +2802,25 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
             ),
         )
 
+    @staticmethod
+    def _validate_atomic_reply(raw: Sequence[CacheCounterValue], counters: Sequence[AtomicCounterMeta]) -> None:
+        match _redis_reply_integers(raw):
+            case (1, index, current, limit) if 1 <= index <= len(counters):
+                meta: Final = counters[index - 1]
+                increment: Final = meta["increment"]
+                over_limit: Final = current + increment > limit if increment else current >= limit
+                if limit == meta["current_limit"] and current >= 0 and over_limit:
+                    return
+            case (0, *values):
+                if len(values) == 2 * len(counters) and all(
+                    meta["increment"] <= count <= meta["current_limit"] and window > 0
+                    for meta, count, window in zip(counters, values[::2], values[1::2])
+                ):
+                    return
+            case _:
+                pass
+        raise ValueError("Invalid Redis token reservation counters")
+
     async def _atomic_check_and_increment_in_memory(
         self,
         per_counter_meta: Sequence[AtomicCounterMeta],
@@ -2818,10 +2939,12 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
     @with_service_target("rate_limits")
     async def reserve_tpm_tokens(
         self,
-        descriptors: list[RateLimitDescriptor],
+        descriptors: Sequence[RateLimitDescriptor],
         estimated_tokens: int,
         parent_otel_span: Span | None = None,
         scope_estimates: Mapping[str, int] = MappingProxyType({}),
+        *,
+        require_redis: bool = False,
     ) -> RateLimitResponse:
         """
         Reserve ``estimated_tokens`` against every TPM-bearing descriptor
@@ -2861,7 +2984,19 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
             descriptors=tpm_descriptors,
             increments=increments,
             parent_otel_span=parent_otel_span,
+            require_redis=require_redis,
         )
+
+    async def increment_redis_token_counters(self, counter_keys: Sequence[str], increment: int) -> None:
+        script: Final = self.token_increment_script
+        if script is None or self.window_size <= 0:
+            raise RateLimitUnverifiableError()
+        try:
+            reply: Final = await script(keys=counter_keys, args=(increment, self.window_size) * len(counter_keys))
+            if len(_redis_reply_integers(reply)) != len(counter_keys):
+                raise ValueError("Invalid Redis token counter reply")
+        except Exception as exc:  # noqa: BLE001  # Redis errors leave the write unverified and must not be retried
+            self._reject_if_rate_limit_unverifiable("token_increment_script", exc, require_redis=True)
 
     async def _refund_reserved_tokens(
         self,
@@ -3867,6 +4002,14 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                 )
             )
 
+    def rate_limit_rejection_headers(self, rate_limit_type: str) -> Mapping[str, str]:
+        reset_time: Final = self._get_current_time().timestamp() + self.window_size
+        return {
+            "retry-after": str(self.window_size),
+            "rate_limit_type": rate_limit_type,
+            "reset_at": datetime.fromtimestamp(reset_time, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        }
+
     def _handle_rate_limit_error(
         self,
         response: RateLimitResponse,
@@ -3888,31 +4031,22 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
                 )
                 descriptor_value = matching_descriptor["value"] if matching_descriptor is not None else "unknown"
 
-                now = self._get_current_time().timestamp()
-                reset_time = now + self.window_size
-                reset_time_formatted = datetime.fromtimestamp(reset_time, tz=timezone.utc).strftime(
-                    "%Y-%m-%d %H:%M:%S UTC"
-                )
-
                 remaining_display = max(0, status["limit_remaining"])
                 rate_limit_type = status["rate_limit_type"]
                 current_limit = status["current_limit"]
+                headers = self.rate_limit_rejection_headers(rate_limit_type)
 
                 detail = (
                     f"Rate limit exceeded for {descriptor_key}: {descriptor_value}. "
                     f"Limit type: {rate_limit_type}. "
                     f"Current limit: {current_limit}, Remaining: {remaining_display}. "
-                    f"Limit resets at: {reset_time_formatted}"
+                    f"Limit resets at: {headers['reset_at']}"
                 )
 
                 resolved_model, llm_provider = resolve_llm_provider_for_rate_limit(requested_model)
                 raise ProxyRateLimitError(
                     detail=detail,
-                    headers={
-                        "retry-after": str(self.window_size),
-                        "rate_limit_type": str(status["rate_limit_type"]),
-                        "reset_at": reset_time_formatted,
-                    },
+                    headers=headers,
                     rate_limit_type=map_v3_rate_limit_type(status["rate_limit_type"]),
                     model=resolved_model,
                     llm_provider=llm_provider,
@@ -4912,33 +5046,45 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         self,
         operations: Sequence[ReservationAwareIncrementOperation],
         parent_otel_span: Span | None = None,
+        *,
+        require_redis: bool = False,
+        refresh_ttl: bool = False,
     ) -> None:
         for operation in operations:
             window_key = operation.get("window_key")
             expected_window_start = operation.get("expected_window_start")
             if window_key is None or expected_window_start is None:
+                if require_redis:
+                    raise RateLimitUnverifiableError()
                 continue
             if self.window_guarded_token_increment_script is not None:
                 try:
-                    await self.window_guarded_token_increment_script(
+                    args = [expected_window_start, operation["increment_value"], operation["ttl"] or 0]
+                    reply = await self.window_guarded_token_increment_script(
                         keys=[
                             window_key,
                             operation["key"],
                         ],
-                        args=[
-                            expected_window_start,
-                            operation["increment_value"],
-                            operation["ttl"] or 0,
-                        ],
+                        args=[*args, 1] if refresh_ttl else args,
                     )
+                    if require_redis:
+                        result = _redis_reply_integers(reply)
+                        if len(result) != 2 or result[0] not in (0, 1):
+                            raise ValueError("Invalid Redis token reconciliation counters")
                     continue
                 except Exception as e:  # noqa: BLE001  # Redis failures use the plain increment fallback
+                    if require_redis:
+                        self._reject_if_rate_limit_unverifiable(
+                            "window_guarded_token_increment_script", e, require_redis=True
+                        )
                     log_redis_failure(
                         verbose_proxy_logger,
                         logging.WARNING,
                         f"Window-guarded token adjustment failed for {operation['key']}",
                         e,
                     )
+            if require_redis:
+                raise RateLimitUnverifiableError()
             if operation["increment_value"] > 0:
                 await self.internal_usage_cache.async_increment_cache(
                     key=operation["key"],
@@ -5401,7 +5547,8 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
         if total_tokens == 0:
             total_tokens = self._aggregate_only_total_tokens(usage=_usage)
 
-        stash: Final = get_request_stash_for_call(_call_id_from_callback_kwargs(kwargs))
+        call_id: Final = _call_id_from_callback_kwargs(kwargs)
+        stash: Final = get_request_stash_for_call(call_id)
         reserved_tokens: Final = stash.reserved_tokens if stash is not None else 0
         reserved_model: Final = stash.reserved_model if stash is not None else None
         reserved_scopes: Final[frozenset[tuple[str, str]]] = stash.reserved_scopes if stash is not None else frozenset()
@@ -5436,10 +5583,18 @@ class _PROXY_MaxParallelRequestsHandler_v3(CustomLogger):
             for scope in sorted(reserved_scopes)
             if scope[0] in ("agent", "agent_session") and scope not in targets
         )
-        charged_targets: Final = (
-            [target for target in targets if target[0] != "model_per_team"]
+        external_keys: Final[frozenset[str]] = (
+            stash.externally_settled_tpm_scopes
+            if stash is not None and call_id is not None and stash.owner_litellm_call_id == call_id
+            else frozenset()
+        )
+        skipped_keys: Final = (
+            external_keys | {"model_per_team"}
             if self._key_owns_model_tpm_limit_from_request_metadata(request_metadata, reconcile_model)
-            else targets
+            else external_keys
+        )
+        charged_targets: Final = (
+            [target for target in targets if target[0] not in skipped_keys] if skipped_keys else targets
         )
         if reserved_tokens > 0 and total_tokens < reserved_tokens:
             verbose_proxy_logger.debug(

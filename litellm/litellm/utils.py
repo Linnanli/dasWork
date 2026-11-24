@@ -53,7 +53,7 @@ import litellm.litellm_core_utils
 
 # audio_utils.utils is lazy-loaded - only imported when needed for transcription calls
 import litellm.litellm_core_utils.json_validation_rule
-from litellm._internal_context import is_internal_call
+from litellm._internal_context import is_internal_call, observe_responses_logging, responses_post_call_guardrail_owner
 from litellm._lazy_imports import (
     _get_modified_max_tokens,
     get_default_encoding,
@@ -1802,7 +1802,9 @@ async def async_pre_call_deployment_hook(kwargs: Mapping[str, object], call_type
 
 
 async def async_post_call_success_deployment_hook(
-    request_data: dict, response: object, call_type: CallTypes | None
+    request_data: dict[str, object],  # mutable-ok: SDK callbacks can annotate the deployment payload
+    response: object,
+    call_type: CallTypes | None,
 ) -> object:
     """
     Allow modifying / reviewing the response just after it's received from the deployment.
@@ -1816,7 +1818,15 @@ async def async_post_call_success_deployment_hook(
 
     custom_logger_class: Final = _get_cached_custom_logger()
     CustomGuardrail: Final = _get_cached_custom_guardrail()
+    guardrail_owner: Final = responses_post_call_guardrail_owner.get()
+    response_guardrails_deferred: Final = (
+        typed_call_type in (CallTypes.aresponses, CallTypes.responses)
+        and guardrail_owner is not None
+        and request_data.get("litellm_call_id") == guardrail_owner
+    )
     for callback in litellm.callbacks:
+        if response_guardrails_deferred and isinstance(callback, CustomGuardrail):
+            continue
         if isinstance(callback, custom_logger_class):
             try:
                 result = await callback.async_post_call_success_deployment_hook(
@@ -2325,6 +2335,10 @@ def client(original_function):
 
             # Type assertion: logging_obj is guaranteed to be non-None after function_setup
             assert logging_obj is not None, "logging_obj should not be None after function_setup"
+            if call_type == CallTypes.aresponses.value and not _is_litellm_internal_call:
+                observer: Final = observe_responses_logging.get()
+                if observer is not None:
+                    observer(cast("LiteLLMLoggingObject", logging_obj))  # cast-ok: the wrapper has initialized Logging
             if not _is_litellm_internal_call:
                 bind_budget_reservation_to_callbacks(logging_obj.litellm_params)
 
@@ -2483,7 +2497,9 @@ def client(original_function):
             _call_type_enum: Final = _CALL_TYPE_ENUM_MAP.get(call_type)
             if _call_type_enum is not None:
                 result = await async_post_call_success_deployment_hook(
-                    request_data=call_kwargs,
+                    request_data=cast(  # cast-ok: callback kwargs are str-keyed and preserve mutations
+                        "dict[str, object]", call_kwargs
+                    ),
                     response=result,
                     call_type=_call_type_enum,
                 )

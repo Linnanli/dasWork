@@ -278,12 +278,26 @@ def initialize_native_database(values, runtime):
     return True
 
 
-def tag_budget_maintenance(values, operation, proof):
+def require_stopped_litellm(values):
     states = compose(values, ["ps", "--all", "--format", "{{.State}}", "litellm"], capture=True).stdout.split()
     require(all(state in {"created", "exited", "dead"} for state in states),
-            "请先停止 LiteLLM 并核对在途费用，再维护 Tag 预算。")
+            "请先停止 LiteLLM 并核对在途费用。")
+
+
+def tag_budget_maintenance(values, operation, proof):
+    require_stopped_litellm(values)
     compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
                      "-m", "daswork_native_policy.tag_budget", operation], input_text=proof)
+
+
+def ledger_cutover(values, direction, snapshot):
+    writer_state = compose(values, ["ps", "--all", "--format", "{{.State}} {{.ExitCode}}", "litellm"],
+                           capture=True).stdout.strip()
+    require(writer_state == "exited 0", "账务交接要求保留已正常退出的唯一 LiteLLM 写入容器。")
+    require(native_image(values).clean_room, "账务交接使用本轮原生 Proxy 候选镜像。")
+    compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
+                     "-m", "daswork_enterprise", "--ledger-cutover", direction,
+                     *(["--apply"] if snapshot is not None else [])], input_text=snapshot)
 
 
 def request_status(connection, method, path):
@@ -431,6 +445,10 @@ def main():
     elif operation == "migrate":
         if not rest:
             compose(values, ["exec", "-T", "postgres", "bash", "/opt/enterprise-database/migrate.sh"])
+        elif rest[0] == "--native-ledger-cutover":
+            require(len(rest) in (2, 3) and rest[1] in {"upgrade", "rollback"},
+                    "用法：migrate --native-ledger-cutover upgrade|rollback [DRAIN_SNAPSHOT_JSON]")
+            ledger_cutover(values, rest[1], Path(rest[2]).read_text() if len(rest) == 3 else None)
         else:
             require(len(rest) in (2, 3) and rest[0] == "--native-tag-budget"
                     and (len(rest) == 2 or rest[1] == "--rollback"),

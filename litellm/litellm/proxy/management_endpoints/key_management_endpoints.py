@@ -19,6 +19,7 @@ import re
 import secrets
 import traceback
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager
 from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal, Optional, Protocol, TypeVar, cast
@@ -252,9 +253,19 @@ class _ModelRowWhere(TypedDict):
     model_id: ReadOnly[str]
 
 
-class _KeyUpdateResult(TypedDict):
+class KeyUpdateResult(TypedDict):
     token: ReadOnly[str]
     data: ReadOnly[Mapping[str, object]]
+
+
+KeyCreateWriter = Callable[[str, LiteLLM_VerificationToken], Awaitable[None]]
+KeyCreateScope = Callable[[], AbstractAsyncContextManager[tuple[datetime, KeyCreateWriter]]]
+KeyGenerateHook = Callable[[GenerateKeyRequest, UserAPIKeyAuth, PrismaClient], Awaitable[fastapi.Response | None]]
+KeyUpdateWriter = Callable[[str, Mapping[str, object]], Awaitable[KeyUpdateResult]]
+KeyUpdatePreparation = tuple[UpdateKeyRequest, KeyUpdateWriter, bool]
+KeyUpdateHook = Callable[
+    [UpdateKeyRequest, LiteLLM_VerificationToken, UserAPIKeyAuth, PrismaClient], KeyUpdatePreparation | None
+]
 
 
 class _StoredKeyRouterSettings(LiteLLMBaseModel):
@@ -1443,6 +1454,8 @@ async def _common_key_generation_helper(
     user_api_key_dict: UserAPIKeyAuth,
     litellm_changed_by: str | None,
     team_table: LiteLLM_TeamTableCachedObj | None,
+    *,
+    scoped_creation: KeyCreateScope | None = None,
 ) -> GenerateKeyResponse:
     from litellm.proxy import proxy_server
     from litellm.proxy.proxy_server import (
@@ -1512,6 +1525,40 @@ async def _common_key_generation_helper(
             team_id=data.team_id,
             prisma_client=prisma_client,
         )
+
+    if scoped_creation is not None:
+        # A scoped key carries a complete, validated session policy. Generic defaults
+        # can create new budgets or permissions before the key write, so only enforce ceilings.
+        _enforce_upperbound_key_params(data, fill_defaults=False)
+        _validate_key_alias_format(data.key_alias)
+        await _enforce_custom_key_policy(
+            hook=_custom_key_policy_hook(proxy_server),
+            build_policy_request=lambda: CustomKeyPolicyRequest(
+                operation="generate",
+                existing_key=None,
+                effective_key=_effective_key_for_generate(data, datetime.now(timezone.utc)),
+                request=data.model_copy(deep=True),
+            ),
+        )
+        async with scoped_creation() as (issued_at, write_key):
+            draft: Final = _effective_key_for_generate(data, issued_at)
+            expires: Final = draft.expires
+            if not isinstance(expires, datetime):
+                raise ValueError("Scoped key issuance requires an expiration time")
+            secret: Final = _generate_virtual_key(entropy_bytes=32)
+            token: Final = hash_token(token=secret)
+            scoped_response: Final = GenerateKeyResponse(
+                key=secret,
+                key_alias=draft.key_alias,
+                token_id=token,
+                expires=expires,
+                rpm_limit=draft.rpm_limit,
+                tpm_limit=draft.tpm_limit,
+                max_parallel_requests=draft.max_parallel_requests,
+            )
+            await write_key(token, draft)
+        # Scoped issuance returns its secret once, after commit.
+        return scoped_response
 
     # Capture caller-supplied max_budget and team_id before any defaults or
     # upperbound params can fill them, so the ceiling check and its team-key
@@ -2438,6 +2485,41 @@ async def generate_key_fn(
     - expires: (datetime) Datetime object for when key expires.
     - user_id: (str) Unique user id - used for tracking spend across multiple keys for same user id.
     """
+    from litellm.proxy.proxy_server import prisma_client, proxy_config
+
+    on_key_generate: Final = proxy_config.on_key_generate
+    if on_key_generate is not None and prisma_client is not None:
+        issued: Final = await on_key_generate(data, user_api_key_dict, prisma_client)
+        if issued is not None:
+            return issued
+    return await apply_key_generate(data, user_api_key_dict, litellm_changed_by)
+
+
+async def apply_key_generate(
+    data: GenerateKeyRequest,
+    user_api_key_dict: UserAPIKeyAuth,
+    litellm_changed_by: str | None,
+    *,
+    scoped_creation: KeyCreateScope | None = None,
+) -> GenerateKeyResponse:
+    if scoped_creation is not None:
+        required: Final = {
+            "key_alias",
+            "user_id",
+            "team_id",
+            "organization_id",
+            "duration",
+            "models",
+            "blocked",
+            "allowed_routes",
+            "metadata",
+        }
+        allowed: Final = required | {"rpm_limit", "tpm_limit", "max_parallel_requests"}
+        if user_api_key_dict.user_role != LitellmUserRoles.PROXY_ADMIN.value or not (
+            required <= data.model_fields_set <= allowed
+        ):
+            raise HTTPException(status_code=400, detail="Invalid scoped key issuance")
+
     try:
         from litellm.proxy import proxy_server
         from litellm.proxy._types import CommonProxyErrors
@@ -2470,7 +2552,9 @@ async def generate_key_fn(
         )
         if custom_key_generate_hook is not None:
             if inspect.iscoroutinefunction(custom_key_generate_hook):
-                result: Final = await custom_key_generate_hook(data)
+                result: Final = await custom_key_generate_hook(
+                    data.model_copy(deep=True) if scoped_creation is not None else data
+                )
             else:
                 raise ValueError("user_custom_key_generate must be a coroutine")
             decision: Final = result.get("decision", True)
@@ -2548,9 +2632,12 @@ async def generate_key_fn(
             user_api_key_dict=user_api_key_dict,
             litellm_changed_by=litellm_changed_by,
             team_table=team_table,
+            scoped_creation=scoped_creation,
         )
 
     except Exception as e:
+        if scoped_creation is not None:
+            raise
         verbose_proxy_logger.exception("litellm.proxy.proxy_server.generate_key_fn(): Exception occured - %s", e)
         raise handle_exception_on_proxy(e)
 
@@ -2909,7 +2996,7 @@ async def _update_key_row_assigning_project(
     key: str,
     non_default_values: Mapping[str, object],
     existing_key_row: LiteLLM_VerificationToken,
-) -> _KeyUpdateResult:
+) -> KeyUpdateResult:
     """Assign a project in one writer transaction, guarded on the key's validated state."""
     hashed_token: Final = _hash_token_if_needed(key)
     async with prisma_client.tx() as tx_ctx:
@@ -2933,7 +3020,7 @@ async def _update_key_row_assigning_project(
     updated_data: Final[Mapping[str, object]] = (
         updated_row.model_dump() if updated_row is not None else MappingProxyType({})
     )
-    result: Final[_KeyUpdateResult] = {"token": hashed_token, "data": updated_data}
+    result: Final[KeyUpdateResult] = {"token": hashed_token, "data": updated_data}
     return result
 
 
@@ -2945,7 +3032,7 @@ async def _update_key_row_with_soft_budget(
     existing_key_row: LiteLLM_VerificationToken,
     changed_by: str,
     expect_unassigned_project: bool = False,
-) -> _KeyUpdateResult:
+) -> KeyUpdateResult:
     hashed_token: Final = hash_token_if_needed(key)
     key_where: Final[_KeyRowWhere] = {"token": hashed_token}
     async with prisma_client.tx() as tx_ctx:
@@ -2990,7 +3077,7 @@ async def _update_key_row_with_soft_budget(
     updated_data: Final[Mapping[str, object]] = (
         updated_row.model_dump() if updated_row is not None else MappingProxyType({})
     )
-    result: Final[_KeyUpdateResult] = {"token": hashed_token, "data": updated_data}
+    result: Final[KeyUpdateResult] = {"token": hashed_token, "data": updated_data}
     return result
 
 
@@ -2998,12 +3085,12 @@ async def _update_key_row(
     prisma_client: PrismaClient,
     key: str,
     update_values: Mapping[str, object],
-) -> _KeyUpdateResult | None:
+) -> KeyUpdateResult | None:
     key_update_data: Final = MappingProxyType({**update_values, "token": key})
     response: Final = await prisma_client.update_data(token=key, data=key_update_data)
     if response is None:
         return None
-    return cast("_KeyUpdateResult", response)  # cast-ok: key update_data returns token and data
+    return cast("KeyUpdateResult", response)  # cast-ok: key update_data returns token and data
 
 
 async def prepare_key_update_data(
@@ -3719,6 +3806,8 @@ async def _validate_update_key_data(
     premium_user: bool,
     prisma_client: PrismaClient | None,
     user_api_key_cache: UserApiKeyCache,
+    *,
+    checks_team_binding_at_write: bool = False,
 ) -> None:
     """Validate permissions and constraints for key update."""
     checked_prisma_client: Final = _require_prisma_client(prisma_client)
@@ -3978,8 +4067,8 @@ async def _validate_update_key_data(
             prisma_client=checked_prisma_client,
         )
 
-    # if team change - check if this is possible
-    if is_different_team(data=data, existing_key_row=existing_key_row):
+    # A scoped rebind checks the new session binding under the writer's lock.
+    if not checks_team_binding_at_write and is_different_team(data=data, existing_key_row=existing_key_row):
         if llm_router is None:
             raise HTTPException(
                 status_code=400,
@@ -4107,6 +4196,17 @@ async def update_key_fn(
     }'
     ```
     """
+    return await apply_key_update(data, user_api_key_dict, litellm_changed_by)
+
+
+async def apply_key_update(
+    data: UpdateKeyRequest,
+    user_api_key_dict: UserAPIKeyAuth,
+    litellm_changed_by: str | None,
+    *,
+    write_scoped_key: KeyUpdateWriter | None = None,
+    checks_team_binding_at_write: bool = False,
+) -> dict[str, object]:
     from litellm.proxy import proxy_server
     from litellm.proxy.proxy_server import (
         litellm_proxy_admin_name,
@@ -4116,6 +4216,13 @@ async def update_key_fn(
         proxy_logging_obj,
         user_api_key_cache,
     )
+
+    if write_scoped_key is not None and (
+        user_api_key_dict.user_role != LitellmUserRoles.PROXY_ADMIN.value
+        or data.key is None
+        or data.model_fields_set <= {"key"}
+    ):
+        raise HTTPException(status_code=400, detail="Invalid scoped key update")
 
     try:
         # Validate budget values are not negative and are finite numbers
@@ -4134,6 +4241,16 @@ async def update_key_fn(
             key_alias=data.key_alias,
         )
         key: Final = _resolve_token_to_update(data=data, existing_key_row=existing_key_row)
+        prepare_key_update: Final = proxy_server.proxy_config.prepare_key_update
+        if write_scoped_key is None and prisma_client is not None and prepare_key_update is not None:
+            scoped: Final = prepare_key_update(data, existing_key_row, user_api_key_dict, prisma_client)
+            if scoped is not None:
+                data, write_scoped_key, checks_team_binding_at_write = (
+                    scoped  # rebind-ok: normalize the scoped request once
+                )
+        scoped_fields: Final[frozenset[str]] = (
+            frozenset(data.model_fields_set) - {"key"} if write_scoped_key is not None else frozenset()
+        )
         data.key = key
 
         await _validate_update_key_data(
@@ -4144,9 +4261,13 @@ async def update_key_fn(
             premium_user=premium_user,
             prisma_client=prisma_client,
             user_api_key_cache=user_api_key_cache,
+            checks_team_binding_at_write=write_scoped_key is not None and checks_team_binding_at_write,
         )
 
-        await _enforce_custom_key_update_policy(hook=_custom_key_update_hook(proxy_server), data=data)
+        await _enforce_custom_key_update_policy(
+            hook=_custom_key_update_hook(proxy_server),
+            data=data.model_copy(deep=True) if write_scoped_key is not None else data,
+        )
 
         # Enforce upperbound key params on update (don't fill defaults)
         _enforce_upperbound_key_params(data, fill_defaults=False)
@@ -4179,7 +4300,7 @@ async def update_key_fn(
                 operation="update",
                 existing_key_row=existing_key_row,
                 non_default_values=non_default_values,
-                request=data,
+                request=data.model_copy(deep=True) if write_scoped_key is not None else data,
             ),
         )
 
@@ -4214,7 +4335,11 @@ async def update_key_fn(
         )
         changed_by: Final = user_api_key_dict.user_id or litellm_proxy_admin_name
         response: Final = (
-            await _update_key_row_with_soft_budget(
+            await write_scoped_key(
+                key, {field: value for field, value in update_fields.items() if field in scoped_fields}
+            )
+            if write_scoped_key is not None
+            else await _update_key_row_with_soft_budget(
                 prisma_client=prisma_client,
                 key=key,
                 data=data,
@@ -4293,8 +4418,9 @@ async def update_key_fn(
             raise ValueError("Failed to update key got response = None")
 
         return {"key": key, **response["data"]}
-        # update based on remaining passed in values
     except Exception as e:
+        if write_scoped_key is not None:
+            raise
         verbose_proxy_logger.exception("litellm.proxy.proxy_server.update_key_fn(): Exception occured - %s", e)
         if isinstance(e, ProxyException):
             raise
@@ -4827,7 +4953,7 @@ async def delete_key_fn(
                 param="keys",
                 code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-        verbose_proxy_logger.debug("/key/delete - deleted_keys=%s", number_deleted_keys)
+        verbose_proxy_logger.debug("/key/delete - requested_revocations=%s", num_keys_to_be_deleted)
 
         try:
             assert num_keys_to_be_deleted == len(deleted_keys)
@@ -4838,10 +4964,6 @@ async def delete_key_fn(
                     "error": f"Not all keys passed in were deleted. This probably means you don't have access to delete all the keys passed in. Keys passed in={num_keys_to_be_deleted}, Deleted keys ={number_deleted_keys}"
                 },
             )
-
-        verbose_proxy_logger.debug(
-            "/keys/delete - cache after delete: %s", user_api_key_cache.key_object_cache.in_memory_cache.cache_dict
-        )
 
         asyncio.create_task(
             KeyManagementEventHooks.async_key_deleted_hook(
@@ -5240,6 +5362,10 @@ def metadata_json_with_limits(
     return json.dumps(encrypt_callback_vars(merged))
 
 
+def _generate_virtual_key(*, entropy_bytes: int) -> str:
+    return f"sk-{secrets.token_urlsafe(entropy_bytes)}"
+
+
 async def generate_key_helper_fn(
     request_type: Literal["user", "key"],  # identifies if this request is from /user/new or /key/generate
     duration: str | None = None,
@@ -5318,7 +5444,7 @@ async def generate_key_helper_fn(
         if key is not None:
             token = key
         else:
-            token = f"sk-{secrets.token_urlsafe(LENGTH_OF_LITELLM_GENERATED_KEY)}"
+            token = _generate_virtual_key(entropy_bytes=LENGTH_OF_LITELLM_GENERATED_KEY)
 
     if duration is None:  # allow tokens that never expire
         expires = None

@@ -1,5 +1,6 @@
 model_list: []
 general_settings:
+  daswork_enterprise: true
   master_key: os.environ/LITELLM_MASTER_KEY
   coordination_redis:
     host: redis
@@ -14,5 +15,6 @@ general_settings:
 litellm_settings:
   num_retries: 0
   telemetry: false
+  disable_add_user_agent_to_request_tags: true
   timezone: Asia/Shanghai
   budget_reset_time: "00:00"

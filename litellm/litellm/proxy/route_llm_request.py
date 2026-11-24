@@ -19,7 +19,7 @@ from litellm.litellm_core_utils.litellm_logging import Logging as LiteLLMLogging
 from litellm.litellm_core_utils.routing_common_utils import is_proxy_admin_request
 from litellm.proxy._types import ProxyException, UserAPIKeyAuth
 from litellm.router import router_arguments
-from litellm.router_api import router_init_args
+from litellm.router_api import ResponsesDeploymentScope, RoutingContext, router_init_args
 from litellm.router_config import build_router_config
 
 # Client-supplied params that make the router or the call path fabricate a
@@ -800,6 +800,16 @@ async def _route_request_single_attempt(  # noqa: ANN202  # returns unawaited pr
     await add_shared_session_to_data(data)
 
     raise_if_mock_testing_params_disallowed(data, allowed=mock_testing_params_allowed())
+
+    if (
+        route_type == "aresponses"
+        and "_responses_deployment_scope" in data
+        and isinstance(data["_responses_deployment_scope"], ResponsesDeploymentScope)
+    ):
+        # A host-authorized scope is bound to this router. Direct dispatch would skip that scope.
+        if llm_router is None:
+            raise ProxyException("Model router is unavailable.", "service_unavailable", None, 503)
+        return getattr(RoutingContext(llm_router), route_type)(**data)  # pyright: ignore[reportAny]  # preserve the native dispatcher contract
 
     def direct_litellm_kwargs() -> Mapping[str, object]:
         return MappingProxyType(
