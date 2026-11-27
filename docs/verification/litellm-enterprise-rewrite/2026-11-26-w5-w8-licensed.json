@@ -1,0 +1,406 @@
+{
+  "date": "2026-11-26",
+  "zone": "Asia/Shanghai",
+  "scope": "单实例 Docker，真实 Java、Nginx、原生鉴权、PostgreSQL 17 和 Redis 7.4，TLS 可计数测试供应商。全部测试私有网络无宿主端口。",
+  "outcome": {
+    "licensed_readiness": "enterprise",
+    "employee_session_admission": "passed_tested_routes_and_profiles",
+    "old_database_in_place_prisma": "blocked_P3005",
+    "shadow_upgrade_and_return": "passed",
+    "primary_cutover": "not_performed"
+  },
+  "artifact": {
+    "official_image": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "candidate_image_id": "sha256:ce098aed96a1c3d61850e818aa666f078ab95cde0e1024c5b565afdc7f4c01e1",
+    "runtime_versions": {
+      "litellm": "1.109.1",
+      "litellm-enterprise": "0.1.82",
+      "litellm-proxy-extras": "0.4.113"
+    },
+    "upstream_before_sha256": {
+      "litellm/_internal_context.py": "d6991bb839841310416e3993dd5258e37e51df3acc703ae2976208619bb71222",
+      "litellm/caching/caching_handler.py": "696951967f8d2cf161ecd4753767ac530b1782dded746c148562306f4c601fa8",
+      "litellm/llms/custom_httpx/llm_http_handler.py": "d6d0cafe531288d18d937247f6deed768cc5ec28c4cf7039a40b6594d15442b8",
+      "litellm/llms/openai/openai.py": "206850c2e917268bd69c620378149ea512b6f5b4f2a7651aeacc4b7982de4b77",
+      "litellm/proxy/proxy_server.py": "b894dd22cb206910cbe1a145981c1b973cfbced3bcdbe3cd3c30677511e0c5f3",
+      "litellm/proxy/response_api_endpoints/endpoints.py": "be1bafd373ee26f49eb3e8b7a373bce1c22cfb532966d12722a5d7ff328b5d2a"
+    },
+    "loaded_candidate_sha256": {
+      "litellm/_internal_context.py": "85672464eaacaab5b8a7730a135bf92053f7c3a84c8c09448721e73217565657",
+      "litellm/caching/caching_handler.py": "5e958b23688f0bba86e6ba6ff0f96200f812f6160c0d8439841947650fa7d054",
+      "litellm/llms/custom_httpx/llm_http_handler.py": "4e9f94625c3988d4f034e4517a5c409a387caf49fa692fa5845e8711a736724f",
+      "litellm/llms/openai/openai.py": "977c39a6ea317b615ccf1e4b60c8173cdb8c79f7e2fcd668d5401beebf194a3e",
+      "litellm/proxy/proxy_server.py": "7aa6e87951e48beecac8df913a5190a935d64041f1e2e42405624be4157eb6c6",
+      "litellm/proxy/response_api_endpoints/endpoints.py": "fa67089b6c1ee95b8e61c048db2534dfe35dd2fe962f28eb7155270e3fad1fe6",
+      "daswork_enterprise/native_features/control.py": "625be298ff5aa4323de8b6a0fb975fa1c10f33ba6f973580a9f3aa61fbda1f9d",
+      "daswork_enterprise/native_features/session.py": "34d3b4994e07a0d2a78fa2cf393ec83af52548abb18de01fafb611c612f19249",
+      "daswork_enterprise/native_features/__init__.py": "81c5e7cc3b79d14528c4934300b5bec49b3fb14826eb9337dc4b64340c42af54"
+    }
+  },
+  "deployment": {
+    "primary_image_id": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551",
+    "primary_core": "1.106.0",
+    "primary_container": "daswork-litellm-1",
+    "candidate_entrypoint": "/app/docker/prod_entrypoint.sh",
+    "workers": 1,
+    "default_profile": "deployments/daswork/native.yaml",
+    "extra_profile": "单独启用本地响应缓存和一次 Router 重试",
+    "licensed_compose": "deployments/daswork/compose.licensed.yaml"
+  },
+  "license": {
+    "changed": "只修正私有部署配置中重复的变量名和正文空白，文件权限保持 0600。",
+    "read_using_deployment_loader": true,
+    "official_offline_signature_verified": true,
+    "literal_candidate": {
+      "tls_ready": true,
+      "readiness": 200,
+      "db": "connected",
+      "license_http": 200,
+      "has_license": true,
+      "license_type": "enterprise"
+    }
+  },
+  "admission": {
+    "java_endpoint": "POST /enterprise/internal/ai/session-admission",
+    "observations": "Java 使用 Jetty 按方法、路径、状态计数。供应商由独立 HTTPS 服务计数。主动控制调用在逐请求计数区间之外。员工模型走 Chat Completions 桥接，单独的普通 Key 和 Java 拒绝对照走原生 Responses。",
+    "default_requests": [
+      {
+        "check": "web-active-short",
+        "http": 200,
+        "expected_text": true,
+        "provider_before": 0,
+        "provider_after": 1,
+        "provider_delta": 1,
+        "java_delta": 1,
+        "error": null
+      },
+      {
+        "check": "web-active-v1",
+        "http": 200,
+        "expected_text": true,
+        "provider_before": 1,
+        "provider_after": 2,
+        "provider_delta": 1,
+        "java_delta": 1,
+        "error": null
+      },
+      {
+        "check": "web-revoked-short",
+        "http": 401,
+        "expected_text": false,
+        "provider_before": 2,
+        "provider_after": 2,
+        "provider_delta": 0,
+        "java_delta": 0,
+        "error": "token_not_found_in_db"
+      },
+      {
+        "check": "web-revoked-v1",
+        "http": 401,
+        "expected_text": false,
+        "provider_before": 2,
+        "provider_after": 2,
+        "provider_delta": 0,
+        "java_delta": 0,
+        "error": "token_not_found_in_db"
+      },
+      {
+        "check": "native.control",
+        "path": "/responses",
+        "known_to_java": false,
+        "product": false,
+        "http": 200,
+        "java_delta": 0,
+        "provider_delta": 1,
+        "expected_text": true,
+        "public_denial": false
+      },
+      {
+        "check": "native.control",
+        "path": "/v1/responses",
+        "known_to_java": false,
+        "product": false,
+        "http": 200,
+        "java_delta": 0,
+        "provider_delta": 1,
+        "expected_text": true,
+        "public_denial": false
+      },
+      {
+        "check": "native.control",
+        "path": "/responses",
+        "known_to_java": false,
+        "product": true,
+        "http": 400,
+        "java_delta": 1,
+        "provider_delta": 0,
+        "expected_text": false,
+        "public_denial": true
+      },
+      {
+        "check": "native.control",
+        "path": "/v1/responses",
+        "known_to_java": false,
+        "product": true,
+        "http": 400,
+        "java_delta": 1,
+        "provider_delta": 0,
+        "expected_text": false,
+        "public_denial": true
+      }
+    ],
+    "extra_requests": [
+      {
+        "check": "redirect",
+        "http": 200,
+        "provider_delta": 2,
+        "java_delta": 2,
+        "delivered": true,
+        "public_denial": false
+      },
+      {
+        "check": "retry",
+        "http": 200,
+        "provider_delta": 2,
+        "java_delta": 2,
+        "delivered": true,
+        "public_denial": false
+      },
+      {
+        "check": "sse.client.closed",
+        "saw_text": true,
+        "content_type": "text/event-stream",
+        "java_delta": 1,
+        "provider_delta": 1
+      },
+      {
+        "check": "cache.cold",
+        "http": 200,
+        "provider_delta": 1,
+        "java_delta": 1,
+        "delivered": true,
+        "public_denial": false
+      },
+      {
+        "check": "cache.hot",
+        "http": 200,
+        "provider_delta": 0,
+        "java_delta": 1,
+        "delivered": true,
+        "public_denial": false
+      },
+      {
+        "check": "cache.java.unavailable",
+        "http": 400,
+        "provider_delta": 0,
+        "java_delta": 0,
+        "delivered": false,
+        "public_denial": true
+      },
+      {
+        "check": "extra.completed",
+        "passed": true
+      }
+    ],
+    "timeout_control": "缓存已热后暂停本轮 Java。请求拒绝并且未交付缓存内容，随后恢复 Java 并主动退出。",
+    "source_key_cleanup": {
+      "check": "native.after_logout",
+      "rows": 0
+    }
+  },
+  "old_database": {
+    "tables": 100,
+    "server_version": "17.11",
+    "migration_history_exists": false,
+    "schema_sha256": "816cb27aa2964e00b250a75613cd12c5bff25244f2c5b586c5e9c535e8a78778",
+    "row_counts": {
+      "LiteLLM_BudgetTable": 0,
+      "LiteLLM_BudgetWindowSpend": 0,
+      "LiteLLM_OrganizationTable": 0,
+      "LiteLLM_ProxyModelTable": 0,
+      "LiteLLM_SpendLogs": 2,
+      "LiteLLM_TagTable": 0,
+      "LiteLLM_TeamTable": 0,
+      "LiteLLM_UserTable": 0,
+      "LiteLLM_VerificationToken": 0
+    },
+    "ledger_total": "0",
+    "custom_tables": [],
+    "redis_db2_key_count": 0,
+    "redis_db2_patterns": {
+      "*spend*buffer*": 0,
+      "*requests_buffer*": 0,
+      "*request_errors_buffer*": 0,
+      "*pending*": 0,
+      "*journal*": 0,
+      "*reservation*": 0,
+      "*settlement*": 0
+    },
+    "pg_shutdown_control": "stopped source volume copied read-only"
+  },
+  "shadow": {
+    "direct_unversioned_migration": "P3005",
+    "source_nonempty": {
+      "LiteLLM_Config": 1,
+      "LiteLLM_DailyGatewayFailedRequests": 1,
+      "LiteLLM_DailyGatewayRequests": 1,
+      "LiteLLM_DailyModelUsage": 1,
+      "LiteLLM_DailyRequestErrors": 1,
+      "LiteLLM_DailyTeamSpend": 1,
+      "LiteLLM_DailyUserSpend": 1,
+      "LiteLLM_ProxyWorkerHeartbeat": 1,
+      "LiteLLM_SpendLogs": 2
+    },
+    "target_migrations": "225",
+    "old_columns_absent_on_target": {},
+    "restore_exit": 0,
+    "row_mismatches": [],
+    "source_and_target_rows_equal": true
+  },
+  "cold_restore": {
+    "source_tables": 100,
+    "source_populated_tables": 9,
+    "rows_preserved": 10,
+    "target_migration_count": 225,
+    "remaining_data_mismatches": [],
+    "view_names_match": true,
+    "sequences_match": true,
+    "source_to_target_data_equal": true,
+    "source_to_return_data_equal": true
+  },
+  "cross_version": {
+    "method": "主库的只读副本原先有 0 把原生 Key。独立业务库通过真实 Java 在实际旧镜像签发员工 Key。旧版、新版、回切旧版经 Nginx 使用同一把 Key，每段均检查正文与供应商增量。单一原生 writer 停止后核对 Redis 和消费行。",
+    "source_before_smoke": "主库原有的 2 条零费用消费记录保留。三笔推理来自新增的测试员工与模型。",
+    "legacy_tls": "旧镜像启动需要额外挂载它原来使用的专属客户端证书、私钥以及 Java 服务端证书指纹。本轮使用隔离 CA 签发的对应材料。",
+    "currency": "CNY",
+    "calls": [
+      {
+        "check": "w8.old",
+        "http": 200,
+        "provider_delta": 1,
+        "delivered": true,
+        "error_type": null
+      },
+      {
+        "check": "w8.new",
+        "http": 200,
+        "provider_delta": 1,
+        "delivered": true,
+        "error_type": null
+      },
+      {
+        "check": "w8.returned",
+        "http": 200,
+        "provider_delta": 1,
+        "delivered": true,
+        "error_type": null
+      },
+      {
+        "check": "w8.logout",
+        "http": 200,
+        "code": 200
+      }
+    ],
+    "reconciliation": {
+      "old": {
+        "success": 1,
+        "spend": "8.08e-06",
+        "tokens": 6,
+        "pending_families": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "distinct_successful_request_ids": 1,
+        "sum_of_individual_decimal_spend": "0.00000808",
+        "observed_subject_spend": {
+          "LiteLLM_VerificationToken": "8.08e-06",
+          "LiteLLM_UserTable": "8.08e-06",
+          "LiteLLM_TeamTable": "8.08e-06",
+          "LiteLLM_OrganizationTable": "8.08e-06"
+        }
+      },
+      "forward_row_mismatches": [],
+      "candidate_image": "sha256:ce098aed96a1c3d61850e818aa666f078ab95cde0e1024c5b565afdc7f4c01e1",
+      "new": {
+        "success": 2,
+        "spend": "1.616e-05",
+        "tokens": 12,
+        "pending_families": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "distinct_successful_request_ids": 2,
+        "sum_of_individual_decimal_spend": "0.00001616",
+        "observed_subject_spend": {
+          "LiteLLM_VerificationToken": "1.616e-05",
+          "LiteLLM_UserTable": "1.616e-05",
+          "LiteLLM_TeamTable": "1.616e-05",
+          "LiteLLM_OrganizationTable": "1.616e-05"
+        }
+      },
+      "new_only_table_counts": {
+        "LiteLLM_AccountingDelivery": 0,
+        "LiteLLM_AccountingEvent": 0,
+        "LiteLLM_SubscriptionAccountTable": 0,
+        "LiteLLM_TelemetryReport": 0
+      },
+      "rollback_row_mismatches": [],
+      "rollback_image": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551",
+      "returned": {
+        "success": 3,
+        "spend": "2.4240000000000002e-05",
+        "tokens": 18,
+        "pending_families": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "distinct_successful_request_ids": 3,
+        "sum_of_individual_decimal_spend": "0.00002424",
+        "observed_subject_spend": {
+          "LiteLLM_VerificationToken": "2.4240000000000002e-05",
+          "LiteLLM_UserTable": "2.4240000000000002e-05",
+          "LiteLLM_TeamTable": "2.4240000000000002e-05",
+          "LiteLLM_OrganizationTable": "2.4240000000000002e-05"
+        }
+      },
+      "per_call_spend": [
+        "0.00000808",
+        "0.00000808",
+        "0.00000808"
+      ],
+      "float_aggregate_note": "spend is double precision. The amount of each stored request was checked individually; the Decimal sum uses each row converted through its stored text representation."
+    },
+    "resource_recovery": "并行运行两个测试栈时 Java 因内存退出。恢复串行执行后先核对旧账仍为 1 笔，随后继续同一把 Key 的验证。"
+  },
+  "not_covered": [
+    "主部署实际切流",
+    "Electron 图形界面、进程间取消、首 token 之前的取消以及多实例并发调岗",
+    "真实供应商账单、真实业务规模、跨月、强停零丢账"
+  ],
+  "checks": {
+    "deployment_tests_with_real_compose_config": 28,
+    "isolated_candidate_unit_tests": 2
+  },
+  "cleanup": {
+    "temp_project_containers": 0,
+    "temp_project_volumes": 0,
+    "temp_project_networks": 0,
+    "shadow_volumes": 0,
+    "shadow_containers": 0,
+    "synthetic_key_after_final_exit": 0,
+    "primary_image_and_state": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551|exited",
+    "source_pg_and_redis_volumes_present_and_offline": true,
+    "retained_image": "daswork/litellm-licensed:w5-brl9ftcc",
+    "finished_utc": "2026-11-26T08:58:46.928803+00:00",
+    "temporary_fixture_files_removed": true
+  }
+}

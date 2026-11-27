@@ -28,6 +28,7 @@ class NativeImage:
     image_id: str
     clean_room: bool
     tag_budget_patch: bool
+    licensed: bool = False
 
 
 def require(condition, message):
@@ -79,6 +80,14 @@ def compose(values, arguments, *, capture=False, input_text=None, build=False, a
         command += ["-f", str(DEPLOYMENT / "compose.dev.yaml")]
     if artifacts:
         command += ["-f", str(DEPLOYMENT / "compose.artifacts.yaml")]
+    variant = values.get("DASWORK_NATIVE_VARIANT", "legacy")
+    require(variant in {"legacy", "licensed-v109"}, "无法识别网关镜像类型。")
+    if variant == "licensed-v109":
+        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != DEFAULT_NATIVE_IMAGE,
+                "授权版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
+        command += ["-f", str(DEPLOYMENT / "compose.licensed.yaml")]
+        if build:
+            command += ["-f", str(DEPLOYMENT / "compose.licensed-build.yaml")]
     return run(command + arguments, capture=capture, input_text=input_text, env=environment(values), timeout=timeout)
 
 
@@ -248,6 +257,12 @@ def native_image(values):
     config = data.get("Config") or {}
     labels = config.get("Labels") or {}
     clean_room = labels.get("org.daswork.litellm-runtime") == "clean-room"
+    licensed = labels.get("org.daswork.litellm-runtime") == "licensed-v109"
+    require(licensed == (values.get("DASWORK_NATIVE_VARIANT") == "licensed-v109"), "网关镜像与部署类型不一致。")
+    if licensed:
+        require(values.get("LITELLM_LICENSE"), "授权版部署缺少 LITELLM_LICENSE。")
+        require(labels.get("org.daswork.litellm-source") == "upstream",
+                "授权版镜像需要使用官方 LiteLLM 基础镜像，请运行 ./daswork build litellm。")
     tag_budget = labels.get("org.daswork.tag-budget-patch") == "daswork-native-tag-budget-recovery-v1"
     if clean_room:
         require(all(re.fullmatch(r"[0-9a-f]{40}", labels.get(name, "")) for name in
@@ -256,21 +271,35 @@ def native_image(values):
         require(not values.get("LITELLM_LICENSE") and not any(
             key.partition("=")[2] for key in (config.get("Env") or ()) if key.startswith("LITELLM_LICENSE=")),
             "洁净室镜像需要空的 LITELLM_LICENSE。")
-    return NativeImage(image_id, clean_room, tag_budget)
+    return NativeImage(image_id, clean_room, tag_budget, licensed)
 
 
 def initialize_native_database(values, runtime):
-    tables = compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
-        'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from information_schema.tables where table_schema=\'public\'"'], capture=True).stdout.strip()
+    def scalar(query):
+        return compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
+            'exec psql -X -qAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'],
+            input_text=query + ";\n", capture=True).stdout.strip()
+
+    tables = scalar("select count(*) from information_schema.tables where table_schema='public'")
     require(tables.isdigit(), "无法核对原生 schema。")
+    if runtime.licensed:
+        if tables != "0":
+            history = scalar("select count(*) from information_schema.tables where table_schema='public' "
+                             "and table_name='_prisma_migrations'")
+            require(history == "1", "存量原生库缺少迁移历史，请先在副本演练并建立经核对的基线。")
+            ready = scalar("select count(*) filter (where finished_at is not null) > 0 and "
+                           "count(*) filter (where finished_at is null and rolled_back_at is null) = 0 "
+                           "from public._prisma_migrations")
+            require(ready == "t", "原生库迁移记录为空或含未解决的失败，请先在副本核对。")
+        return tables == "0"  # The pinned official entry point owns Prisma migrations.
     if runtime.clean_room:
         action = "--initialize-schema" if tables == "0" else "--check-schema"
         compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
                          "-m", "daswork_enterprise", action], timeout=180)
         return tables == "0"
     if tables != "0":
-        identity = compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
-            'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from information_schema.tables where table_schema=\'public\' and table_name in (\'LiteLLM_VerificationToken\',\'LiteLLM_OrganizationTable\')"'], capture=True).stdout.strip()
+        identity = scalar("select count(*) from information_schema.tables where table_schema='public' "
+                          "and table_name in ('LiteLLM_VerificationToken','LiteLLM_OrganizationTable')")
         require(identity == "2", "非空原生库缺少必要 schema；拒绝自动修改，请先核对部署版本。")
         return False  # Existing schema is preserved; upgrades are explicit maintenance work.
     compose(values, ["run", "--rm", "--no-deps", "--entrypoint", "prisma", "litellm",
@@ -319,12 +348,12 @@ def smoke(values, inference, runtime):
         if isinstance(row, list):
             require(len(row) == 1, "服务数量异常：" + service); row = row[0]
         require(row.get("State") == "running" and row.get("Health") == "healthy", "服务未就绪：" + service)
-        if service == "litellm" and runtime.clean_room:
+        if service == "litellm" and (runtime.clean_room or runtime.licensed):
             container_id = row.get("ID", "")
-            require(re.fullmatch(r"[0-9a-f]{12,64}", container_id), "无法核对运行中的洁净室容器。")
+            require(re.fullmatch(r"[0-9a-f]{12,64}", container_id), "无法核对运行中的网关容器。")
             active_image = run(["docker", "container", "inspect", "--format", "{{.Image}}", container_id],
                                capture=True, timeout=15).stdout.strip()
-            require(active_image == runtime.image_id, "运行中的洁净室镜像与部署配置不一致。")
+            require(active_image == runtime.image_id, "运行中的网关镜像与部署配置不一致。")
     bind = values.get("DASWORK_BIND_ADDRESS") or "127.0.0.1"
     host = bind.removeprefix("[").removesuffix("]")
     web_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
@@ -358,6 +387,20 @@ with closing(HTTPSConnection("localhost", 4000, context=context, timeout=5)) as 
         require(result.stdout.strip() == "DENIED", "Hook 会话拒绝检查失败。")
         print("七个服务、管理入口、网关 TLS 与就绪状态、预算 schema 和 Hook 单向 HTTPS 拒绝检查通过。")
         print("洁净室镜像 " + runtime.image_id)
+        return
+    if runtime.licensed:
+        license_probe = '''import json, os, ssl, urllib.request
+context = ssl.create_default_context(cafile="/run/daswork-native/ca.crt")
+request = urllib.request.Request("https://localhost:4000/health/license",
+    headers={"Authorization": "Bearer " + os.environ["LITELLM_MASTER_KEY"]})
+with urllib.request.urlopen(request, context=context, timeout=5) as response:
+    license_status = json.load(response)
+    print(license_status.get("license_type") == "enterprise" and license_status.get("has_license") is True)
+'''
+        result = compose(values, ["exec", "-T", "litellm", "python", "-c", license_probe], capture=True)
+        require(result.stdout.strip() == "True", "网关未报告有效企业许可。")
+        print("七个服务、管理入口、推理入口和 LiteLLM 原生企业许可检查通过。")
+        print("授权版镜像 " + runtime.image_id)
         return
     # Use the installed Hook client and verify that Java actually received the unknown session.
     probe = '''import asyncio,json,os,ssl,urllib.request,urllib.error,uuid

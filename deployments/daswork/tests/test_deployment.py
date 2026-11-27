@@ -104,6 +104,27 @@ class ConfigurationTest(unittest.TestCase):
                 compose.assert_not_called()
 
     @patch.object(deployment, 'compose')
+    def test_licensed_schema_uses_native_migrations_and_refuses_an_unversioned_database(self, compose):
+        runtime = deployment.NativeImage(IMAGE_ID, clean_room=False, tag_budget_patch=False, licensed=True)
+        compose.return_value = SimpleNamespace(stdout='0\n')
+        self.assertTrue(deployment.initialize_native_database({}, runtime))
+        compose.assert_called_once()
+        for history in ('0', '1'):
+            compose.reset_mock()
+            compose.side_effect = [SimpleNamespace(stdout='100\n'), SimpleNamespace(stdout=history),
+                                   SimpleNamespace(stdout='t')]
+            if history == '0':
+                with self.assertRaisesRegex(RuntimeError, '缺少迁移历史'):
+                    deployment.initialize_native_database({}, runtime)
+            else:
+                self.assertFalse(deployment.initialize_native_database({}, runtime))
+            self.assertTrue(all(call.args[1][:3] == ['exec', '-T', 'litellm-postgres']
+                                for call in compose.call_args_list))
+        compose.side_effect = [SimpleNamespace(stdout=s) for s in ('100', '1', 'f')]
+        with self.assertRaisesRegex(RuntimeError, '记录为空或含未解决'):
+            deployment.initialize_native_database({}, runtime)
+
+    @patch.object(deployment, 'compose')
     def test_tag_budget_maintenance_runs_offline_and_keeps_proof_off_command_line(self, compose):
         compose.return_value = SimpleNamespace(stdout='running\n')
         with self.assertRaisesRegex(RuntimeError, '停止 LiteLLM'):
@@ -142,6 +163,22 @@ class ConfigurationTest(unittest.TestCase):
             initialize.return_value = True
             deployment.main()
             maintenance.assert_called_once_with(deployment.load_config(), 'upgrade', '{}')
+
+    @patch.object(deployment, 'run')
+    def test_licensed_image_requires_the_upstream_build_and_a_license(self, run):
+        labels = {'org.daswork.litellm-runtime': 'licensed-v109'}
+        values = {'DASWORK_NATIVE_VARIANT': 'licensed-v109', 'LITELLM_LICENSE': 'fixture'}
+        image = {'Id': IMAGE_ID, 'Config': {'Labels': labels}}
+
+        run.return_value = SimpleNamespace(stdout=json.dumps(image))
+        with self.assertRaisesRegex(RuntimeError, 'build litellm'):
+            deployment.native_image(values)
+
+        labels['org.daswork.litellm-source'] = 'upstream'
+        run.return_value = SimpleNamespace(stdout=json.dumps(image))
+        self.assertEqual(deployment.native_image(values), deployment.NativeImage(IMAGE_ID, False, False, True))
+        with self.assertRaisesRegex(RuntimeError, 'LITELLM_LICENSE'):
+            deployment.native_image({'DASWORK_NATIVE_VARIANT': 'licensed-v109'})
 
     @patch.object(deployment, 'run')
     def test_clean_room_image_requires_source_identity_and_empty_license(self, run):
@@ -409,6 +446,24 @@ class ComposeTest(unittest.TestCase):
                          {'/run/daswork-native/ca.crt', '/run/daswork-native/native.crt', '/run/daswork-native/native.key'})
         self.assertFalse(any(key.startswith('DASWORK_NATIVE_CONTROL_CLIENT_') or key == 'DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256'
                              for key in native['environment']))
+
+    def test_licensed_overlay_runs_upstream_without_the_legacy_admission_hook(self):
+        self.env['LITELLM_LICENSE'] = 'fixture-only'
+        runtime = deployment.DEPLOYMENT / 'compose.licensed.yaml'
+        build = deployment.DEPLOYMENT / 'compose.licensed-build.yaml'
+        config = self.config(runtime)
+        self.assert_networks(config)
+        gateway = config['services']['litellm']
+        self.assertEqual(gateway['environment']['LITELLM_LICENSE'], 'fixture-only')
+        self.assertTrue({
+            'DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE',
+            'DASWORK_NATIVE_CONTROL_ORIGIN',
+            'DASWORK_NATIVE_CONTROL_CA_FILE',
+        }.isdisjoint(gateway['environment']))
+        self.assertNotIn('build', gateway)
+        gateway_build = self.config(deployment.DEPLOYMENT / 'compose.dev.yaml', runtime, build)['services']['litellm']['build']
+        self.assertEqual(gateway_build['context'], str(deployment.DEPLOYMENT / 'images'))
+        self.assertEqual(gateway_build['dockerfile'], 'native-licensed.Dockerfile')
 
     def test_product_build_overlays_preserve_network_boundaries(self):
         source = deployment.DEPLOYMENT / 'compose.dev.yaml'

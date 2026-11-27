@@ -1,0 +1,5 @@
+services:
+  litellm:
+    build: !override
+      context: ${DASWORK_SOURCE_ROOT:-../..}/deployments/daswork/images
+      dockerfile: native-licensed.Dockerfile

@@ -37,9 +37,21 @@ bash management/litellm-runtime/build-image.sh
 
 `up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、空原生库 schema 初始化、LiteLLM、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
 
-首次构建或更新 Runtime 后，先构建 LiteLLM 基础镜像。产品派生镜像在构建时通过安装清单确认日期计价与费率重载补丁。升级时一起更新派生镜像和后端，因为旧版后端启动仍会调用已移除的日期探测接口。Compose 等待 LiteLLM 健康后启动 Java，Java 通过现有内部 TLS 通道调用原生管理 API。
+首次构建旧网关或更新其 Runtime 时，先构建旧版 LiteLLM 基础镜像。旧网关派生镜像在构建时通过安装清单确认日期计价与费率重载补丁。升级时一起更新派生镜像和后端，因为旧版后端启动仍会调用已移除的日期探测接口。Compose 等待 LiteLLM 健康后启动 Java，Java 通过现有内部 TLS 通道调用原生管理 API。
 
 正常部署没有许可模拟、测试上游或测试时钟。`LITELLM_LICENSE` 默认空，服务可启动，但原生企业模型能力仍需真实许可。配置 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 为实际允许的 Provider 主机后再接入模型。实际许可、Provider 凭据、人民币价格与计费需要分别验收。
+
+本地 Docker 授权版使用固定摘要的官方 LiteLLM 1.109.1 镜像，构建时只添加部署标识。用 `DASWORK_ENV_FILE` 选择独立的私有配置，设置专用的 `DASWORK_PROJECT`、`DASWORK_NATIVE_IMAGE`、`DASWORK_NATIVE_VARIANT=licensed-v109` 及有效的单行 `LITELLM_LICENSE`。在此目录运行 `./daswork build litellm` 生成网关镜像。启动器使用官方 CLI 配置 TLS，空库由官方迁移初始化。[网关构建文件](images/native-licensed.Dockerfile)
+
+日常开发使用独立的 `.local/licensed-v109/deployment.env`，Compose 项目名为 `daswork-dev-v109`。管理端使用 `http://127.0.0.1:18002`，推理入口使用 `https://127.0.0.1:14000/v1`。本地证书和配置由 `daswork init` 生成。使用此配置从仓库根目录启动已有镜像。
+
+```bash
+DASWORK_ENV_FILE=deployments/daswork/.local/licensed-v109/deployment.env ./deployments/daswork/daswork up
+```
+
+Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的请求、重试和缓存交付遵循 LiteLLM 的处理方式。撤权后的在途请求作为后续优化项跟踪。[Issue #19](https://github.com/Linnanli/dasWork/issues/19)
+
+首次切换含有旧数据的部署前，先排空网关，并在副本上核对迁移与回切。旧版通过 `db push` 创建的非空库需要迁入已初始化的影子库。[升级验证记录](../../docs/specs/litellm-enterprise-rewrite-inventory-20261125.md)
 
 原生预算协调通过 `native.yaml` 的 `general_settings.coordination_redis` 连接现有 `redis`，密码引用由 Compose 注入，未新增 Redis 服务。2026-11-07 本轮补齐该接线并通过固定镜像隔离检查；常驻容器未重启／重建，新环境引用尚未应用。实际配置状态、最小验证及后续维护边界见[单实例收口](../../docs/specs/litellm-single-instance-closeout-20261107.md)。
 
@@ -53,7 +65,7 @@ bash management/litellm-runtime/build-image.sh
 
 Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Nginx 发布管理端口 `8002 → 80` 和推理端口 `4000 → 443`。LiteLLM 从 `default` 访问模型供应商。
 
-LiteLLM 通过单向 HTTPS 请求 `https://backend:9444`，使用部署 CA 验证 Java 证书和 `backend` 主机名。该监听器只绑定 `default` 的 `daswork-edge` 网卡 IPv4 地址，并仅接受会话检查的 POST。默认网络中的三个容器受同一团队信任。Nginx 容器可以直连 Hook，宿主机发布的两个入口均拒绝转发它。旧 `9443` 继续使用 mTLS 保护历史网关查询和清理。
+旧网关和洁净室模式使用单向 HTTPS 请求 `https://backend:9444`，使用部署 CA 验证 Java 证书和 `backend` 主机名。该监听器只绑定 `default` 的 `daswork-edge` 网卡 IPv4 地址，并仅接受会话检查的 POST。默认网络中的三个容器受同一团队信任。Nginx 容器可以直连 Hook，宿主机发布的两个入口均拒绝转发它。旧 `9443` 继续使用 mTLS 保护历史网关查询和清理。
 
 切换前留存实际运行版本的部署目录、前端／Java／LiteLLM 镜像摘要、私有配置和 TLS，记录原入口及 Hook 的地址、端口和认证方式。维护窗口内使用原项目名先执行 `daswork down`，再用新版 Compose 和配套镜像执行 `daswork up`。继续使用原持久卷及私有配置，`delivery-redis` 重建会清空待领取的一次性交付数据。
 
@@ -210,7 +222,7 @@ DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests
 ./deployments/daswork/daswork smoke
 ```
 
-`smoke` 检查七服务健康，并直连配置的管理监听地址和推理 HTTPS 地址。管理首页和状态 API 必须直接返回 `200`，公网管理入口必须对内部 Hook 返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`，实际 Hook 客户端通过单向 HTTPS 得到 Java 的未知会话拒绝。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。模型和许可的业务验收单独进行。
+`smoke` 检查七服务健康，并直连配置的管理监听地址和推理 HTTPS 地址。管理首页和状态 API 必须直接返回 `200`，公网管理入口必须对内部 Hook 返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。授权版读取 LiteLLM 原生许可状态。旧网关和洁净室模式检查 Java 对未知会话的 Hook 拒绝。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
 
 固定日期策略镜像会为这两条无 Key 的 Responses 请求各写一条失败日志，费用和 token 均为零。存量切换核对时，可按原请求逐条比对历史记录，并单独核对本轮冒烟产生的失败日志。[存量副本演练](../../docs/specs/litellm-a04-implementation-plan.md)
 
@@ -424,7 +436,7 @@ PY
 | --- | --- | --- |
 | Nginx | Java `8080`、LiteLLM `4000`、Java Hook `9444` | 两套 PostgreSQL、两个 Redis |
 | Java | 业务 PostgreSQL、共享 Redis、交付 Redis | LiteLLM PostgreSQL |
-| LiteLLM | LiteLLM PostgreSQL、共享 Redis、Java Hook `9444` | 业务 PostgreSQL、交付 Redis |
+| LiteLLM | LiteLLM PostgreSQL、共享 Redis、Java Hook `9444`（旧网关和洁净室模式） | 业务 PostgreSQL、交付 Redis |
 
 核对 LiteLLM 的默认路由经 `default`，Java 的数据网地址未监听 `9444`。分别检查 `9444` 拒绝其他路由和 `9443` 拒绝无客户端证书的连接。
 

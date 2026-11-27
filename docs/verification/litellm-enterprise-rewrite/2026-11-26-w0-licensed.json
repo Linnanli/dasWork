@@ -1,0 +1,661 @@
+{
+  "date": "2026-11-26",
+  "timezone": "Asia/Shanghai",
+  "scope": "W0/W2/W3：已授权的官方原生行为样本；不是候选或生产验收",
+  "verdict": {
+    "offline_enterprise_activation": "verified",
+    "java_organization_roundtrip": "verified",
+    "java_tagged_session_roundtrip": "verified",
+    "role_scoped_organization_read": "verified_in_fixture",
+    "candidate_parity": "not_run"
+  },
+  "baseline": {
+    "image": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "oci_revision": "6c4ead4fc064d14e36b0c69d6795acc130c866bf",
+    "architecture": "amd64",
+    "workspace_commit": "8b304fa460678c4fb37c48a66080a3fbc23c939a",
+    "litellm_tree": "d44eb4226d2b6b252151b35aa41f14ecaac134b2",
+    "installed_packages": {
+      "litellm": "1.109.1",
+      "litellm-enterprise": "0.1.82",
+      "litellm-proxy-extras": "0.4.113"
+    },
+    "config": "deployments/daswork/native.yaml",
+    "config_sha256": "f83cce64d049e2d831c9a77204ce23ac69f1a90e7ca719cc97cdafa3b40c50af",
+    "community_reference": "2026-11-25-w0.json",
+    "migrations": {
+      "applied": 225,
+      "last": "20261028000000_subscription_accounts"
+    },
+    "initial_counts": {
+      "budgets": 0,
+      "orgs": 0,
+      "keys": 0,
+      "audit": 0,
+      "spend": 0,
+      "teams": 0,
+      "tags": 0,
+      "members": 0,
+      "org_members": 0,
+      "models": 0
+    },
+    "docker_internal_network": true,
+    "published_host_ports": 0,
+    "redis_db_2_ping": true,
+    "workers": 1,
+    "storage": "dedicated tmpfs PostgreSQL 17 and Redis 7.4",
+    "external_provider_or_licensing_network_calls": 0,
+    "java_compiled_class_sha256": {
+      "LiteLlmAdminAdapter": "f1c6d25831b6dd8b24591e492257bf77b42c0cad88b2ec284067bc239e456739",
+      "NativeV1AdminAdapter": "0cb3f6d359b96fadafb70e713ae5713054cc2416a6674473ec3798fb7b14a673",
+      "NativeSessionKeyContract": "60143418aa8d95136758560067d4c9ed950edf2421c4f6c2a64e28d74aa6db23",
+      "NativeSessionKeyContract$Specification": "1664df0f2239ba1e764f520197ccb8065c04b01a0cea0829509987e2886ca813",
+      "NativeSessionKeyContract$AccessUpdate": "d02abdda9956d3dfc2044b4c8274a1fd4191c32421ef796f977e29fcf3b64273"
+    }
+  },
+  "license": {
+    "literal_local_setting_offline": {
+      "native_offline_verdict": "not_accepted",
+      "official_verifier_key_loaded": true
+    },
+    "normalized_offline": {
+      "native_offline_verdict": "accepted",
+      "official_verifier_key_loaded": true
+    },
+    "proxy_health": {
+      "ready": true,
+      "http": 200,
+      "has_license": true,
+      "license_type": "enterprise",
+      "allowed_feature_count": 1
+    },
+    "normalization": "本地赋值重复包含变量名，许可正文有空格分段。仅在内存去除重复前缀和正文空白，官方原生校验通过；本地文件未改写。不保存原文、指纹、签名或所有者信息。"
+  },
+  "fixtures": {
+    "java": "既有生产适配器经 TLS 与隔离的官方 Proxy 通信，不是 Java Web/桌面端全栈。",
+    "budget": {
+      "initial": 100,
+      "updated": 90,
+      "duration": "1mo",
+      "time_zone": "Asia/Shanghai"
+    },
+    "organization": "固定 id/alias，引用预建预算；创建回读、独立查询、PATCH 调额及再读同一预算。",
+    "session": "同一组织/用户，两个 Team，三个部门 Tag。会话有效期 600s、models=[all-team-models]；生成顶层 tags 与 metadata，改绑不发 duration。",
+    "requests": {
+      "initial_ancestor_tags": [
+        "dw-w0-root",
+        "dw-w0-leaf"
+      ],
+      "rebound_ancestor_tags": [
+        "dw-w0-root",
+        "dw-w0-next-leaf"
+      ],
+      "organization_and_policy_versions": [
+        1,
+        2
+      ],
+      "routes": [
+        "/responses",
+        "/v1/responses"
+      ],
+      "model_alias": "dw-model-42-r3-p2"
+    },
+    "provider": "在空库通过原生 /model/new 配置一个返回 fixture-pong 的本地 mock_response 模型；未模拟授权、组织、Key、数据库或网关鉴权。"
+  },
+  "java": {
+    "observations": {
+      "org": [
+        "CHECK budget.create_read OK",
+        "CHECK org.create_read OK",
+        "CHECK org.observe_100 OK",
+        "CHECK org.adjust_read_90 OK"
+      ],
+      "subjects": [
+        "CHECK user.create_read OK",
+        "CHECK tag.budget.dw-w0-root OK",
+        "CHECK tag.create_read.dw-w0-root OK",
+        "CHECK tag.budget.dw-w0-leaf OK",
+        "CHECK tag.create_read.dw-w0-leaf OK",
+        "CHECK tag.budget.dw-w0-next-leaf OK",
+        "CHECK tag.create_read.dw-w0-next-leaf OK",
+        "CHECK team.create_read.dw-w0-java-team OK",
+        "CHECK team.model.dw-w0-java-team OK",
+        "CHECK team.member.dw-w0-java-team OK",
+        "CHECK team.create_read.dw-w0-new-team OK",
+        "CHECK team.model.dw-w0-new-team OK",
+        "CHECK team.member.dw-w0-new-team OK"
+      ],
+      "issue": [
+        "HTTP session /responses 200",
+        "HTTP session /v1/responses 200",
+        "CHECK session.generate OK",
+        "FACT key_delivered true"
+      ],
+      "move": [
+        "CHECK session.rebind OK"
+      ],
+      "delete": [
+        "CHECK session.revoke OK"
+      ]
+    },
+    "org_http_projection": {
+      "org.exact.get": {
+        "http": 200,
+        "reason": null
+      },
+      "org.shape": {
+        "matches": true,
+        "linked_budget": true,
+        "nested_matches": true,
+        "limit": 90.0,
+        "duration": "1mo",
+        "members_visible": true
+      }
+    },
+    "organization_pg": [
+      {
+        "expected_org": true,
+        "expected_budget": true,
+        "amount": 90.0,
+        "duration": "1mo",
+        "reset_utc": "2026-11-30T16:00:00"
+      }
+    ],
+    "real_setup_rows": {
+      "java_user": 1,
+      "java_teams": 2,
+      "java_memberships": 2
+    },
+    "model_control": {
+      "model.register.offline_fixture": {
+        "http": 200,
+        "reason": null
+      },
+      "model.readback": {
+        "http": 200,
+        "present": true
+      },
+      "model.master.positive_control": {
+        "http": 200,
+        "reason": null
+      },
+      "model.master.positive_control.response": {
+        "http": 200,
+        "is_response": true,
+        "fixture_text": true
+      }
+    },
+    "session_http_projection": {
+      "java.session.native_list": {
+        "http": 200,
+        "count": 1,
+        "expected_alias": true,
+        "user": true,
+        "org_id_expected": true,
+        "organization_id_expected": false,
+        "organization_id_null": true,
+        "team": "initial",
+        "models_inherited": true,
+        "allowed_routes_match": true,
+        "hash_shape": true,
+        "expiry_set": true,
+        "blocked": false,
+        "tags": "initial",
+        "version": 1
+      }
+    },
+    "session_pg": {
+      "after-java-issue": [
+        {
+          "expiry_utc": "2026-11-26T03:58:47.101000",
+          "blocked": false,
+          "expected_user": true,
+          "org_persisted": true,
+          "org_null": false,
+          "team": "initial",
+          "models_match": true,
+          "routes_match": true,
+          "tags": "initial",
+          "policy_epoch": 1,
+          "spend": 0.0
+        }
+      ],
+      "after-java-move": [
+        {
+          "expiry_utc": "2026-11-26T03:58:47.101000",
+          "blocked": false,
+          "expected_user": true,
+          "org_persisted": true,
+          "org_null": false,
+          "team": "rebound",
+          "models_match": true,
+          "routes_match": true,
+          "tags": "rebound",
+          "policy_epoch": 2,
+          "spend": 0.001536
+        }
+      ],
+      "after-java-delete": []
+    }
+  },
+  "independent_native_key_control": {
+    "wire.generate": {
+      "http": 200,
+      "reason": null
+    },
+    "wire.initial": {
+      "http": 200,
+      "count": 1,
+      "expected_alias": true,
+      "user": true,
+      "org_id_expected": true,
+      "organization_id_expected": false,
+      "organization_id_null": true,
+      "team": "initial",
+      "models_inherited": true,
+      "allowed_routes_match": true,
+      "hash_shape": true,
+      "expiry_set": true,
+      "blocked": false,
+      "tags": "initial",
+      "version": 1
+    },
+    "wire.db.initial": {
+      "rows": 1,
+      "binding": true,
+      "tags": true
+    },
+    "wire.initial/responses": {
+      "http": 200,
+      "reason": null
+    },
+    "wire.initial/responses.response": {
+      "http": 200,
+      "is_response": true,
+      "fixture_text": true
+    },
+    "wire.initial/v1/responses": {
+      "http": 200,
+      "reason": null
+    },
+    "wire.initial/v1/responses.response": {
+      "http": 200,
+      "is_response": true,
+      "fixture_text": true
+    },
+    "wire.move": {
+      "http": 200,
+      "reason": null
+    },
+    "wire.moved": {
+      "http": 200,
+      "count": 1,
+      "expected_alias": true,
+      "user": true,
+      "org_id_expected": true,
+      "organization_id_expected": false,
+      "organization_id_null": true,
+      "team": "rebound",
+      "models_inherited": true,
+      "allowed_routes_match": true,
+      "hash_shape": true,
+      "expiry_set": true,
+      "blocked": false,
+      "tags": "rebound",
+      "version": 2
+    },
+    "wire.identity_after_move": {
+      "same_identity": true,
+      "same_expiry": true,
+      "db_expiry_unchanged": true,
+      "db_binding": true,
+      "db_tags": true
+    },
+    "wire.after_move": {
+      "http": 200,
+      "reason": null
+    },
+    "wire.after_move.response": {
+      "http": 200,
+      "is_response": true,
+      "fixture_text": true
+    },
+    "wire.revoke": {
+      "http": 200,
+      "reason": null
+    },
+    "wire.db.revoked": {
+      "rows": 0
+    },
+    "wire.after_revocation": {
+      "http": 401,
+      "reason": "invalid_key"
+    },
+    "wire.after_revocation.response": {
+      "http": 401,
+      "is_response": false,
+      "fixture_text": false
+    }
+  },
+  "role_checks": {
+    "role_keys_were_actually_issued_and_revoked": true,
+    "organization_get": {
+      "org-admin": {
+        "own": {
+          "http": 200,
+          "reason": null,
+          "object_returned": true
+        },
+        "other": {
+          "http": 401,
+          "reason": "role",
+          "object_returned": false
+        }
+      },
+      "team-admin": {
+        "own": {
+          "http": 401,
+          "reason": "role",
+          "object_returned": false
+        },
+        "other": {
+          "http": 401,
+          "reason": "role",
+          "object_returned": false
+        }
+      },
+      "member": {
+        "own": {
+          "http": 401,
+          "reason": "role",
+          "object_returned": false
+        },
+        "other": {
+          "http": 401,
+          "reason": "role",
+          "object_returned": false
+        }
+      }
+    },
+    "unauthenticated": {
+      "http": 401,
+      "reason": "missing_header"
+    },
+    "role_assignments_pg": {
+      "org-admin": "org_admin",
+      "team-admin": "internal_user",
+      "member": "internal_user"
+    },
+    "team_admin_verified_in_team": true
+  },
+  "side_effects": {
+    "key_and_audit_rows_by_stage": {
+      "before": [
+        0,
+        0
+      ],
+      "after-org": [
+        0,
+        0
+      ],
+      "after-subjects": [
+        0,
+        8
+      ],
+      "after-java-issue": [
+        1,
+        9
+      ],
+      "after-java-move": [
+        1,
+        10
+      ],
+      "after-java-delete": [
+        0,
+        11
+      ],
+      "after-wire": [
+        0,
+        14
+      ],
+      "after-roles": [
+        0,
+        23
+      ],
+      "final": [
+        0,
+        23
+      ]
+    },
+    "final_db_counts": {
+      "budgets": 7,
+      "orgs": 2,
+      "keys": 0,
+      "audit": 23,
+      "spend": 7,
+      "teams": 2,
+      "tags": 3,
+      "members": 5,
+      "org_members": 3,
+      "models": 1
+    },
+    "final_management_audit_groups": [
+      {
+        "table": "LiteLLM_ProxyModelTable",
+        "action": "created",
+        "rows": 1
+      },
+      {
+        "table": "LiteLLM_TeamTable",
+        "action": "created",
+        "rows": 2
+      },
+      {
+        "table": "LiteLLM_TeamTable",
+        "action": "updated",
+        "rows": 5
+      },
+      {
+        "table": "LiteLLM_UserTable",
+        "action": "created",
+        "rows": 3
+      },
+      {
+        "table": "LiteLLM_VerificationToken",
+        "action": "created",
+        "rows": 5
+      },
+      {
+        "table": "LiteLLM_VerificationToken",
+        "action": "deleted",
+        "rows": 5
+      },
+      {
+        "table": "LiteLLM_VerificationToken",
+        "action": "updated",
+        "rows": 2
+      }
+    ],
+    "final_org_audit_matching_object_id": 0,
+    "final_budget_audit_matching_object_id": 0,
+    "final_usage_log_groups": [
+      {
+        "call_type": "aresponses",
+        "status": "failure",
+        "rows": 1,
+        "tokens": 0,
+        "spend": 0.0
+      },
+      {
+        "call_type": "aresponses",
+        "status": "success",
+        "rows": 6,
+        "tokens": 738,
+        "spend": 0.004608
+      }
+    ],
+    "usage_caveat": "仅为模拟回包在原生消费日志产生的 token 和名义费用；不是外部供应商账单，也不是计费对账验收。"
+  },
+  "native_access_counts": [
+    {
+      "method": "GET",
+      "path": "/key/list",
+      "HTTP": 200,
+      "count": 11
+    },
+    {
+      "method": "GET",
+      "path": "/model/info",
+      "HTTP": 200,
+      "count": 1
+    },
+    {
+      "method": "GET",
+      "path": "/organization/info",
+      "HTTP": 200,
+      "count": 6
+    },
+    {
+      "method": "GET",
+      "path": "/organization/info",
+      "HTTP": 401,
+      "count": 6
+    },
+    {
+      "method": "GET",
+      "path": "/team/info",
+      "HTTP": 200,
+      "count": 4
+    },
+    {
+      "method": "GET",
+      "path": "/user/info",
+      "HTTP": 200,
+      "count": 1
+    },
+    {
+      "method": "PATCH",
+      "path": "/organization/update",
+      "HTTP": 200,
+      "count": 1
+    },
+    {
+      "method": "POST",
+      "path": "/budget/info",
+      "HTTP": 200,
+      "count": 8
+    },
+    {
+      "method": "POST",
+      "path": "/budget/new",
+      "HTTP": 200,
+      "count": 4
+    },
+    {
+      "method": "POST",
+      "path": "/key/delete",
+      "HTTP": 200,
+      "count": 5
+    },
+    {
+      "method": "POST",
+      "path": "/key/generate",
+      "HTTP": 200,
+      "count": 5
+    },
+    {
+      "method": "POST",
+      "path": "/key/update",
+      "HTTP": 200,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "path": "/model/new",
+      "HTTP": 200,
+      "count": 1
+    },
+    {
+      "method": "POST",
+      "path": "/organization/member_add",
+      "HTTP": 200,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "path": "/organization/new",
+      "HTTP": 200,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "path": "/responses",
+      "HTTP": 200,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "path": "/tag/info",
+      "HTTP": 200,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "path": "/tag/new",
+      "HTTP": 200,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "path": "/team/member_add",
+      "HTTP": 200,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "path": "/team/new",
+      "HTTP": 200,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "path": "/team/update",
+      "HTTP": 200,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "path": "/user/new",
+      "HTTP": 200,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "path": "/v1/responses",
+      "HTTP": 200,
+      "count": 4
+    },
+    {
+      "method": "POST",
+      "path": "/v1/responses",
+      "HTTP": 401,
+      "count": 1
+    }
+  ],
+  "cleanup": {
+    "remaining_fixture_keys_before_teardown": 0,
+    "remaining_docker_resources": {
+      "containers": 0,
+      "networks": 0,
+      "volumes": 0
+    },
+    "temporary_password_file_and_tls_private_key_removed": true,
+    "local_license_setting_modified": false
+  },
+  "not_verified": [
+    "独立候选与参照的配对；生产启用/分发权",
+    "多角色写权限、重复/无效入参、回包丢失、并发改绑、多 worker 与热缓存失效",
+    "真实供应商、流式取消、计费/预占/预算收敛、日报/CSV",
+    "桌面/Java Web 全栈、升级与回切、许可容量与超额边界"
+  ]
+}
