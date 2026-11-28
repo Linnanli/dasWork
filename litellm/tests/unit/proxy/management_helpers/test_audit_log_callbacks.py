@@ -58,7 +58,7 @@ def _make_audit_log(
         (True, True, "false", True),
     ),
 )
-def test_is_audit_logging_enabled_precedence(
+def test_is_audit_logging_enabled_precedence_without_extension(
     monkeypatch: pytest.MonkeyPatch,
     premium_user: bool,
     configured_value: bool | None,
@@ -66,6 +66,7 @@ def test_is_audit_logging_enabled_precedence(
     expected: bool,
 ):
     monkeypatch.setattr(litellm, "store_audit_logs", configured_value)
+    monkeypatch.setattr("litellm.proxy.management_helpers.audit_logs.write_management_audit", None)
     monkeypatch.setattr("litellm.proxy.proxy_server.premium_user", premium_user)
     if environment_value is None:
         monkeypatch.delenv("LITELLM_STORE_AUDIT_LOGS", raising=False)

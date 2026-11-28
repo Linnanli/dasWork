@@ -181,6 +181,35 @@ class ConfigurationTest(unittest.TestCase):
             deployment.native_image({'DASWORK_NATIVE_VARIANT': 'licensed-v109'})
 
     @patch.object(deployment, 'run')
+    def test_community_image_requires_extension_provenance_and_absent_license(self, run):
+        labels = {'org.daswork.litellm-runtime': 'community-v109', 'org.daswork.source-commit': 'a' * 40,
+                  'org.daswork.source-tree': 'b' * 40, 'org.daswork.extension-reference': 'c' * 40,
+                  'org.daswork.source-input-sha256': 'd' * 64}
+        values = {'DASWORK_NATIVE_VARIANT': 'community-v109', 'DASWORK_NATIVE_IMAGE': 'test/community:fixture'}
+        config = {'Labels': labels, 'Env': []}
+
+        def inspect():
+            run.return_value = SimpleNamespace(stdout=json.dumps({'Id': IMAGE_ID, 'Config': config}))
+
+        inspect()
+        self.assertEqual(deployment.native_image(values), deployment.NativeImage(IMAGE_ID, False, False, community=True))
+        with self.assertRaisesRegex(RuntimeError, 'LITELLM_LICENSE'):
+            deployment.native_image({**values, 'LITELLM_LICENSE': 'fixture'})
+        config['Env'] = ['LITELLM_LICENSE=']
+        inspect()
+        with self.assertRaisesRegex(RuntimeError, 'LITELLM_LICENSE'):
+            deployment.native_image(values)
+        config['Env'] = []
+        del labels['org.daswork.extension-reference']
+        inspect()
+        with self.assertRaisesRegex(RuntimeError, '自研包标识'):
+            deployment.native_image(values)
+        labels['org.daswork.litellm-runtime'] = 'community-v109-base'
+        inspect()
+        with self.assertRaisesRegex(RuntimeError, '部署类型不一致'):
+            deployment.native_image(values)
+
+    @patch.object(deployment, 'run')
     def test_clean_room_image_requires_source_identity_and_empty_license(self, run):
         labels = {'org.daswork.litellm-runtime': 'clean-room',
                   'org.daswork.source-commit': 'a' * 40, 'org.daswork.source-tree': 'b' * 40}
@@ -464,6 +493,17 @@ class ComposeTest(unittest.TestCase):
         gateway_build = self.config(deployment.DEPLOYMENT / 'compose.dev.yaml', runtime, build)['services']['litellm']['build']
         self.assertEqual(gateway_build['context'], str(deployment.DEPLOYMENT / 'images'))
         self.assertEqual(gateway_build['dockerfile'], 'native-licensed.Dockerfile')
+
+    def test_community_overlay_reuses_v109_cli_without_license_or_legacy_hook(self):
+        self.env['LITELLM_LICENSE'] = 'fixture-only'
+        licensed = self.config(deployment.DEPLOYMENT / 'compose.licensed.yaml')['services']['litellm']
+        config = self.config(deployment.DEPLOYMENT / 'compose.community.yaml')
+        self.assert_networks(config)
+        gateway = config['services']['litellm']
+        self.assertEqual(gateway['command'], licensed['command'])
+        self.assertEqual(gateway['platform'], licensed['platform'])
+        self.assertEqual(set(gateway['environment']), set(licensed['environment']) - {'LITELLM_LICENSE'})
+        self.assertNotIn('build', gateway)
 
     def test_product_build_overlays_preserve_network_boundaries(self):
         source = deployment.DEPLOYMENT / 'compose.dev.yaml'

@@ -29,6 +29,7 @@ class NativeImage:
     clean_room: bool
     tag_budget_patch: bool
     licensed: bool = False
+    community: bool = False
 
 
 def require(condition, message):
@@ -81,13 +82,17 @@ def compose(values, arguments, *, capture=False, input_text=None, build=False, a
     if artifacts:
         command += ["-f", str(DEPLOYMENT / "compose.artifacts.yaml")]
     variant = values.get("DASWORK_NATIVE_VARIANT", "legacy")
-    require(variant in {"legacy", "licensed-v109"}, "无法识别网关镜像类型。")
+    require(variant in {"legacy", "licensed-v109", "community-v109"}, "无法识别网关镜像类型。")
     if variant == "licensed-v109":
         require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != DEFAULT_NATIVE_IMAGE,
                 "授权版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
         command += ["-f", str(DEPLOYMENT / "compose.licensed.yaml")]
         if build:
             command += ["-f", str(DEPLOYMENT / "compose.licensed-build.yaml")]
+    elif variant == "community-v109":
+        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != DEFAULT_NATIVE_IMAGE,
+                "社区版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
+        command += ["-f", str(DEPLOYMENT / "compose.community.yaml")]
     return run(command + arguments, capture=capture, input_text=input_text, env=environment(values), timeout=timeout)
 
 
@@ -256,14 +261,27 @@ def native_image(values):
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", image_id), "无法核对原生镜像摘要。")
     config = data.get("Config") or {}
     labels = config.get("Labels") or {}
-    clean_room = labels.get("org.daswork.litellm-runtime") == "clean-room"
-    licensed = labels.get("org.daswork.litellm-runtime") == "licensed-v109"
-    require(licensed == (values.get("DASWORK_NATIVE_VARIANT") == "licensed-v109"), "网关镜像与部署类型不一致。")
+    edition = labels.get("org.daswork.litellm-runtime")
+    clean_room = edition == "clean-room"
+    licensed = edition == "licensed-v109"
+    community = edition == "community-v109"
+    variant = values.get("DASWORK_NATIVE_VARIANT", "legacy")
+    require(edition != "community-v109-base" and
+            (edition if licensed or community else "legacy") == variant, "网关镜像与部署类型不一致。")
     if licensed:
         require(values.get("LITELLM_LICENSE"), "授权版部署缺少 LITELLM_LICENSE。")
         require(labels.get("org.daswork.litellm-source") == "upstream",
                 "授权版镜像需要使用官方 LiteLLM 基础镜像，请运行 ./daswork build litellm。")
     tag_budget = labels.get("org.daswork.tag-budget-patch") == "daswork-native-tag-budget-recovery-v1"
+    if community:
+        require(all(re.fullmatch(r"[0-9a-f]{40}", labels.get(name, "")) for name in
+                    ("org.daswork.source-commit", "org.daswork.source-tree", "org.daswork.extension-reference"))
+                and re.fullmatch(r"[0-9a-f]{64}", labels.get("org.daswork.source-input-sha256", "")),
+                "社区版镜像缺少有效的源码和自研包标识。")
+        require(not tag_budget, "社区版镜像混用了旧 Tag 预算补丁。")
+        require(not values.get("LITELLM_LICENSE") and not any(
+            item.partition("=")[0] == "LITELLM_LICENSE" for item in (config.get("Env") or ())),
+            "社区版不接受 LITELLM_LICENSE。")
     if clean_room:
         require(all(re.fullmatch(r"[0-9a-f]{40}", labels.get(name, "")) for name in
                     ("org.daswork.source-commit", "org.daswork.source-tree")), "洁净室镜像缺少有效的源码标识。")
@@ -271,7 +289,7 @@ def native_image(values):
         require(not values.get("LITELLM_LICENSE") and not any(
             key.partition("=")[2] for key in (config.get("Env") or ()) if key.startswith("LITELLM_LICENSE=")),
             "洁净室镜像需要空的 LITELLM_LICENSE。")
-    return NativeImage(image_id, clean_room, tag_budget, licensed)
+    return NativeImage(image_id, clean_room, tag_budget, licensed, community)
 
 
 def initialize_native_database(values, runtime):
@@ -282,7 +300,7 @@ def initialize_native_database(values, runtime):
 
     tables = scalar("select count(*) from information_schema.tables where table_schema='public'")
     require(tables.isdigit(), "无法核对原生 schema。")
-    if runtime.licensed:
+    if runtime.licensed or runtime.community:
         if tables != "0":
             history = scalar("select count(*) from information_schema.tables where table_schema='public' "
                              "and table_name='_prisma_migrations'")
@@ -291,7 +309,7 @@ def initialize_native_database(values, runtime):
                            "count(*) filter (where finished_at is null and rolled_back_at is null) = 0 "
                            "from public._prisma_migrations")
             require(ready == "t", "原生库迁移记录为空或含未解决的失败，请先在副本核对。")
-        return tables == "0"  # The pinned official entry point owns Prisma migrations.
+        return tables == "0"  # The pinned native entry point owns Prisma migrations.
     if runtime.clean_room:
         action = "--initialize-schema" if tables == "0" else "--check-schema"
         compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
@@ -348,7 +366,7 @@ def smoke(values, inference, runtime):
         if isinstance(row, list):
             require(len(row) == 1, "服务数量异常：" + service); row = row[0]
         require(row.get("State") == "running" and row.get("Health") == "healthy", "服务未就绪：" + service)
-        if service == "litellm" and (runtime.clean_room or runtime.licensed):
+        if service == "litellm" and (runtime.clean_room or runtime.licensed or runtime.community):
             container_id = row.get("ID", "")
             require(re.fullmatch(r"[0-9a-f]{12,64}", container_id), "无法核对运行中的网关容器。")
             active_image = run(["docker", "container", "inspect", "--format", "{{.Image}}", container_id],
@@ -388,19 +406,37 @@ with closing(HTTPSConnection("localhost", 4000, context=context, timeout=5)) as 
         print("七个服务、管理入口、网关 TLS 与就绪状态、预算 schema 和 Hook 单向 HTTPS 拒绝检查通过。")
         print("洁净室镜像 " + runtime.image_id)
         return
-    if runtime.licensed:
-        license_probe = '''import json, os, ssl, urllib.request
+    if runtime.licensed or runtime.community:
+        license_probe = '''import importlib.metadata, importlib.util, json, os, ssl, sys, urllib.request
+from pathlib import Path
+
 context = ssl.create_default_context(cafile="/run/daswork-native/ca.crt")
 request = urllib.request.Request("https://localhost:4000/health/license",
     headers={"Authorization": "Bearer " + os.environ["LITELLM_MASTER_KEY"]})
 with urllib.request.urlopen(request, context=context, timeout=5) as response:
     license_status = json.load(response)
+if sys.argv[1] == "licensed-v109":
     print(license_status.get("license_type") == "enterprise" and license_status.get("has_license") is True)
+else:
+    with urllib.request.urlopen("https://localhost:4000/health/readiness", context=context, timeout=5) as response:
+        ready = response.status == 200
+    upstream_absent = all(importlib.util.find_spec(name) is None for name in ("enterprise", "litellm_enterprise"))
+    extension = importlib.util.find_spec("daswork_enterprise")
+    expected = importlib.metadata.distribution("daswork-enterprise").locate_file("daswork_enterprise/__init__.py")
+    print(ready and license_status.get("license_type") == "community" and license_status.get("has_license") is False
+          and "LITELLM_LICENSE" not in os.environ and upstream_absent
+          and extension is not None and Path(extension.origin).resolve() == expected.resolve())
 '''
-        result = compose(values, ["exec", "-T", "litellm", "python", "-c", license_probe], capture=True)
-        require(result.stdout.strip() == "True", "网关未报告有效企业许可。")
-        print("七个服务、管理入口、推理入口和 LiteLLM 原生企业许可检查通过。")
-        print("授权版镜像 " + runtime.image_id)
+        edition = "community-v109" if runtime.community else "licensed-v109"
+        result = compose(values, ["exec", "-T", "litellm", "python", "-c", license_probe, edition], capture=True)
+        if runtime.community:
+            require(result.stdout.strip() == "True", "网关的社区许可、自研包来源或就绪检查失败。")
+            print("七个服务、管理入口、推理入口、社区许可和自研包来源检查通过。")
+            print("社区版镜像 " + runtime.image_id)
+        else:
+            require(result.stdout.strip() == "True", "网关未报告有效企业许可。")
+            print("七个服务、管理入口、推理入口和 LiteLLM 原生企业许可检查通过。")
+            print("授权版镜像 " + runtime.image_id)
         return
     # Use the installed Hook client and verify that Java actually received the unknown session.
     probe = '''import asyncio,json,os,ssl,urllib.request,urllib.error,uuid
@@ -442,13 +478,24 @@ def main():
             for name, path in {"backend": "management/backend/ruoyi-admin/target/ruoyi-admin.jar", "frontend": "management/frontend/dist/index.html"}.items():
                 if not rest or name in rest:
                     require((REPOSITORY / path).is_file(), "先构建当前源码的本机产物：" + name)
-        compose(values, ["build", *rest], build=True, artifacts=artifacts, timeout=1800)
+        services = rest or ["backend", "frontend", "litellm"]
+        if values.get("DASWORK_NATIVE_VARIANT") == "community-v109" and "litellm" in services:
+            tag = values.get("DASWORK_NATIVE_IMAGE")
+            require(tag and tag != DEFAULT_NATIVE_IMAGE, "社区版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
+            require(not values.get("LITELLM_LICENSE"), "社区版不接受 LITELLM_LICENSE。")
+            builder = REPOSITORY / "management/litellm-runtime/build-community-v109-image.py"
+            run([sys.executable, builder, tag], env=environment(values), timeout=1800)
+            remaining = [name for name in services if name != "litellm"]
+            if remaining:
+                compose(values, ["build", *remaining], build=True, artifacts=artifacts, timeout=1800)
+        else:
+            compose(values, ["build", *rest], build=True, artifacts=artifacts, timeout=1800)
         images = resolved(values)
         metadata = {"sourceCommit": run(["git", "-C", REPOSITORY, "rev-parse", "HEAD"], capture=True).stdout.strip(),
                     "workingTreeDirty": bool(run(["git", "-C", REPOSITORY, "status", "--porcelain"], capture=True).stdout.strip()),
                     "fromHostArtifacts": artifacts,
                     "images": {}}
-        for name in rest or ["backend", "frontend", "litellm"]:
+        for name in services:
             image = images["services"][name]["image"]
             metadata["images"][name] = run(["docker", "image", "inspect", "--format", "{{.Id}}", image], capture=True).stdout.strip()
         (ENV_FILE.parent / "build.json").write_text(json.dumps(metadata, indent=2) + "\n")

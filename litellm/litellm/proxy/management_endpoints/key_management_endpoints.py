@@ -20,6 +20,7 @@ import secrets
 import traceback
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
+from importlib.util import find_spec
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal, Optional, Protocol, TypeVar, cast
 
@@ -212,6 +213,14 @@ if TYPE_CHECKING:
     import prisma
     from prisma import Prisma
     from prisma import models as prisma_models
+
+_daswork_package: Final = find_spec("daswork_enterprise")
+if _daswork_package is not None and _daswork_package.origin is not None:
+    from daswork_enterprise.proxy.management_endpoints.key_management_endpoints import (  # pyright: ignore[reportMissingImports]
+        prepare_department_tags,
+    )
+else:
+    prepare_department_tags = None
 
 _RepositoryModelT = TypeVar("_RepositoryModelT", bound=BaseModel)
 _RawRowT = TypeVar("_RawRowT")
@@ -1443,6 +1452,8 @@ async def _common_key_generation_helper(
     user_api_key_dict: UserAPIKeyAuth,
     litellm_changed_by: str | None,
     team_table: LiteLLM_TeamTableCachedObj | None,
+    *,
+    prepare_write: Callable[[GenerateKeyRequest, UserAPIKeyAuth], GenerateKeyRequest] | None = None,
 ) -> GenerateKeyResponse:
     from litellm.proxy import proxy_server
     from litellm.proxy.proxy_server import (
@@ -1592,6 +1603,9 @@ async def _common_key_generation_helper(
             request=data,
         ),
     )
+
+    if not premium_user and prepare_write is not None:
+        data = prepare_write(data, user_api_key_dict)
 
     # TODO: @ishaan-jaff: Migrate all budget tracking to use LiteLLM_BudgetTable
     _budget_id = data.budget_id
@@ -2548,6 +2562,7 @@ async def generate_key_fn(
             user_api_key_dict=user_api_key_dict,
             litellm_changed_by=litellm_changed_by,
             team_table=team_table,
+            prepare_write=prepare_department_tags,
         )
 
     except Exception as e:
@@ -4150,8 +4165,13 @@ async def update_key_fn(
 
         # Enforce upperbound key params on update (don't fill defaults)
         _enforce_upperbound_key_params(data, fill_defaults=False)
+        write_data: Final = (
+            prepare_department_tags(data, user_api_key_dict, existing_key_row.metadata)
+            if not premium_user and prepare_department_tags is not None
+            else data
+        )
         non_default_values: Final = await prepare_key_update_data(
-            data=data, existing_key_row=existing_key_row, prisma_client=prisma_client, llm_router=llm_router
+            data=write_data, existing_key_row=existing_key_row, prisma_client=prisma_client, llm_router=llm_router
         )
 
         # Only validate key_alias format if it's actually being changed

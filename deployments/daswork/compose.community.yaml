@@ -1,0 +1,10 @@
+services:
+  litellm:
+    extends:
+      file: compose.licensed.yaml
+      service: litellm
+    environment:
+      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: !reset null
+      DASWORK_NATIVE_CONTROL_ORIGIN: !reset null
+      DASWORK_NATIVE_CONTROL_CA_FILE: !reset null
+      LITELLM_LICENSE: !reset null

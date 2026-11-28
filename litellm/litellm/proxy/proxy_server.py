@@ -21855,7 +21855,13 @@ app.include_router(password_management_router)
 app.include_router(session_management_router)
 app.include_router(team_router)
 app.include_router(ui_sso_router)
-app.include_router(organization_router)
+_daswork_package: Final = importlib.util.find_spec("daswork_enterprise")
+if not premium_user and _daswork_package is not None and _daswork_package.origin is not None:
+    from daswork_enterprise.proxy.enterprise_routes import build_organization_router  # pyright: ignore[reportMissingImports]
+
+    app.include_router(build_organization_router(organization_router))
+else:
+    app.include_router(organization_router)
 app.include_router(customer_router)
 app.include_router(management_v1_router)
 app.include_router(spend_management_router)
