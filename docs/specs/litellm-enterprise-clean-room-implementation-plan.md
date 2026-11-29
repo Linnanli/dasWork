@@ -71,7 +71,7 @@ Python Runtime 负责兼容现有网关接口和执行预算。Java 继续承担
 
 ## 第三阶段 构建候选镜像并跑通一条主链
 
-1. 在 fork 内更新包配置、依赖锁和启动接线，使 `daswork_enterprise` 接入所需路由及运行时流程，并移除候选对上游企业包的依赖。在 `management/litellm-runtime` 建立候选构建入口，以 subtree 的已提交源码为构建输入，更新 Dockerfile 和运行时清单，检查启动导入、可选依赖及后台任务。用单独的镜像标签和摘要区分候选与参考镜像。[候选构建入口](../../management/litellm-runtime/build-clean-room-image.sh) · [现行参考构建及校验](../../management/litellm-runtime/README.md#固定参考运行时)
+1. 在 fork 内更新包配置、依赖锁和启动接线，使 `daswork_enterprise` 接入所需路由及运行时流程，并移除候选对上游企业包的依赖。在 `management/litellm-runtime` 建立候选构建入口，以 subtree 的已提交源码为构建输入，更新 Dockerfile 和运行时清单，检查启动导入、可选依赖及后台任务。用单独的镜像标签和摘要区分候选与参考镜像。[候选构建入口](https://github.com/Linnanli/dasWork/blob/76d9cad140be08879017038afbe0eab77799cf62/management/litellm-runtime/build-clean-room-image.sh) · [现行参考构建及校验](../../management/litellm-runtime/README.md#固定参考运行时)
 2. 同步适配产品 policy 启动层和部署接线。现有 `create_app` 固定校验 core 1.106.0 与 enterprise 0.1.76，候选应改为核验真实候选清单，不能伪造旧包版本。保留 Master Key、会话 Hook、TLS 和失败拒绝边界；核对 Compose 的 Uvicorn 参数、配置路径及生命周期，并适配 `deploy.py` 对 policy 模块的冒烟导入、预算 schema 初始化及适用维护命令。只保留必要的宿主接线，替代业务实现仍集中在 `daswork_enterprise/`。[policy 入口](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py) · [产品 Compose](../../deployments/daswork/compose.yaml) · [部署脚本](../../deployments/daswork/scripts/deploy.py)
 3. 在 `daswork_enterprise/` 先补齐主链所需接口和行为。优先复用同一套经核实的开源计价、预算和费用写入机制。企业、员工和完整部门路径使用服务端可信绑定，预算判断、预占、结算和释放由网关统一执行。新增持久化或后台任务仅在现有机制无法满足已证实的恢复场景时引入，并记录所解决的故障点和复用评估。
 4. 建立独立的候选验收配置，显式指定镜像及摘要，校验实际容器镜像和安装清单，不回退旧镜像。候选在无企业包、无真实或模拟许可的条件下，通过实际 `./daswork up` 和 `./daswork smoke` 在隔离项目及空白 PostgreSQL/Redis 上启动；不覆盖产品入口来绕过 policy。用现有接口准备测试主体并创建会话 Key，验证服务端绑定的祖先 Tags 生效。执行一笔调用并核对记账，再让一个祖先部门额度耗尽，验证下一次请求被拒绝且没有新增上游调用。其他额度层级、并发、取消和重启恢复统一在完整行为验收中覆盖。

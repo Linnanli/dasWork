@@ -178,7 +178,8 @@ services:
       timeout: 5s
       retries: 30
   litellm:
-    image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-native-policy:local}
+    platform: linux/amd64
+    image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-community:1.109.1}
     restart: ${DASWORK_RESTART_POLICY:-no}
     networks:
       default:
@@ -191,13 +192,9 @@ services:
       CONFIG_FILE_PATH: /etc/daswork/native.yaml
       LITELLM_MASTER_KEY: ${ENTERPRISE_NATIVE_ADMIN_MASTER_KEY:-}
       LITELLM_SALT_KEY: ${NATIVE_SALT_KEY:-}
-      LITELLM_LICENSE: ${LITELLM_LICENSE:-}
       DASWORK_NATIVE_REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
       LITELLM_TELEMETRY: 'False'
-      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
-      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9444
-      DASWORK_NATIVE_CONTROL_CA_FILE: /run/daswork-native/ca.crt
     volumes:
     - type: bind
       source: ${NATIVE_TLS_ROOT:-./.local/tls/native}/native.key
@@ -224,20 +221,18 @@ services:
       bind:
         create_host_path: false
     command:
-    - --host
-    - 0.0.0.0
-    - --port
-    - '4000'
-    - --workers
-    - '1'
-    - --lifespan
-    - 'on'
-    - --timeout-graceful-shutdown
-    - '30'
-    - --ssl-keyfile
-    - /run/daswork-native/native.key
-    - --ssl-certfile
-    - /run/daswork-native/native.crt
+      - --config
+      - /etc/daswork/native.yaml
+      - --host
+      - 0.0.0.0
+      - --port
+      - '4000'
+      - --num_workers
+      - '1'
+      - --ssl_keyfile_path
+      - /run/daswork-native/native.key
+      - --ssl_certfile_path
+      - /run/daswork-native/native.crt
     stop_grace_period: 40s
     depends_on:
       litellm-postgres:

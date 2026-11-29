@@ -3,9 +3,11 @@
 
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
@@ -30,7 +32,7 @@ def git(*arguments):
     return subprocess.run(["git", "-C", str(REPO), *arguments], check=True, capture_output=True)
 
 
-def prepare_context(context, base_only):
+def prepare_context(context, base_only, revision=None):
     if git("rev-parse", f"{BASELINE}:litellm").stdout.decode().strip() != SOURCE_TREE:
         raise RuntimeError("Unexpected LiteLLM source tree for the fixed baseline")
 
@@ -40,8 +42,16 @@ def prepare_context(context, base_only):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(git("show", f"{SOURCE_TREE}:{name}").stdout)
     (context / "schema.prisma").write_bytes(git("show", f"{SOURCE_TREE}:schema.prisma").stdout)
-    shutil.copyfile(RUNTIME / "community-v109.Dockerfile", context / "Dockerfile")
-    shutil.copyfile(RUNTIME / "prepare-community-v109-wheel.py", context / "prepare-wheel.py")
+    def copy_input(source, destination):
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if revision is None:
+            shutil.copyfile(REPO / source, destination)
+        else:
+            destination.write_bytes(git("show", f"{revision}:{source}").stdout)
+
+    runtime = RUNTIME.relative_to(REPO)
+    copy_input(runtime / "community-v109.Dockerfile", context / "Dockerfile")
+    copy_input(runtime / "prepare-community-v109-wheel.py", context / "prepare-wheel.py")
 
     # Only read workspace metadata to export the immutable lock. The enterprise
     # package and its dependency subtree are pruned before creating the context.
@@ -63,14 +73,20 @@ def prepare_context(context, base_only):
     patched = context / "patched"
     patched.mkdir()
     if not base_only:
-        source = REPO / "litellm/daswork_enterprise"
+        source = Path("litellm/daswork_enterprise")
         for name in CORE_OVERLAYS:
-            target = patched / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(REPO / "litellm" / name, target)
-        shutil.copyfile(source / "pyproject.toml", extension / "pyproject.toml")
-        shutil.copytree(source / "daswork_enterprise", extension / "daswork_enterprise",
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            copy_input(Path("litellm") / name, patched / name)
+        copy_input(source / "pyproject.toml", extension / "pyproject.toml")
+        package = str(source / "daswork_enterprise")
+        if revision:
+            files = git("ls-tree", "-rz", "--name-only", revision, "--", package).stdout
+        else:
+            files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", package).stdout
+        for entry in files.split(b"\0"):
+            if entry:
+                path = Path(os.fsdecode(entry))
+                if revision or (REPO / path).is_file():
+                    copy_input(path, extension / path.relative_to(source))
 
     fingerprint = hashlib.sha256(SOURCE_TREE.encode())
     for path in sorted(path for path in context.rglob("*") if path.is_file()):
@@ -83,11 +99,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image_tag")
     parser.add_argument("--base-only", action="store_true")
+    parser.add_argument("--source-commit", help="Read project inputs from this Git commit for a release build")
+    parser.add_argument("--iidfile", type=Path, help="Write the image ID returned by Docker to this file")
+    parser.add_argument("--audit-output", type=Path, help="Verify the built image ID and write the JSON result here")
     args = parser.parse_args()
+    revision = git("rev-parse", "--verify", "--end-of-options", f"{args.source_commit}^{{commit}}").stdout.decode().strip() if args.source_commit else None
 
     with tempfile.TemporaryDirectory(prefix="daswork-community-v109-build-") as directory:
-        context = Path(directory)
-        fingerprint = prepare_context(context, args.base_only)
+        context = Path(directory) / "context"
+        context.mkdir()
+        iid_file = args.iidfile or Path(directory) / "image-id"
+        fingerprint = prepare_context(context, args.base_only, revision)
         variant = "community-v109-base" if args.base_only else "community-v109"
         labels = ["--label", f"org.daswork.litellm-runtime={variant}",
                   "--label", f"org.daswork.source-commit={BASELINE}",
@@ -96,7 +118,13 @@ def main():
         if not args.base_only:
             labels.extend(("--label", f"org.daswork.extension-reference={REFERENCE}"))
         subprocess.run(["docker", "build", "--platform", "linux/amd64", "--progress", "plain",
-                        *labels, "--tag", args.image_tag, str(context)], check=True)
+                        *labels, "--iidfile", str(iid_file), "--tag", args.image_tag, str(context)], check=True)
+        if args.audit_output:
+            evidence = subprocess.check_output([sys.executable, RUNTIME / "verify-clean-room-image.py",
+                iid_file.read_text().strip(), "--runtime", variant, "--source-commit", BASELINE, "--source-tree", SOURCE_TREE])
+            with tempfile.NamedTemporaryFile(dir=args.audit_output.parent, delete=False) as output:
+                output.write(evidence)
+            os.replace(output.name, args.audit_output)
 
 
 if __name__ == "__main__":

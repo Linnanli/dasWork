@@ -66,9 +66,9 @@ class NativeSessionAccessIT {
         nativeKey=new LiteLlmAdminAdapter.NativeKey("a".repeat(64),original.alias(),issued.plusSeconds(86405));keys.observe(ref,nativeKey);
         publish(List.of());journal=new NativeSessionAccessRepository(store,JSON,keys,resolver,new NativeModelPermissionRepository(store,JSON));
         api=mock(NativeV1AdminAdapter.class);
-        service=new NativeSessionAccessService(journal,mock(NativeModelPermissionService.class),api,NativeSessionAdmissionService.CONTRACT);
+        service=new NativeSessionAccessService(journal,mock(NativeModelPermissionService.class),api, true);
         cleanup=new NativeSessionKeyCleanupRepository(store,keys);copies=mock(GatewayCredentialDeliveryStore.class);
-        securityCleanup=new NativeSessionKeyCleanupService(cleanup,keys,api,copies,NativeSessionAdmissionService.CONTRACT);
+        securityCleanup=new NativeSessionKeyCleanupService(cleanup,keys,api,copies, true);
     }
     private void catalog(){
         store.tx(()->{

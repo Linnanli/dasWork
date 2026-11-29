@@ -61,8 +61,8 @@ class EnterpriseNativeProfileTest {
             assertEquals(86400,env.getRequiredProperty("enterprise.desktop-session-duration-seconds",Integer.class));
             assertTrue(env.getRequiredProperty("enterprise.ai.gateway.enabled",Boolean.class));
             assertEquals(9443,env.getRequiredProperty("enterprise.ai.gateway.tls.port",Integer.class));
-            assertEquals(9444,env.getRequiredProperty("enterprise.ai.gateway.session-hook.port",Integer.class));
-            assertEquals("daswork-edge",env.getRequiredProperty("enterprise.ai.gateway.session-hook.interface-name"));
+            assertTrue(env.getRequiredProperty("enterprise.ai.native-credential.session-key-sync-enabled",Boolean.class));
+            assertNull(env.getProperty("enterprise.ai.gateway.session-hook.interface-name"));
             assertEquals("/run/daswork-native/control-server.p12",env.getRequiredProperty("enterprise.ai.gateway.tls.key-store"));
             assertEquals("test-control-key",env.getRequiredProperty("enterprise.ai.gateway.tls.key-store-password"));
             assertEquals("/run/daswork-native/control-trust.p12",env.getRequiredProperty("enterprise.ai.gateway.tls.trust-store"));
@@ -72,6 +72,17 @@ class EnterpriseNativeProfileTest {
                 "enterprise.ai.native-fleet.direct-route-path","enterprise.ai.native-management.worker-channels-path"})
                 assertNull(env.getProperty(name),"Single-instance setup must not require deployment attestation files");
         });
+    }
+
+    @Test void legacyProfileSelectsTheCallbackAndVerifiedDatePatchSeparately() {
+        runner("management,enterprise,enterprise-native,enterprise-native-legacy")
+            .withPropertyValues("ENTERPRISE_NATIVE_OFF_PEAK_DATES=true").run(context -> {
+                var env = context.getEnvironment();
+                assertEquals("daswork-edge",env.getRequiredProperty("enterprise.ai.gateway.session-hook.interface-name"));
+                assertEquals(9444,env.getRequiredProperty("enterprise.ai.gateway.session-hook.port",Integer.class));
+                assertTrue(env.getRequiredProperty("enterprise.ai.native-management.off-peak-dates-supported",Boolean.class));
+                assertTrue(env.getRequiredProperty("enterprise.ai.native-credential.session-key-sync-enabled",Boolean.class));
+            });
     }
 
     @Test void nativeProfileDoesNotInventMissingSecretsOrPins() {

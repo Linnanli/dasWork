@@ -78,6 +78,8 @@ class ConfigurationTest(unittest.TestCase):
         self.assertNotIn('ca.key', {p.name for p in native.iterdir()})
         self.assertNotIn('worker.key', {p.name for p in backend.iterdir()})
         values = deployment.load_config()
+        self.assertEqual(values["DASWORK_NATIVE_VARIANT"], "community-v109")
+        self.assertEqual(values["DASWORK_NATIVE_IMAGE"], deployment.COMMUNITY_IMAGE)
         self.assertFalse(values['LITELLM_LICENSE'])
         self.assertNotIn('MOCK', self.env.read_text())
         self.assertEqual(values['ENTERPRISE_NATIVE_ADMIN_ORIGIN'], 'https://litellm:4000')
@@ -162,7 +164,8 @@ class ConfigurationTest(unittest.TestCase):
             maintenance.assert_not_called()
             initialize.return_value = True
             deployment.main()
-            maintenance.assert_called_once_with(deployment.load_config(), 'upgrade', '{}')
+            maintenance.assert_called_once_with({**deployment.load_config(), 'DASWORK_NATIVE_IMAGE': IMAGE_ID,
+                                                 'DASWORK_LEGACY_OFF_PEAK_DATES': 'false'}, 'upgrade', '{}')
 
     @patch.object(deployment, 'run')
     def test_licensed_image_requires_the_upstream_build_and_a_license(self, run):
@@ -208,6 +211,56 @@ class ConfigurationTest(unittest.TestCase):
         inspect()
         with self.assertRaisesRegex(RuntimeError, '部署类型不一致'):
             deployment.native_image(values)
+
+    def test_partial_build_preserves_older_gateway_receipt_and_provenance(self):
+        record = self.root / 'build.json'
+        record.write_text(json.dumps({'images': {'litellm': IMAGE_ID}, 'sourceCommit': 'previous'}))
+        backend_id = 'sha256:' + '2' * 64
+        with patch.object(deployment, 'resolved', return_value={'services': {'backend': {'image': 'backend:local'}}}), \
+             patch.object(deployment, 'compose'), patch.object(deployment, 'run', side_effect=[
+                 SimpleNamespace(stdout='next'), SimpleNamespace(stdout=''), SimpleNamespace(stdout=backend_id)]):
+            deployment.build_images({}, ['backend'])
+        saved = json.loads(record.read_text())
+        self.assertEqual(saved['images'], {'backend': backend_id, 'litellm': IMAGE_ID})
+        self.assertEqual(saved['services']['litellm']['sourceCommit'], 'previous')
+        self.assertEqual(saved['services']['backend']['sourceCommit'], 'next')
+
+    def test_retag_during_build_cannot_replace_gateway_receipt(self):
+        original = json.dumps({'images': {'litellm': IMAGE_ID}})
+        receipt = self.root / 'build.json'
+        receipt.write_text(original)
+        values = {'DASWORK_NATIVE_VARIANT': 'community-v109'}
+        tag = 'test/community:fixture'
+        moved = 'sha256:' + '2' * 64
+        for options in (['litellm'], ['--release', 'litellm']):
+            with self.subTest(options=options), patch.object(deployment, 'resolved', return_value={'services': {'litellm': {'image': tag}}}), \
+                 patch.object(deployment, 'build_community_image', return_value=IMAGE_ID), \
+                 patch.object(deployment, 'run', side_effect=[SimpleNamespace(stdout='commit'), SimpleNamespace(stdout=''), SimpleNamespace(stdout=moved)]):
+                with self.assertRaisesRegex(RuntimeError, '刚构建的镜像 ID 不一致'):
+                    deployment.build_images(values, options)
+                self.assertEqual(receipt.read_text(), original)
+
+    def test_release_uses_acceptance_id_and_development_uses_build_receipt(self):
+        candidate = deployment.NativeImage(IMAGE_ID, False, False, community=True)
+        with self.assertRaisesRegex(RuntimeError, '本地构建'):
+            deployment.verify_deployment_image({}, candidate)
+        (self.root / 'build.json').write_text(json.dumps({'images': {'litellm': IMAGE_ID}}))
+        deployment.verify_deployment_image({}, candidate)
+        with self.assertRaisesRegex(RuntimeError, '验收记录'):
+            deployment.verify_deployment_image({}, candidate, release=True)
+        with patch.object(deployment, 'run', return_value=SimpleNamespace(stdout=json.dumps({'Id': IMAGE_ID}))), \
+             self.assertRaisesRegex(RuntimeError, '与验收记录不一致'):
+            deployment.native_image({'DASWORK_NATIVE_EXPECTED_IMAGE_ID': 'sha256:' + '2' * 64})
+
+    @patch.object(deployment, 'run')
+    def test_absent_variant_selects_legacy_and_only_verified_images_enable_date_pricing(self, run):
+        deployment.compose({}, ['ps'], build=True)
+        args = run.call_args.args[0]
+        self.assertIn(str(deployment.DEPLOYMENT / 'compose.legacy.yaml'), args)
+        self.assertIn(str(deployment.DEPLOYMENT / 'compose.legacy-build.yaml'), args)
+        for label, expected in [('none', False), ('daswork-router-cost-replay-off-peak-dates-v1', True)]:
+            run.return_value = SimpleNamespace(stdout=json.dumps({'Id': IMAGE_ID, 'Config': {'Labels': {'org.daswork.runtime-patch': label}}}))
+            self.assertEqual(deployment.native_image({}).legacy_date_pricing, expected)
 
     @patch.object(deployment, 'run')
     def test_clean_room_image_requires_source_identity_and_empty_license(self, run):
@@ -470,7 +523,7 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(database_mount['source'], 'native-postgres-data')
         self.assertEqual(config['volumes']['native-postgres-data']['name'], 'daswork-config-test_native-postgres-data')
         self.assertIn('native-management', config['services']['litellm']['networks']['default']['aliases'])
-        self.assertEqual(native['environment']['DASWORK_NATIVE_CONTROL_ORIGIN'], 'https://backend:9444')
+        self.assertNotIn('DASWORK_NATIVE_CONTROL_ORIGIN', native['environment'])
         self.assertEqual({v['target'] for v in native['volumes'] if v['target'].startswith('/run/daswork-native')},
                          {'/run/daswork-native/ca.crt', '/run/daswork-native/native.crt', '/run/daswork-native/native.key'})
         self.assertFalse(any(key.startswith('DASWORK_NATIVE_CONTROL_CLIENT_') or key == 'DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256'
@@ -497,7 +550,7 @@ class ComposeTest(unittest.TestCase):
     def test_community_overlay_reuses_v109_cli_without_license_or_legacy_hook(self):
         self.env['LITELLM_LICENSE'] = 'fixture-only'
         licensed = self.config(deployment.DEPLOYMENT / 'compose.licensed.yaml')['services']['litellm']
-        config = self.config(deployment.DEPLOYMENT / 'compose.community.yaml')
+        config = self.config()
         self.assert_networks(config)
         gateway = config['services']['litellm']
         self.assertEqual(gateway['command'], licensed['command'])
@@ -513,7 +566,20 @@ class ComposeTest(unittest.TestCase):
                 config = self.config(*overlays)
                 self.assert_networks(config)
                 self.assertEqual({name for name, spec in config['services'].items() if spec.get('ports')}, {'frontend'})
-                self.assertTrue(all(config['services'][service].get('build') for service in ('backend', 'frontend', 'litellm')))
+                self.assertTrue(all(config['services'][service].get('build') for service in ('backend', 'frontend')))
+                self.assertNotIn('build', config['services']['litellm'])
+
+    def test_legacy_runtime_and_builder_are_opt_in(self):
+        root = deployment.DEPLOYMENT
+        config = self.config(root / 'compose.dev.yaml', root / 'compose.legacy.yaml', root / 'compose.legacy-build.yaml')
+        gateway = config['services']['litellm']
+        self.assertEqual(gateway['image'], deployment.LEGACY_IMAGE)
+        self.assertNotIn('platform', gateway)
+        self.assertIn('--workers', gateway['command'])
+        self.assertEqual(gateway['environment']['DASWORK_NATIVE_CONTROL_ORIGIN'], 'https://backend:9444')
+        self.assertEqual(gateway['build']['context'], str(deployment.REPOSITORY / 'management/litellm-runtime/native-policy-v1'))
+        self.assertTrue(config['services']['backend']['environment']['SPRING_PROFILES_ACTIVE'].endswith('enterprise-native-legacy'))
+
 
     def test_litellm_fixture_uses_renamed_services(self):
         self.env.update(MANAGEMENT_TEST_RUN_ID='abcdef12', TEST_SERVICE_PASSWORD='fixture', TEST_JWT_SECRET='fixture',

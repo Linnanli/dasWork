@@ -1,20 +1,4 @@
 services:
   litellm:
-    platform: linux/amd64
     environment:
-      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: !reset null
-      DASWORK_NATIVE_CONTROL_ORIGIN: !reset null
-      DASWORK_NATIVE_CONTROL_CA_FILE: !reset null
-    command:
-      - --config
-      - /etc/daswork/native.yaml
-      - --host
-      - 0.0.0.0
-      - --port
-      - '4000'
-      - --num_workers
-      - '1'
-      - --ssl_keyfile_path
-      - /run/daswork-native/native.key
-      - --ssl_certfile_path
-      - /run/daswork-native/native.crt
+      LITELLM_LICENSE: ${LITELLM_LICENSE:?Licensed deployments require LITELLM_LICENSE}

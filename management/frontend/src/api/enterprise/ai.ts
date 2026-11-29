@@ -6,8 +6,6 @@ import type {
   AiIntegrationStatus,
   AiPage,
   AiVersionCommand,
-  ActivateNativeModel,
-  CreateNativePrice,
   SaveNativeMapping,
   CurrentNativeMapping,
   NativeConfigurationView,
@@ -18,7 +16,6 @@ import type {
   CheckNativeModelHealth,
   NativePricingSchema,
   SaveNativeConfiguration,
-  CreateNativeModelCheck,
   DefaultModelView,
   GrantFields,
   GrantPreview,
@@ -310,12 +307,6 @@ export const getAiNativeDiagnosticPreflight = (modelId: string, priceRevision: s
     `/models/${id(modelId)}/prices/${id(priceRevision)}/diagnostic-preflight`,
     'get'
   );
-export const createAiNativeModelCheck = (modelId: string, data: CreateNativeModelCheck) =>
-  nativeCatalog<AiAccepted>(`/models/${id(modelId)}/checks`, 'post', undefined, data);
-export const activateAiNativeModel = (modelId: string, data: ActivateNativeModel) =>
-  nativeCatalog<AiAccepted>(`/models/${id(modelId)}/activate`, 'post', undefined, data);
-export const rollbackAiNativeModel = (modelId: string, data: ActivateNativeModel) =>
-  nativeCatalog<AiAccepted>(`/models/${id(modelId)}/rollback`, 'post', undefined, data);
 export const getAiNativeModelCheckFacts = (operationId: string) =>
   nativeCatalog<NativeModelCheckFacts>(`/native-model-checks/${id(operationId)}`, 'get');
 export const getAiNativeModelCheckKeyDiagnostic = (operationId: string) =>
@@ -331,5 +322,3 @@ export const refreshAiNativeDiagnosticCallSpend = (operationId: string, caseId: 
   );
 export const listAiNativeModelChecks = (modelId: string, params: AiPagination) =>
   nativeCatalog<AiPage<NativeModelCheckFacts>>(`/native-model-checks/by-model/${id(modelId)}`, 'get', params);
-export const createAiNativePrice = (modelId: string, data: CreateNativePrice) =>
-  nativeCatalog<AiAccepted>(`/models/${id(modelId)}/prices`, 'post', undefined, data);

@@ -43,7 +43,7 @@ class NativeManagementConfigurationTest {
             assertFalse(context.getBean(NativeDiagnosticSubjectPin.class).configured());
             assertEquals(1,context.getBeansOfType(NativeModelApiAdapter.class).size());
             var models=context.getBean(NativeModelApiAdapter.class);
-            assertEquals(true,models.pricingSchema().get("offPeakDatesSupported"));
+            assertEquals(false,models.pricingSchema().get("offPeakDatesSupported"));
             assertEquals(0,requests.get());
             assertEquals(1,context.getBeansOfType(NativeCredentialApiAdapter.class).size());
             assertTrue(context.getBeansOfType(NativeCredentialRuntime.class).isEmpty());

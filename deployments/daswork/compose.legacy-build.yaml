@@ -1,0 +1,6 @@
+services:
+  litellm:
+    build:
+      context: ${DASWORK_SOURCE_ROOT:-../..}/management/litellm-runtime/native-policy-v1
+      args:
+        NATIVE_RUNTIME: ${DASWORK_NATIVE_RUNTIME_IMAGE:-daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1}

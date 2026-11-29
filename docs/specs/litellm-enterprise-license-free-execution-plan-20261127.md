@@ -1,8 +1,17 @@
 # LiteLLM 免企业许可接入执行计划
 
-**2026-11-28 · 三处审查问题已修复，同一候选镜像通过本地验收。组织调额的短缓存窗口保留已确认的例外。** 本地开发基线为官方授权版 LiteLLM `1.109.1`。目标是在同版本社区 Proxy 上接入参考分支的自研实现，让现有 Java 管理端和 Desktop 继续按原契约运行。本地接入以同一候选镜像通过主流程为准，成品须排除官方企业包及其源码，运行时无 `LITELLM_LICENSE`。实际切换已有部署前，另在存量副本完成回切演练。[现行项目范围][scope]
+**2026-11-29 · 新部署默认使用社区版 LiteLLM 1.109.1。** 项目自研包按既有 Java 管理端和 Desktop 契约接入同版本 Proxy，官方授权镜像用于对照。运行镜像排除上游企业包和许可环境变量。组织调额短缓存窗口沿用 11 月 28 日已确认的例外。已有部署实际切换前仍需在存量副本完成回切演练。[现行项目范围][scope]
 
 自研实现位于 `litellm/daswork_enterprise/`。Proxy 装配组织路由，普通 Key 签发和单 Key 更新在原生核权后接入标签处理。原生管理事件生成后，由项目包写入原生审计表。Java 继续负责企业、部门、员工与会话归属，LiteLLM 负责身份、Key 生命周期、预算、推理和费用。升级 LiteLLM 时复核这三个接入点。
+
+## 2026-11-29 构建、管理端与存量边界
+
+- 新配置统一从 `daswork build`、`daswork up` 进入原生单实例 CLI；无变体字段的旧配置继续加载旧网关和 Java Hook，授权版显式选择。社区版发布从干净提交构建并扫描确切镜像 ID，分服务保留构建记录，`up --release` 核对交付 ID。[部署步骤](../../deployments/daswork/README.md#启动) · [发布工作流](../../.github/workflows/litellm-community.yml)
+- 1.109.1 的 Java 价格表单支持 UTC 时段和星期，含指定日期的配置在登记本地模型版本和调用网关前返回 `422 NATIVE_PRICE_DATES_UNSUPPORTED`。已识别旧日期补丁的镜像继续支持该字段。原生库中的旧规则先做只读盘点。[存量查询](../../deployments/daswork/scripts/inventory-off-peak-dates.sql)
+- Java 的会话 Key 同步、改绑及注销清理独立启用。旧版监听 9444 的逐请求 Hook 由旧配置加载，Desktop 沿用原有会话交付契约。
+- 移除已退出目录结构的早期洁净室构建脚本，以及当前页面无调用的三个旧编辑器和对应前端写入方法。保留历史读接口、授权版对照构建、1.106.0 日期补丁与待结算费用维护工具。实际存量排空、同一旧 Key 回切和历史费用回读均在目标副本验证后，再决定后续删除范围。[存量与回切](../../deployments/daswork/README.md#旧存量盘点)
+
+11 月 28 日原候选通过七服务新库启动和已有库复启。实测日期请求在 Java 和原生库各新增零行，星期时窗各新增一行。员工原 Key 调岗后保留用户和期限，注销后从原生库删除。输入另一镜像 ID 时启动被拒，七个容器的启动时间均未改变。开发和发布构建分别取得回执，发布镜像的源码输入指纹与原候选一致。逐项证据见[架构验收记录](../verification/litellm-enterprise-rewrite/2026-11-29-v109-architecture.json)。下节的业务结果和计费时序保留原验收日期。
 
 ## 2026-11-28 审查修正与复测
 
@@ -199,7 +208,7 @@ Java 调额 `100 → 90` 回读为 `VERIFIED`，保留原预算、余额、周�
 
 授权版已记录叶部门零额度仍放行（#13）、上海日报错日（#15）、Team 与组织冲突（#16）、待写费用未阻止切换（#17）及 Redis 恢复延迟（#18）。两版复现同一问题时，分别记录“替换与基线一致”和“业务问题待修”。签名席位边界（#14）属于商业许可范围。真实供应商账单与生产上线另行验收，本地计数上游提供的是可核对的发送与计费样本。[已知问题与证据][known-issues] · [现行验收范围][scope]
 
-[scope]: litellm-enterprise-rewrite-scope-20261125.md#L7
+[scope]: litellm-enterprise-rewrite-scope-20261125.md
 [w0]: ../verification/litellm-enterprise-rewrite/2026-11-25-w0.json
 [h-app]: https://github.com/Linnanli/dasWork/blob/b822a984fa8f7a610f6be9f6652e4353ec9636f4/litellm/daswork_enterprise/app.py#L582
 [h-register]: https://github.com/Linnanli/dasWork/blob/b822a984fa8f7a610f6be9f6652e4353ec9636f4/litellm/daswork_enterprise/native.py#L381
@@ -335,17 +344,17 @@ Java 调额 `100 → 90` 回读为 `VERIFIED`，保留原预算、余额、周�
 [h-tag-col]: https://github.com/Linnanli/dasWork/blob/b822a984fa8f7a610f6be9f6652e4353ec9636f4/litellm/daswork_enterprise/subjects.py#L74
 [tag-schema]: ../../litellm/schema.prisma#L698
 [j-binding]: ../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeKeyBindingResolver.java#L22
-[deploy-doc]: ../../deployments/daswork/README.md#L44
+[deploy-doc]: ../../deployments/daswork/README.md#启动
 [proxy-deps]: ../../litellm/pyproject.toml#L88
 [up-docker]: ../../litellm/Dockerfile#L164
 [core-migrate]: ../../litellm/litellm/proxy/proxy_cli.py#L1648
-[compose-v109]: ../../deployments/daswork/compose.licensed.yaml#L9
-[deploy-variant]: ../../deployments/daswork/scripts/deploy.py#L83
-[deploy-image]: ../../deployments/daswork/scripts/deploy.py#L251
-[deploy-db]: ../../deployments/daswork/scripts/deploy.py#L285
-[deploy-smoke]: ../../deployments/daswork/scripts/deploy.py#L371
-[compose-env]: ../../deployments/daswork/compose.yaml#L194
-[old-build]: ../../management/litellm-runtime/build-clean-room-image.sh#L37
+[compose-v109]: ../../deployments/daswork/compose.yaml#L223
+[deploy-variant]: ../../deployments/daswork/scripts/deploy.py#L80
+[deploy-image]: ../../deployments/daswork/scripts/deploy.py#L263
+[deploy-db]: ../../deployments/daswork/scripts/deploy.py#L306
+[deploy-smoke]: ../../deployments/daswork/scripts/deploy.py#L373
+[compose-env]: ../../deployments/daswork/compose.yaml#L189
+[old-build]: https://github.com/Linnanli/dasWork/blob/76d9cad140be08879017038afbe0eab77799cf62/management/litellm-runtime/build-clean-room-image.sh#L37
 [old-audit]: ../../management/litellm-runtime/verify-clean-room-image.py#L18
 [old-layers]: ../../management/litellm-runtime/verify-clean-room-image.py#L63
 [license-probe]: ../../litellm/litellm/proxy/health_endpoints/_health_endpoints.py#L1918
@@ -362,7 +371,7 @@ Java 调额 `100 → 90` 回读为 `VERIFIED`，保留原预算、余额、周�
 [docker-budget]: ../verification/litellm-enterprise-rewrite/2026-11-26-docker-acceptance.md#L26
 [docker-month]: ../verification/litellm-enterprise-rewrite/2026-11-26-docker-acceptance.md#L25
 [docker-retry]: ../verification/litellm-enterprise-rewrite/2026-11-26-docker-acceptance.md#L28
-[up-smoke]: ../../deployments/daswork/scripts/deploy.py#L463
+[up-smoke]: ../../deployments/daswork/scripts/deploy.py#L570
 [docker-reports]: ../verification/litellm-enterprise-rewrite/2026-11-26-docker-acceptance.md#L29
 [parity-pending]: ../verification/litellm-enterprise-rewrite/2026-11-26-w0-licensed.json#L10
 [parity-org-roundtrip]: ../verification/litellm-enterprise-rewrite/2026-11-26-w0-licensed.json#L107

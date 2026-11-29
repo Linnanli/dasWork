@@ -86,7 +86,7 @@ Desktop 本步全量为 3648 项通过、1 项失败、3 项跳过，命令退�
 
 ## 管理端与桌面诊断入口
 
-管理端已增加[受限检查表单](../../management/frontend/src/pages/admin/ai-catalog/NativeModelCheckEditor.tsx)：从所选原生价格进入，只在前置 `READY` 且无阻断时允许提交；提交前再次读取前置条件与模型版本，固定三分钟期限、版本和 CNY 上限。回执未知后查询原命令；显式重试保留相同编号、期限、预算及完整内容，不重新构造命令。当前真实前置来源仍为 `BLOCKED`，没有为页面测试放开生产判断。
+管理端已增加[受限检查表单](https://github.com/Linnanli/dasWork/blob/76d9cad140be08879017038afbe0eab77799cf62/management/frontend/src/pages/admin/ai-catalog/NativeModelCheckEditor.tsx)：从所选原生价格进入，只在前置 `READY` 且无阻断时允许提交；提交前再次读取前置条件与模型版本，固定三分钟期限、版本和 CNY 上限。回执未知后查询原命令；显式重试保留相同编号、期限、预算及完整内容，不重新构造命令。当前真实前置来源仍为 `BLOCKED`，没有为页面测试放开生产判断。
 
 操作详情用 `daswork://model-diagnostics/{operationId}` 打开原检查。[Main 待打开队列](../../desktop-app/src/main/taskExecution/NativeDiagnosticLaunchInbox.ts)严格接收规范小写 UUID，拒绝其他路径、编码、查询、片段、主机/端口和额外参数；最多保留一个待打开编号。已接冷启动 argv、macOS `open-url`、已有实例的 `second-instance` 及打包协议声明。链接只打开[桌面管理员确认面板](../../desktop-app/src/renderer/src/auth/NativeDiagnosticPanel.tsx)，不包含 Key、服务地址或模型配置，不自动运行模型。固定 preload 通道由当前 `AccountIpcScope` 保护；明确启动使用已有 Main runner，查询及轮询只读，停止只作用于原检查。账户退出移除面板并忽略迟到结果。
 

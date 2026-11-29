@@ -70,6 +70,7 @@ public final class NativeModelConfigurationService {
             }
             var identity=identity(current);if(current.get("native_model_id")==null && !identity.route().equals("dw-model-"+model))mode="UPDATE";
             var pricing=NativeModelPricing.resolve(input.pricing(),overrides);
+            adapter.requireSupportedPricing(pricing.modelInfo());
             var declared = new LinkedHashMap<>(overrides);
             pricing.parameters().forEach((field, value) -> {
                 if (value == null) declared.remove(field);

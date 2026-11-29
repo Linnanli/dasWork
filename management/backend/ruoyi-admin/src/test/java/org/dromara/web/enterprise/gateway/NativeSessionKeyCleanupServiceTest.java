@@ -19,7 +19,7 @@ class NativeSessionKeyCleanupServiceTest {
     private final NativeV1Contracts.KeyBinding binding=new NativeV1Contracts.KeyBinding("dw-org","dw-user","dw-team",List.of("dw-tag"),1,1);
     private final NativeSessionKeyContract.Specification spec=new NativeSessionKeyContract.Specification(session,86400,binding,List.of("dw-model-1-r1-p1"));
     private final LiteLlmAdminAdapter.NativeKey key=new LiteLlmAdminAdapter.NativeKey("a".repeat(64),spec.alias(),deadline.plusSeconds(5));
-    private final NativeSessionKeyCleanupService service=new NativeSessionKeyCleanupService(cleanup,keys,api,copies,NativeSessionAdmissionService.CONTRACT);
+    private final NativeSessionKeyCleanupService service=new NativeSessionKeyCleanupService(cleanup,keys,api,copies, true);
     private NativeSessionKeyCleanupRepository.Work work;
     private NativeSessionKeyCleanupRepository.Work work(LiteLlmAdminAdapter.NativeKey identity){
         return new NativeSessionKeyCleanupRepository.Work(session,UUID.randomUUID().toString(),new NativeSessionKeyRepository.Association(spec,now,identity,null),deadline,now);
@@ -62,7 +62,7 @@ class NativeSessionKeyCleanupServiceTest {
         when(cleanup.canDelete(work)).thenReturn(false);service.tick();verify(api,never()).deleteSession(any(),any());verify(cleanup).finish(work,"PENDING","SESSION_KEY_CLEANUP_CLAIM_CHANGED");
     }
     @Test void inactiveProfileEmptyQueueAndAmbientTransactionDoNoExternalWork(){
-        new NativeSessionKeyCleanupService(cleanup,keys,api,copies,"LITELLM_NATIVE_V1").tick();verifyNoInteractions(cleanup,copies,api);
+        new NativeSessionKeyCleanupService(cleanup,keys,api,copies, false).tick();verifyNoInteractions(cleanup,copies,api);
         when(cleanup.claim()).thenReturn(Optional.empty());service.tick();verifyNoInteractions(copies,api);
         clearInvocations(cleanup);TransactionSynchronizationManager.setActualTransactionActive(true);
         assertThrows(IllegalStateException.class,service::tick);verifyNoInteractions(cleanup,copies,api);

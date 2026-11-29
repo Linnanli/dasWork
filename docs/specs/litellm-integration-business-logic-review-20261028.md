@@ -117,7 +117,7 @@ Java 通过 LiteLLM 原生模型管理接口提交和读取这份配置，负责
 
 ### 3.4 复用已有实现，避免新增复杂度
 
-当前[价格弹窗](/Users/nallylin/Documents/code/dasCowork/management/frontend/src/pages/admin/ai-catalog/NativePriceEditor.tsx:184)仍明确限制为三类 token 费项，并让管理员填写成本目录标识、版本和摘要；[Java 价格登记](/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java:110)和[原生适配器](/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java:24)也有相应限制。只新增前端字段不足以完成 L02。
+当前[价格弹窗](https://github.com/Linnanli/dasWork/blob/76d9cad140be08879017038afbe0eab77799cf62/management/frontend/src/pages/admin/ai-catalog/NativePriceEditor.tsx#L184)仍明确限制为三类 token 费项，并让管理员填写成本目录标识、版本和摘要；[Java 价格登记](/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/model/NativeModelCatalogService.java:110)和[原生适配器](/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java:24)也有相应限制。只新增前端字段不足以完成 L02。
 
 建议按以下边界实现：
 

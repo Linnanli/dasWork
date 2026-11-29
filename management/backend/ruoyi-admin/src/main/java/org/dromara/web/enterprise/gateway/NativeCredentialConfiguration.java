@@ -24,6 +24,14 @@ import java.util.concurrent.TimeUnit;
 @Configuration(proxyBeanMethods=false)
 @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.native-credential.enabled"},havingValue="true")
 public class NativeCredentialConfiguration {
+    private final boolean sessionKeySyncEnabled;
+
+    public NativeCredentialConfiguration(org.springframework.core.env.Environment environment) {
+        // Older explicit configurations selected the session Key lifecycle with the Desktop bootstrap profile.
+        this.sessionKeySyncEnabled = environment.getProperty("enterprise.ai.native-credential.session-key-sync-enabled",
+            Boolean.class, org.dromara.web.enterprise.execution.NativeThreadBootstrapService.SESSION_ADMISSION.equals(
+                environment.getProperty("enterprise.ai.native-credential.request-admission-profile")));
+    }
     @Bean(destroyMethod="close") ConfiguredRuntime nativeCredentialRuntime(EnterpriseStore store,AiJson json,GatewayCredentialOwnership ownership,
         @Value("${enterprise.ai.native-credential.admin-origin:}") String origin,
         @Value("${enterprise.ai.native-credential.admin-certificate-sha256:}") String pin,
@@ -68,9 +76,8 @@ public class NativeCredentialConfiguration {
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
     NativeSessionAccessService nativeSessionAccessService(ConfiguredRuntime runtime,NativeSessionAccessRepository journal,
-        org.dromara.web.enterprise.model.NativeModelPermissionService calculation,
-        @Value("${enterprise.ai.native-credential.request-admission-profile:}") String profile){
-        return new NativeSessionAccessService(journal,calculation,runtime.sessionApi,profile);
+        org.dromara.web.enterprise.model.NativeModelPermissionService calculation){
+        return new NativeSessionAccessService(journal,calculation,runtime.sessionApi,sessionKeySyncEnabled);
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
@@ -80,9 +87,8 @@ public class NativeCredentialConfiguration {
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
     NativeSessionKeyCleanupService nativeSessionKeyCleanupService(ConfiguredRuntime runtime,NativeSessionKeyCleanupRepository cleanup,
-        NativeSessionKeyRepository keys,
-        @Value("${enterprise.ai.native-credential.request-admission-profile:}") String profile){
-        return new NativeSessionKeyCleanupService(cleanup,keys,runtime.sessionApi,runtime.delivery,profile);
+        NativeSessionKeyRepository keys){
+        return new NativeSessionKeyCleanupService(cleanup,keys,runtime.sessionApi,runtime.delivery,sessionKeySyncEnabled);
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")

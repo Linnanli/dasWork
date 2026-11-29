@@ -499,24 +499,6 @@ export interface NativeOffPeakWindow {
   hoursUtc: string[];
   weekdays: number[];
 }
-export interface NativeOffPeakPricing {
-  fields: NativeCostField[];
-  windows: NativeOffPeakWindow[];
-  sourceIndex: number;
-  weekdayTimezone?: 'UTC' | 'Asia/Shanghai';
-  offPeakDates?: string[];
-}
-export interface CreateNativePrice extends AiVersionCommand, NativeCatalogContract {
-  modelRevision: string;
-  currency: 'CNY';
-  costCatalogId: string;
-  costCatalogVersion: string;
-  costCatalogDigest: string;
-  fields: NativeCostField[];
-  sourceRefs: SourceInput[];
-  effectiveAt: string;
-  offPeakPricing?: NativeOffPeakPricing;
-}
 export interface NativeCostObservationView {
   schemaVersion: 'LITELLM_NATIVE_COST_SAMPLE_V1';
   scope: 'MANAGEMENT_CHANNEL_SAMPLE';
@@ -579,19 +561,6 @@ export interface NativeDiagnosticPreflight extends NativeCatalogContract {
   blockedReasons: string[];
 }
 
-export interface CreateNativeModelCheck extends AiVersionCommand, NativeCatalogContract {
-  modelRevision: string;
-  priceRevision: string;
-  expiresAt: string;
-  maxBudgetCny: string;
-}
-
-export interface ActivateNativeModel extends AiVersionCommand, NativeCatalogContract {
-  modelRevision: string;
-  priceRevision: string;
-  checkId: string;
-  previewId: string;
-}
 
 /** Functional observations from the original Main report; qualification and fees have separate sources. */
 export interface NativeDiagnosticFunctionalResult {

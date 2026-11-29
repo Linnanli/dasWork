@@ -16,16 +16,16 @@ public final class NativeSessionAccessService {
     private final NativeSessionAccessRepository journal;
     private final NativeModelPermissionService calculation;
     private final NativeV1AdminAdapter api;
-    private final String profile;
+    private final boolean sessionKeySyncEnabled;
     private final Object[] employees = new Object[64];
     private final Object[] teams = new Object[64];
 
     public NativeSessionAccessService(NativeSessionAccessRepository journal, NativeModelPermissionService calculation,
-                                      NativeV1AdminAdapter api, String profile) {
+                                      NativeV1AdminAdapter api, boolean sessionKeySyncEnabled) {
         this.journal = journal;
         this.calculation = calculation;
         this.api = api;
-        this.profile = profile;
+        this.sessionKeySyncEnabled = sessionKeySyncEnabled;
         Arrays.setAll(employees, index -> new Object());
         Arrays.setAll(teams, index -> new Object());
     }
@@ -63,7 +63,7 @@ public final class NativeSessionAccessService {
     }
 
     public void firstAttempt() {
-        if (!NativeSessionAdmissionService.CONTRACT.equals(profile)) return;
+        if (!sessionKeySyncEnabled) return;
         external();
         var claimed = journal.claimFirstAttempt();
         claimed.ifPresent(attempt -> {
@@ -203,7 +203,7 @@ public final class NativeSessionAccessService {
     private void external() {
         if (TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("Session authorization I/O must run outside PG");
-        if (!NativeSessionAdmissionService.CONTRACT.equals(profile))
+        if (!sessionKeySyncEnabled)
             throw new EnterpriseException("SESSION_ACCESS_PROFILE_REQUIRED", 409, "当前部署尚未切换到会话 Key 授权同步合同");
     }
 }

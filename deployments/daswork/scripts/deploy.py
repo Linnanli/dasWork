@@ -3,6 +3,7 @@
 import base64
 from contextlib import closing
 from dataclasses import dataclass
+import fcntl
 import hashlib
 import http.client
 import json
@@ -20,7 +21,8 @@ from urllib.parse import urlsplit
 DEPLOYMENT = Path(__file__).resolve().parents[1]
 REPOSITORY = DEPLOYMENT.parents[1]
 ENV_FILE = Path(os.environ.get("DASWORK_ENV_FILE", DEPLOYMENT / ".local/deployment.env")).expanduser().absolute()
-DEFAULT_NATIVE_IMAGE = "daswork/litellm-native-policy:local"
+COMMUNITY_IMAGE = "daswork/litellm-community:1.109.1"
+LEGACY_IMAGE = "daswork/litellm-native-policy:local"
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,7 @@ class NativeImage:
     tag_budget_patch: bool
     licensed: bool = False
     community: bool = False
+    legacy_date_pricing: bool = False
 
 
 def require(condition, message):
@@ -83,16 +86,20 @@ def compose(values, arguments, *, capture=False, input_text=None, build=False, a
         command += ["-f", str(DEPLOYMENT / "compose.artifacts.yaml")]
     variant = values.get("DASWORK_NATIVE_VARIANT", "legacy")
     require(variant in {"legacy", "licensed-v109", "community-v109"}, "无法识别网关镜像类型。")
-    if variant == "licensed-v109":
-        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != DEFAULT_NATIVE_IMAGE,
+    if variant == "legacy":
+        command += ["-f", str(DEPLOYMENT / "compose.legacy.yaml")]
+        if build:
+            command += ["-f", str(DEPLOYMENT / "compose.legacy-build.yaml")]
+    elif variant == "licensed-v109":
+        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] not in (LEGACY_IMAGE, COMMUNITY_IMAGE),
                 "授权版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
         command += ["-f", str(DEPLOYMENT / "compose.licensed.yaml")]
         if build:
             command += ["-f", str(DEPLOYMENT / "compose.licensed-build.yaml")]
     elif variant == "community-v109":
-        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != DEFAULT_NATIVE_IMAGE,
+        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != LEGACY_IMAGE,
                 "社区版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
-        command += ["-f", str(DEPLOYMENT / "compose.community.yaml")]
+        require(not values.get("LITELLM_LICENSE"), "社区版不接受 LITELLM_LICENSE。")
     return run(command + arguments, capture=capture, input_text=input_text, env=environment(values), timeout=timeout)
 
 
@@ -153,8 +160,8 @@ def initialize():
         values = {
             "DASWORK_PROJECT": "daswork", "DASWORK_BIND_ADDRESS": "127.0.0.1", "DASWORK_RESTART_POLICY": "no",
             "DASWORK_BACKEND_IMAGE": "daswork/backend:local", "DASWORK_FRONTEND_IMAGE": "daswork/frontend:local",
-            "DASWORK_NATIVE_IMAGE": DEFAULT_NATIVE_IMAGE,
-            "DASWORK_NATIVE_RUNTIME_IMAGE": "daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1",
+            "DASWORK_NATIVE_VARIANT": "community-v109", "DASWORK_NATIVE_IMAGE": COMMUNITY_IMAGE,
+            "DASWORK_NATIVE_EXPECTED_IMAGE_ID": "",
             "ENTERPRISE_POSTGRES_DB": "daswork_enterprise", "ENTERPRISE_POSTGRES_USER": "daswork_enterprise",
             "ENTERPRISE_POSTGRES_PASSWORD": secrets.token_hex(24), "ENTERPRISE_REDIS_PASSWORD": secrets.token_hex(24),
             "ENTERPRISE_DELIVERY_REDIS_PASSWORD": secrets.token_hex(24), "ENTERPRISE_DELIVERY_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
@@ -254,11 +261,14 @@ def preflight(values):
 
 
 def native_image(values):
-    image = values.get("DASWORK_NATIVE_IMAGE") or DEFAULT_NATIVE_IMAGE
+    image = values.get("DASWORK_NATIVE_IMAGE") or LEGACY_IMAGE
     result = run(["docker", "image", "inspect", "--format", "{{json .}}", image], capture=True, timeout=15)
     data = json.loads(result.stdout)
     image_id = data.get("Id", "")
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", image_id), "无法核对原生镜像摘要。")
+    expected = values.get("DASWORK_NATIVE_EXPECTED_IMAGE_ID")
+    if expected:
+        require(image_id == expected, "网关镜像 ID 与验收记录不一致，请核对所选镜像。")
     config = data.get("Config") or {}
     labels = config.get("Labels") or {}
     edition = labels.get("org.daswork.litellm-runtime")
@@ -289,7 +299,8 @@ def native_image(values):
         require(not values.get("LITELLM_LICENSE") and not any(
             key.partition("=")[2] for key in (config.get("Env") or ()) if key.startswith("LITELLM_LICENSE=")),
             "洁净室镜像需要空的 LITELLM_LICENSE。")
-    return NativeImage(image_id, clean_room, tag_budget, licensed, community)
+    date_patch = variant == "legacy" and labels.get("org.daswork.runtime-patch") == "daswork-router-cost-replay-off-peak-dates-v1"
+    return NativeImage(image_id, clean_room, tag_budget, licensed, community, date_patch)
 
 
 def initialize_native_database(values, runtime):
@@ -462,6 +473,76 @@ asyncio.run(check())
     print("企业许可：" + ("已配置，业务有效性需单独核验" if values.get("LITELLM_LICENSE") else "未配置；企业模型调用未验收"))
 
 
+def read_build_record():
+    path = ENV_FILE.parent / "build.json"
+    if not path.exists():
+        return {"images": {}, "services": {}}
+    record = json.loads(path.read_text())
+    require(isinstance(record, dict) and isinstance(record.get("images"), dict)
+            and isinstance(record.get("services", {}), dict), "build.json 构建记录无效。")
+    # Earlier launchers recorded a single set of source fields for all listed images.
+    if "services" not in record:
+        source = {key: record[key] for key in ("sourceCommit", "workingTreeDirty", "fromHostArtifacts") if key in record}
+        record["services"] = {name: source for name in record["images"]}
+    return record
+
+
+def build_community_image(values, tag, revision):
+    builder = REPOSITORY / "management/litellm-runtime/build-community-v109-image.py"
+    with tempfile.TemporaryDirectory() as directory:
+        iid_file = Path(directory) / "image-id"
+        arguments = [sys.executable, builder, tag, "--iidfile", iid_file]
+        if revision:
+            arguments.extend(["--source-commit", revision, "--audit-output", ENV_FILE.parent / "litellm-image-audit.json"])
+        run(arguments, env=environment(values), timeout=1800)
+        return iid_file.read_text().strip()
+
+
+def build_images(values, args):
+    artifacts = "--artifacts" in args
+    release = "--release" in args
+    services = [name for name in args if name not in {"--release", "--artifacts"}] or ["backend", "frontend", "litellm"]
+    require(all(name in {"backend", "frontend", "litellm"} for name in services), "只能构建应用镜像。")
+    commit = run(["git", "-C", REPOSITORY, "rev-parse", "HEAD"], capture=True).stdout.strip()
+    dirty = bool(run(["git", "-C", REPOSITORY, "status", "--porcelain"], capture=True).stdout.strip())
+    require(not release or not (dirty or artifacts), "发布构建需要干净的已提交源码。")
+    if artifacts:
+        for name, path in {"backend": "management/backend/ruoyi-admin/target/ruoyi-admin.jar",
+                           "frontend": "management/frontend/dist/index.html"}.items():
+            if name in services:
+                require((REPOSITORY / path).is_file(), "先构建当前源码的本机产物：" + name)
+    images = resolved(values)["services"]
+    record = read_build_record()
+    remaining = list(services)
+    community_id = None
+    if values.get("DASWORK_NATIVE_VARIANT") == "community-v109" and "litellm" in services:
+        community_id = build_community_image(values, images["litellm"]["image"], commit if release else None)
+        remaining.remove("litellm")
+    if remaining:
+        compose(values, ["build", *remaining], build=True, artifacts=artifacts, timeout=1800)
+    for name in services:
+        image_id = run(["docker", "image", "inspect", "--format", "{{.Id}}", images[name]["image"]], capture=True).stdout.strip()
+        require(re.fullmatch(r"sha256:[0-9a-f]{64}", image_id), "未取得构建镜像 ID：" + name)
+        if name == "litellm" and community_id is not None:
+            require(image_id == community_id, "网关标签与 Docker 刚构建的镜像 ID 不一致。")
+        record["images"][name] = image_id
+        record["services"][name] = {"sourceCommit": commit, "workingTreeDirty": dirty,
+                                    "fromHostArtifacts": artifacts and name != "litellm"}
+    with tempfile.NamedTemporaryFile(mode="w", dir=ENV_FILE.parent, delete=False) as output:
+        json.dump({"images": record["images"], "services": record["services"]}, output, indent=2)
+        output.write("\n")
+    os.replace(output.name, ENV_FILE.parent / "build.json")
+
+
+def verify_deployment_image(values, runtime, release=False):
+    if values.get("DASWORK_NATIVE_EXPECTED_IMAGE_ID"):
+        return  # native_image compared the supplied acceptance ID with the selected image.
+    require(not release, "发布启动需要 DASWORK_NATIVE_EXPECTED_IMAGE_ID，请填写验收记录中的完整镜像 ID。")
+    if runtime.community:
+        built = read_build_record()["images"].get("litellm")
+        require(built == runtime.image_id, "开发镜像与本地构建记录不一致，请运行 build litellm 或填写验收镜像 ID。")
+
+
 def main():
     args = sys.argv[1:]
     require(args, "用法：./daswork init|build|up|down|status|logs|migrate|smoke|compose|recover-admin")
@@ -471,38 +552,17 @@ def main():
         initialize(); return
     values = load_config()
     if operation == "build":
-        artifacts = "--artifacts" in rest
-        rest = [x for x in rest if x != "--artifacts"]
-        require(all(x in {"backend", "frontend", "litellm"} for x in rest), "只能构建应用镜像。")
-        if artifacts:
-            for name, path in {"backend": "management/backend/ruoyi-admin/target/ruoyi-admin.jar", "frontend": "management/frontend/dist/index.html"}.items():
-                if not rest or name in rest:
-                    require((REPOSITORY / path).is_file(), "先构建当前源码的本机产物：" + name)
-        services = rest or ["backend", "frontend", "litellm"]
-        if values.get("DASWORK_NATIVE_VARIANT") == "community-v109" and "litellm" in services:
-            tag = values.get("DASWORK_NATIVE_IMAGE")
-            require(tag and tag != DEFAULT_NATIVE_IMAGE, "社区版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
-            require(not values.get("LITELLM_LICENSE"), "社区版不接受 LITELLM_LICENSE。")
-            builder = REPOSITORY / "management/litellm-runtime/build-community-v109-image.py"
-            run([sys.executable, builder, tag], env=environment(values), timeout=1800)
-            remaining = [name for name in services if name != "litellm"]
-            if remaining:
-                compose(values, ["build", *remaining], build=True, artifacts=artifacts, timeout=1800)
-        else:
-            compose(values, ["build", *rest], build=True, artifacts=artifacts, timeout=1800)
-        images = resolved(values)
-        metadata = {"sourceCommit": run(["git", "-C", REPOSITORY, "rev-parse", "HEAD"], capture=True).stdout.strip(),
-                    "workingTreeDirty": bool(run(["git", "-C", REPOSITORY, "status", "--porcelain"], capture=True).stdout.strip()),
-                    "fromHostArtifacts": artifacts,
-                    "images": {}}
-        for name in services:
-            image = images["services"][name]["image"]
-            metadata["images"][name] = run(["docker", "image", "inspect", "--format", "{{.Id}}", image], capture=True).stdout.strip()
-        (ENV_FILE.parent / "build.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        with (ENV_FILE.parent / ".build.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            build_images(values, rest)
     elif operation == "up":
-        require(not rest, "up 不接受额外参数；开发构建单独运行 build。")
+        require(rest in ([], ["--release"]), "up 仅支持 --release。")
         probe = preflight(values)
         runtime = native_image(values)
+        verify_deployment_image(values, runtime, release=bool(rest))
+        # Use the inspected ID for container creation even if the configured tag moves during startup.
+        values = {**values, "DASWORK_NATIVE_IMAGE": runtime.image_id,
+                  "DASWORK_LEGACY_OFF_PEAK_DATES": str(runtime.legacy_date_pricing).lower()}
         compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
         if initialize_native_database(values, runtime) and runtime.tag_budget_patch:
             tag_budget_maintenance(values, "upgrade", "{}")
@@ -529,7 +589,9 @@ def main():
             tag_budget_maintenance(values, "rollback" if len(rest) == 3 else "upgrade", Path(rest[-1]).read_text())
     elif operation == "smoke":
         require(not rest, "smoke 不接受额外参数。")
-        smoke(values, inference_probe(values), native_image(values))
+        runtime = native_image(values)
+        verify_deployment_image(values, runtime)
+        smoke(values, inference_probe(values), runtime)
     elif operation == "compose":
         if rest == ["stop", "litellm"]:
             compose(values, rest)

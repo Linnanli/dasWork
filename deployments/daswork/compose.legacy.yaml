@@ -1,0 +1,28 @@
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: management,enterprise,enterprise-native,enterprise-native-legacy
+      ENTERPRISE_NATIVE_OFF_PEAK_DATES: ${DASWORK_LEGACY_OFF_PEAK_DATES:-false}
+  litellm:
+    platform: !reset null
+    image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-native-policy:local}
+    environment:
+      LITELLM_LICENSE: ${LITELLM_LICENSE:-}
+      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9444
+      DASWORK_NATIVE_CONTROL_CA_FILE: /run/daswork-native/ca.crt
+    command:
+    - --host
+    - 0.0.0.0
+    - --port
+    - '4000'
+    - --workers
+    - '1'
+    - --lifespan
+    - 'on'
+    - --timeout-graceful-shutdown
+    - '30'
+    - --ssl-keyfile
+    - /run/daswork-native/native.key
+    - --ssl-certfile
+    - /run/daswork-native/native.crt

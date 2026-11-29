@@ -18,7 +18,7 @@ class NativeSessionAccessServiceTest {
     private final NativeModelPermissionService calculation = mock(NativeModelPermissionService.class);
     private final NativeV1AdminAdapter api = mock(NativeV1AdminAdapter.class);
     private final NativeSessionAccessService service =
-        new NativeSessionAccessService(journal, calculation, api, NativeSessionAdmissionService.CONTRACT);
+        new NativeSessionAccessService(journal, calculation, api, true);
     private final EnterpriseActor actor = new EnterpriseActor(1,"admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
 
     @Test void failedMemberWriteStopsKeyUpdatesAndKeepsResultUnknown() {
@@ -39,7 +39,7 @@ class NativeSessionAccessServiceTest {
     }
 
     @Test void inactiveProfileAndAmbientTransactionPreventNativeWork() {
-        var inactive = new NativeSessionAccessService(journal,calculation,api,"LITELLM_NATIVE_V1");
+        var inactive = new NativeSessionAccessService(journal,calculation,api, false);
         inactive.firstAttempt();
         assertThrows(EnterpriseException.class,()->inactive.reconcile(actor,"USER","2"));
         TransactionSynchronizationManager.setActualTransactionActive(true);

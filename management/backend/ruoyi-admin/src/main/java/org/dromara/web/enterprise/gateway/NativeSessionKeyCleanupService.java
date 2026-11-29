@@ -10,14 +10,14 @@ public final class NativeSessionKeyCleanupService {
     private static final Logger LOG=LoggerFactory.getLogger(NativeSessionKeyCleanupService.class);
     private final NativeSessionKeyCleanupRepository cleanup;private final NativeSessionKeyRepository keys;
     private final NativeV1AdminAdapter api;
-    private final GatewayCredentialDeliveryStore copies;private final String profile;
+    private final GatewayCredentialDeliveryStore copies;private final boolean sessionKeySyncEnabled;
     public NativeSessionKeyCleanupService(NativeSessionKeyCleanupRepository cleanup,NativeSessionKeyRepository keys,
-        NativeV1AdminAdapter api,GatewayCredentialDeliveryStore copies,String profile){
-        this.cleanup=cleanup;this.keys=keys;this.api=api;this.copies=copies;this.profile=profile;
+        NativeV1AdminAdapter api,GatewayCredentialDeliveryStore copies,boolean sessionKeySyncEnabled){
+        this.cleanup=cleanup;this.keys=keys;this.api=api;this.copies=copies;this.sessionKeySyncEnabled=sessionKeySyncEnabled;
     }
     /** One original association per existing cleanup-worker tick. All external I/O stays outside PG. */
     public void tick(){
-        if(!NativeSessionAdmissionService.CONTRACT.equals(profile))return;
+        if(!sessionKeySyncEnabled)return;
         if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Session Key cleanup I/O must stay outside PG");
         var claimed=cleanup.claim();if(claimed.isEmpty())return;var work=claimed.get();String checkpoint="INVALIDATE_COPY";
         String copyFailure=null;

@@ -1,5 +1,9 @@
 # LiteLLM 现行范围与文档入口
 
+2026-11-29 新部署默认使用 LiteLLM 1.109.1 社区镜像。Java 同步和清理会话 Key，网关使用原生 CLI、鉴权和计费。管理端按镜像声明日期能力。旧 1.106.0 的逐请求 Hook、日期扩展和待结算维护命令只用于存量。当前实现、同一候选验收及存量切换条件见[免许可接入执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)和[部署说明](../../deployments/daswork/README.md)。
+
+## 历史记录
+
 2026-11-11 **日期能力探测移除**。管理端直接通过 LiteLLM 原生 API 保存日期费率。补丁在镜像构建时校验，基础镜像保留一份 `runtime-manifest.json`。构建顺序和定向验收见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。
 
 2026-11-10 **日期补丁范围决定**。本期保留固定 LiteLLM 镜像和已验收的 `off_peak_dates` 补丁，指定本机 Compose 开发环境的 Runtime 裁剪已完成。原生日期能力正式发布后的镜像升级、配置迁移和补丁替换由 [Issue #10](https://github.com/Linnanli/dasWork/issues/10) 单独跟踪。验收证据及升级条件见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。

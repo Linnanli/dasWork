@@ -252,6 +252,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     const image = await this.docker(['inspect', '--format', '{{.Image}}', containerId]);
     expect(image).toBe(env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID);
     Object.assign(env, {
+      ENTERPRISE_NATIVE_OFF_PEAK_DATES: (await this.docker(['image', 'inspect', '--format', '{{index .Config.Labels "org.daswork.runtime-patch"}}', image])) === 'daswork-router-cost-replay-off-peak-dates-v1' ? 'true' : 'false',
       ENTERPRISE_NATIVE_DEPLOYMENT_ROOT: this.tlsRoot,
       ENTERPRISE_NATIVE_ADMIN_ORIGIN: management['admin-origin'],
       ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256: management['admin-certificate-sha256'],
@@ -271,7 +272,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     } : {};
     if (this.keyDeliveryDebugger && !this.productionImages) throw new Error('Key delivery debugger requires an owned production image');
     await writeFile(join(this.tlsRoot, 'profile.yaml'), JSON.stringify({ services: { backend: {
-      environment: { SPRING_PROFILES_ACTIVE: 'management,enterprise,enterprise-native',
+      environment: { SPRING_PROFILES_ACTIVE: 'management,enterprise,enterprise-native,enterprise-native-legacy',
         ...Object.fromEntries(Object.entries(env).filter(([key]) => key.startsWith('ENTERPRISE_NATIVE_'))), ...debug },
       ...(this.keyDeliveryDebugger ? { ports: ['127.0.0.1::5005'] } : {}),
       volumes: [{ type: 'bind', source: this.tlsRoot, target: '/run/daswork-native', read_only: true }]
@@ -280,7 +281,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     const resolved = JSON.parse(await this.compose(['config', '--format', 'json']));
     const backend = resolved.services.backend;
     expect(resolved.name).toBe(this.project);
-    expect(backend.environment.SPRING_PROFILES_ACTIVE).toBe('management,enterprise,enterprise-native');
+    expect(backend.environment.SPRING_PROFILES_ACTIVE).toBe('management,enterprise,enterprise-native,enterprise-native-legacy');
     expect(backend.environment.ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID).toBe(credential['gateway-service-id']);
     if (this.productionImages)
       for (const [service, image] of Object.entries(this.productionImages)) {

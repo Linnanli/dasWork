@@ -5,7 +5,7 @@
 | 服务 | 职责 | 持久化／宿主端口 |
 | --- | --- | --- |
 | frontend | 管理页面、`/api` 与推理入口 | `127.0.0.1:8002`、`127.0.0.1:4000` |
-| backend | 企业账号、组织授权、管理 API、Hook 会话校验 | 无宿主端口；数据库保存业务状态 |
+| backend | 企业账号、组织授权、管理 API、会话 Key 同步与清理 | 无宿主端口；数据库保存业务状态 |
 | postgres | 管理数据库及版本迁移历史 | 当前项目独立卷 |
 | redis | 管理会话、缓存及 LiteLLM 原生预算协调 | 当前项目独立卷；管理库 0、原生协调库 2 |
 | delivery-redis | 一次性交付临时副本 | 内存，重建即清空，无持久卷 |
@@ -20,13 +20,12 @@ LiteLLM 服务名现为 `litellm`、`litellm-postgres`，默认容器名为 `das
 
 ## 启动
 
-需要 Docker Engine 28.0 以上、Docker Compose 2.36 以上、Python 3.9 以上、OpenSSL 3 和 Java 21 的 `keytool`。初始化不需要第三方 Python 包。源码构建需要下载镜像及 Maven/pnpm 依赖。
+需要 Docker Engine 28.0 以上、Docker Compose 2.36 以上、Python 3.9 以上、OpenSSL 3 和 Java 21 的 `keytool`。初始化不需要第三方 Python 包。源码构建需要下载镜像及 Maven/pnpm 依赖，社区镜像使用 uv 导出冻结依赖，CI 使用 uv 0.10.9。
 
 在仓库根目录执行：
 
 ```bash
 ./deployments/daswork/daswork init
-bash management/litellm-runtime/build-image.sh
 ./deployments/daswork/daswork build
 ./deployments/daswork/daswork up
 ```
@@ -37,17 +36,15 @@ bash management/litellm-runtime/build-image.sh
 
 `up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、空原生库 schema 初始化、LiteLLM、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
 
-首次构建旧网关或更新其 Runtime 时，先构建旧版 LiteLLM 基础镜像。旧网关派生镜像在构建时通过安装清单确认日期计价与费率重载补丁。升级时一起更新派生镜像和后端，因为旧版后端启动仍会调用已移除的日期探测接口。Compose 等待 LiteLLM 健康后启动 Java，Java 通过现有内部 TLS 通道调用原生管理 API。
+新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 的会话 Key 同步和清理随当前原生配置启用，逐请求 Hook 仅在旧网关变体监听 9444。使用真实模型前，在私有配置中填写 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS`，再通过管理端配置供应商凭据和人民币报价。
 
-正常部署没有许可模拟、测试上游或测试时钟。`LITELLM_LICENSE` 默认空，服务可启动，但原生企业模型能力仍需真实许可。配置 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 为实际允许的 Provider 主机后再接入模型。实际许可、Provider 凭据、人民币价格与计费需要分别验收。
+| 部署情形 | 配置与构建 |
+| --- | --- |
+| 新社区版 | `daswork build` 同时构建网关及前后端，也可单独 `daswork build litellm`。开发启动验证本次项目的网关构建记录；通过验收的交付镜像可直接指定完整 ID。 |
+| 官方授权对照 | 使用独立项目和独立镜像标签，设 `DASWORK_NATIVE_VARIANT=licensed-v109` 及有效的 `LITELLM_LICENSE`，执行 `daswork build litellm`。网关只在这个现代变体读入授权值。[授权镜像定义](images/native-licensed.Dockerfile) |
+| 旧部署回切 | 缺少变体字段的已有配置继续使用 `legacy`，也可显式填写。原策略网关、9444 Hook、日期补丁检查和 Tag 待结算工具在此路径使用。先盘点旧库、留存旧镜像 ID，再按副本演练结果切换。[旧运行时构建](../../management/litellm-runtime/README.md#固定参考运行时) |
 
-本地 Docker 授权版使用固定摘要的官方 LiteLLM 1.109.1 镜像，构建时只添加部署标识。用 `DASWORK_ENV_FILE` 选择独立的私有配置，设置专用的 `DASWORK_PROJECT`、`DASWORK_NATIVE_IMAGE`、`DASWORK_NATIVE_VARIANT=licensed-v109` 及有效的单行 `LITELLM_LICENSE`。在此目录运行 `./daswork build litellm` 生成网关镜像。启动器使用官方 CLI 配置 TLS，空库由官方迁移初始化。[网关构建文件](images/native-licensed.Dockerfile)
-
-日常开发使用独立的 `.local/licensed-v109/deployment.env`，Compose 项目名为 `daswork-dev-v109`。管理端使用 `http://127.0.0.1:18002`，推理入口使用 `https://127.0.0.1:14000/v1`。本地证书和配置由 `daswork init` 生成。使用此配置从仓库根目录启动已有镜像。
-
-```bash
-DASWORK_ENV_FILE=deployments/daswork/.local/licensed-v109/deployment.env ./deployments/daswork/daswork up
-```
+社区版发布从干净提交执行 `daswork build --release litellm`。在所选私有配置中把 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 设为已验收的完整本机镜像 ID（`sha256:` 加 64 个十六进制字符），再执行 `daswork up --release`。启动器先验证所选标签指向这个 ID，再按 ID 启动容器。`smoke` 核对七个服务的健康状态和网关容器实际运行的镜像 ID。发布使用的输入、逐层扫描与离线导入记录见[运行时构建说明](../../management/litellm-runtime/README.md#社区版-11091)。
 
 Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的请求、重试和缓存交付遵循 LiteLLM 的处理方式。撤权后的在途请求作为后续优化项跟踪。[Issue #19](https://github.com/Linnanli/dasWork/issues/19)
 
@@ -85,7 +82,15 @@ Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Ngi
 
 ### 旧存量盘点
 
-在待切换的项目中执行只读盘点，切换及回滚后用同一查询复核。结果包含旧任务 Key 归属、历史操作状态、待核对的原操作编号，以及 V1 文件数量、编号和原到期时间。文件只统计字节数，不输出内容。留存结果时按部署资料管控访问。
+使用旧日期费率的部署，从仓库根目录只读盘点原生模型表。输出包含模型 ID、名称、日期规则或需要人工核对的元数据标记。逐条确认规则迁移和影响后再切换，旧规则原值供回切核对。
+
+```bash
+./deployments/daswork/daswork compose exec -T litellm-postgres sh -c \
+  'exec psql -X -P pager=off -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < deployments/daswork/scripts/inventory-off-peak-dates.sql
+```
+
+在待切换的项目中执行其余只读盘点，切换及回滚后用同一查询复核。结果包含旧任务 Key 归属、历史操作状态、待核对的原操作编号，以及 V1 文件数量、编号和原到期时间。文件只统计字节数，不输出内容。留存结果时按部署资料管控访问。
 
 ```bash
 ./daswork compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -X -P pager=off -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
@@ -141,7 +146,7 @@ SQL
 ## 构建与配置
 
 - `compose.yaml` 是唯一产品服务定义，使用 `management,enterprise,enterprise-native`。
-- `compose.dev.yaml` 只增加源码构建规则，由 `build` 显式加载。
+- `compose.dev.yaml` 定义前后端源码构建，社区网关由同一个 Python 构建器打包。授权版与旧版由启动器选用各自的薄覆盖文件。
 - `compose.artifacts.yaml` 只增加本机产物打包规则，由 `build --artifacts` 显式加载。
 - `management/testing/compose*.yml` 是隔离测试覆盖；普通启动不会加载。
 - `management/testing/template-reference` 和 `management/backend/script/docker` 是上游模板参考，不是当前产品部署。
@@ -157,7 +162,7 @@ cd ../..
 ./deployments/daswork/daswork build --artifacts
 ```
 
-也可只构建受影响的镜像，如 `daswork build backend` 或 `daswork build --artifacts backend`。产物模式要求先自行构建当前源码，不会把旧 JAR 当作自动回退。`.local/build.json` 记录构建时的 Git 提交、工作区状态、打包方式及镜像 ID。
+也可只构建受影响的镜像，如 `daswork build backend` 或 `daswork build --artifacts backend`。产物模式要求先自行构建当前源码，不会把旧 JAR 当作自动回退。`.local/build.json` 记录构建时的 Git 提交、工作区状态、打包方式及镜像 ID。分次构建按服务合并；发布社区网关另生成同目录的 `litellm-image-audit.json`。
 
 配置使用每行 `KEY=value`，不加 shell 引号，不执行 shell 文本；不要 `source` 此文件。`DASWORK_ENV_FILE=/绝对路径/deployment.env` 可选择另一个私有配置。项目名由该文件的 `DASWORK_PROJECT` 决定，存储和网络自动使用其命名空间；拒绝四个旧 management/enterprise 项目名。宿主 `COMPOSE_*`、`ENTERPRISE_*` 等变量不会覆盖所选配置。密钥、salt 或数据库密码不能在已有数据上随意重新生成。
 
@@ -174,11 +179,11 @@ cd ../..
 ./daswork migrate
 ```
 
-`down` 保留数据，不接受删卷参数。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock；旧 AI 数据不提供自动转换。原生库仅在全空时使用所选镜像初始化。参考镜像使用 Prisma，洁净室镜像使用镜像内的 schema 初始化命令，并对非空库执行只读检查。版本升级应先备份、核对兼容性，再单独执行对应版本的维护。
+`down` 保留数据，不接受删卷参数。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock；旧 AI 数据不提供自动转换。原生库仅在全空时使用所选镜像初始化。1.109.1 使用镜像随附的原生 Prisma 迁移。旧策略镜像使用 Prisma，历史洁净室镜像使用镜像内的 schema 初始化命令，并对非空库执行只读检查。版本升级应先备份、核对兼容性，再单独执行对应版本的维护。
 
-洁净室验收通过现有 `DASWORK_NATIVE_IMAGE` 指向选定候选，`LITELLM_LICENSE` 留空。`./daswork smoke` 核对运行容器的镜像 ID、内部 TLS 就绪探针、数据库 schema 和实际 Java Hook 拒绝。候选构建来源和验收要求见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
+历史洁净室验收通过现有 `DASWORK_NATIVE_IMAGE` 指向选定候选，`LITELLM_LICENSE` 留空。`./daswork smoke` 核对运行容器的镜像 ID、内部 TLS 就绪探针、数据库 schema 和实际 Java Hook 拒绝。候选构建来源和验收要求见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
 
-停止 LiteLLM 时，Uvicorn 给已开始的流最多 30 秒收尾，容器给进程 40 秒退出。等待超时的流会提前结束，客户端只收到退出前已发送的事件。单实例停止期间推理暂停。隔离验收结果见 [Runtime 裁剪执行计划](../../docs/adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
+旧策略网关停止时，Uvicorn 给已开始的流最多 30 秒收尾，容器给进程 40 秒退出。等待超时的流会提前结束，客户端只收到退出前已发送的事件。单实例停止期间推理暂停。隔离验收结果见 [Runtime 裁剪执行计划](../../docs/adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
 
 ### Tag 预算补丁的存量切换
 
@@ -222,7 +227,7 @@ DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests
 ./deployments/daswork/daswork smoke
 ```
 
-`smoke` 检查七服务健康，并直连配置的管理监听地址和推理 HTTPS 地址。管理首页和状态 API 必须直接返回 `200`，公网管理入口必须对内部 Hook 返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。授权版读取 LiteLLM 原生许可状态。旧网关和洁净室模式检查 Java 对未知会话的 Hook 拒绝。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
+`smoke` 检查七服务健康，并直连配置的管理监听地址和推理 HTTPS 地址。管理首页和状态 API 必须直接返回 `200`，公网管理入口必须对内部 Hook 返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。1.109.1 的两个变体均检查原生许可状态，社区版必须为 `community/false`。原生数据库迁移由 `up` 在启动阶段核对。旧网关和洁净室模式检查 Java 对未知会话的 Hook 拒绝。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
 
 固定日期策略镜像会为这两条无 Key 的 Responses 请求各写一条失败日志，费用和 token 均为零。存量切换核对时，可按原请求逐条比对历史记录，并单独核对本轮冒烟产生的失败日志。[存量副本演练](../../docs/specs/litellm-a04-implementation-plan.md)
 
@@ -434,11 +439,11 @@ PY
 
 | 来源 | 应能连接 | 应无法连接 |
 | --- | --- | --- |
-| Nginx | Java `8080`、LiteLLM `4000`、Java Hook `9444` | 两套 PostgreSQL、两个 Redis |
+| Nginx | Java `8080`、LiteLLM `4000`、旧网关的 Java Hook `9444` | 两套 PostgreSQL、两个 Redis |
 | Java | 业务 PostgreSQL、共享 Redis、交付 Redis | LiteLLM PostgreSQL |
 | LiteLLM | LiteLLM PostgreSQL、共享 Redis、Java Hook `9444`（旧网关和洁净室模式） | 业务 PostgreSQL、交付 Redis |
 
-核对 LiteLLM 的默认路由经 `default`，Java 的数据网地址未监听 `9444`。分别检查 `9444` 拒绝其他路由和 `9443` 拒绝无客户端证书的连接。
+核对 LiteLLM 的默认路由经 `default`，Java 的数据网地址未监听 `9444`。1.109.1 的 Java 不监听 `9444`。旧配置核对 `9444` 拒绝其他路由。历史查询入口 `9443` 拒绝无客户端证书的连接。
 
 隔离轮 `a04110f7` 在默认产品镜像上实测上述网络矩阵。另核对推理入口拒绝编码和归一化路径，管理入口拒绝转发内部 Hook，及客户端证书、服务端主机名和 CA 校验。[逐项结果](../../management/testing/results/litellm-a04-single-instance-20261111/deployment-network/a04110f7/result.json)
 

@@ -4,9 +4,6 @@ enterprise:
     gateway:
       enabled: true
       service-identities: ${ENTERPRISE_NATIVE_SERVICE_IDENTITIES}
-      session-hook:
-        interface-name: daswork-edge
-        port: 9444
       tls:
         host: 0.0.0.0
         port: 9443
@@ -29,6 +26,7 @@ enterprise:
       admin-trust-store: /run/daswork-native/admin-trust.p12
       admin-trust-store-password: ${ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD}
       admin-master-key: ${ENTERPRISE_NATIVE_ADMIN_MASTER_KEY}
+      session-key-sync-enabled: true
       request-admission-profile: LITELLM_SESSION_ADMISSION_V1
       inference-base-url: ${ENTERPRISE_NATIVE_INFERENCE_BASE_URL}
       delivery:

@@ -41,7 +41,7 @@ class NativeProcessConfigurationIT {
                 try(var transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+process.getMappedPort(4000)),tls.client(null).sslContext(),pin,master.toCharArray(),JSON)){
                     var retired=transport.exchange("POST","/daswork/native-process:pricing-extensions","{}");
                     try{assertEquals(404,retired.status());}finally{Arrays.fill(retired.body(),(byte)0);}
-                    var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+                    var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC(),true);
                     var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
                     assertEquals(true,models.pricingSchema().get("offPeakDatesSupported"));
                     var pricing=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of("off_peak_pricing",
@@ -149,7 +149,7 @@ class NativeProcessConfigurationIT {
                         assertEquals(imageId,nativeProcess.getDockerClient().inspectContainerCmd(nativeProcess.getContainerId()).exec().getImageId());
                         verifyRuntime(nativeProcess);
                         var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());
-                        var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+                        var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC(),true);
                         var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
                         if(attempt==0) {
                             credentials.createApiKey(credential,secret);

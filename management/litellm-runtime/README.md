@@ -1,24 +1,24 @@
-# LiteLLM 原生目标运行时构建
+# LiteLLM 运行时构建
+
+## 社区版 1.109.1
+
+新部署使用单实例社区 Proxy、原生 CLI 和 `litellm/daswork_enterprise`。在仓库根目录执行 `./deployments/daswork/daswork init` 和 `./deployments/daswork/daswork build litellm`。构建程序需要 Git、Docker、Python 3.9 以上和 uv，CI 固定使用 uv 0.10.9。授权版 1.109.1 使用固定摘要的官方镜像做行为对照，部署变体、许可和验收准备见[单机部署](../../deployments/daswork/README.md#启动)。
+
+开发构建读取当前工作区的三个 Proxy 接入文件和项目包。发布时从干净提交运行 `./deployments/daswork/daswork build --release litellm`，构建器从该提交的 Git 对象提取相同输入。两条路径共用固定社区基线、原生契约文件、已锁定的依赖和同一 Dockerfile。仓库根目录、上游企业包和本地构建产物均不进入构建上下文。[构建程序](build-community-v109-image.py) · [镜像定义](community-v109.Dockerfile)
+
+发布构建按 Docker 返回的完整镜像 ID 扫描每一层，禁网核对 Proxy、项目包、Rust 桥、Prisma 及许可状态。配置目录的 `litellm-image-audit.json` 记录镜像 ID、源输入指纹、平台和逐层结果，`build.json` 按服务记录构建提交和镜像 ID。交付时填入已验收的 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 并运行 `daswork up --release`。同一源码指纹可能产生不同镜像 ID，每个交付镜像单独验收。[执行计划](../../docs/specs/litellm-enterprise-license-free-execution-plan-20261127.md) · [CI 工作流](../../.github/workflows/litellm-community.yml)
+
+## 存量回切和历史验证
+
+以下命令适用于旧 1.106.0 策略镜像及其数据。已部署的早期洁净室候选沿用归档镜像、逐层扫描器和先前记录的源码身份。旧构建入口及当时的测试命令见[历史计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。带旧日期规则、待结算费用或旧会话的部署，须先在副本上排空并演练回切。[存量切换步骤](../../deployments/daswork/README.md#旧存量盘点)
+
+### 固定参考运行时
 
 此目录构建独立的 `LITELLM_NATIVE_RUNTIME_V1` 镜像，来源固定为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`。安装 core 1.106.0、enterprise 0.1.76、extras 0.4.108 的实际 wheel，使用原 `uv.lock`、Cargo.lock 与 release/extension-module 配置编译 Rust 桥；不以旧镜像包元数据加 PYTHONPATH 覆盖作为目标运行环境。
 
 `runtime-lock.json` 固定上游基础镜像、UV 镜像、Python/Rust 版本、额外依赖组及源文件内容身份。源码从干净参考工作树导出。默认应用 [off-peak-dates-v1](off-peak-dates-v1/README.md) 日期计价与 Router 费率重载补丁，并记录补丁身份。构建脚本不修改固定 reference、授权校验、原开发表镜像或既有部署。
 
 当前提供本产品所需的原生 Proxy 后端。Python 额外依赖组选用固定提交 Dockerfile 的组合；保留该提交已有 Dashboard 静态资源，不另构建 UI，也不附带独立 liteadmin-agent 应用。产品管理界面由 `management/frontend` 提供。基础版本号不能替代此 profile、补丁与最终镜像摘要。
-
-## 构建和校验
-
-### 洁净室候选源码入口
-
-将选定 fork 提交以 squash subtree 同步至 `litellm/` 后，使用该提交的完整 SHA 和单独的候选镜像标签运行 `bash management/litellm-runtime/build-clean-room-image.sh <fork-sha> <image-tag>`。脚本核对当前已提交文件树和 subtree 导入记录，并用 Git 对象导出 Docker 构建上下文。镜像标签记录 fork 提交和文件树。候选构建与部署验收进展见[洁净室重写执行计划](../../docs/specs/litellm-enterprise-clean-room-implementation-plan.md)。
-
-使用 `python3 management/litellm-runtime/verify-clean-room-image.py <image-id> --source-commit <fork-sha> --source-tree <tree-sha>` 保存镜像检查 JSON。该命令核对源码标签，流式扫描 Docker 导出的各层和 Python 依赖元数据，再以同一镜像 ID 离线验证 Proxy、Rust 扩展和产品工厂导入。独立环境的实际启动、Hook 和行为仍按执行计划验收。
-
-Java 和 Desktop 联验复用 `management/frontend/tests/e2e/desktop-native-session.spec.ts`。在原 `NATIVE_PROFILE` 和固定 Java/Web 镜像选项上加 `MANAGEMENT_NATIVE_CLEAN_ROOM=true`，设置 `MANAGEMENT_NATIVE_IMAGE`、`MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`、`MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT` 和 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE`。该配置直接运行候选镜像入口，将合成供应商放在独立测试容器中，保留生产 Java Hook 和 TLS。当前测试报告中的参考镜像结果仅用于对照。[现有联验说明](../testing/README.md)
-
-用同一组镜像选项运行 `management/frontend/tests/e2e/ai-usage-clean-room-csv.spec.ts` 验证 Java 下载上限和输出前权限复核。Java 镜像须包含既有的 CSV 会话复核修复；该用例用候选原生报表生成数据，核对下载字节、10,000 行、4 MiB 及查询中注销或组织变化时的拒绝。[CSV 会话复核记录](../../docs/specs/litellm-a04-l23-s05-followup-20261112.md)
-
-### 固定参考运行时
 
 ```sh
 bash management/litellm-runtime/build-image.sh

@@ -218,7 +218,7 @@ class NativeManagementPublicHttpIT {
         for(int read=0;read<2;read++){
             var schema=data("GET",path+"/configuration/pricing-schema",admin,null,true);
             assertEquals(NativeCostSchema.CATALOG_SHA256,schema.get("catalogSha256"));
-            assertEquals(true,schema.get("offPeakDatesSupported"));
+            assertEquals(false,schema.get("offPeakDatesSupported"));
         }
         var rates=Map.of("input_cost_per_token",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","2"),
             "output_cost_per_token",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","4"),
@@ -227,6 +227,11 @@ class NativeManagementPublicHttpIT {
         var input=versioned(Map.of("expectedVersion","3","mappingRevision","2","pricing",Map.of("currency","CNY","changes",rates),"priceSource","供应商人民币报价，合成测试"));
         assertEquals(401,request("PUT",path+"/configuration",null,input,true).status());
         var forbidden=new LinkedHashMap<>(input);forbidden.put("nativeModelId",UUID.randomUUID().toString());assertEquals(400,request("PUT",path+"/configuration",admin,forbidden,true).status());
+        var dates = versioned(Map.of("expectedVersion","3","mappingRevision","2","priceSource","日期能力校验",
+            "pricing",Map.of("currency","CNY","changes",Map.of("off_peak_pricing",Map.of("action","SET","unit","NATIVE",
+                "value",Map.of("weekday_timezone","UTC","off_peak_dates",List.of("2026-11-29"),"input_cost_per_token","0.000001"))))));
+        assertEquals(422,request("PUT",path+"/configuration",admin,dates,true).status());
+        assertEquals("NOT_SAVED",data("GET",path+"/configuration",admin,null,true).get("state"));
         var saved=data("PUT",path+"/configuration",admin,input,true);assertEquals("SAVED",saved.get("state"));assertNotNull(saved.get("acknowledgedAt"));
         assertEquals("0.000002",map(saved.get("overrides")).get("input_cost_per_token"));assertEquals("0",map(saved.get("overrides")).get("cache_read_input_token_cost"));
         String nativeId=jdbc.queryForObject("select native_model_id::text from enterprise_ai_model where id=?",String.class,Long.parseLong(modelId));

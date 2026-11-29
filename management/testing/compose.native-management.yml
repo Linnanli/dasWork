@@ -30,7 +30,9 @@ services:
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
       LITELLM_TELEMETRY: 'False'
       CONFIG_FILE_PATH: /test-native/config.yaml
+      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9444
       DASWORK_NATIVE_CONTROL_CA_FILE: /test-native/ca.crt
+      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
     volumes: !override
       - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/config.yaml:/test-native/config.yaml:ro
       - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/ca.crt:/test-native/ca.crt:ro

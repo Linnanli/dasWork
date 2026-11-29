@@ -231,7 +231,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
                 extra={
                   schema.offPeakDatesSupported
                     ? '指定日期全天使用分时价格。'
-                    : '原生模型管理未启用，当前不可录入日期。'
+                    : '当前网关仅按时段和星期计价。历史指定日期仍可查看。'
                 }
                 rules={[
                   {

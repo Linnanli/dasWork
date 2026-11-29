@@ -241,7 +241,7 @@ class NativeModelApiAdapterTest {
         server=HttpsServer.create(new InetSocketAddress("localhost",0),0);server.setHttpsConfigurator(new HttpsConfigurator(ssl));server.createContext("/",handler);server.start();
         try(var input=Files.newInputStream(tls.root.resolve("server.crt"))){var cert=(java.security.cert.X509Certificate)java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(input);
             transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+server.getAddress().getPort()),tls.client(null).sslContext(),GatewayServiceIdentity.fingerprint(cert),("sk-"+"m".repeat(32)).toCharArray(),JSON);}
-        adapter=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC));
+        adapter=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC),true);
     }
     private static NativeModelApiAdapter.ManagedSpecification managed(){
         var patch=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(
@@ -273,6 +273,12 @@ class NativeModelApiAdapterTest {
             assertEquals(List.of("2026-10-31"),offPeak.get("off_peak_dates"));
             reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",spec.metadata()));
         });
+        var nativeV109 = new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC));
+        assertEquals(false,nativeV109.pricingSchema().get("offPeakDatesSupported"));
+        assertEquals("NOT_PRESENT",nativeV109.pricingSchema().get("offPeakDatesState"));
+        assertEquals("NATIVE_PRICE_DATES_UNSUPPORTED",assertThrows(EnterpriseException.class,()->nativeV109.createManaged(spec)).code());
+        assertEquals("NATIVE_PRICE_DATES_UNSUPPORTED",assertThrows(EnterpriseException.class,()->nativeV109.updateManaged(spec)).code());
+        assertTrue(methods.isEmpty());
         assertEquals(true,adapter.pricingSchema().get("offPeakDatesSupported"));
         adapter.createManaged(spec);
         assertEquals("SUPPORTED",adapter.pricingSchema().get("offPeakDatesState"));
