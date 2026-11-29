@@ -8,8 +8,7 @@ from pathlib import Path
 class ProviderRecoveryFaultBoundary:
     def __init__(self, app):
         if (os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "PROVIDER_RECOVERY"
-                or os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
-                or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"):
+                or os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"):
             raise RuntimeError("Provider recovery requires the owned synthetic fixture")
         self.app = app
         self.root = Path("/test-native-faults")

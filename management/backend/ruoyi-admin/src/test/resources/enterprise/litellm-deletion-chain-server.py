@@ -6,14 +6,14 @@ import re
 import time
 from pathlib import Path
 
-from daswork_native_policy.app import create_app
+from litellm.proxy import proxy_cli, proxy_server
 
 
 class NativeDeletionFaultBoundary:
-    def __init__(self, wrapped):
+    def __init__(self, app):
         if os.environ.get("DASWORK_NATIVE_DELETION_CHAIN_TEST") != "1":
             raise RuntimeError("Explicit owned deletion fixture required")
-        self.app = wrapped
+        self.app = app
         self.root = Path("/test-native-deletion-faults")
 
     def record(self, value):
@@ -76,4 +76,5 @@ class NativeDeletionFaultBoundary:
                      "deliveredStatus": 503 if masked else status})
 
 
-app = NativeDeletionFaultBoundary(create_app())
+proxy_server.app.add_middleware(NativeDeletionFaultBoundary)
+proxy_cli.run_server()

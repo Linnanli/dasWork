@@ -42,7 +42,7 @@ test('真实固定原生运行时：浏览器保存计划、初始化、只读�
   expect(await deployment.sql('select count(*) from enterprise_ai_native_subject')).toBe('1');
   const containerId = await deployment.compose(['ps', '-q', 'litellm']);
   const imageId = await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', containerId]);
-  const manifest = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py']));
+  const manifest = await deployment.nativeRuntime();
   const proofPath = testInfo.outputPath('native-runtime-proof.json');
   await writeFile(proofPath, JSON.stringify({ containerId, imageId, manifest, originalMapping: mapping, originalReceipt: receipt, latestSteps: latest.steps, originalOrganizationCreateCount: 1, nativeOrganizationCreateStatus: 403, nativeBudgetCount: 1, nativeOrganizationCount: 0, nativeExecutionKeyCount: 0, paidInferenceCalls: 0, formalLicensedEnterpriseAcceptance: false }));
   await testInfo.attach('native-runtime-proof.json', { path: proofPath, contentType: 'application/json' });

@@ -1,4 +1,22 @@
-# 固定源码 API 合同开发夹具
+# LiteLLM 原生 API 合同与历史探针
+
+## 现行社区版合同
+
+2026-11-29 起，Java 的原生 HTTP 集成夹具使用产品 1.109.1 社区镜像及原生 CLI，在独立 PostgreSQL 上运行 Prisma 迁移。测试明确核对镜像 ID、项目扩展和许可状态。普通社区合同通过 `-Ddaswork.native.source=true` 启用，Team 专项通过 `-Ddaswork.native.team-access=true` 启用。
+
+先构建或取得已验收的社区镜像，在 `management/backend` 执行。`native_image_id` 是该镜像实际的完整 ID。
+
+```sh
+./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=NativeV1SourceContractIT,NativeV1EnterpriseDevelopmentIT \
+  -Ddaswork.native.source=true -Ddaswork.native.team-access=true \
+  -Ddaswork.native.image="$native_image_id" -Ddaswork.native.expected-image-id="$native_image_id" verify
+```
+
+## 1.106.0 历史记录
+
+以下结果与旧源码覆盖夹具对应。旧构建、日期补丁和模拟许可参数可在清理前的提交 `6ca8550506a031ee51ead3277f653894ab901409` 查阅。
 
 2026-10-22 新增的 Docker 单 worker 直连入口及原检查来源见[入口说明](native-direct-ingress.md)和[验证报告](../results/litellm-native-direct-ingress-20261022.json)。它使用当前成品 native 策略镜像，不调用模型或模拟许可证；实际 Docker 端口检查与 Java 原报告来源夹具分别验证，不等同于完整企业链通过。
 
@@ -47,7 +65,7 @@ V046 成本样本开发验证：`NativeModelCostApiAdapterTest` 使用真实 TLS
 
 ## 空目录启动后的成本回放补丁
 
-固定源码的默认空 Router 在后续 DB 部署加入后没有登记成本回放；因此目录重载会丢失该部署的成本项。省略参数、显式空列表、初始已有模型三种离线对照验证区分了这个问题与依赖层、动态宿主端口问题。集成补丁与内容锁定清单见[日期补丁说明](../../litellm-runtime/off-peak-dates-v1/README.md)。产品默认构建日期补丁。源码对照构建器默认导出原始基线，显式传入 `--off-peak-dates` 时复用产品补丁和应用器。用 `bash management/testing/native-source-contract/build-image.sh --installed-baseline` 构建冻结安装的无补丁对照。HTTP 测试通过 `-Ddaswork.native.cost-replay-patch=true` 选择日期补丁镜像，并严格要求重载/重启后摘要仍匹配和删除后成本不复活。
+固定源码的默认空 Router 在后续 DB 部署加入后没有登记成本回放；因此目录重载会丢失该部署的成本项。省略参数、显式空列表、初始已有模型三种离线对照验证区分了这个问题与依赖层、动态宿主端口问题。集成补丁与内容锁定清单见[日期补丁说明](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/off-peak-dates-v1/README.md)。产品默认构建日期补丁。源码对照构建器默认导出原始基线，显式传入 `--off-peak-dates` 时复用产品补丁和应用器。用 `bash management/testing/native-source-contract/build-image.sh --installed-baseline` 构建冻结安装的无补丁对照。HTTP 测试通过 `-Ddaswork.native.cost-replay-patch=true` 选择日期补丁镜像，并严格要求重载/重启后摘要仍匹配和删除后成本不复活。
 
 补丁开发镜像仍使用旧依赖层，不代表精确目标发行或正式企业验收；补丁身份必须单独记录，不能用基础版本号掩盖本地变更。无授权 Organization 403、CNY 来源及完整服务集合门禁保留。
 

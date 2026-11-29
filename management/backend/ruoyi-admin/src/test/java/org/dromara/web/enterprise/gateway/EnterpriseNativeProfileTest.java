@@ -74,17 +74,6 @@ class EnterpriseNativeProfileTest {
         });
     }
 
-    @Test void legacyProfileSelectsTheCallbackAndVerifiedDatePatchSeparately() {
-        runner("management,enterprise,enterprise-native,enterprise-native-legacy")
-            .withPropertyValues("ENTERPRISE_NATIVE_OFF_PEAK_DATES=true").run(context -> {
-                var env = context.getEnvironment();
-                assertEquals("daswork-edge",env.getRequiredProperty("enterprise.ai.gateway.session-hook.interface-name"));
-                assertEquals(9444,env.getRequiredProperty("enterprise.ai.gateway.session-hook.port",Integer.class));
-                assertTrue(env.getRequiredProperty("enterprise.ai.native-management.off-peak-dates-supported",Boolean.class));
-                assertTrue(env.getRequiredProperty("enterprise.ai.native-credential.session-key-sync-enabled",Boolean.class));
-            });
-    }
-
     @Test void nativeProfileDoesNotInventMissingSecretsOrPins() {
         runner("management,enterprise,enterprise-native").run(context -> {
             for(String name:new String[]{"enterprise.ai.native-management.admin-master-key",

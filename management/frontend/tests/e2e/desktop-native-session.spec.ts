@@ -23,13 +23,11 @@ import { verifyNativeColdHistory } from '../fixtures/native-cold-history.js';
 import { verifyNativeProfileSession, type NativeProfileDeployment } from '../fixtures/native-profile-deployment.js';
 import { verifyNativeProfileBudget } from '../fixtures/native-profile-budget.js';
 import { verifyNativeProfileBudgetConcurrency } from '../fixtures/native-profile-budget-concurrency.js';
-import { verifyNativeProfileAuthenticationRecovery, verifyNativeProfileSessionRecovery } from '../fixtures/native-profile-session-recovery.js';
+import { verifyNativeProfileAuthenticationRecovery } from '../fixtures/native-profile-session-recovery.js';
 import { loginBeforeNativeKeyProvisioning, verifyNativeKeyDeliveryRace } from '../fixtures/native-profile-key-delivery.js';
 import { startKeyCutoverDesktopIngress, verifyNativeKeyCutover } from '../fixtures/native-profile-key-cutover.js';
-import { verifyNativeHookLoad } from '../fixtures/native-profile-hook-load.js';
 import { verifyNativeTeamTransport } from '../fixtures/native-profile-team-transport.js';
 import { verifyNativeProfileLogoutRecovery } from '../fixtures/native-profile-logout-recovery.js';
-import { verifyNativeProfileLogoutRejection } from '../fixtures/native-profile-logout-rejection.js';
 import { verifyNativeWriterTreeHistory } from '../fixtures/native-writer-tree-history.js';
 import { verifyNativeProviderRecovery } from '../fixtures/native-provider-recovery.js';
 import { verifyNativeModelControls } from '../fixtures/native-model-controls.js';
@@ -69,23 +67,23 @@ const nativeProfile = sessionScenario === 'NATIVE_PROFILE';
 const nativeProfileScenario = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? 'NORMAL';
 const profileCommandTools = nativeProfile && nativeProfileScenario === 'COMMAND_TOOLS';
 const commandTools = sessionScenario === 'COMMAND_TOOLS' || profileCommandTools;
-if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE', 'SESSION_CHECK_RECOVERY', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'SECURITY_REVOCATION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'KEY_DELIVERY_CUTOVER', 'TEAM_TRANSPORT', 'HOOK_LOAD', 'COMMAND_TOOLS'].includes(nativeProfileScenario)
+if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'SECURITY_REVOCATION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'KEY_DELIVERY_CUTOVER', 'TEAM_TRANSPORT', 'COMMAND_TOOLS'].includes(nativeProfileScenario)
   || (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO && !nativeProfile))
   throw new Error('Select an explicit supported native profile scenario');
-if (profileCommandTools && (process.env.MANAGEMENT_NATIVE_CLEAN_ROOM !== 'true' ||
+if (profileCommandTools && (process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER !== 'true' ||
   process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true'))
-  throw new Error('Clean-room command tool continuation requires the immutable production images');
+  throw new Error('Command tools require the community image entrypoint and immutable production images');
 const nativeProfileBudget = nativeProfile && nativeProfileScenario === 'BUDGET_RECOVERY';
-const cleanRoomBudget = nativeProfileBudget && process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true';
+const communityBudget = nativeProfileBudget && process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER === 'true';
 const nativeBudgetAttribution = nativeProfile && nativeProfileScenario === 'BUDGET_ATTRIBUTION';
 const nativeBudgetConcurrency = nativeProfile && nativeProfileScenario === 'BUDGET_CONCURRENCY';
 const nativeBudgetCancellation = nativeProfile && nativeProfileScenario === 'BUDGET_CANCELLATION';
-const nativeProfileSessionRecovery = nativeProfile && nativeProfileScenario === 'SESSION_CHECK_RECOVERY';
 const nativeWriterTreeHistory = nativeProfile && nativeProfileScenario === 'WRITER_TREE_HISTORY';
 const nativeProfileLogoutRecovery = nativeProfile && nativeProfileScenario === 'LOGOUT_RECOVERY';
-const nativeProfileLogoutRejection = nativeProfile && nativeProfileScenario === 'LOGOUT_REJECTION';
 const nativeProfileSecurityRevocation = nativeProfile && nativeProfileScenario === 'SECURITY_REVOCATION';
 const securityRevocation = sessionScenario === 'SECURITY_REVOCATION' || nativeProfileSecurityRevocation;
+if (nativeProfileSecurityRevocation && process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER === 'true')
+  throw new Error('Security revocation requires the isolated ingress fault fixture');
 const nativeProfileAuthenticationRecovery = nativeProfile && nativeProfileScenario === 'AUTH_RECOVERY';
 const nativeProfileKeyDeliveryRace = nativeProfile && nativeProfileScenario === 'KEY_DELIVERY_RACE';
 const nativeProfileKeyDeliveryCrash = nativeProfile && nativeProfileScenario === 'KEY_DELIVERY_CRASH';
@@ -94,8 +92,7 @@ const packagedDesktopExecutable = process.env.MANAGEMENT_NATIVE_PACKAGED_EXECUTA
 if (packagedDesktopExecutable && !nativeProfileKeyCutover)
   throw new Error('Packaged Desktop executable is supported by the owned Key cutover fixture only');
 const nativeProfileTeamTransport = nativeProfile && nativeProfileScenario === 'TEAM_TRANSPORT';
-const nativeProfileHookLoad = nativeProfile && nativeProfileScenario === 'HOOK_LOAD';
-if ((nativeProfileBudget || nativeBudgetAttribution || nativeBudgetConcurrency || nativeBudgetCancellation || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection || nativeProfileSecurityRevocation || nativeProfileAuthenticationRecovery || nativeProfileKeyDeliveryRace || nativeProfileKeyDeliveryCrash || nativeProfileKeyCutover || nativeProfileTeamTransport || nativeProfileHookLoad) && process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true')
+if ((nativeProfileBudget || nativeBudgetAttribution || nativeBudgetConcurrency || nativeBudgetCancellation || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileSecurityRevocation || nativeProfileAuthenticationRecovery || nativeProfileKeyDeliveryRace || nativeProfileKeyDeliveryCrash || nativeProfileKeyCutover || nativeProfileTeamTransport) && process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true')
   throw new Error('Production recovery scenarios require immutable production images');
 const mcpTools = sessionScenario === 'MCP_TOOLS';
 const stopIsolation = sessionScenario === 'STOP_ISOLATION' || nativeBudgetCancellation;
@@ -175,16 +172,12 @@ test(
       ? 'actual Desktop department transfer charges each request to its original or new ancestor budgets'
       : nativeBudgetConcurrency
       ? 'one Native instance isolates sibling budgets and enforces a shared ancestor budget across concurrent employees'
-      : nativeProfileSessionRecovery
-      ? 'actual production images reject session-check outage and recover the original Desktop Key and thread before logout cleanup'
       : nativeWriterTreeHistory
       ? 'actual production writer preserves recorded ancestor Tags across a department tree move and current history grant revocation'
       : nativeProfileLogoutRecovery
       ? 'actual production logout revokes the session while native delete fails and retries cleanup of the original Key without inference'
-      : nativeProfileLogoutRejection
-      ? 'actual production session Hook rejects a received app-server request after logout while original native Key cleanup is pending'
       : nativeProfileSecurityRevocation
-      ? 'actual production account disable and password reset reject received app-server requests while original native Keys remain'
+      ? 'actual production account disable and password reset reject received app-server requests after native Key cleanup'
       : nativeProfileAuthenticationRecovery
       ? 'actual Desktop preserves login and recovers the original thread after native 401 and failed streams'
       : nativeProfileKeyDeliveryRace
@@ -195,8 +188,6 @@ test(
       ? 'recreating all seven services drops delivery copies and preserves the actual Desktop thread and original Key'
       : nativeProfileTeamTransport
       ? 'real native Team write timeout and disconnect preserve the original Desktop conversation until explicit reconciliation'
-      : nativeProfileHookLoad
-      ? 'fixed load verifies one HTTPS Hook check for each streaming model request'
       : 'actual production Compose native profile supports original Desktop session inference and logout cleanup'
     : coldHistory
     ? 'actual cold Main history, Goal and enterprise catalog reads keep the original session and resume without replay'
@@ -233,14 +224,12 @@ test(
         : access
           ? 'actual Desktop multi-client original Keys survive partial department update and administrator retry'
           : faults
-            ? 'actual Desktop short-session expiry, native expiry, Hook outage and logout cleanup faults'
-            : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication and session Hook',
+            ? 'actual Desktop native Key expiry and logout cleanup retry'
+            : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication',
   async ({ admin, deployment, page: managementPage }, testInfo) => {
     const scenarioStartedAt = Date.now();
     const proof: Record<string, any> = {
-      scope: process.env.MANAGEMENT_NATIVE_CLEAN_ROOM === 'true'
-        ? 'actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; no enterprise licence and synthetic provider'
-        : 'actual Java/native/Hook/Electron/Main/preload/Renderer/pinned app-server; explicit mock enterprise licence and synthetic provider',
+      scope: 'Java, native authentication, actual Desktop and Codex app server with a synthetic provider',
       formalAcceptance: false,
       paidSupplierCalls: 0,
       costCny: '0.00',
@@ -278,14 +267,13 @@ test(
     let app: ElectronApplication | undefined;
     let desktopIngress: Awaited<ReturnType<typeof startKeyCutoverDesktopIngress>> | undefined;
     const clients: ElectronApplication[] = [];
-    let backendPaused = false;
     let activeGate: string | undefined;
     let activeBudgetGate: string | undefined;
     const root = await mkdtemp(join(tmpdir(), 'daswork-native-session-desktop-'));
     try {
       const historyParents = nativeWriterTreeHistory
         ? { original: await admin.department('HISTORY-OLD'), destination: await admin.department('HISTORY-NEW') } : null;
-      const budgetParent = budget || nativeBudgetConcurrency || cleanRoomBudget
+      const budgetParent = budget || nativeBudgetConcurrency || communityBudget
         ? await admin.department('SESSION-PARENT') : historyParents?.original ?? null;
       const destinationParent = nativeBudgetAttribution ? await admin.department('SESSION-DEST-PARENT') : budgetParent;
       const department = await admin.department('SESSION', budgetParent ? { parentId: budgetParent.id } : {});
@@ -518,17 +506,8 @@ test(
         proof.positiveInferenceAccepted = true;
         return;
       }
-      if (nativeProfileHookLoad) {
-        proof.scope = 'fixed workload through the actual TLS Responses route and HTTPS session admission with synthetic upstream';
-        proof.nativeProfile = { accepted: false, hookLoad: { accepted: false } };
-        await verifyNativeHookLoad({ deployment: deployment as NativeProfileDeployment, admin, employeeId: employee.id, modelId: model.id, checkpoint,
-          proof: proof.nativeProfile.hookLoad });
-        proof.positiveInferenceAccepted = true;
-        proof.nativeProfile.accepted = true;
-        return;
-      }
       if (nativeProfileKeyDeliveryRace || nativeProfileKeyDeliveryCrash) {
-        proof.scope = 'actual Java desktop HTTP delivery, fixed native TLS Responses and HTTPS Hook with mock licence and synthetic upstream';
+        proof.scope = 'actual Java desktop HTTP delivery, native TLS Responses with a synthetic provider';
         const proofKey = nativeProfileKeyDeliveryCrash ? 'keyDeliveryCrash' : 'keyDeliveryRace';
         proof.nativeProfile = { accepted: false, [proofKey]: { accepted: false } };
         await verifyNativeKeyDeliveryRace({ deployment: deployment as NativeProfileDeployment, admin,
@@ -807,15 +786,15 @@ test(
                     }
                     if ((goalSteer || commandTools || hostTools || compaction || coldHistory || nativeProfile || mcpTools || stopIsolation || securityRevocation) && ['inbound', 'outbound'].includes(packet.direction) && [
                       'initialize', 'thread/start', 'thread/resume', 'turn/start', 'turn/steer', 'turn/started', 'turn/completed',
-                      ...(stopIsolation || securityRevocation || nativeProfileLogoutRejection ? ['turn/interrupt'] : []),
+                      ...(stopIsolation || securityRevocation ? ['turn/interrupt'] : []),
                       'thread/goal/set', 'thread/goal/clear', 'thread/goal/updated', 'thread/goal/cleared'
                     ].includes(message?.method)) {
                       const publicId = (value: unknown) => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value) ? value : null;
                       diagnostics.protocolEvents.push({
-                        ...(securityRevocation || nativeProfileLogoutRejection ? { observedAt: Date.now() } : {}),
+                        ...(securityRevocation ? { observedAt: Date.now() } : {}),
                         direction: packet.direction, method: message.method,
                         threadId: publicId(message.params?.threadId ?? message.params?.goal?.threadId),
-                        turnId: publicId(message.params?.turn?.id ?? message.params?.expectedTurnId ?? (stopIsolation || securityRevocation || nativeProfileLogoutRejection ? message.params?.turnId : null))
+                        turnId: publicId(message.params?.turn?.id ?? message.params?.expectedTurnId ?? (stopIsolation || securityRevocation ? message.params?.turnId : null))
                       });
                       diagnostics.protocolEvents = diagnostics.protocolEvents.slice(-200);
                     }
@@ -848,7 +827,7 @@ test(
                       const info = turn?.error?.codexErrorInfo;
                       diagnostics.terminalEvents.push({
                         method: message.method,
-                        ...(stopIsolation || nativeProfileBudget || nativeProfileSessionRecovery || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileLogoutRejection || nativeProfileAuthenticationRecovery ? {
+                        ...(stopIsolation || nativeProfileBudget || nativeWriterTreeHistory || nativeProfileLogoutRecovery || nativeProfileAuthenticationRecovery ? {
                           threadId: typeof message.params?.threadId === 'string' && /^[a-f0-9-]{36}$/.test(message.params.threadId)
                             ? message.params.threadId : null,
                           turnId: typeof turn?.id === 'string' && /^[a-f0-9-]{36}$/.test(turn.id) ? turn.id : null
@@ -862,7 +841,6 @@ test(
                               : null,
                         ...(goalSteer || commandTools || hostTools || compaction ? {
                           errorClassifications: [
-                            'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_SESSION_AUTHENTICATION_REQUIRED',
                             'NATIVE_BACKGROUND_NOT_SUPPORTED', 'NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE',
                             'model_not_found', 'invalid_request_error'
                           ].filter(code => [turn?.error?.message, turn?.error?.additionalDetails]
@@ -1057,7 +1035,7 @@ test(
           expect((deployment as NativeProfileDeployment).profileEvidence.nativeCoordinationRedisDatabase).toBe(2);
         page = await verifyNativeStopIsolation({ page, deployment, checkpoint, proof: proof.stopIsolation,
           budgetDepartmentId: nativeBudgetCancellation ? department.id : undefined,
-          candidateBudget: nativeBudgetCancellation && (deployment as NativeProfileDeployment).profileEvidence.cleanRoom
+          candidateBudget: nativeBudgetCancellation && (deployment as NativeProfileDeployment).profileEvidence.communityProvider
             ? { deployment: deployment as NativeProfileDeployment, native, model: 'dw-model-' + model.id }
             : undefined,
           diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
@@ -1090,7 +1068,7 @@ test(
           employeeId: employee.id, departmentId: department.id, modelName: model.displayName,
           workspaceRoot: join(root, 'workspace'), launchClient,
           provisionUser: id => provision('USER', id),
-          onGate: id => { activeGate = id; }, checkpoint, proof: proof.securityRevocation, profile
+          onGate: id => { activeGate = id; }, checkpoint, proof: proof.securityRevocation
         });
         if (profile) proof.nativeProfile.accepted = true;
       }
@@ -1128,15 +1106,8 @@ test(
         if (nativeProfileBudget) {
           proof.nativeProfile.budgetRecovery = { accepted: false };
           await verifyNativeProfileBudget({ page, deployment: deployment as NativeProfileDeployment, native,
-            departmentId: cleanRoomBudget ? budgetParent!.id : department.id, diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
+            departmentId: communityBudget ? budgetParent!.id : department.id, diagnostics: () => proof.nativeDesktopDiagnostics ?? [],
             checkpoint, proof: proof.nativeProfile.budgetRecovery });
-        }
-        if (nativeProfileSessionRecovery) {
-          proof.nativeProfile.sessionRecovery = { accepted: false };
-          await verifyNativeProfileSessionRecovery({ page, deployment: deployment as NativeProfileDeployment,
-            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; },
-            onBackendPaused: paused => { backendPaused = paused; }, checkpoint,
-            proof: proof.nativeProfile.sessionRecovery });
         }
         if (nativeProfileAuthenticationRecovery) {
           proof.nativeProfile.authenticationRecovery = { accepted: false };
@@ -1150,11 +1121,7 @@ test(
             admin, native, departmentId: department.id, modelIds: [model.id, secondary!.model.id],
             checkpoint, proof: proof.nativeProfile.teamTransport });
         }
-        if (nativeProfileLogoutRejection)
-          await verifyNativeProfileLogoutRejection({ page, deployment: deployment as NativeProfileDeployment, modelId: model.id,
-            diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; },
-            checkpoint, proof: proof.nativeProfile });
-        else if (nativeProfileLogoutRecovery)
+        if (nativeProfileLogoutRecovery)
           await verifyNativeProfileLogoutRecovery({ page, deployment: deployment as NativeProfileDeployment,
             checkpoint, proof: proof.nativeProfile });
         else
@@ -1956,7 +1923,6 @@ test(
           expect(result.status).toBeGreaterThanOrEqual(400);
           expect(reason === 'model' ? result.nativeModelAuthorizationRejected : result.nativeAuthenticationRejected)
             .toBe(true);
-          expect(result.sessionCheckRejected).toBe(false);
           expect(await calls()).toBe(previous);
           await unchanged();
           return result;
@@ -2130,12 +2096,12 @@ test(
           await expect.poll(() => deployment.gateArrived(activeGate!), { timeout: 20_000 }).toBe(true);
           return activeGate;
         };
-        const rejected = async (id: string, kind: 'sessionCheckRejected' | 'nativeAuthenticationRejected') => {
+        const rejected = async (id: string) => {
           await deployment.releaseInferenceGate(id);
           await expect.poll(() => deployment.gateResult(id), { timeout: 20_000 }).not.toBeNull();
           const result = (await deployment.gateResult(id))!;
           (proof.gateResults ??= []).push(result);
-          expect(result[kind]).toBe(true);
+          expect(result.nativeAuthenticationRejected).toBe(true);
           expect(result.status).toBeGreaterThanOrEqual(400);
           activeGate = undefined;
           return result;
@@ -2180,33 +2146,6 @@ test(
         const first = await session();
         expect(Number(first.expiry_gap)).toBeGreaterThan(6);
         proof.independentNativeExpiryGapSeconds = Number(first.expiry_gap);
-        const beforeFaultCalls = await calls();
-        const outage = await gate('Hook outage must refuse without any upstream call.');
-        await deployment.compose(['pause', 'backend']);
-        backendPaused = true;
-        try {
-          proof.hookUnavailable = await rejected(outage, 'sessionCheckRejected');
-          expect(await calls()).toBe(beforeFaultCalls);
-        } finally {
-          await deployment.compose(['unpause', 'backend']);
-          backendPaused = false;
-        }
-        proof.javaLiveAfterHookRecovery = await deployment.sql(
-          "select revoked_at is null and expires_at>clock_timestamp() from enterprise_ai_desktop_session where ref='" +
-            first.ref +
-            "'"
-        );
-        expect(proof.javaLiveAfterHookRecovery).toBe('t');
-        await page.locator('[data-slot="codex-sidebar"]').getByRole('button', { name: '新对话', exact: true }).click();
-        await send('Explicit retry after Hook recovery: reply with session-chain-ok.');
-        await expect(page.getByText('session-chain-ok', { exact: true })).toHaveCount(1, {
-          timeout: 20_000
-        });
-        expect((await session()).ref).toBe(first.ref);
-        expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('1');
-        proof.hookRecoverySameKey = true;
-        checkpoint('hook-outage-zero-upstream-and-explicit-recovery-same-key');
-
         const beforeExpiryCalls = await calls();
         const nativeExpiry = await gate('Native Key expires before Java: no upstream request.');
         expect(await deployment.shortenNativeKeyForFault(first.ref)).toEqual({ status: 200 });
@@ -2222,8 +2161,7 @@ test(
         ).toBe('t');
         proof.nativeRemainingWhenNativeExpired = (await deployment.nativeKeyFacts(first.ref)).remaining;
         expect(proof.nativeRemainingWhenNativeExpired).toBeLessThanOrEqual(0);
-        proof.nativeExpiresFirst = await rejected(nativeExpiry, 'nativeAuthenticationRejected');
-        expect(proof.nativeExpiresFirst.sessionCheckRejected).toBe(false);
+        proof.nativeExpiresFirst = await rejected(nativeExpiry);
         expect(await calls()).toBe(beforeExpiryCalls);
         expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('1');
         checkpoint('native-key-expired-live-java-session-zero-upstream');
@@ -2231,30 +2169,6 @@ test(
         await loginAgain();
         const second = await session();
         expect(second.ref).not.toBe(first.ref);
-        await deployment.setDeleteUnavailable(true);
-        const beforeJavaExpiryCalls = await calls();
-        const javaExpiry = await gate('Java session expires first: Hook must refuse a still-valid native Key.');
-        await expect
-          .poll(
-            () =>
-              deployment.sql(
-                "select expires_at<=clock_timestamp() from enterprise_ai_desktop_session where ref='" + second.ref + "'"
-              ),
-            { timeout: 100_000 }
-          )
-          .toBe('t');
-        const stillNative = await deployment.nativeKeyFacts(second.ref);
-        expect(stillNative.count).toBe(1);
-        expect(stillNative.remaining).toBeGreaterThan(0);
-        proof.nativeRemainingWhenJavaExpired = stillNative.remaining;
-        proof.javaExpiresFirst = await rejected(javaExpiry, 'sessionCheckRejected');
-        expect(proof.javaExpiresFirst.nativeAuthenticationRejected).toBe(false);
-        expect(await calls()).toBe(beforeJavaExpiryCalls);
-        await deployment.setDeleteUnavailable(false);
-        checkpoint('actual-java-expiry-still-valid-native-key-hook-zero-upstream');
-
-        await loginAgain();
-        const third = await session();
         await deployment.setDeleteUnavailable(true);
         const beforeLogoutCalls = await calls();
         await logout();
@@ -2265,13 +2179,13 @@ test(
           .toMatch(/^[A-Z][A-Z0-9_]+$/);
         const pending = await session();
         expect(pending.cleanup_failure_code).toMatch(/^[A-Z][A-Z0-9_]+$/);
-        expect((await deployment.nativeKeyFacts(third.ref)).remaining).toBeGreaterThan(0);
+        expect((await deployment.nativeKeyFacts(second.ref)).remaining).toBeGreaterThan(0);
         proof.logoutFailedCleanup = { state: pending.cleanup_state, code: pending.cleanup_failure_code };
         await deployment.setDeleteUnavailable(false);
         await expect.poll(async () => (await session()).cleanup_state, { timeout: 45_000 }).toBe('CONFIRMED');
-        expect((await deployment.nativeKeyFacts(third.ref)).count).toBe(0);
+        expect((await deployment.nativeKeyFacts(second.ref)).count).toBe(0);
         expect(await calls()).toBe(beforeLogoutCalls);
-        expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('3');
+        expect(await deployment.sql('select count(*) from enterprise_ai_session_key')).toBe('2');
         for (const table of [
           'enterprise_ai_execution_instance',
           'enterprise_ai_task',
@@ -2284,7 +2198,7 @@ test(
         proof.zeroLegacyWritesAfterFaults = true;
         proof.logoutRetryCleanupConfirmed = true;
         proof.logoutThroughActualDesktopUi = true;
-        proof.explicitNormalLogins = 3;
+        proof.explicitNormalLogins = 2;
         proof.faultMatrixAccepted = true;
         checkpoint('logout-native-delete-failure-retried-original-key-without-new-inference');
       }
@@ -2325,7 +2239,6 @@ test(
     } finally {
       proof.cleanupCheckpoint = 'STARTED';
       await writeFile(testInfo.outputPath('native-session-chain-proof.json'), JSON.stringify(proof, null, 2) + '\n');
-      if (backendPaused) await deployment.compose(['unpause', 'backend']).catch(() => undefined);
       if (activeGate) await deployment.releaseInferenceGate(activeGate).catch(() => undefined);
       if (activeBudgetGate) await deployment.releaseBudgetResponseGate(activeBudgetGate).catch(() => undefined);
       if (faults) await deployment.setDeleteUnavailable(false).catch(() => undefined);
@@ -2393,12 +2306,11 @@ test(
         if (goalSteer || commandTools || hostTools || compaction || gitCommitMessage || gitFaults || gitRaces) {
           // Fixed public codes and package-relative frames only. Never persist raw messages or bodies.
           proof.nativeFailureCodes = [
-            'NATIVE_SESSION_CHECK_UNAVAILABLE', 'NATIVE_SESSION_AUTHENTICATION_REQUIRED',
             'NATIVE_BACKGROUND_NOT_SUPPORTED', 'NATIVE_REQUEST_HOLD_AUTHORITY_UNAVAILABLE',
             'model_not_found', 'invalid_request_error'
           ].filter(code => nativeLog.includes(code));
           proof.nativeFailureFrames = [...nativeLog.matchAll(
-            /File "[^"\n]*\/(litellm|daswork_native_policy)\/([\w/.-]+\.py)", line (\d+), in (\w+)/g
+            /File "[^"\n]*\/(litellm|daswork_enterprise)\/([\w/.-]+\.py)", line (\d+), in (\w+)/g
           )].map(match => ({ package: match[1], file: match[2], line: Number(match[3]), function: match[4] })).slice(-80);
         }
       }

@@ -17,35 +17,25 @@ public abstract class ServiceTlsTransport {
     private final SslContextFactory.Server ssl;
     private final String name,host;
     private final int port;
-    private final boolean mutual;
     private ServerConnector connector;
     private static final class Peer {
         final ServiceTlsTransport owner;final X509Certificate certificate;
         private Peer(ServiceTlsTransport owner,X509Certificate certificate) {this.owner=owner;this.certificate=certificate;}
     }
     protected ServiceTlsTransport(String name,String errorCode,String host,int port,String keyStore,String keyPassword,String trustStore,String trustPassword) {
-        this(name,errorCode,host,port,keyStore,keyPassword,trustStore,trustPassword,true);
-    }
-    protected ServiceTlsTransport(String name,String errorCode,String host,int port,String keyStore,String keyPassword) {
-        this(name,errorCode,host,port,keyStore,keyPassword,null,null,false);
-    }
-    private ServiceTlsTransport(String name,String errorCode,String host,int port,String keyStore,String keyPassword,
-                                String trustStore,String trustPassword,boolean mutual) {
         try {
             if(host==null || host.isBlank() || port<0 || port>65535 || keyPassword==null || keyPassword.isEmpty()) throw new IllegalArgumentException();
-            this.name=name;this.host=host;this.port=port;this.mutual=mutual;ssl=new SslContextFactory.Server();
+            this.name=name;this.host=host;this.port=port;ssl=new SslContextFactory.Server();
             KeyStore server=load(keyStore,keyPassword);
             var aliases=Collections.list(server.aliases());if(aliases.size()!=1 || !server.isKeyEntry(aliases.getFirst())) throw new IllegalArgumentException();
             X509Certificate leaf=(X509Certificate)server.getCertificate(aliases.getFirst());leaf.checkValidity();
             if(leaf.getBasicConstraints()>=0 || leaf.getExtendedKeyUsage()==null || !leaf.getExtendedKeyUsage().contains("1.3.6.1.5.5.7.3.1")) throw new IllegalArgumentException();
             ssl.setKeyStore(server);ssl.setKeyManagerPassword(keyPassword);
-            if(mutual) {
-                if(trustPassword==null || trustPassword.isEmpty()) throw new IllegalArgumentException();
-                KeyStore trust=load(trustStore,trustPassword);
-                var authorities=Collections.list(trust.aliases());if(authorities.isEmpty()) throw new IllegalArgumentException();
-                for(String alias:authorities) {if(!trust.isCertificateEntry(alias)) throw new IllegalArgumentException();X509Certificate ca=(X509Certificate)trust.getCertificate(alias);ca.checkValidity();if(ca.getBasicConstraints()<0) throw new IllegalArgumentException();}
-                ssl.setTrustStore(trust);ssl.setNeedClientAuth(true);
-            }
+            if(trustPassword==null || trustPassword.isEmpty()) throw new IllegalArgumentException();
+            KeyStore trust=load(trustStore,trustPassword);
+            var authorities=Collections.list(trust.aliases());if(authorities.isEmpty()) throw new IllegalArgumentException();
+            for(String alias:authorities) {if(!trust.isCertificateEntry(alias)) throw new IllegalArgumentException();X509Certificate ca=(X509Certificate)trust.getCertificate(alias);ca.checkValidity();if(ca.getBasicConstraints()<0) throw new IllegalArgumentException();}
+            ssl.setTrustStore(trust);ssl.setNeedClientAuth(true);
             ssl.setIncludeProtocols("TLSv1.3","TLSv1.2");ssl.setRenegotiationAllowed(false);
         }catch(Exception failure){throw new EnterpriseException(errorCode,503,"专用 TLS 密钥或信任配置尚不可用");}
     }
@@ -57,8 +47,8 @@ public abstract class ServiceTlsTransport {
             var session=request.getConnectionMetaData().getConnection().getEndPoint().getSslSessionData();
             if(session==null) throw new IllegalStateException("TLS session unavailable");
             var certificates=session.peerCertificates();
-            if(mutual && (certificates==null || certificates.length==0)) throw new IllegalStateException("TLS peer certificate unavailable");
-            request.setAttribute(ATTRIBUTE,new Peer(this,mutual ? certificates[0] : null));return request;
+            if(certificates==null || certificates.length==0) throw new IllegalStateException("TLS peer certificate unavailable");
+            request.setAttribute(ATTRIBUTE,new Peer(this,certificates[0]));return request;
         });
         connector=new ServerConnector(server,new SslConnectionFactory(ssl,"http/1.1"),new HttpConnectionFactory(http));
         connector.setName(name);connector.setHost(host);connector.setPort(port);connector.setIdleTimeout(30000);server.addConnector(connector);

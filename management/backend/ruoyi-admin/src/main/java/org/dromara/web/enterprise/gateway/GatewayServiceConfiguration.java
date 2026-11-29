@@ -24,25 +24,10 @@ public class GatewayServiceConfiguration {
         @Value("${enterprise.ai.gateway.tls.port:-1}") int port,@Value("${enterprise.ai.gateway.tls.key-store:}") String keyStore,
         @Value("${enterprise.ai.gateway.tls.key-store-password:}") String keyPassword,@Value("${enterprise.ai.gateway.tls.trust-store:}") String trustStore,
         @Value("${enterprise.ai.gateway.tls.trust-store-password:}") String trustPassword){return new GatewayTlsTransport(host,port,keyStore,keyPassword,trustStore,trustPassword);}
-    @Bean
-    @ConditionalOnProperty("enterprise.ai.gateway.session-hook.interface-name")
-    SessionHookTlsTransport sessionHookTlsTransport(@Value("${enterprise.ai.gateway.session-hook.interface-name}") String interfaceName,
-        @Value("${enterprise.ai.gateway.session-hook.port:9444}") int port,
-        @Value("${enterprise.ai.gateway.tls.key-store}") String keyStore,
-        @Value("${enterprise.ai.gateway.tls.key-store-password}") String keyPassword) {
-        return new SessionHookTlsTransport(interfaceName, port, keyStore, keyPassword);
-    }
-    @Bean WebServerFactoryCustomizer<JettyServletWebServerFactory> gatewayConnector(GatewayTlsTransport transport,
-        ObjectProvider<SessionHookTlsTransport> hook) {
-        return factory -> {
-            factory.addServerCustomizers(transport::install);
-            hook.ifAvailable(listener -> factory.addServerCustomizers(listener::install));
-        };
+    @Bean WebServerFactoryCustomizer<JettyServletWebServerFactory> gatewayConnector(GatewayTlsTransport transport) {
+        return factory -> factory.addServerCustomizers(transport::install);
     }
     @Bean GatewayServiceIdentity gatewayServiceIdentity(EnterpriseStore store){return new GatewayServiceIdentity(store);}
-    @Bean NativeSessionAdmissionService nativeSessionAdmission(EnterpriseStore store,EnterpriseSessions sessions){
-        return new NativeSessionAdmissionService(store,sessions);
-    }
     @Bean
     NativeBusinessRequestAuthority nativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
         ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
@@ -56,9 +41,8 @@ public class GatewayServiceConfiguration {
         EnterpriseSessions sessions,ExecutionInstanceService instances){return new NativeRequestRegistrationStore(store,json,identities,sessions,instances);}
     @Bean NativeRequestAdmissionStore nativeRequestAdmissionStore(EnterpriseStore store,AiJson json,GatewayServiceIdentity identities,
         NativeBusinessRequestAuthority authority){return new NativeRequestAdmissionStore(store,json,identities,authority);}
-    @Bean FilterRegistrationBean<GatewayServiceFilter> gatewayServiceFilter(GatewayTlsTransport transport,GatewayServiceIdentity identities,
-        ObjectProvider<SessionHookTlsTransport> hook){
-        var result=new FilterRegistrationBean<>(new GatewayServiceFilter(transport,identities,hook.getIfAvailable()));result.setName("gatewayServiceGate");result.addUrlPatterns("/*");
+    @Bean FilterRegistrationBean<GatewayServiceFilter> gatewayServiceFilter(GatewayTlsTransport transport,GatewayServiceIdentity identities){
+        var result=new FilterRegistrationBean<>(new GatewayServiceFilter(transport,identities));result.setName("gatewayServiceGate");result.addUrlPatterns("/*");
         result.setOrder(Ordered.HIGHEST_PRECEDENCE);result.setAsyncSupported(true);result.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));return result;
     }
     @Bean ApplicationRunner gatewayIdentityProvisioning(EnterpriseStore store,GatewayServiceIdentity identities,

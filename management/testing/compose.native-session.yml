@@ -1,10 +1,9 @@
-# Explicit local-only session chain; mocked enterprise licence, synthetic provider, real native authentication/budgets/Hook.
+# Isolated session chain with native authentication, budgets and a synthetic provider.
 services:
   litellm:
     ports: ['127.0.0.1::4000']
     environment:
       DASWORK_NATIVE_SESSION_CHAIN_TEST: '1'
-      DASWORK_NATIVE_CONTRACT_MOCK_LICENSE: '1'
       DASWORK_NATIVE_SESSION_FAULTS_TEST: ${MANAGEMENT_NATIVE_SESSION_FAULTS:-false}
       DASWORK_NATIVE_SESSION_SCENARIO: ${MANAGEMENT_NATIVE_SESSION_SCENARIO:-DEFAULT}
       DASWORK_NATIVE_SESSION_ACCESS_TEST: ${MANAGEMENT_NATIVE_SESSION_ACCESS:-false}
@@ -18,4 +17,4 @@ services:
       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-recovery-faults.py:/tests/budget_recovery_faults.py:ro
       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-budget-cycle-clock.py:/tests/budget_cycle_clock.py:ro
       - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/session-faults:/test-native-faults
-    entrypoint: [sh, -c, 'python /tests/session-upstream.py & prisma db push --schema=/app/schema.prisma --skip-generate && exec python /tests/session-server.py']
+    entrypoint: [sh, -c, 'python /tests/session-upstream.py & exec python /tests/session-server.py "$@"', '--']

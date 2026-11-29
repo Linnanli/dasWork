@@ -1,16 +1,9 @@
 # Local integration over product Compose. The gateway uses its image entrypoint.
 services:
-  litellm-postgres:
-    healthcheck:
-      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U native_keys -d native_keys']
   litellm:
-    entrypoint: !reset null
     ports: ['127.0.0.1::4000']
     environment:
-      LITELLM_LICENSE: ''
       DASWORK_NATIVE_REDIS_PASSWORD: ${TEST_SERVICE_PASSWORD:?Managed by Playwright}
-      DASWORK_NATIVE_REQUEST_ADMISSION_PROFILE: LITELLM_SESSION_ADMISSION_V1
-      DASWORK_NATIVE_CONTROL_ORIGIN: https://backend:9444
       SSL_CERT_FILE: /test-native/ca.crt
     depends_on:
       redis: {condition: service_healthy}

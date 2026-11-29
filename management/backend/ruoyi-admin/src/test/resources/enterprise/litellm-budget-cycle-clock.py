@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 
 SOURCES = {
-    'reset_budget_job': '98feeddbfcb047aaf257b5a1cc2888137cd22d9da63dfaf56c2ef6990cfdd684',
+    'reset_budget_job': '2ff29c0da081e99719ab569c13dd0d642754d986f8214bd82670caa5a3a0ada0',
     'timezone_utils': '44caa7b7f1ac3abbcfb6dcbfbbee4471cdcf7d80f6278e4c8ea063ae713f7f89',
 }
 
@@ -21,8 +21,7 @@ SOURCES = {
 class BudgetCycleClockBoundary:
     def __init__(self, app):
         if (os.environ.get('DASWORK_NATIVE_BUDGET_CYCLE_TEST') != 'true'
-                or os.environ.get('DASWORK_NATIVE_SESSION_CHAIN_TEST') != '1'
-                or os.environ.get('DASWORK_NATIVE_CONTRACT_MOCK_LICENSE') != '1'):
+                or os.environ.get('DASWORK_NATIVE_SESSION_CHAIN_TEST') != '1'):
             raise RuntimeError('Explicit owned budget cycle fixture required')
         self.app = app
         self.root = Path('/test-native-faults')

@@ -89,7 +89,7 @@ except urllib.error.HTTPError as error: print(json.dumps({'status':error.code}))
   await expect(card.getByText(/^12\.50*$/).first()).toBeVisible();await expect(card.getByText('25.125', { exact: true })).toHaveCount(0);
   const nativeId = await deployment.compose(['ps', '-q', 'litellm']);
   const proof = { imageId: await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', nativeId]),
-    runtime: JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])),
+    runtime: await deployment.nativeRuntime(),
     initialView: view, explicitSyntheticDailyRows: true, explicitBusinessMappingFixtures: true, actualNativePublicQuery: true, pagesRead: 5, scopedHistoryUnsupported: true,
     paidInferenceCalls: 0, licenseMock: false, formalLicensedEnterpriseAcceptance: false };
   const path = testInfo.outputPath('native-tag-usage-proof.json');await writeFile(path, JSON.stringify(proof));

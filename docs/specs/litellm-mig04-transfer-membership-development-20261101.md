@@ -10,7 +10,7 @@
 
 新增查询和成员准备是固定版原生 Key 跨 Team 更新的前置条件：[原生校验](../../reference-projects/litellm/litellm/proxy/management_endpoints/key_management_endpoints.py)的 `validate_key_team_change` 要求用户已是目标 Team 成员。原有 Key 更新封装没有准备该成员关系。本次复用[原生 ASGI 调用与结果跟踪](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/team_permission.py)，不增加跨层请求字段、接口、表或后台任务；同一原操作内的成员准备及 Key 写入共同受结果跟踪约束，未知不重放。必要的原 Key/Team 查询围绕信任边界及原生写入前置条件安排，不缓存可能并发变化的成员事实。
 
-原生响应未知时保留原操作，记录脱敏检查点、意图 ID、异常分类及状态；不记录 Key、认证头或正文。[启动检查](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py)同时校验固定原生 Key 和 Team 源码摘要。没有修改 LiteLLM 固定源码、SQL 迁移或受保护 app-server，没有新增模型客户端或绝对到期补丁。
+原生响应未知时保留原操作，记录脱敏检查点、意图 ID、异常分类及状态；不记录 Key、认证头或正文。[启动检查](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py)同时校验固定原生 Key 和 Team 源码摘要。没有修改 LiteLLM 固定源码、SQL 迁移或受保护 app-server，没有新增模型客户端或绝对到期补丁。
 
 本次未新增 `/team/member_delete` 调用。旧 Team 成员只有在全部相关 Key 已迁出或完成必要安全清理后才可按需删除；当前保留旧成员，不把删除成员作为调岗前置。未建设或使用替换 Key 流程。
 

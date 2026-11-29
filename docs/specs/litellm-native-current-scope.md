@@ -1,6 +1,6 @@
 # LiteLLM 现行范围与文档入口
 
-2026-11-29 新部署默认使用 LiteLLM 1.109.1 社区镜像。Java 同步和清理会话 Key，网关使用原生 CLI、鉴权和计费。管理端按镜像声明日期能力。旧 1.106.0 的逐请求 Hook、日期扩展和待结算维护命令只用于存量。当前实现、同一候选验收及存量切换条件见[免许可接入执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)和[部署说明](../../deployments/daswork/README.md)。
+2026-11-29 开发部署使用 LiteLLM 1.109.1 社区镜像。Java 同步、改绑和清理会话 Key，网关使用原生 CLI、鉴权、预算和计费。管理端支持原生星期时段。旧 1.106.0 构建、逐请求 Hook、日期扩展和待结算维护命令已退役。新开发项目从独立空库启动，旧配置和数据卷留存。[执行计划](litellm-enterprise-license-free-execution-plan-20261127.md) · [部署说明](../../deployments/daswork/README.md)
 
 ## 历史记录
 

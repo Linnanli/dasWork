@@ -142,7 +142,7 @@ PATH="/usr/local/bin:$PATH" ./mvnw -B -ntp -Pdev,gen,integration-tests \
 继续补齐 L04/L12 的真实来源。先前 Router 观察只能确认模型行元数据，无法确认进程加载的凭据内容；本轮增加独立私有核对，整体计划继续未完成。结果见[凭据采用来源报告](../../management/testing/results/litellm-native-credential-adoption-source-20261022.json)。
 
 - 新增 `:credential-adoption` 私有进程读通道，沿用 master Key、证书 pin、原进程 challenge 和正文/期限限制。核对未 block 的唯一 DB Router 行及原凭据引用后，调用固定 LiteLLM 的 `load_credentials_from_list`，用原意图和专用历史密钥计算内容 HMAC；Java 不发送期望 hash，不接收 api_key。直接覆盖、缺失凭据/密钥、进程变化及观察期间停流均不通过。
-- 验证密钥通过 `DASWORK_NATIVE_CONTENT_PROOF_FILE` 启动加载，格式、权限和轮换要求见[运行说明](../../management/litellm-runtime/native-policy-v1/README.md)。它与 Java 已有专用内容密钥对应，未新增 Provider 秘密持久层。未配置时保留未核验；本轮未替实际部署配置密钥，未部署新镜像。
+- 验证密钥通过 `DASWORK_NATIVE_CONTENT_PROOF_FILE` 启动加载，格式、权限和轮换要求见[运行说明](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/README.md)。它与 Java 已有专用内容密钥对应，未新增 Provider 秘密持久层。未配置时保留未核验；本轮未替实际部署配置密钥，未部署新镜像。
 - Java 从真实模型凭据引用读取原写入意图，要求原生 ACK、配置一致、Provider 启用且无取消/关闭。逐声明进程比较原内容 HMAC，网络后和原检查受理事务内重核原意图、印章及发送权威；纯查询回读推进日志版本不使原内容失效。公共页面仅增加声明进程凭据已核对状态，不暴露 HMAC 或原密钥标识。
 - 仅在全部声明通道核对成功时移除 `NATIVE_CREDENTIAL_ADOPTION_UNVERIFIED`，完整服务集合、成本/CNY、费用核清及生产 `AiModelQualification` 仍未接通。不能据此关闭 L04/L12/L14，不能称生产凭据已资格通过，也不能拼成同一次真实员工正向链。
 
@@ -264,7 +264,7 @@ Chromium 首轮运行人员新用例、共用预算和原人员管理共 16 项�
 
 ## 显式全天日期与原生计价实现核对
 
-旧固定运行时能保存未知日期配置，却仍按普通星期/时段计价。新增独立 [off-peak-dates-v1](../../management/litellm-runtime/off-peak-dates-v1/README.md) profile：保留原 Router 成本回放补丁，在原生分时判断和类型中加入 `off_peak_dates`，命中日期全天使用现有分时价。输入限制为 1–366 个唯一、合法的 ISO 日期，并显式指定 UTC 或 Asia/Shanghai。它不自动推断国家日历或调休，也不提供周末排除规则；实际供应商日历依据及有效期仍未闭合。
+旧固定运行时能保存未知日期配置，却仍按普通星期/时段计价。新增独立 [off-peak-dates-v1](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/off-peak-dates-v1/README.md) profile：保留原 Router 成本回放补丁，在原生分时判断和类型中加入 `off_peak_dates`，命中日期全天使用现有分时价。输入限制为 1–366 个唯一、合法的 ISO 日期，并显式指定 UTC 或 Asia/Shanghai。它不自动推断国家日历或调休，也不提供周末排除规则；实际供应商日历依据及有效期仍未闭合。
 
 Java 的公开 DTO、白名单、不可变价格快照、原命令冲突、原生成本摘要和管理端输入/展示已接该字段。相同命令改日期仍冲突，新日期须新价格版本；未提供日期的旧请求不补字段。日期继续引用共同的价格/窗口依据，费用由原生函数计算，没有增加 Java 计价或汇率转换。
 

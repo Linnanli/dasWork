@@ -1,8 +1,0 @@
-ARG NATIVE_RUNTIME=daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1
-FROM ${NATIVE_RUNTIME}
-LABEL org.daswork.native-policy="litellm-session-admission-v1" org.daswork.source-commit="246c0e126b6ef09654af058a9f0cb966ad78c18d"
-RUN python /app/daswork/verify-runtime.py --require-patch
-COPY daswork_native_policy /opt/daswork-policy/daswork_native_policy
-ENV PYTHONPATH=/opt/daswork-policy
-ENTRYPOINT ["/app/.venv/bin/python", "-m", "uvicorn", "daswork_native_policy.app:create_app", "--factory"]
-CMD ["--host", "0.0.0.0", "--port", "4000", "--lifespan", "on"]

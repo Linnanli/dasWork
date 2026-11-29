@@ -81,13 +81,12 @@ class LegacyExecutionEntryGateTest {
         }
         verifyNoInteractions(auth, sessions);
     }
-    @Test void gatewayOriginalReadsFinishCancelAndCurrentSessionCheckRemainReachable() throws Exception {
+    @Test void gatewayOriginalReadsFinishAndCancelRemainReachable() throws Exception {
         for (String resource : List.of("native-request-holds", "native-request-registrations")) {
             String base = "/enterprise/internal/ai/" + resource + "/" + ID;
             for (String suffix : List.of("", "/execution-deadline")) assertEquals(204, invoke("GET", base + suffix, true).getStatus());
             for (String suffix : List.of(":cancel", ":finish")) assertEquals(204, invoke("POST", base + suffix, true).getStatus());
         }
-        assertEquals(403, invoke("POST", "/enterprise/internal/ai/session-admission", true).getStatus());
         verifyNoInteractions(auth, sessions);
     }
     @Test void unsupportedMethodsAndLookalikeDesktopPathsStayClosed() throws Exception {

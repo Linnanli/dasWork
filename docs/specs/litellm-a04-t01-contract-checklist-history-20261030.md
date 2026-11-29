@@ -1177,7 +1177,7 @@ V052 保留原 task/generation 的不可变认证失败记录，在同一短事�
 
 固定目标 core 1.106.0 / enterprise 0.1.76 中的原生启动、HTTP 认证、回调及 Router 本地合成 401 已验证；配置重试和 fallback 后仅发送一次本地 Provider 请求。mTLS 回执和正向 admission 仍为明确测试夹具，不能视为真实 Java/PG 或生产运行资格。控制端不可用时中断本次调用，但不伪造持久拒绝；跨 worker/generation 的不确定结果仍须与生产 admission 联验。
 
-本组件的生产 admission 默认拒绝。独立运行端来源、正常首请求确认/发送、已知 Key 的实际签发/过期/撤销、全部流式时序、其他模型入口限制及 Main/native 完整链尚未接通；正式企业授权、CNY 定价/预算验收仍开放。没有部署、暂存或提交，没有改 Codex core/app-server、固定参考源码或授权检查；付费推理仍为 0 / CNY0.00，原累计上限 CNY1.00 不重置。使用及边界见[组件说明](../../management/litellm-runtime/native-policy-v1/README.md)，命令、失败记录与最终结果见[阶段报告](../../management/testing/results/litellm-native-authentication-hook-20261016.json)。
+本组件的生产 admission 默认拒绝。独立运行端来源、正常首请求确认/发送、已知 Key 的实际签发/过期/撤销、全部流式时序、其他模型入口限制及 Main/native 完整链尚未接通；正式企业授权、CNY 定价/预算验收仍开放。没有部署、暂存或提交，没有改 Codex core/app-server、固定参考源码或授权检查；付费推理仍为 0 / CNY0.00，原累计上限 CNY1.00 不重置。使用及边界见[组件说明](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/README.md)，命令、失败记录与最终结果见[阶段报告](../../management/testing/results/litellm-native-authentication-hook-20261016.json)。
 
 
 ### 2026-10-16 原生认证终止至 Java/PG 联合验证
@@ -1195,4 +1195,4 @@ Java 将它映射为原生 `model_info.off_peak_pricing` 数值对象（不放�
 
 后续增加可选 `offPeakDates`：1–366 个不重复的合法 `YYYY-MM-DD` 日期，按 `weekdayTimezone` 全天使用分时价，提供日期时必须显式提供时区。Java 排序后映射到原生 `off_peak_dates`，日期使用同一 `sourceIndex` 的日历依据，并纳入原命令、有效成本快照及摘要；改日期须新版本。同一编号改日期仍冲突。未填日期时不补字段，原合同保持兼容。
 
-管理端支持日期输入、非法日期提示和只读展示；费用仍由 LiteLLM 计算，无汇率转换。固定上游版本不会识别新增日期，必须使用独立 [off-peak-dates-v1](../../management/litellm-runtime/off-peak-dates-v1/README.md) profile；实际进程的成本采用读回另核对原生计价模块内容证明，旧实现仅回显配置不能通过。该扩展不自动推断中国法定节假日、调休或日历有效期，也不提供周末排除规则；不自动证明来源完整、人民币真实收费、完整采用或生产资格。验证与剩余项见[开发记录](litellm-a04-development-20261022.md)。
+管理端支持日期输入、非法日期提示和只读展示；费用仍由 LiteLLM 计算，无汇率转换。固定上游版本不会识别新增日期，必须使用独立 [off-peak-dates-v1](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/off-peak-dates-v1/README.md) profile；实际进程的成本采用读回另核对原生计价模块内容证明，旧实现仅回显配置不能通过。该扩展不自动推断中国法定节假日、调休或日历有效期，也不提供周末排除规则；不自动证明来源完整、人民币真实收费、完整采用或生产资格。验证与剩余项见[开发记录](litellm-a04-development-20261022.md)。

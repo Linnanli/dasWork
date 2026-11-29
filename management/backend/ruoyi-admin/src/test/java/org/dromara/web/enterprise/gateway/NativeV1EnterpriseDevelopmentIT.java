@@ -27,9 +27,9 @@ import java.util.concurrent.atomic.*;
 import static org.dromara.web.enterprise.gateway.LiteLlmAdminAdapter.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Test-only simulated enterprise license. Real fixed-source HTTP/PG; local mock inference is not formal acceptance. */
+/** Native Team and Key model restrictions with synthetic inference on the pinned community image. */
 @Tag("integration") @Testcontainers
-@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.mock-license",matches="true")
+@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.team-access",matches="true")
 class NativeV1EnterpriseDevelopmentIT {
     private static final DeploymentTestTls TLS=new DeploymentTestTls();
     private static final String PASSWORD=UUID.randomUUID().toString(),MASTER="sk-"+UUID.randomUUID().toString(),SALT=UUID.randomUUID().toString();
@@ -40,19 +40,18 @@ class NativeV1EnterpriseDevelopmentIT {
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(5432))))
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-    @Container static final GenericContainer<?> litellm=new GenericContainer<>("daswork/litellm-native-source-contract:246c0e12")
+    @Container static final GenericContainer<?> litellm=CommunityRuntimeTestImage.container()
         .withNetwork(NETWORK).dependsOn(postgres).withExposedPorts(4000)
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(4000))))
         .withEnv("DATABASE_URL","postgresql://native_keys:"+PASSWORD+"@key-postgres:5432/native_keys")
-        .withEnv("DASWORK_NATIVE_CONTRACT_TEST","1").withEnv("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE","1")
         .withEnv("STORE_MODEL_IN_DB","True").withEnv("LITELLM_MASTER_KEY",MASTER).withEnv("LITELLM_SALT_KEY",SALT).withEnv("LITELLM_LOCAL_MODEL_COST_MAP","True").withEnv("LITELLM_TELEMETRY","False")
         .withCopyToContainer(MountableFile.forHostPath(configuration()),"/tests/config.yaml")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.key")),"/tests/server.key")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.crt")),"/tests/server.crt")
-        .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","prisma db push --schema=/snapshot/schema.prisma --skip-generate && exec python /test-fixture/start_proxy.py \"$@\"","--"))
         .withCommand("--config","/tests/config.yaml","--host","0.0.0.0","--port","4000","--num_workers","1","--ssl_keyfile_path","/tests/server.key","--ssl_certfile_path","/tests/server.crt")
         .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
 
+    @BeforeAll static void verifyRuntime() throws Exception {CommunityRuntimeTestImage.verifyPinned(litellm);}
     @AfterAll static void close() throws Exception {litellm.stop();postgres.stop();TLS.close();NETWORK.close();}
     @Test void nativeTeamAndKeyRestrictionsRejectWarmKeysImmediatelyOnTheServingWorker() throws Exception {
         String suffix=UUID.randomUUID().toString(),organization="dw-org-"+suffix,user="dw-user-"+suffix,team="dw-team-"+suffix;

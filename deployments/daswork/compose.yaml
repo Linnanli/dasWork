@@ -61,10 +61,7 @@ services:
     restart: ${DASWORK_RESTART_POLICY:-no}
   backend:
     image: ${DASWORK_BACKEND_IMAGE:-daswork/backend:local}
-    networks:
-      default:
-        interface_name: daswork-edge
-      enterprise-data: {}
+    networks: [default, enterprise-data]
     environment:
       SPRING_PROFILES_ACTIVE: management,enterprise,enterprise-native
       ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
@@ -181,11 +178,7 @@ services:
     platform: linux/amd64
     image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-community:1.109.1}
     restart: ${DASWORK_RESTART_POLICY:-no}
-    networks:
-      default:
-        # Compatibility for private origins/certificates created before the service rename.
-        aliases: [native-management]
-      litellm-data: {}
+    networks: [default, litellm-data]
     environment:
       DATABASE_URL: postgresql://${NATIVE_POSTGRES_USER:-litellm}:${NATIVE_POSTGRES_PASSWORD:-}@litellm-postgres:5432/${NATIVE_POSTGRES_DB:-litellm}
       STORE_MODEL_IN_DB: 'True'

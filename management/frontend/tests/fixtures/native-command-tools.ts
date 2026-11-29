@@ -76,7 +76,7 @@ export async function verifyNativeCommandTools({
   expect(threadId).toMatch(/^[a-f0-9-]{36}$/);
   const originalKeys = await keys();
   const baselineCalls = await calls();
-  const cleanRoom = deployment instanceof NativeProfileDeployment && deployment.profileEvidence.cleanRoom ? deployment : null;
+  const cleanRoom = deployment instanceof NativeProfileDeployment && deployment.profileEvidence.communityProvider ? deployment : null;
   const beforeObservations = cleanRoom?.budgetInferenceObservations()?.length ?? 0;
   if (cleanRoom) {
     await expect.poll(async () => (await commandSpend(cleanRoom)).fees.length, { timeout: 30_000 }).toBe(1);

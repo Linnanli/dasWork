@@ -1,5 +1,5 @@
 # Owned differences over the unified product Compose definition.
-# Uses existing local artifacts, synthetic native licence/upstream and ephemeral host ports.
+# Uses existing local artifacts, a synthetic provider and ephemeral host ports.
 x-test-labels: &test-labels
   com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
 services:

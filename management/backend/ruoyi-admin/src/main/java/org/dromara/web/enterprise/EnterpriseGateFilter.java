@@ -5,8 +5,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.dromara.common.json.utils.JsonUtils;
-import org.dromara.web.enterprise.gateway.GatewayServiceFilter;
-import org.dromara.web.enterprise.gateway.NativeSessionAdmissionController;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -53,12 +51,6 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
         String mvcPath = PATH_PARAMETERS.matcher(path).replaceAll("");
         try {
             if ("/actuator/health".equals(path) || "/error".equals(path)) { chain.doFilter(request, response); return; }
-            if (NativeSessionAdmissionController.PATH.equals(mvcPath)) {
-                if (!GatewayServiceFilter.sessionHookAllowed(request)) {
-                    throw new EnterpriseException("SERVICE_CHANNEL_REQUIRED", 403, "会话校验仅接受专用 HTTPS 连接");
-                }
-                chain.doFilter(request, response); return;
-            }
             if (mvcPath.equals("/internal/ai/deployment") || mvcPath.startsWith("/internal/ai/deployment/")
                 || mvcPath.equals("/enterprise/internal/ai") || mvcPath.startsWith("/enterprise/internal/ai/")) {
                 if ((mvcPath.equals("/enterprise/internal/ai") || mvcPath.startsWith("/enterprise/internal/ai/"))

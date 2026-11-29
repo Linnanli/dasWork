@@ -11,8 +11,7 @@ services:
       service: backend
     profiles: [budget-worker-peer]
     networks:
-      default:
-        interface_name: daswork-edge
+      default: {}
       enterprise-data: {}
     environment:
       ENTERPRISE_AI_SETTLEMENT_CURRENCY: CNY

@@ -55,7 +55,6 @@ class NativeModelApiAdapterTest {
         var base=specification();var offPeak=new LinkedHashMap<String,Object>();offPeak.putAll(base.cost().fields());
         offPeak.put("windows",new ArrayList<>(List.of(new LinkedHashMap<>(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(1,2,3,4,5))))));
         offPeak.put("weekday_timezone","Asia/Shanghai");
-        offPeak.put("off_peak_dates",List.of("2026-10-02","2026-10-01"));
         var cost=new NativeModelApiAdapter.CostConfiguration("fixture/catalog","1","c".repeat(64),"CNY",base.cost().fields(),offPeak);
         var spec=new NativeModelApiAdapter.Specification(base.identity(),base.providerConfigVersion(),base.protocolProfileId(),base.apiBase(),base.upstreamModel(),base.credential(),cost);
         var response=new AtomicReference<Object>(visible(spec));var captured=new AtomicReference<Map<String,Object>>();
@@ -65,7 +64,6 @@ class NativeModelApiAdapterTest {
         var params=(Map<?,?>)captured.get().get("litellm_params");assertFalse(params.containsKey("off_peak_pricing"));
         var schedule=(Map<?,?>)((Map<?,?>)captured.get().get("model_info")).get("off_peak_pricing");assertInstanceOf(Number.class,schedule.get("input_cost_per_token"));
         assertEquals("Asia/Shanghai",schedule.get("weekday_timezone"));
-        assertEquals(List.of("2026-10-01","2026-10-02"),schedule.get("off_peak_dates"));
         assertNotEquals(base.cost().effectiveDigest(),cost.effectiveDigest());offPeak.clear();assertFalse(cost.offPeakPricing().isEmpty());
         var changed=new LinkedHashMap<>(cost.offPeakPricing());changed.put("windows",List.of(Map.of("hours_utc",List.of("01:00-06:00"),"weekdays",List.of(1,2,3,4,5))));
         var row=row(spec);var drift=new LinkedHashMap<>(spec.metadata());drift.put("off_peak_pricing",changed);row.put("model_info",drift);response.set(Map.of("data",List.of(row)));unknown(()->adapter.lookup(spec));
@@ -84,9 +82,12 @@ class NativeModelApiAdapterTest {
             assertThrows(EnterpriseException.class,()->new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),invalid));
         }
         var noCalendar=new LinkedHashMap<>(cost.offPeakPricing());noCalendar.remove("weekday_timezone");
-        assertThrows(EnterpriseException.class,()->new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),noCalendar));
+        assertFalse(new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),noCalendar)
+            .offPeakPricing().containsKey("weekday_timezone"));
         changed=new LinkedHashMap<>(cost.offPeakPricing());changed.put("off_peak_dates",List.of("2026-10-01"));
         assertNotEquals(cost.effectiveDigest(),new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),changed).effectiveDigest());
+        var historicalWithoutTimezone=new LinkedHashMap<>(changed);historicalWithoutTimezone.remove("weekday_timezone");
+        assertThrows(EnterpriseException.class,()->new NativeModelApiAdapter.CostConfiguration(cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),"CNY",cost.fields(),historicalWithoutTimezone));
     }
     @Test void undeclaredOffPeakConfigurationCannotBeAcceptedAsTheOriginalMapping() throws Exception {
         var spec=specification();var row=row(spec);var params=new LinkedHashMap<>(spec.parameters());params.put("off_peak_pricing",Map.of("input_cost_per_token",BigDecimal.ZERO));row.put("litellm_params",params);
@@ -241,7 +242,7 @@ class NativeModelApiAdapterTest {
         server=HttpsServer.create(new InetSocketAddress("localhost",0),0);server.setHttpsConfigurator(new HttpsConfigurator(ssl));server.createContext("/",handler);server.start();
         try(var input=Files.newInputStream(tls.root.resolve("server.crt"))){var cert=(java.security.cert.X509Certificate)java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(input);
             transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+server.getAddress().getPort()),tls.client(null).sslContext(),GatewayServiceIdentity.fingerprint(cert),("sk-"+"m".repeat(32)).toCharArray(),JSON);}
-        adapter=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC),true);
+        adapter=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC));
     }
     private static NativeModelApiAdapter.ManagedSpecification managed(){
         var patch=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(
@@ -259,31 +260,18 @@ class NativeModelApiAdapterTest {
         var ack=adapter.updateManaged(spec);assertEquals(spec.identity(),ack.identity());assertEquals(spec.commandId(),ack.commandId());assertEquals(1,writes.get());
         assertFalse(ack.toString().contains("encrypted"));
     }
-    @Test void currentDateWriteAndSchemaNeedNoCapabilityRequest() throws Exception {
+    @Test void currentDateWritesAreRejectedBeforeSending() throws Exception {
         var base=managed();var patch=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of("off_peak_pricing",
             new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.NATIVE,null,
                 Map.of("input_cost_per_token","0.000001","weekday_timezone","UTC","off_peak_dates",List.of("2026-10-31"))))),Map.of());
         var spec=new NativeModelApiAdapter.ManagedSpecification(base.identity(),base.mappingRevision(),base.commandId(),base.apiBase(),base.upstreamModel(),base.credential(),patch);
-        var methods=new ArrayList<String>();
-        start(exchange->{
-            methods.add(exchange.getRequestMethod());
-            var actual=body(exchange);
-            var metadata=(Map<?,?>)actual.get("model_info");
-            var offPeak=(Map<?,?>)metadata.get("off_peak_pricing");
-            assertEquals(List.of("2026-10-31"),offPeak.get("off_peak_dates"));
-            reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"model_info",spec.metadata()));
-        });
-        var nativeV109 = new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC));
-        assertEquals(false,nativeV109.pricingSchema().get("offPeakDatesSupported"));
-        assertEquals("NOT_PRESENT",nativeV109.pricingSchema().get("offPeakDatesState"));
-        assertEquals("NATIVE_PRICE_DATES_UNSUPPORTED",assertThrows(EnterpriseException.class,()->nativeV109.createManaged(spec)).code());
-        assertEquals("NATIVE_PRICE_DATES_UNSUPPORTED",assertThrows(EnterpriseException.class,()->nativeV109.updateManaged(spec)).code());
-        assertTrue(methods.isEmpty());
-        assertEquals(true,adapter.pricingSchema().get("offPeakDatesSupported"));
-        adapter.createManaged(spec);
-        assertEquals("SUPPORTED",adapter.pricingSchema().get("offPeakDatesState"));
-        adapter.updateManaged(spec);
-        assertEquals(List.of("POST","PATCH"),methods);
+        var requests=new AtomicInteger();
+        start(exchange->{requests.incrementAndGet();reply(exchange,500,Map.of());});
+        assertEquals(false,adapter.pricingSchema().get("offPeakDatesSupported"));
+        assertEquals("NOT_PRESENT",adapter.pricingSchema().get("offPeakDatesState"));
+        assertEquals("NATIVE_PRICE_DATES_UNSUPPORTED",assertThrows(EnterpriseException.class,()->adapter.createManaged(spec)).code());
+        assertEquals("NATIVE_PRICE_DATES_UNSUPPORTED",assertThrows(EnterpriseException.class,()->adapter.updateManaged(spec)).code());
+        assertEquals(0,requests.get());
     }
     @Test void currentObservationReportsOnlyExplicitPricesAndNeverReconstructsAcknowledgement() throws Exception {
         var spec=managed();var calls=new AtomicInteger();

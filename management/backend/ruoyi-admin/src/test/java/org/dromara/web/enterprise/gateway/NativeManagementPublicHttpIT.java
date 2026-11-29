@@ -45,7 +45,6 @@ class NativeManagementPublicHttpIT {
     private static final String SERVICE_PASSWORD=UUID.randomUUID().toString();
     private static final String ADMIN_PASSWORD="隔离公共 HTTP 8Q!mZn7#rT4";
     private static final String MASTER="sk-"+UUID.randomUUID();
-    private static final String IMAGE=System.getProperty("daswork.native.public-http.image","daswork/litellm-native-policy:246c0e12-off-peak-dates-v1");
     private static final DeploymentTestTls TLS=new DeploymentTestTls();
     private static final Network NETWORK=Network.newNetwork();
     private static final JsonMapper JSON=JsonMapper.builder().build();
@@ -59,20 +58,17 @@ class NativeManagementPublicHttpIT {
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
     @Container static final GenericContainer<?> redis=redis();
     @Container static final GenericContainer<?> deliveryRedis=redis();
-    @Container static final GenericContainer<?> litellm=loopback(new GenericContainer<>(IMAGE),4000)
+    @Container static final GenericContainer<?> litellm=loopback(CommunityRuntimeTestImage.container(),4000)
         .withImagePullPolicy(ignored->false).withNetwork(NETWORK).dependsOn(postgres)
         .withEnv("DATABASE_URL","postgresql://native_keys:"+SERVICE_PASSWORD+"@native-postgres:5432/native_keys")
         .withEnv("STORE_MODEL_IN_DB","True").withEnv("LITELLM_MASTER_KEY",MASTER).withEnv("LITELLM_SALT_KEY",UUID.randomUUID().toString())
         .withEnv("LITELLM_LOCAL_MODEL_COST_MAP","True").withEnv("LITELLM_TELEMETRY","False")
         .withEnv("CONFIG_FILE_PATH","/tests/config.yaml")
-        .withEnv("DASWORK_NATIVE_CONTROL_ORIGIN","https://localhost:4000")
-        .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/tests/ca.crt")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("ca.crt")),"/tests/ca.crt")
         .withCopyToContainer(MountableFile.forHostPath(configuration()),"/tests/config.yaml")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.key")),"/tests/server.key")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.crt")),"/tests/server.crt")
-        .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","prisma db push --schema=/app/schema.prisma --skip-generate && exec /app/.venv/bin/python -m uvicorn daswork_native_policy.app:create_app --factory \"$@\"","--"))
-        .withCommand("--host","0.0.0.0","--port","4000","--lifespan","on","--ssl-keyfile","/tests/server.key","--ssl-certfile","/tests/server.crt")
+        .withCommand("--config","/tests/config.yaml","--host","0.0.0.0","--port","4000","--num_workers","1","--ssl_keyfile_path","/tests/server.key","--ssl_certfile_path","/tests/server.crt")
         .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
 
     private static GenericContainer<?> loopback(GenericContainer<?> container,int port){
@@ -125,14 +121,7 @@ class NativeManagementPublicHttpIT {
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Test void publicDirectCredentialsAndNativeSubjectRecoveryEnforceBoundaries() throws Exception {
-        var inspection=litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec();
-        String expectedImage=System.getProperty("daswork.native.expected-image-id","");
-        assertTrue(expectedImage.matches("sha256:[0-9a-f]{64}"),"Explicit immutable runtime image identity is required");
-        assertEquals(expectedImage,inspection.getImageId());
-        assertEquals("246c0e126b6ef09654af058a9f0cb966ad78c18d",inspection.getConfig().getLabels().get("org.daswork.source-commit"));
-        assertEquals("LITELLM_NATIVE_RUNTIME_V1",inspection.getConfig().getLabels().get("org.daswork.profile"));
-        var manifest=litellm.execInContainer("python","/app/daswork/verify-runtime.py");
-        assertEquals(0,manifest.getExitCode());assertTrue(manifest.getStdout().contains("\"status\": \"PASS\""));
+        CommunityRuntimeTestImage.verifyPinned(litellm);
         assertEquals("enterprise_http",jdbc.queryForObject("select current_database()",String.class));
         var nativeJdbc=new JdbcTemplate(new DriverManagerDataSource(databaseUrl("native_keys"),"native_keys",SERVICE_PASSWORD));
         assertNull(jdbc.queryForObject("select to_regclass('\"LiteLLM_CredentialsTable\"')::text",String.class));
@@ -206,9 +195,6 @@ class NativeManagementPublicHttpIT {
             String log=Files.readString(file);assertFalse(log.contains(secret),"Application log must not contain credential material");assertFalse(log.contains(replacement),"Application log must not contain credential material");
         }}
         if(Files.exists(TLS.root.resolve("legacy-secrets")))try(var files=Files.walk(TLS.root.resolve("legacy-secrets"))){assertTrue(files.noneMatch(p->p.getFileName().toString().endsWith(".secret")),"Native credential flow must leave legacy secret records empty");}
-        var unlicensed=TLS.client(null).send(HttpRequest.newBuilder(nativeOrigin().resolve("/organization/new")).header("Authorization","Bearer "+MASTER).header("Content-Type","application/json")
-            .POST(HttpRequest.BodyPublishers.ofString("{\"organization_alias\":\"public-http-unlicensed\",\"organization_id\":\"dw-public-http-unlicensed\"}")).timeout(Duration.ofSeconds(15)).build(),HttpResponse.BodyHandlers.ofString());
-        assertEquals(403,unlicensed.statusCode());assertTrue(unlicensed.body().toLowerCase(Locale.ROOT).contains("enterprise"));
         verifyNativeSubjectAssemblyAndQueryOnlyRecovery(admin,nativeJdbc);
     }
 

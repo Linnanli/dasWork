@@ -190,9 +190,7 @@ test('真实页面保护停用模型绑定，删除模型后手动删除凭据�
   expect(inferenceRequests).toBe(0);
   const nativeId = await deployment.compose(['ps', '-q', 'litellm']);
   const imageId = await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', nativeId]);
-  const manifest = JSON.parse(
-    await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])
-  );
+  const manifest = await deployment.nativeRuntime();
   const proofPath = testInfo.outputPath('native-deletion-proof.json');
   await writeFile(
     proofPath,

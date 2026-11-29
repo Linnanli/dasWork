@@ -14,7 +14,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.nio.file.*;
-import java.security.MessageDigest;
 import java.security.cert.*;
 import java.time.*;
 import java.util.*;
@@ -37,7 +36,7 @@ class NativeManagedHealthIT {
             Path config=tls.root.resolve("health.yaml");
             Files.writeString(config,"model_list: []\ngeneral_settings:\n  background_health_checks: false\nlitellm_settings:\n  num_retries: 0\n  telemetry: false\n");
             try(var process=process(network,image,password,master,salt,tls,config)){
-                process.start();assertEquals(imageId,process.getDockerClient().inspectContainerCmd(process.getContainerId()).exec().getImageId());verifyRuntime(process);
+                process.start();assertEquals(imageId,process.getDockerClient().inspectContainerCmd(process.getContainerId()).exec().getImageId());CommunityRuntimeTestImage.verify(process);
                 try(var transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+process.getMappedPort(4000)),tls.client(null).sslContext(),pin,master.toCharArray(),JSON)){
                     var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());
                     var health=new NativeModelHealthApiAdapter(transport,Clock.systemUTC());
@@ -48,7 +47,6 @@ class NativeManagedHealthIT {
                     assertFalse(failure.toString().contains("synthetic credential"));assertEquals(1,calls(process,"health-reject"));assertEquals(0,calls(process,"health-unrelated"));
                     var restored=edit(rejected,"health-healthy");models.updateManaged(restored);assertEquals("PASSED",health.check(restored).state());
                     assertEquals(2,calls(process,"health-healthy"));assertEquals(0,calls(process,"health-unrelated"));
-                    var unlicensed=transport.exchange("POST","/organization/new","{\"organization_alias\":\"health-unlicensed\"}");try{assertEquals(403,unlicensed.status());}finally{Arrays.fill(unlicensed.body(),(byte)0);}
                     proof("LIVE_TARGETED_CONFIGURATION",Map.of("sameDeployment",true,"providerCalls",3,"unrelatedProviderCalls",0,"states",List.of("PASSED","FAILED","PASSED")));
                 }finally{
                     Path logs=Path.of("target/native-managed-health");Files.createDirectories(logs);Files.writeString(logs.resolve("native-live.log"),process.getLogs());
@@ -76,25 +74,17 @@ class NativeManagedHealthIT {
     private static GenericContainer<?> process(Network network,String image,String password,String master,String salt,DeploymentTestTls tls,Path config) throws Exception {
         var result=new GenericContainer<>(image).withImagePullPolicy(ignored->false).withNetwork(network).withExposedPorts(4000).withExtraHost("api.provider.test","127.0.0.1")
             .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(4000))))
-            .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","python /tests/upstream.py & prisma db push --schema=/app/schema.prisma --skip-generate && exec /app/.venv/bin/python -m uvicorn daswork_native_policy.app:create_app --factory \"$@\"","--"))
+            .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","python /tests/upstream.py & exec litellm \"$@\"","--"))
             .withEnv("DATABASE_URL","postgresql://native_health:"+password+"@native-health-postgres:5432/native_health")
             .withEnv("STORE_MODEL_IN_DB","True").withEnv("CONFIG_FILE_PATH","/fixture/config.yaml").withEnv("LITELLM_MASTER_KEY",master).withEnv("LITELLM_SALT_KEY",salt)
             .withEnv("LITELLM_LOCAL_MODEL_COST_MAP","True").withEnv("LITELLM_TELEMETRY","False").withEnv("SSL_CERT_FILE","/tests/upstream.crt")
-            .withEnv("DASWORK_NATIVE_CONTROL_ORIGIN","https://localhost:4000")
-            .withEnv("DASWORK_NATIVE_CONTROL_CA_FILE","/fixture/ca.crt")
             .withCopyToContainer(MountableFile.forHostPath(config),"/fixture/config.yaml")
             .withCopyToContainer(MountableFile.forClasspathResource("enterprise/litellm-pricing-upstream.py"),"/tests/upstream.py")
-            .withCommand("--host","0.0.0.0","--port","4000","--lifespan","on","--ssl-keyfile","/fixture/server.key","--ssl-certfile","/fixture/server.crt")
+            .withCommand("--config","/fixture/config.yaml","--host","0.0.0.0","--port","4000","--num_workers","1","--ssl_keyfile_path","/fixture/server.key","--ssl_certfile_path","/fixture/server.crt")
             .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
         for(String name:List.of("server.key","server.crt","ca.crt"))result.withCopyToContainer(MountableFile.forHostPath(tls.root.resolve(name)),"/fixture/"+name);
         for(String name:List.of("upstream.crt","upstream.key"))result.withCopyToContainer(MountableFile.forHostPath(tls.root.resolve(name)),"/tests/"+name);
         return result;
-    }
-    private static void verifyRuntime(GenericContainer<?> process) throws Exception {
-        var manifest=process.execInContainer("python","/app/daswork/verify-runtime.py");assertEquals(0,manifest.getExitCode());
-        var modules=process.execInContainer("python","-c","import hashlib,json,pathlib; print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('/opt/daswork-policy/daswork_native_policy').glob('*.py')}))");assertEquals(0,modules.getExitCode());
-        var expected=new TreeMap<String,String>();try(var files=Files.list(Path.of("../../litellm-runtime/native-policy-v1/daswork_native_policy"))){for(var path:files.filter(p->p.toString().endsWith(".py")).toList())expected.put(path.getFileName().toString(),HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))));}
-        assertEquals(expected,JSON.read(modules.getStdout().strip(),Map.class));
     }
     private static void upstreamCertificate(DeploymentTestTls tls) throws Exception {
         var process=new ProcessBuilder("openssl","req","-x509","-newkey","rsa:2048","-nodes","-keyout","upstream.key","-out","upstream.crt","-subj","/CN=api.provider.test","-days","1","-addext","subjectAltName=DNS:api.provider.test").directory(tls.root.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();assertEquals(0,process.waitFor());

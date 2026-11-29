@@ -128,7 +128,7 @@
 
 认证恢复沿原生客户端机制执行：企业 provider 配置使用本地 `auth.command` 读取会话 Key，本仓库 app-server 源码对 HTTP 401 存在独立于普通请求重试次数的恢复分支，命令式凭据源可被再次调用后重发推理；这不会执行企业账号退出。以实际打包二进制验证原生认证失败、上游 401 和流内失败的错误展示、恢复及发送行为，作为实施回归记录，不再作为保留状态码转换的前提，也不新增等价改写、请求登记或后台任务。本次只完成源码核对和方案更新，未运行实际二进制联验。
 
-证据：[锁定版本](../../management/litellm-runtime/runtime-lock.json)、[原生 Responses 入口](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/proxy/response_api_endpoints/endpoints.py#L198)、[原生流错误收尾](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/proxy/proxy_server.py#L10275)、[原生回调遍历](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/proxy/utils.py#L2558)、[项目入口包装](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py)、[桌面推理错误处理](../../desktop-app/src/main/codexChatRuntimeService.ts)、[账号接口处理](../../desktop-app/src/main/auth/AuthService.ts)、[企业 provider 配置](../../desktop-app/src/main/taskExecution/NativeCreation.ts)、[app-server 的 HTTP 401 恢复分支](../../codex/codex-rs/core/src/client.rs)、[命令式凭据恢复](../../codex/codex-rs/login/src/auth/manager.rs)。
+证据：[锁定版本](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/runtime-lock.json)、[原生 Responses 入口](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/proxy/response_api_endpoints/endpoints.py#L198)、[原生流错误收尾](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/proxy/proxy_server.py#L10275)、[原生回调遍历](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/proxy/utils.py#L2558)、[项目入口包装](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py)、[桌面推理错误处理](../../desktop-app/src/main/codexChatRuntimeService.ts)、[账号接口处理](../../desktop-app/src/main/auth/AuthService.ts)、[企业 provider 配置](../../desktop-app/src/main/taskExecution/NativeCreation.ts)、[app-server 的 HTTP 401 恢复分支](../../codex/codex-rs/core/src/client.rs)、[命令式凭据恢复](../../codex/codex-rs/login/src/auth/manager.rs)。
 
 ### 认证缓存、旧 Team 读回和生效观察：建议删除
 
@@ -273,7 +273,7 @@ LiteLLM 会话 Hook   ── 现有 mTLS ─────────────
 
 管理凭据是 Java 调用 LiteLLM 原生管理 API 时使用的身份，当前为 master Key；它与员工会话 Key、LiteLLM 调用上游所用的供应商凭据分别承担不同职责。Java 持有并发送管理凭据，LiteLLM 原生负责认证和授权，项目不需要为此另写 Python 认证实现。
 
-现有 Python 还在部分原生管理接口前额外要求 master Key。[Runtime 说明](../../management/litellm-runtime/native-policy-v1/README.md)记录的目的包括：日志、统计及导出由 Java 限定业务范围，Team 权限修改经过 Java 同步流程。该策略把“符合原生角色和权限即可调用”收紧为“必须持有配置中的那一把 master Key”，会拒绝其他原本具有相应管理权限的凭据。因此它是额外授权限制，不能简单解释成同一认证重复两次，也不能据此认定 LiteLLM 原生认证存在已确认缺陷。
+现有 Python 还在部分原生管理接口前额外要求 master Key。[Runtime 说明](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/README.md)记录的目的包括：日志、统计及导出由 Java 限定业务范围，Team 权限修改经过 Java 同步流程。该策略把“符合原生角色和权限即可调用”收紧为“必须持有配置中的那一把 master Key”，会拒绝其他原本具有相应管理权限的凭据。因此它是额外授权限制，不能简单解释成同一认证重复两次，也不能据此认定 LiteLLM 原生认证存在已确认缺陷。
 
 按当前“Java 管理业务权限、员工使用受限会话 Key”的目标，这层额外限制有过度设计成分，建议原则上退出。员工的接口范围通过 Java 显式设置的 `allowed_routes` 交给 LiteLLM 执行；原生管理 API 继续按原生规则认证授权。实施时验证所选固定版本、现有角色及按目标合同签发的会话 Key 的实际拒绝行为；如发现确有“禁止其他原生管理员凭据”的业务要求，再只保留无法由原生机制表达的具体限制。检查同一把 master Key 只能证明持有密钥，不能证明调用程序一定是 Java；内部连接和对外发布范围仍由部署边界负责。
 
@@ -295,7 +295,7 @@ LiteLLM 会话 Hook   ── 现有 mTLS ─────────────
 
 2026-11-10 复核时，[上游 PR #42880](https://github.com/BerriAI/litellm/pull/42880) 仍是开放草稿。它提议在窗口规则中增加 `override_dates` 并配置 DeepSeek 日期列表。字段和匹配规则以最终发行版为准，日期列表仍可能需要按年维护。
 
-本期保留[现有日期扩展](../../management/litellm-runtime/off-peak-dates-v1/README.md)。固定补丁同时承载 Router 费率重载修复。镜像构建核对三个实际安装的补丁文件，并以一份安装清单作为派生构建校验的依据。`off_peak_pricing.off_peak_dates` 表示指定日期全天采用低峰费率，其他日期沿用小时和星期规则。此前固定镜像已用合成费率验证日期命中、UTC 与上海时区日界、非法日期拒绝，以及配置重载和重启后计价。[2026-10-22 日期计价验收记录](../../management/testing/results/litellm-native-off-peak-dates-20261022.json)
+本期保留[现有日期扩展](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/off-peak-dates-v1/README.md)。固定补丁同时承载 Router 费率重载修复。镜像构建核对三个实际安装的补丁文件，并以一份安装清单作为派生构建校验的依据。`off_peak_pricing.off_peak_dates` 表示指定日期全天采用低峰费率，其他日期沿用小时和星期规则。此前固定镜像已用合成费率验证日期命中、UTC 与上海时区日界、非法日期拒绝，以及配置重载和重启后计价。[2026-10-22 日期计价验收记录](../../management/testing/results/litellm-native-off-peak-dates-20261022.json)
 
 后续按 [Issue #10](https://github.com/Linnanli/dasWork/issues/10) 在原生日期能力正式发布后，锁定发行版和官方镜像 digest，清点存量日期配置，按最终语义验证迁移及回滚。候选镜像定向验证指定日期全天低峰、普通日期时段、时区和午夜边界、无日期配置及非法日期处理，并核对日期覆盖年份。切换前还须验证企业功能、CNY 计价、预算、价格重载、TLS、会话 Hook 和保留的扩展。迁移和计价回归通过后，再移除日期补丁、旧字段及已被替代的自建环节，更新构建及部署文档。补丁中的 Router 成本回放修复按价格重载结果独立判断是否可移除。
 

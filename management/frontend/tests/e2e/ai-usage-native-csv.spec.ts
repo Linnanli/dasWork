@@ -69,7 +69,7 @@ with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/test-n
   expect(await deployment.sql('select count(*) from enterprise_ai_native_request_hold')).toBe('0');
   const id = await deployment.compose(['ps', '-q', 'litellm']);
   proof.imageId = await deployment.docker(['container', 'inspect', '--format', '{{.Image}}', id]);
-  proof.runtime = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py']));
+  proof.runtime = await deployment.nativeRuntime();
   const jar = testInfo.outputPath('backend-sha256.txt');await writeFile(jar, await deployment.compose(['exec', '-T', 'backend', 'sha256sum', '/app/app.jar']));
   const proofPath = testInfo.outputPath('native-csv-proof.json');await writeFile(proofPath, JSON.stringify(proof));
   await testInfo.attach('native-csv-proof.json', { path: proofPath, contentType: 'application/json' });

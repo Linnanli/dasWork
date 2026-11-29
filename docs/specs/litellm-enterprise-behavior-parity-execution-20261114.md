@@ -9,7 +9,7 @@
 | 原生参考 | 官方 `v1.109.1`，标签指向 `6c4ead4fc064d14e36b0c69d6795acc130c866bf`。实际运行 Linux amd64 镜像 `ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9` |
 | 审查起点候选 | fork `41440d5a504399f3ca8e08288448f30ee91454b8`，主仓 `litellm/` 树 `eaa3c4961a5835a9f3559eef448fade93f712bcc`。使用该树与现有 Dockerfile 构建 Linux amd64 镜像，本地 ID `sha256:12c7d85989406a6e987179d8a4c9052443a1bf9d7ee5b7763fe398ab171f2139` |
 | 候选依赖 | `uv.lock` SHA-256 `34a1fd08c48fc8a1989db4e4f88d26d8883fe8db9627b38a42202191742b2f00`，生产构建使用 Python 3.12.13、Rust 1.98.0 和 uv 0.11.7。参考镜像运行 Python 3.13.18 |
-| 存储和授权 | 每侧独立 PostgreSQL 17 与 Redis 7.4，Redis 启用 AOF，用内部 Docker 网络和临时数据目录。参考侧以[隔离启动夹具](../../management/testing/native-source-contract/start_proxy.py)开启企业路径。候选无企业许可，Java 准入由本轮合成 TLS Hook 代替 |
+| 存储和授权 | 每侧独立 PostgreSQL 17 与 Redis 7.4，Redis 启用 AOF，用内部 Docker 网络和临时数据目录。参考侧以[隔离启动夹具](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/testing/native-source-contract/start_proxy.py)开启企业路径。候选无企业许可，Java 准入由本轮合成 TLS Hook 代替 |
 | 上游 | 两侧共用同一份 OpenAI-compatible 合成上游代码；价格、用量和故障由夹具生成。未向外部供应商发请求 |
 
 从另一个本地 worktree 找到了[2026-11-13 证据清单](litellm-enterprise-clean-room-evidence-20261113.json)对应的 60 个工件，已逐文件核验 SHA-256。历史候选 `a530cd8b` 的 Tag 探针也显示原生 2 页、候选 3 页。历史取消探针在 `response.created` 后、任何文本增量前断连，证明了该时点的释放行为。此次另测收到文本增量后的断连。
@@ -448,7 +448,7 @@ TPM 与并发修复的隔离 fork `a0540144e1f25fe00986db118ab388f1bc575af1`、�
 
 第 63 轮在临时 TLS 会话服务和 PostgreSQL、Redis 上验证合并候选 `5719ab79` 的 17 个样本。普通批准为 200、一次检查和一次上游。合同号、关联号、非 UTC 或无时区、缺字段、业务拒绝、服务端错误、重定向、非 JSON、超时均为 HTTP 400 `NATIVE_SESSION_CHECK_UNAVAILABLE`，没有到达供应商。`+00:00`、超过 2048 字节的正文、重复 JSON 键和 JSON 内容使用 `text/plain` 均被候选批准并实际发送，上述四项在现有产品网关的校验约束中均应拒绝。
 
-主部署两次返回 503、备用部署可成功时，候选发送三次，只校验了一次。会话服务被配置为第二次检查就拒绝时，候选同样返回 200 并完成三次发送。产品要求每次真实发送使用相同关联号和 Key 指纹重新准入，第二次拒绝时应只有一次供应商请求。对照预期来源为已有产品合同、现有产品网关代码及其重试测试。旧 Router 的个别备用拒绝用例保留第一次供应商错误，公开 400 仍按现有产品合同复验。本轮为候选实测，旧镜像配对待补。证据见 `round-63/summary.json`。[会话行为规格](litellm-enterprise-clean-room-batch-01-contract.md#推理预算与费用) · [旧网关传输层回归](../../management/litellm-runtime/native-policy-v1/tests/test_session.py#L384)
+主部署两次返回 503、备用部署可成功时，候选发送三次，只校验了一次。会话服务被配置为第二次检查就拒绝时，候选同样返回 200 并完成三次发送。产品要求每次真实发送使用相同关联号和 Key 指纹重新准入，第二次拒绝时应只有一次供应商请求。对照预期来源为已有产品合同、现有产品网关代码及其重试测试。旧 Router 的个别备用拒绝用例保留第一次供应商错误，公开 400 仍按现有产品合同复验。本轮为候选实测，旧镜像配对待补。证据见 `round-63/summary.json`。[会话行为规格](litellm-enterprise-clean-room-batch-01-contract.md#推理预算与费用) · [旧网关传输层回归](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/tests/test_session.py#L384)
 
 ## 2026-11-15 合并镜像复验
 

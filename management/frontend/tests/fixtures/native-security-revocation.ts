@@ -1,6 +1,5 @@
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 import { password, type Enterprise } from './enterprise.js';
-import type { NativeProfileDeployment } from './native-profile-deployment.js';
 import type { NativeSessionDeployment } from './native-session.js';
 
 type SessionFact = {
@@ -20,7 +19,7 @@ type SessionFact = {
 /** Actual app-server requests and existing public forms; no credential extraction or direct model client. */
 export async function verifyNativeSecurityRevocation({
   deployment, admin, managementPage, primaryPage, employeeId, departmentId, modelName,
-  workspaceRoot, launchClient, provisionUser, onGate, checkpoint, proof, profile
+  workspaceRoot, launchClient, provisionUser, onGate, checkpoint, proof
 }: {
   deployment: NativeSessionDeployment;
   admin: Enterprise;
@@ -35,10 +34,8 @@ export async function verifyNativeSecurityRevocation({
   onGate: (id: string | undefined) => void;
   checkpoint: (name: string) => void;
   proof: Record<string, any>;
-  profile?: NativeProfileDeployment;
 }) {
   for (const id of [employeeId, departmentId]) expect(id).toMatch(/^[1-9][0-9]*$/);
-  const cleanRoom = profile?.profileEvidence.cleanRoom ? profile : undefined;
   const facts = async (actor = employeeId): Promise<SessionFact[]> => {
     expect(actor).toMatch(/^[1-9][0-9]*$/);
     return JSON.parse(await deployment.sql(`select coalesce(json_agg(x order by x.issued_at,x.ref),'[]'::json)
@@ -168,24 +165,12 @@ export async function verifyNativeSecurityRevocation({
     }
     return { id, calls: await calls() };
   };
-  const rejectGate = async (gate: { id: string; calls: number }, original: SessionFact) => {
+  const rejectGate = async (gate: { id: string; calls: number }) => {
     await deployment.releaseInferenceGate(gate.id);
-    let result;
-    if (cleanRoom) {
-      await expect.poll(() => cleanRoom.retainedInferenceObservation(gate.id), { timeout: 20_000 }).toBeDefined();
-      const observation = cleanRoom.retainedInferenceObservation(gate.id)!;
-      expect(observation).toMatchObject({ status: 400, authorizationPresent: true, bearerPresent: true,
-        failureClasses: ['NATIVE_SESSION_CHECK_UNAVAILABLE'] });
-      const fee = await cleanRoom.verifyRejectedSessionSpend(observation.callId, original.fingerprint);
-      result = { ...observation, fee, gatewayCheckpoint: 'pre-call callback after gateway reservation' };
-    } else {
-      await expect.poll(() => deployment.gateResult(gate.id), { timeout: 20_000 }).not.toBeNull();
-      const observation = (await deployment.gateResult(gate.id))!;
-      expect(observation.status).toBeGreaterThanOrEqual(400);
-      expect(observation.sessionCheckRejected).toBe(true);
-      expect(observation.nativeAuthenticationRejected).toBe(false);
-      result = observation;
-    }
+    await expect.poll(() => deployment.gateResult(gate.id), { timeout: 20_000 }).not.toBeNull();
+    const result = (await deployment.gateResult(gate.id))!;
+    expect(result.status).toBeGreaterThanOrEqual(400);
+    expect(result.nativeAuthenticationRejected).toBe(true);
     const upstreamDelta = await calls() - gate.calls;
     expect(upstreamDelta).toBe(0);
     onGate(undefined);
@@ -255,7 +240,7 @@ export async function verifyNativeSecurityRevocation({
   proof.accepted = false;
   proof.phases = [];
   proof.syntheticUpstreamAndPrices = true;
-  proof.mockEnterpriseLicense = !cleanRoom;
+  proof.licenseConfigured = false;
   proof.formalAcceptance = false;
   proof.paidSupplierCalls = 0;
   const original = await facts();
@@ -285,7 +270,6 @@ export async function verifyNativeSecurityRevocation({
     const logoutGate = await arm(primaryPage);
     await loggedOut(primaryPage);
     const logoutPending = await pending([first]);
-    const logoutRejection = await rejectGate(logoutGate, first);
     expect((await facts()).find(row => row.ref === first.ref)?.revoked).toBe(true);
     expect((await facts()).find(row => row.ref === second.ref)?.invalid).toBe(false);
     expect((await state(secondPage)).status).toBe('authenticated');
@@ -294,9 +278,10 @@ export async function verifyNativeSecurityRevocation({
     await success(secondPage);
     await controlUnaffected();
     await clean([first]);
+    const logoutRejection = await rejectGate(logoutGate);
     proof.phases.push({ action: 'LOGOUT_CURRENT', rejected: logoutRejection, pending: logoutPending,
       otherEmployeeSessionUnchanged: true, independentEmployeeUnaffected: true, cleanupConfirmed: true });
-    checkpoint('security-ui-logout-one-original-key-hook-rejection-other-client-survives');
+    checkpoint('security-ui-logout-one-original-key-native-rejection-other-client-survives');
 
     const beforeDisable = [second, await login(primaryPage, 'native.employee')];
     await success(primaryPage);
@@ -304,13 +289,13 @@ export async function verifyNativeSecurityRevocation({
     const disableGate = await arm(secondPage);
     const disabled = await personAction('DISABLE');
     const disablePending = await pending(beforeDisable);
-    const disableRejection = await rejectGate(disableGate, second);
     await assertInvalid([primaryPage, secondPage], beforeDisable);
     await controlUnaffected();
     const enabled = await personAction('ENABLE');
     await assertInvalid([primaryPage, secondPage], beforeDisable);
     expect((await admin.get('/enterprise/people/' + employeeId)).state).toBe('ACTIVE');
     await clean(beforeDisable);
+    const disableRejection = await rejectGate(disableGate);
     proof.phases.push({ action: 'DISABLE_ALL_AND_ENABLE', forms: [disabled, enabled], rejected: disableRejection,
       pending: disablePending, clients: 2, oldSessionsRemainInvalidAfterEnable: true,
       independentEmployeeUnaffected: true, cleanupConfirmed: true });
@@ -324,10 +309,10 @@ export async function verifyNativeSecurityRevocation({
     const resetGate = await arm(primaryPage);
     const reset = await personAction('RESET');
     const resetPending = await pending(afterEnable);
-    const resetRejection = await rejectGate(resetGate, afterEnable[0]);
     await assertInvalid([primaryPage, secondPage], afterEnable);
     await controlUnaffected();
     await clean(afterEnable);
+    const resetRejection = await rejectGate(resetGate);
     const remaining = await facts();
     expect(remaining).toHaveLength(5);
     expect(remaining.every(row => row.invalid && row.cleanupState === 'CONFIRMED')).toBe(true);
@@ -338,7 +323,7 @@ export async function verifyNativeSecurityRevocation({
     ]) expect(await deployment.sql('select count(*) from ' + table)).toBe('0');
     proof.phases.push({ action: 'PASSWORD_RESET_ALL', form: reset, rejected: resetRejection, pending: resetPending,
       clients: 2, independentEmployeeUnaffected: true, cleanupConfirmed: true });
-    checkpoint('security-ui-password-reset-both-original-keys-hook-rejection-and-exact-cleanup');
+    checkpoint('security-ui-password-reset-both-original-keys-native-rejection-and-exact-cleanup');
 
     const delivery = managementPage.getByRole('dialog', { name: '一次性交付凭据', exact: true });
     await expect(delivery).toBeVisible();
@@ -398,19 +383,17 @@ export async function verifyNativeSecurityRevocation({
     proof.originalIdentitiesAndExpiriesUnchangedUntilCleanup = true;
     proof.controlSessionIdentityAndExpiryUnchanged = true;
     proof.zeroLegacyWritesAfterSecurityRevocation = true;
-    if (profile) {
-      const beforeFinalLogout = await calls();
-      await loggedOut(primaryPage);
-      await loggedOut(controlPage);
-      for (const [actor, original] of [[employeeId, fresh[0]], [control.id, controlSession]] as const) {
-        await expect.poll(async () => (await facts(actor)).find(row => row.ref === original.ref)?.cleanupState,
-          { timeout: 45_000 }).toBe('CONFIRMED');
-        expect((await deployment.nativeKeyFacts(original.ref)).count).toBe(0);
-      }
-      expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe('0');
-      expect(await calls()).toBe(beforeFinalLogout);
-      proof.finalLogoutRemovedBothRemainingKeysWithoutInference = true;
+    const beforeFinalLogout = await calls();
+    await loggedOut(primaryPage);
+    await loggedOut(controlPage);
+    for (const [actor, original] of [[employeeId, fresh[0]], [control.id, controlSession]] as const) {
+      await expect.poll(async () => (await facts(actor)).find(row => row.ref === original.ref)?.cleanupState,
+        { timeout: 45_000 }).toBe('CONFIRMED');
+      expect((await deployment.nativeKeyFacts(original.ref)).count).toBe(0);
     }
+    expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe('0');
+    expect(await calls()).toBe(beforeFinalLogout);
+    proof.finalLogoutRemovedBothRemainingKeysWithoutInference = true;
     proof.accepted = true;
     checkpoint('security-ui-reset-login-password-completion-new-session-and-app-server-succeed');
   } finally {

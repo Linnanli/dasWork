@@ -204,7 +204,7 @@ public final class NativeModelApiAdapter {
         catch(RuntimeException invalid){throw unknown();}finally{Arrays.fill(response.body(),(byte)0);}
     }
     public void requireSupportedPricing(Map<String,Object> pricing) {
-        if (!offPeakDatesSupported && pricing.get("off_peak_pricing") instanceof Map<?,?> schedule
+        if (pricing.get("off_peak_pricing") instanceof Map<?,?> schedule
             && schedule.containsKey("off_peak_dates")) {
             throw new EnterpriseException("NATIVE_PRICE_DATES_UNSUPPORTED", 422,
                 "当前网关只支持按时段和星期配置分时价格", Map.of("field", "off_peak_dates"));
@@ -213,7 +213,7 @@ public final class NativeModelApiAdapter {
 
     public Map<String,Object> pricingSchema(){
         var result=new LinkedHashMap<>(NativeModelPricing.schema());
-        result.put("offPeakDatesSupported",offPeakDatesSupported);result.put("offPeakDatesState",offPeakDatesSupported ? "SUPPORTED" : "NOT_PRESENT");
+        result.put("offPeakDatesSupported",false);result.put("offPeakDatesState","NOT_PRESENT");
         return Collections.unmodifiableMap(result);
     }
     static void verifyCurrentMetadata(ManagedSpecification spec,Map<?,?> info){
@@ -229,12 +229,7 @@ public final class NativeModelApiAdapter {
     }
 
     private final LiteLlmAdminAdapter transport;private final AiJson json;private final AiCatalogPolicy policy;private final Clock clock;
-    private final boolean offPeakDatesSupported;
     public NativeModelApiAdapter(LiteLlmAdminAdapter transport,AiJson json,AiCatalogPolicy policy,Clock clock){
-        this(transport,json,policy,clock,false);
-    }
-    public NativeModelApiAdapter(LiteLlmAdminAdapter transport,AiJson json,AiCatalogPolicy policy,Clock clock,boolean offPeakDatesSupported){
-        this.offPeakDatesSupported=offPeakDatesSupported;
         this.transport=Objects.requireNonNull(transport);this.json=Objects.requireNonNull(json);this.policy=Objects.requireNonNull(policy);this.clock=Objects.requireNonNull(clock);
     }
     /** Sends one request outside a business transaction, after a durable once-send claim. Never PATCH a used deployment. */

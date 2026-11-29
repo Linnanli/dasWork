@@ -64,9 +64,8 @@ public class NativeManagementConfiguration {
         NativeV1AdminAdapter nativeSubjectAdminApi,NativeDiagnosticSubjectPin nativeDiagnosticSubjectPin) {
         return new NativeDiagnosticSubjectResolver(store,nativeSubjects,nativeSubjectAdminApi,nativeDiagnosticSubjectPin);
     }
-    @Bean NativeModelApiAdapter nativeModelApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json,org.dromara.web.enterprise.model.AiCatalogPolicy policy,
-        @Value("${enterprise.ai.native-management.off-peak-dates-supported:false}") boolean offPeakDatesSupported){
-        return new NativeModelApiAdapter(nativeManagementTransport,json,policy,Clock.systemUTC(),offPeakDatesSupported);
+    @Bean NativeModelApiAdapter nativeModelApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json,org.dromara.web.enterprise.model.AiCatalogPolicy policy){
+        return new NativeModelApiAdapter(nativeManagementTransport,json,policy,Clock.systemUTC());
     }
     @Bean NativeModelHealthApiAdapter nativeModelHealthApi(LiteLlmAdminAdapter nativeManagementTransport){
         return new NativeModelHealthApiAdapter(nativeManagementTransport,Clock.systemUTC());

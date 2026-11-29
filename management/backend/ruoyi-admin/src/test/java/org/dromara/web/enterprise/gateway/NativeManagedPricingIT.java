@@ -38,7 +38,7 @@ class NativeManagedPricingIT {
         .withNetwork(NETWORK).withNetworkAliases("native-pricing-postgres")
         .withEnv("POSTGRES_DB","native_keys").withEnv("POSTGRES_USER","native_keys").withEnv("POSTGRES_PASSWORD",PASSWORD)
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-    @Container static final GenericContainer<?> nativeService=loopback(new GenericContainer<>("daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1"),4000)
+    @Container static final GenericContainer<?> nativeService=loopback(CommunityRuntimeTestImage.container(),4000)
         .withNetwork(NETWORK).dependsOn(postgres).withExtraHost("api.provider.test","127.0.0.1")
         .withEnv("DATABASE_URL","postgresql://native_keys:"+PASSWORD+"@native-pricing-postgres:5432/native_keys")
         .withEnv("STORE_MODEL_IN_DB","True").withEnv("LITELLM_MASTER_KEY",MASTER).withEnv("LITELLM_SALT_KEY",UUID.randomUUID().toString())
@@ -49,16 +49,14 @@ class NativeManagedPricingIT {
         .withCopyToContainer(MountableFile.forClasspathResource("enterprise/litellm-pricing-upstream.py"),"/tests/upstream.py")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.key")),"/tests/server.key")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.crt")),"/tests/server.crt")
-        .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","python /tests/upstream.py & prisma db push --schema=/app/schema.prisma --skip-generate && exec litellm \"$@\"","--"))
+        .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","python /tests/upstream.py & exec litellm \"$@\"","--"))
         .withCommand("--config","/tests/config.yaml","--host","0.0.0.0","--port","4000","--num_workers","1","--ssl_keyfile_path","/tests/server.key","--ssl_certfile_path","/tests/server.crt")
         .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
 
     @AfterAll static void close() throws Exception {nativeService.stop();postgres.stop();NETWORK.close();TLS.close();}
     @BeforeAll static void verifyRuntime() throws Exception {
-        assertEquals("sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",nativeService.getDockerClient().inspectContainerCmd(nativeService.getContainerId()).exec().getImageId());
-        assertEquals(0,nativeService.execInContainer("python","/app/daswork/verify-runtime.py").getExitCode());
+        CommunityRuntimeTestImage.verifyPinned(nativeService);
         assertTrue(nativeService.getLogs().contains("DASWORK_SYNTHETIC_USAGE_HTTPS_READY"));
-        assertEquals(403,call("POST","/organization/new",Map.of("organization_alias","unlicensed","organization_id","dw-no-license")).statusCode());
     }
     private record Run(String requestId,BigDecimal amount,int promptTokens,BigDecimal nativeDurationMs) { }
 

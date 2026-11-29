@@ -7,7 +7,6 @@ import org.dromara.web.enterprise.deployment.DeploymentTestTls;
 import org.dromara.web.enterprise.execution.NativeThreadBootstrapController;
 import org.dromara.web.enterprise.execution.NativeThreadBootstrapService;
 import org.dromara.web.enterprise.execution.ExecutionInstanceService;
-import org.dromara.common.redis.utils.RedisUtils;
 import org.junit.jupiter.api.*;
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
@@ -251,16 +250,16 @@ class DesktopSessionLoginIT {
             assertEquals(401, request(entry.getKey(), entry.getValue(), token, entry.getKey().equals("GET") ? null : Map.of()).statusCode());
         assertEquals(401, request("POST", DiagnosticRetirementGateTest.WEB_COMMAND, null, Map.of()).statusCode());
     }
-    @Test void physicalGatewayRetirementCannotBeReachedWithWebHeadersAndDoesNotBreakSessionAdmission() throws Exception {
+    @Test void physicalGatewayRetirementCannotBeReachedWithWebHeadersAndDoesNotBreakKeyDelivery() throws Exception {
         try (var tls = new DeploymentTestTls()) {
             var identities = new GatewayServiceIdentity(store);
             String service = "retired-write-" + UUID.randomUUID();
             String pin = GatewayServiceIdentity.fingerprint(tls.certificate("worker"));
             store.tx(() -> { identities.register(new GatewayServiceIdentity.Registration(service, "retired-write-gateway", pin)); return null; });
-            withSessionHook(tls, identities, (base, plain, legacy) -> {
+            withGateway(tls, identities, (plain, serviceOrigin) -> {
                 var login = data("POST", "/desktop/auth/login", null, Map.of("login", "it.admin", "password", PASSWORD));
                 for (String path : java.util.stream.Stream.concat(LegacyExecutionEntryGateTest.GATEWAY_WRITES.stream(), DiagnosticRetirementGateTest.GATEWAY_WRITES.stream()).toList()) {
-                    URI trusted = URI.create(legacy).resolve(path), untrusted = URI.create(plain).resolve(path);
+                    URI trusted = URI.create(serviceOrigin).resolve(path), untrusted = URI.create(plain).resolve(path);
                     var input = HttpRequest.newBuilder(trusted).timeout(Duration.ofSeconds(10)).header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString("{\"key\":\"fixture-do-not-echo\"}")).build();
                     var reply = tls.client("worker").send(input, HttpResponse.BodyHandlers.ofString());
@@ -269,7 +268,7 @@ class DesktopSessionLoginIT {
                     String parameters = path.replace("native-request-holds", "native-request-holds;retired=1")
                         .replace("native-request-registrations", "native-request-registrations;retired=1")
                         .replace("native-diagnostic-holds", "native-diagnostic-holds;retired=1");
-                    var parameterRequest = HttpRequest.newBuilder(URI.create(legacy).resolve(parameters)).timeout(Duration.ofSeconds(10))
+                    var parameterRequest = HttpRequest.newBuilder(URI.create(serviceOrigin).resolve(parameters)).timeout(Duration.ofSeconds(10))
                         .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build();
                     assertEquals(410, tls.client("worker").send(parameterRequest, HttpResponse.BodyHandlers.ofString()).statusCode());
                     assertEquals(401, tls.client("outsider").send(input, HttpResponse.BodyHandlers.ofString()).statusCode());
@@ -279,10 +278,10 @@ class DesktopSessionLoginIT {
                         .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
                     assertEquals(403, http.send(forged, HttpResponse.BodyHandlers.ofString()).statusCode());
                 }
-                assertEquals(200, hook(tls.client(null), base, fingerprint(login)).statusCode());
+                assertEquals("NORMAL", login.get("purpose"));
                 assertNoLegacyExecutionState(); assertEquals(1, fixture.sends.get());
                 store.tx(() -> { identities.revoke(service); return null; });
-                var afterRevocation = HttpRequest.newBuilder(URI.create(legacy).resolve(LegacyExecutionEntryGateTest.GATEWAY_WRITES.getFirst()))
+                var afterRevocation = HttpRequest.newBuilder(URI.create(serviceOrigin).resolve(LegacyExecutionEntryGateTest.GATEWAY_WRITES.getFirst()))
                     .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build();
                 assertEquals(401, tls.client("worker").send(afterRevocation, HttpResponse.BodyHandlers.ofString()).statusCode());
             });
@@ -305,133 +304,59 @@ class DesktopSessionLoginIT {
         assertEquals("UNAVAILABLE", again.get("state")); assertFalse(again.containsKey("key")); assertEquals(1, fixture.sends.get());
         assertNotNull(jdbc.queryForObject("select native_fingerprint from enterprise_ai_session_key", String.class));
     }
-    @Test void physicalSessionHookDerivesOwnershipAndRejectsLogoutAccountChangeAndMissingLiveSession() throws Exception {
-        try (var tls = new DeploymentTestTls()) {
-            var identities = new GatewayServiceIdentity(store);
-            String servicePin = GatewayServiceIdentity.fingerprint(tls.certificate("worker"));
-            store.tx(() -> { identities.register(new GatewayServiceIdentity.Registration("session-hook", "session-hook-gateway", servicePin)); return null; });
-            withSessionHook(tls, identities, (base, plain, legacy) -> {
-                var login = data("POST", "/desktop/auth/login", null, Map.of("login", "it.admin", "password", PASSWORD));
-                String fingerprint = fingerprint(login), ref = login.get("sessionRef").toString();
-                String initialFingerprint = fingerprint;
-                assertEquals(200, hook(tls.client(null), base, fingerprint).statusCode());
-                assertEquals(403, hook(tls.client("worker"), legacy, initialFingerprint).statusCode());
-                assertThrows(java.io.IOException.class, () -> hook(tls.client(null), legacy, initialFingerprint));
-                var wrongMethod = HttpRequest.newBuilder(URI.create(base)).GET().build();
-                assertEquals(403, tls.client(null).send(wrongMethod, HttpResponse.BodyHandlers.ofString()).statusCode());
-                var wrongRoute = HttpRequest.newBuilder(URI.create(base).resolve("/actuator/health")).GET().build();
-                assertEquals(403, tls.client(null).send(wrongRoute, HttpResponse.BodyHandlers.ofString()).statusCode());
-                var pathAlias = HttpRequest.newBuilder(URI.create(base + ";test=1")).POST(HttpRequest.BodyPublishers.noBody()).build();
-                assertEquals(403, tls.client(null).send(pathAlias, HttpResponse.BodyHandlers.ofString()).statusCode());
-                var forged = HttpRequest.newBuilder(URI.create(plain)).header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + login.get("token")).header("X-SSL-Client-Verify", "SUCCESS")
-                    .POST(HttpRequest.BodyPublishers.ofString(hookInput(fingerprint))).build();
-                assertEquals(403, http.send(forged, HttpResponse.BodyHandlers.ofString()).statusCode());
-                assertEquals(403, hook(tls.client(null), base, "f".repeat(64)).statusCode());
-                data("POST", "/desktop/auth/logout", login.get("token").toString(), Map.of());
-                assertEquals(401, hook(tls.client(null), base, fingerprint).statusCode());
-
-                login = data("POST", "/desktop/auth/login", null, Map.of("login", "it.admin", "password", PASSWORD));
-                fingerprint = fingerprint(login); ref = login.get("sessionRef").toString();
-                RedisUtils.deleteObject("enterprise:desktop-origin:" + ref);
-                assertEquals(401, hook(tls.client(null), base, fingerprint).statusCode());
-                login = data("POST", "/desktop/auth/login", null, Map.of("login", "it.admin", "password", PASSWORD));
-                fingerprint = fingerprint(login);
-                jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=(select actor_id from enterprise_ai_desktop_session where ref=?::uuid)", login.get("sessionRef"));
-                assertEquals(401, hook(tls.client(null), base, fingerprint).statusCode());
-                login = data("POST", "/desktop/auth/login", null, Map.of("login", "it.admin", "password", PASSWORD));
-                fingerprint = fingerprint(login);
-                jdbc.update("update sys_user set account_status='DISABLED' where user_id=(select actor_id from enterprise_ai_desktop_session where ref=?::uuid)", login.get("sessionRef"));
-                assertTrue(hook(tls.client(null), base, fingerprint).statusCode() >= 400);
-                assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_ai_native_request_registration", Integer.class));
-                assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_ai_native_request_hold", Integer.class));
-            });
-        }
-    }
     @Test void javaSessionCanExpireWhileItsOriginalNativeKeyIsStillValid() throws Exception {
         var login = data("POST", "/desktop/auth/login", null, Map.of("login", "it.admin", "password", PASSWORD));
-        try (var tls = new DeploymentTestTls()) {
-            var identities = new GatewayServiceIdentity(store);
-            String servicePin = GatewayServiceIdentity.fingerprint(tls.certificate("worker"));
-            store.tx(() -> { identities.register(new GatewayServiceIdentity.Registration("session-expiry", "session-expiry-gateway", servicePin)); return null; });
-            withSessionHook(tls, identities, (base, plain, legacy) -> {
-                long userId = jdbc.queryForObject("select actor_id from enterprise_ai_desktop_session where ref=?::uuid", Long.class, login.get("sessionRef"));
-                var original = strictJson.read(jdbc.queryForObject("select specification::text from enterprise_ai_session_key where session_ref=?::uuid", String.class,
-                    login.get("sessionRef")), NativeSessionKeyContract.Specification.class);
-                var previous = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
-                Map<String, Object> shortLogin;
-                try {
-                    var issuanceRequest = new org.springframework.mock.web.MockHttpServletRequest();
-                    issuanceRequest.addHeader("User-Agent", "Mozilla/5.0 Daswork-Session-Hook-Test");
-                    org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(
-                        issuanceRequest, new org.springframework.mock.web.MockHttpServletResponse()));
-                    cn.dev33.satoken.context.SaTokenContextForThreadLocalStaff.setModelBox(
-                        new cn.dev33.satoken.servlet.model.SaRequestForServlet(issuanceRequest),
-                        new cn.dev33.satoken.servlet.model.SaResponseForServlet(new org.springframework.mock.web.MockHttpServletResponse()),
-                        new cn.dev33.satoken.servlet.model.SaStorageForServlet(issuanceRequest));
-                    // Issue a real short trusted-duration session; no existing deadline is rewritten.
-                    shortLogin = new EnterpriseSessions(store, 4).issueDesktop(store.user(userId), EnterpriseActor.NORMAL);
-                } finally {
-                    cn.dev33.satoken.context.SaTokenContextForThreadLocalStaff.clearModelBox();
-                    org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(previous);
-                }
-                Instant expiry = Instant.parse(shortLogin.get("expiresAt").toString());
-                String ref = shortLogin.get("sessionRef").toString(), fingerprint = "e".repeat(64);
-                var origin = new EnterpriseSessions.DesktopOrigin(ref, shortLogin.get("enterpriseId").toString(), userId,
-                    jdbc.queryForObject("select auth_version from enterprise_ai_desktop_session where ref=?::uuid", Long.class, ref), EnterpriseActor.NORMAL, expiry);
-                var repository = new NativeSessionKeyRepository(store, sessions, strictJson);
-                repository.claim(origin, (current, duration) -> new NativeSessionKeyContract.Specification(ref, duration,
-                    original.binding(), original.routes()));
-                repository.observe(ref, new LiteLlmAdminAdapter.NativeKey(fingerprint, "dw-session-" + ref, Instant.now().plusSeconds(86400)));
-                assertEquals(200, hook(tls.client(null), base, fingerprint).statusCode());
-                while (Instant.now().isBefore(expiry.plusMillis(30))) Thread.sleep(20);
-                assertEquals(401, hook(tls.client(null), base, fingerprint).statusCode());
-                assertTrue(jdbc.queryForObject("select native_expires_at>clock_timestamp() from enterprise_ai_session_key where session_ref=?::uuid", Boolean.class, ref));
-            });
+        long userId = jdbc.queryForObject("select actor_id from enterprise_ai_desktop_session where ref=?::uuid", Long.class, login.get("sessionRef"));
+        var original = strictJson.read(jdbc.queryForObject("select specification::text from enterprise_ai_session_key where session_ref=?::uuid", String.class,
+            login.get("sessionRef")), NativeSessionKeyContract.Specification.class);
+        var previous = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        Map<String, Object> shortLogin;
+        try {
+            var issuanceRequest = new org.springframework.mock.web.MockHttpServletRequest();
+            issuanceRequest.addHeader("User-Agent", "Mozilla/5.0 Daswork-Session-Expiry-Test");
+            org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(
+                issuanceRequest, new org.springframework.mock.web.MockHttpServletResponse()));
+            cn.dev33.satoken.context.SaTokenContextForThreadLocalStaff.setModelBox(
+                new cn.dev33.satoken.servlet.model.SaRequestForServlet(issuanceRequest),
+                new cn.dev33.satoken.servlet.model.SaResponseForServlet(new org.springframework.mock.web.MockHttpServletResponse()),
+                new cn.dev33.satoken.servlet.model.SaStorageForServlet(issuanceRequest));
+            // Issue a real short trusted-duration session; no existing deadline is rewritten.
+            shortLogin = new EnterpriseSessions(store, 4).issueDesktop(store.user(userId), EnterpriseActor.NORMAL);
+        } finally {
+            cn.dev33.satoken.context.SaTokenContextForThreadLocalStaff.clearModelBox();
+            org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(previous);
         }
+        Instant expiry = Instant.parse(shortLogin.get("expiresAt").toString());
+        String ref = shortLogin.get("sessionRef").toString(), fingerprint = "e".repeat(64);
+        var origin = new EnterpriseSessions.DesktopOrigin(ref, shortLogin.get("enterpriseId").toString(), userId,
+            jdbc.queryForObject("select auth_version from enterprise_ai_desktop_session where ref=?::uuid", Long.class, ref), EnterpriseActor.NORMAL, expiry);
+        var repository = new NativeSessionKeyRepository(store, sessions, strictJson);
+        repository.claim(origin, (current, duration) -> new NativeSessionKeyContract.Specification(ref, duration,
+            original.binding(), original.routes()));
+        repository.observe(ref, new LiteLlmAdminAdapter.NativeKey(fingerprint, "dw-session-" + ref, Instant.now().plusSeconds(86400)));
+        assertEquals(ref, sessions.readDesktopOrigin(userId, origin.authVersion(), ref).reference());
+        while (Instant.now().isBefore(expiry.plusMillis(30))) Thread.sleep(20);
+        assertEquals(401, request("GET", "/desktop/auth/me", shortLogin.get("token").toString(), null).statusCode());
+        assertTrue(jdbc.queryForObject("select native_expires_at>clock_timestamp() from enterprise_ai_session_key where session_ref=?::uuid", Boolean.class, ref));
     }
-    private String fingerprint(Map<String, Object> login) {
-        return AiContentHash.sha256(map(login.get("modelCredential")).get("key").toString().getBytes(StandardCharsets.US_ASCII));
-    }
-    private String hookInput(String fingerprint) {
-        return json.writeValueAsString(new NativeSessionAdmissionController.Input(NativeSessionAdmissionService.CONTRACT, fingerprint, UUID.randomUUID().toString()));
-    }
-    private HttpResponse<String> hook(HttpClient client, String base, String fingerprint) throws Exception {
-        return client.send(HttpRequest.newBuilder(URI.create(base)).timeout(Duration.ofSeconds(10)).header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(hookInput(fingerprint))).build(), HttpResponse.BodyHandlers.ofString());
-    }
-    @FunctionalInterface private interface SessionHookAction { void run(String base, String plain, String legacy) throws Exception; }
-    private void withSessionHook(DeploymentTestTls tls, GatewayServiceIdentity identities, SessionHookAction action) throws Exception {
+    @FunctionalInterface private interface GatewayAction { void run(String plain, String serviceOrigin) throws Exception; }
+    private void withGateway(DeploymentTestTls tls, GatewayServiceIdentity identities, GatewayAction action) throws Exception {
         var transport = new GatewayTlsTransport("127.0.0.1", 0, tls.server.toString(), tls.password, tls.trust.toString(), tls.password);
-        var loopback = java.net.NetworkInterface.getByInetAddress(java.net.InetAddress.getByName("127.0.0.1"));
-        var hookTransport = new SessionHookTlsTransport(loopback.getName(), 0, tls.server.toString(), tls.password);
-        var application = new org.springframework.web.context.support.AnnotationConfigWebApplicationContext();
-        application.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource("session-hook", Map.of("enterprise.enabled", "true", "enterprise.ai.gateway.enabled", "true")));
-        application.addBeanFactoryPostProcessor(beans -> {
-            beans.registerSingleton("sessionAdmission", new NativeSessionAdmissionService(store, sessions));
-            beans.registerSingleton("strictJson", strictJson);
-        });
-        application.register(SessionHookHttpConfiguration.class);
         var factory = new org.springframework.boot.jetty.servlet.JettyServletWebServerFactory(); factory.setPort(0); factory.setAddress(java.net.InetAddress.getLoopbackAddress());
-        factory.addServerCustomizers(transport::install, hookTransport::install);
+        factory.addServerCustomizers(transport::install);
         var server = factory.getWebServer(context -> {
-            application.setServletContext(context);
-            var servlet = context.addServlet("session-hook", new org.springframework.web.servlet.DispatcherServlet(application)); servlet.setLoadOnStartup(1); servlet.addMapping("/");
-            var filter = context.addFilter("session-tls", new GatewayServiceFilter(transport, identities, hookTransport)); filter.setAsyncSupported(true);
+            var filter = context.addFilter("gateway-tls", new GatewayServiceFilter(transport, identities)); filter.setAsyncSupported(true);
             filter.addMappingForUrlPatterns(EnumSet.of(jakarta.servlet.DispatcherType.REQUEST), false, "/*");
             var gate = context.addFilter("enterprise-gate", new EnterpriseGateFilter(mock(EnterpriseAuthService.class), sessions)); gate.setAsyncSupported(true);
             gate.addMappingForUrlPatterns(EnumSet.of(jakarta.servlet.DispatcherType.REQUEST), true, "/*");
+            var servlet = context.addServlet("gateway-terminal", new jakarta.servlet.http.HttpServlet() {});
+            servlet.addMapping("/");
         });
         try {
             server.start();
-            action.run("https://localhost:" + hookTransport.localPort() + NativeSessionAdmissionController.PATH,
-                "http://127.0.0.1:" + server.getPort() + NativeSessionAdmissionController.PATH,
-                "https://localhost:" + transport.localPort() + NativeSessionAdmissionController.PATH);
-        } finally { server.stop(); application.close(); }
+            action.run("http://127.0.0.1:" + server.getPort(), "https://localhost:" + transport.localPort());
+        } finally { server.stop(); }
     }
-    @TestConfiguration(proxyBeanMethods=false) @org.springframework.web.servlet.config.annotation.EnableWebMvc
-    @Import({NativeSessionAdmissionController.class, EnterpriseGateConfig.Errors.class})
-    static class SessionHookHttpConfiguration { }
     private HttpResponse<String> request(String method, String path, String token, Object body) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).timeout(Duration.ofSeconds(60)).header("Content-Type", "application/json");
         if (token != null) request.header("Authorization", "Bearer " + token);

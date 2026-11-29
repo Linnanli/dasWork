@@ -1,8 +1,0 @@
-enterprise:
-  ai:
-    gateway:
-      session-hook:
-        interface-name: daswork-edge
-        port: 9444
-    native-management:
-      off-peak-dates-supported: ${ENTERPRISE_NATIVE_OFF_PEAK_DATES:false}

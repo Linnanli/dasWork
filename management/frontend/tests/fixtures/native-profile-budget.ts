@@ -52,7 +52,7 @@ export async function verifyNativeProfileBudget({
   const calls = async () => ((await logs()).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
   type Observation = { authorizationPresent: boolean; bearerPresent: boolean; status: number;
     failureClasses: string[]; callId?: string | null };
-  const candidate = deployment.profileEvidence.cleanRoom !== undefined;
+  const candidate = deployment.profileEvidence.communityProvider !== undefined;
   const observations = async (): Promise<Observation[]> => {
     if (candidate) {
       const observed = deployment.budgetInferenceObservations();

@@ -8,4 +8,4 @@ services:
       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-pricing-upstream.py:/tests/upstream.py:ro
       - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.crt:/tests/upstream.crt:ro
       - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.key:/tests/upstream.key:ro
-    entrypoint: [sh, -c, 'python /tests/upstream.py & prisma db push --schema=/app/schema.prisma --skip-generate && exec /app/.venv/bin/python -m uvicorn daswork_native_policy.app:create_app --factory "$@"', '--']
+    entrypoint: [sh, -c, 'python /tests/upstream.py & exec litellm "$@"', '--']

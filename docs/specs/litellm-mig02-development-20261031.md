@@ -6,8 +6,8 @@
 
 - [NativeSessionAdmissionController](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionController.java) 提供独立 mTLS POST `/enterprise/internal/ai/session-admission`。复用原服务证书、connector、身份撤销和严格 JSON 读取；不接受 Web/Desktop Token、转发头、自报用户/会话/模型/任务或签名。字段、大小及响应见[T01](litellm-a04-t01-contract-checklist.md#2-desktop-与-hook-目标合同)。
 - [NativeSessionAdmissionService](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeSessionAdmissionService.java) 按 V050 不可变 Key 指纹关联取得用户/会话，复用真实 Sa-Token/Redis 和 PG 会话检查。外部会话读取不持 PG 锁；返回前重核服务身份、账户、原期限及撤销状态。只返回同次观察，没有请求新写、计数或持久许可，也不重新计算 D01 模型授权或预算。
-- [SessionPolicy](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/session.py) 比对 HTTP Key 指纹与 LiteLLM 原生认证结果。每次 Router deployment 发送前经物理 mTLS 查询 Java，原生认证、权限、预算和限流继续由 LiteLLM 执行。上游重试重新检查；检查失败后同次请求不继续尝试。原生认证失败终止请求，不调用旧任务认证失败/替换命令。
-- [factory](../../management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py) 默认且仅接受 `LITELLM_SESSION_ADMISSION_V1`，拒绝旧 hold/V2 profile。新路径不读取旧 turn 证明/正文摘要，不安装任务 deadline、watcher 或 finish 命令。旧模块、历史回执及必要存量责任按[退出方案](litellm-legacy-exit-plan-20261030.md)保留；这不表示旧 Java 写入口及 Main 依赖已全部退出。
+- [SessionPolicy](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/daswork_native_policy/session.py) 比对 HTTP Key 指纹与 LiteLLM 原生认证结果。每次 Router deployment 发送前经物理 mTLS 查询 Java，原生认证、权限、预算和限流继续由 LiteLLM 执行。上游重试重新检查；检查失败后同次请求不继续尝试。原生认证失败终止请求，不调用旧任务认证失败/替换命令。
+- [factory](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/native-policy-v1/daswork_native_policy/app.py) 默认且仅接受 `LITELLM_SESSION_ADMISSION_V1`，拒绝旧 hold/V2 profile。新路径不读取旧 turn 证明/正文摘要，不安装任务 deadline、watcher 或 finish 命令。旧模块、历史回执及必要存量责任按[退出方案](litellm-legacy-exit-plan-20261030.md)保留；这不表示旧 Java 写入口及 Main 依赖已全部退出。
 
 新增的薄接口是因为旧登记/证明/最终发送 API 的语义已取消，不能用旧回执改义。它复用现有 mTLS、V050 关联、会话存储和校验，没有新增表、持久请求状态、后台任务或模型客户端；仅在外部读取后重核可变权威，不重复检查已冻结的 Key 关联或模型权限。检查只描述当时事实，不保证后续会话不会失效。
 

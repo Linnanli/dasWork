@@ -23,7 +23,7 @@ export async function verifyNativeProfileLogoutRecovery({ page, deployment, chec
     from "LiteLLM_VerificationToken") x`));
   const logs = () => deployment.compose(['logs', '--no-color', 'litellm']);
   const calls = async () => ((await logs()).match(/DASWORK_SESSION_SYNTHETIC_CALL /g) ?? []).length;
-  const cleanRoom = deployment.profileEvidence.cleanRoom !== undefined;
+  const cleanRoom = deployment.profileEvidence.communityProvider !== undefined;
   const deleteFailures = async () => {
     const output = cleanRoom ? await deployment.compose(['logs', '--no-color', 'litellm-postgres']) : await logs();
     return (output.match(/(?:^|\s)DASWORK_TEST_SESSION_DELETE_UNAVAILABLE\s*$/gm) ?? []).length;

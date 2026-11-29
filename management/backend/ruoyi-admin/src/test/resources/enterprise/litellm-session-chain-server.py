@@ -1,86 +1,26 @@
-"""Isolated session-chain licence fixture. All authentication, budgets and Hook code are production code."""
+"""Isolated transport fault fixture over the native community Proxy."""
 import asyncio
 import faulthandler
 import json
 import os
 import re
-import subprocess
-import sys
 from contextvars import ContextVar
 from hashlib import sha256
 from pathlib import Path
 from uuid import UUID
 from urllib.parse import urlsplit
-from unittest.mock import patch
 
-import uvicorn
 
 database = urlsplit(os.environ.get("DATABASE_URL", ""))
 if (os.environ.get("DASWORK_NATIVE_SESSION_CHAIN_TEST") != "1"
-        or os.environ.get("DASWORK_NATIVE_CONTRACT_MOCK_LICENSE") != "1"
         or database.hostname != "litellm-postgres" or database.path != "/native_keys"):
-    raise SystemExit("Mock licence requires the owned session-chain test database")
+    raise SystemExit("Requires the owned session-chain test database")
 
-bundled_tag_budget = Path("/app/daswork/tag-budget-manifest.json").is_file()
-temporary_tag_budget = os.environ.get("DASWORK_NATIVE_TAG_BUDGET_PENDING_SCHEMA_TEST") == "true"
-if bundled_tag_budget:
-    if (temporary_tag_budget or os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") != "NATIVE_PROFILE"
-            or not os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO", "").startswith("BUDGET_")):
-        raise SystemExit("Bundled Tag budget requires the owned native budget profile and product maintenance command")
-    # Prisma has initialized the owned database. There are no existing Tag periods to reconcile.
-    subprocess.run([
-        sys.executable, "-m", "daswork_native_policy.tag_budget", "upgrade",
-    ], input="{}", text=True, check=True)
-elif temporary_tag_budget:
-    if os.environ.get("DASWORK_NATIVE_CALENDAR_SCENARIO") != "SCHEDULED_BUDGET_CYCLE":
-        raise SystemExit("Tag budget candidate schema requires the isolated scheduled calendar")
-    subprocess.run([
-        "prisma", "db", "execute", "--schema=/app/schema.prisma",
-        "--file=/app/daswork-a04-test/tag-budget-pending.sql",
-    ], check=True)
+from litellm.proxy import proxy_cli, proxy_server
 
 _profile_startup_trace = os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
-_hook_load = _profile_startup_trace and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') == 'HOOK_LOAD'
 _observe_stop_budget = _profile_startup_trace and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') == 'BUDGET_CANCELLATION'
 _stop_budget_trace = ContextVar('stop_budget_trace', default=None)
-if _profile_startup_trace:
-    # Stack names only, before heavyweight imports; never locals, credentials or request data.
-    faulthandler.dump_traceback_later(75, repeat=False)
-    print('DASWORK_PROFILE_STARTUP LICENSE_IMPORT', flush=True)
-from litellm.proxy.auth.litellm_license import LicenseCheck
-if _profile_startup_trace:
-    print('DASWORK_PROFILE_STARTUP APP_IMPORT', flush=True)
-from daswork_native_policy.app import create_app
-if _hook_load:
-    import time
-    from contextvars import ContextVar
-    from daswork_native_policy.control import HttpsControlClient
-    from daswork_native_policy.session import SessionPolicy
-
-    phase = ContextVar('hook_load_phase', default=None)
-    deployment_hook = SessionPolicy.async_pre_call_deployment_hook
-    exchange = HttpsControlClient.exchange
-
-    async def timed_deployment_hook(self, kwargs, call_type):
-        reset = phase.set(getattr(call_type, 'value', call_type))
-        try:
-            return await deployment_hook(self, kwargs, call_type)
-        finally:
-            phase.reset(reset)
-
-    async def timed_exchange(self, *args, **kwargs):
-        start = time.perf_counter()
-        try:
-            return await exchange(self, *args, **kwargs)
-        finally:
-            sample = {'phase': phase.get(), 'totalMs': (time.perf_counter() - start) * 1000}
-            print('DASWORK_TEST_HOOK_LOAD ' + json.dumps(sample), flush=True)
-
-    SessionPolicy.async_pre_call_deployment_hook = timed_deployment_hook
-    HttpsControlClient.exchange = timed_exchange
-    print('DASWORK_TEST_HOOK_SOURCE ' + sys.modules[HttpsControlClient.__module__].__file__, flush=True)
-if _profile_startup_trace:
-    print('DASWORK_PROFILE_STARTUP APP_IMPORTED', flush=True)
 
 
 class SessionKeyWriteFaultBoundary:
@@ -151,7 +91,7 @@ class SessionKeyWriteFaultBoundary:
 
 
 class SessionFaultBoundary:
-    """Test-only transport barriers. Native authentication and the session Hook still run unchanged."""
+    """Test-only transport barriers before native authentication and around Key deletion."""
     def __init__(self, app):
         self.app = app
         self.root = Path('/test-native-faults')
@@ -206,7 +146,7 @@ class SessionFaultBoundary:
                 return buffered.pop(0)
             return await receive()
 
-        result = {'status': None, 'sessionCheckRejected': False, 'nativeAuthenticationRejected': False,
+        result = {'status': None, 'nativeAuthenticationRejected': False,
                   'nativeModelAuthorizationRejected': False}
         if os.environ.get('DASWORK_NATIVE_SESSION_BUDGET_TEST') == 'true':
             result['nativeBudgetRejected'] = False
@@ -225,17 +165,13 @@ class SessionFaultBoundary:
                 raise RuntimeError('Owned inference gate release timed out')
             await asyncio.sleep(0.025)
 
-        hook_authentication_rejected = False
 
         async def observed(message):
-            nonlocal hook_authentication_rejected
             if message['type'] == 'http.response.start':
                 result['status'] = message['status']
             elif message['type'] == 'http.response.body':
                 # Retain only known public reason classes, never response text or request material.
                 body = message.get('body', b'')
-                result['sessionCheckRejected'] |= b'NATIVE_SESSION_CHECK_UNAVAILABLE' in body
-                hook_authentication_rejected |= b'NATIVE_SESSION_AUTHENTICATION_REQUIRED' in body
                 result['nativeAuthenticationRejected'] |= b'Key is blocked.' in body
                 result['nativeModelAuthorizationRejected'] |= (
                     b'not available for this API key, or the model name is invalid' in body
@@ -248,9 +184,7 @@ class SessionFaultBoundary:
         try:
             await self.app(scope, replay_receive, observed)
         finally:
-            result['nativeAuthenticationRejected'] |= (
-                result['status'] == 401 and not hook_authentication_rejected and not result['sessionCheckRejected']
-            )
+            result['nativeAuthenticationRejected'] |= result['status'] == 401
             # Publish complete observations; a polling reader must never see a partially written JSON file.
             pending_result = self.root / (identity + '.done.tmp')
             pending_result.write_text(json.dumps(result))
@@ -449,47 +383,35 @@ class SessionInferenceObservation:
             print('DASWORK_SESSION_INFERENCE_AUTH ' + json.dumps(result), flush=True)
 
 
-print("DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT FORMAL ACCEPTANCE", flush=True)
 if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'COMPACTION':
-    # One stack-only diagnostic for the owned startup gap; no locals, bodies or credentials.
     faulthandler.dump_traceback_later(75, repeat=False)
-with patch.object(LicenseCheck, "is_premium", return_value=True):
-    app = create_app()
-    if _observe_stop_budget:
-        observe_stop_budget_cleanup()
-    if _profile_startup_trace:
-        faulthandler.cancel_dump_traceback_later()
-        print('DASWORK_PROFILE_STARTUP APP_CREATED', flush=True)
-    profile = os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
-    profile_scenario = os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO')
-    key_delivery = profile and profile_scenario in ('KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH')
-    if os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true' or key_delivery:
-        app = SessionKeyWriteFaultBoundary(app)
-    if key_delivery:
-        app = SessionKeyCreationBoundary(app)
-    if (os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'NATIVE_PROFILE'
-            and os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') == 'TEAM_TRANSPORT'):
-        app = TeamWriteTransportBoundary(app)
-    if (os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true'
-            or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true'
-            or (profile and profile_scenario in ('SESSION_CHECK_RECOVERY', 'LOGOUT_RECOVERY', 'LOGOUT_REJECTION', 'SECURITY_REVOCATION'))
-            or os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') in ('SECURITY_REVOCATION', 'PROVIDER_RECOVERY')):
-        app = SessionFaultBoundary(app)
-    if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'SECURITY_REVOCATION':
-        print('DASWORK_TEST_SESSION_GATE ' + json.dumps({
-            'phase': 'SETUP', 'enabled': isinstance(app, SessionFaultBoundary)
-        }), flush=True)
-    if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'PROVIDER_RECOVERY':
-        from provider_recovery_faults import ProviderRecoveryFaultBoundary
-        app = ProviderRecoveryFaultBoundary(app)
-    if os.environ.get('DASWORK_NATIVE_BUDGET_RECOVERY_TEST') == 'true':
-        from budget_recovery_faults import BudgetRecoveryFaultBoundary
-        app = BudgetRecoveryFaultBoundary(app)
-    if os.environ.get('DASWORK_NATIVE_BUDGET_CYCLE_TEST') == 'true':
-        from budget_cycle_clock import BudgetCycleClockBoundary
-        app = BudgetCycleClockBoundary(app)
-    app = SessionInferenceObservation(app)
-    uvicorn.run(app, host="0.0.0.0", port=4000, lifespan="on",
-                ssl_keyfile="/test-native/server.key", ssl_certfile="/test-native/server.crt")
-if os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO') == 'COMPACTION':
-    faulthandler.cancel_dump_traceback_later()
+if _observe_stop_budget:
+    observe_stop_budget_cleanup()
+
+app = proxy_server.app
+scenario = os.environ.get('DASWORK_NATIVE_SESSION_SCENARIO')
+profile_scenario = os.environ.get('DASWORK_NATIVE_PROFILE_SCENARIO') if _profile_startup_trace else None
+key_delivery = profile_scenario in ('KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH')
+if os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true' or key_delivery:
+    app.add_middleware(SessionKeyWriteFaultBoundary)
+if key_delivery:
+    app.add_middleware(SessionKeyCreationBoundary)
+if profile_scenario == 'TEAM_TRANSPORT':
+    app.add_middleware(TeamWriteTransportBoundary)
+if (os.environ.get('DASWORK_NATIVE_SESSION_FAULTS_TEST') == 'true'
+        or os.environ.get('DASWORK_NATIVE_SESSION_ACCESS_TEST') == 'true'
+        or profile_scenario in ('LOGOUT_RECOVERY', 'SECURITY_REVOCATION')
+        or scenario in ('SECURITY_REVOCATION', 'PROVIDER_RECOVERY')):
+    app.add_middleware(SessionFaultBoundary)
+if scenario == 'PROVIDER_RECOVERY':
+    from provider_recovery_faults import ProviderRecoveryFaultBoundary
+    app.add_middleware(ProviderRecoveryFaultBoundary)
+if os.environ.get('DASWORK_NATIVE_BUDGET_RECOVERY_TEST') == 'true':
+    from budget_recovery_faults import BudgetRecoveryFaultBoundary
+    app.add_middleware(BudgetRecoveryFaultBoundary)
+if os.environ.get('DASWORK_NATIVE_BUDGET_CYCLE_TEST') == 'true':
+    from budget_cycle_clock import BudgetCycleClockBoundary
+    app.add_middleware(BudgetCycleClockBoundary)
+app.add_middleware(SessionInferenceObservation)
+
+proxy_cli.run_server()

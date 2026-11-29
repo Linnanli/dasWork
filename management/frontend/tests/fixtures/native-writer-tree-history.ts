@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import type { NativeLogView } from '../../src/api/enterprise/nativeLogTypes.js';
 import { command, loginPage, type Enterprise } from './enterprise.js';
@@ -14,29 +13,6 @@ type WriterRow = {
   prompt_tokens: string; completion_tokens: string; total_tokens: string;
   litellm_call_id: string | null; spend: string; key_fingerprint: string | null;
 };
-type RetryDaily = {
-  kind: string; subject: string; requests: number; successful: number; failed: number;
-  spend: number; input: number; output: number;
-};
-
-async function retryDaily(deployment: NativeProfileDeployment, user: string): Promise<RetryDaily[]> {
-  const reports = [
-    ['organization', 'LiteLLM_DailyOrganizationSpend', 'organization_id'],
-    ['team', 'LiteLLM_DailyTeamSpend', 'team_id'],
-    ['user', 'LiteLLM_DailyUserSpend', 'user_id'],
-    ['tag', 'LiteLLM_DailyTagSpend', 'tag'],
-  ].map(([kind, table, subject]) => `select '${kind}' as kind, d.${subject} as subject,
-      sum(d.api_requests) as requests, sum(d.successful_requests) as successful,
-      sum(d.failed_requests) as failed, sum(d.spend) as spend,
-      sum(d.prompt_tokens) as input, sum(d.completion_tokens) as output
-    from "${table}" d join owned_key k on d.api_key=k.token group by d.${subject}`);
-  return JSON.parse(await deployment.nativeSql(`with owned_key as (
-      select token from "LiteLLM_VerificationToken" where user_id='${user}'
-    ), reports as (${reports.join(' union all ')})
-    select coalesce(json_agg(reports order by kind,subject),'[]'::json) from reports`));
-}
-
-/** Actual inference/writer and business tree mutation; no spend inserts or synthetic mapping receipts. */
 export async function verifyNativeWriterTreeHistory({
   page, managementPage, testInfo, deployment, admin, native, employeeId, departmentId, modelId,
   originalParentId, destinationParentId, diagnostics, onGate, checkpoint, proof
@@ -49,7 +25,7 @@ export async function verifyNativeWriterTreeHistory({
   Object.assign(proof, { accepted: false, formalAcceptance: false, paidSupplierCalls: 0, spendRowsInsertedByTest: 0,
     completePersonnelAggregationClaimed: false, completeness: 'UNCONFIRMED', currencyEvidence: 'UNVERIFIED', reads: [] });
   expect(deployment.profileEvidence.productionImagesUsed).toBe(true);
-  const cleanRoom = Boolean(deployment.profileEvidence.cleanRoom);
+  const cleanRoom = Boolean(deployment.profileEvidence.communityProvider);
   for (const id of [employeeId, departmentId, modelId, originalParentId, destinationParentId]) expect(id).toMatch(/^[1-9][0-9]*$/);
   const mappings: Record<string, { native_id: string; team_id: string }> = Object.fromEntries(JSON.parse(await deployment.sql(
     `select json_agg(x) from (select subject_id::text,native_id,team_id from enterprise_ai_native_subject
@@ -315,110 +291,6 @@ export async function verifyNativeWriterTreeHistory({
       fresh: { ...rejection, upstreamDelta: 0, spendRowDelta: 1, row: failure }, restored: { ...restored, row: restoredRow },
       originalKeyAndSessionRetained: true, checkpoint: 'pre-call callback after reservation' };
     checkpoint('actual-desktop-in-flight-model-revocation-fresh-key-denial-same-thread-restoration');
-
-    if (deployment.retryRevocationEnabled) {
-      const attempts = async () => (await deployment.compose(['logs', '--no-color', 'litellm']))
-        .split('DASWORK_SESSION_RETRY_WAIT_503').length - 1;
-      expect(await attempts()).toBe(0);
-      const beforeCalls = await calls();
-      const countsBefore = await databaseSpendCount();
-      const dailyBefore = await retryDaily(deployment, user);
-      const deploymentId = restoredRow.model_id;
-      await deployment.setOwnedRetryProviderRoute(deploymentId, true);
-      const runRetry = async () => {
-        const started = performance.now();
-        const [reply, blockedWithinMs] = await Promise.all([
-          deployment.probeOriginalDesktopRetry('dw-model-' + modelId),
-          (async () => {
-            await expect.poll(attempts, { timeout: 15_000 }).toBe(1);
-            await changeGrant([]);
-            await expect.poll(async () => (await key()).blocked, { timeout: 25_000 }).toBe(true);
-            return Math.round(performance.now() - started);
-          })(),
-        ]);
-        return { reply, blockedWithinMs, elapsedMs: Math.round(performance.now() - started) };
-      };
-      const { reply, blockedWithinMs, elapsedMs } = await runRetry()
-        .finally(() => deployment.setOwnedRetryProviderRoute(deploymentId, false));
-      const physicalSends = await calls() - beforeCalls;
-      const retryLogs = (await deployment.compose(['logs', '--no-color', 'litellm']))
-        .split('\n').filter(line => reply.callId && line.includes(`call=${reply.callId}`));
-      proof.retryRevocation = { ...reply, blockedWithinMs, elapsedMs, physicalSends,
-        checkpoints: retryLogs.flatMap(line => Array.from(line.matchAll(/\bcheckpoint=([a-z_]+)\b/g), match => match[1])) };
-      expect(blockedWithinMs).toBeLessThan(45_000);
-      expect(elapsedMs).toBeGreaterThanOrEqual(49_000);
-      expect(reply).toMatchObject({ status: 400, errorType: 'daswork_policy_rejected',
-        errorMessage: 'NATIVE_SESSION_CHECK_UNAVAILABLE', callId: expect.stringMatching(/^[a-f0-9-]{36}$/) });
-      expect(physicalSends).toBe(1);
-      await expect.poll(async () => BigInt(await databaseSpendCount()), { timeout: 20_000 })
-        .toBe(BigInt(countsBefore) + 1n);
-      const fee = (await rows()).filter(row => row.litellm_call_id === reply.callId);
-      expect(fee).toHaveLength(1);
-      expect(fee[0]).toMatchObject({ organization_id: movedKey.organization_id, native_user: user, team_id: movedKey.team_id,
-        key_fingerprint: movedKey.secret_fingerprint, model_id: deploymentId, request_tags: movedKey.tags,
-        prompt_tokens: '0', completion_tokens: '0', total_tokens: '0' });
-      expect(Number(fee[0]!.spend)).toBe(0);
-      expect(BigInt(await databaseSpendCount())).toBe(BigInt(countsBefore) + 1n);
-      const dailyAfter = await retryDaily(deployment, user);
-      proof.retryRevocation = { ...proof.retryRevocation, row: fee[0], dailyBefore, dailyAfter };
-      const affected = new Set([
-        `organization/${movedKey.organization_id}`, `team/${movedKey.team_id}`, `user/${user}`,
-        ...fee[0]!.request_tags.map(tag => `tag/${tag}`),
-      ]);
-      const expectedDaily = dailyBefore.map(before => affected.delete(`${before.kind}/${before.subject}`)
-        ? { ...before, requests: before.requests + 1, failed: before.failed + 1 }
-        : before);
-      expect(affected.size).toBe(0);
-      expect(dailyAfter).toEqual(expectedDaily);
-      expect(retryLogs.some(line =>
-        line.includes(`checkpoint=retry_admission call=${reply.callId} category=SessionAuthenticationError`)))
-        .toBe(true);
-      await changeGrant([modelId]);
-      await expect.poll(async () => (await key()).blocked, { timeout: 45_000 }).toBe(false);
-      checkpoint('actual-java-revocation-during-provider-retry-wait-prevents-second-physical-send');
-    }
-
-    if (deployment.countCredentialRevocationEnabled) {
-      const feesBefore = await databaseSpendCount();
-      const dailyBefore = await retryDaily(deployment, user);
-      const model = 'dw-model-' + modelId;
-      const cases = [];
-      await deployment.setOwnedCountCredential(restoredRow.model_id, true);
-      try {
-        for (const path of ['/responses/input_tokens', '/v1/responses/input_tokens'] as const) {
-          const revokedId = randomUUID();
-          const epochBefore = await policyEpoch();
-          let epochBlocked = '';
-          const revoked = await deployment.probeOriginalDesktopCount(model, path, revokedId, async () => {
-            await changeGrant([]);
-            await expect.poll(async () => (await key()).blocked, { timeout: 25_000 }).toBe(true);
-            epochBlocked = await policyEpoch();
-            expect(BigInt(epochBlocked)).toBeGreaterThan(BigInt(epochBefore));
-          }).finally(async () => {
-            await changeGrant([modelId]);
-            await expect.poll(async () => (await key()).blocked, { timeout: 25_000 }).toBe(false);
-          });
-          const restoredId = randomUUID();
-          const restored = await deployment.probeOriginalDesktopCount(model, path, restoredId, async () => undefined);
-          cases.push({ path, revokedId, restoredId, epochBefore, epochBlocked, revoked, restored });
-        }
-      } finally {
-        await deployment.setOwnedCountCredential(restoredRow.model_id, false);
-      }
-      const feesAfter = await databaseSpendCount();
-      const dailyAfter = await retryDaily(deployment, user);
-      proof.countCredentialRevocation = { cases, feesBefore, feesAfter, dailyBefore, dailyAfter };
-      expect(feesAfter).toBe(feesBefore);
-      expect(dailyAfter).toEqual(dailyBefore);
-      expect(await key()).toEqual(movedKey);
-      expect(await java()).toBe(originalJava);
-      for (const scenario of cases) {
-        expect(scenario.revoked).toMatchObject({ status: 400, errorType: 'daswork_policy_rejected',
-          errorMessage: 'NATIVE_SESSION_CHECK_UNAVAILABLE', callId: expect.stringMatching(/^[a-f0-9-]{36}$/), actualSends: 0 });
-        expect(scenario.restored).toMatchObject({ status: 200, inputTokens: 19, actualSends: 1 });
-      }
-      checkpoint('actual-java-revocation-while-count-provider-credential-is-pending');
-    }
 
     const rowsBeforeTransfer = await rows();
     const versionBeforeTransfer = await organizationVersion();

@@ -29,12 +29,10 @@ import java.util.concurrent.atomic.*;
 import static org.dromara.web.enterprise.gateway.LiteLlmAdminAdapter.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Original HTTP/PG source-overlay/target contracts; legacy registration setup is a historical fixture, not current-chain acceptance. */
+/** Real HTTPS and PostgreSQL against the pinned community image. */
 @Tag("integration") @Testcontainers @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.source",matches="true")
 class NativeV1SourceContractIT {
-    private static final boolean TARGET_RUNTIME=Boolean.getBoolean("daswork.native.target-runtime");
-    private static final boolean COST_REPLAY_PATCH=Boolean.getBoolean("daswork.native.cost-replay-patch");
     private static final DeploymentTestTls TLS=new DeploymentTestTls();
     private static final String PASSWORD=UUID.randomUUID().toString(),MASTER="sk-"+UUID.randomUUID().toString(),SALT=UUID.randomUUID().toString();
     private static final JsonMapper MAPPER=JsonMapper.builder().build();private static final AiJson JSON=new AiJson(MAPPER);
@@ -44,7 +42,7 @@ class NativeV1SourceContractIT {
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(5432))))
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
-    @Container static final GenericContainer<?> litellm=new GenericContainer<>(TARGET_RUNTIME?(COST_REPLAY_PATCH?"daswork/litellm-native-runtime:246c0e12-off-peak-dates-v1":"daswork/litellm-native-runtime:246c0e12-unpatched"):(COST_REPLAY_PATCH?"daswork/litellm-native-source-contract:246c0e12-off-peak-dates-v1":"daswork/litellm-native-source-contract:246c0e12"))
+    @Container static final GenericContainer<?> litellm=CommunityRuntimeTestImage.container()
         .withNetwork(NETWORK).dependsOn(postgres).withExposedPorts(4000)
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(4000))))
         .withEnv("DATABASE_URL","postgresql://native_keys:"+PASSWORD+"@key-postgres:5432/native_keys")
@@ -52,39 +50,11 @@ class NativeV1SourceContractIT {
         .withCopyToContainer(MountableFile.forHostPath(configuration()),"/tests/config.yaml")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.key")),"/tests/server.key")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.crt")),"/tests/server.crt")
-        .withCreateContainerCmdModifier(c->c.withEntrypoint("sh","-c","prisma db push --schema="+(TARGET_RUNTIME?"/app/schema.prisma":"/snapshot/schema.prisma")+" --skip-generate && exec "+(TARGET_RUNTIME?"litellm":"python /test-fixture/start_proxy.py")+" \"$@\"","--"))
         .withCommand("--config","/tests/config.yaml","--host","0.0.0.0","--port","4000","--num_workers","1","--ssl_keyfile_path","/tests/server.key","--ssl_certfile_path","/tests/server.crt")
         .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
 
+    @BeforeAll static void verifyRuntime() throws Exception {CommunityRuntimeTestImage.verifyPinned(litellm);}
     @AfterAll static void close() throws Exception {litellm.stop();postgres.stop();TLS.close();NETWORK.close();}
-    @Test @Order(1) void importsAreFixedSourceAndOrganizationLicenseCheckRemainsIntact() throws Exception {
-        var labels=litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec().getConfig().getLabels();
-        assertEquals("246c0e126b6ef09654af058a9f0cb966ad78c18d",labels.get("org.daswork.source-commit"));
-        if(COST_REPLAY_PATCH)assertEquals("daswork-router-cost-replay-off-peak-dates-v1",labels.get("org.daswork.runtime-patch"));
-        else assertTrue(labels.get("org.daswork.runtime-patch")==null || "none".equals(labels.get("org.daswork.runtime-patch")));
-        if(TARGET_RUNTIME){
-            assertEquals("LITELLM_NATIVE_RUNTIME_V1",labels.get("org.daswork.profile"));
-            var verified=litellm.execInContainer("python","/app/daswork/verify-runtime.py");
-            assertEquals(0,verified.getExitCode(),"The installed target runtime must match its baked manifest");
-            assertTrue(verified.getStdout().contains("\"status\": \"PASS\""));
-            var nativeCall=litellm.execInContainer("python","-c","""
-                from litellm.rust_bridge import get_native_bridge
-                stats=get_native_bridge().gil_stats()
-                if not isinstance(stats,dict) or type(stats.get('releases')) is not int or stats['releases']<0:
-                    raise RuntimeError('Invalid compiled Rust diagnostics result')
-                print('DASWORK_NATIVE_FFI_SMOKE_PASS')
-                """);
-            assertEquals(0,nativeCall.getExitCode(),"The installed Rust bridge must execute a real native function");
-            assertTrue(nativeCall.getStdout().contains("DASWORK_NATIVE_FFI_SMOKE_PASS"));
-        }else{
-            var probe=litellm.execInContainer("python","-c","import litellm, litellm_enterprise, litellm_proxy_extras; print(litellm.__file__); print(litellm_enterprise.__file__); print(litellm_proxy_extras.__file__)");
-            assertEquals(0,probe.getExitCode());assertTrue(probe.getStdout().contains("/snapshot/litellm/__init__.py"));
-            assertTrue(probe.getStdout().contains("/snapshot/enterprise/litellm_enterprise/__init__.py"));
-            assertTrue(probe.getStdout().contains("/snapshot/litellm-proxy-extras/litellm_proxy_extras/__init__.py"));
-        }
-        var response=call("POST","/organization/new",Map.of("organization_alias","unlicensed-fixture","organization_id","dw-unlicensed"));
-        assertEquals(403,response.statusCode());assertTrue(response.body().toLowerCase(Locale.ROOT).contains("enterprise"));
-    }
     @Test @Order(1) void explicitBudgetInitializationAndUserPeriodUseTheRealNativeEndpoints() throws Exception {
         Instant intent=Instant.now();String budget="dw-budget-"+UUID.randomUUID(),user="dw-user-"+UUID.randomUUID();
         try(var transport=transport()) {
@@ -262,36 +232,22 @@ class NativeV1SourceContractIT {
             var removed=budgets.adjustBudget(tag,new NativeV1Contracts.BudgetChange(NativeV1Contracts.Subject.DEPARTMENT,NativeV1Contracts.BudgetAction.REMOVE,null));
             assertNull(removed.limit());assertEquals(before.resetAt(),removed.resetAt());
             assertEquals(200,call("POST","/reload/model_cost_map",Map.of()).statusCode());
-            var probe=new LinkedHashMap<String,Object>();probe.put("scope",TARGET_RUNTIME?"TARGET_RUNTIME_CONTRACT_PROBE":"DEVELOPMENT_RUNTIME_PROBE");probe.put("runtimeProfile",TARGET_RUNTIME?"LITELLM_NATIVE_RUNTIME_V1":"SOURCE_OVERLAY");probe.put("runtimePatch",COST_REPLAY_PATCH?"daswork-router-cost-replay-off-peak-dates-v1":"none");
-            var reloadedSource=JSON.read(call("GET","/model/cost_map/source",null).body(),Map.class);assertEquals(NativeCostSchema.CATALOG_VERSION,reloadedSource.get("source_revision"));assertNotEquals(sampled.getFirst().catalog().loadedAt(),Instant.parse(reloadedSource.get("loaded_at").toString()));
-            var afterReload=probeCosts(observations,candidates,sampled);probe.put("afterReload",afterReload);
-            if(COST_REPLAY_PATCH)assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterReload);
-            // An absent cost entry is a failed qualification, never permission to reuse a previous sample.
-            var nativeLogs=litellm.getLogs();probe.put("targetRustModuleFailureLogged",nativeLogs.contains("No module named 'litellm_rust"));
-            probe.put("portBeforeRestart",origin().getPort());litellm.getDockerClient().restartContainerCmd(litellm.getContainerId()).exec();
+            var afterReload=probeCosts(observations,candidates,sampled);
+            assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterReload);
+            litellm.getDockerClient().restartContainerCmd(litellm.getContainerId()).exec();
             boolean restarted=false;
             for(int attempt=0;attempt<90;attempt++){
-                try{if(call("GET","/health/liveliness",null).statusCode()==200){restarted=true;break;}}catch(Exception starting){/* Isolated process may still be starting. */}Thread.sleep(500);
+                try{if(call("GET","/health/readiness",null).statusCode()==200){restarted=true;break;}}
+                catch(java.io.IOException starting){/* The isolated process is still starting. */}
+                Thread.sleep(500);
             }
-            probe.put("managementRestartReady",restarted);probe.put("portAfterRestart",origin().getPort());
-            if(COST_REPLAY_PATCH || TARGET_RUNTIME)assertTrue(restarted,"Selected isolated runtime must restart before this contract can pass");
-            if(restarted){try(var afterRestart=transport()){
+            assertTrue(restarted,"Native process did not become ready after restart");
+            try(var afterRestart=transport()){
                 var restartedObservations=new NativeModelCostApiAdapter(afterRestart,Clock.systemUTC());
-                var afterRestartCosts=probeCosts(restartedObservations,candidates,sampled);probe.put("afterRestart",afterRestartCosts);
-                assertEquals(200,call("POST","/reload/model_cost_map",Map.of()).statusCode());var afterRestartReload=probeCosts(restartedObservations,candidates,sampled);probe.put("afterRestartReload",afterRestartReload);
-                if(COST_REPLAY_PATCH){
-                    assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterRestartCosts);
-                    assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterRestartReload);
-                    for(var candidate:candidates)assertEquals(200,call("POST","/model/delete",Map.of("id",candidate.identity().deploymentId())).statusCode());
-                    assertEquals(200,call("POST","/reload/model_cost_map",Map.of()).statusCode());
-                    for(var candidate:candidates)assertEquals(404,call("GET","/utils/model_info?model="+candidate.identity().deploymentId(),null).statusCode());
-                    probe.put("deletedCostsStayAbsentAfterReload",true);
-                }
-            }}else{probe.put("afterRestart",List.of("NOT_ATTEMPTED_RUNTIME_UNAVAILABLE"));probe.put("afterRestartReload",List.of("NOT_ATTEMPTED_RUNTIME_UNAVAILABLE"));}
-            probe.put("targetRustModuleFailureLogged",litellm.getLogs().contains("No module named 'litellm_rust"));
-            if(TARGET_RUNTIME)assertEquals(false,probe.get("targetRustModuleFailureLogged"),"Target runtime must retain its compiled Rust module after restart");
-            var processState=litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec().getState();probe.put("containerExitCode",processState.getExitCodeLong());probe.put("containerRunning",processState.getRunning());
-            probe.put("currencyEvidence","UNVERIFIED");probe.put("freezeState","UNVERIFIED");System.out.println("DASWORK_NATIVE_COST_PROBE "+JSON.write(probe));
+                assertEquals(afterReload,probeCosts(restartedObservations,candidates,sampled));
+                assertEquals(200,call("POST","/reload/model_cost_map",Map.of()).statusCode());
+                assertEquals(afterReload,probeCosts(restartedObservations,candidates,sampled));
+            }
         }
     }
     @Test @Order(1) void exactDeploymentDeleteKeepsSameRouteSuccessorAndSeparatesAckFromLocalVisibility() throws Exception {
@@ -327,9 +283,6 @@ class NativeV1SourceContractIT {
         }
     }
     @Test @Order(1) void currentModelUpdatesKeepIdentityAndRoundTripPriceIntentsWithoutInference() throws Exception {
-        assertTrue(TARGET_RUNTIME && COST_REPLAY_PATCH,"This case qualifies only the installed pinned runtime profile");
-        assertEquals("sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec().getImageId());
-        assertEquals(0,litellm.execInContainer("python","/app/daswork/verify-runtime.py").getExitCode());
         var identity=new NativeModelApiAdapter.ManagedIdentity(99501,UUID.randomUUID().toString(),"dw-model-99501");
         var credential=new NativeCredentialApiAdapter.ManagedReference(99502,"dw-provider-99502-managed");
         try(var transport=transport()){
@@ -367,8 +320,6 @@ class NativeV1SourceContractIT {
     }
 
     @Test @Order(1) void currentAdvancedPricingRoundTripsAtNativeLocationsWithoutInference() throws Exception {
-        assertTrue(TARGET_RUNTIME && COST_REPLAY_PATCH);
-        assertEquals("sha256:d28bef044eefe86d97ea3ffa3669e62ca15e2dd063ad63497864b4a10195ef12",litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec().getImageId());
         var identity=new NativeModelApiAdapter.ManagedIdentity(99511,UUID.randomUUID().toString(),"dw-model-99511");
         var credential=NativeCredentialApiAdapter.ManagedReference.forProvider(99512);
         try(var transport=transport()){

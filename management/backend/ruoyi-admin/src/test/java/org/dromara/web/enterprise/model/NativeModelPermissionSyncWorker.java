@@ -21,7 +21,7 @@ public class NativeModelPermissionSyncWorker implements AutoCloseable {
         String profile){
         if(observationConcurrency<1 || observationConcurrency>16)throw new IllegalArgumentException("Permission observation concurrency must be between 1 and 16");
         this.service=service;this.effectiveness=effectiveness;this.observationConcurrency=observationConcurrency;
-        mode=org.dromara.web.enterprise.gateway.NativeSessionAdmissionService.CONTRACT.equals(profile)?Mode.SESSION:Mode.LEGACY;
+        mode=org.dromara.web.enterprise.execution.NativeThreadBootstrapService.SESSION_ADMISSION.equals(profile)?Mode.SESSION:Mode.LEGACY;
         var sequence=new AtomicInteger();
         observations=Executors.newScheduledThreadPool(observationConcurrency,r->{var thread=new Thread(r,"enterprise-native-permission-observation-"+sequence.incrementAndGet());thread.setDaemon(true);return thread;});
     }

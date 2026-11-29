@@ -2,6 +2,16 @@
 
 # 管理端自动化测试
 
+## 现行网关验证 · 2026-11-29
+
+当前使用固定 ID 的社区版 LiteLLM 1.109.1。`testing/compose.yml` 是产品 Compose 的测试覆盖，由夹具选取独立项目、临时端口和证书。当前网关装配和 Desktop 验证命令见[部署说明](../../deployments/daswork/README.md#隔离环境验证)，Java 专项见[原生 API 合同](native-source-contract/README.md#现行社区版合同)。
+
+- 仓库根目录执行 `DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests -v`，覆盖启动器、Compose 和选定 TLS 边界。
+- 前端真实网关夹具使用 `MANAGEMENT_NATIVE_IMAGE` 和 `MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`。测试核对 LiteLLM 版本、项目扩展和许可状态，价格夹具继续覆盖星期时段以及拒绝指定日期。
+- 1.106.0 构建、9444 Hook 和仅针对历史补丁的专项已经退役。下文较早批次的镜像名、开关和命令是对应提交的复现资料。[本轮验收](../../docs/verification/litellm-enterprise-rewrite/2026-11-29-v109-legacy-retirement.json)
+
+## 历史记录
+
 2026-11-07 当前入口：仅保留单个 LiteLLM 实例测试。双 Native 拓扑、专项夹具，以及 fleet／主机 PID／逐 worker 采集和旧认证观察专项已移除；本文较早日期的轮次、报告与命令仅作历史记录，不能按旧命令恢复当前代码。单实例继续覆盖多员工／客户端、祖先预算、授权和必要清理。
 
 > 2026-11-07 当前计划：LiteLLM 多实例实施及专项验收本期延期，见 [Issue #8](https://github.com/Linnanli/dasWork/issues/8) 与[后期计划](../../docs/specs/litellm-multi-instance-deferred-plan-20261107.md)。当前按单个 LiteLLM 服务实例验证，多个员工／客户端及完整祖先 Tag＋Budget 规则继续保留。`compose.native-multi.yml` 和双 Native 专用场景已删除，仅设计及下列分轮报告保留；本期不继续其专项排障或整链验收。原断言、期限、重试和失败证据不变，不新增跳过或将未验改记为通过。最近删除／部署影响及最小补验见[单实例收口](../../docs/specs/litellm-single-instance-closeout-20261107.md)；已有未受影响检查复用原范围。
@@ -248,7 +258,7 @@
 
 分时星期时区和原价格迟到回调见[成本身份报告](results/litellm-native-cost-identity-20261022.json)。`NativeProcessConfigurationIT` 使用当前 Java 适配器核对真实重载/重启的 `weekday_timezone`，`native-source-contract/check-late-cost.py` 核对原生日志计价及费用 payload 的原请求身份。它们没有写入真实迟到费用或核验供应商账单，不能替代 CNY/全服务范围的生产资格来源。
 
-当前默认运行时使用 [off-peak-dates-v1](../litellm-runtime/off-peak-dates-v1/README.md) profile，包含日期输入、版本保存和实际计价代码采用证明。测试命令见[日期探针说明](native-source-contract/README.md#显式全天日期)，当次结果见[日期规则报告](results/litellm-native-off-peak-dates-20261022.json)。日期为显式配置，不自动推断节假日；无补丁镜像仅用于基线对照。
+2026-10-22 默认运行时使用 [off-peak-dates-v1](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/off-peak-dates-v1/README.md) profile，包含日期输入、版本保存和实际计价代码采用证明。测试命令见[日期探针说明](native-source-contract/README.md#显式全天日期)，当次结果见[日期规则报告](results/litellm-native-off-peak-dates-20261022.json)。日期为显式配置，不自动推断节假日；无补丁镜像仅用于基线对照。
 
 独立人民币依据的部署格式、审核责任与重启要求见[来源说明](native-source-contract/native-cny-price-source.md)，定向验证见[来源报告](results/litellm-native-cny-source-20261022.json)。只有实际加载价格与独立部署审核完全一致才移除人民币来源阻断，提交时重核；合成测试不确认实际供应商费率，也不授予价格保持、完整服务范围或 COST 资格。
 
@@ -1384,7 +1394,7 @@ PATH="/usr/local/bin:$PATH" ./mvnw -o -B -ntp -Pdev,gen,integration-tests -pl ru
 
 ## 所选 DeepSeek Flash 官方费率候选
 
-从仓库根目录执行；镜像应先按[日期 profile](../litellm-runtime/off-peak-dates-v1/README.md)构建，探针会核对实际安装模块摘要：
+从仓库根目录执行；镜像应先按[当时的日期 profile](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/off-peak-dates-v1/README.md)构建，探针会核对实际安装模块摘要：
 
 ```sh
 docker run --rm --network none --label daswork.validation=supplier-price-review-20261025 \

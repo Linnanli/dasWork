@@ -22,17 +22,12 @@ DEPLOYMENT = Path(__file__).resolve().parents[1]
 REPOSITORY = DEPLOYMENT.parents[1]
 ENV_FILE = Path(os.environ.get("DASWORK_ENV_FILE", DEPLOYMENT / ".local/deployment.env")).expanduser().absolute()
 COMMUNITY_IMAGE = "daswork/litellm-community:1.109.1"
-LEGACY_IMAGE = "daswork/litellm-native-policy:local"
 
 
 @dataclass(frozen=True)
 class NativeImage:
     image_id: str
-    clean_room: bool
-    tag_budget_patch: bool
-    licensed: bool = False
-    community: bool = False
-    legacy_date_pricing: bool = False
+    edition: str
 
 
 def require(condition, message):
@@ -77,6 +72,12 @@ def environment(values):
     return {**inherited, **values}
 
 
+def native_variant(values):
+    variant = values.get("DASWORK_NATIVE_VARIANT", "community-v109")
+    require(variant in {"licensed-v109", "community-v109"}, "网关类型仅支持 community-v109 或 licensed-v109。")
+    return variant
+
+
 def compose(values, arguments, *, capture=False, input_text=None, build=False, artifacts=False, timeout=180):
     command = ["docker", "compose", "--project-directory", str(DEPLOYMENT), "--env-file", str(ENV_FILE),
                "--project-name", values.get("DASWORK_PROJECT", "daswork"), "-f", str(DEPLOYMENT / "compose.yaml")]
@@ -84,21 +85,13 @@ def compose(values, arguments, *, capture=False, input_text=None, build=False, a
         command += ["-f", str(DEPLOYMENT / "compose.dev.yaml")]
     if artifacts:
         command += ["-f", str(DEPLOYMENT / "compose.artifacts.yaml")]
-    variant = values.get("DASWORK_NATIVE_VARIANT", "legacy")
-    require(variant in {"legacy", "licensed-v109", "community-v109"}, "无法识别网关镜像类型。")
-    if variant == "legacy":
-        command += ["-f", str(DEPLOYMENT / "compose.legacy.yaml")]
-        if build:
-            command += ["-f", str(DEPLOYMENT / "compose.legacy-build.yaml")]
-    elif variant == "licensed-v109":
-        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] not in (LEGACY_IMAGE, COMMUNITY_IMAGE),
+    if native_variant(values) == "licensed-v109":
+        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != COMMUNITY_IMAGE,
                 "授权版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
         command += ["-f", str(DEPLOYMENT / "compose.licensed.yaml")]
         if build:
             command += ["-f", str(DEPLOYMENT / "compose.licensed-build.yaml")]
-    elif variant == "community-v109":
-        require(values.get("DASWORK_NATIVE_IMAGE") and values["DASWORK_NATIVE_IMAGE"] != LEGACY_IMAGE,
-                "社区版需要单独的 DASWORK_NATIVE_IMAGE 标签。")
+    else:
         require(not values.get("LITELLM_LICENSE"), "社区版不接受 LITELLM_LICENSE。")
     return run(command + arguments, capture=capture, input_text=input_text, env=environment(values), timeout=timeout)
 
@@ -261,7 +254,8 @@ def preflight(values):
 
 
 def native_image(values):
-    image = values.get("DASWORK_NATIVE_IMAGE") or LEGACY_IMAGE
+    variant = native_variant(values)
+    image = values.get("DASWORK_NATIVE_IMAGE") or COMMUNITY_IMAGE
     result = run(["docker", "image", "inspect", "--format", "{{json .}}", image], capture=True, timeout=15)
     data = json.loads(result.stdout)
     image_id = data.get("Id", "")
@@ -272,38 +266,23 @@ def native_image(values):
     config = data.get("Config") or {}
     labels = config.get("Labels") or {}
     edition = labels.get("org.daswork.litellm-runtime")
-    clean_room = edition == "clean-room"
-    licensed = edition == "licensed-v109"
-    community = edition == "community-v109"
-    variant = values.get("DASWORK_NATIVE_VARIANT", "legacy")
-    require(edition != "community-v109-base" and
-            (edition if licensed or community else "legacy") == variant, "网关镜像与部署类型不一致。")
-    if licensed:
+    require(edition == variant, "网关镜像与部署类型不一致。")
+    if edition == "licensed-v109":
         require(values.get("LITELLM_LICENSE"), "授权版部署缺少 LITELLM_LICENSE。")
         require(labels.get("org.daswork.litellm-source") == "upstream",
                 "授权版镜像需要使用官方 LiteLLM 基础镜像，请运行 ./daswork build litellm。")
-    tag_budget = labels.get("org.daswork.tag-budget-patch") == "daswork-native-tag-budget-recovery-v1"
-    if community:
+    else:
         require(all(re.fullmatch(r"[0-9a-f]{40}", labels.get(name, "")) for name in
                     ("org.daswork.source-commit", "org.daswork.source-tree", "org.daswork.extension-reference"))
                 and re.fullmatch(r"[0-9a-f]{64}", labels.get("org.daswork.source-input-sha256", "")),
                 "社区版镜像缺少有效的源码和自研包标识。")
-        require(not tag_budget, "社区版镜像混用了旧 Tag 预算补丁。")
         require(not values.get("LITELLM_LICENSE") and not any(
             item.partition("=")[0] == "LITELLM_LICENSE" for item in (config.get("Env") or ())),
             "社区版不接受 LITELLM_LICENSE。")
-    if clean_room:
-        require(all(re.fullmatch(r"[0-9a-f]{40}", labels.get(name, "")) for name in
-                    ("org.daswork.source-commit", "org.daswork.source-tree")), "洁净室镜像缺少有效的源码标识。")
-        require(not tag_budget, "洁净室镜像混用了旧 Tag 预算补丁。")
-        require(not values.get("LITELLM_LICENSE") and not any(
-            key.partition("=")[2] for key in (config.get("Env") or ()) if key.startswith("LITELLM_LICENSE=")),
-            "洁净室镜像需要空的 LITELLM_LICENSE。")
-    date_patch = variant == "legacy" and labels.get("org.daswork.runtime-patch") == "daswork-router-cost-replay-off-peak-dates-v1"
-    return NativeImage(image_id, clean_room, tag_budget, licensed, community, date_patch)
+    return NativeImage(image_id, edition)
 
 
-def initialize_native_database(values, runtime):
+def check_native_database(values):
     def scalar(query):
         return compose(values, ["exec", "-T", "litellm-postgres", "sh", "-c",
             'exec psql -X -qAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'],
@@ -311,37 +290,14 @@ def initialize_native_database(values, runtime):
 
     tables = scalar("select count(*) from information_schema.tables where table_schema='public'")
     require(tables.isdigit(), "无法核对原生 schema。")
-    if runtime.licensed or runtime.community:
-        if tables != "0":
-            history = scalar("select count(*) from information_schema.tables where table_schema='public' "
-                             "and table_name='_prisma_migrations'")
-            require(history == "1", "存量原生库缺少迁移历史，请先在副本演练并建立经核对的基线。")
-            ready = scalar("select count(*) filter (where finished_at is not null) > 0 and "
-                           "count(*) filter (where finished_at is null and rolled_back_at is null) = 0 "
-                           "from public._prisma_migrations")
-            require(ready == "t", "原生库迁移记录为空或含未解决的失败，请先在副本核对。")
-        return tables == "0"  # The pinned native entry point owns Prisma migrations.
-    if runtime.clean_room:
-        action = "--initialize-schema" if tables == "0" else "--check-schema"
-        compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
-                         "-m", "daswork_enterprise", action], timeout=180)
-        return tables == "0"
     if tables != "0":
-        identity = scalar("select count(*) from information_schema.tables where table_schema='public' "
-                          "and table_name in ('LiteLLM_VerificationToken','LiteLLM_OrganizationTable')")
-        require(identity == "2", "非空原生库缺少必要 schema；拒绝自动修改，请先核对部署版本。")
-        return False  # Existing schema is preserved; upgrades are explicit maintenance work.
-    compose(values, ["run", "--rm", "--no-deps", "--entrypoint", "prisma", "litellm",
-                     "db", "push", "--schema=/app/schema.prisma", "--skip-generate"], timeout=180)
-    return True
-
-
-def tag_budget_maintenance(values, operation, proof):
-    states = compose(values, ["ps", "--all", "--format", "{{.State}}", "litellm"], capture=True).stdout.split()
-    require(all(state in {"created", "exited", "dead"} for state in states),
-            "请先停止 LiteLLM 并核对在途费用，再维护 Tag 预算。")
-    compose(values, ["run", "--rm", "--no-deps", "--pull", "never", "-T", "--entrypoint", "python", "litellm",
-                     "-m", "daswork_native_policy.tag_budget", operation], input_text=proof)
+        history = scalar("select count(*) from information_schema.tables where table_schema='public' "
+                         "and table_name='_prisma_migrations'")
+        require(history == "1", "非空原生库缺少 Prisma 迁移历史，请为新版选择独立的数据卷。")
+        ready = scalar("select count(*) filter (where finished_at is not null) > 0 and "
+                       "count(*) filter (where finished_at is null and rolled_back_at is null) = 0 "
+                       "from public._prisma_migrations")
+        require(ready == "t", "原生库迁移记录为空或含未解决的失败，请先核对数据库。")
 
 
 def request_status(connection, method, path):
@@ -377,7 +333,7 @@ def smoke(values, inference, runtime):
         if isinstance(row, list):
             require(len(row) == 1, "服务数量异常：" + service); row = row[0]
         require(row.get("State") == "running" and row.get("Health") == "healthy", "服务未就绪：" + service)
-        if service == "litellm" and (runtime.clean_room or runtime.licensed or runtime.community):
+        if service == "litellm":
             container_id = row.get("ID", "")
             require(re.fullmatch(r"[0-9a-f]{12,64}", container_id), "无法核对运行中的网关容器。")
             active_image = run(["docker", "container", "inspect", "--format", "{{.Image}}", container_id],
@@ -397,28 +353,7 @@ def smoke(values, inference, runtime):
             raise RuntimeError("无法访问配置的管理入口 " + path + "。") from None
         require(status == expected, "管理入口返回非预期状态：" + path)
     check_inference(*inference)
-    if runtime.clean_room:
-        readiness_probe = """from contextlib import closing
-from http.client import HTTPSConnection
-from ssl import create_default_context
-
-context = create_default_context(cafile="/run/daswork-native/ca.crt")
-with closing(HTTPSConnection("localhost", 4000, context=context, timeout=5)) as connection:
-    connection.request("GET", "/health/readiness")
-    with connection.getresponse() as response:
-        print(response.status)
-"""
-        readiness = compose(values, ["exec", "-T", "litellm", "python", "-c", readiness_probe], capture=True)
-        require(readiness.stdout.strip() == "200", "洁净室 LiteLLM 未就绪，请检查待结算费用和数据库状态。")
-        command = ["exec", "-T", "litellm", "python", "-m", "daswork_enterprise"]
-        compose(values, [*command, "--check-schema"], capture=True)
-        result = compose(values, [*command, "--smoke-hook"], capture=True)
-        require(result.stdout.strip() == "DENIED", "Hook 会话拒绝检查失败。")
-        print("七个服务、管理入口、网关 TLS 与就绪状态、预算 schema 和 Hook 单向 HTTPS 拒绝检查通过。")
-        print("洁净室镜像 " + runtime.image_id)
-        return
-    if runtime.licensed or runtime.community:
-        license_probe = '''import importlib.metadata, importlib.util, json, os, ssl, sys, urllib.request
+    license_probe = '''import importlib.metadata, importlib.util, json, os, ssl, sys, urllib.request
 from pathlib import Path
 
 context = ssl.create_default_context(cafile="/run/daswork-native/ca.crt")
@@ -438,39 +373,15 @@ else:
           and "LITELLM_LICENSE" not in os.environ and upstream_absent
           and extension is not None and Path(extension.origin).resolve() == expected.resolve())
 '''
-        edition = "community-v109" if runtime.community else "licensed-v109"
-        result = compose(values, ["exec", "-T", "litellm", "python", "-c", license_probe, edition], capture=True)
-        if runtime.community:
-            require(result.stdout.strip() == "True", "网关的社区许可、自研包来源或就绪检查失败。")
-            print("七个服务、管理入口、推理入口、社区许可和自研包来源检查通过。")
-            print("社区版镜像 " + runtime.image_id)
-        else:
-            require(result.stdout.strip() == "True", "网关未报告有效企业许可。")
-            print("七个服务、管理入口、推理入口和 LiteLLM 原生企业许可检查通过。")
-            print("授权版镜像 " + runtime.image_id)
-        return
-    # Use the installed Hook client and verify that Java actually received the unknown session.
-    probe = '''import asyncio,json,os,ssl,urllib.request,urllib.error,uuid
-from daswork_native_policy.control import DenialConfiguration,HttpsControlClient,DenialUnavailable
-from daswork_native_policy.session import CONTRACT,PATH,SessionAdmission
-c=DenialConfiguration(origin=os.environ['DASWORK_NATIVE_CONTROL_ORIGIN'],ca_file=os.environ['DASWORK_NATIVE_CONTROL_CA_FILE'])
-tls=ssl.create_default_context(cafile=c.ca_file)
-request=urllib.request.Request(c.origin+PATH,data=json.dumps({'contract':CONTRACT,'presentedKeyFingerprint':'f'*64,'requestId':str(uuid.uuid4())}).encode(),headers={'Content-Type':'application/json'})
-try: response=urllib.request.urlopen(request,context=tls,timeout=5)
-except urllib.error.HTTPError as failure: response=failure
-with response: assert response.status==403 and json.loads(response.read()).get('errorCode')=='SESSION_KEY_NOT_ACTIVE'
-async def check():
- client=HttpsControlClient(c)
- try:
-  try: await SessionAdmission(client).check('f'*64,str(uuid.uuid4()))
-  except DenialUnavailable: print('DENIED')
-  else: raise RuntimeError('Unknown session admitted')
- finally: await client.aclose()
-asyncio.run(check())
-'''
-    require(compose(values, ["exec", "-T", "litellm", "python", "-c", probe], capture=True).stdout.strip() == "DENIED", "Hook 会话拒绝检查失败。")
-    print("七个服务、管理页面、API 代理、网关 TLS 和 Hook 单向 HTTPS 拒绝检查通过。")
-    print("企业许可：" + ("已配置，业务有效性需单独核验" if values.get("LITELLM_LICENSE") else "未配置；企业模型调用未验收"))
+    result = compose(values, ["exec", "-T", "litellm", "python", "-c", license_probe, runtime.edition], capture=True)
+    if runtime.edition == "community-v109":
+        require(result.stdout.strip() == "True", "网关的社区许可、自研包来源或就绪检查失败。")
+        print("七个服务、管理入口、推理入口、社区许可和自研包来源检查通过。")
+        print("社区版镜像 " + runtime.image_id)
+    else:
+        require(result.stdout.strip() == "True", "网关未报告有效企业许可。")
+        print("七个服务、管理入口、推理入口和 LiteLLM 原生企业许可检查通过。")
+        print("授权版镜像 " + runtime.image_id)
 
 
 def read_build_record():
@@ -515,7 +426,7 @@ def build_images(values, args):
     record = read_build_record()
     remaining = list(services)
     community_id = None
-    if values.get("DASWORK_NATIVE_VARIANT") == "community-v109" and "litellm" in services:
+    if native_variant(values) == "community-v109" and "litellm" in services:
         community_id = build_community_image(values, images["litellm"]["image"], commit if release else None)
         remaining.remove("litellm")
     if remaining:
@@ -538,7 +449,7 @@ def verify_deployment_image(values, runtime, release=False):
     if values.get("DASWORK_NATIVE_EXPECTED_IMAGE_ID"):
         return  # native_image compared the supplied acceptance ID with the selected image.
     require(not release, "发布启动需要 DASWORK_NATIVE_EXPECTED_IMAGE_ID，请填写验收记录中的完整镜像 ID。")
-    if runtime.community:
+    if runtime.edition == "community-v109":
         built = read_build_record()["images"].get("litellm")
         require(built == runtime.image_id, "开发镜像与本地构建记录不一致，请运行 build litellm 或填写验收镜像 ID。")
 
@@ -561,11 +472,9 @@ def main():
         runtime = native_image(values)
         verify_deployment_image(values, runtime, release=bool(rest))
         # Use the inspected ID for container creation even if the configured tag moves during startup.
-        values = {**values, "DASWORK_NATIVE_IMAGE": runtime.image_id,
-                  "DASWORK_LEGACY_OFF_PEAK_DATES": str(runtime.legacy_date_pricing).lower()}
+        values = {**values, "DASWORK_NATIVE_IMAGE": runtime.image_id}
         compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
-        if initialize_native_database(values, runtime) and runtime.tag_budget_patch:
-            tag_budget_maintenance(values, "upgrade", "{}")
+        check_native_database(values)
         compose(values, ["up", "-d", "--wait", "--wait-timeout", "180", "--no-build", "--pull", "never"], timeout=210)
         smoke(values, probe, runtime)
     elif operation == "down":
@@ -579,14 +488,8 @@ def main():
         require(all(x in resolved(values)["services"] for x in rest), "未知服务。")
         compose(values, ["logs", "--tail", "100", *rest])
     elif operation == "migrate":
-        if not rest:
-            compose(values, ["exec", "-T", "postgres", "bash", "/opt/enterprise-database/migrate.sh"])
-        else:
-            require(len(rest) in (2, 3) and rest[0] == "--native-tag-budget"
-                    and (len(rest) == 2 or rest[1] == "--rollback"),
-                    "用法：migrate --native-tag-budget [--rollback] VERIFIED_DRAIN_JSON")
-            require(native_image(values).tag_budget_patch, "请为 Tag 预算维护选择带对应补丁的策略镜像。")
-            tag_budget_maintenance(values, "rollback" if len(rest) == 3 else "upgrade", Path(rest[-1]).read_text())
+        require(not rest, "migrate 不接受额外参数。")
+        compose(values, ["exec", "-T", "postgres", "bash", "/opt/enterprise-database/migrate.sh"])
     elif operation == "smoke":
         require(not rest, "smoke 不接受额外参数。")
         runtime = native_image(values)

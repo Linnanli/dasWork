@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { command, Enterprise } from '../fixtures/enterprise.js';
 import { test, expect } from '../fixtures/native-session.js';
 
-test.skip(process.env.MANAGEMENT_NATIVE_CLEAN_ROOM !== 'true', 'Requires an immutable clean-room candidate and production Java image');
+test.skip(process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER !== 'true', 'Requires an immutable community candidate and production Java image');
 
 test('真实 Java 和候选网关验证 CSV 行数、字节上限和导出期间的授权', async ({ admin, deployment }, testInfo) => {
   test.setTimeout(180_000);

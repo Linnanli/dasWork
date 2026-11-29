@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { X509Certificate, createHash, randomBytes } from 'node:crypto';
-import { chmod, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -53,7 +53,7 @@ export class NativeManagementDeployment extends Deployment {
     await chmod(this.tlsRoot, 0o700);
     const tlsPassword = randomBytes(32).toString('hex'),
       master = 'sk-' + randomBytes(32).toString('hex');
-    const nativeImage = process.env.MANAGEMENT_NATIVE_IMAGE ?? 'daswork/litellm-native-policy:246c0e12-off-peak-dates-v1';
+    const nativeImage = process.env.MANAGEMENT_NATIVE_IMAGE ?? 'daswork/litellm-community:1.109.1';
     Object.assign(this.env, {
       TEST_NATIVE_TLS_ROOT: this.tlsRoot,
       TEST_NATIVE_TLS_PASSWORD: tlsPassword,
@@ -234,32 +234,20 @@ litellm_settings:
     expect(await this.docker(['container', 'inspect', '--format', '{{.Image}}', id])).toBe(imageId);
     await this.verifyNativeRuntime(id);
   }
-  protected async verifyNativeRuntime(_containerId: string) {
-    const verified = JSON.parse(
-      await this.compose(['exec', '-T', 'litellm', 'python', '/app/daswork/verify-runtime.py'])
-    );
-    expect(verified.status).toBe('PASS');
-    expect(verified.installedDistributionCount).toBe(200);
-    expect(verified.sourceCommit).toBe('246c0e126b6ef09654af058a9f0cb966ad78c18d');
-    expect(verified.packages.litellm).toBe('1.106.0');
-    expect(verified.packages['litellm-enterprise']).toBe('0.1.76');
-    const installed = JSON.parse(
-      await this.compose([
-        'exec',
-        '-T',
-        'litellm',
-        'python',
-        '-c',
-        "import hashlib,json,pathlib; print(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path('/opt/daswork-policy/daswork_native_policy').glob('*.py')}))"
-      ])
-    );
-    const source = new URL('../../../litellm-runtime/native-policy-v1/daswork_native_policy/', import.meta.url);
-    const expected: Record<string, string> = {};
-    for (const name of (await readdir(source)).filter(name => name.endsWith('.py')))
-      expected[name] = createHash('sha256')
-        .update(await readFile(new URL(name, source)))
-        .digest('hex');
-    expect(installed).toEqual(expected);
+  async nativeRuntime() {
+    return JSON.parse(await this.compose(['exec', '-T', 'litellm', 'python', '-c', [
+      'import json, os',
+      'from importlib.metadata import version',
+      'from importlib.util import find_spec',
+      'print(json.dumps(dict(core=version("litellm"), extension=find_spec("daswork_enterprise") is not None,',
+      '    enterprise=find_spec("litellm_enterprise") is not None, license="LITELLM_LICENSE" in os.environ)))'
+    ].join('\n')])) as { core: string; extension: boolean; enterprise: boolean; license: boolean };
+  }
+
+  protected async verifyNativeRuntime(containerId: string) {
+    const label = '{{index .Config.Labels "org.daswork.litellm-runtime"}}';
+    expect(await this.docker(['container', 'inspect', '--format', label, containerId])).toBe('community-v109');
+    expect(await this.nativeRuntime()).toEqual({ core: '1.109.1', extension: true, enterprise: false, license: false });
   }
   /** Specialized owned fixtures may configure the same backend before its first launch. */
   protected beforeBackendStart(): Promise<void> { return Promise.resolve(); }
@@ -295,7 +283,7 @@ litellm_settings:
   }
 }
 
-export const test = base.extend({
+export const test = base.extend<{}, { deployment: NativeManagementDeployment }>({
   deployment: [
     // oxlint-disable-next-line no-empty-pattern
     async ({}, use) => {
