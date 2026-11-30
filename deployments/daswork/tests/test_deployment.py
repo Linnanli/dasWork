@@ -170,6 +170,64 @@ class ConfigurationTest(unittest.TestCase):
             self.assertTrue(all(call.args[0] == values for call in compose.call_args_list))
             smoke.assert_called_once()
 
+    def test_prepared_up_initializes_only_when_config_is_missing(self):
+        with (patch('sys.argv', ['daswork', 'up', '--prepare']),
+              patch.object(deployment, 'initialize', side_effect=lambda: self.write('DASWORK_PROJECT=owned\n')) as init,
+              patch.object(deployment, 'preflight', side_effect=RuntimeError('stop at preflight')) as preflight):
+            for _ in range(2):
+                with self.assertRaisesRegex(RuntimeError, 'stop at preflight'):
+                    deployment.main()
+                preflight.assert_called_with(deployment.load_config(), prepare=True)
+            init.assert_called_once_with()
+
+    def test_prepare_pulls_and_builds_only_missing_images(self):
+        services = {name: {'image': image} for name, image in {
+            'postgres': 'postgres:17-alpine', 'litellm-postgres': 'postgres:17-alpine',
+            'backend': 'custom/backend:local', 'frontend': 'custom/frontend:local', 'litellm': 'custom/gateway:local',
+        }.items()}
+        present = {'custom/frontend:local', 'custom/gateway:local'}
+        (self.root / 'build.json').write_text(json.dumps({'images': {'litellm': IMAGE_ID}}))
+
+        def inspect(args, **kwargs):
+            if args[-1] not in present:
+                raise subprocess.CalledProcessError(1, args)
+            return SimpleNamespace(stdout=IMAGE_ID)
+
+        with (patch.object(deployment, 'run', side_effect=inspect) as run,
+              patch.object(deployment, 'compose') as compose, patch.object(deployment, 'build_images') as build):
+            with self.assertRaisesRegex(RuntimeError, '镜像缺失：postgres'):
+                deployment.ensure_images({}, services, prepare=False)
+            compose.assert_not_called()
+            build.assert_not_called()
+
+            run.reset_mock()
+            deployment.ensure_images({}, services, prepare=True)
+            self.assertEqual(run.call_count, 4)
+            compose.assert_called_once_with({}, ['pull', '--policy', 'missing', 'postgres', 'litellm-postgres'], timeout=1800)
+            build.assert_called_once_with({}, ['backend'], images=services)
+
+            present.update(('postgres:17-alpine', 'custom/backend:local'))
+            compose.reset_mock()
+            build.reset_mock()
+            deployment.ensure_images({}, services, prepare=True)
+            compose.assert_not_called()
+            build.assert_not_called()
+
+    @patch.object(deployment, 'build_images')
+    @patch.object(deployment, 'run', return_value=SimpleNamespace(stdout=IMAGE_ID))
+    def test_prepare_rebuilds_unrecorded_gateway_but_not_a_pinned_image(self, run, build):
+        services = {'litellm': {'image': 'custom/gateway:local'}}
+        deployment.ensure_images({}, services, prepare=True)
+        build.assert_called_once_with({}, ['litellm'], images=services)
+        build.reset_mock()
+
+        values = {'DASWORK_NATIVE_EXPECTED_IMAGE_ID': IMAGE_ID}
+        deployment.ensure_images(values, services, prepare=True)
+        run.side_effect = subprocess.CalledProcessError(1, ['docker', 'image', 'inspect'])
+        with self.assertRaisesRegex(RuntimeError, '已验收的网关镜像缺失'):
+            deployment.ensure_images(values, services, prepare=True)
+        build.assert_not_called()
+
     @patch.object(deployment, 'run')
     def test_licensed_image_requires_the_upstream_build_and_a_license(self, run):
         labels = {'org.daswork.litellm-runtime': 'licensed-v109'}

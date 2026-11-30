@@ -29,6 +29,10 @@ If the CLI is missing, chat shows: `未找到 Codex CLI。请安装 Codex CLI、
 
 ### Development
 
+From the repository root, run `./scripts/start-client.sh`. It installs dependencies when needed and rebuilds the local Codex client if its build is missing or outdated.
+
+For manual startup from `desktop-app`:
+
 ```bash
 $ npm run dev
 ```

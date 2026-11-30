@@ -8,13 +8,9 @@ script = ""
 [[actions]]
 name = "启动客户端"
 icon = "run"
-command = '''
-cd ./desktop-app
-npm run dev'''
+command = "./scripts/start-client.sh"
 
 [[actions]]
 name = "启动后台"
 icon = "run"
-command = '''
-cd /Users/nallylin/Documents/code/dasCowork/management
-bash scripts/enterprise-compose.sh up -d --build'''
+command = "./scripts/start-backend.sh"

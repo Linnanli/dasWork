@@ -20,7 +20,9 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 需要 Docker Engine 28.0 以上、Docker Compose 2.36 以上、Python 3.9 以上、OpenSSL 3 和 Java 21 的 `keytool`。初始化不需要第三方 Python 包。源码构建需要下载镜像及 Maven/pnpm 依赖，社区镜像使用 uv 导出冻结依赖，CI 使用 uv 0.10.9。
 
-在仓库根目录执行：
+本机开发在仓库根目录运行 `./scripts/start-backend.sh`。它仅在配置缺失时初始化，拉取缺失的存储镜像，按需构建应用镜像，再启动管理端和网关。修改源码后，如需更新已有镜像，显式执行 `daswork build`。
+
+也可在仓库根目录分步执行（`up` 前需已拉取 `postgres:17-alpine` 和 `redis:7.4-alpine`）：
 
 ```bash
 ./deployments/daswork/daswork init
@@ -32,7 +34,7 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 `init` 生成独立随机密码、密钥和一年有效期的本地 CA/证书，已有配置保持不变。配置在 `.local/deployment.env`（0600），证书在 `.local/tls`，均被 Git 忽略。CA 私钥和历史 mTLS 客户端凭据保存在宿主机。后端挂载 PKCS12，LiteLLM 仅读取自身 HTTPS 证书、私钥和部署 CA。不要提交 `.local` 或公开完整 `docker inspect`／Compose 配置输出。
 
-`up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、原生库历史核对、LiteLLM（运行原生 Prisma 迁移）、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
+不带 `--prepare` 的 `up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、原生库历史核对、LiteLLM（运行原生 Prisma 迁移）、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
 
 新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，在私有配置中填写 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS`，再通过管理端配置供应商凭据和人民币报价。
 
