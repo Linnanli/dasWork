@@ -36,6 +36,8 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 不带 `--prepare` 的 `up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、原生库历史核对、LiteLLM（运行原生 Prisma 迁移）、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
 
+前端容器的健康检查只访问首页，不受后端重建期间的短暂 `502` 影响。`up` 在容器就绪后仍通过 `smoke` 检查管理 API 和推理入口。
+
 新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，在私有配置中填写 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS`，再通过管理端配置供应商凭据和人民币报价。
 
 | 部署情形 | 配置与构建 |

@@ -453,6 +453,10 @@ class InferenceProbeTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, '管理入口返回非预期状态'):
             deployment.smoke({}, probe, REFERENCE)
         connection.request.assert_called_once_with('GET', '/')
+
+        response.side_effect = [SimpleNamespace(status=200), SimpleNamespace(status=502)]
+        with self.assertRaisesRegex(RuntimeError, '管理入口返回非预期状态：/api/enterprise/setup/status'):
+            deployment.smoke({}, probe, REFERENCE)
         check_inference.assert_not_called()
 
     @patch.object(deployment, 'run')
@@ -543,6 +547,8 @@ class ComposeTest(unittest.TestCase):
         frontend = config['services']['frontend']
         self.assertEqual({(p['published'], p['target']) for p in frontend['ports']}, {('8002', 80), ('4000', 443)})
         self.assertIn('/etc/nginx/conf.d/inference.conf', {v['target'] for v in frontend['volumes']})
+        self.assertEqual(frontend['depends_on']['backend']['condition'], 'service_healthy')
+        self.assertEqual(frontend['healthcheck']['test'], ['CMD', 'wget', '--quiet', '--spider', 'http://127.0.0.1/'])
         native = config['services']['litellm']
         self.assertIn('redis', native['depends_on'])
         self.assertEqual(native['environment']['DASWORK_NATIVE_REDIS_PASSWORD'], self.values['ENTERPRISE_REDIS_PASSWORD'])

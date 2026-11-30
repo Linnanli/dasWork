@@ -154,7 +154,7 @@ services:
       - wget
       - --quiet
       - --spider
-      - http://127.0.0.1/api/enterprise/setup/status
+      - http://127.0.0.1/
       interval: 5s
       timeout: 5s
       retries: 20
