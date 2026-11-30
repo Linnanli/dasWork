@@ -172,6 +172,7 @@ def initialize():
             "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD": password,
             "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY": "sk-" + secrets.token_hex(32),
             "ENTERPRISE_NATIVE_INFERENCE_BASE_URL": "https://127.0.0.1:4000/v1",
+            "ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED": "true",
             "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD": password,
             "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD": password,
             "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID": "daswork-hook",
@@ -223,15 +224,20 @@ def require_supported_docker():
 
 
 def preflight(values):
+    legacy_gateway = values.get("ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED") or "true"
+    require(legacy_gateway in {"true", "false"}, "历史网关开关只允许 true 或 false。")
     required = ["ENTERPRISE_POSTGRES_PASSWORD", "ENTERPRISE_REDIS_PASSWORD", "ENTERPRISE_DELIVERY_REDIS_PASSWORD",
                 "ENTERPRISE_DELIVERY_KEY", "ENTERPRISE_JWT_SECRET", "ENTERPRISE_COMMAND_KEY_ID", "ENTERPRISE_COMMAND_KEYS",
                 "NATIVE_POSTGRES_PASSWORD", "NATIVE_SALT_KEY", "ENTERPRISE_NATIVE_ADMIN_ORIGIN",
                 "ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256", "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY",
                 "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD", "ENTERPRISE_NATIVE_INFERENCE_BASE_URL",
-                "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD", "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD",
                 "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID", "ENTERPRISE_NATIVE_SERVICE_IDENTITIES"]
+    backend_tls = ["admin-trust.p12"]
+    if legacy_gateway == "true":
+        required.extend(("ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD", "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD"))
+        backend_tls.extend(("control-server.p12", "control-trust.p12"))
     require(all(values.get(key) for key in required), "部署配置不完整；请核对 init 生成的配置。")
-    for key, files in {"ENTERPRISE_NATIVE_DEPLOYMENT_ROOT": ["admin-trust.p12", "control-server.p12", "control-trust.p12"],
+    for key, files in {"ENTERPRISE_NATIVE_DEPLOYMENT_ROOT": backend_tls,
                        "NATIVE_TLS_ROOT": ["native.key", "native.crt", "ca.crt"]}.items():
         require(values.get(key) and all((Path(values[key]) / name).is_file() for name in files), "部署 TLS 文件缺失：" + key)
     ingress = Path(values.get("NATIVE_INGRESS_TLS_ROOT", ""))

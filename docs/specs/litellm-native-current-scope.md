@@ -8,7 +8,7 @@
 
 2026-11-10 **日期补丁范围决定**。本期保留固定 LiteLLM 镜像和已验收的 `off_peak_dates` 补丁，指定本机 Compose 开发环境的 Runtime 裁剪已完成。原生日期能力正式发布后的镜像升级、配置迁移和补丁替换由 [Issue #10](https://github.com/Linnanli/dasWork/issues/10) 单独跟踪。验收证据及升级条件见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。
 
-2026-11-09 **Runtime 裁剪决定**。外部仅发布两条 Responses 推理路由，内部管理使用 LiteLLM 原生接口。取消模型、凭据和价格的额外配置读回、证明及 HTTP 401 状态改写，保留逐次发送前的会话 Hook。现行代码、定向证据及待验项见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
+2026-11-09 **Runtime 裁剪决定**。外部仅发布两条 Responses 推理路由，内部管理使用 LiteLLM 原生接口。取消模型、凭据和价格的额外配置读回、证明及 HTTP 401 状态改写。当时保留逐次发送前的会话 Hook，1.109.1 社区方案已退役此 Hook。该轮证据见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)。
 
 2026-11-07 **当前范围决定**：本期不做 LiteLLM 多实例，按单个服务实例继续接入。多实例部署、相关实现、双 Native／共享 Redis 专项排障与验收统一延期至 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，设计、未决问题和后期验收条件见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)。部门及全部祖先 Tag＋Budget、多个员工／客户端、单实例并发和其余现行功能继续保留。产品入口已统一至 [deployments/daswork](../../deployments/daswork/README.md)，常驻七服务健康，业务尚未初始化；本轮补齐原生 coordination Redis 接线并隔离验证，尚未应用到常驻进程。开发／本机证据及未授权修复边界见[本轮收口](litellm-single-instance-closeout-20261107.md)。多实例未验项不再作为本期前置或发布门禁，适用许可／CNY／单实例预算及桌面门禁保持，正式验收未完成。
 
@@ -179,18 +179,18 @@
 | [预算设计](litellm-enterprise-budget-design.md) | 主体、周期、原生执行及查询边界 |
 | [管理前端设计](litellm-management-frontend-design.md) | 页面、字段来源、角色权限及 MF 验收范围 |
 | [接口合同 T01](litellm-a04-t01-contract-checklist.md) | 目标接口输入、输出、异常、兼容和合同验收 |
-| [执行合同](litellm-execution-proof-v1.md) | 会话 Key、Hook 准入、Main 中断与恢复 |
-| [功能接口映射](litellm-a04-feature-api-mapping.md) | 现有代码与原生 API 的复用及缺口 |
-| [执行计划](litellm-a04-implementation-plan.md) | 当前任务、依赖、三个交付阶段及验收清单 |
+| [执行合同](litellm-execution-proof-v1.md) | 会话 Key、原生鉴权、Main 中断与恢复 |
+| [历史功能接口映射](litellm-a04-feature-api-mapping.md) | 2026-11-02 的接口采用记录 |
+| [社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md) | 现行构建、隔离验证与部署状态 |
 | [旧链路退出方案](litellm-legacy-exit-plan-20261030.md) | 按代码核对的退出对象、存量处理、切换顺序和删除条件 |
 | [性能设计](litellm-native-performance-design.md) | 简化后的性能责任与受影响验证，不恢复旧准入 |
 
-当前唯一结论：单实例产品部署与正常隔离链已有本机通过证据，本轮删除／部署影响核对完成；Redis 接线补丁尚未应用到常驻进程，业务配置及正式验收仍未完成，详见[本轮收口](litellm-single-instance-closeout-20261107.md)。2026-10-31 按用户指示采用 LiteLLM 的会话有效期方案，默认 24 小时、同一时长分别计时，撤销精确同刻到期及相应原生兼容补丁要求。K/H、PF、L11 的既有本机结论保留原环境和功能范围，不能转记为其他场景或正式通过。开发、技术核实、验收分别列项，不列为业务待定。
+当前开发目标为单实例 LiteLLM 1.109.1 社区部署。会话 Key 由 Java 签发、同步和撤销，推理请求由 LiteLLM 原生鉴权。开发隔离验证、授权版对照、真实供应商费用和正式验收状态见[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)。[2026-11-07 单实例收口](litellm-single-instance-closeout-20261107.md)以及 K/H、PF、L11 的证据只适用于各自的历史环境和功能范围。
 
 ## 2 本期交付
 
 - 完整企业桌面、工作台、Goal/steer、审批、恢复及既有 skills/plugins/MCP/宿主工具。模型推理经 Main → AI-free client → Codex app-server；不得修改受保护 app-server 或新增模型客户端。
-- Java 管身份、组织、D01 授权计算及原生同步；LiteLLM 管模型权限、Key 认证、计费、预算和限流。Hook 仅向 Java 核对账户、登录会话及 Key 归属，不逐请求重复模型权限判断或添加零授权检查。
+- Java 管身份、组织、D01 授权和会话 Key 生命周期。LiteLLM 按原生 Key 校验推理请求、模型权限、预算和限流，并负责计费。历史请求查询和清理使用可独立关闭的 `9443` mTLS。桌面 V3 通过管理 API 取得配置。[接入架构](litellm-integration-architecture.md)
 - 员工＋客户端登录会话一个 Virtual Key，允许多个获授权模型、跨对话复用。正常 Desktop 会话与 Key 使用同一服务端时长配置，默认 24 小时（86400 秒），各自在签发/创建时计算到期；不要求两个 expiresAt 精确相等，不增加绝对到期兼容补丁。成功登录后立即创建并交付，不续期；重试沿用原会话和已创建 Key 的期限，不重建或更新 duration 延寿。配置调整只影响新会话，既有会话及 Key 保持原期限。具体合同见[业务审查第 5.2–5.3 节](litellm-integration-business-logic-review-20261028.md#52-当前登录时效与续期现状)。
 - 组织、Team、Tags 或授权变化按原地更新现有 Key 实施。2026-10-31 明确：若实际核实发现更新不能满足具体场景，停止相关开发，说明证据并提交替换 Key 设计，待用户确认后再实施；替换不列为本期默认开发/验收项。同步失败报错、管理员重试；旧权限可能继续有效，不因此使会话失效。超时/部分成功先查询现状再完成剩余操作。
 - 2026-11-01 明确：普通调岗不递增 `auth_version`，保留数据/组织版本并复用 D01 与现有服务更新全部受影响的有效会话 Key，保持会话、Key 身份/秘密和各自原期限。需要清理旧 Team 成员时，先确认相关 Key 已迁出或完成安全清理，避免原生 `/team/member_delete` 删除仍需保留的 Key；失败/未知/部分成功不提前移除成员。四条规则及验收边界统一见[业务审查第 5.8 节](litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)，实际交付及分阶段验收统一见[实施计划](litellm-a04-implementation-plan.md)。
@@ -221,7 +221,7 @@
 
 2026-10-21 的“只清理”、PF/K/H 的阶段出口及早期 M/T/X 计划只描述原日期范围。整理前全文见[范围历史快照](litellm-native-current-scope-history-20261030.md)，其他历史快照与 ADR 的适用关系见[统一 ADR](../adr/2026-10-30-litellm-confirmed-business-alignment.md)。不修改原报告结论、SQL 迁移字节、签名向量或已保存数据。
 
-固定参考 core 1.106.0、enterprise 0.1.76；正式许可、真实供应商 CNY、预算及实际部署条件独立验收。AT-PIPE/AT-BUNDLE 等适用发布门禁保持，未取得独立进程证明不标通过。2026-10-30 文档整理阶段仅改文档；2026-10-31 已按用户 /goal 进入代码开发及必要隔离验证。共享/生产部署未切换，付费测试仍受原累计上限及资格条件约束。
+历史阶段的固定参考为 core 1.106.0、enterprise 0.1.76。当前标准版及授权对照使用 1.109.1。正式许可、真实供应商 CNY、预算及实际部署条件独立验收。AT-PIPE/AT-BUNDLE 等适用发布门禁继续执行，独立进程证明按实际证据记录。付费测试仍受原累计上限及资格条件约束。
 
 2026-11-01 MIG-11 本批增量：历史报告激活/回退和三个旧工作者未发送任务已停止推进，原成功回执、已发送未知结果核对及必要清理保留；[开发记录](litellm-mig11-legacy-consumers-development-20261101.md)分别记录生产工作者、当前配置及历史夹具的检查。默认 24 小时方案不变；MIG-11 整包切换和真实新链路验收仍未完成。
 

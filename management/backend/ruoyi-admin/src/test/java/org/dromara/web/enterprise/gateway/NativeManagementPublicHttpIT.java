@@ -9,6 +9,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.annotation.DirtiesContext;
@@ -38,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Tag("integration")
 @EnabledIfSystemProperty(named="daswork.native.public-http",matches="true")
 @Testcontainers
-@ActiveProfiles({"management","enterprise"})
+@ActiveProfiles({"management","enterprise","enterprise-native"})
 @SpringBootTest(classes=org.dromara.DromaraApplication.class,webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode=DirtiesContext.ClassMode.AFTER_CLASS)
 class NativeManagementPublicHttpIT {
@@ -104,23 +105,32 @@ class NativeManagementPublicHttpIT {
         properties.add("enterprise.ai.secrets.encryption-keys",()->"http-legacy:"+testKey(4));
         properties.add("enterprise.ai.secrets.fingerprint-key-id",()->"http-fingerprint");
         properties.add("enterprise.ai.secrets.fingerprint-keys",()->"http-fingerprint:"+testKey(5));
-        properties.add("enterprise.ai.native-management.enabled",()->true);
-        properties.add("enterprise.ai.native-management.admin-origin",()->nativeOrigin().toString());
-        properties.add("enterprise.ai.native-management.admin-certificate-sha256",NativeManagementPublicHttpIT::certificatePin);
-        properties.add("enterprise.ai.native-management.admin-trust-store",()->TLS.trust.toString());
-        properties.add("enterprise.ai.native-management.admin-trust-store-password",()->TLS.password);
-        properties.add("enterprise.ai.native-management.admin-master-key",()->MASTER);
+        for (String channel : List.of("native-management", "native-credential")) {
+            String prefix = "enterprise.ai." + channel + ".";
+            properties.add(prefix + "admin-origin", () -> nativeOrigin().toString());
+            properties.add(prefix + "admin-certificate-sha256", NativeManagementPublicHttpIT::certificatePin);
+            properties.add(prefix + "admin-trust-store", () -> TLS.trust.toString());
+            properties.add(prefix + "admin-trust-store-password", () -> TLS.password);
+            properties.add(prefix + "admin-master-key", () -> MASTER);
+        }
+        properties.add("ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED", () -> "false");
+        properties.add("ENTERPRISE_NATIVE_SERVICE_IDENTITIES", () -> "public-http:fixture-gateway:" + "a".repeat(64));
+        properties.add("ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID", () -> "public-http");
+        properties.add("ENTERPRISE_NATIVE_INFERENCE_BASE_URL", () -> "https://inference.fixture.invalid/v1");
+        properties.add("enterprise.ai.native-credential.delivery.redis-address", () ->
+            "redis://" + deliveryRedis.getHost() + ":" + deliveryRedis.getMappedPort(6379));
     }
     @AfterAll static void close() throws Exception {litellm.stop();postgres.stop();redis.stop();deliveryRedis.stop();NETWORK.close();TLS.close();}
 
     @Autowired JdbcTemplate jdbc;
+    @Autowired ApplicationContext application;
     @Autowired EnterpriseStore store;
     @Autowired NativeSubjectService subjects;
     @Autowired NativeKeyBindingResolver bindings;
     @Value("${local.server.port}") int port;
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    @Test void publicDirectCredentialsAndNativeSubjectRecoveryEnforceBoundaries() throws Exception {
+    @Test void publicNativeManagementAndDesktopBootstrapEnforceBoundaries() throws Exception {
         CommunityRuntimeTestImage.verifyPinned(litellm);
         assertEquals("enterprise_http",jdbc.queryForObject("select current_database()",String.class));
         var nativeJdbc=new JdbcTemplate(new DriverManagerDataSource(databaseUrl("native_keys"),"native_keys",SERVICE_PASSWORD));
@@ -131,6 +141,7 @@ class NativeManagementPublicHttpIT {
         assertEquals(jdbc.queryForObject("select organization_version from enterprise_instance where id=1",Long.class),
             jdbc.queryForObject("select organization_version from enterprise_ai_control_state where instance_id=1",Long.class));
         String admin=data("POST","/enterprise/auth/login",null,Map.of("login","http.admin","password",ADMIN_PASSWORD),false).get("token").toString();
+        verifyCurrentDesktopBootstrapWithHistoricalTransportDisabled();
         var provider=data("POST","/enterprise/ai/providers",admin,mutation(Map.of("name","原生公共 HTTP 来源","protocolProfileId","OPENAI_CHAT_COMPLETIONS_V1","endpoint","https://api.provider.test/v1")),false);
         String providerId=provider.get("id").toString(),providerPath="/enterprise/ai/providers/"+providerId;
         String path=providerPath+"/credentials",secret="synthetic-public-http-"+UUID.randomUUID();
@@ -195,21 +206,41 @@ class NativeManagementPublicHttpIT {
             String log=Files.readString(file);assertFalse(log.contains(secret),"Application log must not contain credential material");assertFalse(log.contains(replacement),"Application log must not contain credential material");
         }}
         if(Files.exists(TLS.root.resolve("legacy-secrets")))try(var files=Files.walk(TLS.root.resolve("legacy-secrets"))){assertTrue(files.noneMatch(p->p.getFileName().toString().endsWith(".secret")),"Native credential flow must leave legacy secret records empty");}
-        verifyNativeSubjectAssemblyAndQueryOnlyRecovery(admin,nativeJdbc);
+        verifyNativeSubjectProvisioningAndQueryOnlyReconcile(admin,nativeJdbc);
+    }
+
+    private void verifyCurrentDesktopBootstrapWithHistoricalTransportDisabled() throws Exception {
+        assertTrue(application.getBeansOfType(GatewayTlsTransport.class).isEmpty());
+        assertEquals("fixture-gateway", jdbc.queryForObject(
+            "select gateway_id from enterprise_ai_gateway_service_identity where id='public-http' and state='LIVE'", String.class));
+        var login = data("POST", "/desktop/auth/login", null, Map.of("login", "http.admin", "password", ADMIN_PASSWORD), false);
+        String endpoint = "/desktop/ai/native-bootstrap-config?schemaVersion=3&creationOperationId="
+            + UUID.randomUUID() + "&clientTaskId=" + UUID.randomUUID();
+        var bootstrap = data("GET", endpoint, login.get("token").toString(), null, false);
+        assertEquals(3, ((Number) bootstrap.get("schemaVersion")).intValue());
+        assertEquals("public-http", bootstrap.get("serviceId"));
+        assertEquals("fixture-gateway", bootstrap.get("gatewayId"));
+        assertEquals("https://inference.fixture.invalid/v1", bootstrap.get("inferenceBaseUrl"));
+        assertEquals(login.get("sessionRef"), bootstrap.get("sessionRef"));
     }
 
     /** Current direct configuration/price commands against the real fixed API, independent of old price versions. */
     private void verifyCurrentModelPricingHttp(String admin,JdbcTemplate nativeJdbc,String path,String modelId) throws Exception {
+        String cacheField = "explicit_cache_read_input_token_cost";
+        String searchField = "search_queries_cost_per_query";
         assertEquals("NOT_SAVED",data("GET",path+"/configuration",admin,null,true).get("state"));
         for(int read=0;read<2;read++){
             var schema=data("GET",path+"/configuration/pricing-schema",admin,null,true);
             assertEquals(NativeCostSchema.CATALOG_SHA256,schema.get("catalogSha256"));
+            assertTrue(((List<?>) schema.get("fields")).contains(cacheField));
             assertEquals(false,schema.get("offPeakDatesSupported"));
         }
         var rates=Map.of("input_cost_per_token",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","2"),
             "output_cost_per_token",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","4"),
             "cache_read_input_token_cost",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","0"),
-            "cache_creation_input_token_cost",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","3"));
+            "cache_creation_input_token_cost",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","3"),
+            cacheField, Map.of("action", "SET", "unit", "NATIVE", "value", "0.000001"),
+            searchField, Map.of("action", "SET", "unit", "NATIVE", "value", Map.of("search_context_size_low", "0.005")));
         var input=versioned(Map.of("expectedVersion","3","mappingRevision","2","pricing",Map.of("currency","CNY","changes",rates),"priceSource","供应商人民币报价，合成测试"));
         assertEquals(401,request("PUT",path+"/configuration",null,input,true).status());
         var forbidden=new LinkedHashMap<>(input);forbidden.put("nativeModelId",UUID.randomUUID().toString());assertEquals(400,request("PUT",path+"/configuration",admin,forbidden,true).status());
@@ -220,12 +251,19 @@ class NativeManagementPublicHttpIT {
         assertEquals("NOT_SAVED",data("GET",path+"/configuration",admin,null,true).get("state"));
         var saved=data("PUT",path+"/configuration",admin,input,true);assertEquals("SAVED",saved.get("state"));assertNotNull(saved.get("acknowledgedAt"));
         assertEquals("0.000002",map(saved.get("overrides")).get("input_cost_per_token"));assertEquals("0",map(saved.get("overrides")).get("cache_read_input_token_cost"));
+        assertEquals("0.000001", map(saved.get("overrides")).get(cacheField));
         String nativeId=jdbc.queryForObject("select native_model_id::text from enterprise_ai_model where id=?",String.class,Long.parseLong(modelId));
+        assertEquals(0, new BigDecimal("0.000001").compareTo(nativeJdbc.queryForObject(
+            "select (litellm_params->>?)::numeric from \"LiteLLM_ProxyModelTable\" where model_id=?", BigDecimal.class, cacheField, nativeId)));
+        assertEquals(0, new BigDecimal("0.005").compareTo(nativeJdbc.queryForObject(
+            "select (litellm_params->?->>'search_context_size_low')::numeric from \"LiteLLM_ProxyModelTable\" where model_id=?", BigDecimal.class, searchField, nativeId)));
         var edits=versioned(Map.of("expectedVersion","4","mappingRevision","2","pricing",Map.of("currency","CNY","changes",Map.of(
             "input_cost_per_token",Map.of("action","SET","unit","CNY_PER_MILLION_TOKENS","amount","5"),"output_cost_per_token",Map.of("action","KEEP"),
             "cache_read_input_token_cost",Map.of("action","INHERIT_INPUT"),"cache_creation_input_token_cost",Map.of("action","CLEAR"))),"priceSource","更新的人民币报价，合成测试"));
         var updated=data("PUT",path+"/configuration",admin,edits,true);assertEquals("SAVED",updated.get("state"));
         var prices=map(updated.get("overrides"));assertEquals("0.000005",prices.get("input_cost_per_token"));assertEquals("0.000004",prices.get("output_cost_per_token"));
+        assertEquals("0.000001", prices.get(cacheField));
+        assertEquals(Map.of("search_context_size_low", "0.005"), prices.get(searchField));
         assertEquals("0.000005",prices.get("cache_read_input_token_cost"));assertFalse(prices.containsKey("cache_creation_input_token_cost"));
         assertFalse(litellm.getLogs().lines().anyMatch(line->line.contains("POST /daswork/native-process") && line.contains("pricing-extensions")));
         assertEquals(nativeId,jdbc.queryForObject("select native_model_id::text from enterprise_ai_model where id=?",String.class,Long.parseLong(modelId)));
@@ -242,7 +280,7 @@ class NativeManagementPublicHttpIT {
     }
 
     /** Public subject management against real fixed native HTTPS. Organization authorization remains enforced. */
-    private void verifyNativeSubjectAssemblyAndQueryOnlyRecovery(String admin,JdbcTemplate nativeJdbc) throws Exception {
+    private void verifyNativeSubjectProvisioningAndQueryOnlyReconcile(String admin,JdbcTemplate nativeJdbc) throws Exception {
         long userId=jdbc.queryForObject("select first_admin_id from enterprise_instance where id=1",Long.class);
         var user=store.user(userId);
         var actor=new EnterpriseActor(userId,user.get("user_name").toString(),EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,
@@ -268,36 +306,46 @@ class NativeManagementPublicHttpIT {
         assertEquals(0L,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_BudgetTable\"",Long.class));
         assertEquals("PLANNED",original.state());
         assertEquals("WEB_SESSION_REQUIRED",assertThrows(EnterpriseException.class,()->subjects.provision(desktop,original.id())).code());
+        String effectivePath="/enterprise/ai/budgets/effective?subjectType=ENTERPRISE&subjectId=1";
+        var unverified=data("GET",effectivePath,admin,null,true);
+        assertEquals("UNKNOWN",unverified.get("evidenceStatus"));assertEquals("CURRENT",unverified.get("cycleMode"));
+        var unverifiedLayer=map(((List<?>)unverified.get("layers")).getFirst());
+        assertNull(unverifiedLayer.get("maxBudget"));assertNull(unverifiedLayer.get("nativeValues"));
+        assertTrue(((List<?>)unverifiedLayer.get("reasonCodes")).contains("NATIVE_MAPPING_UNVERIFIED"));
+        assertEquals("NATIVE_SUBJECT_NOT_READY",assertThrows(EnterpriseException.class,()->bindings.resolve(userId)).code());
         long before=organizationCreateRequests();
         var provision=versioned(Map.of("expectedVersion","1"));
         var receipt=request("POST",subjectPath+":provision",admin,provision,true);assertEquals(202,receipt.status());
-        assertEquals(original,JSON.convertValue(map(data("GET",subjectPath,admin,null,true).get("subject")),NativeSubjectService.Mapping.class));
+        var provisioned=JSON.convertValue(map(data("GET",subjectPath,admin,null,true).get("subject")),NativeSubjectService.Mapping.class);
+        assertEquals("VERIFIED",provisioned.state());assertEquals("2",provisioned.version());
+        assertEquals(original.nativeId(),provisioned.nativeId());assertEquals(original.budgetId(),provisioned.budgetId());
         assertEquals(receipt,request("POST",subjectPath+":provision",admin,provision,true));
         var writes=new NativeWriteCoordinator(store);
         assertEquals(NativeWriteCoordinator.Outcome.OBSERVED,writes.state(original.id(),NativeWriteCoordinator.Action.CREATE_BUDGET));
-        assertEquals(NativeWriteCoordinator.Outcome.UNKNOWN,writes.state(original.id(),NativeWriteCoordinator.Action.CREATE_ENTITY));
+        assertEquals(NativeWriteCoordinator.Outcome.OBSERVED,writes.state(original.id(),NativeWriteCoordinator.Action.CREATE_ENTITY));
         assertEquals(1L,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_BudgetTable\" where budget_id=?",Long.class,original.budgetId()));
         var nativeBudget=nativeJdbc.queryForMap("select max_budget,budget_duration,budget_reset_at at time zone 'UTC' as budget_reset_at from \"LiteLLM_BudgetTable\" where budget_id=?",original.budgetId());
         assertEquals(0,limit.compareTo(new BigDecimal(nativeBudget.get("max_budget").toString())));assertEquals("1mo",nativeBudget.get("budget_duration"));
         assertEquals(java.time.Instant.parse(original.initialResetAt()),EnterpriseStore.instant(nativeBudget.get("budget_reset_at")));
-        assertEquals(0L,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_OrganizationTable\"",Long.class));
+        assertEquals(original.budgetId(),nativeJdbc.queryForObject("select budget_id from \"LiteLLM_OrganizationTable\" where organization_id=?",String.class,original.nativeId()));
         long entityVersion=jdbc.queryForObject("select version from enterprise_ai_native_write where subject_ref=?::uuid and action='CREATE_ENTITY'",Long.class,original.id());
-        var recovery=versioned(Map.of("expectedVersion","1"));assertEquals(202,request("POST",subjectPath+":reconcile",admin,recovery,true).status());
-        assertEquals(original,JSON.convertValue(map(data("GET",subjectPath,admin,null,true).get("subject")),NativeSubjectService.Mapping.class));
+        var recovery=versioned(Map.of("expectedVersion",provisioned.version()));assertEquals(202,request("POST",subjectPath+":reconcile",admin,recovery,true).status());
+        assertEquals(provisioned,JSON.convertValue(map(data("GET",subjectPath,admin,null,true).get("subject")),NativeSubjectService.Mapping.class));
         assertEquals(entityVersion,jdbc.queryForObject("select version from enterprise_ai_native_write where subject_ref=?::uuid and action='CREATE_ENTITY'",Long.class,original.id()));
         assertEquals(created,request("POST",endpoint,admin,create,true));
         var changed=new LinkedHashMap<>(create);changed.put("commandId",UUID.randomUUID().toString());changed.put("initialLimit","200");
         var conflict=request("POST",endpoint,admin,changed,true);assertEquals(409,conflict.status());assertEquals("NATIVE_SUBJECT_INTENT_CONFLICT",conflict.body().get("errorCode"));
         var altered=new LinkedHashMap<>(provision);altered.put("expectedVersion","2");assertEquals(409,request("POST",subjectPath+":provision",admin,altered,true).status());
         assertEquals(map(receipt.body().get("data")),data("GET","/enterprise/commands/"+provision.get("commandId"),admin,null,false).get("result"));
-        var effective=data("GET","/enterprise/ai/budgets/effective?subjectType=ENTERPRISE&subjectId=1",admin,null,true);
-        assertEquals("UNKNOWN",effective.get("evidenceStatus"));assertEquals("CURRENT",effective.get("cycleMode"));
-        var budgetLayer=map(((List<?>)effective.get("layers")).getFirst());assertNull(budgetLayer.get("maxBudget"));assertNull(budgetLayer.get("nativeValues"));
-        assertTrue(((List<?>)budgetLayer.get("reasonCodes")).contains("NATIVE_MAPPING_UNVERIFIED"));assertNull(effective.get("availableAmount"));assertNull(effective.get("watermark"));
+        var effective=data("GET",effectivePath,admin,null,true);
+        assertEquals("PARTIAL",effective.get("evidenceStatus"));assertEquals("CURRENT",effective.get("cycleMode"));
+        var budgetLayer=map(((List<?>)effective.get("layers")).getFirst());assertNull(budgetLayer.get("maxBudget"));
+        assertEquals(0,limit.compareTo(new BigDecimal(map(budgetLayer.get("nativeValues")).get("maxBudget").toString())));
+        assertNull(effective.get("availableAmount"));assertNull(effective.get("watermark"));
         assertEquals("NATIVE_SUBJECT_NOT_READY",assertThrows(EnterpriseException.class,()->bindings.resolve(userId)).code());
         long deadline=System.nanoTime()+Duration.ofSeconds(5).toNanos();
         while(organizationCreateRequests()<before+1 && System.nanoTime()<deadline)Thread.sleep(50);
-        assertEquals(before+1,organizationCreateRequests(),"Recovery must never resend organization creation");
+        assertEquals(before+1,organizationCreateRequests(),"Reconcile and command replay must never resend organization creation");
         assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_ai_native_subject",Long.class));
         assertEquals(1L,jdbc.queryForObject("select count(*) from enterprise_command where command_type='AI_NATIVE_SUBJECT_PLAN'",Long.class));
         assertEquals(1L,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_BudgetTable\"",Long.class));

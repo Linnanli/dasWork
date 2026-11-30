@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.regex.Pattern;
 
-/** Fixed 1.106.0 ExportRow contract. Validation never serializes, trims or rewrites native CSV bytes. */
+/** Native ExportRow contract. Validation preserves native CSV bytes verbatim. */
 public final class NativeUsageCsvApiAdapter {
     public static final String VERSION="LITELLM_NATIVE_USAGE_V2";
     public static final int MAX_BYTES=4*1024*1024,MAX_ROWS=10000;

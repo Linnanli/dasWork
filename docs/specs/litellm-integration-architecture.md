@@ -1,41 +1,40 @@
 # LiteLLM 接入架构设计
 
-> 2026-11-07 范围调整：本期目标为单个 LiteLLM 服务实例。多实例部署、相关实现、跨节点预算／权限／缓存协调及专项验收延期至 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，详见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)。下图中的 LiteLLM 按本期单实例理解；部门及全部祖先 Tag＋Budget、多个员工／客户端的业务能力及既有职责边界继续保留。多实例历史结果不作为本期已交付或正式通过的依据。
+新部署使用单实例 LiteLLM 社区版 1.109.1、原生 Proxy 和项目扩展 `litellm/daswork_enterprise`。官方授权版 1.109.1 用于行为对照。多实例、跨节点预算及权限协调留在 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。[部署说明](../../deployments/daswork/README.md)
 
-更新：2026-11-02。依据[已确认业务决定](litellm-integration-business-logic-review-20261028.md)与[当前范围](litellm-native-current-scope.md)。本文件是目标架构；旧链路仍在运行时代码中，迁移状态由[执行计划](litellm-a04-implementation-plan.md)唯一维护。整理前方案和日期记录见[历史快照](litellm-integration-architecture-history-20261030.md)。
+社区版部署和验收状态见[现行执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)。早期设计见[历史快照](litellm-integration-architecture-history-20261030.md)。
 
 ## 1 组件与数据所有权
 
 ```mermaid
 flowchart LR
-  Admin[管理前端] --> Java[Java 身份、组织与业务管理]
+  Admin[管理前端] --> Mgmt[Nginx 管理 API]
+  Mgmt --> Java[Java 身份、组织与会话 Key]
   UI[桌面 Renderer] --> Preload[白名单 preload]
   Preload --> Main[Main 登录与私有凭据]
-  Main --> Java
+  Main -->|桌面登录与 V3| Mgmt
   Main --> Client[AI-free client]
   Client --> App[Codex app-server]
-  App --> Lite[LiteLLM 原生认证、模型权限、预算]
-  Lite --> Hook[Hook 用户与会话检查]
-  Hook --> Java
+  App -->|HTTPS Responses| Inference[Nginx 推理入口]
+  Inference --> Lite[LiteLLM 原生鉴权与预算]
   Lite --> Provider[供应商]
-  Java --> API[LiteLLM 私网管理与查询 API]
-  API --> Lite
+  Java -->|私网 HTTPS 管理与查询| Lite
+  History[历史请求查询与清理] -.->|可选私网 mTLS 9443| Java
   Java --> BusinessDB[(业务 PostgreSQL)]
   Lite --> NativeDB[(原生 PostgreSQL 与 Redis)]
 ```
 
-图中 Hook 是同次模型请求的必要检查，检查失败或不可用即拒绝向供应商发送；不是旁路通知。具体回调时机按固定版本验证，不能在 Java 检查前已发送上游。
+推理入口只转发 Responses POST。LiteLLM 在本进程执行原生鉴权，旧的逐请求 Java Hook 已退出。网关身份由 Java 统一登记，桌面 V3 和历史请求共用此身份。历史 `9443` mTLS 只服务存量接口，其监听可独立关闭。
 
 | 层 | 权威职责 | 不承担的职责 |
 | --- | --- | --- |
 | Java | 账号/登录会话、组织及 D01 计算、可信主体映射、Key 与会话关联；原生管理接线、权限过滤及必要状态/审计 | 不代理模型推理，不逐请求校验模型权限，不计费/预占，不建统计账本或复制原生库 |
 | LiteLLM | Provider/模型/供应商凭据、Virtual Key 原生认证及模型限制、费用日志、原生预算/限流、管理和统计 API | 不拥有 Java 组织树与登录会话 |
-| Hook | 经受认证服务通道向 Java 查询账户、会话、Key 归属；拒绝无效或不可确认的关联 | 不持久登记请求、不等待 Main 签名、不计任务次数或累计期限、不另加零授权检查 |
 | Main | 登录 Token、会话 Virtual Key、本机 owner、可信运行配置与助手取密、中断/原结果查询 | 不把秘密交 Renderer，不建立 LLM client，不声称证明 OS 或官方程序身份 |
 | AI-free client / app-server | 原生连接、生成协议、thread/turn、模型执行、sandbox、审批和工具 | 不改变 app-server 源码来伪造协议能力 |
 | 页面及 preload/shared | 管理表单、脱敏状态、白名单业务入口及 schema | 不接原始 RPC、管理凭据、已保存 Key 或通用宿主文件系统 |
 
-业务 PG 与 LiteLLM PG 为逻辑隔离数据库及服务账号，不要求部署两个 PostgreSQL 服务实例。Java 只调用原生 API，不直读写原生表或预算 Redis counters。LiteLLM 自有 PG/Redis 的持久化、缓存及预算协调仍按部署验证；企业会话/交付缓存与其分开。
+当前 Compose 为业务和 LiteLLM 分别运行 PostgreSQL，使用独立网络、数据卷和账号。Java 通过私网管理 API 读写 LiteLLM。共享 Redis 的库 0 用于管理会话和缓存，库 2 用于原生预算协调。交付 Redis 独立运行，存放短期加密副本。[部署服务与网络](../../deployments/daswork/README.md#网络与升级)
 
 ## 2 身份、凭据与组织
 
@@ -51,7 +50,7 @@ D01 继续复用已有组织继承计算：企业有效模型集合与所有适�
 2. Java 用签发时刻加本会话时长计算 `session.expiresAt`；LiteLLM `/key/generate` 接收同一时长的原生 `duration`（默认 `24h`），按原生创建时刻计算 Key 到期。两者分别计时，不要求时间戳相等，不扩展绝对到期接口。时长由 Java 的单一配置来源提供并固定于本次会话，后续配置调整只影响新会话；可从已有签发/到期事实还原时长，不为此新增配置镜像或状态表。
 3. 同一 Key 覆盖多个获授权模型并跨对话使用。登录成功与模型凭据就绪分别表达；结果未知先查原关联，交付重试取回原 Key 及原生实际到期值，不重新创建或发送 duration 延长既有 Key。仅在已确认未创建且原会话仍有效时，才可完成首次创建。
 4. Main 经现有受认证助手/私有通道把 Key 供给 app-server。模型选择仍通过业务目录与受控配置完成，不能把共享 Key 解释为不同员工共享本机 owner。
-5. app-server 发送模型请求。LiteLLM 执行原生认证、模型权限、预算/限流；Hook 根据实际认证 Key 的服务端关联核对用户/会话及归属。即使 Key 的原生期限晚于 Java 会话，Hook 仍拒绝失效会话；Key 先到期则原生拒绝。Java 不要求请求登记、Main 证明、任务计次或发送许可。
+5. app-server 通过 Nginx 发送 Responses 请求。LiteLLM 按原生 Key 及其有效期校验认证、模型权限、预算和限流。Java 会话到期后，清理服务处理关联 Key 的撤销。每次推理请求以 LiteLLM 此时的 Key 状态为准。
 6. 各层保留请求 ID、已有 thread/turn 关联和脱敏结果。原生费用从 LiteLLM 查询；缺日志不补零，不新建登记、价格冻结或完整采集平台。
 
 网络超时、原生预算/限流和既有必要并发控制继续由原负责层承担。未知执行只查原结果，不能自动补发；不把删除旧发送许可记录解释成放开未经验证的重试/fallback/cache 或其他入口。实际受管入口及开关按现有白名单、固定版本和受影响验收处理。
@@ -60,7 +59,7 @@ D01 继续复用已有组织继承计算：企业有效模型集合与所有适�
 
 Java 分别管理登录身份与当前业务授权。普通调岗、组织路径及模型授权变化不递增 `auth_version`，保留数据/组织版本并触发既有 D01 重算；不改写旧会话中的认证版本。认证版本校验、禁用/密码重置等既有安全撤销继续保留，管理角色/管理范围收窄等独立规则不因普通调岗调整被取消。
 
-组织、Team、Tags、模型授权变化按原地更新现有 Key 实施，保持原会话归属、Key 身份和到期时刻，不恢复五分钟周期轮换。同步失败显示未完成，由管理员重试；旧权限可能继续有效，不因此撤销会话、不另加 Hook 模型检查或后台重试平台。超时/部分成功先读原生现状，按最新授权完成剩余操作，防止旧重试覆盖新授权。
+组织、Team、Tags、模型授权变化原地更新现有 Key，保持会话归属、Key 身份和到期时刻。同步失败时会话继续有效，页面显示未完成。管理员重试前读取原生现状，再按最新授权完成剩余操作。同步完成前旧权限可能继续有效。
 
 同步复用现有会话 Key 服务：最新业务数据 → D01/可信组织绑定 → `/key/update` → 原 Key 读回及效果核对，覆盖全部受影响的有效客户端会话，不重写 duration。需要调整 Team 成员关系时，先核对目标映射/成员关系，再确认相关 Key 已迁出旧 Team；失效 Key 完成必要安全清理后，才按需移除旧成员。固定版 `/team/member_delete` 会删除该用户在指定 Team 下的 Key，不能在迁移失败、部分成功或结果未知时提前调用。实现及分阶段验收见[现行计划](litellm-a04-implementation-plan.md)，不新增表、后台任务或替换交付接口。
 
@@ -68,13 +67,13 @@ Java 分别管理登录身份与当前业务授权。普通调岗、组织路径
 
 更新成功须核对实际效果：被撤模型不可调用、保留模型仍可调用；零授权正确同步后所有模型被拒绝。Team/Tags 更新的预算归属、鉴权缓存、多 worker 及在途请求行为按固定版本验证。按 2026-10-31 指示，若实际核实发现原地更新不能满足具体限制、归属或隔离要求，停止相关开发，说明场景和证据并提交替换 Key 设计，待用户确认后再实施；不得直接进入替换开发，替换也不列为本期默认验收项。具体处理见[业务审查第 5.8 节](litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)。
 
-退出撤销当前会话及 Key；禁用、密码重置、本机恢复撤销全部相关会话及 Key。先提交 Java 会话失效，后续进入 Hook 校验的请求必须拒绝；原生撤销失败由已有清理能力继续处理，状态不得伪报成功。此安全事件处理不适用于单纯组织授权同步失败。
+退出撤销当前会话及 Key。禁用、密码重置和本机恢复撤销全部相关会话及 Key。Java 先提交会话失效，再对原关联 Key 发起原生撤销。撤销失败或结果未知时，现有清理机制继续查回及处理。期间推理仍由 LiteLLM 按原生 Key 状态判断。
 
 Main 得知登录失效或用户停止时通过 app-server 中断受影响执行。单对话 Stop 不撤销会话共享 Key；其他对话保持独立。已获准/发送请求、工具停止、上游停止和费用结清分别观察，不由 Key 删除推断。当前 owner、恢复配置及最近已确认 turn 的有界恢复检查保留，取消任务限额不删除原结果与未决事实。
 
 ## 5 管理与查询
 
-- L02/L03：添加、编辑单模型价格；Java 精确规范化输入和单位，LiteLLM 管价格生效与费用日志。改价不强制新价格版本/deployment，不承诺严格在途旧价冻结。
+- L02/L03 添加与编辑单模型价格。Java 按固定源码生成的 1.109.1 字段清单校验输入和单位。LiteLLM 管理生效价格与费用日志，改价沿用当前 deployment。指定日期价格能力在管理接口明确拒绝。
 - L04/S03：直接调用原生凭据保存，允许管理员覆盖，不需要专用预登记/HMAC 同值恢复。未知写查询原生现状，查到对象存在不证明本次秘密保存成功。
 - S01/L14/L15：当前原生部署基础 `/health` 检查和必要业务条件满足后启用；诊断报告、费用到达状态独立展示，不等待延期的 L12/L13/S02。
 - L16：停用、凭据更新、绑定生效、明确恢复分别确认；正常改凭据不强制停用，停用恢复不强制改凭据，不自动恢复其他共享凭据的模型。
@@ -94,9 +93,9 @@ Main 得知登录失效或用户停止时通过 app-server 中断受影响执行
 
 ## 6 实现与发布边界
 
-当前固定参考为 core 1.106.0、enterprise 0.1.76，参考提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d`。许可、完整人民币费项、预算及实际部署单独验收；mock 不证明正式资格。独立设备/进程证明延期，不标 `runtimeQualified=true`；AT-PIPE/AT-BUNDLE 等既有发布约束保留。
+社区构建与定价字段清单共用 LiteLLM 1.109.1 固定源码。发布时按不可变镜像 ID 核对依赖、许可证状态、原生运行组件和镜像内的定价源码。实际供应商费用、预算以及部署范围分别验收。独立设备及进程证明延期，AT-PIPE 和 AT-BUNDLE 门禁继续适用。[社区运行时构建](../../management/litellm-runtime/README.md)
 
-跨层必要变化是会话 Key 关联与受认证 Hook 查询；它们复用已有会话、Key 管理、服务认证和交付能力，替代任务凭据与多阶段请求控制，不能另建登记平台。持久化只保存必要会话关联及状态；实施时按代码依赖选择复用或增量迁移，已应用 SQL 不改写。具体退出、存量和故障处理见[退出方案](litellm-legacy-exit-plan-20261030.md)。
+当前会话流程复用会话、Key 管理和交付服务，持久化必要关联及状态。历史任务凭据和请求控制依照原用途查询与清理。[存量退出方案](litellm-legacy-exit-plan-20261030.md)
 
 ## 历史章节引用兼容
 

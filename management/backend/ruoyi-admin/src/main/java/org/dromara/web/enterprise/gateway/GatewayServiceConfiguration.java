@@ -7,16 +7,15 @@ import org.dromara.web.enterprise.model.DesktopModelCatalogService;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.jetty.servlet.JettyServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.*;
 import org.springframework.core.Ordered;
-import java.util.*;
+import java.util.EnumSet;
 
-/** Trusted host-only configuration; enables durable service access, never model admission or Provider dispatch. */
+/** The historical mTLS transport owns retained request reads and cleanup. */
 @Configuration(proxyBeanMethods=false)
 @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.gateway.enabled"},havingValue="true")
 public class GatewayServiceConfiguration {
@@ -27,7 +26,6 @@ public class GatewayServiceConfiguration {
     @Bean WebServerFactoryCustomizer<JettyServletWebServerFactory> gatewayConnector(GatewayTlsTransport transport) {
         return factory -> factory.addServerCustomizers(transport::install);
     }
-    @Bean GatewayServiceIdentity gatewayServiceIdentity(EnterpriseStore store){return new GatewayServiceIdentity(store);}
     @Bean
     NativeBusinessRequestAuthority nativeBusinessRequestAuthority(EnterpriseStore store,EnterpriseSessions sessions,ExecutionInstanceService instances,
         ExecutionAdmissionPolicy admission,DesktopModelCatalogService catalog,TaskExecutionLimitService limits,AiJson json){
@@ -44,15 +42,5 @@ public class GatewayServiceConfiguration {
     @Bean FilterRegistrationBean<GatewayServiceFilter> gatewayServiceFilter(GatewayTlsTransport transport,GatewayServiceIdentity identities){
         var result=new FilterRegistrationBean<>(new GatewayServiceFilter(transport,identities));result.setName("gatewayServiceGate");result.addUrlPatterns("/*");
         result.setOrder(Ordered.HIGHEST_PRECEDENCE);result.setAsyncSupported(true);result.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));return result;
-    }
-    @Bean ApplicationRunner gatewayIdentityProvisioning(EnterpriseStore store,GatewayServiceIdentity identities,
-        @Value("${enterprise.ai.gateway.service-identities:}") String services){
-        return args->{try{store.tx(()-> {
-            store.lockInstance();
-            var registrations=new ArrayList<GatewayServiceIdentity.Registration>();
-            for(String entry:services.split(",",-1)){String[] parts=entry.split(":",-1);if(parts.length!=3)throw new IllegalArgumentException();registrations.add(new GatewayServiceIdentity.Registration(parts[0],parts[1],parts[2]));}
-            registrations.stream().sorted(Comparator.comparing(GatewayServiceIdentity.Registration::id)).forEach(identities::register);
-            return null;
-        });}catch(Exception failure){throw new EnterpriseException("GATEWAY_SERVICE_CONFIGURATION_UNAVAILABLE",503,"独立网关服务身份配置尚不可用");}};
     }
 }

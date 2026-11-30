@@ -147,7 +147,7 @@ litellm/daswork_enterprise/
 
 2026-11-28 首轮接入时的代码差异限于 Core 两个选择点及项目发行包、镜像和部署脚本。组织创建复用原预算，调额用 Prisma 关联写入，在同一事务内选中当前预算并保持重置时间，已用合成行验证该写入和回读。Key 先走原生核权，再在签发及单 Key 更新的写入准备中归一化标签。Java 诊断签发和会话签发都使用非空顶层标签，纳入同一操作。待同一候选验证路由唯一性、权限、拒绝后状态和实际 Java／Desktop 流程。
 
-在 `deployments/daswork/` 为候选选定独立的 `DASWORK_ENV_FILE`。新环境运行 `./daswork init`，配置专用 `DASWORK_PROJECT` 和 `DASWORK_NATIVE_IMAGE`，然后执行 `./daswork build litellm`。按最终镜像 ID 检查一次全部继承层、符号链接及 wheel／安装元数据，确认无 `litellm-enterprise` 发行包或官方企业源码副本，并记录自研包来源。区分已安装依赖与未启用的可选 extra。[部署配置][deploy-doc] · [镜像分层检查][old-layers]
+在 `deployments/daswork/` 为候选选定独立的 `DASWORK_ENV_FILE`。新环境运行 `./daswork init`，配置专用 `DASWORK_PROJECT` 和 `DASWORK_NATIVE_IMAGE`，然后执行 `./daswork build litellm`。按最终镜像 ID 检查一次全部继承层、符号链接及 wheel／安装元数据，确认无 `litellm-enterprise` 发行包或官方企业源码副本，并记录自研包来源。区分已安装依赖与未启用的可选 extra。[部署配置][deploy-doc] · [镜像分层检查][community-audit]
 
 2026-11-28 **候选构建和路由检查通过**。隔离配置下 `./daswork build litellm` 产出 `sha256:8b4843369c6bff2c47bda60382e2d667ec87516696f87656ae6beaba34202fe6`。同一 ID 的 12 个继承层、链接、发行包及禁网探针通过。三条组织操作各由唯一项目 handler 提供，同路径的 POST 仍归原生，四条路由均在 OpenAPI 中。含 Compose 的 32 项部署测试通过。能力表继续保留五项“未验证”，待部署后核对官方对照及业务流程。[构建收据、镜像扫描、路由结果][local-parity]
 
@@ -155,7 +155,7 @@ litellm/daswork_enterprise/
 
 ### 3. 用同一候选跑通 Java、Desktop、预算和报表
 
-使用同一配置执行 `./daswork up`。它在服务启动后自动调用 `smoke()`。候选的 smoke 核对七个服务的健康状态、TLS、管理入口和推理入口。确认运行容器的镜像 ID 与构建记录一致，环境中无 `LITELLM_LICENSE`，`enterprise` 和 `litellm_enterprise` 均不可导入，自研模块来自 `daswork-enterprise` 发行包，`/health/license` 返回 `has_license=false`、`license_type=community`。在部署验收中验证正常重启，只有重启或排障后需独立复核时才单跑 `./daswork smoke`。[启动器自动检查][up-smoke] · [推理入口][ingress] · [Compose 许可配置][compose-env] · [导入检查][old-audit] · [许可探针][license-probe]
+使用同一配置执行 `./daswork up`。它在服务启动后自动调用 `smoke()`。候选的 smoke 核对七个服务的健康状态、TLS、管理入口和推理入口。确认运行容器的镜像 ID 与构建记录一致，环境中无 `LITELLM_LICENSE`，`enterprise` 和 `litellm_enterprise` 均不可导入，自研模块来自 `daswork-enterprise` 发行包，`/health/license` 返回 `has_license=false`、`license_type=community`。在部署验收中验证正常重启，只有重启或排障后需独立复核时才单跑 `./daswork smoke`。[启动器自动检查][up-smoke] · [推理入口][ingress] · [Compose 许可配置][compose-env] · [镜像校验][community-audit] · [许可探针][license-probe]
 
 2026-11-28 同一镜像通过七个服务与无许可 smoke。真实 Java 已建立组织、部门和五个员工，托管模型按给定价格通过连通性探测，凭据回读已脱敏。候选在首轮对照中被 Docker 虚拟机因内存不足终止，五项直接对照、Desktop 在途改绑、预算竞争和报表仍缺完整观测。已停止四个实验专用对照服务，并限制隔离 Java 的堆大小，恢复时保留同一 LiteLLM 镜像和数据卷。[启动、Java 与退出观测][local-parity]
 
@@ -356,8 +356,7 @@ Java 调额 `100 → 90` 回读为 `VERIFIED`，保留原预算、余额、周�
 [deploy-smoke]: ../../deployments/daswork/scripts/deploy.py#L373
 [compose-env]: ../../deployments/daswork/compose.yaml#L189
 [old-build]: https://github.com/Linnanli/dasWork/blob/76d9cad140be08879017038afbe0eab77799cf62/management/litellm-runtime/build-clean-room-image.sh#L37
-[old-audit]: ../../management/litellm-runtime/verify-clean-room-image.py#L18
-[old-layers]: ../../management/litellm-runtime/verify-clean-room-image.py#L63
+[community-audit]: ../../management/litellm-runtime/verify-community-v109-image.py
 [license-probe]: ../../litellm/litellm/proxy/health_endpoints/_health_endpoints.py#L1918
 [ingress]: ../../deployments/daswork/inference.nginx.conf#L9
 [j-admin-test]: ../../management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java

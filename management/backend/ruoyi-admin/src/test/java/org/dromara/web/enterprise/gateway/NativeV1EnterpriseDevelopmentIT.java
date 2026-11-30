@@ -1,13 +1,8 @@
 package org.dromara.web.enterprise.gateway;
 
-import org.dromara.web.enterprise.*;
+import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.deployment.DeploymentTestTls;
 import org.dromara.web.enterprise.integration.AiJson;
-import org.dromara.web.enterprise.command.CommandDigest;
-import cn.hutool.extra.spring.SpringUtil;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.*;
 import org.junit.jupiter.api.*;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
@@ -15,15 +10,12 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.*;
 import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.json.JsonMapper;
-import com.sun.net.httpserver.*;
-import javax.net.ssl.*;
 import java.net.*;
 import java.net.http.*;
 import java.nio.file.*;
-import java.security.KeyStore;
 import java.time.*;
 import java.util.*;
-import java.util.concurrent.atomic.*;
+import java.util.concurrent.atomic.AtomicReference;
 import static org.dromara.web.enterprise.gateway.LiteLlmAdminAdapter.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,7 +30,6 @@ class NativeV1EnterpriseDevelopmentIT {
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine").withNetwork(NETWORK).withNetworkAliases("key-postgres").withExposedPorts(5432)
         .withEnv("POSTGRES_DB","native_keys").withEnv("POSTGRES_USER","native_keys").withEnv("POSTGRES_PASSWORD",PASSWORD)
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(5432))))
-        .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
     @Container static final GenericContainer<?> litellm=CommunityRuntimeTestImage.container()
         .withNetwork(NETWORK).dependsOn(postgres).withExposedPorts(4000)
@@ -55,16 +46,16 @@ class NativeV1EnterpriseDevelopmentIT {
     @AfterAll static void close() throws Exception {litellm.stop();postgres.stop();TLS.close();NETWORK.close();}
     @Test void nativeTeamAndKeyRestrictionsRejectWarmKeysImmediatelyOnTheServingWorker() throws Exception {
         String suffix=UUID.randomUUID().toString(),organization="dw-org-"+suffix,user="dw-user-"+suffix,team="dw-team-"+suffix;
-        List<String> routes=List.of("dw-model-9101-r1-p1","dw-model-9102-r1-p1");List<String> deployments=new ArrayList<>();
+        List<String> routes=List.of("dw-model-9101-r1-p1","dw-model-9102-r1-p1");
         List<char[]> materials=new ArrayList<>();List<NativeV1Contracts.KeySpecification> specifications=new ArrayList<>();List<NativeKey> keys=new ArrayList<>();
-        try(var transport=transport()){
+        try(var transport=transport();var inference=TLS.client(null)){
             var adapter=new NativeV1AdminAdapter(transport,JSON,Clock.systemUTC());
             for(String route:routes){
                 String deployment=UUID.randomUUID().toString();
                 assertEquals(200,call("POST","/model/new",Map.of("model_name",route,"litellm_params",Map.of(
                     "model","openai/gpt-4o-mini","api_key","synthetic-offline-value","api_base","http://127.0.0.1:1",
                     "mock_response","native-model-access-fixture","input_cost_per_token",0.000001,"output_cost_per_token",0.000002),
-                    "model_info",Map.of("id",deployment))).statusCode());deployments.add(deployment);
+                    "model_info",Map.of("id",deployment))).statusCode());
             }
             String budget="dw-budget-"+suffix;adapter.createBudget(budget,new java.math.BigDecimal("100"),NativeV1Contracts.Subject.ORGANIZATION);
             adapter.createOrganization(organization,budget);adapter.createUser(user);adapter.createTeam(team,organization);
@@ -75,40 +66,27 @@ class NativeV1EnterpriseDevelopmentIT {
                 adapter.generate(spec,(key,material)->{keys.add(key);materials.add(material.clone());});
             }
             // Warm both authentication entries before tightening native scope. No TTL wait or auth monkeypatch.
-            for(int i=0;i<2;i++)assertModelAccess(materials.get(i),routes.get(i),true);
-            assertModelAccess(materials.getFirst(),routes.getLast(),false);
+            for(int i=0;i<2;i++)assertModelAccess(inference,materials.get(i),routes.get(i),true);
+            assertModelAccess(inference,materials.getFirst(),routes.getLast(),false);
             adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope(team,organization,List.of(routes.getLast())));
-            assertModelAccess(materials.getFirst(),routes.getFirst(),false);assertModelAccess(materials.getLast(),routes.getLast(),true);
+            assertModelAccess(inference,materials.getFirst(),routes.getFirst(),false);assertModelAccess(inference,materials.getLast(),routes.getLast(),true);
             adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope(team,organization,List.of()));
-            assertModelAccess(materials.getLast(),routes.getLast(),false);
+            assertModelAccess(inference,materials.getLast(),routes.getLast(),false);
             assertTrue(adapter.blockKeyModelAccess(specifications.getFirst(),keys.getFirst().fingerprint()).blocked());
             adapter.synchronizeDepartmentTeam(new NativeModelAccessContract.TeamScope(team,organization,routes));
-            assertModelAccess(materials.getFirst(),routes.getFirst(),false);assertModelAccess(materials.getLast(),routes.getLast(),true);
+            assertModelAccess(inference,materials.getFirst(),routes.getFirst(),false);assertModelAccess(inference,materials.getLast(),routes.getLast(),true);
             assertThrows(EnterpriseException.class,()->adapter.lookup(specifications.getFirst()));
-        }finally{
-            try(var cleanup=transport()){
-                var adapter=new NativeV1AdminAdapter(cleanup,JSON,Clock.systemUTC());
-                for(int i=0;i<keys.size();i++)assertTrue(adapter.delete(specifications.get(i),keys.get(i).fingerprint()));
-                for(String deployment:deployments)assertEquals(200,call("POST","/model/delete",Map.of("id",deployment)).statusCode());
-            }finally{materials.forEach(material->Arrays.fill(material,'\0'));}
-        }
+        }finally{materials.forEach(material->Arrays.fill(material,'\0'));}
     }
-    private static void assertModelAccess(char[] material,String route,boolean allowed) throws Exception {
-        var response=TLS.client(null).send(HttpRequest.newBuilder(origin().resolve("/v1/chat/completions"))
+    private static void assertModelAccess(HttpClient client,char[] material,String route,boolean allowed) throws Exception {
+        var response=client.send(HttpRequest.newBuilder(origin().resolve("/v1/chat/completions"))
             .header("Authorization","Bearer "+new String(material)).header("Content-Type","application/json").timeout(Duration.ofSeconds(15))
             .POST(HttpRequest.BodyPublishers.ofString(JSON.write(Map.of("model",route,"messages",List.of(Map.of("role","user","content","local access fixture")),"stream",false))))
             .build(),HttpResponse.BodyHandlers.ofString());
         if(allowed){assertEquals(200,response.statusCode(),"Local native mock response must succeed");assertTrue(response.body().contains("native-model-access-fixture"));}
         else {assertTrue(Set.of(401,403).contains(response.statusCode()),"Native permission denial status: "+response.statusCode());assertTrue(JSON.read(response.body(),Map.class).containsKey("error"));}
     }
-    @Test void simulatedLicenseLauncherRefusesANonFixtureDatabase() throws Exception {
-        assertTrue(litellm.getLogs().contains("DASWORK TEST ONLY: MOCK ENTERPRISE LICENSE; NOT LICENSE ACCEPTANCE"));
-        var rejected=litellm.execInContainer("env","DATABASE_URL=postgresql://unused@not-fixture:5432/native_keys","python","/test-fixture/start_proxy.py");
-        assertNotEquals(0,rejected.getExitCode());assertTrue(rejected.getStderr().contains("requires the isolated native contract fixture"));
-    }
     @Test void organizationUsageAggregateUsesActualNativeApiAndEveryKeyWithoutQualifyingCurrencyOrShanghaiDays() throws Exception {
-        var source=litellm.execInContainer("python","-c","import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('/snapshot/litellm/repositories/daily_activity_sql.py').read_bytes()).hexdigest())");
-        assertEquals(0,source.getExitCode());assertEquals("d6fcf4991bb83396e64dc7eed8c0fc470c7bfbac0d1b7848680e7938ef0df5af",source.getStdout().strip());
         String org="dw-org-usage-"+UUID.randomUUID(),diagnostic="dw-org-diag-"+UUID.randomUUID(),foreign="dw-org-other-"+UUID.randomUUID();
         try(var transport=transport()){
             var subjects=new NativeV1AdminAdapter(transport,JSON,Clock.systemUTC());String budget="dw-budget-"+UUID.randomUUID();
@@ -141,8 +119,6 @@ class NativeV1EnterpriseDevelopmentIT {
         }
     }
     @Test void originalSpendLogTimingUsesActualNativeIntegerAndTimestampFallbackWithoutModelCalls() throws Exception {
-        var source=litellm.execInContainer("python","-c","import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('/snapshot/litellm/proxy/spend_tracking/spend_management_endpoints.py').read_bytes()).hexdigest())");
-        assertEquals(0,source.getExitCode());assertEquals("8bc11677910676eddf2f3383bc94d8dc7c55b1365c324cf55170ef73edf2bb8c",source.getStdout().strip());
         String request="fixture-"+UUID.randomUUID(),callId=UUID.randomUUID().toString(),deployment=UUID.randomUUID().toString();
         String fingerprint="a".repeat(64),route="dw-model-500-r1-p1";Instant now=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
         var spec=new NativeDiagnosticKeyContract.Specification(UUID.randomUUID().toString(),route,Protocol.RESPONSES,
@@ -174,13 +150,17 @@ class NativeV1EnterpriseDevelopmentIT {
         try(var transport=transport()){
             var adapter=new NativeV1AdminAdapter(transport,JSON,Clock.systemUTC());
             adapter.createBudget(budget,new java.math.BigDecimal("80"),NativeV1Contracts.Subject.ORGANIZATION,intent);adapter.createOrganization(organization,budget);
-            var organizationRow=JSON.read(call("GET","/organization/info?organization_id="+organization,null).body(),Map.class);
-            assertFalse(((Map<?,?>)organizationRow.get("litellm_budget_table")).containsKey("budget_reset_at"));
+            var organizationInfo = call("GET", "/organization/info?organization_id=" + organization, null);
+            assertEquals(200, organizationInfo.statusCode());
+            var organizationRow = JSON.read(organizationInfo.body(), Map.class);
+            var cycle = (Map<?, ?>) organizationRow.get("litellm_budget_table");
+            assertEquals(NativeV1Contracts.nextReset(intent), Instant.parse(cycle.get("budget_reset_at").toString()));
             var seeded=postgres.execInContainer("psql","-U","native_keys","-d","native_keys","-v","ON_ERROR_STOP=1","-c",
                 "UPDATE \"LiteLLM_OrganizationTable\" SET spend=60 WHERE organization_id='"+organization+"'");
             assertEquals(0,seeded.getExitCode());var before=adapter.observeBudget(NativeV1Contracts.Subject.ORGANIZATION,organization);
             assertEquals(0,new java.math.BigDecimal("60").compareTo(before.spend()));assertEquals(NativeV1Contracts.nextReset(intent),before.resetAt());
             var changed=adapter.adjustBudget(organization,new NativeV1Contracts.BudgetChange(NativeV1Contracts.Subject.ORGANIZATION,NativeV1Contracts.BudgetAction.LIMIT,new java.math.BigDecimal("100")));
+            assertEquals(0, new java.math.BigDecimal("100").compareTo(changed.limit()));
             assertEquals(budget,changed.budgetId());assertEquals(before.resetAt(),changed.resetAt());assertEquals("1mo",changed.duration());assertEquals(0,before.spend().compareTo(changed.spend()));
         }
     }
@@ -246,8 +226,10 @@ class NativeV1EnterpriseDevelopmentIT {
     private static LiteLlmAdminAdapter transport() throws Exception {try(var input=Files.newInputStream(TLS.root.resolve("server.crt"))){var certificate=java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(input);
         return new LiteLlmAdminAdapter(origin(),TLS.client(null).sslContext(),GatewayServiceIdentity.fingerprint((java.security.cert.X509Certificate)certificate),MASTER.toCharArray(),JSON);}}
     private static HttpResponse<String> call(String method,String path,Map<String,?> body) throws Exception {
-        return TLS.client(null).send(HttpRequest.newBuilder(origin().resolve(path)).header("Authorization","Bearer "+MASTER).header("Content-Type","application/json").timeout(Duration.ofSeconds(15))
-            .method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(JSON.write(body))).build(),HttpResponse.BodyHandlers.ofString());
+        try(var client=TLS.client(null)){
+            return client.send(HttpRequest.newBuilder(origin().resolve(path)).header("Authorization","Bearer "+MASTER).header("Content-Type","application/json").timeout(Duration.ofSeconds(15))
+                .method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(JSON.write(body))).build(),HttpResponse.BodyHandlers.ofString());
+        }
     }
     private static Path configuration(){try {Path path=TLS.root.resolve("native-source-config.yaml");Files.writeString(path,"""
         model_list: []

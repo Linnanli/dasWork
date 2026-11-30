@@ -82,7 +82,7 @@ Java 通过 LiteLLM 原生模型管理接口提交和读取这份配置，负责
 
 ### 3.2 本次参考的 LiteLLM 前端
 
-本地参考源码 HEAD 为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，与项目[固定价格字段清单](/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json:1)的 referenceCommit 一致（core `1.106.0`、enterprise `0.1.76`）。下面描述针对该固定源码版本，不把在线最新版能力直接算作当前已支持。
+当时的参考源码为 `246c0e126b6ef09654af058a9f0cb966ad78c18d`（core `1.106.0`、enterprise `0.1.76`）。以下描述和当时的清单均对应这一版本。[历史价格字段清单](https://github.com/Linnanli/dasWork/blob/e6fedbf91e79a8418070b4a8133cee3fba2a60bf/management/backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json)
 
 | 参考位置 | 实际设计 | 对本项目的启示 |
 | --- | --- | --- |

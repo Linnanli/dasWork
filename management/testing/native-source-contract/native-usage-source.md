@@ -1,6 +1,6 @@
 # 原生日统计来源核验
 
-本次核对固定 core 1.106.0 / enterprise 0.1.76、提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d`。来源从本机固定镜像离线读取，不通过供应商调用生成统计。核验脚本为 [check-usage-daily.py](check-usage-daily.py)。
+2026-10-22 的历史来源核验使用 core 1.106.0 / enterprise 0.1.76、提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d`，从本机固定镜像离线读取。[历史核验脚本](check-usage-daily.py)
 
 | 原生文件 | SHA-256 |
 | --- | --- |
@@ -28,4 +28,4 @@
 
 ## 验证入口
 
-无网络来源断言在固定镜像内运行 `check-usage-daily.py`。Java 边界测试为 `NativeUsageApiAdapterTest`、`NativeUsageReadControllerTest` 和 `NativeUsageReadIT`；真实原生 API 单独运行 `NativeV1EnterpriseDevelopmentIT#organizationUsageAggregateUsesActualNativeApiAndEveryKeyWithoutQualifyingCurrencyOrShanghaiDays`，需显式 `-Ddaswork.native.mock-license=true`。后者只在独立测试数据库写合成日记录，不发送推理请求；结果与范围见 [本次报告](../results/litellm-native-usage-overview-20261022.json)。
+现行社区镜像使用 `NativeV1EnterpriseDevelopmentIT#organizationUsageAggregateUsesActualNativeApiAndEveryKeyWithoutQualifyingCurrencyOrShanghaiDays` 和 `-Ddaswork.native.team-access=true`。用例在独立 PostgreSQL 写入合成日记录，再通过真实原生 API 核对聚合。[现行验证命令](README.md#现行社区版合同) · [2026-10-22 历史报告](../results/litellm-native-usage-overview-20261022.json)

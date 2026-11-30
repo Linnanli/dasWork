@@ -2,7 +2,7 @@
 enterprise:
   ai:
     gateway:
-      enabled: true
+      enabled: ${ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED:true}
       service-identities: ${ENTERPRISE_NATIVE_SERVICE_IDENTITIES}
       tls:
         host: 0.0.0.0

@@ -1,15 +1,11 @@
 package org.dromara.web.enterprise.gateway;
 
-import org.dromara.web.enterprise.*;
+import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.deployment.DeploymentTestTls;
-import org.dromara.web.enterprise.integration.*;
-import org.dromara.web.enterprise.credential.*;
-import org.dromara.web.enterprise.model.*;
-import org.dromara.web.enterprise.command.CommandDigest;
-import cn.hutool.extra.spring.SpringUtil;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.dromara.web.enterprise.integration.AiJson;
+import org.dromara.web.enterprise.model.AiCatalogPolicy;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.*;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.junit.jupiter.api.*;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
@@ -17,15 +13,11 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.*;
 import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.json.JsonMapper;
-import com.sun.net.httpserver.*;
-import javax.net.ssl.*;
 import java.net.*;
 import java.net.http.*;
 import java.nio.file.*;
-import java.security.KeyStore;
 import java.time.*;
 import java.util.*;
-import java.util.concurrent.atomic.*;
 import static org.dromara.web.enterprise.gateway.LiteLlmAdminAdapter.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,7 +32,6 @@ class NativeV1SourceContractIT {
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine").withNetwork(NETWORK).withNetworkAliases("key-postgres").withExposedPorts(5432)
         .withEnv("POSTGRES_DB","native_keys").withEnv("POSTGRES_USER","native_keys").withEnv("POSTGRES_PASSWORD",PASSWORD)
         .withCreateContainerCmdModifier(c->c.getHostConfig().withPortBindings(new com.github.dockerjava.api.model.PortBinding(com.github.dockerjava.api.model.Ports.Binding.bindIpAndPort("127.0.0.1",0),new com.github.dockerjava.api.model.ExposedPort(5432))))
-        .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
     @Container static final GenericContainer<?> litellm=CommunityRuntimeTestImage.container()
         .withNetwork(NETWORK).dependsOn(postgres).withExposedPorts(4000)
@@ -108,79 +99,6 @@ class NativeV1SourceContractIT {
                 specification.route(),binding.userId(),binding.teamId(),binding.organizationId(),"success",callId);
             assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,
                 ()->adapter.observeDiagnosticSpendByPolicyCallId(specification,fingerprint,deployment,callId)).code());
-        }
-    }
-    @Test @Order(1) void nativeProviderIntentCrossesIndependentBusinessAndLiteLlmDatabasesWithoutJavaSecretStorage() throws Exception {
-        String business="business_"+UUID.randomUUID().toString().replace("-","");
-        assertEquals(0,postgres.execInContainer("createdb","-U","native_keys",business).getExitCode());
-        assertEquals(0,postgres.execInContainer("env","POSTGRES_DB="+business,"bash","/opt/enterprise-database/bootstrap.sh").getExitCode(),"Business metadata bootstrap failed");
-        var source=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/"+business,"native_keys",PASSWORD);
-        var jdbc=new JdbcTemplate(source);var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",MAPPER);new SpringUtil().postProcessBeanFactory(beans);
-        String key=Base64.getEncoder().encodeToString(new byte[32]),session=UUID.randomUUID().toString();
-        var digest=new CommandDigest(MAPPER,"test-outer","test-outer:"+key);var store=new EnterpriseStore(jdbc,new DataSourceTransactionManager(source),digest);
-        var control=new AiControlService(jdbc);store.setOrganizationListeners(List.of(control));
-        jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values(1,'fixture.admin','管理员','ACTIVE')");
-        jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
-        jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values(?::uuid,repeat('a',64),1,1,now()+interval '1 hour',now())",session);
-        store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(20,'native-provider',1)");
-            jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");return null;});
-        var admin=new EnterpriseActor(1,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
-        var sessions=org.mockito.Mockito.spy(new EnterpriseSessions(store));org.mockito.Mockito.doReturn(admin).when(sessions).requireAiOrigin(1,1,session);
-        var metadata=new NativeProviderCredentialQueryService(store);var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.provider.test","CNY"),metadata)));
-        var previewInput=JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","20","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class);
-        String preview=impacts.preview(admin,previewInput).previewId(),command=UUID.randomUUID().toString(),secret="synthetic-native-operation-"+UUID.randomUUID();
-        try(var transport=transport()){
-            var api=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());beans.registerSingleton("nativeProviderApi",api);
-            var modelApi=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());beans.registerSingleton("nativeModelApi",modelApi);
-            var modelIntents=new NativeModelIntentRepository(store,sessions,JSON);
-            var cost=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
-            var intents=new NativeCredentialIntentRepository(store,JSON);var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class)),new org.dromara.web.enterprise.model.HistoricalModelRegistrationFixture(store,modelIntents,beans.getBeanProvider(NativeModelApiAdapter.class),cost::observe)));
-            var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("test-native","test-native:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
-            var input=new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,command,"验证原生凭据持久意图","1",null,preview,
-                List.of(new NativeProviderCredentialContracts.Field("apiKey",AiContracts.FieldAction.REPLACE,secret.toCharArray())));
-            var receipt=credentials.replace(admin,session,"20",input);assertTrue(allCleared(input.fields().getFirst().value()));
-            try(var worker=new AiOperationWorker(operations)){for(int i=0;i<8;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}
-            var plan=intents.get(receipt.operationId());assertNotNull(plan.writeAckAt());assertEquals("PRESENT",plan.observedPresence());
-            var view=operations.get(admin,receipt.operationId());assertEquals(AiContracts.State.RECOVERY_REQUIRED,view.state());assertEquals(AiContracts.Phase.VERIFYING_NATIVE,view.phase());assertEquals("NATIVE_ADOPTION_UNVERIFIED",view.error().code());
-            assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider",Long.class));assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_provider_secret_version\')",String.class));
-            String metadataText=jdbc.queryForObject("select to_jsonb(x)::text from enterprise_ai_native_provider_credential x",String.class);assertFalse(metadataText.contains(secret));assertFalse(JSON.write(view).contains(plan.stamp().hash()));
-            var nativeVersions=new NativeProviderCredentialQueryService(store).list(admin,"20",1,20);assertEquals(1L,nativeVersions.total());
-            var nativeVersion=nativeVersions.items().getFirst();assertEquals(NativeProviderCredentialContracts.VersionState.ADOPTION_UNVERIFIED,nativeVersion.state());
-            assertEquals("1",nativeVersion.providerConfigVersion());assertTrue(nativeVersion.writeAcknowledged());assertEquals("PRESENT",nativeVersion.nativeObservation().presence());assertEquals("UNVERIFIED",nativeVersion.adoptionState());
-            assertFalse(nativeVersion.references().complete());assertEquals(0L,nativeVersion.references().nativeModelMappings());assertNull(nativeVersion.references().runtimeUses());
-            assertFalse(JSON.write(nativeVersions).contains(secret));assertFalse(JSON.write(nativeVersions).contains(plan.stamp().hash()));assertFalse(JSON.write(nativeVersions).contains(plan.reference().name()));
-            var nativeJdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/native_keys","native_keys",PASSWORD));
-            String encrypted=nativeJdbc.queryForObject("select credential_values->>'api_key' from \"LiteLLM_CredentialsTable\" where credential_name=?",String.class,plan.reference().name());assertNotNull(encrypted);assertFalse(encrypted.contains(secret));
-            var replay=new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,command,"验证原生凭据持久意图","1",null,preview,
-                List.of(new NativeProviderCredentialContracts.Field("apiKey",AiContracts.FieldAction.REPLACE,secret.toCharArray())));
-            assertEquals(receipt,credentials.replace(admin,session,"20",replay));assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_operation",Integer.class));
-            assertEquals(1,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_CredentialsTable\" where credential_name=?",Integer.class,plan.reference().name()));
-            store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(901,'native-source-model','原生注册源码测试')");return null;});
-            var models=new HistoricalNativeModelRegistrationServiceFixture(store,sessions,JSON,operations,modelIntents);
-            var catalog=new NativeModelCatalogService(store,sessions,JSON,new AiCatalogPolicy("api.provider.test","CNY"),digest,control);
-            var historicalCatalog=new HistoricalNativeModelCatalogFixture(store,sessions,JSON,new AiCatalogPolicy("api.provider.test","CNY"),digest,control,models,new NativeModelCredentialReferences(store));
-            var mappingRequest=new NativeModelCatalogContracts.CreateRevision(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对原生公开映射合同","1",null,"20","1",String.valueOf(plan.reference().credentialVersion()),"offline-contract-fixture","fixture-1",List.of("TEXT"),32768L,4096L,List.of());
-            var mappingResult=historicalCatalog.addRevision(admin,session,"901",mappingRequest);assertEquals("2",mappingResult.modelVersion());assertEquals(mappingResult,historicalCatalog.addRevision(admin,session,"901",mappingRequest));
-            assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_intent",Integer.class));
-            assertEquals(1L,new NativeProviderCredentialQueryService(store).list(admin,"20",1,20).items().getFirst().references().nativeModelMappings());
-            var modelRequest=new NativeModelCatalogContracts.CreatePrice(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"核对跨数据库原生价格受理","2","1","CNY",NativeCostSchema.CATALOG_ID,NativeCostSchema.CATALOG_VERSION,NativeCostSchema.CATALOG_SHA256,List.of(
-                new NativeModelCatalogContracts.CostField("input_cost_per_token","CNY_PER_TOKEN","0.000001",0,null),new NativeModelCatalogContracts.CostField("output_cost_per_token","CNY_PER_TOKEN","0.000002",0,null),new NativeModelCatalogContracts.CostField("cache_read_input_token_cost","CNY_PER_TOKEN","0.0000001",0,null)),
-                List.of(new AiCatalogContracts.SourceInput(null,"合成源码合同价格","仅用于隔离开发联调，不证明真实人民币定价。","https://offline-contract.invalid/pricing","2026-10-01T00:00:00Z")),"2026-10-16T00:00:00Z");
-            var modelReceipt=historicalCatalog.addPrice(admin,session,"901",modelRequest);
-            var price=catalog.getPrice(admin,"901","1");assertEquals("CNY",price.currency());assertEquals("PROVIDED_UNVERIFIED",price.evidenceStatus());assertEquals("DECLARED_UNVERIFIED",price.costCatalogState());
-            assertEquals(3,price.fields().size());assertNull(jdbc.queryForObject("select to_regclass(\'public.enterprise_ai_price_item\')",String.class));
-            try(var worker=new AiOperationWorker(operations)){for(int i=0;i<8;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())worker.process(work.get());}}
-            var modelPlan=modelIntents.get(modelReceipt.operationId());assertNotNull(modelPlan.writeAckAt());assertNotNull(modelPlan.observedAt());
-            var modelView=operations.get(admin,modelReceipt.operationId());assertEquals(AiContracts.State.RECOVERY_REQUIRED,modelView.state());
-            assertEquals("NATIVE_MODEL_CNY_SOURCE_UNVERIFIED",modelView.error().code());assertNull(modelView.result());
-            assertNull(jdbc.queryForObject("select active_revision from enterprise_ai_model where id=901",Long.class));assertFalse(jdbc.queryForObject("select enabled from enterprise_ai_model where id=901",Boolean.class));
-            var sampledPrice=catalog.getPrice(admin,"901","1");assertNotNull(sampledPrice.nativeCostObservation());assertTrue(sampledPrice.nativeCostObservation().declaredRatesMatch());assertTrue(sampledPrice.nativeCostObservation().catalogDeclarationMatches());assertEquals("UNVERIFIED",sampledPrice.nativeCostObservation().currencyEvidence());assertEquals("0.000001",sampledPrice.nativeCostObservation().pricing().get("input_cost_per_token"));
-            assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_cost_sample",Integer.class));
-            assertEquals(modelReceipt,historicalCatalog.addPrice(admin,session,"901",modelRequest));
-            assertEquals(price.effectiveCostDigest(),modelPlan.specification().cost().effectiveDigest());
-            assertEquals(1,nativeJdbc.queryForObject("select count(*) from \"LiteLLM_ProxyModelTable\" where model_id=?",Integer.class,modelPlan.specification().identity().deploymentId()));
-            assertFalse(jdbc.queryForObject("select to_jsonb(x)::text from enterprise_ai_native_model_intent x",String.class).contains(secret));
-            assertEquals(1L,new NativeProviderCredentialQueryService(store).list(admin,"20",1,20).items().getFirst().references().nativeModelMappings());
         }
     }
     @Test @Order(1) void realCredentialCreateMasksLookupAndEncryptsTheDatabaseValue() throws Exception {
@@ -362,7 +280,6 @@ class NativeV1SourceContractIT {
             catch(EnterpriseException unavailable){assertEquals("NATIVE_MODEL_COST_UNVERIFIED",unavailable.code());results.add("UNAVAILABLE_QUALIFICATION_REFUSED");}
         }return results;
     }
-    private static boolean allCleared(char[] material){for(char value:material)if(value!='\0')return false;return true;}
     private static URI origin(){
         // HostPort=0 can be reassigned by Docker restart; Testcontainers keeps its initial inspection cached.
         var current=litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec();

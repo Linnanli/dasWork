@@ -7,7 +7,7 @@ import java.nio.*;
 import java.nio.charset.*;
 import java.util.*;
 
-/** Core 1.106.0 credentials API. Original write ACK and worker-local masked observation are deliberately separate evidence. */
+/** Native credentials API. A write acknowledgement and a worker-local masked read provide separate evidence. */
 public final class NativeCredentialApiAdapter {
     /** Stable business-to-native association. It carries no operation, secret version or content proof. */
     public record ManagedReference(long providerId,String name) {

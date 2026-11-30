@@ -59,7 +59,7 @@ Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的
 
 Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Nginx 发布管理端口 `8002 → 80` 和推理端口 `4000 → 443`。LiteLLM 从 `default` 访问模型供应商。
 
-Java 的历史查询与清理通道继续使用 `9443` mTLS。Nginx 的管理和推理入口均拒绝转发历史内部路径。
+Java 的历史查询与清理通道默认开启，在私网使用 `9443` mTLS。无需历史通道的环境可在 `deployment.env` 设置 `ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED=false`。后端仍通过 `admin-trust.p12` 信任 LiteLLM 管理通道，桌面 V3 和会话 Key 继续使用已登记的网关身份。Nginx 的管理和推理入口均拒绝转发历史内部路径。
 
 `up` 允许空原生库或具有有效原生 Prisma 历史的库。跨 LiteLLM 版本升级前先备份并在副本核对目标版本的 Prisma 迁移。重建 `delivery-redis` 会清空待领取的一次性交付。会话和已领取 Key 仍有效时，Desktop 可打开原对话继续。尚未领取的副本丢失时，重复领取返回 `SESSION_KEY_DELIVERY_UNAVAILABLE`，注销后可重新登录领取。
 
@@ -121,9 +121,7 @@ DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests
 ./deployments/daswork/daswork smoke
 ```
 
-`smoke` 检查七服务健康，并直连配置的管理监听地址和推理 HTTPS 地址。管理首页和状态 API 必须直接返回 `200`，公网管理入口必须对内部 Hook 返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。1.109.1 的两个变体均检查原生许可状态，社区版必须为 `community/false`。原生数据库迁移由 `up` 在启动阶段核对。旧网关和洁净室模式检查 Java 对未知会话的 Hook 拒绝。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
-
-固定日期策略镜像会为这两条无 Key 的 Responses 请求各写一条失败日志，费用和 token 均为零。存量切换核对时，可按原请求逐条比对历史记录，并单独核对本轮冒烟产生的失败日志。[存量副本演练](../../docs/specs/litellm-a04-implementation-plan.md)
+`smoke` 核对七个服务的健康状态、实际运行的网关镜像 ID 和两侧入口。管理首页和状态 API 返回 `200`，已退役的内部准入路径经管理入口返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。1.109.1 的两个变体均核对原生许可状态，社区版还检查项目扩展的安装来源。`up` 在启动阶段核对原生数据库迁移。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
 
 ### 统计与 CSV 来源核对
 
@@ -312,7 +310,7 @@ SH
 | Java | 业务 PostgreSQL、共享 Redis、交付 Redis | LiteLLM PostgreSQL |
 | LiteLLM | LiteLLM PostgreSQL、共享 Redis | 业务 PostgreSQL、交付 Redis |
 
-核对 LiteLLM 的默认路由经 `default`。Java 的 `9443` 拒绝无客户端证书的请求，已退出的 `9444` 无监听。
+核对 LiteLLM 的默认路由经 `default`。历史通道开启时，Java 的 `9443` 应拒绝无客户端证书的请求。关闭历史通道时，桌面 V3 应能取得网关配置。
 
 验证部署装配影响的登录、Key、模型响应和退出时，可运行下面的单条 Desktop 场景。在 `management/frontend` 执行，三个镜像 ID 均取 `docker image inspect --format '{{.Id}}'` 的结果。
 

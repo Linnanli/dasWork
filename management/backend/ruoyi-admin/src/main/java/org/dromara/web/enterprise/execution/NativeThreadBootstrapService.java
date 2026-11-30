@@ -1,11 +1,11 @@
 package org.dromara.web.enterprise.execution;
 
 import org.dromara.web.enterprise.*;
+import org.dromara.web.enterprise.gateway.ConditionalOnGatewayOwnership;
 import org.dromara.web.enterprise.gateway.GatewayCredentialOwnership;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import java.net.URI;
 import java.sql.Timestamp;
@@ -14,7 +14,7 @@ import java.util.*;
 
 /** Current non-secret bootstrap configuration. No thread, Key, execution qualification or dispatch is created by this read. */
 @Service
-@ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.gateway.enabled"},havingValue="true")
+@ConditionalOnGatewayOwnership
 public final class NativeThreadBootstrapService {
     public static final String PROFILE="NATIVE_THREAD_BOOTSTRAP_CONFIG_V1";
     public static final String SESSION_PROFILE="NATIVE_THREAD_BOOTSTRAP_CONFIG_V3";

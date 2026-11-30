@@ -3,14 +3,14 @@ package org.dromara.web.enterprise.execution;
 import cn.dev33.satoken.annotation.SaIgnore;
 import jakarta.servlet.http.HttpServletRequest;
 import org.dromara.common.core.domain.R;
+import org.dromara.web.enterprise.gateway.ConditionalOnGatewayOwnership;
 import org.dromara.web.enterprise.integration.AiJson;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
 /** Fixed read contract for Main only; no caller URL, command, model or credential is accepted. */
 @SaIgnore @RestController @RequestMapping("/desktop/ai/native-bootstrap-config")
-@ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.gateway.enabled"},havingValue="true")
+@ConditionalOnGatewayOwnership
 public final class NativeThreadBootstrapController {
     private final NativeThreadBootstrapService service;
     public NativeThreadBootstrapController(NativeThreadBootstrapService service){this.service=service;}

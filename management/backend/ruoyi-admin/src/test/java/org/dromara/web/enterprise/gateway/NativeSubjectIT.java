@@ -63,9 +63,11 @@ class NativeSubjectIT {
                 """,UUID.randomUUID().toString());return null;
         });
         String before=sql("select row_to_json(x)::text from enterprise_ai_native_model_revision x");
+        String historyQuery="select jsonb_agg(to_jsonb(h) order by version)::text from enterprise_schema_history h";
+        String history=sql(historyQuery);
         migrate();migrate();
         assertEquals(before,sql("select row_to_json(x)::text from enterprise_ai_native_model_revision x"));
-        assertEquals("14",sql("select count(*) from enterprise_schema_history"));
+        assertEquals(history,sql(historyQuery));
         assertEquals("0",sql("select count(*) from enterprise_ai_native_model_credential"));
         assertEquals("0",sql("select count(*) from enterprise_ai_native_provider_credential"));
         assertEquals("NATIVE_MODEL_SOURCE_UNRECONCILED:true",sql("select reason||':'||unknown from enterprise_ai_revision_retirement_dependency where model_id=901 and revision=1"));

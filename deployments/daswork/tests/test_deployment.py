@@ -83,6 +83,7 @@ class ConfigurationTest(unittest.TestCase):
         self.assertFalse(values['LITELLM_LICENSE'])
         self.assertNotIn('MOCK', self.env.read_text())
         self.assertEqual(values['ENTERPRISE_NATIVE_ADMIN_ORIGIN'], 'https://litellm:4000')
+        self.assertEqual(values['ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED'], 'true')
         subprocess.run(['openssl', 'verify', '-CAfile', str(native / 'ca.crt'),
             '-verify_hostname', 'litellm', str(native / 'native.crt')], check=True, capture_output=True)
         subprocess.run(['openssl', 'verify', '-CAfile', values['NATIVE_INGRESS_SMOKE_CA_FILE'],
@@ -96,6 +97,22 @@ class ConfigurationTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'NATIVE_INGRESS_TLS_ROOT.*再运行 up'):
                 deployment.preflight(values)
             resolved.assert_not_called()
+
+    def test_preflight_requires_only_admin_tls_when_historical_transport_is_disabled(self):
+        deployment.initialize()
+        values = deployment.load_config()
+        backend_tls = Path(values['ENTERPRISE_NATIVE_DEPLOYMENT_ROOT'])
+        for filename in ('control-server.p12', 'control-trust.p12'):
+            (backend_tls / filename).unlink()
+        with patch.object(deployment, 'require_supported_docker'), patch.object(
+            deployment, 'resolved', return_value={'services': {}, 'volumes': {}}
+        ):
+            with self.assertRaisesRegex(RuntimeError, 'ENTERPRISE_NATIVE_DEPLOYMENT_ROOT'):
+                deployment.preflight(values)
+            values['ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED'] = 'false'
+            del values['ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD']
+            del values['ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD']
+            self.assertEqual(deployment.preflight(values)[:2], ('127.0.0.1', 4000))
 
     def test_safe_commands_refuse_volume_deletion_and_secret_dump(self):
         self.write('DASWORK_PROJECT=owned\n')
@@ -464,6 +481,7 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(config['services']['litellm']['command'].count('1'), 1)
         self.assertIn('@litellm-postgres:5432/', config['services']['litellm']['environment']['DATABASE_URL'])
         self.assertIn('litellm', config['services']['backend']['depends_on'])
+        self.assertEqual(config['services']['backend']['environment']['ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED'], 'true')
         frontend = config['services']['frontend']
         self.assertEqual({(p['published'], p['target']) for p in frontend['ports']}, {('8002', 80), ('4000', 443)})
         self.assertIn('/etc/nginx/conf.d/inference.conf', {v['target'] for v in frontend['volumes']})
@@ -479,6 +497,12 @@ class ComposeTest(unittest.TestCase):
                          {'/run/daswork-native/ca.crt', '/run/daswork-native/native.crt', '/run/daswork-native/native.key'})
         self.assertFalse(any(key.startswith('DASWORK_NATIVE_CONTROL_CLIENT_') or key == 'DASWORK_NATIVE_CONTROL_CERTIFICATE_SHA256'
                              for key in native['environment']))
+
+    def test_historical_transport_switch_reaches_only_the_backend(self):
+        self.env['ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED'] = 'false'
+        services = self.config()['services']
+        self.assertEqual(services['backend']['environment']['ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED'], 'false')
+        self.assertNotIn('ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED', services['litellm']['environment'])
 
     def test_licensed_overlay_runs_upstream_without_the_legacy_admission_hook(self):
         self.env['LITELLM_LICENSE'] = 'fixture-only'

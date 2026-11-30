@@ -192,7 +192,7 @@ S1–S13 为旧 B 的源码证据；C 企业预算与周期/广播的补充如�
 | 本地目录字节 Git blob 身份、强制本地 refetch 及 provenance | [固定源码](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/litellm_core_utils/get_model_cost_map.py#L61-L111) |
 | 本地 refetch 不是禁止重载 | [固定源码](https://github.com/BerriAI/litellm/blob/246c0e126b6ef09654af058a9f0cb966ad78c18d/litellm/litellm_core_utils/get_model_cost_map.py#L383-L479) |
 
-V046 与 M10 仅保留管理通道样本，不将声明 `dw_currency=CNY`、合成费率、同进程重载/重启或匹配摘要当作实际人民币来源/完整冻结/全服务采用证明。可重现清单检查：`python3 management/testing/native-source-contract/generate-cost-schema.py --check`。
+V046 与 M10 仅保留管理通道样本，不将声明 `dw_currency=CNY`、合成费率、同进程重载/重启或匹配摘要当作实际人民币来源/完整冻结/全服务采用证明。[当时的 1.106.0 清单检查脚本](https://github.com/Linnanli/dasWork/blob/e6fedbf91e79a8418070b4a8133cee3fba2a60bf/management/testing/native-source-contract/generate-cost-schema.py)
 
 
 ### 目标 C 的空 Router 成本回放本地增量

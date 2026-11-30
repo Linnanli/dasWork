@@ -1,5 +1,3 @@
-> 当前部署（2026-11-07）：产品服务定义统一在 [deployments/daswork](../../deployments/daswork/README.md)。`compose.yml` 是其测试覆盖，不能单独运行；夹具固定 `management/testing` 为路径基准，使用独立项目、临时端口和标签清理。`template-reference/` 仅供上游模板对照。下文带日期的旧部署命令和结果是历史证据；当前部署定向验证以部署 README 为准。
-
 # 管理端自动化测试
 
 ## 现行网关验证 · 2026-11-29
@@ -7,12 +5,13 @@
 当前使用固定 ID 的社区版 LiteLLM 1.109.1。`testing/compose.yml` 是产品 Compose 的测试覆盖，由夹具选取独立项目、临时端口和证书。当前网关装配和 Desktop 验证命令见[部署说明](../../deployments/daswork/README.md#隔离环境验证)，Java 专项见[原生 API 合同](native-source-contract/README.md#现行社区版合同)。
 
 - 仓库根目录执行 `DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests -v`，覆盖启动器、Compose 和选定 TLS 边界。
+- 社区镜像 CI 核对定价字段清单，复用已扫描的同一镜像运行 Java API 合同。关闭历史通道的用例通过桌面登录取得 V3 配置。[社区镜像工作流](../../.github/workflows/litellm-community.yml)
 - 前端真实网关夹具使用 `MANAGEMENT_NATIVE_IMAGE` 和 `MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`。测试核对 LiteLLM 版本、项目扩展和许可状态，价格夹具继续覆盖星期时段以及拒绝指定日期。
 - 1.106.0 构建、9444 Hook 和仅针对历史补丁的专项已经退役。下文较早批次的镜像名、开关和命令是对应提交的复现资料。[本轮验收](../../docs/verification/litellm-enterprise-rewrite/2026-11-29-v109-legacy-retirement.json)
 
 ## 历史记录
 
-2026-11-07 当前入口：仅保留单个 LiteLLM 实例测试。双 Native 拓扑、专项夹具，以及 fleet／主机 PID／逐 worker 采集和旧认证观察专项已移除；本文较早日期的轮次、报告与命令仅作历史记录，不能按旧命令恢复当前代码。单实例继续覆盖多员工／客户端、祖先预算、授权和必要清理。
+2026-11-07 收口为单实例测试，移除双 Native 拓扑和夹具，以及 fleet／主机 PID／逐 worker 采集和旧认证观察专项。下方各轮命令适用于其记录的源码和镜像。
 
 > 2026-11-07 当前计划：LiteLLM 多实例实施及专项验收本期延期，见 [Issue #8](https://github.com/Linnanli/dasWork/issues/8) 与[后期计划](../../docs/specs/litellm-multi-instance-deferred-plan-20261107.md)。当前按单个 LiteLLM 服务实例验证，多个员工／客户端及完整祖先 Tag＋Budget 规则继续保留。`compose.native-multi.yml` 和双 Native 专用场景已删除，仅设计及下列分轮报告保留；本期不继续其专项排障或整链验收。原断言、期限、重试和失败证据不变，不新增跳过或将未验改记为通过。最近删除／部署影响及最小补验见[单实例收口](../../docs/specs/litellm-single-instance-closeout-20261107.md)；已有未受影响检查复用原范围。
 

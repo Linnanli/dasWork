@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import static org.dromara.web.enterprise.gateway.NativeV1Contracts.*;
 
-/** Thin core 1.106.0 / enterprise 0.1.76 API adapter. No inference, native DB access or local money accounting. */
+/** Administration API adapter for the pinned LiteLLM gateway. */
 public final class NativeV1AdminAdapter {
     public record BudgetObservation(Subject subject,String nativeId,String budgetId,BigDecimal limit,Instant resetAt,String duration,
                                     BigDecimal spend,Presence spendPresence,Instant asOf) { }

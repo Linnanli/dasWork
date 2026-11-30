@@ -1,12 +1,12 @@
 # DasWork 企业管理项目
 
-2026-11-07：当前部署入口统一为 [deployments/daswork](../deployments/daswork/README.md)，包括管理后端、前端、单个 LiteLLM 和必要存储。旧 management/enterprise 配置及数据保留，新环境使用独立项目与数据卷。HiMarket、WSO2 实验部署已移除。
+当前部署包含 React 管理端、RuoYi-Vue-Plus Java 后端、单个 LiteLLM 社区版 1.109.1 网关及所需存储。新环境使用独立的 Compose 项目与数据卷。[单机部署](../deployments/daswork/README.md)
 
-采用官方 React 管理端、RuoYi-Vue-Plus Java 后端和 PostgreSQL。企业 AI 网关目标采用 LiteLLM 企业版原生模型/Provider 凭据管理、Virtual Key、费用记录和预算执行，固定参考 core 1.106.0 + enterprise 0.1.76，Java 保留企业身份/组织授权、任务与薄适配，不再扩展自研计价/金额账本和按模型配置包/容器发布。历史 OSS 决策见 [原生能力 ADR](../docs/adr/2026-10-14-litellm-oss-native-capabilities.md)，职责与产品差异见 [LiteLLM 接入架构](../docs/specs/litellm-integration-architecture.md)。当前按下文原生专用新基线清理；模型检查、激活、生产资格及本方案真实验收仍未完成。桌面推理继续经过 Codex app-server，正式许可、真实 Provider 和 CNY 计费仍需单独验收。
+Java 管理企业身份、组织授权和会话 Virtual Key 的生命周期。LiteLLM 管理模型、供应商凭据、请求鉴权、计费、预算和费用记录。桌面模型请求由 Codex app server 经 Nginx 的 Responses 入口发送给 LiteLLM。固定版本的官方授权镜像用于行为对照。[LiteLLM 接入架构](../docs/specs/litellm-integration-architecture.md) · [社区运行时构建](litellm-runtime/README.md)
 
-A04 模型管理的页面参考、原生 API、固定版本与迁移归属见 [LiteLLM A04 功能与接口映射](../docs/specs/litellm-a04-feature-api-mapping.md)。行为合同见 [A04 页面与接口详细设计](../docs/specs/litellm-a04-detailed-design.md)；M1 配置管理已实现并通过隔离联调，在线检查、发布与员工调用按后续阶段实施。
+A04 模型管理与页面合同见[详细设计](../docs/specs/litellm-a04-detailed-design.md)。早期接口采用记录见[历史映射](../docs/specs/litellm-a04-feature-api-mapping.md)。
 
-A04 的任务依赖与验收归属见 [A04 实施任务与顺序](../docs/specs/litellm-a04-implementation-plan.md)。2026-10-12 的 M1（T02–T07）历史目标已完成：独立命令摘要、操作/预览、Provider/模型/价格草稿、授权与停用控制、独立加密持久卷、恢复与孤儿核对，以及 `/admin/models` 三页签和真实 API。当时新增迁移为 V008–V015。完整后端回归通过 126 项单元（另有 1 项原有跳过）与 122 项真实集成；前端 24 项单元、类型/lint/生产构建通过，65 项 API/浏览器用例分批去重后全部覆盖通过，含两层轮换、备份恢复、宿主启动和 W02 回归。构建、各批证据及范围保存在 [M1 交付记录](releases/enterprise-ai-m1-20261012.json)，不改记为当前原生新基线或原生秘密/费用链已通过。现有部署实例未升级；在线检查、激活及真实 dispatch 依赖调整后的 T08–T13/X01–X03，控制事件继续保留真实待处理状态。
+2026-10-12 的旧模型管理方案、构建与测试证据保存在[历史 M1 交付记录](releases/enterprise-ai-m1-20261012.json)。
 
 当前基础栈为 React 19、TypeScript、Umi 4、Ant Design 6；Java 21、Spring Boot 4.1、MyBatis-Plus、Sa-Token；本地部署使用 PostgreSQL 17 和 Redis 7.4。
 
@@ -51,11 +51,11 @@ V004 只补回固定上游版本的菜单，不覆盖现有菜单、不补演示
 
 ## LiteLLM 原生接入与新安装基线
 
-新分支 `codex/litellm-native-integration` 删除了 Java 自建计价/预算账本、Provider 加密卷和按模型配置包/容器的执行实现，以及延期 A11 的正文保存、容量预留与读取接口。原生凭据、模型配置、成本与预算继续使用显式 `LITELLM_NATIVE_V1` 合同和 LiteLLM 原生 API；共享模型身份、展示信息、原生版本查询与价格来源元数据继续保留，不承担模型调用和金额结算。
+管理接口使用 `LITELLM_NATIVE_V1` 合同。价格表单读取后端发布的字段清单，该清单由社区网关使用的固定源码生成。写入确认和 worker 的实际读回分别展示。[原生 API 合同与验证](testing/native-source-contract/README.md#现行社区版合同)
 
-当前分支只保留原生凭据元数据、引用保护、命令回执和原生操作合同；凭据摘要与影响预览使用本地原生记录，写入 ACK 不代表运行采用成功。旧凭据、映射、`PRICE_V1` 价格写接口和 `secrets-*` 运维命令已移除。`/capabilities` 的旧 `readiness.credentialReady` 固定为 false，当前凭据输入状态见 `nativeCredentials`。
+桌面 V3 从 Java 读取会话与网关配置。历史请求查询及清理走独立的私网 `9443` mTLS，可按部署配置关闭。[网络与升级](../deployments/daswork/README.md#网络与升级)
 
-新安装保留通用 V001–V008，并使用 V009 原生专用基线；迁移器在 DDL 前拒绝旧 AI 历史、未知版本和校验冲突，不提供旧 AI 数据转换。旧开发数据库需显式重建，本次源码变更不会删除现存数据库、卷、备份或密钥。Compose 不再挂载旧 Provider 凭据卷；完整旧实现及迁移文件仍在 Git 历史中。统一工作台、Goal、后续输入、技能与插件链路继续保留；尚未接通的模型检查、激活和资格门禁仍拒绝。拆分范围、保留项及验证见[分支拆分记录](../docs/specs/litellm-native-branch-extraction.md)。
+新安装先应用通用的 V001 至 V008，再应用 V009 原生 AI 基线及后续迁移。迁移器会先核对版本与校验值，并拒绝旧开发期 AI 历史。旧实现的范围及迁移依据见[分支拆分记录](../docs/specs/litellm-native-branch-extraction.md)。
 
 ## 本机开发
 
@@ -93,21 +93,4 @@ cd management/backend
 
 ## 后续开发范围
 
-桌面企业登录、授权目录及统一工作台已接线，后续按 `../docs/product/v1.0/prd.md` 和研发交接附件推进原生模型检查/激活、实际成本与采用核验、生产资格及正式企业预算/费用验收。原 D02 的部门层级、周期、币种及 UNKNOWN 等差异先验证原生覆盖，再明确产品边界，不用 Java 重写预算补齐。受限业务 Key 的同次 Main/Java/LiteLLM 正向链、上游停止及最终费用仍需独立验收；缺少能力的管理操作继续明确禁用或拒绝。现有 React 原型保留在 `../prototypes/prd-v1/`，不能把合成数据直接当生产实现。
-
-LiteLLM 是模型/凭据/费用/预算的原生执行与存储所有者，Java PG 是身份、组织授权、业务命令/任务和执行元数据的权威；A11 正文可靠链继续延期。Redis 在两侧按各自原生缓存、预算预占或受控交付用途配置，不能跨用途混用。下图为目标职责，完整受管推理和实际企业预算/费用链尚未验收；桌面推理仍由 Codex app server 执行。
-
-```mermaid
-flowchart LR
-  Browser[React 管理端] --> Proxy[Nginx /api 代理]
-  Proxy --> Java[RuoYi-Vue-Plus Java 后端]
-  Java --> PG[(PostgreSQL)]
-  Java --> Redis[(Redis)]
-  Desktop[Electron Main] --> Server[Codex app server]
-  Java -->|私有管理 API| Gateway[LiteLLM 企业版]
-  Server -->|受管模型请求| Gateway
-  Gateway --> NativeDB[(LiteLLM DB 与 Redis)]
-  Gateway --> Provider[模型 Provider]
-```
-
-已有工程和历史隔离证据按各自范围保留；图中的原生管理、费用/预算与真实受管推理必须按新方案完成后才能标记通过。
+部署范围和各阶段验收状态见[现行产品范围](../docs/specs/litellm-native-current-scope.md)与[社区版执行及验收记录](../docs/specs/litellm-enterprise-license-free-execution-plan-20261127.md)。

@@ -1,6 +1,6 @@
 # Desktop 会话 Key、准入与执行合同
 
-更新：2026-11-01。保留文件名供旧引用追溯；旧“执行实例持有证明 V1”全文见[历史快照](litellm-execution-proof-v1-history-20261030.md)，更早增量见[原历史记录](litellm-execution-proof-v1-history.md)。本文件是 L07–L11 的目标合同，依据[业务审查第 5 节](litellm-integration-business-logic-review-20261028.md#5-key-相关讨论登录会话与执行停止)，尚未完成代码迁移和新验收。
+本合同按 2026-11-29 的 LiteLLM 1.109.1 社区方案描述 L07–L11 的现行边界。部署状态和阶段证据见[接入架构](litellm-integration-architecture.md)及[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)。旧“执行实例持有证明 V1”全文见[历史快照](litellm-execution-proof-v1-history-20261030.md)，更早增量见[原历史记录](litellm-execution-proof-v1-history.md)。
 
 ## 1 登录、交付与隔离
 
@@ -10,13 +10,13 @@
 - 复用既有取密、加密存储及受认证本机助手；不得将随机端点、Main 私钥持有或 Key 持有表述为 OS/官方客户端认证。继续保留有真实用途的服务间和助手认证。
 - 交付失败与登录结果分开；重试不延寿、不盲目再建有效 Key。重启仅恢复仍有效的本人会话及原 Key 关联，无法恢复时明确凭据未就绪，不重放未知模型执行。
 
-Java 登录响应的 `expiresAt` 表示会话期限，Main 私有 `modelCredential.expiresAt` 表示原生 Key 实际期限。Main 分别保存并核对两者；交付重试取回原 Key 和原期限，不通过 `/key/update` 重设 duration。仅在确认从未创建且原会话仍有效时完成首次创建。即使两个期限有差异，原生 Key 认证及 Hook 会话检查都必须通过；任一失效均阻止后续请求，不以差异触发续期、替换或另一套登录。
+Java 登录响应的 `expiresAt` 表示会话期限，Main 私有 `modelCredential.expiresAt` 表示原生 Key 实际期限。Main 分别保存并核对两者。交付重试取回原 Key 和原期限，保持原生 duration。仅在确认从未创建且原会话仍有效时完成首次创建。Main 根据两项期限判断是否继续受管执行，LiteLLM 根据原生 Key 的有效性处理推理请求。期限差异仍按原会话处理。
 
 ## 2 同次模型请求
 
-模型请求经 Main → AI-free client → app-server → LiteLLM。LiteLLM 原生校验 Key、模型权限、预算和限流；Hook 在发送上游前经受认证通道调用 Java，按实际已认证 Key 的服务端关联检查账户、会话有效性及归属。失败/超时/不可用拒绝请求，返回脱敏分类与关联号。
+Main 经 AI-free client 启动和控制 app-server。app-server 通过 Nginx 的 HTTPS Responses 入口调用 LiteLLM。LiteLLM 原生校验 Key、模型权限、预算和限流，以当前原生 Key 状态决定是否放行请求。
 
-目标 Hook 输入只需实际认证 Key 的可信标识及必要请求关联；无需 Main 请求签名、注册 nonce、task 计次或候选采用证明。Java 不重复模型权限判断或独立零授权判断；D01 只在变更时计算并同步。请求 ID、原生 thread/turn 及日志各记自身事实，不新增请求登记表。
+Java 在登录、组织授权变更和安全撤销时维护会话与 Key 的绑定及原生同步。Desktop V3 通过管理 API 读取配置，准入合同为 `LITELLM_SESSION_ADMISSION_V1`。原有逐请求 Java Hook 已退役。请求 ID、原生 thread/turn 与脱敏日志继续由各层记录。
 
 旧 `NATIVE_REQUEST_REGISTRATION_V2`、`NATIVE_REQUEST_ATOMIC_ADMISSION_V2`、hold/confirm/send-claim 及任务 `TASK_LIMITS_V1` 不再是目标准入合同。旧回执保持原语义，只供原结果查询与必要收尾；不能将旧签名重新解释成新会话凭据。
 
@@ -36,7 +36,7 @@ Team 成员关系清理必须晚于相关 Key 迁移确认：核对新 Team 映�
 
 | 事件 | 会话与 Key | 执行 |
 | --- | --- | --- |
-| 到期 | 会话与 Key 按相同有效时长分别到期；会话到期后 Hook 拒绝，Key 到期后原生拒绝，需重新登录 | Main 得知任一凭据失效后中断对应执行，不自动续期 |
+| 到期 | 会话与 Key 按相同有效时长分别到期。Java 处理到期会话及关联 Key 撤销，LiteLLM 拒绝已到期或已撤销的 Key | Main 得知任一凭据失效后中断对应执行，由用户重新登录 |
 | 退出 | 当前会话失效，撤销当前 Key | 中断该会话对应执行 |
 | 禁用、密码重置、本机恢复 | 全部既有相关会话及 Key 失效 | Main 得知后中断受影响执行 |
 | 单对话 Stop | 会话和共享 Key 保持 | 仅中断指定执行 |
@@ -44,12 +44,12 @@ Team 成员关系清理必须晚于相关 Key 迁移确认：核对新 Team 映�
 | 全部模型授权成功撤销 | 登录保持，原 Key 保留；LiteLLM 拒绝所有模型请求 | 不因零授权重签会话或 Key |
 | 组织授权同步失败 | 会话保持，权限可能仍为旧值 | 按原执行事实处理，不用强制退出代替同步 |
 
-Java 会话失效提交后，新进入 Hook 校验的请求被拒绝；原生删除失败继续已有清理及重试。已经获准或开始的请求通过 app-server 中断与实际结果收尾。Key 失效、原生 turn 终态、工具停止、Provider 停止和最终费用不互相代替，未知不自动补发。
+Java 会话失效后，关联 Key 进入已有原生清理流程。撤销确认前，网关按原生 Key 当时的状态处理请求。已经获准或开始的请求通过 app-server 中断与实际结果收尾。Key 失效、原生 turn 终态、工具停止、Provider 停止和最终费用不互相代替，未知不自动补发。
 
 恢复保留账号/task/thread 永久归属、工作区/模型/审批/sandbox、当前执行及未决操作检查。最近已确认 turn 与末尾状态只作有界核对，不恢复全量旧历史比对或 64 turn 限制。`codex-chat:attach` 只重连和重放 journal，不创建 turn。日志中旧限额/签名/凭据字段按版本读取，不抹去未知结果，也不为已取消规则继续限制新执行。
 
 ## 5 迁移及验收
 
-所有受管入口，包括普通聊天、续聊、Goal、steer、压缩/辅助请求、工具后续请求和 Git 提交信息生成，都应使用同一会话 Key/Hook 边界。不得保留“主聊天简化、辅助请求走任务 Key”的并行生产链。现有适用入口清单和 13 个 V2 入口历史证据见[受管入口记录](litellm-managed-entry-acceptance-20261027.md)，只复用未变能力，须补新链验证。
+所有受管入口，包括普通聊天、续聊、Goal、steer、压缩/辅助请求、工具后续请求和 Git 提交信息生成，统一使用会话 Key 和 LiteLLM 原生鉴权。适用入口清单和 13 个 V2 入口证据见[历史受管入口记录](litellm-managed-entry-acceptance-20261027.md)。
 
-实施拆分、旧活动执行和历史 journal 的收尾条件见[退出方案](litellm-legacy-exit-plan-20261030.md)；输入/输出与状态见[T01](litellm-a04-t01-contract-checklist.md)。会话 Key 并发登录/交付、跨对话跨模型、默认 24 小时及配置时长一致、分别到期和任一失效拒绝、无续期、拒绝与异常、中断/恢复均纳入[计划验收](litellm-a04-implementation-plan.md#5-验收要求与证据)。本轮没有执行应用或模型测试。
+实施拆分、旧活动执行和历史 journal 的收尾条件见[退出方案](litellm-legacy-exit-plan-20261030.md)。历史请求查询与清理可通过私网 `9443` mTLS 保留。会话 Key 的验证范围包括并发交付、跨对话与模型复用、两项期限、撤销、异常、中断与恢复。现行结果按实际验证环境记录。[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)

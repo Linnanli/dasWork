@@ -47,6 +47,15 @@ class NativeModelPricingTest {
         assertTrue(patch.parameters().containsKey("tiered_pricing"));
         assertThrows(EnterpriseException.class,()->resolve(Map.of("off_peak_pricing",new Change(Action.SET,Unit.NATIVE,null,Map.of("api_key","never-pass")))));
     }
+    @Test void nativeSearchQueryPriceAcceptsAFlatRateOrContextSizeRates() {
+        String field = "search_queries_cost_per_query";
+        var rate = new BigDecimal("0.005");
+        assertEquals(rate, resolve(Map.of(field, new Change(Action.SET, Unit.NATIVE, null, "0.005"))).parameters().get(field));
+        var bySize = new Change(Action.SET, Unit.NATIVE, null, Map.of("search_context_size_low", "0.005"));
+        assertEquals(Map.of("search_context_size_low", rate), resolve(Map.of(field, bySize)).parameters().get(field));
+        var unknownSize = new Change(Action.SET, Unit.NATIVE, null, Map.of("other_size", "0.005"));
+        assertThrows(EnterpriseException.class, () -> resolve(Map.of(field, unknownSize)));
+    }
     @Test void rejectsSecretsUnknownPricesInvalidNumbersAndConflictingActions(){
         for(String name:List.of("api_key","dw_currency","made_up_cost"))assertThrows(EnterpriseException.class,()->resolve(Map.of(name,token("2"))));
         for(String amount:List.of("", "-1", "NaN", "Infinity", "1e-6", " 2", "01"))assertThrows(EnterpriseException.class,()->resolve(Map.of("input_cost_per_token",token(amount))));

@@ -18,7 +18,7 @@ public final class NativeCostSchema {
         }
     }
 
-    /** Fixed native implementation of OFF_PEAK_DATES_V1; this fingerprint grants no currency qualification. */
+    /** Catalog identity and supported pricing field names from the pinned gateway source. */
     private static final Map<String,Object> MANIFEST=load();
     public static final String CATALOG_ID=MANIFEST.get("catalogId").toString();
     public static final String CATALOG_VERSION=MANIFEST.get("catalogVersion").toString();
@@ -91,8 +91,10 @@ public final class NativeCostSchema {
                 }else if(Set.of("input_cost_per_token","output_cost_per_token","output_cost_per_reasoning_token","cache_read_input_token_cost","cache_creation_input_token_cost").contains(e.getKey()))result.put(e.getKey().toString(),number(e.getValue()));else throw unavailable();
             }return Collections.unmodifiableMap(result);
         }
-        if(Set.of("search_context_cost_per_query","guardrail_cost_per_unit").contains(name)){
-            Set<String> keys="search_context_cost_per_query".equals(name)?Set.of("search_context_size_low","search_context_size_medium","search_context_size_high"):Set.of("automatedReasoningPolicyUnits","contentPolicyImageUnits","contentPolicyUnits","contextualGroundingPolicyUnits","sensitiveInformationPolicyFreeUnits","sensitiveInformationPolicyUnits","topicPolicyUnits","wordPolicyUnits");
+        boolean searchCostTable = "search_context_cost_per_query".equals(name)
+            || ("search_queries_cost_per_query".equals(name) && value instanceof Map<?,?>);
+        if(searchCostTable || "guardrail_cost_per_unit".equals(name)){
+            Set<String> keys=searchCostTable?Set.of("search_context_size_low","search_context_size_medium","search_context_size_high"):Set.of("automatedReasoningPolicyUnits","contentPolicyImageUnits","contentPolicyUnits","contextualGroundingPolicyUnits","sensitiveInformationPolicyFreeUnits","sensitiveInformationPolicyUnits","topicPolicyUnits","wordPolicyUnits");
             if(!(value instanceof Map<?,?> table) || table.isEmpty() || !keys.containsAll(table.keySet()))throw unavailable();var result=new TreeMap<String,Object>();
             for(var e:table.entrySet())result.put(e.getKey().toString(),number(e.getValue()));return Collections.unmodifiableMap(result);
         }

@@ -19,7 +19,7 @@ A04 继续复用现有 Provider、模型、价格、授权和操作页面。Java
 | 按秒 | `input_cost_per_second` 等固定版本实际支持字段 | 显示人民币/秒，按原生优先级，不假定与 token 费用叠加 |
 | 阶梯/长上下文/其他费项 | 固定价格字段清单中的原生结构 | 按实际模型支持范围校验，未接通明确拒绝，不任意透传 JSON |
 | 分时 | `model_info.off_peak_pricing` | 复用已有时窗表单，小时按 UTC、星期按声明时区，验证缺项回退 |
-| 显式日期 | 项目 `off_peak_dates` 扩展 | 标明扩展及运行时支持条件，不自动推断节假日 |
+| 显式日期 | 历史项目 `off_peak_dates` 扩展 | 1.109.1 的标准部署仅支持时段及星期。管理页面禁用显式日期，提交该字段时 Java 返回 `422` |
 | PTU | 原生条件能力 | 实际接入时才按其独立归属/互斥规则开发，不扩大当前范围 |
 
 复用[固定价格字段清单](../../management/backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json)和 `NativeCostSchema`，目录身份由后端提供，不让管理员编写摘要。不另建抓价、换汇、Java 计价或价格冻结平台。
