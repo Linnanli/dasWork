@@ -2,7 +2,7 @@
 
 当前部署包含 React 管理端、RuoYi-Vue-Plus Java 后端、单个 LiteLLM 社区版 1.109.1 网关及所需存储。新环境使用独立的 Compose 项目与数据卷。[单机部署](../deployments/daswork/README.md)
 
-Java 管理企业身份、组织授权和会话 Virtual Key 的生命周期。LiteLLM 管理模型、供应商凭据、请求鉴权、计费、预算和费用记录。桌面模型请求由 Codex app server 经 Nginx 的 Responses 入口发送给 LiteLLM。固定版本的官方授权镜像用于行为对照。[LiteLLM 接入架构](../docs/specs/litellm-integration-architecture.md) · [社区运行时构建](litellm-runtime/README.md)
+Java 管理企业身份、组织授权和会话 Virtual Key 的生命周期。LiteLLM 管理模型、供应商凭据、请求鉴权、计费、预算和费用记录。桌面模型请求由 Codex app server 经 Nginx 的 Responses 入口发送给 LiteLLM。固定版本的官方授权镜像用于行为对照。[LiteLLM 接入架构](../docs/specs/litellm-integration-architecture.md) · [社区运行时构建](../deployments/daswork/images/litellm-community/README.md)
 
 A04 模型管理与页面合同见[详细设计](../docs/specs/litellm-a04-detailed-design.md)。早期接口采用记录见[历史映射](../docs/specs/litellm-a04-feature-api-mapping.md)。
 

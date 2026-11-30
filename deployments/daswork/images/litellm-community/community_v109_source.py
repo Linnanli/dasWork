@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[4]
 BASELINE = "60994805fe6fe0b4f27c4bd7a9a91053152166a1"
 SOURCE_TREE = "d44eb4226d2b6b252151b35aa41f14ecaac134b2"
 CORE_VERSION = "1.109.1"

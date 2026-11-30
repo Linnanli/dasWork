@@ -405,7 +405,7 @@ def read_build_record():
 
 
 def build_community_image(values, tag, revision):
-    builder = REPOSITORY / "management/litellm-runtime/build-community-v109-image.py"
+    builder = DEPLOYMENT / "images/litellm-community/build-community-v109-image.py"
     with tempfile.TemporaryDirectory() as directory:
         iid_file = Path(directory) / "image-id"
         arguments = [sys.executable, builder, tag, "--iidfile", iid_file]

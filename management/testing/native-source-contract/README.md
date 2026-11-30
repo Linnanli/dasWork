@@ -16,7 +16,7 @@ native_image_id=$(docker image inspect --format '{{.Id}}' "$native_image")
   -Ddaswork.native.image="$native_image" -Ddaswork.native.expected-image-id="$native_image_id" verify
 ```
 
-管理端字段清单可从仓库根目录离线核对并生成。[定价清单命令](../../litellm-runtime/README.md#社区版-11091)
+管理端字段清单可从仓库根目录离线核对并生成。[定价清单命令](../../../deployments/daswork/images/litellm-community/README.md#社区版-11091)
 
 ## 1.106.0 历史记录
 

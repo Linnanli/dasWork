@@ -436,7 +436,7 @@ V001–V040 与暂存字节一致，V041–V044 与前轮证据一致，暂存 A
 
 ### 2026-10-16：精确目标运行时构建入口（构建中，未验收）
 
-新增 [原生目标运行时构建](../../management/litellm-runtime/README.md)，从干净固定提交导出源码，安装 core 1.106.0 / enterprise 0.1.76 / extras 0.4.108 的实际 wheel，冻结 Python/Cargo 锁并要求 Rust 1.98.0。独立 profile 和镜像标签记录 cost-replay-v1 补丁；校验实际包版本、导入位置、已编译桥、目录/schema/Prisma 引擎及镜像内清单。真实接口测试新增显式目标模式、Rust 函数调用和重启断言，默认源码夹具不静默替代目标镜像。
+新增 [原生目标运行时构建](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/README.md#固定参考运行时)，从干净固定提交导出源码，安装 core 1.106.0 / enterprise 0.1.76 / extras 0.4.108 的实际 wheel，冻结 Python/Cargo 锁并要求 Rust 1.98.0。独立 profile 和镜像标签记录 cost-replay-v1 补丁；校验实际包版本、导入位置、已编译桥、目录/schema/Prisma 引擎及镜像内清单。真实接口测试新增显式目标模式、Rust 函数调用和重启断言，默认源码夹具不静默替代目标镜像。
 
 构建/校验脚本语法、10 项固定源哈希与增强后的 Java 测试编译通过；原源码夹具的 5 项 HTTPS/PG 合同回归通过，原无授权 Organization 403 及价格重载/重启/删除断言保持。本次补充时完整目标镜像仍在下载系统包，尚无镜像摘要、Rust 编译或目标 HTTP 通过证据；不得将源码回归算作目标运行时验收。首次外部 Dockerfile frontend 网络失败已记录，改用内置 BuildKit frontend，依赖和版本锁不放宽。后续状态以 [目标运行时阶段报告](../../management/testing/results/litellm-native-v1-target-runtime-20261016.json) 更新为准。
 

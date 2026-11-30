@@ -20,7 +20,7 @@ Python Runtime 负责兼容现有网关接口和执行预算。Java 继续承担
 2. 在干净的 dasCowork 分支或 worktree 获取并核对指定 fork 提交，首次用 `git subtree add --prefix=litellm --squash <fork-commit>` 导入。后续源码改动先提交到 fork，再用 `git subtree merge --prefix=litellm --squash <fork-commit>` 同步已取得的提交。使用 `--squash` 导入该提交的文件树，避免把 fork 的上游历史带入主仓。导入和构建接线验证后，按常规流程将工作分支合回 dasCowork 的目标分支。
 3. 记录上游基线 SHA、导入的 fork SHA 和对应的镜像摘要，核对主仓 `litellm/` 的已提交文件树与 fork 选定提交一致。后续升级先在 fork 更新上游版本，复核必要接线、依赖和受影响的行为，再同步通过验证的提交。
 
-现有运行时的参考提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d` 和对应镜像用于对照当前行为、价格及预算补丁。现有参考目录 `/Users/nallylin/Documents/code/dasCowork/reference-projects/litellm` 对应该旧基线。另在调研环境准备 `v1.109.1` 的独立检出，用于新版依赖核对和行为采集。调研范围覆盖 `enterprise/` 及其他目录中与目标能力有关的代码。[现有运行时构建](../../management/litellm-runtime/README.md) · [本机验收记录](litellm-a04-l23-s05-followup-20261112.md)
+现有运行时的参考提交 `246c0e126b6ef09654af058a9f0cb966ad78c18d` 和对应镜像用于对照当前行为、价格及预算补丁。现有参考目录 `/Users/nallylin/Documents/code/dasCowork/reference-projects/litellm` 对应该旧基线。另在调研环境准备 `v1.109.1` 的独立检出，用于新版依赖核对和行为采集。调研范围覆盖 `enterprise/` 及其他目录中与目标能力有关的代码。[现有运行时构建](https://github.com/Linnanli/dasWork/blob/6ca8550506a031ee51ead3277f653894ab901409/management/litellm-runtime/README.md#固定参考运行时) · [本机验收记录](litellm-a04-l23-s05-followup-20261112.md)
 
 ## 第一阶段 盘点依赖并采集原有行为
 

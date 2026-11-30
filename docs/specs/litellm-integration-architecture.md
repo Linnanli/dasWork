@@ -93,7 +93,7 @@ Main 得知登录失效或用户停止时通过 app-server 中断受影响执行
 
 ## 6 实现与发布边界
 
-社区构建与定价字段清单共用 LiteLLM 1.109.1 固定源码。发布时按不可变镜像 ID 核对依赖、许可证状态、原生运行组件和镜像内的定价源码。实际供应商费用、预算以及部署范围分别验收。独立设备及进程证明延期，AT-PIPE 和 AT-BUNDLE 门禁继续适用。[社区运行时构建](../../management/litellm-runtime/README.md)
+社区构建与定价字段清单共用 LiteLLM 1.109.1 固定源码。发布时按不可变镜像 ID 核对依赖、许可证状态、原生运行组件和镜像内的定价源码。实际供应商费用、预算以及部署范围分别验收。独立设备及进程证明延期，AT-PIPE 和 AT-BUNDLE 门禁继续适用。[社区运行时构建](../../deployments/daswork/images/litellm-community/README.md)
 
 当前会话流程复用会话、Key 管理和交付服务，持久化必要关联及状态。历史任务凭据和请求控制依照原用途查询与清理。[存量退出方案](litellm-legacy-exit-plan-20261030.md)
 

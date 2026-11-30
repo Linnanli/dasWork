@@ -133,7 +133,7 @@ litellm/daswork_enterprise/
 
 从干净的社区基础层构建，固定 Core `1.109.1`、Proxy Extras `0.4.113` 和 Prisma 工具。上游 `proxy` extra 会安装官方企业包，上游 Dockerfile 会复制 `/app/enterprise`，源码树还含 `litellm/litellm/proxy/enterprise` 链接。构建上下文和依赖清单只选用社区 Proxy 所需内容。[依赖声明][proxy-deps] · [上游镜像复制][up-docker] · [历史构建器][old-build]
 
-2026-11-28 **社区底包验证通过**。从固定 `uv.lock` 导出带哈希的 Proxy 依赖，排除企业包及只由它引入的依赖。Wolfi 构建遇到系统包下载 I/O 错误后，改用固定摘要的公开 Debian Python 基础层。公开 Core wheel 的七个接入文件与固定基线逐字节一致，Prisma CLI 为 `5.4.2`。镜像 `sha256:eb627bc80f4c5b522e32648d9cd017c0c2fb31c8421128ba5e3e56b09d3922d1` 的 12 个继承层扫描通过。禁网探针和运行容器均确认无官方企业包、无许可变量。[社区镜像构建器](../../management/litellm-runtime/build-community-v109-image.py) · [底包扫描及实测][local-parity]
+2026-11-28 **社区底包验证通过**。从固定 `uv.lock` 导出带哈希的 Proxy 依赖，排除企业包及只由它引入的依赖。Wolfi 构建遇到系统包下载 I/O 错误后，改用固定摘要的公开 Debian Python 基础层。公开 Core wheel 的七个接入文件与固定基线逐字节一致，Prisma CLI 为 `5.4.2`。镜像 `sha256:eb627bc80f4c5b522e32648d9cd017c0c2fb31c8421128ba5e3e56b09d3922d1` 的 12 个继承层扫描通过。禁网探针和运行容器均确认无官方企业包、无许可变量。[社区镜像构建器](../../deployments/daswork/images/litellm-community/build-community-v109-image.py) · [底包扫描及实测][local-parity]
 
 同一社区底包从空库执行 225 个原生迁移，readiness 返回 `200`，许可报告为 `community/false`。普通 Key 的 Responses 返回 `200`，发送一次，4 个输入、2 个输出 token 仅入账一次，金额为 `0.00000808 CNY`。原 Key 分别用仅顶层 `tags` 和同时带两处标签的请求改绑，均为 `403`，原行保持。带非空标签签发也为 `403`，无新增 Key。底包验收时，五项仍待项目接入和成品对照。
 
@@ -356,7 +356,7 @@ Java 调额 `100 → 90` 回读为 `VERIFIED`，保留原预算、余额、周�
 [deploy-smoke]: ../../deployments/daswork/scripts/deploy.py#L373
 [compose-env]: ../../deployments/daswork/compose.yaml#L189
 [old-build]: https://github.com/Linnanli/dasWork/blob/76d9cad140be08879017038afbe0eab77799cf62/management/litellm-runtime/build-clean-room-image.sh#L37
-[community-audit]: ../../management/litellm-runtime/verify-community-v109-image.py
+[community-audit]: ../../deployments/daswork/images/litellm-community/verify-community-v109-image.py
 [license-probe]: ../../litellm/litellm/proxy/health_endpoints/_health_endpoints.py#L1918
 [ingress]: ../../deployments/daswork/inference.nginx.conf#L9
 [j-admin-test]: ../../management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1AdminAdapterTest.java
