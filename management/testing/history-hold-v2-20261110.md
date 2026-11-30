@@ -2,7 +2,7 @@
 
 本文件保留旧版本的命令、断言范围和结果。部分历史命令对应的入口与夹具已退役。当前验证见[测试指南](README.md)。
 
-## 当前统一工作台验收入口（2026-10-20 清理后）
+## 统一工作台验收入口（2026-10-20 批次）
 
 桌面验收只通过生产 Main、preload 和原工作台。构建后从仓库根目录运行：
 
@@ -103,6 +103,8 @@ pending-hold 夹具冻结真实 PG 活动限额为 8 秒，早于随后创建的
 下方有日期的旧批次保留原始验证范围与报告含义，旧文件名不是当前执行入口。新安装使用原生专用数据库基线；已有旧 AI 开发库需人工选择重建，任何验收命令都不应自动转换或清空现有库/卷。
 
 ## 真实原生首请求签名确认协议夹具
+
+下方命令对应[旧请求暂扣脚本](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/desktop-app/scripts/verify-native-provider-request-hold.mjs)和同一提交中的[夹具单测](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/desktop-app/scripts/tests/native-request-hold.node-test.mjs)。从该提交查阅旧测试和复现命令。
 
 `desktop-app/scripts/verify-native-provider-request-hold.mjs` 仅通过 AI-free client 驱动锁定 app-server；`scripts/fixtures/native-request-hold-fixture.mjs` 是内存测试状态机，不允许作为生产网关、权限来源或持久 once-send 实现。签名、Key、撤权、网关和上游均为明确夹具；初始 Key 已可由夹具命令取得，不证明生产创建前可信 bootstrap。所有 HTTP 绑定随机本机端口，env 使用隔离白名单，不读取 Provider 凭据，不进行付费推理。
 

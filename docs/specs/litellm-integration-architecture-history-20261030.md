@@ -20,7 +20,7 @@
 
 核心方案：LiteLLM 拥有 Provider 接入、模型及凭据管理、Virtual Key、费用计算及原生预算；企业额度使用企业版 Organization，任意深度部门额度使用完整祖先 Tag 集，员工额度使用 User。Java 拥有身份、组织、业务授权、受信预算映射与任务编排；Main 管理本机归属与私有凭据，Codex app-server 发起全部桌面推理。Java 不维护第二套通用计费、预算或模型部署引擎。完整规则见[企业预算设计](litellm-enterprise-budget-design-history-20261030.md)。
 
-产品依据为 [PRD](../product/v1.0/prd.md)、[冻结规则](../product/v1.0/source-v0.9.md)、[研发交接](../product/v1.0/implementation-readiness.md)及[企业接口合同](../../management/enterprise-contract.md)。产品差异及用户已确认的五项调整在第 12.3 节逐项列出。自本次修订起，这五项按新规则实施，替代旧 D02 的对应要求；D01 和其余未决项保持。企业及任意祖先部门额度本次改用企业版原生联合约束，不再要求 Java/PG 全层同事务金额预留；原生估算不承诺实际费用绝不超额，接入及产品验收仍待完成。
+产品依据为 [PRD](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/docs/product/v1.0/prd.md)、[冻结规则](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/docs/product/v1.0/source-v0.9.md)、[研发交接](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/docs/product/v1.0/implementation-readiness.md)及[企业接口合同](../../management/enterprise-contract.md)。产品差异及用户已确认的五项调整在第 12.3 节逐项列出。自本次修订起，这五项按新规则实施，替代旧 D02 的对应要求；D01 和其余未决项保持。企业及任意祖先部门额度本次改用企业版原生联合约束，不再要求 Java/PG 全层同事务金额预留；原生估算不承诺实际费用绝不超额，接入及产品验收仍待完成。
 
 2026-10-15 本期范围：A11 可靠正文链与模型调用跨系统可信事件采集保留设计，延后开发；正文可靠保存/容量接纳/归档/TTL/下载及完整重试、业务百分位、采集水位证明不计本期门禁。本期使用已核验原生查询和现有受信业务记录，缺项明确未接入；不新建采集链填满页面。预算/Key 受信绑定、业务授权/撤权、一次 dispatch、UNKNOWN 原结果查回保留。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。历史预算快照和人工费用核对工单继续删除；历史实施记录不改写。分期与后续完整合同见[管理前端设计](litellm-management-frontend-design-history-20261030.md)。
 
@@ -460,7 +460,7 @@ Java 必要业务状态不可核对即拒绝最终准入；原生模型限制同
 
 本次在 docs/specs 增加企业预算专项设计，并同步架构、详细设计、接口映射、T01 与实施计划：企业用 Organization，部门及全部祖先用 Tags，员工用 User，Java 只做业务映射与适配。原五项产品决定保持，旧 ADR/实施记录/报告原文保留。只更新设计，未实现 Java 适配或迁移，未修改源码、数据库、部署或累计费用；正式授权环境及真实 Desktop 全链仍待验收。
 
-管理前端接续补充[页面覆盖与字段合同](litellm-management-frontend-design-history-20261030.md)，并修正[交互规格](../product/v1.0/interaction-spec.md)和 management/AGENTS 的旧 OSS/Java 金额执行表述。本文及这批设计完成不表示产品实施 Goal 或任何待验收能力完成；本轮只做当前代码/固定源码静态核对与文档修改。
+管理前端接续补充[页面覆盖与字段合同](litellm-management-frontend-design-history-20261030.md)，并修正[交互规格](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/docs/product/v1.0/interaction-spec.md)和 management/AGENTS 的旧 OSS/Java 金额执行表述。本文及这批设计完成不表示产品实施 Goal 或任何待验收能力完成；本轮只做当前代码/固定源码静态核对与文档修改。
 
 ## 历史实施接续（保留原文，不作为新方案通过依据）
 

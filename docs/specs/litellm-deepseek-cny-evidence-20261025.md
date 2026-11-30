@@ -32,6 +32,6 @@
 
 [禁网探针](../../management/testing/native-source-contract/check-supplier-price-review.py)读取安装后的固定 LiteLLM 模块并逐个核对日期 profile 清单摘要；核对六个单位转换、资料范围每分钟的上海/UTC 时段映射，以及缓存为零、部分命中、全部命中的原生计价结果。输入用量是明确合成值，不是供应商返回样本。
 
-第二轮 6 项单位转换、97,920 个分钟点与 39 个计价用例通过；首轮使用不匹配的镜像 profile 被模块摘要检查拒绝。复现命令见[测试说明](../../management/testing/README.md#所选-deepseek-flash-官方费率候选)，原始结果见[两轮报告](../../management/testing/results/litellm-deepseek-price-review-20261025.json)。探针不请求上游、不读取凭据、不改许可检查、不部署共享 Compose；其通过只证明候选数值和安装后的计价函数一致。
+第二轮 6 项单位转换、97,920 个分钟点与 39 个计价用例通过；首轮使用不匹配的镜像 profile 被模块摘要检查拒绝。复现命令见[测试说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L1394)，原始结果见[两轮报告](../../management/testing/results/litellm-deepseek-price-review-20261025.json)。探针不请求上游、不读取凭据、不改许可检查、不部署共享 Compose；其通过只证明候选数值和安装后的计价函数一致。
 
 尚需完成：当前业务模型及真实端点绑定、全部适用/继承费项、受测配置在实际接流量进程中的采用、带真实摘要的独立人民币审核文件、日历及供应商计价时点、真实调用与收费对账。正式企业许可和预算验收仍开放。

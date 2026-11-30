@@ -87,12 +87,9 @@ Renderer
   -> CodexChatRuntimeService.listModels()
 ```
 
-后续分为两个互斥来源：
+企业桌面的 [Main 启动入口](../desktop-app/src/main/index.ts) 将 `ModelCatalogService` 作为 `authorizedModels` 注入。它用当前正常登录会话读取管理端 `GET /desktop/ai/models`；选择或启动模型前复核授权与配置。目录不可用时返回原因，原选择失效时要求重新选择，不自动选默认模型。
 
-- 配置 admin backend 时，只走 `ModelCatalogService` 及其缓存。
-- 未配置 admin backend 时，走 `NativeCodexRunDriver.listModels()` → `HostCodexConnection` → app-server `model/list`。
-
-“已配置 admin backend 但请求失败”不会自动回退到 app-server catalog。API key、provider headers 和完整模型配置只允许在 Main 与 app-server 子进程边界内流动。
+[运行时服务](../desktop-app/src/main/codexChatRuntimeService.ts) 仅在未注入授权目录时才使用 app-server `model/list` 或本地目录。它不是企业桌面在后台未配置或离线时的回退；受管模式也拒绝本地加模型。已保存的 Key、敏感 provider headers 和完整运行配置不返回 Renderer。
 
 ## 6. 聊天与恢复
 
@@ -172,7 +169,7 @@ TypeScript Native Pipe/MCP bridge 仍受公开发布门禁约束，路径权限�
 | 宿主工具 | `desktop-app/src/main/appTools/` |
 | Primary Runtime | `desktop-app/src/main/primaryRuntime/` |
 | bundled plugins | `desktop-app/src/main/bundledPlugins/`、`desktop-app/resources/bundled-plugins/` |
-| 模型目录 | `desktop-app/src/main/modelCatalogService.ts` |
+| 模型目录 | [desktop-app/src/main/models/ModelCatalogService.ts](../desktop-app/src/main/models/ModelCatalogService.ts) |
 
 ## 11. 验证
 

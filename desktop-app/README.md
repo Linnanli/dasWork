@@ -108,16 +108,14 @@ for the completed engineering verification. GitHub artifact evidence is not a pr
 
 ## Model Configuration
 
-Add local models through the desktop model selector. Main stores the model catalog
-and encrypted API keys in `local-models.json` under the app user data directory,
-then supplies the catalog and provider configuration to Codex app server.
-Renderer receives only the safe model summary.
+Sign in with an enterprise account and choose one of its authorized models in the
+desktop model selector. Administrators configure models, provider credentials, and
+model access in the management console. Main loads the authorized catalog from the
+management backend and configures the session for Codex app server. Renderer
+receives only the safe model summary.
 
-The current Main runtime uses `LocalModelStore`; the historical
-`ADMIN_BACKEND_URL`, `ADMIN_BACKEND_MODEL_USER_ID`, and
-`ADMIN_BACKEND_MODEL_CACHE_TTL_MS` settings do not connect the desktop model catalog
-to the management backend. Management integration requirements are tracked in the
-[v1.0 product documents](../docs/product/v1.0/prd.md).
+See the [management project guide](../management/README.md) for the administration
+entry points and deployment instructions.
 
 The desktop host uses the AI-free
 [`@daswork/codex-app-server-client` API](../docs/codex-app-server-client-api.md)

@@ -1,6 +1,6 @@
 # LiteLLM 管理前端覆盖与字段合同
 
-更新：2026-11-02。依据[业务审查 L07/L19–L22/S01/S03/S04](litellm-integration-business-logic-review-20261028.md)。本文件描述目标页面，现有接线不足见[执行计划](litellm-a04-implementation-plan.md)。旧字段全表、A09/A11 后续设计及历史记录保留在[历史快照](litellm-management-frontend-design-history-20261030.md)。
+本文件描述[业务审查 L07/L19–L22/S01/S03/S04](litellm-integration-business-logic-review-20261028.md)对应的目标页面，不单独维护部署验收状态；当前构建与实测范围见[社区版执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)。旧字段全表、A09/A11 后续设计及历史记录保留在[历史快照](litellm-management-frontend-design-history-20261030.md)。
 
 ## 1 页面范围
 
@@ -102,7 +102,7 @@ Java 对列表、筛选项、分页总数、详情、图表和下载一致执行
 
 例如组织查询返回 `0.000060599999999999996`、部门查询返回 `0.0000606`，两者可同样显示为 `0.0000606`，各自悬浮提示保留各自接口原值。页面不据显示文本判定原始金额相等，不用其中一个覆盖另一个，也不以该显示结果作为预算完成、余额或精确结算依据。“原生返回值”允许 Java 从科学计数法规范化为数值相同的十进制字符串，不表示原始响应文本或已恢复上游精度。
 
-该目标替代旧页面合同中金额表格必须直接展示全部小数及平均金额六位显示的要求；完整原生返回值仍可查看，次数、token、成功率和耗时的既有精度不变。实现已按本节迁移，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，历史测试保留原范围；MIG-09 的开发、本机与正式状态统一见[实施计划](litellm-a04-implementation-plan.md)。
+该目标替代旧页面合同中金额表格必须直接展示全部小数及平均金额六位显示的要求；完整原生返回值仍可查看，次数、token、成功率和耗时的既有精度不变。选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)；MIG-09 各阶段记录见[历史实施计划](litellm-a04-implementation-plan.md)。
 
 ## 6 原生日志与 CSV
 
@@ -136,7 +136,7 @@ CSV 调用原生统计导出，首期企业概览沿企业权限与 Organization
 | MF12 | 逐路径角色边界、管理凭据隔离、许可 mock 与正式证据区分 |
 | MF13 | 本期页面加载/空/失权/过期/部分/未接入/失败状态，未知不补零，刷新不发推理；延期入口按范围收敛 |
 
-历史证据只覆盖原页面/接口；当前真实页面与 API 的剩余联验、基础图表和新导出尚未完成。开发、本机、正式三个阶段的状态统一由[计划](litellm-a04-implementation-plan.md)维护。
+历史证据只覆盖对应页面、API 和构建，不能直接认定社区版、真实供应商费用或正式环境已通过。
 
 ## 历史章节引用兼容
 

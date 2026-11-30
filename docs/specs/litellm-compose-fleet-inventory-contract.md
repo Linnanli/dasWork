@@ -1,12 +1,12 @@
-# LiteLLM Compose 实例盘点采集合同
+# LiteLLM Compose 实例盘点采集合同（历史设计）
 
-> 2026-11-07 当前范围：LiteLLM 多实例相关实施及专项验收本期延期，见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)和 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。本文保留既有工具、采集格式及历史证据；不为多节点补齐新的采集／接纳链，不作为本期单实例接入前置。必要存量核对和安全清理继续执行。
+> **不用于现行运维。** fleet、PID 和逐 worker 采集链已移除，下文命令不能用于当前工作树。单实例健康核对见[产品部署手册](../../deployments/daswork/README.md)，多节点需求见[延期计划](litellm-multi-instance-deferred-plan-20261107.md)。
 
-> 2026-10-30 接入范围注记：本文采集格式和工具记录仅用于适用部署诊断及历史核对；持续采集不作为会话 Key 门禁，L17 自动退役/扫描/排空已经取消。必要运维和存量清理不等于恢复自动退役产品。 当前任务与三阶段验收以[现行计划](litellm-a04-implementation-plan.md)为准；原文和证据保留。
+2026-11-07 多实例专项延期至 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。此前 10 月 30 日已取消持续采集与会话 Key 的关联以及 L17 自动退役，见[原 A04 计划](litellm-a04-implementation-plan.md)。以下保留原采集格式、验证范围及必要清理的区别。
 
 > 2026-10-27 适用范围调整：按[任务 Key 解耦 ADR](../adr/2026-10-27-litellm-task-key-without-continuous-process-evidence.md)，持续盘点、PID 对照和采集签名不再作为任务 Key 或目录/模型资格/D01 的直接和间接门禁。本文保留部署诊断的采集格式与历史证据，不要求为日常 Key 持续刷新；代码依赖待按[计划 3.2](litellm-a04-implementation-plan.md#32-任务-key-门禁简化2026-10-27-采纳)迁移，变化时配置核验及资源安全退役仍保留。
 
-2026-10-17。本增量实现固定服务器 Docker Compose 的人工运维采集入口，位置沿用 [部署位置合同](litellm-compose-deployment-layout.md)。采集器为 [litellm_fleet.py](../../management/scripts/litellm_fleet.py)，仅依赖 Python 3.9+ 标准库和运维端已有 Docker CLI，适用于 POSIX 运维环境。
+2026-10-17 的人工采集入口沿用[旧部署位置合同](litellm-compose-deployment-layout.md)。当时的 [litellm_fleet.py](https://github.com/Linnanli/dasWork/blob/8a6f31e829a4573e4dd03f1635628f5b7e353adc/management/scripts/litellm_fleet.py) 使用 Python 3.9+ 标准库和 POSIX 运维端的 Docker CLI。
 
 2026-10-22 补充：[单 worker 直连入口来源](../../management/testing/native-source-contract/native-direct-ingress.md)在明确拓扑下核对实际发布端口、当前签名 PID 链与原模型观察，V017 保存到原检查并条件判定 SERVING_FLEET。本文下方按日期保留历史交付边界和退役迁移编号；当前新安装使用 V009 原生基线及后续增量，不重新执行旧 V065–V067。该增量不提供其他拓扑、连续事件历史或退役许可，完整业务链仍未验收。
 
@@ -127,7 +127,7 @@ python3 management/scripts/litellm_fleet.py compare \
 
 仍需真实部署所有者的完整清单、受信采集来源、连续事件/缺口对账、容器内全部原生 worker 身份、原进程原通道停流回执，以及原模型创建发送者、执行、Provider 与费用未决项核对。本工具没有调用停流或删除接口，没有将快照导入后端资格判断。容器数为零不能证明 Provider 结束或费用结清。
 
-检查入口见 [测试说明](../../management/testing/README.md#compose-fleet-只读采集器)。本轮 14 项单元检查通过；真实本机 Docker 联验覆盖采集、原容器重启、额外停止服务、同企业其他项目容器、同副本替换、原身份保留、秘密字段不进入文件及本次容器清理。联验使用已缓存 PostgreSQL 镜像的 `sleep` 入口，只验证 Docker 元数据行为，**不是 LiteLLM 固定版本或企业预算验收**；详情见 [阶段报告](../../management/testing/results/litellm-native-compose-fleet-20261017.json)。
+检查入口见 [测试说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L863)。本轮 14 项单元检查通过；真实本机 Docker 联验覆盖采集、原容器重启、额外停止服务、同企业其他项目容器、同副本替换、原身份保留、秘密字段不进入文件及本次容器清理。联验使用已缓存 PostgreSQL 镜像的 `sleep` 入口，只验证 Docker 元数据行为，**不是 LiteLLM 固定版本或企业预算验收**；详情见 [阶段报告](../../management/testing/results/litellm-native-compose-fleet-20261017.json)。
 
 首期仍为 TRUSTED_MAIN_V1，独立客户端服务/进程证明和 A11 延期；认证异常中断，不改 Codex core/app-server/rollout-trace 或授权校验。本轮无生产部署、迁移或模型调用，累计付费仍为 0 次/CNY0.00，原 CNY1.00 上限不变。完整 Restricted Key 同次结果/费用、原生管理闭环、A08 模板/实际工具/附件/确认限额撤权活动及 AT-PIPE/AT-BUNDLE、有效企业授权下 CNY 验收继续保留。
 

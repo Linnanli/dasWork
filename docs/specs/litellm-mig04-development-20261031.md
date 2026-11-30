@@ -14,7 +14,7 @@
 
 - Java 两类定向检查共 60 项通过，其中新增 6 项，覆盖部门/模型更新、零授权、原身份/到期、丢响应后只读核对、缺失不补建及回读不一致拒绝。HTTPS 响应为明确本机夹具，不是实际 LiteLLM API 验收。
 - 首轮为 4 项通过、56 项因沙箱禁止绑定 HTTPS 端口而错误；原日志和报告保留。解除对应运行限制后，按相同命令全部通过，没有修改业务实现或放宽断言。
-- [固定版本探针](../../management/testing/probes/litellm-session-key-access-update.py)在既有固定镜像、断网、只读文件系统运行，校验 core 1.106.0 / enterprise 0.1.76 及三份源码摘要。原生请求解析接受全部更新字段；不依赖许可的实际准备函数验证模型、Team/组织、零授权和不写身份/到期列。另验证显式 `duration=null` 会产生 `expires=null`，因此生产请求必须完全省略该字段。
+- [固定版本探针](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/probes/litellm-session-key-access-update.py)在既有固定镜像、断网、只读文件系统运行，校验 core 1.106.0 / enterprise 0.1.76 及三份源码摘要。原生请求解析接受全部更新字段；不依赖许可的实际准备函数验证模型、Team/组织、零授权和不写身份/到期列。另验证显式 `duration=null` 会产生 `expires=null`，因此生产请求必须完全省略该字段。
 - **完整 Tags 更新准备未通过：当前隔离镜像未配置有效企业许可，原生返回 403，字段为 `tags`。** 探针记录 `PARTIAL_CAPABILITY_LICENSE_BLOCKED`，没有覆写许可判断。较窄的准备函数检查仅作能力证据，生产更新始终保留完整 Tags 字段，没有降级路径。许可缺失属于环境验证阻碍，不能据此判断固定版原地更新不能满足业务场景，也不触发默认替换。
 - 未执行实际 HTTP 认证、原生数据库提交、缓存/拓扑采用、预算归属、Main/助手同 Key 调用或安全撤销联验；**正式验收未执行**。供应商调用和费用增量为零，原累计 CNY1.00 上限未重置。
 

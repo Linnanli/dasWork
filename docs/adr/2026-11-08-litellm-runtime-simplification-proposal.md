@@ -1,6 +1,8 @@
 # LiteLLM Runtime 裁剪与职责调整方案
 
-**当前 Runtime 保留 `off_peak_dates` 和费率重载补丁，补丁校验由镜像构建负责。** 官方镜像升级及补丁替换由 [Issue #10](https://github.com/Linnanli/dasWork/issues/10) 跟踪。
+**状态：1.106.0 实施记录；其镜像、逐请求 Hook 和日期补丁决定已被替代。** 当前部署使用 1.109.1，保留原生时段/星期定价，不再接受指定日期。见[现行执行计划与退役证据](../specs/litellm-enterprise-license-free-execution-plan-20261127.md#2026-11-29-开发环境清理与复测)。
+
+**当时的决定：** 1.106.0 保留 `off_peak_dates` 和费率重载补丁，由镜像构建校验。升级及替换当时由 [Issue #10](https://github.com/Linnanli/dasWork/issues/10) 跟踪。以下原文保留决策理由，不是当前部署步骤。
 
 **2026-11-08 提出，2026-11-11 更新。**
 

@@ -1,5 +1,7 @@
 # LiteLLM 核心差异与产品调用清单
 
+> 本表记录旧候选相对当时开源根的差异。查相对路径见[迁移前提交中的本表](https://github.com/Linnanli/dasWork/blob/751b04f2e2af8d3f0ebe9b14187a9acc4571a43b/docs/specs/litellm-enterprise-core-wiring-inventory.md)；现行原生 Proxy 和项目扩展的接入点见[社区版执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)。
+
 2026-11-20。对照批准开源根 `b2bae43fdefdeab4ac7aae08dba402dbd9dddff7` 与本次启动时的工作树；范围为 `litellm/litellm/` 核心的 29 个差异文件。下表是归属与处置清单，不表示已迁移或通过验收。入口清单、历史实测与最终门禁以[执行计划](litellm-enterprise-behavior-parity-execution-plan.md)为准。重算时，将开源根的 `litellm/` 与工作树的 `litellm/litellm/` 按包内相对路径比较，纳入暂存和未暂存改动。
 
 ## 实际调用与首批边界

@@ -1,5 +1,7 @@
 # LiteLLM 候选函数与 SQL 核对索引
 
+> 历史候选盘点，非 1.109.1 当前目录。起点函数按原锚点核对，后续相对源码链接可在[迁移前的本索引](https://github.com/Linnanli/dasWork/blob/751b04f2e2af8d3f0ebe9b14187a9acc4571a43b/docs/specs/litellm-enterprise-behavior-parity-function-inventory.md)中打开。
+
 候选固定为 `41440d5a504399f3ca8e08288448f30ee91454b8`，文件树 `eaa3c4961a5835a9f3559eef448fade93f712bcc`。索引按 Python AST 列出 146 个函数和方法，包括路由闭包、协议和初始化。函数链接固定到审查起点的主仓提交。每一行挂接[行为一致性执行项](litellm-enterprise-behavior-parity-execution-plan.md)。入口归属已经盘点，原生传递分支、对照状态和反例仍在各执行项更新。
 
 合并候选 `6be59739` 已移除本地 `management.key_delete` 和 `Subjects.key_delete`。入口经产品 Master 校验后转交开源 `delete_key_fn`，负责撤销审计和缓存清理。后续候选 `eb359136` 从同一 SQL 绑定读取存量 Key、Team 和 User RPM，由 `inference.request_rpm_headers` 调用原生 v3 限流器并经原账本结算。下表保留两个已删除函数的起点锚点。最新分支及证据见 [KEY-06 与 AUTH-07 的执行记录](litellm-enterprise-behavior-parity-execution-20261114.md#auth-07-原生限流与会话签发)。

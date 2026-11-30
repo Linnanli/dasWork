@@ -1,5 +1,7 @@
 # LiteLLM 接入：当前业务逻辑与改造建议
 
+> 此处的“当前”指 2026-10-28 至 11-02 业务审查时点。L/S 编号保留决策依据；涉及每次推理向 Java 复核、指定日期定价，以及旧计划的验收状态时，以[现行接入架构](litellm-integration-architecture.md)和[社区版执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)为准。
+
 日期：2026-10-28；更新：2026-11-02（新增第 7.3 节统计金额只读兼容与统一展示决定；补充普通调岗不递增认证版本、原 Key 更新、Team 成员清理顺序及同步失败与安全撤销的四条边界；本轮确认模型权限由 LiteLLM 校验、授权同步失败报错并由管理员重试、员工＋客户端登录会话一个 Key 允许多个获授权模型；L07 按原地更新现有 Key 实施，若证实不能满足具体场景，停止相关开发并提交替换设计待用户确认；本期无须继续由用户确认的业务规则，剩余事项按开发、技术核实、验收或延期后评估分类；L08–L10 确认取消请求登记、逐请求 Main 签名及任务额外限额，正常 Desktop 会话默认 24 小时且不续期，登录成功后立即派发会话 Virtual Key；两者按同一时长分别计时，不要求精确同刻到期，也不增加绝对到期兼容补丁；S04 确认使用 LiteLLM 原生导出，不额外添加字段；S03 收敛为凭据直接保存，移除专用预登记及同值恢复，允许管理员覆盖保存；2026-10-29 已确认 L12、L13 延期；L16 范围调整；L17 收敛为手动删除，取消自动退役；L18 收敛为解除绑定后手动删除；L19 补充管理职责、查询来源及真实接通范围；L20 确认零预算沿用原生语义、部门消费统计复用原生 Tag 接口，区分统计消费与预算执行计数；L21 确认自有后台接入原生基础统计与常用图表，Java 补充组织权限和必要的人民币适配；A09 任务追踪延期，Lens 为后续候选，L22 收敛为原生请求日志查询与统计 CSV 导出；L23 改为本期集成验收与交付，统一阶段出口和证据复用规则）。本文交付 L01–L23、S01–S05 的业务逻辑对照，以及 L02 管理员维护单模型人民币价格和 Key 相关讨论的处理意见、原生能力参考。
 
 **当前结论：L01 无需业务逻辑改造，按配置和验收任务收口；L02 的业务方向已由用户确认；L03 已确认并入 L02，默认复用 LiteLLM 的价格管理和费用日志，Java 只做业务管理接线，本期不建设价格冻结平台，也不开展严格在途旧价保证的专项实验；L04 已确认改为“模型与供应商密钥配置管理”，补齐现有管理接线，不新增独立采用证明功能；L05 已确认保留当前实现，复用已有本机证据，后续完成集成和正式环境验证，仅补齐实际发现的接线缺口；L06 已确认改为“原生预算生效与异常验收”，保留原生预算实现，复用已有证据，按实际部署补验并定向修复配置或接线缺口；L07 按原地更新现有 Key 实施，普通调岗不递增 auth_version，先迁移并确认相关 Key 再按需清理旧 Team 成员；具体更新约束及生效效果由开发核实；若证实不能满足具体场景，停止相关开发并提交替换设计待用户确认，撤权同步失败报错并允许管理员再次操作，失败期间旧权限可能仍有效，不因此使登录会话失效；L08 已确认保留 Hook → Java 的用户及会话校验，模型权限由 LiteLLM 校验，Java 不逐请求重复校验模型权限或另加零授权检查，复用原生认证和预算，取消请求登记、逐请求 Main 签名及任务次数、累计期限、连续失败次数等额外限制；L09 已确认 Java 按员工和客户端登录会话管理 Virtual Key，正常 Desktop 会话默认 24 小时且不续期，登录成功后立即创建并交付 Key，跨对话复用；会话与 Key 使用同一配置时长、分别计算到期，一个 Key 允许该员工有效授权范围内的多个模型，取消默认任务级 Key 和五分钟轮换；L10 已确认提前退出、禁用等事件联动会话与 Key 撤销，Key 失效后禁止新的模型请求，Main 得知登录失效或用户停止时通过 app-server 中断对应执行；L12、L13 已于 2026-10-29 确认延期，本期不继续开发、接线或专项验收，不作为其他本期任务必须完成的诊断前置；L16 已确认改为“停用、凭据更新与恢复使用”，复用 L04 的凭据配置，将更新和恢复使用作为一条业务流程，复杂历史版本回退本期延期；L17 已确认收敛为“管理员确认删除＋原生接口调用＋必要的业务状态同步”，启用中的模型禁止删除，须先停用，在线自动物理删除及其扫描、排空编排直接取消，不列为延期任务；L18 已确认“仍有模型配置绑定该凭据时禁止删除；解除绑定后，由管理员确认并调用原生删除接口”，Java 负责绑定校验和业务接线，LiteLLM 负责原生删除，不另建自动退役平台；L21 已确认自有后台接入 LiteLLM 基础统计与常用图表，Java 补充组织权限和必要的人民币适配，额外业务分析按既定范围延期，不另建统计平台。L22 已确认收敛为“原生请求日志查询＋统计 CSV 导出”；A09 任务追踪本期延期，后续可能复用 Lens，尚未确定接入；独立 Key 诊断不列为 L22 本期交付项。L23 已确认改名为“本期集成验收与交付”，验收范围引用各任务最新已确认决定，分别记录开发交付、本机验收和正式验收，复用已有证据；L07 的原地更新及例外设计确认规则和 L08–L10 的准入与会话 Key 简化均已纳入交付范围。S03 已确认移除凭据保存的专用预登记和同值恢复，Java 直接调用 LiteLLM 原生接口，允许多个管理员覆盖保存，具体边界见第 9 节。S04 已确认使用 LiteLLM 原生统计导出，文件沿用原生字段和值，不再由 Java 补列或渲染自定义统计文件，具体边界见第 10 节。Key 的职责、生命周期及准入讨论已写入 L07–L10 和相关任务的“处理意见”；其中当前事实、已确认规则及尚未实施的目标分别标明。截至本轮，本文没有需要用户继续确认的本期业务规则；剩余事项属于开发、技术核实、验收，或延期能力恢复时的范围评估。** 已确认决定现已统一到[现行接入文档](litellm-native-current-scope.md)、[实施计划](litellm-a04-implementation-plan.md)和[旧链路退出方案](litellm-legacy-exit-plan-20261030.md)。本文记录已确认规则；实际代码迁移、新链本机验收和正式验收状态统一见实施计划，已有验收结论保持原日期及范围。
@@ -177,7 +179,7 @@ Java 通过 LiteLLM 原生模型管理接口提交和读取这份配置，负责
 
 [桌面认证接口](/Users/nallylin/Documents/code/dasCowork/management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/DesktopAuthController.java:19)提供登录、状态查询、改密和退出，没有延长原会话有效期的续期接口。Main 的 [AuthService.refresh()](/Users/nallylin/Documents/code/dasCowork/desktop-app/src/main/auth/AuthService.ts:320)仅通过 `/me` 核对原会话，并要求返回的 `expiresAt` 与已保存的会话期限一致，属于状态核对。Key 的原生到期单独保存，不能与会话 expiresAt 混用。
 
-[旧产品约定](/Users/nallylin/Documents/code/dasCowork/docs/product/v1.0/source-v0.9.md:1380)中的 Desktop 默认无绝对超时，以及 2026-10-30 的固定八小时和精确同刻到期目标，均由本次默认 24 小时、相同有效时长分别计时的决定替代。登录时长不再列为待确认，代码迁移仍属执行工作。
+[旧产品约定](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/docs/product/v1.0/source-v0.9.md#L1380)中的 Desktop 默认无绝对超时，以及 2026-10-30 的固定八小时和精确同刻到期目标，均由本次默认 24 小时、相同有效时长分别计时的决定替代。登录时长不再列为待确认，代码迁移仍属执行工作。
 
 <a id="53-到期对齐与提前失效的处理规则2026-10-30-已确认"></a>
 
@@ -311,7 +313,7 @@ L19、S05 中直接依赖 L12/L13 的诊断产品化和专项联验随之延期�
 
 ### 6.2 其余事项的性质
 
-依据为[预算字段合同](/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-management-frontend-design-history-20261030.md:143)、[本期统计交付表](/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-management-frontend-design-history-20261030.md:202)、[D01/D03 决策](/Users/nallylin/Documents/code/dasCowork/docs/product/v1.0/prd.md:172)及[执行计划 L20](/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-implementation-plan-history-20261030.md:375)。截至本轮核对，未发现其他像原零值含义这样明确未决的 L20 业务规则；以下均不能仅因尚未接通而记为“待业务确定”。
+依据为[预算字段合同](/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-management-frontend-design-history-20261030.md:143)、[本期统计交付表](/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-management-frontend-design-history-20261030.md:202)、[D01/D03 决策](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/docs/product/v1.0/prd.md#L172)及[执行计划 L20](/Users/nallylin/Documents/code/dasCowork/docs/specs/litellm-a04-implementation-plan-history-20261030.md:375)。截至本轮核对，未发现其他像原零值含义这样明确未决的 L20 业务规则；以下均不能仅因尚未接通而记为“待业务确定”。
 
 | 项目 | 已有规则 | 剩余工作性质 |
 | --- | --- | --- |

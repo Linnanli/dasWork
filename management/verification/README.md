@@ -1,15 +1,14 @@
 # 管理端功能与验收
 
-更新日期：2026-10-12。本文集中记录当前能力、复用关系、验证范围及历史结果。
+本文说明企业组织、人员、导入和 RuoYi 模板的适配。网关、预算、统计和桌面能力见[现行项目范围](../../docs/specs/litellm-native-current-scope.md)。
 
 ## 当前范围
 
-- 原 RuoYi React 页面及基础服务继续使用；企业服务补充初始化、账号合同、固定三角色、独立管理范围、版本、幂等、审计和凭据规则。接口见 [企业接口合同](../enterprise-contract.md)，部署见 [部署与迁移说明](../database/enterprise/README.md)。
+- 原 RuoYi React 页面及基础服务继续使用；企业服务补充初始化、账号合同、固定三角色、独立管理范围、版本、幂等、审计和凭据规则。接口见 [企业接口合同](../enterprise-contract.md)，部署见 [单机部署手册](../../deployments/daswork/README.md)。
 - 在 `/admin/setup` 填写企业名称，同时创建企业根部门和首位管理员，管理员归入根部门。根部门可改名，不能删除、停用或移动；旧实例通过 V007 补建“企业”根部门，保留有效归属和授权。初始化完成后入口关闭；初始化状态或恢复数据不一致时阻断开放。
 - “系统管理 → 用户管理”（`/system/user`）是唯一人员入口，详情为 `/system/user/:id`。企业管理员保留原模板菜单；部门管理员通过同一入口只读独立授权范围内人员。
 - `/admin/people` 及其详情路径已删除，已登录访问显示 404，不重定向。原部门页面从 `/system/dept` 进入，重复的部门别名已清理。
 - XLSX 导入按文件顺序逐行校验、逐行保存，允许部分成功；失败行回滚，成功行及审计保留。批次或行重试不重复创建账号和凭据。
-- A04 M1 已完成 `/admin/models` 的模型、Provider、授权三页签，真实草稿/精确价格、固定凭据版本、影响预览与操作查回。正常企业管理员有唯一入口；部门管理员和员工无权限。在线检查、激活和真实模型调用属于后续阶段。
 
 ## 功能与原模板能力
 
@@ -42,7 +41,6 @@
 | 字典、参数、菜单、公告、客户端、操作/登录日志、在线、缓存、代码生成、OSS 配置、消息 | 保留 | 原页面及原控制器。企业正常管理员通过统一会话门禁后沿用原权限、日志、防重复与校验。本次验证读取接口；此前独立 CRUD 验证属于历史结果，最近一次入口验收未重复整跑每个模块。 |
 | 企业写入与原缓存、日志 | 适配 | 成功企业操作同时写脱敏 sys_oper_log；姓名和部门缓存提交后失效，审计失败则回滚该行/命令。登录结果接原登录日志。 |
 | AI/演示、工作流、任务调度、外部监控等可选模块 | 源码/入口保留，当前未启用 | 依赖或构建模块未配置时显示未启用，不用虚构结果代替。 |
-| 模型预算、使用统计、真实桌面任务停止 | 未接入 | W03/W04 后续范围，A03 显示未接入。 |
 
 ## 后端复用与业务边界
 
@@ -56,9 +54,9 @@ V001–V007 是版本化迁移，应完整保留。原开发库、企业部署�
 
 ## 自动化验证
 
-日常回归已迁入标准框架：后端使用 JUnit 5、Mockito、Testcontainers 与 Maven Surefire/Failsafe；真实 API、恢复终端及页面用例使用项目内 Playwright Test。夹具负责环境、数据重置和清理，框架输出 JUnit XML/HTML 报告，并接入 GitHub Actions。运行命令和旧脚本对应关系见 [测试说明](../testing/README.md)。
+后端回归使用 Maven、JUnit 和 Testcontainers，接口、恢复终端和页面回归使用 Playwright。运行命令和报告位置见 [管理端测试指南](../testing/README.md)。
 
-`scripts/` 的部署、迁移、数据库检查、恢复包导出与管理员恢复工具继续作为运维入口。`verification/` 保留本文及 PRD I02 取证协议兼容工具；历史报告不作为当前测试通过的凭证。
+数据库检查、恢复包导出与管理员恢复命令见 [管理项目说明](../README.md)。下文验收记录各自对应当时的构建和运行环境。
 
 ## M1 本地隔离验收（2026-10-12）
 
@@ -116,30 +114,13 @@ I02 通过不代表整套企业验收通过：I01、I03–I12 在该次 runner �
 4. 在独立验收库导入一行有效、一行无效数据，检查成功 1/失败 1，查询或重试同一批次不重复建号或生成凭据；生产库不用于重置或故障注入。
 5. 比较原模板基准 `b18d2344` 与用户/部门服务、BO 和页面差异，再审查企业组织服务、导入逐行事务、会话门禁及最后管理员保护。
 
-构建检查：
-
-```sh
-(cd management/frontend && pnpm lint && pnpm build:prod)
-(cd management/backend && ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify)
-(cd management/frontend && pnpm test:typecheck && pnpm test)
-node docs/product/v1.0/validation/runner-selftest.mjs
-```
-
-真实 I02 使用 `enterprise-i02-adapter.mjs`，只在独立的 `daswork-menu-test` 环境配置后运行：
-
-```sh
-ENTERPRISE_VERIFICATION_DEPLOYMENT=compose ENTERPRISE_VERIFICATION_EVIDENCE_PREFIX=organization-base-i02 \
-node docs/product/v1.0/validation/integration-runner.mjs management/verification/enterprise-i02-adapter.mjs management/verification/organization-base-i02-result.json --cases=I02
-```
-
-旧接口/浏览器独立执行器由框架用例接替。I02 adapter 的环境、请求及取证兼容代码已提取为 `i02-support.mjs`；与当前规则冲突的旧整批回滚入口不再保留。上述 I02 命令用于既有产品验收协议取证，不是日常回归或 CI 入口。
+当前导入回归按 [XLSX 导入测试](../testing/README.md#xlsx-导入回归)执行。查阅原 I02 报告格式和隔离复现命令时，使用 [历史验收说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/verification/README.md#人工审查与复验)及对应版本的工具和环境。
 
 ## 文件保留与恢复包身份
 
-- 本目录保留的取证兼容工具及本文纳入 Git；框架用例位于后端 `src/test/` 和前端 `tests/`。JSON 报告、截图、日志及框架报告由 `management/.gitignore` 忽略，文中本地产物在新检出的仓库中不保证存在。
-- `docs/product/v1.0/validation/fixtures/` 的测试输入继续纳入 Git，包括 `integration-cases.json` 和五份 XLSX。
-- `runner-selftest.mjs` 保留；其 `validation/evidence/runner-selftest.json` 每次运行重新生成，只保存在本地。其他历史 JSON 摘要中的报告引用属于原验证时点。
-- [恢复工具最小构建指纹](../releases/recovery-identity.json) 纳入 Git，当前版本为 `enterprise-ai-m1-20261012`，对应上述 M1 实际 verify JAR 及三个关键类指纹。[旧 root 身份](../releases/recovery-identity.enterprise-root-20261009.json)及更早 `recovery-identity.user-entry-20261009.json` 继续保留，历史导出须显式指定对应身份文件。
+- 当前测试共用 [5 份 XLSX 样本](../testing/fixtures/import/)。历史报告中的本地产物可能只存在于当时的工作区。
+- 默认恢复身份登记的是 `enterprise-ai-m1-20261012`，包含当次验收 JAR 和三个关键类的指纹。[M1 恢复身份](../releases/recovery-identity.json)
+- 导出 2026-10-09 的历史版本时，显式指定相应身份文件。[root 验收](../releases/recovery-identity.enterprise-root-20261009.json) · [用户入口验收](../releases/recovery-identity.user-entry-20261009.json)
 - [恢复包导出脚本](../scripts/export-enterprise-admin.py) 默认读取上述发布文件；只有关键类指纹匹配才导出 JAR。升级时，先执行实际 `verify` 并核对构建，再用 `jar_identity()` 从该构建生成对应指纹；历史版本可显式传入 `--identity-file`。禁止通过修改指纹绕过已验证构建对应关系。
 
 故障注入与 CLI 恢复在专属临时数据库和容器内执行，不修改实际部署账号或私密配置。发布指纹按实际 verify 产物登记，并保留旧构建身份。

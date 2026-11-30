@@ -262,7 +262,7 @@ export class Enterprise {
   }
   async previewFile(filename: string, kind = 'PEOPLE', mode = 'ADD') {
     if (!/^[a-z-]+\.xlsx$/.test(filename)) throw new Error('Invalid fixture filename');
-    const bytes = await readFile(root + '/../docs/product/v1.0/validation/fixtures/' + filename);
+    const bytes = await readFile(new URL(`../../../testing/fixtures/import/${filename}`, import.meta.url));
     return this.upload(new Uint8Array(bytes), kind, mode);
   }
   private async upload(content: Uint8Array<ArrayBuffer>, kind: string, mode: string) {

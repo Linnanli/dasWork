@@ -2,7 +2,9 @@
 
 > 对照对象：`reference-projects/codex-electron-26.707.72221-beautified`
 >
-> 目标：把参考项目中已经出现、但 DasWork 尚未完成的对话能力整理为可长期维护、可逐项验收的开发清单。
+> 这是与上述版本的对照记录，不是现行迭代排期。2026-11-30 按 DasWork 源码更新 P1-02；其余条目、批次和测试结论保留原比较范围，不能仅凭旧勾选状态判定当前产品缺失或已验收。
+
+**本次核实的剩余差距：** [P1-02 右侧任务工作台](#p1-02-对话右侧任务工作台)已有面板和多标签，缺的是 MCP App、Timeline、Sandbox 和任务摘要专用标签。
 
 ## 使用规则
 
@@ -186,11 +188,11 @@
 
 - [工作区 Review 标签与打开 Review 面板](../desktop-app/src/renderer/src/components/workspace-container/WorkspaceTabStrip.tsx#L73)
 - [turn 撤销／重新应用、审核及操作反馈](../desktop-app/src/renderer/src/components/render-units/renderUnitDetails.tsx#L460)
-- [Review 面板的来源、操作与可恢复反馈](../desktop-app/src/renderer/src/components/local-git-review/LocalGitReviewPanel.tsx#L237)
+- [Review 面板的来源、操作与可恢复反馈](../desktop-app/src/renderer/src/components/right-workspace/review/ReviewWorkspace.tsx)
 - [本地 Git 读取、review 写操作与 turn patch 服务](../desktop-app/src/main/localGit/LocalGitService.ts#L228)
 - [Git 操作的全局可访问提示](../desktop-app/src/renderer/src/components/local-git-review/LocalGitReviewProvider.tsx#L28)
 - [Composer Review Mode 与本地分支控件](../desktop-app/src/renderer/src/App.tsx#L3083)
-- [Review、turn patch 与分支操作的单元／组件／E2E 测试](../desktop-app/src/renderer/src/components/local-git-review/LocalGitReviewPanel.test.tsx)、[turn patch](../desktop-app/src/renderer/src/components/render-units/renderUnitDetails.test.tsx)、[E2E](../desktop-app/tests/e2e/local-git-review.e2e.ts)
+- [Review 组件测试](../desktop-app/src/renderer/src/components/right-workspace/review/ReviewWorkspace.test.tsx)、[turn patch](../desktop-app/src/renderer/src/components/render-units/renderUnitDetails.test.tsx)、[E2E](../desktop-app/tests/e2e/local-git-review.e2e.ts)
 - [已有 `::code-comment` 解析与安全降级](../desktop-app/src/renderer/src/lib/codeCommentDirectives.ts#L18)
 - [Codex Review 沿用普通聊天链路，不要求扩展 app-server `review/start`](../desktop-app/src/main/codexRun/NativeCodexRunDriver.ts)
 
@@ -288,19 +290,11 @@
 
 ### P1-02 对话右侧任务工作台
 
-- [ ] 建立统一的可收起右侧面板。
-- [ ] 面板支持多个标签页，并保留每个会话的打开状态。
-- [ ] 至少支持 Review、Browser、MCP App、Timeline、Sandbox 和任务摘要标签。
-- [ ] 切换会话后恢复正确标签，不串用其他会话状态。
-- [ ] 小窗口下提供抽屉或全屏降级方案。
-- [ ] 覆盖标签恢复、会话切换和窄窗口场景的测试。
+状态：**部分实现（2026-11-30 源码核对）**。可收起的右侧面板已接入；右侧与底部共用标签容器，按会话保存和恢复布局。[面板实现](../desktop-app/src/renderer/src/components/workspace-container/WorkspacePanelShell.tsx) · [状态存储](../desktop-app/src/renderer/src/components/workspace-container/workspacePersistence.ts)
 
-状态：**缺失**
+[已注册的内容](../desktop-app/src/renderer/src/components/workspace-container/WorkspaceContentRegistry.tsx)包括 Review、Files、Terminal、Browser 和产物预览；[桌面用例](../desktop-app/tests/e2e/right-workspace.e2e.ts)包含窄窗口和面板最大化。本次没有重跑验收。
 
-当前证据：
-
-- [当前页面只有左侧栏、中央对话和审批面板](../desktop-app/src/renderer/src/App.tsx#L390)
-- [当前页头右侧没有操作入口](../desktop-app/src/renderer/src/App.tsx#L585)
+原对照目标中的四类专用标签未注册。现有窄窗口用例验证手动最大化，不等于所有尺寸下的抽屉或全屏降级都已验收。
 
 参考证据：
 
@@ -556,6 +550,8 @@
 
 ## 推荐交付批次
 
+以下保留当时的分批安排，不是现行开发队列。
+
 ### 批次一：对话不中断
 
 - [x] P0-01 运行中追问队列与 Steer
@@ -566,7 +562,7 @@
 ### 批次二：任务可管理
 
 - [ ] P0-03 从任意消息继续与任务分叉
-- [ ] P1-02 对话右侧任务工作台
+- [~] P1-02 对话右侧任务工作台（容器已接入，剩余专用标签见条目）
 - [ ] P1-03 子 Agent 与后台进程管理
 - [ ] P1-04 Outputs 产物中心
 - [ ] P1-05 Sources、引用和资源使用记录

@@ -2,7 +2,62 @@
 
 2026-11-29 开发部署使用 LiteLLM 1.109.1 社区镜像。Java 同步、改绑和清理会话 Key，网关使用原生 CLI、鉴权、预算和计费。管理端支持原生星期时段。旧 1.106.0 构建、逐请求 Hook、日期扩展和待结算维护命令已退役。新开发项目从独立空库启动，旧配置和数据卷留存。[执行计划](litellm-enterprise-license-free-execution-plan-20261127.md) · [部署说明](../../deployments/daswork/README.md)
 
+## 1 文档职责与当前结论
+
+| 文档 | 唯一维护内容 |
+| --- | --- |
+| [业务审查](litellm-integration-business-logic-review-20261028.md) | L01–L23、S01–S05 的决策依据；已退役的准入和定价条款不作为现行接口 |
+| [接入架构](litellm-integration-architecture.md) | 组件职责、信任边界和主要数据流 |
+| [详细设计](litellm-a04-detailed-design.md) | 配置、价格、资格、启停及删除流程 |
+| [预算设计](litellm-enterprise-budget-design.md) | 主体、周期、原生执行及查询边界 |
+| [管理前端设计](litellm-management-frontend-design.md) | 页面、字段来源、角色权限及 MF 验收范围 |
+| [接口合同 T01](litellm-a04-t01-contract-checklist.md) | 目标接口输入、输出、异常、兼容和合同验收 |
+| [执行合同](litellm-execution-proof-v1.md) | 会话 Key、原生鉴权、Main 中断与恢复 |
+| [社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md) | 现行构建、隔离验证与部署状态 |
+| [性能设计](litellm-native-performance-design.md) | 简化后的性能责任与受影响验证，不恢复旧准入 |
+
+当前开发目标为单实例 LiteLLM 1.109.1 社区部署。会话 Key 由 Java 签发、同步和撤销，推理请求由 LiteLLM 原生鉴权。开发隔离验证、授权版对照、真实供应商费用和正式验收状态见[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)。[2026-11-07 单实例收口](litellm-single-instance-closeout-20261107.md)以及 K/H、PF、L11 的证据只适用于各自的历史环境和功能范围。
+
+## 2 本期交付
+
+- 完整企业桌面、工作台、Goal/steer、审批、恢复及既有 skills/plugins/MCP/宿主工具。模型推理经 Main → AI-free client → Codex app-server；不得修改受保护 app-server 或新增模型客户端。
+- Java 管身份、组织、D01 授权和会话 Key 生命周期。LiteLLM 按原生 Key 校验推理请求、模型权限、预算和限流，并负责计费。历史请求查询和清理使用可独立关闭的 `9443` mTLS。桌面 V3 通过管理 API 取得配置。[接入架构](litellm-integration-architecture.md)
+- 员工＋客户端登录会话一个 Virtual Key，允许多个获授权模型、跨对话复用。正常 Desktop 会话与 Key 使用同一服务端时长配置，默认 24 小时（86400 秒），各自在签发/创建时计算到期；不要求两个 expiresAt 精确相等，不增加绝对到期兼容补丁。成功登录后立即创建并交付，不续期；重试沿用原会话和已创建 Key 的期限，不重建或更新 duration 延寿。配置调整只影响新会话，既有会话及 Key 保持原期限。具体合同见[业务审查第 5.2–5.3 节](litellm-integration-business-logic-review-20261028.md#52-当前登录时效与续期现状)。
+- 组织、Team、Tags 或授权变化按原地更新现有 Key 实施。2026-10-31 明确：若实际核实发现更新不能满足具体场景，停止相关开发，说明证据并提交替换 Key 设计，待用户确认后再实施；替换不列为本期默认开发/验收项。同步失败报错、管理员重试；旧权限可能继续有效，不因此使会话失效。超时/部分成功先查询现状再完成剩余操作。
+- 2026-11-01 明确：普通调岗不递增 `auth_version`，保留数据/组织版本并复用 D01 与现有服务更新全部受影响的有效会话 Key，保持会话、Key 身份/秘密和各自原期限。需要清理旧 Team 成员时，先确认相关 Key 已迁出或完成安全清理，避免原生 `/team/member_delete` 删除仍需保留的 Key；失败/未知/部分成功不提前移除成员。四条规则及验收边界统一见[业务审查第 5.8 节](litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)，当前版本同一把 Key 改绑及注销的实测范围见[社区版复测](litellm-enterprise-license-free-execution-plan-20261127.md#2026-11-29-开发环境清理与复测)。
+- 退出撤销当前会话及 Key；禁用、密码重置、本机恢复按既有规则撤销全部相关会话及 Key。Main 得知失效或用户停止时经 app-server 中断；单对话停止不撤销共享 Key。
+- 单模型人工维护人民币价格，复用原生费用日志；凭据由 Java 直接保存到 LiteLLM，允许管理员覆盖。配置保存、基础可用性、启用和费用状态分别展示。
+- 模型启用按当前部署的原生 `/health` 基础检查及必要业务条件接线；停用后的模型由管理员确认删除，凭据仍有模型绑定时禁止删除，解除绑定后手动删除。
+- 原生多层预算、零预算与不限额区分；基础统计、常用图表、独立原生日志及原生 CSV 导出，组织权限由 Java 管理。
+- 2026-11-02 金额决定：Java 在统计 JSON 读取边界直接按 `BigDecimal` 有界解析，兼容科学计数法及原生浮点尾数，以原值字符串返回，不新增统计落库；前端统一最多 8 位小数 HALF_UP、小额非零不显示零，完整返回值可查看，排序/合计/均值使用未舍入值。预算输入/写入及必要观测记录、权限/版本/并发保护和原生 CSV 不变；原生累计精度仍由 LiteLLM 负责。具体职责见[业务审查第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)，只读适配和展示已交付，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，正式验收未执行。
+
+## 3 取消、合并与延期
+
+| 类别 | 内容 | 处理 |
+| --- | --- | --- |
+| 延期（2026-11-07） | LiteLLM 多实例部署、相关实现及专项排障／验收 | 本期仅单实例；跨实例祖先预算竞争／叶子隔离／双方恢复、权限和缓存传播、共享预占／节点恢复统一留在 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，设计及证据保留，不改测试规则或标为通过；单实例业务规则和必要验证继续 |
+| 取消 | 请求登记、逐请求 Main 签名、多阶段确认/发送许可、任务次数/累计期限/连续失败额外限制 | 移除专用协议、状态和调用依赖，保留请求 ID、日志、服务间及本机助手认证 |
+| 取消 | 默认任务/generation Key、五分钟轮换、周期候选交接及为保持 Key 有效而设置的刷新 | 改为会话 Key；不启用原生自动轮换替代 |
+| 合并 | L03 并入 L02；S05 纳入 L23 | 不单列价格冻结平台或重复验收出口 |
+| 取消的本期要求 | 每次改价新 deployment、严格在途旧价冻结及专项实验；凭据保存预登记/同值恢复；新持久 CSV/自定义列 | 按退出方案解除依赖，既有记录和证据保留 |
+| 取消 | L17 在线自动物理删除、扫描和排空编排 | 不列延期或未来待办；L18 也不建设自动退役平台 |
+| 延期 | L12/L13、S02、A09、L16 复杂历史版本回退 | 不继续开发、产品化或专项验收；解除核心功能对其强依赖，保留组件/历史及存量清理 |
+| 延期 | 调额缓存说明 | 后续放在页面帮助或详情中；本期不开发或验收该说明，不增加成功弹窗、缓存同步状态或确认流程；实际预算执行验证继续保留 |
+| 不列本期交付 | 独立 Key 诊断界面 | Key 仅后台关联，必要撤权、中断、错误记录和清理继续保留 |
+| 既有延期/排除 | A11 正文及完整采集、完整重试、业务端到端百分位、独立设备/OS/进程证明、AGT/治理产品/制品平台/SLO | 不据缺失补建平台；Lens 只是 A09 后续候选 |
+
+## 4 历史与发布边界
+
+2026-10-21 的“只清理”、PF/K/H 的阶段出口及早期 M/T/X 计划只描述原日期范围。整理前全文见[范围历史快照](litellm-native-current-scope-history-20261030.md)，批次、旧方案和快照见[历史文档索引](litellm-history-index.md)；[旧功能接口映射](litellm-a04-feature-api-mapping.md)和[存量退出方案](litellm-legacy-exit-plan-20261030.md)按原日期追溯，ADR 的适用关系见[统一 ADR](../adr/2026-10-30-litellm-confirmed-business-alignment.md)。不修改原报告结论、SQL 迁移字节、签名向量或已保存数据。
+
+历史阶段的固定参考为 core 1.106.0、enterprise 0.1.76。当前标准版及授权对照使用 1.109.1。正式许可、真实供应商 CNY、预算及实际部署条件独立验收。AT-PIPE/AT-BUNDLE 等适用发布门禁继续执行，独立进程证明按实际证据记录。付费测试仍受原累计上限及资格条件约束。
+
 ## 历史记录
+
+以下保留各批次当时的进展与未验项，不覆盖页首的现行部署和合同。按日期找原报告可用[历史索引](litellm-history-index.md)。
+
+- 企业缓存 token 和模型名/模型组/Provider 分组、排行及日明细已复用同次受权聚合接线，见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)。部署分组已使用独立原生日志的 `model_id` 接线，覆盖业务分页前全部受权匹配记录，并明确为当前日志筛选参考，开发/本机/正式阶段见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；不将日志条数与日聚合混算。企业管理员的人员详情已复用该接口并固定员工，见[人员日志增量](litellm-mig09-person-logs-development-20261102.md)；部门管理员受权直属部门日志子集已接，独立历史入口见[入口增量](litellm-mig09-history-entry-development-20261102.md)；完整人员日期聚合仍未接通。[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)第一轮已在真实 Desktop/app-server 推理后核对原生记录、Java 与人员页面，未插入日志；使用合成上游/价格和模拟许可，仅覆盖选定正向路径。真实供应商 CNY、完整 writer 分支、组织聚合上海日界及完整新链继续核实和验收；缓存 token 不等于调额缓存传播，不恢复延期的页面说明。
+- 调额原生写入成功回执已确认、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本轮运行时及页面已接线，选定实际下调/恢复整组通过；开发、本机及正式边界见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)，最新[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验企业/员工/三级部门及正消费下零值/REMOVE 和恢复；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)第三轮修复实际回执的对象类型绑定后，分别通过页面夹具及实际原生回读/ACK 故障、Java 重建、页面核对和并发；已知 ACK 可完成，丢 ACK 保持未知且不重发。后续[受控月界联验](litellm-mig09-budget-cycle-development-20261102.md)第三轮复验实际注册重置任务、关联消费清零、周期推进及实际 app-server 迟到 writer，原 Key/期限保持；只控制任务时钟，第一轮夹具失败独立保留。最新[整体服务日历受控跨月](litellm-mig09-calendar-development-20261102.md)第三轮同次补验原生消费/重置/迟到 writer、Java 当前周期切换及管理页面调额，原 Key/期限保持；服务时钟持续走时并统一前拨，Main Date.now 仅测试注入，前两轮失败保留。后续[原生进程崩溃联验](litellm-mig09-native-crash-development-20261104.md)第二轮同次补验提交前／实际提交后无回执的重启及页面核对，均保留 UNKNOWN／原 claim 且零重发。后续[双 Java worker 租约联验](litellm-mig09-worker-lease-development-20261104.md)第二轮选定自然接管、迟到提交及旧进程恢复同次通过。后续[真实迟到 ACK 联验](litellm-mig09-late-ack-development-20261104.md)第二轮所选完成、旧线程恢复及再次调额同次通过；丢 ACK 仍按既定规则保持 UNKNOWN。完整新链、自然月、原生共享缓存/多实例及正式条件仍未验完。
 
 2026-11-11 **日期能力探测移除**。管理端直接通过 LiteLLM 原生 API 保存日期费率。补丁在镜像构建时校验，基础镜像保留一份 `runtime-manifest.json`。构建顺序和定向验收见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。
 
@@ -168,60 +223,6 @@
 2026-11-04 MIG-09 前批无 ACK 租约增量：[双 Java worker 在途租约](litellm-mig09-worker-lease-development-20261104.md)第二轮两阶段及旧 scheduler 恢复证明同次通过；真实租约自然到期，同一 outbox 的 worker 更换、fence／attempts 从 1 到 2，迟到提交和旧进程暂停／恢复均不重发或覆盖新结果。原 claim／基线／周期保持、无 ACK 均 UNKNOWN，独立调额由恢复的原 worker 成功完成。首轮重启端口等待失败与准备失败保留，生产零改动、模拟许可、零模型／付费调用。真实迟到成功 ACK、原生共享缓存／多实例、完整 EB/MF 及正式继续开放。
 
 2026-11-04 MIG-09 前批原生进程崩溃增量：[原生预算进程崩溃联验](litellm-mig09-native-crash-development-20261104.md)第二轮两阶段组同次通过，分别在真实提交前及提交后回执前终止自有 Native 容器；重启并经真实页面完成新的核对后，原 claim／基线／周期保持、无 ACK 均 UNKNOWN，每笔一次进入写入且零重发，新调额继续受阻。首轮等待不足的失败及原证据保留，仅测试和文档变化。跨 Java worker 在途租约、共享缓存／多实例、完整 EB/MF 和正式仍未关闭。
-
-## 1 文档职责与当前结论
-
-| 文档 | 唯一维护内容 |
-| --- | --- |
-| [业务审查](litellm-integration-business-logic-review-20261028.md) | L01–L23、S01–S05 已确认决定及其理由，不重新讨论 |
-| [接入架构](litellm-integration-architecture.md) | 组件职责、信任边界和主要数据流 |
-| [详细设计](litellm-a04-detailed-design.md) | 配置、价格、资格、启停及删除流程 |
-| [预算设计](litellm-enterprise-budget-design.md) | 主体、周期、原生执行及查询边界 |
-| [管理前端设计](litellm-management-frontend-design.md) | 页面、字段来源、角色权限及 MF 验收范围 |
-| [接口合同 T01](litellm-a04-t01-contract-checklist.md) | 目标接口输入、输出、异常、兼容和合同验收 |
-| [执行合同](litellm-execution-proof-v1.md) | 会话 Key、原生鉴权、Main 中断与恢复 |
-| [历史功能接口映射](litellm-a04-feature-api-mapping.md) | 2026-11-02 的接口采用记录 |
-| [社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md) | 现行构建、隔离验证与部署状态 |
-| [旧链路退出方案](litellm-legacy-exit-plan-20261030.md) | 按代码核对的退出对象、存量处理、切换顺序和删除条件 |
-| [性能设计](litellm-native-performance-design.md) | 简化后的性能责任与受影响验证，不恢复旧准入 |
-
-当前开发目标为单实例 LiteLLM 1.109.1 社区部署。会话 Key 由 Java 签发、同步和撤销，推理请求由 LiteLLM 原生鉴权。开发隔离验证、授权版对照、真实供应商费用和正式验收状态见[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)。[2026-11-07 单实例收口](litellm-single-instance-closeout-20261107.md)以及 K/H、PF、L11 的证据只适用于各自的历史环境和功能范围。
-
-## 2 本期交付
-
-- 完整企业桌面、工作台、Goal/steer、审批、恢复及既有 skills/plugins/MCP/宿主工具。模型推理经 Main → AI-free client → Codex app-server；不得修改受保护 app-server 或新增模型客户端。
-- Java 管身份、组织、D01 授权和会话 Key 生命周期。LiteLLM 按原生 Key 校验推理请求、模型权限、预算和限流，并负责计费。历史请求查询和清理使用可独立关闭的 `9443` mTLS。桌面 V3 通过管理 API 取得配置。[接入架构](litellm-integration-architecture.md)
-- 员工＋客户端登录会话一个 Virtual Key，允许多个获授权模型、跨对话复用。正常 Desktop 会话与 Key 使用同一服务端时长配置，默认 24 小时（86400 秒），各自在签发/创建时计算到期；不要求两个 expiresAt 精确相等，不增加绝对到期兼容补丁。成功登录后立即创建并交付，不续期；重试沿用原会话和已创建 Key 的期限，不重建或更新 duration 延寿。配置调整只影响新会话，既有会话及 Key 保持原期限。具体合同见[业务审查第 5.2–5.3 节](litellm-integration-business-logic-review-20261028.md#52-当前登录时效与续期现状)。
-- 组织、Team、Tags 或授权变化按原地更新现有 Key 实施。2026-10-31 明确：若实际核实发现更新不能满足具体场景，停止相关开发，说明证据并提交替换 Key 设计，待用户确认后再实施；替换不列为本期默认开发/验收项。同步失败报错、管理员重试；旧权限可能继续有效，不因此使会话失效。超时/部分成功先查询现状再完成剩余操作。
-- 2026-11-01 明确：普通调岗不递增 `auth_version`，保留数据/组织版本并复用 D01 与现有服务更新全部受影响的有效会话 Key，保持会话、Key 身份/秘密和各自原期限。需要清理旧 Team 成员时，先确认相关 Key 已迁出或完成安全清理，避免原生 `/team/member_delete` 删除仍需保留的 Key；失败/未知/部分成功不提前移除成员。四条规则及验收边界统一见[业务审查第 5.8 节](litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)，实际交付及分阶段验收统一见[实施计划](litellm-a04-implementation-plan.md)。
-- 退出撤销当前会话及 Key；禁用、密码重置、本机恢复按既有规则撤销全部相关会话及 Key。Main 得知失效或用户停止时经 app-server 中断；单对话停止不撤销共享 Key。
-- 单模型人工维护人民币价格，复用原生费用日志；凭据由 Java 直接保存到 LiteLLM，允许管理员覆盖。配置保存、基础可用性、启用和费用状态分别展示。
-- 模型启用按当前部署的原生 `/health` 基础检查及必要业务条件接线；停用后的模型由管理员确认删除，凭据仍有模型绑定时禁止删除，解除绑定后手动删除。
-- 原生多层预算、零预算与不限额区分；基础统计、常用图表、独立原生日志及原生 CSV 导出，组织权限由 Java 管理。
-- 2026-11-02 金额决定：Java 在统计 JSON 读取边界直接按 `BigDecimal` 有界解析，兼容科学计数法及原生浮点尾数，以原值字符串返回，不新增统计落库；前端统一最多 8 位小数 HALF_UP、小额非零不显示零，完整返回值可查看，排序/合计/均值使用未舍入值。预算输入/写入及必要观测记录、权限/版本/并发保护和原生 CSV 不变；原生累计精度仍由 LiteLLM 负责。具体职责见[业务审查第 7.3 节](litellm-integration-business-logic-review-20261028.md#native-statistics-amount-decision)，只读适配和展示已交付，选定本机结果见[金额兼容增量](litellm-mig09-amount-compatibility-development-20261102.md)，正式验收未执行。
-- 企业缓存 token 和模型名/模型组/Provider 分组、排行及日明细已复用同次受权聚合接线，见[统计增量](litellm-mig09-statistics-groups-development-20261101.md)。部署分组已使用独立原生日志的 `model_id` 接线，覆盖业务分页前全部受权匹配记录，并明确为当前日志筛选参考，开发/本机/正式阶段见[日志部署增量](litellm-mig09-log-deployments-development-20261101.md)；不将日志条数与日聚合混算。企业管理员的人员详情已复用该接口并固定员工，见[人员日志增量](litellm-mig09-person-logs-development-20261102.md)；部门管理员受权直属部门日志子集已接，独立历史入口见[入口增量](litellm-mig09-history-entry-development-20261102.md)；完整人员日期聚合仍未接通。[实际 writer 联验](litellm-mig09-log-writer-development-20261102.md)第一轮已在真实 Desktop/app-server 推理后核对原生记录、Java 与人员页面，未插入日志；使用合成上游/价格和模拟许可，仅覆盖选定正向路径。真实供应商 CNY、完整 writer 分支、组织聚合上海日界及完整新链继续核实和验收；缓存 token 不等于调额缓存传播，不恢复延期的页面说明。
-- 调额原生写入成功回执已确认、发送结束且回读匹配后完成并释放调额占用，缓存未知不阻止后续明确调额；保留权限/版本/并发保护及未知写入原编号核对，不自动重发。成功只提示“额度已更新”；本期不做缓存弹窗、页面帮助、详情或同步状态展示，不宣称全实例已生效。缓存清除和广播复用 LiteLLM，实际部署效果另验，不增加 Java 缓存确认流程。业务决定见[审查第 6.4 节](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)，实现条件见[预算设计](litellm-enterprise-budget-design.md#31-调额操作完成)。本轮运行时及页面已接线，选定实际下调/恢复整组通过；开发、本机及正式边界见[预算完成记录](litellm-mig09-budget-completion-development-20261101.md)，最新[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)补验企业/员工/三级部门及正消费下零值/REMOVE 和恢复；最新[预算恢复联验](litellm-mig09-budget-recovery-development-20261102.md)第三轮修复实际回执的对象类型绑定后，分别通过页面夹具及实际原生回读/ACK 故障、Java 重建、页面核对和并发；已知 ACK 可完成，丢 ACK 保持未知且不重发。后续[受控月界联验](litellm-mig09-budget-cycle-development-20261102.md)第三轮复验实际注册重置任务、关联消费清零、周期推进及实际 app-server 迟到 writer，原 Key/期限保持；只控制任务时钟，第一轮夹具失败独立保留。最新[整体服务日历受控跨月](litellm-mig09-calendar-development-20261102.md)第三轮同次补验原生消费/重置/迟到 writer、Java 当前周期切换及管理页面调额，原 Key/期限保持；服务时钟持续走时并统一前拨，Main Date.now 仅测试注入，前两轮失败保留。后续[原生进程崩溃联验](litellm-mig09-native-crash-development-20261104.md)第二轮同次补验提交前／实际提交后无回执的重启及页面核对，均保留 UNKNOWN／原 claim 且零重发。后续[双 Java worker 租约联验](litellm-mig09-worker-lease-development-20261104.md)第二轮选定自然接管、迟到提交及旧进程恢复同次通过。后续[真实迟到 ACK 联验](litellm-mig09-late-ack-development-20261104.md)第二轮所选完成、旧线程恢复及再次调额同次通过；丢 ACK 仍按既定规则保持 UNKNOWN。完整新链、自然月、原生共享缓存/多实例及正式条件仍未验完。
-
-## 3 取消、合并与延期
-
-| 类别 | 内容 | 处理 |
-| --- | --- | --- |
-| 延期（2026-11-07） | LiteLLM 多实例部署、相关实现及专项排障／验收 | 本期仅单实例；跨实例祖先预算竞争／叶子隔离／双方恢复、权限和缓存传播、共享预占／节点恢复统一留在 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)，设计及证据保留，不改测试规则或标为通过；单实例业务规则和必要验证继续 |
-| 取消 | 请求登记、逐请求 Main 签名、多阶段确认/发送许可、任务次数/累计期限/连续失败额外限制 | 移除专用协议、状态和调用依赖，保留请求 ID、日志、服务间及本机助手认证 |
-| 取消 | 默认任务/generation Key、五分钟轮换、周期候选交接及为保持 Key 有效而设置的刷新 | 改为会话 Key；不启用原生自动轮换替代 |
-| 合并 | L03 并入 L02；S05 纳入 L23 | 不单列价格冻结平台或重复验收出口 |
-| 取消的本期要求 | 每次改价新 deployment、严格在途旧价冻结及专项实验；凭据保存预登记/同值恢复；新持久 CSV/自定义列 | 按退出方案解除依赖，既有记录和证据保留 |
-| 取消 | L17 在线自动物理删除、扫描和排空编排 | 不列延期或未来待办；L18 也不建设自动退役平台 |
-| 延期 | L12/L13、S02、A09、L16 复杂历史版本回退 | 不继续开发、产品化或专项验收；解除核心功能对其强依赖，保留组件/历史及存量清理 |
-| 延期 | 调额缓存说明 | 后续放在页面帮助或详情中；本期不开发或验收该说明，不增加成功弹窗、缓存同步状态或确认流程；实际预算执行验证继续保留 |
-| 不列本期交付 | 独立 Key 诊断界面 | Key 仅后台关联，必要撤权、中断、错误记录和清理继续保留 |
-| 既有延期/排除 | A11 正文及完整采集、完整重试、业务端到端百分位、独立设备/OS/进程证明、AGT/治理产品/制品平台/SLO | 不据缺失补建平台；Lens 只是 A09 后续候选 |
-
-## 4 历史与发布边界
-
-2026-10-21 的“只清理”、PF/K/H 的阶段出口及早期 M/T/X 计划只描述原日期范围。整理前全文见[范围历史快照](litellm-native-current-scope-history-20261030.md)，其他历史快照与 ADR 的适用关系见[统一 ADR](../adr/2026-10-30-litellm-confirmed-business-alignment.md)。不修改原报告结论、SQL 迁移字节、签名向量或已保存数据。
-
-历史阶段的固定参考为 core 1.106.0、enterprise 0.1.76。当前标准版及授权对照使用 1.109.1。正式许可、真实供应商 CNY、预算及实际部署条件独立验收。AT-PIPE/AT-BUNDLE 等适用发布门禁继续执行，独立进程证明按实际证据记录。付费测试仍受原累计上限及资格条件约束。
 
 2026-11-01 MIG-11 本批增量：历史报告激活/回退和三个旧工作者未发送任务已停止推进，原成功回执、已发送未知结果核对及必要清理保留；[开发记录](litellm-mig11-legacy-consumers-development-20261101.md)分别记录生产工作者、当前配置及历史夹具的检查。默认 24 小时方案不变；MIG-11 整包切换和真实新链路验收仍未完成。
 

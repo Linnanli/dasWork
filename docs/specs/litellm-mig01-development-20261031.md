@@ -124,7 +124,7 @@ Key helper 的本地 SHA-256 为 `97572285edefc650b174576276ae23640f86d8a4086f4e
 - 已读取根目录、`management/AGENTS.md` 及管理端编码技能，保留开始时已暂存的文档修改。
 - 复用点：`EnterpriseSessions.issueDesktop()` 已建立独立 Desktop 会话、固定八小时期限和持久会话关联；`requireDesktopOriginCommit()` 已提供账户、用途及撤销复核。Main 的 `SessionStore` 已提供系统加密存储及退出意图，`AuthService.refresh()` 核对原会话而不续期。
 - 现有 `NativeV1Contracts.KeySpecification` 为单 route、任务绑定和 300 秒，现有两种 Key 交付存储分别受旧任务/诊断身份及一次领取约束。不能把旧 DTO 或历史 Key 直接改义为新会话凭据。会话关联仍需后续增量实现；尚未新增 SQL 或改变旧链路。
-- 新增[可复现原生能力探针](../../management/testing/probes/litellm-session-key-expiry.py)，结果为[原始 JSON](../../management/testing/results/litellm-mig01-native-expiry-20261031.json)。探针只调用已安装的请求 DTO 和时长解析器，没有运行 HTTP、数据库或推理。
+- 新增[可复现原生能力探针](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/probes/litellm-session-key-expiry.py)，结果为[原始 JSON](../../management/testing/results/litellm-mig01-native-expiry-20261031.json)。探针只调用已安装的请求 DTO 和时长解析器，没有运行 HTTP、数据库或推理。复现时使用该快照中的脚本和当时的镜像。
 
 ### 缺口与证据
 

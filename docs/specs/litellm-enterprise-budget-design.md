@@ -2,7 +2,7 @@
 
 > 2026-11-07 范围调整：本期按单个 LiteLLM 服务实例执行预算设计。企业、员工、部门及全部祖先的 Tag＋Budget 约束和单实例预算并发要求继续保留；双 Native／共享 Redis 的跨实例祖先竞争、叶子隔离、双方恢复及缓存／故障专项延期，见[后期计划](litellm-multi-instance-deferred-plan-20261107.md)与 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。未验项目保持未验，不因延期记为通过。
 
-更新：2026-11-02。依据[业务审查 L05/L06/L07/L20](litellm-integration-business-logic-review-20261028.md)及[调额完成决定](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)。预算继续使用原生实现；调额完成条件及页面已接线，前批选定实际下调拒绝、上调恢复通过，见[完成条件修复](litellm-mig09-budget-completion-development-20261101.md)；后续[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)第二轮通过企业/员工/三级部门独立限制、正消费下 LIMIT 0/REMOVE 和恢复；完整 EB 矩阵及正式验收仍未完成，当前任务见[实施计划](litellm-a04-implementation-plan.md)。整理前设计及原验证范围见[历史快照](litellm-enterprise-budget-design-history-20261030.md)。
+预算继续由 LiteLLM 原生执行。组织调额短缓存例外及 1.109.1 已验范围见[社区版执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)。[业务决定](litellm-integration-business-logic-review-20261028.md#64-调额完成与缓存边界2026-11-01-已确认)、[调额完成条件](litellm-mig09-budget-completion-development-20261101.md)、[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)及[原设计](litellm-enterprise-budget-design-history-20261030.md)按各自日期追溯，不证明当前正式环境已通过。
 
 ## 1 权威层与保证
 
@@ -61,7 +61,7 @@ Tag 用不可变企业/部门 ID 命名。部门重命名不换 ID、不清消�
 
 ## 4 Key 与组织变更
 
-会话 Key 固定员工/企业关联，绑定可信 User、Team/Organization 和完整 Tags。D01 在变更时计算并同步，模型请求由 LiteLLM 校验，Hook 仅校验账户/会话/Key 归属。
+Java 在会话签发和授权变更时把员工、User、Team/Organization、完整 Tags 及模型权限同步到原生 Key。推理时由 LiteLLM 按该 Key 的实际状态校验，不回调 Java。
 
 组织、Team、Tags 或授权变化原地更新原 Key，保持 Key 身份、员工/会话归属和原生原到期时刻，不因临时接口失败换 Key。失败报错并由管理员重试，不因此使会话失效；超时/部分成功先核对再完成剩余项。不能换员工、重写 duration 延寿或恢复周期轮换；会话与 Key 各自期限不因预算或配置变更而重算。
 
@@ -69,7 +69,7 @@ Tag 用不可变企业/部门 ID 命名。部门重命名不换 ID、不清消�
 
 变更后的新请求采用新路径；已获准/发送请求的原归属及迟到费用须按原生行为核对，不追溯搬移/清零历史 spend。字段可更新性、缓存、多 worker 与在途行为属于技术核实/验收。按 2026-10-31 L07 指示，若证实原地更新不能保留所需归属或隔离，停止相关开发，说明场景和证据并提交替换 Key 设计，待用户确认后再实施；不直接开发替换或将其列为本期默认验收项。
 
-退出/禁用等安全事件按 L10：先会话失效阻止后续 Hook 准入，再协调原生撤销，清理失败继续已有重试。此处不把组织同步失败变成强制退出。
+退出/禁用等安全事件先使对应登录会话失效，再撤销原生 Key；失败或未知由既有清理机制核对。撤销生效前不能据此保证网关已拒绝新请求。组织同步失败本身不触发强制退出。
 
 ## 5 当前预算与历史统计
 
@@ -100,7 +100,7 @@ Tag 用不可变企业/部门 ID 命名。部门重命名不换 ID、不清消�
 | EB05 | 可信绑定、防伪造 Tags；普通编辑/导入调岗不递增认证版本、会话保持；全部相关有效会话 Key 原地更新且保持身份/秘密/原期限；新 Team/完整祖先 Tags 的实际预算归属；成员清理不误删原 Key；同步失败/未知/部分成功人工核对重试；原请求历史归属和查询权限；替换不列默认验收项 |
 | EB06 | 有效企业许可、实际员工 app-server 请求、真实供应商人民币适用费项、原生费用与预算；网关 JSON/SSE、Desktop 原生 SSE |
 
-历史 mock 和本机报告只作对应范围证据。已有调额完成及恢复结果见[前批记录](litellm-mig09-budget-completion-development-20261101.md)，最新独立层级、正消费下零额度及 REMOVE 结果见[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)，不覆盖完整 EB 矩阵或正式验收；当前剩余见[计划](litellm-a04-implementation-plan.md)。上述新证据来自对应实际测试；本文更新本身不构成验收。
+历史 mock 和本机报告只作对应范围证据。原调额完成及恢复结果见[前批记录](litellm-mig09-budget-completion-development-20261101.md)，独立层级、正消费下零额度及 REMOVE 结果见[三级预算矩阵](litellm-mig09-budget-matrix-development-20261101.md)，不覆盖完整 EB 矩阵或正式验收。
 
 ## 历史章节引用兼容
 

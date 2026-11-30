@@ -1,5 +1,7 @@
 # LiteLLM 行为一致性执行记录 2026-11-14
 
+> 历史实测，非当前网关验收。查阅已移除模块的相对源码链接，请打开[迁移前提交中的本记录](https://github.com/Linnanli/dasWork/blob/751b04f2e2af8d3f0ebe9b14187a9acc4571a43b/docs/specs/litellm-enterprise-behavior-parity-execution-20261114.md)；各轮结论仅对应下文各自的镜像。
+
 本记录对应[逐项执行清单](litellm-enterprise-behavior-parity-execution-plan.md)。两套网关使用相同合成输入，实测已确认响应 ID 隔离、取消后费用、Priority 计价、Tag 分页、管理接口返回结构和部分异常合同有差异。下文的结果限定于本次镜像、配置和已执行分支。
 
 ## 比较环境

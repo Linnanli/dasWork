@@ -18,7 +18,7 @@
 
 日期：2026-10-15。范围：核对本项目当前 RuoYi React、Java API 与固定 LiteLLM 源码，补齐管理页面设计。**本文是设计与静态核对结果，不是运行验收报告。** 本次未启动服务、调用模型、升级部署或修改业务代码。企业版现有测试使用模拟授权、本地上游及真实 PostgreSQL/Redis，尚无官方企业授权，不能据此宣布企业能力正式可用。
 
-业务规则以[接入架构](litellm-integration-architecture-history-20261030.md)、[企业预算设计](litellm-enterprise-budget-design-history-20261030.md)和已确认的用户决定为准；页面行为见[交互规格](../product/v1.0/interaction-spec.md)。不复刻 LiteLLM Dashboard，不开放普通管理员直连原生管理 API。以下未明确标注已接的新增 DTO/API 均为**目标合同**，不得当作当前 Controller 已支持的接口；当前实现与分阶段验收以[执行计划](litellm-a04-implementation-plan-history-20261030.md#3-剩余任务总表)为准。
+业务规则以[接入架构](litellm-integration-architecture-history-20261030.md)、[企业预算设计](litellm-enterprise-budget-design-history-20261030.md)和已确认的用户决定为准；页面行为见[交互规格](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/docs/product/v1.0/interaction-spec.md)。不复刻 LiteLLM Dashboard，不开放普通管理员直连原生管理 API。以下未明确标注已接的新增 DTO/API 均为**目标合同**，不得当作当前 Controller 已支持的接口；当前实现与分阶段验收以[执行计划](litellm-a04-implementation-plan-history-20261030.md#3-剩余任务总表)为准。
 
 2026-10-15 范围调整：历史预算快照与人工费用核对工单继续从当前设计和任务删除。**A11 可靠正文链与模型调用的跨系统可信事件采集保留设计，延后开发，不纳入本期实现、验收或发布门禁。** 本期保留当前周期预算、历史用量及原请求/操作的只读来源核对；只用已核验原生 API/日志及现有受信业务记录。预算/Key 受信绑定、授权/撤权、一次 dispatch、业务 UNKNOWN 查回继续执行。AGT 引擎及治理产品移出本期，必要授权与执行安全控制继续保留。历史原型、fixture 和验证报告保留原文，不作为新合同通过依据。
 

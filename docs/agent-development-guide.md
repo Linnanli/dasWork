@@ -15,13 +15,13 @@
 - `desktop-app/src/main/bundledPlugins/` 与 `desktop-app/resources/bundled-plugins/`：读取、校验并协调应用自带及 Primary Runtime 自带的 plugin marketplace；通过 app-server 的插件目录能力安装/升级/启用内部插件。
 - `desktop-app/vendors/codex-app-server-client/`：项目自有、AI-free 的 app-server transport、共享连接、协议类型、各业务 client、中性事件 normalizer 和 dynamic tool dispatcher；生成的 app-server TypeScript 协议只在这里维护。它不是 Codex CLI 附带的 JavaScript 库。
 - `codex/codex-rs/app-server/`：Codex 执行基座；负责 thread/turn 生命周期、cwd、sandbox、审批、MCP、工具调用、elicitation、模型 provider 配置和最终 LLM 请求。
-- 本地模型配置：Main 将用户添加的模型、平台和加密后的 API Key，以及自动生成的 Codex 模型目录，保存在同一份 `local-models.json`；启动时以该文件作为 app-server 的 `model_catalog_json`。provider 的地址和解密后的凭据只通过 thread config 传给 app-server。
+- 企业桌面由 Main 的 [ModelCatalogService](../desktop-app/src/main/models/ModelCatalogService.ts) 获取当前账户获准使用的模型。模型目录不含可复用凭据；会话 Key 和运行配置留在 Main 的私有执行链路，不回传 Renderer。
 
 ## 核心数据流
 
 - 应用启动：Main 创建 `PrimaryRuntimeService` 与 `DesktopHostCapabilityRuntime`，启动 App Tools bridge、协调 bundled plugins，再创建共享 `CodexAppServerConnection`/`HostCodexConnection`、history/context clients 和 `CodexChatRuntimeService`。工具或 Runtime 降级不得拖垮普通聊天。
-- 模型列表：Renderer 调 `window.desktopApp.codex.listModels()` -> Preload `codex:list-models` -> Main `CodexChatRuntimeService.listModels()` -> app-server `model/list`（由本地 `local-models.json` 的 Codex 目录部分提供），并合并 Main 中带平台信息的本地模型记录。添加模型通过 `codex:add-local-model` 原子更新同一文件；Codex 目录部分由应用自动重建。
-- 聊天流：assistant-ui -> `ElectronIpcChatTransport` -> `window.desktopApp.chat.startChatStream()` -> Preload `codex-chat:start` + `MessagePort` -> Main Zod 校验 -> `CodexChatRuntimeService` -> 本次 `DesktopCapabilitySnapshot` -> `CodexRunDriver`/`NativeCodexRunDriver` -> `HostCodexConnection` -> AI-free client -> stdio JSON-RPC -> `codex app-server` -> 内建或本地配置的 custom model provider。app-server 中性事件经 `CodexRunEventNormalizer` 和 `CodexUiMessageAdapter` 转为 `UIMessageChunk`，由 Main journal 经 MessagePort 回到 Renderer；`codex-chat:attach` 只重连现有 run 和重放 journal，不创建新 turn。
+- 模型列表：`window.desktopApp.codex.listModels()` → preload `codex:list-models` → Main `CodexChatRuntimeService.listModels()` → 授权目录服务 → 管理端 `GET /desktop/ai/models`。会话失效或目录不可用时不回退本地；企业桌面拒绝本地添加模型。服务类中未注入授权目录时的 `model/list` 和本地模型分支不是产品入口。
+- 聊天流：assistant-ui → `ElectronIpcChatTransport` → preload `codex-chat:start` + `MessagePort` → Main 校验与运行时 → `NativeCodexRunDriver` → `HostCodexConnection` → AI-free client → stdio JSON-RPC → Codex app-server。企业运行配置让 app-server 经网关调用获准模型，不由 Renderer 或 Main 直接发起推理。中性事件经 `CodexRunEventNormalizer` 和 `CodexUiMessageAdapter` 转为 `UIMessageChunk`，由 Main journal 经 MessagePort 返回；`codex-chat:attach` 只重连现有 run 和重放 journal，不创建新 turn。
 - 企业接入：聊天流在原生驱动前必须经过 `TaskService.prepareNativeRun`，核对账号、授权模型和原归属，准备原私有连接；驱动取得真实 thread 身份后先持久化并安装原共享 Key，再允许模型执行。准备失败不能切到缺少企业边界的驱动。
 - Stop：Runtime 向原 session 提交停止意图；原生驱动在固定连接 generation 上对确切 thread/turn 发送一次 `turn/interrupt`，保留终态观察。ID 迟到时等待原 ID；10 秒仍无法确认则保留 UNKNOWN，不重发。可信终态和原生尾部闭合检查共同决定 CLOSED；Stop 意图独立保存，不能覆盖自然完成。历史和停止核对均按账号定位原目录，刷新和冷启动只读。
 - 审批流：app-server 发出 command、file change、tool user input、permission 或 MCP elicitation server request -> `NativeCodexRunDriver` 穷举路由 -> `CodexChatRuntimeService`/`CodexApprovalBroker`（内部用 `ApprovalCoordinator` 保留上下文）-> Main 推送 `codex:approval-request` -> Renderer 审批面板 -> `codex:respond-approval` -> broker resolve -> app-server。`item/tool/call` 属于宿主动态工具调用，不得混进审批分支。
@@ -30,7 +30,7 @@
 
 ## 排障与验证
 
-遇到“发送无回复”“模型不可用”“custom provider 不生效”时按链路排查：Renderer 是否发出 `codex-chat:start`/`codex-chat:attach` -> Main 是否通过 shared schema 并进入 runtime -> `HostCodexConnection` 是否完成版本探测和每个 connection generation 唯一一次 `initialize`/`initialized` -> `local-models.json` 的 `model_catalog_json` 与 app-server `model/list` -> native driver 是否发送正确的 `thread/start`/`thread/resume`/`turn/start` -> app-server thread config 是否包含期望的 `model_provider`/`model_providers` -> app-server 是否请求目标 provider -> 中性事件是否经过 normalizer、`CodexUiMessageAdapter` 与 runtime journal，最终经 MessagePort 回到 Renderer。
+模型列表为空或原模型不可用时，先查正常登录会话、管理端授权目录返回值及当前选择是否仍有效；不要通过编辑 `local-models.json` 绕过后台授权。能选模型但发送无回复时，再查 `codex-chat:start`、Main 的 schema 校验、`TaskService.prepareNativeRun` 的凭据就绪状态、原生连接初始化及 thread/turn 事件。已运行任务的界面重连走 `codex-chat:attach`，查原 run 的 journal 和 MessagePort，不重发模型请求。
 
 遇到“桌面工具不可用”“Primary Runtime 未生效”“bundled plugin 缺失”时按能力链排查：Primary Runtime diagnose/active pointer -> bundled plugin descriptor 与 reconcile -> `DesktopHostCapabilityRuntime.snapshot()` -> 新 thread 的 `dynamicTools` 与 desktop thread config -> app-server `item/tool/call` -> `DynamicAppToolRegistry.dispatch()`。不要在恢复旧 thread 时期待工具目录热更新，也不要用 MCP/Pipe 兼容链代替原生 dynamic tools 证据。
 

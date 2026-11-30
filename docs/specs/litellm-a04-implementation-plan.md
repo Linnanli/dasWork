@@ -1,4 +1,8 @@
-# LiteLLM 现行实施与验收计划
+# LiteLLM A04 实施与验收计划（历史）
+
+> **已替代（2026-11-29）。** 现行构建和已验范围见[1.109.1 社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)，业务合同见[现行范围](litellm-native-current-scope.md)。下文的“当前”、任务编号和检查命令仅指原批次；1.106.0 日期补丁和 Java 逐请求 Hook 不再是交付项。未完成的正式验收不因归档变为通过。
+
+## 原计划及分轮记录
 
 2026-11-11 **日期能力探测移除**。管理端启动直接使用产品镜像合同，构建负责校验日期补丁和镜像清单。定向验收见[裁剪执行计划](../adr/2026-11-08-litellm-runtime-simplification-proposal.md)。
 

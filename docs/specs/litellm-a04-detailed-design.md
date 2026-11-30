@@ -1,6 +1,6 @@
 # LiteLLM 模型与凭据管理详细设计
 
-更新：2026-11-02（补充价格写入与统计金额读取边界）。目标依据[业务审查](litellm-integration-business-logic-review-20261028.md)；代码仍有旧版本、诊断及恢复依赖，未完成迁移。原设计及开发记录保留在[历史快照](litellm-a04-detailed-design-history-20261030.md)。接口输入输出见[T01](litellm-a04-t01-contract-checklist.md)，任务和验收见[计划](litellm-a04-implementation-plan.md)。
+模型与凭据管理的业务目标来自[业务审查](litellm-integration-business-logic-review-20261028.md)；现行价格字段按 1.109.1 核对。接口输入输出见[T01](litellm-a04-t01-contract-checklist.md)，实际验证范围见[社区版执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)。原设计及开发记录见[历史快照](litellm-a04-detailed-design-history-20261030.md)。
 
 ## 1 页面与状态职责
 

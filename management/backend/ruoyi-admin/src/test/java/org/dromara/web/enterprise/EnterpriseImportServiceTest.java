@@ -194,10 +194,13 @@ class EnterpriseImportServiceTest {
     }
 
     private static List<Map<String, Object>> fixture(String name, String kind) throws Exception {
+        Path fixtures = Path.of("management", "testing", "fixtures", "import");
         Path dir = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-        while (dir != null && !Files.isDirectory(dir.resolve("docs/product/v1.0/validation/fixtures"))) dir = dir.getParent();
+        while (dir != null && !Files.isDirectory(dir.resolve(fixtures))) {
+            dir = dir.getParent();
+        }
         assertNotNull(dir, "无法定位仓库固定 XLSX 文件");
-        return EnterpriseImportService.parseWorkbook(Files.readAllBytes(dir.resolve("docs/product/v1.0/validation/fixtures").resolve(name)), kind, 100);
+        return EnterpriseImportService.parseWorkbook(Files.readAllBytes(dir.resolve(fixtures).resolve(name)), kind, 100);
     }
 
     private static List<Map<String, Object>> departments() {

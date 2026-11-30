@@ -244,7 +244,7 @@ Linux/amd64 目标镜像已构建，并按不可变镜像 ID 在禁网容器重�
 
 原生凭据 ACK 后仍为 ADOPTION_UNVERIFIED；M07 只关联该受理来源；M11 三项合成 CNY 价格完成真实注册及成本回读，操作保留 RECOVERY_REQUIRED / NATIVE_MODEL_CNY_SOURCE_UNVERIFIED，currencyEvidence/freezeState 仍 UNVERIFIED，模型未启用且激活入口拒绝。本次保留原授权检查，Organization 无授权仍 403，未使用 license mock、未调用 Provider。它补齐管理端公共 HTTP 正向合同证据，尚不等于真实浏览器正向链、完整费用冻结、服务采用或有效授权 EB01–EB06 验收。
 
-三次调用捕获的 14 个完整容器 ID、8 个卷及 2 个隔离网络均核对清理。417 项暂存内容与固定参考保持，付费推理仍 0 / CNY0.00、原 CNY1.00 上限不变。运行方式见 [测试说明](../../management/testing/README.md#原生管理公共-http-正向合同)，证据见 [本轮报告](../../management/testing/results/litellm-native-v1-public-http-20261016.json)。下一步继续真实浏览器正向入口、主体/Key 生产装配及可信 Main/client/真实 app-server，再补诊断/激活/退役和 T13。
+三次调用捕获的 14 个完整容器 ID、8 个卷及 2 个隔离网络均核对清理。417 项暂存内容与固定参考保持，付费推理仍 0 / CNY0.00、原 CNY1.00 上限不变。运行方式见 [测试说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L486)，证据见 [本轮报告](../../management/testing/results/litellm-native-v1-public-http-20261016.json)。下一步继续真实浏览器正向入口、主体/Key 生产装配及可信 Main/client/真实 app-server，再补诊断/激活/退役和 T13。
 
 
 ### 2026-10-16：真实浏览器原生正向链（部分完成）
@@ -253,7 +253,7 @@ Linux/amd64 目标镜像已构建，并按不可变镜像 ID 在禁网容器重�
 
 凭据写入回执不提升为采用证据；价格候选回读与声明匹配，但币种依据、冻结及实际采用仍待核验，注册操作保持 RECOVERY_REQUIRED / NATIVE_MODEL_CNY_SOURCE_UNVERIFIED，业务模型仍未启用。两次执行同一完整浏览器场景均通过；首轮保存证据时发现默认 HTML 报告记录合成凭据输入，已仅删除该轮生成 HTML、保留 JUnit/终端日志/无秘密运行时证明，并将原生 opt-in 报告限制为 list/JUnit、运行时证明独立落盘后复跑通过。trace/截图/video 保持关闭。测试类型和定向 lint 通过；本轮无产品代码变更，因此沿用上一轮已构建的前后端产物。
 
-两次执行合计 14 个完整容器 ID、4 个卷、2 个隔离网络及对应标签库存均核对回收；复跑捕获的临时 TLS 目录也已删除。固定参考及原授权检查保持，417 项暂存字节保持；累计付费推理 0 / CNY0.00，原 CNY1.00 上限不变。此证据只补齐管理端真实浏览器原生写入，不等于有效授权 EB01–EB06、实际人民币扣费、完整费用冻结或全部服务采用。主体/Key 生产装配、可信 Main/client/真实 app-server、诊断/激活/退役及 T13 继续开放。运行方式见 [测试说明](../../management/testing/README.md#真实浏览器原生管理正向链)，证据见 [本轮报告](../../management/testing/results/litellm-native-v1-positive-browser-20261016.json)。
+两次执行合计 14 个完整容器 ID、4 个卷、2 个隔离网络及对应标签库存均核对回收；复跑捕获的临时 TLS 目录也已删除。固定参考及原授权检查保持，417 项暂存字节保持；累计付费推理 0 / CNY0.00，原 CNY1.00 上限不变。此证据只补齐管理端真实浏览器原生写入，不等于有效授权 EB01–EB06、实际人民币扣费、完整费用冻结或全部服务采用。主体/Key 生产装配、可信 Main/client/真实 app-server、诊断/激活/退役及 T13 继续开放。运行方式见 [测试说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L550)，证据见 [本轮报告](../../management/testing/results/litellm-native-v1-positive-browser-20261016.json)。
 
 
 ### 2026-10-16：原生主体生产装配与无授权查询恢复（部分完成）
@@ -264,7 +264,7 @@ Linux/amd64 目标镜像已构建，并按不可变镜像 ID 在禁网容器重�
 
 扩展真实 `NativeManagementPublicHttpIT`，在现有公共 P05→M07→M11 链后，通过实际 Spring 主体服务连接同一精确安装运行时：首次创建独立 Budget，核对 100.01 原生数值、1mo 和冻结的未来重置时间；Organization 仍被原授权检查拒绝，CREATE_BUDGET 为 OBSERVED、CREATE_ENTITY 为 UNKNOWN，映射保持 PLANNED。再次处理只查询原 Organization，原生访问日志确认创建仅发送一次，原预算/原主体/原命令结果及原发送版本保持，改初始额度冲突被拒绝。Desktop 身份不能计划或初始化主体，未核验组织不能生成受信 Key 绑定，原生执行 Key 行仍为零。本项主体验证走内部生产服务，尚未新增主体公共 API，未完成执行 Key 签发/撤销路径迁移。
 
-本轮保留 core 1.106.0 / enterprise 0.1.76 固定源码与授权检查，没有 license mock 或绕过，运行时使用已披露的成本重放补丁。有效授权 EB01–EB06、实际 CNY 费用冻结和预算执行仍未验收。下一步迁移 `GatewayCredentialIntentService`/`GatewayCredentialService` 及 `NativeCredentialConfiguration` 的实际执行 Key 路径：冻结原生模型/价格与受信完整组织快照，明确历史记录合同，在签发/领取/派发前复核并处理撤销；之后接可信 Main/client/真实 app-server，再完成诊断、激活、退役与 T13。实际独立回归数及资源回收记录见 [本轮报告](../../management/testing/results/litellm-native-v1-subject-assembly-20261016.json)，运行方式见 [测试说明](../../management/testing/README.md#原生主体装配与无授权恢复)。累计付费推理仍 0 / CNY0.00，原 CNY1.00 上限与 417 项暂存字节保持。
+本轮保留 core 1.106.0 / enterprise 0.1.76 固定源码与授权检查，没有 license mock 或绕过，运行时使用已披露的成本重放补丁。有效授权 EB01–EB06、实际 CNY 费用冻结和预算执行仍未验收。下一步迁移 `GatewayCredentialIntentService`/`GatewayCredentialService` 及 `NativeCredentialConfiguration` 的实际执行 Key 路径：冻结原生模型/价格与受信完整组织快照，明确历史记录合同，在签发/领取/派发前复核并处理撤销；之后接可信 Main/client/真实 app-server，再完成诊断、激活、退役与 T13。实际独立回归数及资源回收记录见 [本轮报告](../../management/testing/results/litellm-native-v1-subject-assembly-20261016.json)，运行方式见 [测试说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L586)。累计付费推理仍 0 / CNY0.00，原 CNY1.00 上限与 417 项暂存字节保持。
 
 
 ### 2026-10-16：执行 Key 原生合同与领取协调器（部分完成）
@@ -273,7 +273,7 @@ V047 为每条执行 Key 冻结合同：历史记录保留 LEGACY_PACKAGE_V1 与
 
 签发仍先提交唯一 ISSUE_UNKNOWN 发送机会，再在 PG 事务外调用对应原生适配器；领取继续使用加密 Redis、单次 GETDEL 和临时字符数组清零。签发、激活、领取及其提交检查当前归属/价格/原凭据来源，组织移动、epoch/版本变化或凭据取消时拒绝继续使用。撤销和 UNKNOWN 清理按原合同与原快照查询/删除，即使当前解析器不可用也不重绑定或重发。历史未知结果不会因升级获得新发送机会。迁移不生成 Key、交付或资格记录；重复迁移及后段 DDL 故障回滚均已验证。
 
-本轮 135 项不同场景通过，含新增 26 项真实 PG/加密 Redis + 明确原生 API mock、相关迁移/准备和 7 项真实公共 HTTP 回归；既有 LiteLLM 1.104.2/enterprise 0.1.71 仅用于历史合同回归，不算固定目标证据。开发过程中的编译、DDL 语法和夹具错误及修正保留记录。固定 core 1.106.0 / enterprise 0.1.76 参考源码及授权校验保持，没有 license mock 或绕过；本轮未运行目标环境正向执行 Key 推理，也未完成 Main/client/真实 app-server 采用、派发前复核及并发/轮换/重启隔离。主体公共工作流、实际 CNY 全费用/全部服务采用、有效授权 EB01–EB06、诊断、激活、退役及 T13 继续开放；A11 仍延期。累计付费推理 0 / CNY0.00，原 CNY1.00 上限及 417 项暂存字节保持。证据见 [本轮报告](../../management/testing/results/litellm-native-v1-execution-key-contract-20261016.json)；复现方式见 [测试说明](../../management/testing/README.md#执行-key-原生合同回归)。
+本轮 135 项不同场景通过，含新增 26 项真实 PG/加密 Redis + 明确原生 API mock、相关迁移/准备和 7 项真实公共 HTTP 回归；既有 LiteLLM 1.104.2/enterprise 0.1.71 仅用于历史合同回归，不算固定目标证据。开发过程中的编译、DDL 语法和夹具错误及修正保留记录。固定 core 1.106.0 / enterprise 0.1.76 参考源码及授权校验保持，没有 license mock 或绕过；本轮未运行目标环境正向执行 Key 推理，也未完成 Main/client/真实 app-server 采用、派发前复核及并发/轮换/重启隔离。主体公共工作流、实际 CNY 全费用/全部服务采用、有效授权 EB01–EB06、诊断、激活、退役及 T13 继续开放；A11 仍延期。累计付费推理 0 / CNY0.00，原 CNY1.00 上限及 417 项暂存字节保持。证据见 [本轮报告](../../management/testing/results/litellm-native-v1-execution-key-contract-20261016.json)；复现方式见 [测试说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L605)。
 
 
 ### 2026-10-16：原生主体公共管理与查询恢复（部分完成）

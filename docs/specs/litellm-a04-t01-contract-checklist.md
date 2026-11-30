@@ -1,6 +1,6 @@
 # LiteLLM 现行接口与验收合同（T01）
 
-更新：2026-11-02。依据[已确认业务决定](litellm-integration-business-logic-review-20261028.md)。下列“目标”接口/字段用于后续实施，不表示服务已支持；旧端点及 DTO 仍按原版本解释。整理前合同、签名和实施记录见[历史快照](litellm-a04-t01-contract-checklist-history-20261030.md)。任务状态见[执行计划](litellm-a04-implementation-plan.md)。
+2026-11-30 核对：会话 Key 和定价以 LiteLLM 1.109.1 社区部署为准。本文区分现行接口与按日期保留的接线记录；“目标”字段不表示已交付。构建和验收状态见[社区版执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)，旧签名与 DTO 见[历史快照](litellm-a04-t01-contract-checklist-history-20261030.md)。
 
 ## 1 公共边界
 
@@ -9,35 +9,34 @@
 | 管理前端 | 正常 Web 会话；A04、预算写入、首期日志与导出为企业管理员 | 管理和受权查询，浏览器经既有 `/api` 代理，不接 Master Key |
 | 获准部门管理员 | 既有 Web 只读方法/范围 | 预算/基础统计及第 4.9 节受权日志按对象和记录验权；不扩展其他 AI 管理及导出权限 |
 | Main | 正常 Desktop 会话，受限改密会话不授模型资格 | 登录、会话 Key 交付、业务目录及本人执行；秘密不进 Renderer |
-| Hook | 既有受认证网关服务通道 | 以实际认证 Key 的可信标识查账户/会话/归属；员工/Web Token 不可代替 |
+| Codex app-server → LiteLLM | Main 私有交付的会话 Virtual Key | LiteLLM 原生校验 Key、模型权限、预算和限流，不逐请求回调 Java |
 | Java → LiteLLM | 私网受控服务身份 | 白名单管理/查询 API，不直读原生数据库 |
 
 保留严格 JSON/未知字段校验、UUID 运行关联号、十进制字符串 ID/金额、UTC 时刻和业务错误信封。网络 I/O 不包在业务 PG 长事务中；提交易变状态时复核权限、归属或版本。错误只返回脱敏分类、失败检查点、必要关联号和可执行下一步，不回显秘密、敏感头或完整上游异常。
 
 通用 `commandId/reason/expectedVersion` 仅继续用于确有业务并发/命令语义的操作，不能重新成为 S03 凭据保存预登记前置。未知结果查询不产生新推理/写入，HTTP 202 只表示受理。请求登记被取消后，不能把日志查询或恢复读取当作新发送许可。
 
-## 2 Desktop 与 Hook 目标合同
+## 2 Desktop 会话 Key 与原生鉴权
 
 现有 `/desktop/auth/login`、`/me`、改密及退出路径继续保留，详见[企业会话合同](../../management/enterprise-contract.md#desktop-会话后端绝对路径)。正常登录/改密后换发 NORMAL 会话，由 Java 立即建立并交付会话 Key；不用等待首次聊天。
 
-以下命名和旧任务级 `LITELLM_NATIVE_V1` 凭据响应区分；不得原地把旧 DTO 的 binding/generation 改义。跨层变化只为必要会话关联和 Hook 查询，复用现有认证/交付/日志，不新增请求状态机。2026-10-31 已实现下表会话 Key 的 GET/POST、持久创建关联、加密原秘密重复交付、正常登录/改密响应扩展，以及 Main 私有接收/恢复。随后已接 Java 会话检查及新 Hook factory；推理运行时、助手和部署尚未协调切换，未通过新链验收，分别见[MIG-01](litellm-mig01-development-20261031.md)和[MIG-02](litellm-mig02-development-20261031.md)记录。
+Java 在登录、授权变更和安全撤销时维护会话 Key。下表的 `LITELLM_SESSION_V1` 用于状态查询和秘密交付；不改写旧任务级 `LITELLM_NATIVE_V1` 凭据响应的 binding/generation 语义。
 
-| 目标接口 | 输入与服务端事实 | 输出及错误 |
+| 接口 | 输入与服务端事实 | 输出及错误 |
 | --- | --- | --- |
 | 正常登录响应扩展 | 原账号密码输入不变；Java 固定 employee/sessionRef 与会话 expiresAt，时长取服务端配置、默认 24 小时 | 原登录字段 + Main 私有 `modelCredential{contract:'LITELLM_SESSION_V1',state,expiresAt,reasonCode?,key?}`；其中 expiresAt 为原生 Key 实际期限，区别于登录会话期限；仅 READY 含本次受保护交付的 key，其他状态不得含 key；Main 消费秘密后只向 Renderer 返回脱敏状态 |
-| `POST /desktop/ai/session-key:deliver`，目标 `LITELLM_SESSION_V1` | 当前正常 Desktop Token；无 userId、task、模型、自定时长或 expiresAt。作为登录立即交付的补偿/重试入口，服务端按原会话关联核对已有创建结果 | 复用上述 modelCredential DTO；READY 时受保护交付原 Key 及其原生实际 expiresAt；失败/未知返回实际状态；不以每次调用生成新 Key，不重新给予完整时长 |
-| `GET /desktop/ai/session-key`，同目标版本 | 当前正常 Desktop Token | 仅状态、到期时刻和脱敏原因，不在只读响应重复交付 Key |
-| `POST /enterprise/internal/ai/session-admission`，目标 `LITELLM_SESSION_ADMISSION_V1` | 受认证服务身份；实际原生认证 Key 的可信标识、requestId；Java 从自身关联读取用户/会话，不采信请求自报主体 | 仅同次账户/会话/归属检查结果；失败/不可用拒绝。无登记 id、nonce、Main 签名、task 计数或持久发送许可 |
+| `POST /desktop/ai/session-key:deliver`，`LITELLM_SESSION_V1` | 当前正常 Desktop Token；无 userId、task、模型、自定时长或 expiresAt。作为登录立即交付的补偿/重试入口，服务端按原会话关联核对已有创建结果 | 复用上述 modelCredential DTO；READY 时受保护交付原 Key 及其原生实际 expiresAt；失败/未知返回实际状态；不以每次调用生成新 Key，不重新给予完整时长 |
+| `GET /desktop/ai/session-key`，同一合同版本 | 当前正常 Desktop Token | 仅状态、到期时刻和脱敏原因，不在只读响应重复交付 Key |
 
 已实现的 GET/POST 均要求唯一的 `X-Daswork-AI-Contract: LITELLM_SESSION_V1`，拒绝查询参数；POST 仅接收 JSON `{}`，正文最多 512 字节。响应沿用业务信封，data 为 `{contract,state,expiresAt,reasonCode?}`，仅 READY 的 POST 含本次私有交付的 `key`。当前状态为 READY/PENDING/UNAVAILABLE/EXPIRED；运行时未配置返回 UNAVAILABLE，不伪称模型已就绪。尚无创建关联时 POST 可首次创建；已有发送归属后，即便原 alias 暂查无结果也不能证明请求未在途，只保留 PENDING，不重发创建。副本丢失则 UNAVAILABLE，不用新 Key 掩盖交付失败。
 
 登录成功和 Key 就绪分别表达：`READY`、明确失败、结果待核对不得混成“登录失败”或“模型已就绪”。创建/交付重试复用原会话的必要关联和既有受保护交付能力；不得只查询明文不可回读的原生凭据元数据就伪称已交付。未恢复交付时保留未就绪，不自动多发有效 Key。可变状态仍在交付提交处核对会话有效。
 
-已实现的登录/改密交付发生在账户签发事务提交后，从刚签发的 Sa-Token 会话取得原来源，不使用登录请求缺失或改密请求残留的旧 Actor。模型运行时未配置、创建未知或交付暂不可用时保留账户登录成功。受限登录及 reset-login 不附模型凭据。Main 独立校验账户与模型凭据，秘密仅进入既有系统加密会话文件；Renderer 只得到可选 `modelCredential{state,expiresAt,reasonCode}`，不含合同、Key 或内部关联。现有账户 getState 刷新（含既有定时/焦点刷新）在 NORMAL 且未就绪时调用固定补偿 POST；READY 不重复领取，EXPIRED 不申请续期，补偿不能改变已知原生期限。Main 推理路径消费仍属于 MIG-03。
+登录/改密交付发生在账户签发事务提交后。模型运行时未配置、创建未知或交付暂不可用时保留账户登录成功；受限登录及 reset-login 不附模型凭据。Main 独立校验账户与模型凭据，秘密仅进入既有系统加密会话文件；Renderer 只得到可选 `modelCredential{state,expiresAt,reasonCode}`。账户刷新在 NORMAL 且未就绪时可调用补偿 POST；READY 不重复领取，EXPIRED 不申请续期，补偿不能改变已知原生期限。
 
 一个 employee/sessionRef 只使用一个会话 Key，多模型/多对话复用。会话与 Key 使用同一服务端配置时长，默认 86400 秒；Java 按签发时刻计算 session.expiresAt，原生 `/key/generate` 接收同一时长的 duration（默认 `24h`）并计算 Key.expiresAt。两者无需精确相等，不提交或补丁扩展绝对 expires。会话签发后固定其时长；配置变化不改既有期限，首次创建重试使用原会话时长，不能改用新配置。已创建 Key 的重试只查询/交付原结果，不再 generate 或 update duration；结果未知先查询，只有确认未创建且会话仍有效才可首次创建。无登录续期/Key 续期/自动周期轮换。
 
-合同验收核对默认 24 小时、同一时长传递、原生实际期限回读及 Main 对两种 expiresAt 的区分；模拟两个到期先后均须拒绝相应请求。会话到期而原生 Key 尚未到期时，Hook 必须拒绝且零上游；Key 先到期则由原生认证拒绝。不能通过写 duration 对齐两个时间戳，也不把正常计时差异当成替换 Key 场景。
+验收分别核对两个期限：Main 得知会话或 Key 已失效后不得继续受管执行；Java 处理会话失效及关联 Key 撤销；网关按当时原生 Key 的状态拒绝已过期或已撤销的 Key。会话先到期不意味着网关已同步撤销，更不证明在途请求已停止或费用已结清。不能通过重写 duration 对齐时间戳。见[执行合同](litellm-execution-proof-v1.md#4-停止失效与恢复)。
 
 L07 本期原地更新该 Key，身份和秘密不变，Main/助手继续使用原 Key；上述交付接口不承担替换 Key 的交付。本期不增加替换通知、版本或交付合同。按 2026-10-31 指示，只有实际核实发现原地更新无法满足具体场景时，才停止相关开发并提交替换设计通知用户，待确认后再调整接口及实施；不能仅因临时失败进入替换流程。
 
@@ -45,9 +44,9 @@ L07 本期原地更新该 Key，身份和秘密不变，Main/助手继续使用�
 
 管理接口区分业务期望与原生实际生效，未完成不返回为已生效。同步失败报错、管理员核对重试，超时先查回、部分成功只补剩余项，不强退或删除原 Key；零授权成功同步后登录保持，由 LiteLLM 拒绝模型请求。退出、禁用、重置等既有安全失效及认证版本检查继续保留，原生撤销失败由必要清理重试处理。原生写入 ACK 与实际权限/预算效果分别验收，详见[业务审查第 5.8 节](litellm-integration-business-logic-review-20261028.md#58-组织授权变更及同步失败重试2026-10-30-已确认)。
 
-Hook 不能在此 API 增加模型授权/零授权检查；D01 在变更时同步，LiteLLM 校验模型权限、预算和限流。请求通过检查只描述当时事实，不保证后续会话不会失效，不是可复用许可。服务间认证及本机助手认证继续保留；不声称验证官方客户端或 OS 进程。
+<a id="2-desktop-与-hook-目标合同"></a>
 
-已实现的 Hook POST 仅接 JSON `{contract:'LITELLM_SESSION_ADMISSION_V1',presentedKeyFingerprint,requestId}`，拒绝查询、重复/多余字段及超过 2048 字节的正文；受信服务身份只能来自独立物理 mTLS connector。指纹必须为实际原生认证 Key 的 SHA-256，requestId 由网关生成。成功业务信封的 data 为 `{contract,requestId,checkedAt}`，不含登记、签名、任务计数或发送许可。每次上游尝试重新查询，不缓存成功回执；失败终止同次 HTTP 请求。Java 复用 V050 关联、Sa-Token 与当前 PG 账户/撤销状态，不重复做模型权限判断；外部读取后重核可变状态，不新增请求持久化。
+**历史接口（已退役）：** `POST /enterprise/internal/ai/session-admission` 是 [MIG-02](litellm-mig02-development-20261031.md) 的逐请求检查，原字段见[退役前的 T01 合同](https://github.com/Linnanli/dasWork/blob/843c63d875b74d2a25854053a7871d4bfc9a037b/docs/specs/litellm-a04-t01-contract-checklist.md#L19-L50)；1.109.1 不再部署 Java `9444` Hook。Desktop V3 配置中的 `LITELLM_SESSION_ADMISSION_V1` 标识不代表需要回调；独立的 `9443` mTLS 仅用于历史读取和清理，不在推理路径上。见[退役记录](litellm-enterprise-license-free-execution-plan-20261127.md#2026-11-29-开发环境清理与复测)。
 
 ### 2.1 当前员工模型目录与 Main 选择（2026-11-01 开发接线）
 
@@ -114,20 +113,20 @@ Java 的受理响应只表示已接受本次命令；LiteLLM 写入成功响应�
 
 ### 2026-10-31 当前模型配置与价格接线（MIG-06）
 
-本节保留 2026-10-31 接线记录。日期能力的现行实现见[Runtime 裁剪方案](../adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-11-日期探测裁剪)。
+本节的配置接口沿用 MIG-06 合同；定价能力按 1.109.1 核对。时段和星期仍受支持，指定日期扩展已退役。价格输入规则见[模型与凭据设计](litellm-a04-detailed-design.md#2-单模型人民币价格l02含-l03)。
 
 已实现的当前配置使用显式 `X-Daswork-AI-Contract: LITELLM_NATIVE_V1`；上表 V2 为目标命名，不会改写既有 V1 回执。以下为新增路径，不复用旧价格登记 DTO；不能据此认定启用、费用或正式验收已完成。
 
 - `PUT /enterprise/ai/models/{id}/configuration`：严格 JSON 接收 `contractVersion/executionBackend/commandId/reason/expectedVersion/priceSource/pricing`，并且只选 `mappingRevision` 或 `mapping{providerId,providerConfigVersion,upstreamModel,upstreamVersionOrAlias,inputTypes,contextTokens,maxOutputTokens,requiredCapabilities}` 之一。Java 解析当前 Provider 原生凭据名称及端点，不接调用方提交的 native ID、API Key、任意运行参数或 headers。
 - `pricing={currency:'CNY',changes:{原生费项名:{action,unit?,amount?,value?}}}`。`KEEP` 或省略字段保留覆盖，首次保存不设置；`SET` 的四项普通 token 价以 `CNY_PER_MILLION_TOKENS` 和十进制字符串 `amount` 传入，Java 只转换一次；按秒两项使用 `CNY_PER_SECOND`，高级字段使用 `NATIVE/value`。零必须明确 `SET/amount:'0'`。同字段不重复提交。
 - `CLEAR` 只开放固定源码实际移除 null 的七项：输入/输出 token、输入/输出字符、缓存读/写和 tiered_pricing；其他费项返回 `NATIVE_PRICE_CLEAR_UNSUPPORTED` 422，不能以零冒充清空。`INHERIT_INPUT` 只用于缓存读取，解析明确的新输入价或已读回的输入覆盖；没有明确来源返回 409，不采用未知缺省价。固定阶梯价格要求有限且递增的两个边界；null 无界范围返回 `NATIVE_PRICE_STRUCTURE_UNSUPPORTED` 422。
-- `GET /enterprise/ai/models/{id}/configuration/pricing-schema` 返回固定成本目录身份、字段清单和可清空项，以及 `offPeakDatesSupported/offPeakDatesState`（SUPPORTED/NOT_PRESENT/UNAVAILABLE）。日期能力复用私有 `native-process:observe` 的新鲜请求号和已导入计价文件摘要，只描述所达进程，不能推定多副本整体采用。未确认支持时禁用日期输入，普通时窗不受影响。分时价保留原生 `model_info.off_peak_pricing` 位置，受控时窗表单按 UTC 小时和声明时区的星期；高级金额使用原生单位，服务端不做币种转换。
+- `GET /enterprise/ai/models/{id}/configuration/pricing-schema` 返回固定成本目录身份、字段清单和可清空项。1.109.1 的原生适配器返回 `offPeakDatesSupported:false`、`offPeakDatesState:NOT_PRESENT`；未配置适配器时为 `UNAVAILABLE`。页面禁用指定日期，不再探测运行时补丁。分时价仍使用 `model_info.off_peak_pricing`，按 UTC 小时及声明时区的星期配置。
 - `GET /enterprise/ai/models/{id}/configuration?commandId=原命令号` 只观察原对象。缺省查询当前保存。返回 `modelId/modelVersion/commandId/mappingRevision/state/current/readState/observedAt/overrides/priceSource/errorCode` 和合同字段；不返回原生 ID、端点、完整 specification 或秘密。`overrides` 仅含明确覆盖，十进制值以字符串投影，不把内置回退标成已核验人民币。
 - `GET /enterprise/ai/models/{id}/configuration/effective-cost` 为独立只读费用采样，不接查询参数、原生 ID 或命令号。Java 从当前业务关联定位已确认保存，复用原成本适配器；原生 I/O 不持有业务锁，输出前重核管理员资格和当前配置/供应商关联。返回合同字段及 `modelId/commandId/mappingRevision/state/observedAt/currencyEvidence/scope/pricing/sources/errorCode`；不返回端点、原生 ID、目录摘要、凭据或 specification。`pricing` 为固定白名单字段，所有数值（包括嵌套高级块）以原生单位的十进制字符串显示，来源逐顶层字段区分 `EXPLICIT_OVERRIDE/NATIVE_FALLBACK`；缺失不补零。状态为 `NOT_SAVED/CONFIGURATION_UNCONFIRMED/AVAILABLE/UNAVAILABLE/SUPERSEDED`，只有 AVAILABLE 携带当前采样值。币种固定 `UNVERIFIED`，范围为 `MANAGEMENT_CHANNEL_SAMPLE`；采样不写配置回执、审计命令或费用资格，不放行基础检查/启用。配置未确认时不查费用，配置或绑定变化时丢弃旧值；读取失败不沿用旧采样，管理员撤权仍按原认证错误拒绝。
 
 原业务命令记录只允许一个发送者，原生 HTTP 不在 PG 事务内。首次创建原生模型后保留同一 ID/route，后续价格编辑调用原生 PATCH，不创建旧 priceRevision、注册 operation 或新 deployment。`SAVED` 需要原写回执和当前配置匹配的进程局部回读；`UNKNOWN/SENDING` 不自动重放创建或更新。GET 匹配但原写回执丢失仍为 UNKNOWN；允许管理员核对后以新命令修改已明确观察到的同一对象。查询不可达不改写历史 SAVED 为当前健康，配置已变化也不提升旧结果为当前成功。旧公开 `POST /models/{id}/prices` 返回 410，历史读取保留。
 
-日期写入前由 Java 核对扩展，不能确认或未安装时分别记 `BEFORE_NATIVE_WRITE:NATIVE_PRICE_RUNTIME_UNVERIFIED/UNSUPPORTED`、REJECTED，尚未发送模型配置；这类确定未发送不进入未知创建阻塞。实际接收 `/model/new` 或严格 UUID PATCH 的自有进程再次检查自身已安装实现，不接受只回显日期字段的运行时。模型写入口要求管理认证，之后仍执行原生认证和授权；没有修改原生计价或企业许可。普通价格不依赖可选的扩展查询。
+提交 `off_peak_dates` 时，[Java 管理适配器](../../management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeModelApiAdapter.java) 在创建本地配置版本及写入网关之前返回 `422 NATIVE_PRICE_DATES_UNSUPPORTED`。这不是待重试的未知写入。
 
 当前费用采样复用原成本适配器：以服务端模型身份及本次配置命令核对实际 `/utils/model_info`，前后核对固定本地目录。已通过上述独立只读入口接入模型详情，页面分别展示覆盖、回退、未提供、零价、失效及读取失败状态；原生回退不直接标人民币。金额未做汇率转换；这不是费用资格，也不增加价格账本或代替独立日志查询。
 
@@ -292,13 +291,13 @@ Java 复用 `EnterpriseScopeService.visibleDepartmentIds` 解析当前独立管�
 - S03 移除的是专用保存编排；公用管理命令、其他用途 HMAC/服务认证不整体删除。L12/L13/S02 延期不授权删除其组件或历史，必要清理仍可运行。
 - 已应用迁移不改字节。现有列/表/worker 在新写已停、调用方已迁移且存量责任完成后才删除；新表/跨层接口须说明必要性并优先复用，见[退出方案](litellm-legacy-exit-plan-20261030.md)。
 
-2026-11-01 MIG-11 入口退出增量：认证后的公开旧 Desktop 任务/代次/凭据/候选 POST 及 hold 确认/registration 证明，网关旧 hold 创建/claim、registration 创建/admit，返回 `LEGACY_EXECUTION_WRITE_RETIRED` 410。身份边界仍先执行，失效/Web/受限会话或不受信服务不能借退役路径绕过认证。原记录 GET、精确凭据撤销及网关原请求 cancel/finish/认证失败收尾保留；当前会话 Key 和 Hook 入口不改义。只退役这些公开写入口，不宣称延期诊断、旧内部消费者、部署存量或全部 SQL 责任已退出。实现及三阶段结论见[开发记录](litellm-mig11-execution-entry-retirement-development-20261101.md)。
+2026-11-01 MIG-11 入口退出增量：认证后的公开旧 Desktop 任务/代次/凭据/候选 POST 及 hold 确认/registration 证明，网关旧 hold 创建/claim、registration 创建/admit，返回 `LEGACY_EXECUTION_WRITE_RETIRED` 410。身份边界仍先执行。该批保留原记录 GET、精确凭据撤销及网关原请求 cancel/finish/认证失败收尾；当时的 Hook 后续另行退役。实现及三阶段结论见[开发记录](litellm-mig11-execution-entry-retirement-development-20261101.md)，不据此推断全部存量已退出。
 
 2026-11-01 后续诊断退出增量：Web 新诊断命令、Desktop 诊断 bootstrap/readiness/Key claim/发送确认、网关诊断 hold 创建/claim 在原认证后返回 `NATIVE_DIAGNOSTIC_EXECUTION_RETIRED` 410。旧诊断工作者不再签发或交付 Key，只经原租约/outbox 先关闭执行资格再清理原 Key；UNKNOWN 不补发。历史读取、原结果接收及精确清理保留，当前配置检查/启用独立。页面撤下新建/桌面启动/历史报告激活与回退入口，保留组件及历史事实。其他旧命令、协调部署、真实存量及 SQL 依赖仍待退出；本批范围见[诊断记录](litellm-mig11-diagnostic-retirement-development-20261101.md)。
 
 ## 6 合同验收与旧编号
 
-| 原编号 | 2026-10-30 目标范围 |
+| 原编号 | 适用验收范围 |
 | --- | --- |
 | A04-01/02/03/18 | 权限、原生模型/凭据管理及直接保存；允许覆盖、秘密隔离、未知查询；不再验专用预登记/同值恢复 |
 | A04-04/05 | 单模型适用人民币价格、原生更新与费用日志、原生预算；取消强制价格冻结/新 deployment 及旧价专项实验 |
@@ -307,14 +306,14 @@ Java 复用 `EnterpriseScopeService.visibleDepartmentIds` 解析当前独立管�
 | A04-10/11/12/14/15 | 本期管理命令、启用/default/停用及恢复的必要并发和未知处理；复杂历史回退延期 |
 | A04-13/19 | 手动删除，模型先停用、凭据先解除当前绑定；自动退役取消，无完整引用排空前置 |
 | A04-16/17 | 原生 DB/salt 及配置恢复适用条件；凭据更新/所选模型恢复，不强制专用诊断 |
-| G01/G02 | 会话 Key 即时交付、默认 24 小时及同一时长分别计时、任一失效拒绝、多模型/多对话、全部受管入口及 Hook；不再验默认轮换/逐请求签名 |
+| G01/G02 | 会话 Key 即时交付、默认 24 小时及两个实际期限、多模型/多对话复用；分别验 Main 的失效处理、Java 撤销和 LiteLLM 原生拒绝，不以旧 Hook 或在途零发送作为判据 |
 | G03 | 独立设备/进程证明延期，不标通过 |
 | G04–G07、EB01–EB06 | 本期适用费用/许可、预算、故障恢复、原生 API 与部署条件，取消项不混入 |
 | K/H/PF、L11 | 历史已通过范围保留；受影响的新链补验，不能迁移通过状态 |
 | MF01–MF13 | 按前端合同对应本期能力；MF09（A11）、A09 和独立 Key 诊断不作本期门禁 |
 | S05 | 纳入 L23，验 S01/S03/S04 变更与受影响链路；S02 整项延期 |
 
-完整场景和阶段出口见[计划验收](litellm-a04-implementation-plan.md#5-验收要求与证据)。本轮纯文档只检查内容、链接、差异及规则，不运行应用/供应商测试。
+现行环境和已执行的验证见[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)；[旧 A04 验收矩阵](litellm-a04-implementation-plan.md#5-验收要求与证据)仅用于按原编号追溯。
 
 ## 历史章节引用兼容
 

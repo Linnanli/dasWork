@@ -1,5 +1,7 @@
 # 按参考项目引入统一 GitManager
 
+> 历史实施计划（2026-07）。统一的 [GitManager 与仓库对象](../desktop-app/src/main/localGit/GitManager.ts) 已接入；下文保留当时的设计与验收目标，不是待开发清单，也不代表每个场景已验收。现行 Review 入口见[右侧工作区](codex-right-workspace.md#review-与可访问性)。
+
 ## 总体方案
 
 - 以参考项目构建产物中的 `S3 / h3 / b3 / y3` 为移植源，逐方法复制 `GitManager`、`RepoRepository`、`WorktreeRepository`、`GitReviewSnapshot` 的控制流程和缓存失效规则。

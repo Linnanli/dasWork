@@ -45,7 +45,7 @@ A04 模型管理与页面合同见[详细设计](../docs/specs/litellm-a04-detai
 
 V004 只补回固定上游版本的菜单，不覆盖现有菜单、不补演示账号或组织。未配置的对象存储仍须先配置；当前未编入或未启用的 AI、Demo、工作流、任务调度及 Admin 监控保留入口并明确显示未启用，不返回模拟结果。菜单及权限验证见 [功能与验收说明](verification/README.md)。
 
-自动化回归使用 JUnit 5、Testcontainers 和项目内 Playwright Test，环境、测试数据和报告由框架管理，并接入 GitHub Actions。运行命令、报告和旧脚本迁移对应关系见 [测试说明](testing/README.md)。
+自动化回归使用 JUnit 5、Testcontainers 和项目内 Playwright Test，环境、测试数据和报告由框架管理，并接入 GitHub Actions。运行命令、测试输入和报告位置见 [测试指南](testing/README.md)。
 
 导入默认关闭，须配置并实际验证容量后开启。W02 的一次性交付副本加密暂存于独立、不持久化的 Redis，普通结果、日志和审计不含密码或重置码。Provider 凭据使用 LiteLLM 原生管理；历史凭据卷不再挂载。接口约定见 [企业接口合同](enterprise-contract.md)；测试使用单独的验收数据库，不清空旧开发库。
 
@@ -76,20 +76,7 @@ cd management/backend
 
 ## 验证
 
-```bash
-cd management/frontend
-pnpm lint
-pnpm test:typecheck
-pnpm test:unit
-pnpm build:prod
-```
-
-```bash
-cd management/backend
-./mvnw -Pdev,gen,integration-tests -pl ruoyi-admin -am -Dmaven.test.skip=false -DskipTests=false verify
-```
-
-运行集成验证时确认：验证码与登录、账号与部门查询、角色与菜单权限、数据范围、消息推送、PostgreSQL 初始化和恢复。详细已执行结果见 `verification/README.md`。Compose 构建跳过单元测试，不替代 `verify`。
+前后端检查、隔离回归和网关联验按 [管理端测试指南](testing/README.md) 执行。组织、人员、权限与恢复的验收记录见 [管理端功能与验收](verification/README.md)。
 
 ## 后续开发范围
 

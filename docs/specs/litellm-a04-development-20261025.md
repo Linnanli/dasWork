@@ -179,7 +179,7 @@ A04 授权页复用 `useAiRead` 展示只读进度；503 保留上次结果并�
 
 四轮去重为 **132 项 Java 最终通过**，另有固定原生 Python 3.13 镜像禁网运行的 **139 项策略回归通过**，不是一次 Java 整套通过。首轮正向适配器夹具误返回空路由；第二轮 Docker HostPort=0 重启后改址，独立探针复现后仅固定测试端口；第三轮误将所有 Team 表 UPDATE 计成权限写入。第四轮独立记录原 `/team/update` 调用（包括可能的无变化重试），另存数据库字段审计：4 次权限变化之外有 6 次仅 updated_at 变化。三次原失败、XML 和命令均保留，未增加生产超时。
 
-每轮冻结 481 份输入，723 份企业生产 class 在四轮及 Boot JAR 中相同。新镜像 `sha256:12aff0092410d0c9954022e50f75ebb0bd20f4485fd0f38ea92c4357ded2a2fe` 的固定原生清单和九个策略模块已核对；初次误用裸镜像 ID 的构建失败另存。18 个原测试容器及命名 Python/端口探针均无残留，原有 28 个容器没有缺失，未更新共享 Compose，供应商调用/费用增量为零。见[进程读回报告](../../management/testing/results/litellm-native-permission-process-read-20261025.json)及[复现说明](../../management/testing/README.md#进程绑定-team-读回与同地址重启2026-10-25)。
+每轮冻结 481 份输入，723 份企业生产 class 在四轮及 Boot JAR 中相同。新镜像 `sha256:12aff0092410d0c9954022e50f75ebb0bd20f4485fd0f38ea92c4357ded2a2fe` 的固定原生清单和九个策略模块已核对；初次误用裸镜像 ID 的构建失败另存。18 个原测试容器及命名 Python/端口探针均无残留，原有 28 个容器没有缺失，未更新共享 Compose，供应商调用/费用增量为零。见[进程读回报告](../../management/testing/results/litellm-native-permission-process-read-20261025.json)及[复现说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L1349)。
 
 许可仅在隔离测试模拟，主体、资格和价格/Provider 引用含明确夹具，生成 Key 未进入业务签发/采用链。保存的 reader 是历史管理观察，不是缓存或完整服务范围就绪证明。真实 Main/Codex、当前受信范围、额外授权、原 Key 清理、签发/采用门禁及 PF03/PF04 新事务继续开放，UNVERIFIED、旧 D01 和独立发送领取未移除，PF01–PF08、L01–L23 均未关闭。
 
@@ -205,7 +205,7 @@ V037 新增独立的认证观察尝试，关联当前 Team 原写入和单调序
 
 初次定向运行 72 项通过。扩大回归 R2 选择 243 项，其中 241 项通过、1 项旧诊断夹具失败、1 项显式 opt-in planner 检查跳过。旧夹具把空资格来源预期为 UNKNOWN，而现有生产策略已将它记录为 QUALIFICATION_UNAVAILABLE 并明确拒绝；只修该夹具，分别验证已知资格拒绝和整个策略快照不可读时的 UNKNOWN。R3 的 7 项投影单元及原失败项共 8 项通过。最终去重为 **242 项通过、1 项显式 opt-in 跳过**，不是一次整套通过；原失败及各轮 XML 均保留，初次 72 项不额外累计。
 
-每轮冻结 485 份输入，运行内未变化；R2→R3 仅改该测试。729 份企业生产 class 在三轮及 Boot JAR 中一致，36 份旧迁移保持原字节。18 个原测试容器均无残留，原有 28 个容器没有缺失，未升级共享 Compose、重建原生镜像或重复运行 Python 策略测试，供应商调用和费用增量为零。数据库说明在验证后单独更新至 V037，未改受测 Java/SQL。完整命令、失败修正、产物身份和清理记录见[当前批次门禁报告](../../management/testing/results/litellm-native-permission-effectiveness-20261025.json)及[复现说明](../../management/testing/README.md#当前批次认证观察与-key-签发采用门禁2026-10-25)。
+每轮冻结 485 份输入，运行内未变化；R2→R3 仅改该测试。729 份企业生产 class 在三轮及 Boot JAR 中一致，36 份旧迁移保持原字节。18 个原测试容器均无残留，原有 28 个容器没有缺失，未升级共享 Compose、重建原生镜像或重复运行 Python 策略测试，供应商调用和费用增量为零。数据库说明在验证后单独更新至 V037，未改受测 Java/SQL。完整命令、失败修正、产物身份和清理记录见[当前批次门禁报告](../../management/testing/results/litellm-native-permission-effectiveness-20261025.json)及[复现说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L1412)。
 
 ## 第十四轮：实际 Compose 权限生效与员工 Key/SSE
 
@@ -215,7 +215,7 @@ V037 新增独立的认证观察尝试，关联当前 Team 原写入和单调序
 
 首轮 71 项单元通过、联验失败：在首次编译进行中修改测试源，后续 Maven 增量判断留下旧 Employee class，没有最终 worker 接线。原源码、编译产物和失败均保留；重新编译后第二轮有三个真实 Team ACK/读回，但认证观察持续 UNKNOWN，发现 Workbench Runtime 的三个测试探针仍使用旧两参数构造，未提供认证读取适配器。生产配置本来使用三参数，最终仅修测试探针，第三轮 7 项投影单元及 1 项实际联验共 **8 项一次全部通过**。三轮最终按不同用例去重为 **72 项通过**，不是一次 72 项整套通过。
 
-每轮冻结并归档 2,318 份 Java/SQL/配置/Desktop 输入，验证运行内没有修改；729 份企业生产 class 与前轮及 Boot JAR 一致。Desktop 生产构建通过，含 client 构建和 Node/Web 类型检查。三轮所属 Compose 项目、容器、网络和卷均已确认无遗留，原有 28 个容器未缺失。未修改共享 Compose、重建原生镜像或调用供应商；费用增量为零。完整命令、原失败、源码/产物身份及清理见[实际 Compose 权限报告](../../management/testing/results/litellm-native-permission-compose-20261025.json)及[复现说明](../../management/testing/README.md#实际-compose-权限观察与员工-sse2026-10-25)。
+每轮冻结并归档 2,318 份 Java/SQL/配置/Desktop 输入，验证运行内没有修改；729 份企业生产 class 与前轮及 Boot JAR 一致。Desktop 生产构建通过，含 client 构建和 Node/Web 类型检查。三轮所属 Compose 项目、容器、网络和卷均已确认无遗留，原有 28 个容器未缺失。未修改共享 Compose、重建原生镜像或调用供应商；费用增量为零。完整命令、原失败、源码/产物身份及清理见[实际 Compose 权限报告](../../management/testing/results/litellm-native-permission-compose-20261025.json)及[复现说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/history-hold-v2-20261110.md#L467)。
 
 本轮实际目标仍为单 uvicorn worker 与 Prisma 子进程；采集器使用临时开发信任并直接送入 Java，不验证生产信任安装或 HTTP 上传。登录、模型创建/CNY 审核、Provider 和许可仍是明确本地夹具。员工额外限制、实际撤权/恢复与旧/候选 Key 清理、重启后整链及刷新容量尚未完成；管理员 V1 仍 UNVERIFIED，PF03/PF04 最终事务、旧逐请求 D01 和独立发送领取尚未改造。PF01–PF08、L01–L23 均保持开放。
 
@@ -325,7 +325,7 @@ V2 回执绑定原 registration/owner/摘要/turn/证明，严格区分证明与
 
 在第七轮 Java 回归运行期间，读取历史验证环境的模型名称，核对所选 `deepseek-flash` 当前官方人民币费率、实际版本、峰谷及独立工具费用，保存[来源材料](litellm-deepseek-cny-evidence-20261025.md)及未采用候选。未读取或输出密钥，未修改冻结的 457 份 Java/SQL/配置输入。
 
-禁网原生探针第一轮误用回执恢复镜像，模块摘要检查拒绝；第二轮使用匹配日期 profile，6 项单位换算、2026-10-25 至年底 97,920 个分钟点及 39 个缓存/时段边界原生计价用例通过。保留两轮原始日志及镜像身份，容器标签无遗留，没有网络/卷或付费推理。数据和命令见[报告](../../management/testing/results/litellm-deepseek-price-review-20261025.json)及[测试说明](../../management/testing/README.md#所选-deepseek-flash-官方费率候选)。
+禁网原生探针第一轮误用回执恢复镜像，模块摘要检查拒绝；第二轮使用匹配日期 profile，6 项单位换算、2026-10-25 至年底 97,920 个分钟点及 39 个缓存/时段边界原生计价用例通过。保留两轮原始日志及镜像身份，容器标签无遗留，没有网络/卷或付费推理。数据和命令见[报告](../../management/testing/results/litellm-deepseek-price-review-20261025.json)及[测试说明](https://github.com/Linnanli/dasWork/blob/e1d3bcc4fe1dab00ee54f5ade718ef86da0b94f1/management/testing/README.md#L1394)。
 
 当前资料不覆盖 2027 年日历、跨峰谷请求的供应商计价时点、全部适用费项或当前业务价格绑定；原生对象也没有候选日历的自动到期约束。没有生成虚构摘要的生产 CNY 审核文件，没有授予 COST/原生生效资格。L02/L03、实际费用及正式许可仍开放。
 

@@ -56,7 +56,7 @@
     "reference:chatgpt:slice": "node --disable-warning=ExperimentalWarning scripts/reference-analysis.mjs slice",
     "reference:chatgpt:validate": "node --disable-warning=ExperimentalWarning scripts/reference-analysis.mjs validate",
     "test:reference-analysis": "node --disable-warning=ExperimentalWarning --test scripts/tests/reference-analysis.node-test.mjs",
-    "test:codex-verifiers": "node --test scripts/tests/verify-codex-native-runtime-boundaries.node-test.mjs scripts/tests/verify-codex-app-server-protocol-contract.node-test.mjs scripts/tests/verify-bundled-plugins.node-test.mjs scripts/tests/verify-app-tools-release-gates.node-test.mjs scripts/tests/native-request-hold.node-test.mjs",
+    "test:codex-verifiers": "node --test scripts/tests/verify-codex-native-runtime-boundaries.node-test.mjs scripts/tests/verify-codex-app-server-protocol-contract.node-test.mjs scripts/tests/verify-bundled-plugins.node-test.mjs scripts/tests/verify-app-tools-release-gates.node-test.mjs",
     "verify:bundled-plugins": "node scripts/verify-bundled-plugins.mjs",
     "verify:app-tools-release-gates": "node scripts/verify-app-tools-release-gates.mjs",
     "verify:app-tools-release-gate-spec": "node scripts/verify-app-tools-release-gates.mjs --check-spec",
