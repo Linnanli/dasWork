@@ -3,6 +3,10 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../desktop-app"
 
+if [[ ! -e .env ]]; then
+    cp .env.example .env
+fi
+
 if [[ ! -x node_modules/.bin/electron-vite || ! -f node_modules/electron/path.txt ||
     package-lock.json -nt node_modules/.package-lock.json ]]; then
     npm ci
