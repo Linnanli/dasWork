@@ -1,6 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { createEnterpriseAuthBridge } from './enterpriseAuthBridge'
-import { createModelDiagnosticBridge } from './modelDiagnosticBridge'
 import { config as configureZod, type ZodType } from 'zod'
 import { codexChatTerminalFallbackSchema } from '../shared/codexIpcApi'
 import {
@@ -809,15 +808,6 @@ function subscribeWorkspaceEvent<T>(
 }
 
 const desktopApp = {
-  modelDiagnostics: createModelDiagnosticBridge(
-    (channel, payload) => ipcRenderer.invoke(channel, payload),
-    (channel, callback) => {
-      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
-        callback(payload)
-      ipcRenderer.on(channel, listener)
-      return () => ipcRenderer.removeListener(channel, listener)
-    }
-  ),
   enterprise: createEnterpriseAuthBridge((channel, payload) =>
     ipcRenderer.invoke(channel, payload)
   ),

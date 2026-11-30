@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { nativeDiagnosticHoldSchema, type NativeDiagnosticHold } from './NativeDiagnosticHoldProof'
-import { modelDiagnosticCallCaseIds } from '../../shared/modelDiagnosticApi'
+import { modelDiagnosticCallCaseIds } from './NativeDiagnosticCases'
 
 const uuid = z
   .string()

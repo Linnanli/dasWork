@@ -8,7 +8,7 @@ import {
 import {
   modelDiagnosticCaseIds,
   modelDiagnosticReasonSchema
-} from '../../shared/modelDiagnosticApi'
+} from './NativeDiagnosticCases'
 
 const uuid = z
   .string()

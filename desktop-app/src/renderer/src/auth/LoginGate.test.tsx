@@ -9,7 +9,6 @@ import type {
 } from '../../../shared/enterpriseAuthApi'
 import { LoginGate } from './LoginGate'
 import { useAccountSession } from './AccountSessionContext'
-import { modelDiagnosticFailure } from '../../../shared/modelDiagnosticApi'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const signedOut: EnterpriseState = {
@@ -107,46 +106,23 @@ async function submit(): Promise<void> {
 }
 
 describe('login gate before the original workbench', () => {
-  it('shows diagnostics only for an active administrator and removes the panel before logout settles', async () => {
-    vi.mocked(api.getState).mockResolvedValue(
-      result({ ...account, user: { ...account.user!, role: 'ENTERPRISE_ADMIN' } })
-    )
-    const unsubscribe = vi.fn()
-    Object.defineProperty(window, 'desktopApp', {
-      configurable: true,
-      value: {
-        enterprise: api,
-        modelDiagnostics: {
-          takeLaunch: vi.fn().mockResolvedValue(null),
-          onLaunch: vi.fn().mockReturnValue(unsubscribe),
-          start: vi.fn().mockResolvedValue(modelDiagnosticFailure('UNAVAILABLE')),
-          read: vi.fn().mockResolvedValue(modelDiagnosticFailure('UNAVAILABLE')),
-          cancel: vi.fn().mockResolvedValue(modelDiagnosticFailure('UNAVAILABLE'))
-        }
-      }
-    })
-    await mount()
-    await click('模型检查')
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
-    vi.mocked(api.logout).mockReturnValue(new Promise(() => undefined))
-    await click('账户')
-    await click('退出登录')
-    expect(container.querySelector('[role="dialog"]')).toBeNull()
-    expect(unsubscribe).toHaveBeenCalledOnce()
-  })
-  it('mounts the original App only after a verified login', async () => {
-    let resolve!: (value: EnterpriseResult) => void
-    vi.mocked(api.getState).mockReturnValue(
-      new Promise((resolveResult) => {
-        resolve = resolveResult
-      })
-    )
-    await mount()
-    expect(workbenchMounted).not.toHaveBeenCalled()
-    await act(async () => resolve(result(account)))
-    expect(workbenchMounted).toHaveBeenCalledOnce()
-    expect(container.textContent).toContain('原工作台')
-  })
+  it.each(['EMPLOYEE', 'ENTERPRISE_ADMIN'] as const)(
+    'mounts the %s workbench only after a verified login',
+    async (role) => {
+      let resolve!: (value: EnterpriseResult) => void
+      vi.mocked(api.getState).mockReturnValue(
+        new Promise((resolveResult) => {
+          resolve = resolveResult
+        })
+      )
+      await mount()
+      expect(workbenchMounted).not.toHaveBeenCalled()
+      await act(async () => resolve(result({ ...account, user: { ...account.user!, role } })))
+      expect(workbenchMounted).toHaveBeenCalledOnce()
+      expect(container.textContent).toContain('原工作台')
+      expect(container.textContent).not.toContain('模型检查')
+    }
+  )
   it('keeps the workbench closed on a bridge failure', async () => {
     vi.mocked(api.getState).mockRejectedValue(new Error('Bearer secret backend path'))
     await mount()

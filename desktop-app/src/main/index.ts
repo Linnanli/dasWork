@@ -64,12 +64,6 @@ import { workbenchCapabilitiesReader } from './taskExecution/WorkbenchCapabiliti
 import { workbenchHistory } from './taskExecution/workbenchHistory'
 import { AuthService } from './auth/AuthService'
 import { ExecutionIdentity } from './taskExecution/ExecutionIdentity'
-import { NativeDiagnosticCaseJournal } from './taskExecution/NativeDiagnosticCaseJournal'
-import { NativeDiagnosticService } from './taskExecution/NativeDiagnosticService'
-import { NativeDiagnosticReporter } from './taskExecution/NativeDiagnosticReporter'
-import { registerNativeDiagnosticIpc } from './taskExecution/registerNativeDiagnosticIpc'
-import { NativeDiagnosticLaunchInbox } from './taskExecution/NativeDiagnosticLaunchInbox'
-import { modelDiagnosticLaunchChannels } from '../shared/modelDiagnosticApi'
 import { SessionStore, type PrivateSession } from './auth/SessionStore'
 import { registerAuthIpc } from './auth/registerAuthIpc'
 import { TaskService } from './taskExecution/TaskService'
@@ -221,7 +215,6 @@ let primaryRuntimeService: PrimaryRuntimeService | undefined
 let primaryRuntimeUpdateCoordinator: PrimaryRuntimeUpdateCoordinator | undefined
 let authService: AuthService | undefined
 let executionIdentity: ExecutionIdentity | undefined
-let nativeDiagnosticService: NativeDiagnosticService | undefined
 let authIpc: ReturnType<typeof registerAuthIpc> | undefined
 let taskService: TaskService | undefined
 let modelCatalog: ModelCatalogService | undefined
@@ -260,20 +253,8 @@ app.setPath('sessionData', userDataPath)
 const profileOwned = app.requestSingleInstanceLock()
 // A rejected singleton may never reach ready, so relinquish the process immediately.
 if (!profileOwned) app.quit()
-const diagnosticLaunchInbox = new NativeDiagnosticLaunchInbox(() => {
-  if (accountWindow && !accountWindow.isDestroyed())
-    sendToActiveRenderer(accountWindow.webContents, modelDiagnosticLaunchChannels.available, true)
-})
 if (profileOwned) {
-  for (const argument of process.argv) diagnosticLaunchInbox.offer(argument)
-  app.on('open-url', (event, url) => {
-    if (!diagnosticLaunchInbox.offer(url)) return
-    event.preventDefault()
-    if (accountWindow?.isMinimized()) accountWindow.restore()
-    accountWindow?.focus()
-  })
-  app.on('second-instance', (_event, argv) => {
-    for (const argument of argv) diagnosticLaunchInbox.offer(argument)
+  app.on('second-instance', () => {
     const window = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed())
     if (window?.isMinimized()) window.restore()
     window?.focus()
@@ -350,17 +331,6 @@ async function createCodexRuntime(
     primaryRuntimeCapabilities,
     readThreadTerminal: (threadId) =>
       rightWorkspaceIpc?.terminalManager.readThreadTerminal(threadId) ?? { terminalAttached: false }
-  })
-  if (!executionIdentity) throw new Error('Execution identity unavailable')
-  const diagnosticJournal = new NativeDiagnosticCaseJournal(accountRoot, safeStorage)
-  nativeDiagnosticService = new NativeDiagnosticService({
-    journal: diagnosticJournal,
-    reporter: new NativeDiagnosticReporter(diagnosticJournal, executionIdentity),
-    session: () => workbenchSession,
-    verifySession: async () => {
-      const result = await authService?.execute('getState', {}, randomUUID())
-      return result?.ok === true && result.state.status === 'authenticated'
-    }
   })
   const desktopToolBridge = await startDesktopToolBridge(hostCapabilities)
   const launch = await workbenchMetadataLaunch(accountRoot, process.env)
@@ -1227,14 +1197,6 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     accountRoot
   )
   codexRuntime = runtime
-  registerNativeDiagnosticIpc(accountIpc, nativeDiagnosticService!, () =>
-    workbenchSession?.purpose === 'NORMAL' &&
-    workbenchSession.user.role === 'ENTERPRISE_ADMIN' &&
-    workbenchSession.user.state === 'ACTIVE' &&
-    Date.parse(workbenchSession.expiresAt) > Date.now()
-      ? diagnosticLaunchInbox.take()
-      : null
-  )
   chatImageIpc = registerChatImageIpc({
     ipcMain: accountIpc,
     projectService: requireProjectService(),
@@ -1753,7 +1715,6 @@ function updateWorkbenchSession(session: PrivateSession | null): void {
   readyWorkbenchEpoch = undefined
   const scope = workbenchScope
   scope?.dispose()
-  nativeDiagnosticService?.revoke()
   // Close native views immediately; finish old operations before another account can initialize.
   rightWorkspaceIpc?.dispose()
   workbenchQueue = workbenchQueue
@@ -1820,7 +1781,6 @@ async function ensureWorkbenchReady(): Promise<void> {
 
 async function stopWorkbench(): Promise<void> {
   readyWorkbenchEpoch = undefined
-  nativeDiagnosticService?.revoke()
   workbenchScope?.dispose()
   workbenchScope = undefined
   removeWorkbenchWindowListeners?.()
@@ -1831,7 +1791,6 @@ async function stopWorkbench(): Promise<void> {
   composerContextChanges?.dispose()
   await composerContextSearch?.shutdown()
   await Promise.allSettled([
-    nativeDiagnosticService?.shutdown(),
     codexRuntime?.stop(),
     composerContextClient?.shutdown(),
     gitHostRegistry?.shutdown(),
@@ -1842,7 +1801,6 @@ async function stopWorkbench(): Promise<void> {
   await dasWorkAppToolsPipe?.shutdown()
   await codexAppServerConnection?.shutdown()
   codexRuntime = undefined
-  nativeDiagnosticService = undefined
   projectApi = undefined
   projectService = undefined
   workspaceRecovery = undefined

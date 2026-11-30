@@ -4,7 +4,7 @@ import {
   modelDiagnosticCaseIds,
   modelDiagnosticCaseStateSchema,
   modelDiagnosticReasonSchema
-} from '../../shared/modelDiagnosticApi'
+} from './NativeDiagnosticCases'
 
 export const nativeDiagnosticCaseIds = modelDiagnosticCaseIds
 export const nativeDiagnosticCaseIdSchema = z.enum(nativeDiagnosticCaseIds)
