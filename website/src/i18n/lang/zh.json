@@ -1,0 +1,798 @@
+{
+  "page_title": {
+    "articles": "文章 | Das Work",
+    "home": "Das Work 官方网站 - 全能 AI 工作站",
+    "download": "下载 Das Work - 多平台 AI 客户端",
+    "mobile": "Das Work 移动版 - 随身的 AI 工作站",
+    "mobile_download": "下载 Das Work 移动版 - Android 与 iOS",
+    "careers": "加入 Das Work - 招聘",
+    "download_v1": "下载 Das Work - 多平台 AI 客户端",
+    "download_v2": "下载 Das Work - 多平台 AI 客户端",
+    "flash": "Cherry Studio 定价 - Flash 套餐每月 $8 起",
+    "flash_usage": "Cherry Flash 使用须知",
+    "not_found": "页面不存在 - Das Work",
+    "compare_manus": "Cherry Studio 和 Manus 怎么选：本地还是云端 AI Agent",
+    "compare_chatgpt_desktop_app": "ChatGPT 桌面版替代：一个应用用上所有模型 | Cherry Studio",
+    "compare_lm_studio": "LM Studio 替代：本地和云端模型放在一个应用里用",
+    "compare_chatbox": "Cherry Studio 和 Chatbox 怎么选：两款 AI 桌面客户端对比",
+    "compare_deepseek_local": "DeepSeek 本地部署教程：Ollama + Cherry Studio 三步跑起来",
+    "compare_claude_code": "Claude Code 替代：Claude 和其他模型放在一个应用里用 | Cherry Studio",
+    "faq": "订阅 FAQ | Das Work",
+    "plus": "Cherry Plus — 轻松办公，从每月 19.9 元开始",
+    "compare_ai_translation": "AI 翻译软件：划词翻译、文档和 PDF 翻译 | Cherry Studio",
+    "compare_mcp": "MCP 是什么？在桌面 AI 客户端里使用 MCP 工具 | Cherry Studio",
+    "compare_ai_knowledge_base": "AI 知识库搭建：在自己电脑上建本地知识库 | Cherry Studio",
+    "compare_ai_office_assistant": "AI 办公助手：用 AI 处理文档、表格和周报 | Cherry Studio"
+  },
+  "page_description": {
+    "articles": "Das Work 的文章：怎么选、怎么用 AI 工具的实用内容，帮你把 AI 真正用到日常工作里。",
+    "home": "Das Work AI桌面客户端，开源、免费、且功能强大。AI agent、AI 对话、AI绘图、知识库等功能齐全，支持所有主流大模型，支持Windows/macOS/Linux，支持数据本地存储，是AI深度使用者的首选",
+    "download": "下载 Das Work AI 客户端，支持 Windows、macOS、Linux 平台。集成 100+ AI 模型，完全免费开源。",
+    "mobile": "了解 Das Work 移动版，在手机上连接 AI 模型、进行对话、创作图像和使用工具。现已上架国区 App Store，Android 提供 APK 下载。",
+    "mobile_download": "下载 Das Work 移动版：iPhone 与 iPad 可从国区 App Store 安装，Android 推荐下载 APK，也保留 Google Play 与 TestFlight 测试版入口。",
+    "careers": "加入 Das Work，探索研发、设计、企业 AI 交付、运营及实习岗位，一起打造下一代 AI 产品。",
+    "download_v1": "下载 Das Work AI 客户端，支持 Windows、macOS、Linux 平台。集成 100+ AI 模型，完全免费开源。",
+    "download_v2": "下载 Das Work AI 客户端，支持 Windows、macOS、Linux 平台。集成 100+ AI 模型，完全免费开源。",
+    "flash": "Flash 用一份每月 $8 的订阅，把 DeepSeek V4.1、Qwen 3.8 和 GLM 5.3 放在一起。不用再单独注册各家服务商，随时可以取消。",
+    "flash_usage": "Cherry Flash 订阅包含什么：套餐内的模型、每百万 token 单价、每月额度、峰谷时段与隐私说明。",
+    "not_found": "你访问的页面不存在。",
+    "compare_manus": "Manus 在云端跑 Agent、按积分计费；Cherry Studio 在你自己的电脑上跑 Agent，模型随你接。从价格、隐私和工具三方面对比。",
+    "compare_chatgpt_desktop_app": "一个免费的桌面应用里用 GPT、Claude、Gemini、DeepSeek 和本地模型。可以用 ChatGPT 账号登录，也可以按 token 付费。",
+    "compare_lm_studio": "LM Studio 负责跑本地模型，Cherry Studio 在上面加上 Agent、知识库、MCP 工具和云端模型。两者对比与搭配用法。",
+    "compare_chatbox": "Chatbox 和 Cherry Studio 都能接入多家模型。对比 Agent、MCP、知识库和开源程度，看看哪个更适合你。",
+    "compare_deepseek_local": "用 Ollama 下载 DeepSeek-R1 蒸馏版，再接入 Cherry Studio 图形界面。按电脑配置选版本，三步在自己电脑上离线运行 DeepSeek，还能读本地文件。",
+    "compare_claude_code": "Cherry Studio 的 Agent 可以直接用 Claude Code 订阅，聊天时 Claude、GPT、Gemini、DeepSeek 和本地模型都能放在同一个应用里，回答并排对比。",
+    "faq": "查看关于订阅额度、发票、取消订阅和退款的常见问题。",
+    "plus": "Cherry Plus：每月 19.9 元，一份订阅畅用 DeepSeek、Qwen 和 GLM，费用透明，随时取消。",
+    "compare_ai_translation": "在任何应用里选中文字就能翻译，图片、Word、PDF 也能直接拖进来翻译。翻译模型随你选，GPT、Claude、DeepSeek、通义千问都行。",
+    "compare_mcp": "MCP 让 AI 调用外部工具和数据。看懂 MCP 是什么，以及怎么在 Cherry Studio 里添加 MCP 服务器、交给智能体使用。",
+    "compare_ai_knowledge_base": "把 PDF、Word、笔记和网页建成知识库，提问时带出处回答。支持本地嵌入模型，资料可以完全不出电脑。",
+    "compare_ai_office_assistant": "让 AI 读会议记录、整理周报、审阅长文档、生成 Excel 和 PPT。Cherry Studio 的智能体直接处理你电脑上的文件。"
+  },
+  "nav": {
+    "resources": "资源",
+    "articles": "文章",
+    "download": "下载",
+    "desktop": "桌面版",
+    "mobile": "移动版",
+    "careers": "招聘",
+    "enterprise": "企业版",
+    "docs": "文档",
+    "contact": "联系我们",
+    "pricing": "订阅",
+    "pricing_badge": "20% off",
+    "menu": "网站导航",
+    "close_menu": "关闭导航",
+    "plus": "Plus"
+  },
+  "theme_switcher": {
+    "dark": "深色",
+    "light": "浅色",
+    "system": "跟随浏览器"
+  },
+  "test": "测试",
+  "home": "主页",
+  "download": "下载",
+  "download_v1": "V1 版本下载",
+  "mobile_download": {
+    "button": "移动端下载",
+    "title": "Das Work 移动版",
+    "desktop_title": "Das Work 桌面版",
+    "desktop": "桌面版下载",
+    "other_platforms": "其他平台",
+    "direct_apk": "下载 APK",
+    "direct_testflight": "TestFlight 测试版",
+    "direct_store": "{{store}} 下载",
+    "badge_caption": "立即下载",
+    "apk": "扫码下载 APK",
+    "testflight": "扫码加入 TestFlight",
+    "store": "扫码前往 {{store}}",
+    "qr_alt": "{{platform}} 安装二维码",
+    "unavailable": "暂未开放"
+  },
+  "mobile_page": {
+    "availability": "iPhone / iPad 现已上架国区 App Store，Android 提供 APK 下载",
+    "current_device": "当前设备",
+    "channels": {
+      "apk": "适用于 ARM64 设备",
+      "testflight": "需先安装 TestFlight",
+      "store": "通过 {{store}} 安装"
+    },
+    "download_banner": "在手机上对话、绘图、连接工具。"
+  },
+  "mobile_site": {
+    "hero": {
+      "eyebrow": "Das Work Mobile · Beta",
+      "title": "把你的 AI 工作台，装进口袋",
+      "description": "在手机和平板上连接常用模型，继续对话、调用智能体并完成创作。熟悉的 Das Work，针对移动设备重新设计。",
+      "download": "下载移动版",
+      "docs": "查看移动端文档",
+      "platforms": "支持 Android、iPhone 与 iPad；当前为 Beta 版本。"
+    },
+    "screenshots": {
+      "group_alt": "Das Work Mobile 对话、智能体与绘画界面",
+      "conversation": "Das Work Mobile 的 AI 对话界面",
+      "drawing": "Das Work Mobile 的 AI 绘画界面",
+      "agent": "Das Work Mobile 的智能体界面",
+      "tablet_conversation": "Das Work Mobile 的 iPad 对话界面",
+      "tablet_drawing": "Das Work Mobile 的 iPad 图片预览界面"
+    },
+    "mobile_first": {
+      "eyebrow": "为移动而设计",
+      "title": "不是缩小的桌面端",
+      "description": "把移动场景真正需要的操作放在手边，让对话、智能体与系统能力在触屏上自然衔接。",
+      "items": {
+        "touch": {
+          "title": "触控优先",
+          "description": "更轻的导航与输入方式，单手也能快速开始任务。"
+        },
+        "tools": {
+          "title": "调用设备能力",
+          "description": "按需连接日历、提醒事项等系统工具，并由你控制权限。"
+        },
+        "continuity": {
+          "title": "手机与平板一致",
+          "description": "同一套核心体验适配不同屏幕，不需要重新学习。"
+        }
+      }
+    },
+    "tablet": {
+      "eyebrow": "iPhone 与 iPad",
+      "title": "小屏随身，大屏展开",
+      "description": "同一套核心体验会根据设备空间自然展开，在手机上快速处理，在平板上更从容地阅读与创作。"
+    },
+    "cta": {
+      "eyebrow": "现在开始",
+      "title": "下一次灵感，不必等到回到电脑前",
+      "description": "下载 Das Work Mobile，或先阅读安装与模型配置文档。",
+      "download": "获取移动版",
+      "docs": "阅读移动端文档"
+    }
+  },
+  "stable_badge": "正式版",
+  "theme": "主题",
+  "agents": "助手",
+  "forum": "论坛",
+  "docs": "文档",
+  "project_intro": "项目简介",
+  "basic_tutorial": "基础教程",
+  "advanced_tutorial": "进阶教程",
+  "contribution": "项目贡献",
+  "feedback": "问题&反馈",
+  "contact": "联系",
+  "banner": {
+    "powerful_ai_assistant": "您的全能 AI 助手",
+    "cherry_studio_title": "Das Work",
+    "multi_provider_client": "您的全能 AI 助手",
+    "multi_provider_description": "Das Work 目前支持市面上绝大多数服务商的集成,并且支持多服务商的模型统一调度。",
+    "privacy_security": "保障隐私安全",
+    "local_storage_title": "数据本地储存",
+    "no_privacy_leak": "无需担心隐私泄露",
+    "local_storage_description": "您的所有使用数据都储存在本地，不会上传到任何第三方服务器，并且支持本地部署的模型调用。",
+    "personalized_knowledge_base": "个性化知识库",
+    "knowledge_base_integration_title": "AI 知识库集成",
+    "your_personal_assistant": "做您最贴心的助手",
+    "knowledge_base_description": "Das Work 目前已上线知识库功能，支持多种格式文件的导入和网页导入等来组件您的个性化知识库。",
+    "download_client": "下载客户端"
+  },
+  "features": {
+    "title": "释放 AI 的无限可能",
+    "description": "从对话创作到知识管理，为你打造全方位的 AI 体验。更多功能可在<1>官方文档</1>中了解。",
+    "learn_more": "详细了解",
+    "conversation": {
+      "title": "大模型对话",
+      "description": "除了基础的 AI 对话，文档或图像对话，甚至是公式和 HTML 预览都能帮你完成。"
+    },
+    "drawing": {
+      "title": "AI 绘图",
+      "description": "支持多种绘图模型，你可以尽情发挥你的想象让 Das Work 帮你完成。"
+    },
+    "translation": {
+      "title": "AI 翻译",
+      "description": "无论是翻译页还是对话栏，Das Work 都能快速翻译你输入的内容。"
+    },
+    "assistants": {
+      "title": "千余内置助手",
+      "description": "Das Work 内置了各种分类的千余助手，让你使用大模型更加高效。"
+    },
+    "knowledge_base": {
+      "title": "多数据源知识库",
+      "description": "无论是本地文件还是网页，都能作为知识源快速构建你的专属知识库。"
+    },
+    "backup": {
+      "title": "多种备份方式",
+      "description": "包括本地备份和云端备份，多个设备无忧切换，更便捷更安全。"
+    }
+  },
+  "team_collaboration": {
+    "eyebrow": "团队协作能力",
+    "title": "让 AI 真正成为团队生产力",
+    "description": "统一模型、知识与权限，让团队共享同一套 AI 工作方式，把个人效率自然扩展为组织效率。",
+    "cta": "了解企业版",
+    "activity": "限时活动-注册企业版赠送88元体验金",
+    "mockup": {
+      "title": "团队 AI 工作空间",
+      "subtitle": "统一管理 · 协同使用",
+      "status": "实时协作中",
+      "members": "团队成员共同使用同一套工作空间"
+    },
+    "capabilities": {
+      "workspace": {
+        "title": "共享工作空间",
+        "description": "沉淀团队知识、助手与工作流，减少重复配置。"
+      },
+      "models": {
+        "title": "统一模型与权限",
+        "description": "按组织需要管理模型、密钥和成员访问权限。"
+      },
+      "insights": {
+        "title": "掌握使用情况",
+        "description": "了解团队使用趋势，让 AI 投入更可衡量。"
+      }
+    }
+  },
+  "project": {
+    "title": "项目相关",
+    "intro": {
+      "title": "项目简介",
+      "description": "Das Work 是一个支持多平台的 AI 客户端，支持 Windows、macOS、Linux、Android、iPhone 与 iPad。项目自 2024 年 7 月至今已迭代数百个版本,我们致力于打造一个更加高效、安全、易用的客户端，让更多人能够享受到 AI 带来的便利。"
+    },
+    "goal": {
+      "title": "Das Work 的目标",
+      "description": "Das Work 致力于让用户专注于创作或享受 AI 带来的便利，而不是让很多小白用户被各种繁琐的配置拒之门外。因此您只需要填写秘钥即可马上使用。同时我们也提供了详细的使用文档供您参考学习。我们的社群也非常活跃，可以快速帮您解决各种使用上的问题。"
+    },
+    "contribution": {
+      "title": "我想为项目做一些贡献，都能做什么？",
+      "description": "如果您喜欢我们的项目，欢迎在<1>GitHub</1>给我们一个 star 来简单的支持我们，如果您是技术大佬欢迎成为我们的贡献者之一，当然您也可以参与到我们的文档编辑当中，将您的使用经验分享给大家或者在社群为其他用户答疑解惑。如果您有任何想法或建议，欢迎通过 GitHub Issues 或在官方社群与我们联系。"
+    }
+  },
+  "careers": {
+    "badge": "正在招聘",
+    "title": "加入 Das Work",
+    "subtitle": "寻找研发、设计、企业 AI 交付与运营人才，与我们一起打造下一代 AI 产品",
+    "apply_button": "发送简历",
+    "view_full_jd": "查看完整 JD",
+    "why_join": "为什么加入我们",
+    "benefits": {
+      "ai_native": {
+        "title": "AI 原生实践",
+        "description": "在研发、设计、交付与运营中实践 AI 工具和工作流"
+      },
+      "open_source": {
+        "title": "开源影响力",
+        "description": "参与 Das Work 开源产品建设，与社区和真实用户一起改进产品"
+      },
+      "early_team": {
+        "title": "早期团队",
+        "description": "加入早期团队，参与产品与团队建设"
+      },
+      "product": {
+        "title": "真实产品参与",
+        "description": "围绕真实使用场景，参与 AI 产品的设计、研发、交付与运营"
+      }
+    },
+    "positions_title": "开放职位",
+    "positions": {
+      "designer": {
+        "title": "AI 产品设计师",
+        "description": "负责全平台 UI/UX 与品牌调性，打造 AI-native 设计系统"
+      },
+      "fde": {
+        "title": "FDE（企业 AI 落地交付）",
+        "description": "深入企业诊断业务场景，设计并落地 AI 工作流，持续交付与迭代"
+      },
+      "engineer": {
+        "title": "研发工程师",
+        "description": "负责 Web、后端与跨平台客户端的全栈研发，构建 AI 智能体产品"
+      },
+      "backend": {
+        "title": "后端研发工程师（Go / Node.js）",
+        "description": "建设核心后端、LLM Gateway 与 MaaS 平台，保障云原生服务稳定性"
+      },
+      "engineering_intern": {
+        "title": "研发实习生",
+        "description": "参与多模型网关、智能体运行时、知识库及 Web 与桌面客户端研发"
+      },
+      "visual_design_intern": {
+        "title": "视效设计实习生",
+        "description": "制作产品视觉、短视频与动态内容，提升产品演示与品牌传播效果"
+      },
+      "commercial_operations_intern": {
+        "title": "AI 产品商业化运营实习生",
+        "description": "通过用户分层、客户访谈、数据分析与实验，推动产品商业化运营"
+      },
+      "content_operations_intern": {
+        "title": "内容运营实习生",
+        "description": "运营小红书、公众号、B站与 X 等账号，围绕真实使用场景创作内容"
+      },
+      "technical_support_intern": {
+        "title": "技术支持实习生",
+        "description": "支持模型网关与企业版接入，排查用户问题并完善技术支持文档"
+      },
+      "talent_operations": {
+        "title": "人才与组织运营专家",
+        "description": "负责核心人才招聘，搭建 AI Native 的招聘、入职与人才协作体系"
+      }
+    },
+    "location_title": "工作地点",
+    "location": "上海（具体安排请查看岗位详情）",
+    "cta_title": "准备好了吗？",
+    "cta_subtitle": "期待与你一起创造下一代 AI 产品",
+    "view_position": "查看岗位详情"
+  },
+  "footer": {
+    "rss_copied": "已复制RSS",
+    "description": "Das Work 是一个支持多平台的 AI 客户端，我们致力于让更多人能够享受到 AI 带来的便利。",
+    "cherry_studio": {
+      "title": "Das Work",
+      "enterprise": "企业版",
+      "mobile": "移动版",
+      "github": "GitHub",
+      "gitcode": "GitCode",
+      "docs": "使用文档",
+      "feedback": "问题反馈"
+    },
+    "contact_us": {
+      "support_email": "技术支持",
+      "business_email": "商务合作",
+      "feedback": "功能建议"
+    },
+    "copyright": "Copyright © 2026 上海千彗科技有限公司 <0>沪ICP备2021031071号-3</0>"
+  },
+  "statistics": {
+    "days_online": "上线天数",
+    "contributors": "贡献者",
+    "stars": "收藏量"
+  },
+  "providers": {
+    "title": "一个入口，连接所有 AI",
+    "subtitle": "无缝集成 300+ 主流大模型，自由切换，随心所用"
+  },
+  "download_page": {
+    "click_download": "点此下载",
+    "stable_release": "正式版",
+    "loading_version": "正在获取版本信息...",
+    "version_error": "暂无可用的版本信息",
+    "package_unavailable": "此平台的安装包暂不可下载",
+    "published_at": "发布时间",
+    "published_at_label": "发布时间：",
+    "current_system": "当前系统",
+    "detected_system_arch": "检测到的系统：{{platform}}\n芯片架构：{{arch}}",
+    "arch_arm64": "ARM64",
+    "arch_x64": "x64",
+    "arch_ia32": "x86 (32位)",
+    "arch_unknown": "未知",
+    "other_versions": "其他版本或备用线路下载",
+    "changelog": "更新日志",
+    "close_changelog": "关闭更新日志",
+    "version": "版本",
+    "other_downloads_title": "其他版本下载",
+    "download_with_arch": "立即下载 ({{arch}})",
+    "download_apple": "下载 (Apple 芯片)",
+    "download_intel": "下载 (Intel 芯片)",
+    "download_now": "下载 {{package}}",
+    "release_history": "历史版本下载",
+    "cloud_drive_download": "夸克网盘下载",
+    "windows_package": "Windows 系统安装包",
+    "windows_standard": "Windows 标准版",
+    "windows_portable": "Windows 便携版",
+    "windows_standard_arm": "Windows 标准版 (ARM 版)",
+    "windows_portable_arm": "Windows 便携版 (ARM 版)",
+    "macos_package": "MacOS 系统安装包",
+    "macos_intel": "Intel 芯片",
+    "macos_apple": "Apple 芯片",
+    "linux_package": "Linux 系统安装包",
+    "linux_appimage": "AppImage 版本",
+    "linux_appimage_arm": "AppImage 版本 (ARM 版)",
+    "linux_deb": "Deb 版本",
+    "linux_deb_arm": "Deb 版本 (ARM 版)",
+    "linux_snap": "Snap 版本",
+    "linux_snap_arm": "Snap 版本 (ARM 版)",
+    "linux_rpm": "RPM 版本",
+    "linux_rpm_arm": "RPM 版本 (ARM 版)",
+    "mobile_detected": "检测到移动设备",
+    "mobile_hint": "以下为桌面版安装包，请在电脑上使用",
+    "view_all_downloads": "查看所有下载",
+    "platform_windows": "Windows",
+    "platform_macos": "macOS",
+    "platform_linux": "Linux",
+    "platform_mobile": "移动端",
+    "recommended": "推荐",
+    "recommended_download": "为您的设备推荐",
+    "best_for_most": "适合大多数电脑",
+    "no_install_needed": "无需安装，解压即用",
+    "for_arm_devices": "适用于 ARM 设备",
+    "apple_silicon": "Apple 芯片 (M 系列 / A 系列)",
+    "intel_mac": "Intel 芯片",
+    "universal_linux": "通用 Linux 版本",
+    "for_debian_ubuntu": "适用于 Debian/Ubuntu",
+    "for_fedora_rhel": "适用于 Fedora/RHEL"
+  },
+  "highlights": {
+    "title": "为什么选择 Das Work",
+    "subtitle": "一站式 AI 助手平台，让 AI 触手可及",
+    "multi_model": {
+      "title": "多模型自由切换",
+      "description": "支持 <highlight>50+ AI 服务商</highlight>，包括 DeepSeek、Kimi、通义千问、智谱 GLM 等国产模型，并支持本地模型部署，<highlight>一个客户端满足所有需求</highlight>。"
+    },
+    "assistants": {
+      "title": "300+ 智能助手",
+      "description": "内置 <highlight>300+ 预配置助手</highlight>，覆盖写作、编程、学习、翻译、营销等场景，<highlight>无需编写提示词</highlight>，开箱即用。"
+    },
+    "documents": {
+      "title": "智能文档处理",
+      "description": "支持文本、图片、Office 文档、PDF 等多种格式，<highlight>WebDAV 文件管理</highlight>，Mermaid 图表渲染，代码高亮显示。"
+    },
+    "productivity": {
+      "title": "效率工具集成",
+      "description": "<highlight>全局搜索</highlight>、话题管理、AI 翻译、拖拽排序等功能，让工作流程更加顺畅高效。"
+    },
+    "customizable": {
+      "title": "个性化体验",
+      "description": "支持亮色/暗色主题、<highlight>透明窗口</highlight>、完整 Markdown 渲染，界面美观，<highlight>即开即用</highlight>。"
+    },
+    "extensible": {
+      "title": "强大的扩展能力",
+      "description": "支持小程序和 <highlight>MCP 服务器</highlight>，功能可无限扩展，打造属于你的专属 AI 工作台。"
+    },
+    "stats": {
+      "providers": "AI 服务商",
+      "assistants": "内置助手",
+      "stars": "GitHub Stars",
+      "platforms": "支持平台"
+    }
+  },
+  "home_faq": {
+    "title": "常见问题",
+    "subtitle": "关于 Das Work 的常见疑问解答",
+    "items": [
+      {
+        "question": "Das Work 是什么？",
+        "answer": "Das Work 是一款跨平台的 AI 对话客户端，支持 Windows、macOS 和 Linux。它集成了 300+ 主流 AI 模型，包括 DeepSeek、Kimi、通义千问、智谱 GLM 等国产模型，也支持本地模型部署。除了 AI 助手之外，Das Work 还具备强大的智能体能力——自主思考、规划和行动的 AI。给智能体一个目标，它会自动推理问题、拆解步骤、调用工具并独立执行，同时您始终保持控制权。"
+      },
+      {
+        "question": "我的数据是如何存储的？安全吗？",
+        "answer": "您的所有数据（对话记录、设置、知识库文件）都存储在本地设备上，Das Work 不会将任何数据上传到第三方服务器。您对数据隐私拥有完全的控制权。我们还支持 WebDAV 备份，方便多设备同步。"
+      },
+      {
+        "question": "Das Work 支持哪些 AI 模型？",
+        "answer": "Das Work 支持 50+ AI 服务商，包括 DeepSeek、Kimi、通义千问、智谱 GLM、豆包、MiniMax 等众多国产模型。同时支持本地模型部署，实现完全离线运行。"
+      },
+      {
+        "question": "知识库功能是什么？",
+        "answer": "知识库功能允许您导入文档（PDF、Word、Excel、TXT、Markdown）和网页来创建个人 AI 助手。AI 可以基于您导入的内容回答问题，非常适合研究、文档分析和个性化问答场景。"
+      },
+      {
+        "question": "Das Work 支持 MCP（模型上下文协议）吗？",
+        "answer": "是的，Das Work 完全支持 MCP 服务器，允许您通过外部工具和服务扩展其功能。您可以连接数据库、文件系统、Web 服务等，将 Das Work 打造成强大的 AI 工作台。"
+      },
+      {
+        "question": "遇到问题在哪里可以获得帮助？",
+        "answer": "您可以发送邮件至 support@das-work.com、在 GitHub 提交 Issue，或访问官网文档查看使用教程。"
+      }
+    ]
+  },
+  "telegram": {
+    "channel_members": "频道成员：",
+    "current_online": "当前在线："
+  },
+  "pricing": {
+    "headline_brand": "Cherry",
+    "headline_plan": "Flash",
+    "subtitle": "我们专为办公需求打造。",
+    "per_month": " / 月",
+    "subscribe": "订阅 Flash",
+    "cancel_note": "随时可取消 · 无隐藏费用",
+    "badges": [
+      {
+        "title": "更低的价格",
+        "description": "一份 ${{price}} 的账单，替代三家服务商的订阅；额度足够覆盖一整个月的用量。"
+      },
+      {
+        "title": "无时段与周期限制<limited>（限时）</limited>",
+        "description": "没有时段限制，也没有每日上限，整个账单周期内怎么用都由你。"
+      },
+      {
+        "title": "单价透明，用量实时可见",
+        "description": "每百万 token 的单价都写在下面，用了多少在应用里随时能看。"
+      }
+    ],
+    "models_title": "月度用量上限",
+    "usage": {
+      "table_label": "整月仅使用单一模型时的折算用量上限",
+      "single_model": "单一模型使用上限",
+      "monthly_usage": "月度用量",
+      "exclusive_model": "整月仅使用该模型",
+      "up_to": "最高",
+      "note": "以上为整月仅使用对应模型时的折算上限，不是各模型的独立额度。"
+    },
+    "rates": {
+      "title": "计费单价",
+      "scroll_hint": "滑动查看全部单价 →",
+      "table_label": "模型计费单价表，可横向滚动",
+      "caption": "Flash 模型计费单价，单位为美元 / 每百万 Token"
+    },
+    "table": {
+      "model": "模型",
+      "input": "输入",
+      "output": "输出",
+      "cache_read": "缓存读取",
+      "cache_write": "缓存写入",
+      "allowance": "月额度",
+      "free": "不收费",
+      "included": "每月包含",
+      "rate_unit": "单价均为每 100 万 token"
+    },
+    "models": [
+      {
+        "id": "deepseek-v41",
+        "name": "DeepSeek V4.1 Flash",
+        "input": "谷时 $0.15 / 峰时 $0.30",
+        "output": "谷时 $0.60 / 峰时 $1.20",
+        "cache_read": "谷时 $0.003 / 峰时 $0.006",
+        "cache_write": "—",
+        "allowance": "$20",
+        "tokens": "的用量",
+        "free": ["cache_write"]
+      },
+      {
+        "id": "qwen",
+        "name": "Qwen 3.8 Flash",
+        "input": "$0.15",
+        "output": "$0.47",
+        "cache_read": "$0.016",
+        "cache_write": "$0.20",
+        "allowance": "$15",
+        "tokens": "的用量",
+        "free": []
+      },
+      {
+        "id": "glm",
+        "name": "GLM 5.3 Flash",
+        "input": "$0.15",
+        "output": "$0.50",
+        "cache_read": "$0.03",
+        "cache_write": "—",
+        "allowance": "$15",
+        "tokens": "的用量",
+        "free": ["cache_write"]
+      }
+    ],
+    "peak_title": "DeepSeek 的峰谷时段",
+    "peak_body": "DeepSeek V4.1 Flash 按时段计费：峰时为周一至周五 UTC 01:00–04:00 与 06:00–10:00，其余时间（含周末）均按谷时计费。Qwen 和 GLM 全天单一价。",
+    "faq_title": "关于计费",
+    "faq": [
+      {
+        "question": "额度用完了会怎样？",
+        "answer": "当月就不再扣额度了。你随时可以换回自己的 API Key 接着用——Cherry Studio 从不拦着你用自己的 Key。"
+      },
+      {
+        "question": "可以随时取消吗？",
+        "answer": "可以。取消后不再续费，剩下的额度在当期结束前照常能用。"
+      },
+      {
+        "question": "可以申请退款吗？",
+        "answer": "如果扣款发生在过去 14 天内，并且您在该计费周期内尚未使用任何 Flash 额度，您可能符合退款条件。请联系 support@cherry-ai.com 申请退款。"
+      },
+      {
+        "question": "还需要单独注册各家模型服务商吗？",
+        "answer": "不用。Flash 要解决的正是这件事：一份订阅覆盖池里的模型，不用一家家注册、一家家充值。"
+      }
+    ],
+    "cta_title": "立即开始使用 Flash",
+    "cta_body": "每月 ${{price}}，不用再逐家注册服务商。",
+    "list_price": "${{list}}",
+    "rules_link": "查看详细使用规则"
+  },
+  "usage": {
+    "title": "Cherry Flash 订阅计划使用须知",
+    "subtitle": "低成本的开源办公模型订阅服务。",
+    "intro": {
+      "title": "Cherry Flash 是什么",
+      "body": [
+        "Cherry Flash 是一项低成本订阅服务，让你能够稳定地访问精选的开源 Flash 模型，用于写作、总结、翻译、数据处理、邮件起草、会议纪要等通用办公任务。订阅价格以开通页面展示为准。",
+        "它的工作方式与任何其他模型服务商一样。订阅后即可在 Das Work 的模型选择器中使用，无需手动配置 API 密钥。它是完全可选的，并非使用任何产品的必需条件。",
+        "它主要集成在 Das Work 中使用，为通用办公任务提供稳定的模型访问。"
+      ]
+    },
+    "background": {
+      "title": "我们为什么做这件事",
+      "body": [
+        "开源模型现在已经相当能打。在通用办公任务上，Flash 级模型的表现已经接近专有模型；而且由于许多服务商都能提供有竞争力的服务，它们通常要便宜得多。",
+        "难的是拿到可靠、低延迟的访问 —— 各家服务商在质量和可用性上参差不齐。"
+      ],
+      "steps_title": "为此我们做了三件事：",
+      "steps": [
+        "测试了一组精选的开源 Flash 模型，并与它们背后的团队探讨每个模型怎么跑效果最好。",
+        "与多家服务商合作，确保这些模型被正确地提供出来。",
+        "对模型与服务商的组合做了基准测试，最终得出一份推荐名单。"
+      ]
+    },
+    "how": {
+      "title": "怎么用",
+      "body": [
+        "订阅之后，在 Das Work 的模型选择器里选择由 Cherry AI 服务商提供的模型即可直接使用，不需要额外配置。"
+      ],
+      "callout": "仅限个人使用，不允许商用。"
+    },
+    "models": {
+      "title": "当前包含的模型",
+      "note": "随着我们持续测试和添加新模型，该列表可能会发生变化。"
+    },
+    "limits": {
+      "title": "使用限制",
+      "intro": "下表单价均为每 100 万 token。「月额度」是每月包含的用量价值。",
+      "peak_note": "DeepSeek V4.1 Flash：峰时为周一至周五 UTC 01:00–04:00 与 06:00–10:00；其余所有时段（含周末）均为谷时。",
+      "console": "你可以在控制台中查看当前的使用情况。",
+      "change": "使用限制可能会随着我们从早期使用和反馈中学习而调整。"
+    },
+    "overage": {
+      "title": "超出额度之后",
+      "body": "如果用完了 Cherry Flash 的每月额度，你可以添加自己的 API Key，在 Das Work 里继续不间断地工作。"
+    },
+    "privacy": {
+      "title": "隐私保护",
+      "intro": "方案内的模型都不会用你的数据做训练。",
+      "col_model": "模型",
+      "col_training": "用于模型训练",
+      "value_no": "不使用"
+    },
+    "goals": {
+      "title": "我们想做到的",
+      "items": [
+        "通过低成本订阅，让价格不再是用 AI 办公的门槛。",
+        "为最好的开源 Flash 办公模型提供可靠的访问。",
+        "精选那些经过测试和基准评估、适合通用办公任务的模型。",
+        "不锁定 —— 你可以在使用 Cherry Flash 的同时继续用任何别的服务商。"
+      ]
+    }
+  },
+  "not_found": {
+    "code": "404",
+    "title": "页面不存在",
+    "description": "链接可能已失效或输入有误。请回到首页，或下载最新版本。",
+    "back_home": "返回首页",
+    "download": "下载 Das Work"
+  },
+  "articles": {
+    "title": "文章",
+    "description": "关于怎么选、怎么用 AI 工具的实用文章，帮你把 AI 真正用到日常工作里。",
+    "back": "全部文章",
+    "breadcrumb": "面包屑导航",
+    "categories": {
+      "compare": {
+        "title": "产品对比",
+        "description": "和你可能正在用的其他 AI 应用相比，Cherry Studio 有什么不一样。"
+      },
+      "tutorials": {
+        "title": "教程",
+        "description": "一步步带你在 Cherry Studio 里把事情做成。"
+      },
+      "use-cases": {
+        "title": "使用场景",
+        "description": "用 Cherry Studio 完成具体的事：翻译、知识库、MCP 工具和日常办公。"
+      }
+    },
+    "updated": "更新于 {{date}}",
+    "reading_time": "约 {{count}} 分钟读完",
+    "read_more": "阅读全文"
+  },
+  "compare": {
+    "related": "相关文章",
+    "links": {
+      "manus": "Cherry Studio 和 Manus 对比",
+      "chatgpt-desktop-app": "ChatGPT 桌面版替代",
+      "lm-studio": "LM Studio 替代",
+      "chatbox": "Cherry Studio 和 Chatbox 对比",
+      "deepseek-local": "DeepSeek 本地部署教程",
+      "claude-code": "Claude Code 替代：Claude 和其他模型一起用",
+      "ai-translation": "AI 翻译软件：划词翻译、文档和 PDF 翻译",
+      "mcp": "MCP 是什么：在 Cherry Studio 里使用 MCP 工具",
+      "ai-knowledge-base": "AI 知识库：在自己电脑上搭建本地知识库",
+      "ai-office-assistant": "AI 办公助手：让 AI 处理文档、表格和周报"
+    }
+  },
+  "faq_page": {
+    "title": "订阅 FAQ",
+    "description": "查看关于订阅额度、发票、取消订阅和退款的常见问题。",
+    "back": "查看订阅套餐",
+    "link": "订阅 FAQ",
+    "contact_title": "还有其他问题？",
+    "contact_description": "请通过邮件联系我们的支持团队。"
+  },
+  "plus_page": {
+    "skip_link": "跳至主要内容",
+    "subtitle": "为日常办公而生。",
+    "benefits_label": "Plus 的三大优势",
+    "benefits": {
+      "cost": {
+        "title": "成本更低",
+        "description": "以更便宜的价格享受多家模型服务，\n额度充足，覆盖一整月的日常工作"
+      },
+      "freedom": {
+        "title": "不限时段，自由使用<limited>（限时）</limited>",
+        "description": "没有滚动时间窗口，也没有每日限额。\n整月额度，由你自由安排。"
+      },
+      "transparency": {
+        "title": "价格透明，用量实时可见",
+        "description": "Token 计费单价和用量完全公开，\n使用额度透明可查"
+      }
+    },
+    "pricing_label": "Plus 月度订阅价格",
+    "per_month": "元/月",
+    "offer": {
+      "title": "双十一特惠",
+      "first_month": "首月",
+      "original_price": "原价",
+      "renewal": "之后 ¥19.9 / 月",
+      "ends_on": "优惠截止时间："
+    },
+    "subscribe": "订阅 Plus",
+    "fine_print": "随时取消 · 无隐藏费用",
+    "usage": {
+      "title": "月度用量上限",
+      "table_label": "整月仅使用一种模型时的折算上限",
+      "model": "模型",
+      "single_model": "单一模型使用上限",
+      "monthly_usage": "月度用量",
+      "exclusive_model": "整月仅使用该模型",
+      "up_to": "最高",
+      "note": "以上为整月仅使用对应模型时的折算上限，不是各模型的独立额度。",
+      "rules": "查看完整使用规则"
+    },
+    "rates": {
+      "title": "计费单价",
+      "description": "人民币元 / 每百万 Token，参照各家模型官方标准标价。",
+      "scroll_hint": "左右滑动查看完整单价 →",
+      "table_label": "模型计费单价表，可横向滚动",
+      "caption": "Plus 模型计费单价，单位为人民币元 / 每百万 Token",
+      "model": "模型",
+      "input": "输入",
+      "output": "输出",
+      "cache_read": "缓存读取",
+      "cache_write": "缓存写入",
+      "off_peak": "谷时",
+      "peak": "峰时",
+      "free": "免费"
+    },
+    "peak": {
+      "title": "DeepSeek 峰谷时段说明",
+      "description": "DeepSeek V4.1 Flash 按使用时段计费。高峰时段为北京时间周一至周五（不含中国法定节假日）09:00–12:00 和 14:00–18:00；其他时段、周末及中国法定节假日全天均享谷时价格。Qwen 和 GLM 不区分峰谷时段。"
+    },
+    "faq": {
+      "title": "关于订阅，你可能想知道",
+      "quota": {
+        "question": "当月额度用完了怎么办？",
+        "answer": "所有模型共享同一份月度用量，用完后无法通过切换模型继续获得套餐额度。你仍可使用自己的模型服务商 API 密钥继续使用 Das Work。"
+      },
+      "invoice": {
+        "question": "可以开发票吗？",
+        "answer": "如需开具发票请发送订阅账号及开票信息至 <email>support@cherry-ai.com</email> 。"
+      },
+      "cancel": {
+        "question": "可以随时取消订阅吗？",
+        "answer": "可以。取消订阅后将不再自动续费，你仍可继续使用剩余额度，直至当前计费周期结束。"
+      },
+      "refund": {
+        "question": "可以申请退款吗？",
+        "answer": "如果扣款发生在过去 14 天内，且你在该计费周期中尚未使用任何订阅套餐额度，则可能符合退款条件。请联系 <email>support@cherry-ai.com</email> 申请退款。"
+      },
+      "accounts": {
+        "question": "还需要分别注册各家模型服务商吗？",
+        "answer": "不需要。这正是订阅套餐的意义：一份订阅即可使用套餐中的模型，无需向每家模型服务商分别注册账号或充值。"
+      }
+    },
+    "cta": {
+      "title": "今天，就从 Plus 开始",
+      "description": "每月 19.9 元，无需为每家模型单独注册。"
+    },
+    "support": {
+      "open": "联系支持",
+      "close": "关闭支持窗口",
+      "title": "有什么可以帮你？",
+      "description": "有关订阅、额度或账单的问题，欢迎联系 Das Work 支持团队。",
+      "email": "发送邮件给支持团队",
+      "faq": "查看订阅 FAQ"
+    }
+  }
+}
