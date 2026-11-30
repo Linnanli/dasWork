@@ -49,6 +49,7 @@
 | App Tools、Primary Runtime、内置插件 | [Runtime ADR](docs/adr/2026-09-06-daswork-app-tools-primary-runtime-parity.md) |
 | 本地 IPC、MCP/Native Pipe、安全或发布 | [IPC 安全 ADR](docs/adr/2026-09-07-app-tools-authenticated-local-ipc.md)、[Bridge 协议](docs/specs/daswork-app-tools-bridge-protocol.md) |
 | 管理端 RuoYi-Vue-Plus 后端、React 页面及配套接口开发 | [管理项目边界](management/AGENTS.md)、[ruoyi-plus-ai-coding 技能](.agents/skills/ruoyi-plus-ai-coding/SKILL.md) |
+| Java 管理端与 LiteLLM 网关业务流程 | [总体架构](docs/架构图/总体架构.md)、[管理配置](docs/架构图/管理配置流程.md)、[桌面会话与推理](docs/架构图/桌面会话与推理流程.md)、[预算与用量查询](docs/架构图/预算与用量查询流程.md) |
 
 assistant-ui 组件接口不明确时，可使用可用的 assistant-ui MCP 获取文档和示例。
 
