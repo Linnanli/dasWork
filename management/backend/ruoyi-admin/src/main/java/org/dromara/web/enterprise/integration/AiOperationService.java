@@ -19,6 +19,7 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public class AiOperationService {
     private static final Set<State> TERMINAL = Set.of(State.SUCCEEDED, State.FAILED, State.CANCELLED);
+    private static final Set<Kind> RECOVERABLE_BUSINESS_WRITES = Set.of(Kind.PERSON_TRANSFER, Kind.DEPARTMENT_MOVE, Kind.MODEL_GRANT_CHANGE);
     private final EnterpriseStore store;
     private final EnterpriseSessions sessions;
     private final AiJson json;
@@ -78,16 +79,53 @@ public class AiOperationService {
             """, targetType.name(), Long.parseLong(targetId), kind.name());
         if (!occupied.isEmpty()) throw new EnterpriseException("OPERATION_IN_PROGRESS", 409, "此目标已有待完成操作",
             Map.of("operationId", occupied.getFirst().get("id").toString()));
-        String id = AiJson.uuid(operationId).toString(); Instant now = Instant.now();
         String desired = kind == Kind.CREDENTIAL_REPLACE ? intent.credentialVersion() : intent.modelRevision();
+        return insert(actor, originRef, commandId, kind, targetType, targetId, phase, intent, desired, previousRevision,
+            reason, operationId, backend, null, null);
+    }
+
+    public Accepted acceptGatewayWrite(EnterpriseActor actor, String originRef, String commandId, Kind kind,
+                                       TargetType type, String targetId, long version, Object recovery, String reason) {
+        requireTransaction();
+        authorize(actor);
+        sessions.requireAiOriginCommit(actor.userId(), actor.authVersion(), originRef);
+        if (!RECOVERABLE_BUSINESS_WRITES.contains(kind)) throw AiJson.invalid();
+        handler(kind, ExecutionBackend.LITELLM_DB_API);
+        return insert(actor, originRef, commandId, kind, type, targetId, Phase.APPLYING_NATIVE, null,
+            String.valueOf(version), version > 1 ? String.valueOf(version - 1) : null, reason, UUID.randomUUID().toString(),
+            ExecutionBackend.LITELLM_DB_API, json.write(recovery), null);
+    }
+
+    public void acceptCompensation(Work work, Object recovery) {
+        requireTransaction();
+        Snapshot original = work.operation();
+        String id = UUID.randomUUID().toString();
+        store.command(GatewayWriteRecovery.systemActor(), id, "GATEWAY_COMPENSATE", original.targetType()+":"+original.targetId(),
+            Map.of("compensates", original.id(), "version", original.desiredRevision()), () -> json.map(insert(
+                new EnterpriseActor(original.actorId(), original.actorLogin(), EnterpriseActor.ADMIN, EnterpriseActor.NORMAL,
+                    original.actorAuthVersion(), EnterpriseActor.WEB),
+                original.originSessionRef(), id, Kind.GATEWAY_COMPENSATION, original.targetType(), original.targetId(),
+                Phase.RESTORING, null, null, original.desiredRevision(), "恢复已确认的可逆变更", id,
+                original.executionBackend(), json.write(recovery), original.id())));
+    }
+
+    private Accepted insert(EnterpriseActor actor, String originRef, String commandId, Kind kind, TargetType targetType, String targetId,
+                            Phase phase, Intent intent, String desired, String previous, String reason, String operationId,
+                            ExecutionBackend backend, String recovery, String compensates) {
+        String id = AiJson.uuid(operationId).toString();
+        Instant now = Instant.now();
         store.jdbc().update("""
             insert into enterprise_ai_operation(id,origin_command_id,actor_id,actor_login,actor_auth_version,origin_session_ref,
-              kind,target_type,target_id,phase,desired_revision,previous_revision,intent,created_at,updated_at,execution_backend)
-              values (?::uuid,?,?,?,?,?::uuid,?,?,?,?,?,?,?::jsonb,?,?,?)
+              kind,target_type,target_id,phase,desired_revision,previous_revision,intent,created_at,updated_at,execution_backend,
+              write_recovery,write_steps,compensates)
+              values (?::uuid,?,?,?,?,?::uuid,?,?,?,?,?,?,?::jsonb,?,?,?,?::jsonb,?::jsonb,?::uuid)
             """, id, commandId, actor.userId(), actor.login(), actor.authVersion(), originRef, kind.name(), targetType.name(),
-            Long.parseLong(targetId), phase.name(), optionalVersion(desired), optionalVersion(previousRevision), json.write(intent), Timestamp.from(now), Timestamp.from(now),backend.name());
+            Long.parseLong(targetId), phase.name(), optionalVersion(desired), optionalVersion(previous),
+            intent == null ? "{}" : json.write(intent), Timestamp.from(now), Timestamp.from(now), backend.name(),
+            recovery, recovery == null ? null : "{}", compensates);
         enqueue(id, 1, WorkAction.EXECUTE);
-        store.audit(actor, "AI_OPERATION_ACCEPT", targetType.name(), targetId, Map.of(), Map.of("operationId", id, "kind", kind.name()), reason);
+        store.audit(actor, "AI_OPERATION_ACCEPT", targetType.name(), targetId, Map.of(),
+            Map.of("operationId", id, "kind", kind.name()), reason);
         return accepted(commandId, snapshot(id));
     }
     public OperationView get(EnterpriseActor actor, String id) {
@@ -142,24 +180,15 @@ public class AiOperationService {
         return json.read(json.write(result), Accepted.class);
     }
     private void changeIntent(EnterpriseActor actor, Snapshot operation, WorkAction action, String reason, boolean cancel) {
-        store.jdbc().update("update enterprise_ai_operation set version=version+1,recovery_count=recovery_count+1,cancel_requested=cancel_requested or ?,updated_at=now() where id=?::uuid",
-            cancel, operation.id());
+        boolean queuedGatewayRecovery = RECOVERABLE_BUSINESS_WRITES.contains(operation.kind()) || operation.kind() == Kind.GATEWAY_COMPENSATION;
+        store.jdbc().update("""
+            update enterprise_ai_operation set version=version+1,recovery_count=recovery_count+1,cancel_requested=cancel_requested or ?,
+                state=case when ? then 'RUNNING' else state end,updated_at=now() where id=?::uuid
+            """, cancel, queuedGatewayRecovery, operation.id());
         enqueue(operation.id(), operation.version() + 1, action);
         store.audit(actor, "AI_OPERATION_" + action.name(), operation.targetType().name(), operation.targetId(),
             Map.of("operationId", operation.id(), "version", String.valueOf(operation.version())),
             Map.of("operationId", operation.id(), "version", String.valueOf(operation.version() + 1)), reason);
-    }
-    /** Disable fences pending checks/publishes now; diagnostic keys and resources converge through control outbox owners. */
-    public void invalidateForDisable(EnterpriseActor actor, TargetType type, String targetId, String reason) {
-        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-            throw new IllegalStateException("停用意图必须在业务事务中执行");
-        List<Map<String,Object>> rows=store.jdbc().queryForList("""
-            select * from enterprise_ai_operation where kind in ('MODEL_CHECK','MODEL_REGISTER','MODEL_ACTIVATE')
-              and state in ('ACCEPTED','RUNNING','UNKNOWN','RECOVERY_REQUIRED') and not cancel_requested
-              and ((?='MODEL' and target_type='MODEL' and target_id=?) or (?='PROVIDER' and intent->>'providerId'=?))
-            order by id for update
-            """,type.name(),Long.parseLong(targetId),type.name(),targetId);
-        rows.forEach(row -> changeIntent(actor,snapshot(row),WorkAction.CANCEL,reason,true));
     }
     /** Short transactional claim. Expired claims always become observation work, never blind retries. */
     public Optional<Work> claim(UUID workerId) {
@@ -250,7 +279,7 @@ public class AiOperationService {
                 Map.of("operationId", current.id(), "state", next.state().name(), "version", String.valueOf(current.version() + 1),
                     "authorizationCommandId", work.authorization().commandId(), "authorizedBy", String.valueOf(work.authorization().actorId())), "工作者核对与提交");
             done(work.eventId());
-            if (next.state() == State.RUNNING && next.phase() != Phase.WAITING_FOR_SECRET) {
+            if (next.state() == State.RUNNING && next.phase() != Phase.WAITING_FOR_SECRET && next.phase() != Phase.COMPENSATING) {
                 enqueue(current.id(), current.version() + 1, current.cancelRequested() ? WorkAction.CANCEL : WorkAction.EXECUTE);
                 if (delay > 0) store.jdbc().update("""
                     update enterprise_ai_integration_outbox set next_attempt_at=now()+(? * interval '1 second')
@@ -283,10 +312,19 @@ public class AiOperationService {
         return findHandler(kind,backend).orElseThrow(() -> new EnterpriseException("CAPABILITY_UNAVAILABLE", 503, "此操作工作者尚未接入"));
     }
     private OperationView view(Snapshot row) {
+        WriteRecoveryView recovery = null;
+        if (RECOVERABLE_BUSINESS_WRITES.contains(row.kind()) || row.kind() == Kind.GATEWAY_COMPENSATION) {
+            var link = store.jdbc().queryForMap("""
+                select o.compensates::text as parent, c.id::text as child, o.write_recovery->>'checkpoint' as checkpoint
+                from enterprise_ai_operation o left join enterprise_ai_operation c on c.compensates=o.id
+                where o.id=?::uuid
+                """, row.id());
+            recovery = new WriteRecoveryView(text(link.get("child")), text(link.get("parent")), text(link.get("checkpoint")));
+        }
         SafeError error = row.errorCode() == null ? null : new SafeError(row.errorCode(), "操作需要核对，请查看恢复动作和接入状态");
         return new OperationView(row.id(), row.kind(), row.targetId(), String.valueOf(row.version()), row.state(), row.phase(), row.desiredRevision(),
             row.previousRevision(), row.result(), error, row.cleanupState(), row.updatedAt().toString(),
-            row.state() == State.ACCEPTED || row.state() == State.RUNNING ? 2 : 0, allowed(row),row.executionBackend(),row.originCommandId(), row.targetType());
+            row.state() == State.ACCEPTED || row.state() == State.RUNNING ? 2 : 0, allowed(row),row.executionBackend(),row.originCommandId(), row.targetType(), recovery);
     }
     private List<String> allowed(Snapshot operation) {
         if (operation.state() == State.FAILED || operation.state() == State.CANCELLED) return List.of();
@@ -312,6 +350,10 @@ public class AiOperationService {
     }
     static boolean validPhase(Snapshot current,Phase next) {
         if(current.phase()==next)return true;
+        if (RECOVERABLE_BUSINESS_WRITES.contains(current.kind()))
+            return current.phase()==Phase.APPLYING_NATIVE && next==Phase.COMPENSATING;
+        if (current.kind()==Kind.GATEWAY_COMPENSATION)
+            return current.phase()==Phase.RESTORING && next==Phase.APPLYING_NATIVE;
         if(current.kind()==Kind.MODEL_CHECK) return switch(current.phase()) {
             case CHECK_DEPLOYING -> next==Phase.CHECK_READY || next==Phase.CLEANUP;
             case CHECK_READY -> next==Phase.CHECKING || next==Phase.CLEANUP;
@@ -334,6 +376,8 @@ public class AiOperationService {
             case BUDGET_ADJUST -> List.of(Phase.APPLYING_NATIVE,Phase.VERIFYING_NATIVE);
             case MODEL_CHECK -> List.of(Phase.CHECK_DEPLOYING,Phase.CHECK_READY,Phase.CHECKING,Phase.CLEANUP);
             case MODEL_ACTIVATE -> List.of(Phase.COMMITTING);
+            case PERSON_TRANSFER, DEPARTMENT_MOVE, MODEL_GRANT_CHANGE -> List.of(Phase.APPLYING_NATIVE, Phase.COMPENSATING);
+            case GATEWAY_COMPENSATION -> List.of(Phase.RESTORING, Phase.APPLYING_NATIVE);
             default -> List.of();
         };
         return List.of();

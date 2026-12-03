@@ -15,12 +15,17 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class ModelGrantPolicy {
     private final EnterpriseStore store;private final AiJson json;private final List<AiModelQualification> qualification;private final NativeCurrentModelEligibility currentEligibility;
+    private final NativeModelGroupRepository groups;
     public ModelGrantPolicy(EnterpriseStore store,AiJson json,List<AiModelQualification> qualification) {
         this(store,json,qualification,null);
     }
-    @org.springframework.beans.factory.annotation.Autowired
     public ModelGrantPolicy(EnterpriseStore store,AiJson json,List<AiModelQualification> qualification,NativeCurrentModelEligibility currentEligibility) {
-        this.store=store;this.json=json;this.qualification=List.copyOf(qualification);this.currentEligibility=currentEligibility;
+        this(store,json,qualification,currentEligibility,new NativeModelGroupRepository(store,new AiControlService(store.jdbc())));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public ModelGrantPolicy(EnterpriseStore store,AiJson json,List<AiModelQualification> qualification,
+                            NativeCurrentModelEligibility currentEligibility,NativeModelGroupRepository groups) {
+        this.store=store;this.json=json;this.qualification=List.copyOf(qualification);this.currentEligibility=currentEligibility;this.groups=groups;
     }
     public Snapshot snapshot() {
         return snapshot(catalog());
@@ -37,7 +42,8 @@ public class ModelGrantPolicy {
             long id=number(row.get("user_id"));people.put(id,new Person(id,row.get("dept_id")==null?0:number(row.get("dept_id")),Objects.toString(row.get("nick_name"),""),"ACTIVE".equals(row.get("account_status"))));
         });
         Map<Subject,List<String>> allows=new HashMap<>(),denies=new HashMap<>();
-        store.jdbc().queryForList("select * from enterprise_ai_model_grant_item order by model_id").forEach(row->{
+        String grantId="LITELLM".equals(control.get("catalog_owner"))?"native_group_id":"model_id";
+        store.jdbc().queryForList("select subject_type,subject_id,permission,"+grantId+" as model_id from enterprise_ai_model_grant_item where "+grantId+" is not null order by model_id").forEach(row->{
             Subject subject=subject(row.get("subject_type").toString(),row.get("subject_id").toString());
             ("ALLOW".equals(row.get("permission"))?allows:denies).computeIfAbsent(subject,key->new ArrayList<>()).add(row.get("model_id").toString());
         });
@@ -59,6 +65,17 @@ public class ModelGrantPolicy {
         return catalog(AiJson.version(modelId,false),false);
     }
     private Catalog catalog(Long modelId,boolean observation) {
+        if (groups.nativeOwner()) {
+            var universe = new LinkedHashMap<String, List<DenialReason>>();
+            var names = new LinkedHashMap<String, String>();
+            var routes = groups.active(modelId).stream().map(group -> {
+                var route = group.route();
+                universe.put(route.modelId(), List.of());
+                names.put(route.modelId(), group.name());
+                return route;
+            }).toList();
+            return new Catalog(universe, names, Map.of(), routes);
+        }
         Map<String,List<DenialReason>> universe=new LinkedHashMap<>();Map<String,String> names=new HashMap<>();Map<String,String> providerIds=new HashMap<>();
         var eligible=new ArrayList<NativeModelPermissionProjection.Route>();
         store.jdbc().queryForList("""
@@ -73,7 +90,8 @@ public class ModelGrantPolicy {
             left join enterprise_ai_provider p on p.id=r.provider_id
             left join enterprise_ai_price_revision pr on pr.model_id=m.id and pr.revision=m.active_price_revision
             left join enterprise_ai_native_model_credential native_ref on native_ref.model_id=m.id and native_ref.model_revision=m.active_revision and native_ref.price_revision=m.active_price_revision
-            """+(modelId==null?" order by m.id":" where m.id=? order by m.id"),modelId==null?new Object[0]:new Object[]{modelId}).forEach(row->{
+            where m.native_group_model_id is null
+            """+(modelId==null?" order by m.id":" and m.id=? order by m.id"),modelId==null?new Object[0]:new Object[]{modelId}).forEach(row->{
             String id=row.get("id").toString();List<DenialReason> reasons=new ArrayList<>();names.put(id,row.get("display_name").toString());
             if(!(Boolean)row.get("enabled"))reasons.add(reason("MODEL_DISABLED","MODEL",id));
             boolean current=row.get("current_native_mapping_revision")!=null || row.get("native_configuration_command_id")!=null;
@@ -121,17 +139,6 @@ public class ModelGrantPolicy {
         try { parsed=SubjectType.valueOf(type); }catch(RuntimeException ignored){throw AiJson.invalid();}
         AiJson.version(id,false);if(parsed==SubjectType.ENTERPRISE&&!"1".equals(id))throw AiJson.invalid();return new Subject(parsed,id);
     }
-    public static List<String> ids(List<String> ids) {
-        if(ids==null||ids.size()>10_000)throw AiJson.invalid();
-        ids.forEach(id->AiJson.version(id,false));return ids.stream().distinct().sorted(Comparator.comparingLong(Long::parseLong)).toList();
-    }
-    public static Layer input(Subject subject,AllowMode mode,List<String> allows,List<String> denies,String version) {
-        if(mode==null||(subject.type()==SubjectType.ENTERPRISE&&mode!=AllowMode.EXPLICIT))throw AiJson.invalid();
-        var allow=ids(allows);var deny=ids(denies);
-        if((mode==AllowMode.INHERIT&&!allow.isEmpty())||allow.stream().anyMatch(deny::contains))
-            throw new EnterpriseException("VALIDATION_ERROR",400,"允许和拒绝集合重叠，或继承模式携带允许项",Map.of("fields",List.of("allowModelIds","denyModelIds")));
-        return new Layer(subject,mode,allow,deny,version);
-    }
     public record Department(long id,long parent,boolean active) { }
     public record Person(long id,long department,String name,boolean active) { }
     public record Snapshot(Map<Long,Department> departments,Map<Long,Person> people,Map<Subject,Layer> grants,
@@ -166,24 +173,6 @@ public class ModelGrantPolicy {
             return List.copyOf(reasons);
         }
         public Result effective(Subject subject) {var chain=chain(subject);return evaluate(universe,chain.stream().map(this::grant).toList(),subjectReasons(chain));}
-        public GrantView view(Subject subject) {
-            var chain=chain(subject);var result=effective(subject);var own=grant(subject);
-            return new GrantView(subject.type(),subject.id(),own.mode(),own.allow(),own.deny(),own.version(),
-                chain.stream().filter(item->!item.equals(subject)).map(item->new AncestorVersion(item.type().name(),item.id(),grant(item).version())).toList(),
-                result.effective(),result.denied(),epoch,organizationVersion);
-        }
-        public void validateNew(Layer proposed) {
-            var previous=grant(proposed.subject());var chain=chain(proposed.subject());
-            var parents=chain.subList(0,chain.size()-1);
-            var upper=evaluate(universe,parents.stream().map(this::grant).toList(),subjectReasons(parents));
-            List<Denied> invalid=new ArrayList<>();
-            for(String id:proposed.allow())if(!previous.allow().contains(id)&&!upper.effective().contains(id)) {
-                var denial=upper.denied().stream().filter(item->item.modelId().equals(id)).findFirst();
-                invalid.add(denial.orElse(new Denied(id,List.of(reason("MODEL_NOT_FOUND","MODEL",id)))));
-            }
-            if(!invalid.isEmpty())throw new EnterpriseException("GRANT_OUTSIDE_PARENT",422,"新增允许项超出当前上层范围",Map.of("items",invalid));
-            for(String id:proposed.deny())if(!previous.deny().contains(id)&&!universe.containsKey(id))throw new EnterpriseException("NOT_FOUND",404,"模型不存在",Map.of("modelId",id));
-        }
         public Snapshot withGrant(Layer layer) {var next=new HashMap<>(grants);next.put(layer.subject(),layer);return new Snapshot(departments,people,next,universe,names,providerIds,epoch,controlVersion,organizationVersion);}
         public Snapshot disabled(String target,String id) {
             var next=new LinkedHashMap<>(universe);

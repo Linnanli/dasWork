@@ -447,6 +447,11 @@ class SessionFixture(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(size))
         # Only the public model name and stream flag are retained; no prompt, headers or credentials.
         print("DASWORK_SESSION_SYNTHETIC_CALL " + json.dumps({"model": body["model"], "stream": body.get("stream", False)}), flush=True)
+        messages = body.get("messages") or []
+        if messages and messages[-1].get("content") == "daswork-retry-budget-fixture-503":
+            print("DASWORK_SESSION_RETRY_BUDGET_UPSTREAM", flush=True)
+            self.send_error(503, "Owned synthetic upstream unavailable")
+            return
         if (os.environ.get("DASWORK_NATIVE_SESSION_SCENARIO") == "NATIVE_PROFILE"
                 and os.environ.get("DASWORK_NATIVE_PROFILE_SCENARIO") == "AUTH_RECOVERY"):
             try:

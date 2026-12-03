@@ -197,6 +197,7 @@ export class ModelCatalogService {
           revision: model.revision,
           configurationCommandId: model.configurationCommandId,
           route: model.route,
+          ...(model.nativeGroup ? { nativeGroup: model.nativeGroup } : {}),
           policyEpoch: result.catalog.policyEpoch,
           catalogVersion: result.catalog.catalogVersion,
           capabilityDigest: model.capabilityDigest

@@ -4,10 +4,11 @@ import type { UserForm } from '@/api/system/user/types';
 import type { DeptTreeVO } from '@/api/system/dept/types';
 import type { PostVO } from '@/api/system/post/types';
 import { departmentTree, savePerson, userInfo } from '@/api/enterprise/templateAdapter';
-import { personImpact, postOptions, type DeliveryReference, type Person } from '@/api/enterprise';
+import { personImpact, postOptions, type DeliveryReference, type OrganizationWrite, type Person } from '@/api/enterprise';
 import { errorText } from '@/api/enterprise/request';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { useCommand } from '@/pages/admin/useCommand';
+import GatewayWriteStatus from '@/pages/admin/GatewayWriteStatus';
 import UserFormModal from './UserFormModal';
 
 interface SelectNode { title: string; value: string | number; disabled?: boolean; children?: SelectNode[] }
@@ -21,7 +22,13 @@ export default function EnterpriseUserEditor({ open, id, departmentId, onClose, 
   const [originalDepartment, setOriginalDepartment] = useState<string>();
   const [loaded, setLoaded] = useState(false);
   const [loadingError, setLoadingError] = useState<string>();
-  const command = useCommand<Person>(async value => { message.success('操作成功'); await onSuccess(value); onClose(); });
+  const [receipt, setReceipt] = useState<Person & OrganizationWrite>();
+  const [restored, setRestored] = useState(false);
+  const finish = async (value: Person) => { message.success('操作成功'); await onSuccess(value); onClose(); };
+  const command = useCommand<Person & OrganizationWrite>(async value => {
+    if (value.operationId) { setReceipt(value); setRestored(false); }
+    else await finish(value);
+  });
   const load = async (keepDraft = false) => {
     try {
       const [details, departments] = await Promise.all([userInfo(id), departmentTree()]);
@@ -39,11 +46,11 @@ export default function EnterpriseUserEditor({ open, id, departmentId, onClose, 
   };
   useEffect(() => {
     if (!open) return;
-    setLoaded(false); command.reset(); void load();
+    setLoaded(false); setReceipt(undefined); setRestored(false); command.reset(); void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, id]);
   const submit = async (values: UserForm) => {
-    if (!loaded || command.busy || command.pending || command.conflict) return false;
+    if (!loaded || command.busy || command.pending || command.conflict || (receipt && !restored)) return false;
     const data = { ...values, userId: id, version: form.getFieldValue('version') };
     if (id && String(data.deptId || '') !== String(originalDepartment || '')) {
       try {
@@ -51,6 +58,7 @@ export default function EnterpriseUserEditor({ open, id, departmentId, onClose, 
         // The form already previews that history and independent scopes remain unchanged.
       } catch (failure) { command.setError(errorText(failure)); return false; }
     }
+    setReceipt(undefined);
     await command.execute(commandId => savePerson(data, commandId));
     return false; // only the success callback closes the modal; errors preserve the draft.
   };
@@ -58,8 +66,13 @@ export default function EnterpriseUserEditor({ open, id, departmentId, onClose, 
   return <UserFormModal enterprise open={open} title={id ? '修改用户' : '新增用户'} form={form} initialValues={{ gender: '2', postIds: [] }}
     currentUserId={useEnterpriseStore.getState().identity?.id} deptTreeData={treeNodes(tree)} postOptions={posts} roleOptions={[]}
     genderOptions={[{ value: '0', label: '男' }, { value: '1', label: '女' }, { value: '2', label: '未知' }]} statusOptions={[]}
-    feedback={<>{loadingError && <Alert type="error" title={loadingError} />}{command.feedback}{id && String(deptId || '') !== String(originalDepartment || '') && <Alert type="info" title="调岗将撤销旧会话；独立管理范围与历史归属保持不变。请重新选择目标部门岗位。" />}</>}
-    busy={command.busy || !loaded} pending={!!command.pending} conflict={command.conflict} onReread={() => void load(true)}
+    feedback={<>{loadingError && <Alert type="error" title={loadingError} />}{command.feedback}
+      {receipt?.operationId && <GatewayWriteStatus key={receipt.operationId} id={receipt.operationId} onTerminal={operation => {
+        if (operation.state === 'SUCCEEDED') void finish(receipt);
+        if (operation.state === 'FAILED' && !restored) { setRestored(true); command.setConflict(true); }
+      }} />}
+      {id && String(deptId || '') !== String(originalDepartment || '') && <Alert type="info" title="调岗会同步有效会话的权限。请重新选择目标部门岗位。" />}</>}
+    busy={command.busy || !loaded} pending={!!command.pending || (!!receipt && !restored)} conflict={command.conflict} onReread={() => void load(true)}
     onDeptChange={async value => { try { setPosts((await postOptions(value)).items); } catch (failure) { command.setError(errorText(failure)); } }}
     onClose={onClose} onFinish={submit} />;
 }

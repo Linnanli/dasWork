@@ -2,6 +2,10 @@ package org.dromara.web.enterprise.model;
 
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.integration.AiJson;
+import org.dromara.web.enterprise.gateway.NativeCatalogApiAdapter;
+import org.dromara.web.enterprise.gateway.NativeKeyBindingResolver;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
@@ -17,12 +21,36 @@ public final class DesktopModelCatalogService {
     private final EnterpriseSessions sessions;
     private final ModelGrantPolicy policy;
     private final AiJson json;
+    private final NativeModelGroupRepository groups;
+    private final ObjectProvider<NativeCatalogApiAdapter> nativeCatalog;
+    private final ObjectProvider<NativeKeyBindingResolver> bindings;
     public DesktopModelCatalogService(EnterpriseStore store,EnterpriseSessions sessions,ModelGrantPolicy policy,AiJson json) {
+        this(store,sessions,policy,json,new NativeModelGroupRepository(store,new AiControlService(store.jdbc())),null,null);
+    }
+    @Autowired
+    public DesktopModelCatalogService(EnterpriseStore store,EnterpriseSessions sessions,ModelGrantPolicy policy,AiJson json,
+                                      NativeModelGroupRepository groups,ObjectProvider<NativeCatalogApiAdapter> nativeCatalog,
+                                      ObjectProvider<NativeKeyBindingResolver> bindings) {
         this.store=store;this.sessions=sessions;this.policy=policy;this.json=json;
+        this.groups=groups;this.nativeCatalog=nativeCatalog;this.bindings=bindings;
     }
     public SessionCatalog current() {
         var actor=sessions.requireDesktop();
         var live=sessions.requireDesktopOrigin(actor.userId(),actor.authVersion(),sessions.desktopOriginReference());
+        if (groups.nativeOwner()) {
+            var adapter = nativeCatalog.getIfAvailable();
+            var resolver = bindings.getIfAvailable();
+            if (adapter == null || resolver == null) throw pending();
+            String team;
+            try { team = resolver.resolve(live.userId()).teamId(); }
+            catch (EnterpriseException failure) {
+                if (!Set.of("NATIVE_KEY_BINDING_UNAVAILABLE", "NATIVE_SUBJECT_NOT_READY").contains(failure.code())) throw failure;
+                return store.tx(() -> nativeSessionDirectory(live, List.of(), Set.of()));
+            }
+            var deployments = adapter.nativeDeployments();
+            var visible = adapter.visibleGroups(team);
+            return store.tx(() -> nativeSessionDirectory(live, deployments, visible));
+        }
         return store.tx(()->currentSessionCommit(live));
     }
     /** Login and display share the exact current D01 routes; reading never publishes permissions. */
@@ -37,6 +65,7 @@ public final class DesktopModelCatalogService {
     }
     /** V2 exposes only saved current bindings. Historical price/diagnostic routes cannot start new work. */
     public SessionCatalog currentSessionCommit(EnterpriseSessions.DesktopOrigin live) {
+        if (groups.nativeOwner()) throw pending();
         var scope=currentScopeCommit(live);
         List<SessionModel> models=new ArrayList<>();var reasons=new TreeSet<>(scope.reasonCodes());
         var routes=scope.models().stream().filter(route->route.configurationCommandId()!=null).toList();
@@ -68,9 +97,50 @@ public final class DesktopModelCatalogService {
                     route.modelRevision(),route.configurationCommandId(),route.nativeRoute(),digest,capabilities));
             }
         }
+        return sessionCatalog(live, scope, models, reasons, false);
+    }
+
+    private SessionCatalog nativeSessionDirectory(EnterpriseSessions.DesktopOrigin live, List<NativeCatalogApiAdapter.NativeDeployment> deployed, Set<String> visible) {
+        if (!groups.nativeOwner()) throw pending();
+        var scope = currentScopeCommit(live);
+        var refs = new HashMap<Long, NativeModelGroupRepository.Group>();
+        groups.active(null).forEach(group -> refs.put(group.id(), group));
+        var byGroup = new HashMap<String, List<NativeCatalogApiAdapter.NativeDeployment>>();
+        for (var row : deployed) {
+            var deployment = row.deployment();
+            if (deployment.teamId() == null && !deployment.blocked() && visible.contains(deployment.group()))
+                byGroup.computeIfAbsent(deployment.group(), name -> new ArrayList<>()).add(row);
+        }
+        var models = new ArrayList<SessionModel>();
+        for (var route : scope.models()) {
+            var ref = refs.get(Long.valueOf(route.modelId()));
+            if (ref == null || !route.equals(ref.route())) throw pending();
+            var backing = byGroup.getOrDefault(ref.name(), List.of()).stream()
+                .filter(row -> ref.deployments().contains(row.deployment().id())).toList();
+            if (backing.isEmpty()) continue;
+            Long input = commonLimit(backing.stream().map(NativeCatalogApiAdapter.NativeDeployment::inputTokens).toList());
+            Long output = commonLimit(backing.stream().map(NativeCatalogApiAdapter.NativeDeployment::outputTokens).toList());
+            var capabilities = new Capabilities(List.of("TEXT"), List.of(), input, output);
+            String name = ref.name();
+            String digest = hash(json.write(List.of(2, route.modelId(), route.modelRevision(), route.configurationCommandId(), name, capabilities)));
+            models.add(new SessionModel(route.modelId(), "group-" + route.modelId(), name.substring(0, Math.min(name.length(), 120)),
+                route.modelRevision(), route.configurationCommandId(), name, digest, capabilities, true));
+        }
+        var reasons = new TreeSet<>(scope.reasonCodes());
+        if (models.size() != scope.models().size()) reasons.add("NATIVE_MODEL_NOT_VISIBLE");
+        return sessionCatalog(live, scope, models, reasons, true);
+    }
+
+    private static Long commonLimit(List<Long> limits) {
+        return limits.contains(null) ? null : limits.stream().min(Long::compareTo).orElse(null);
+    }
+
+    private SessionCatalog sessionCatalog(EnterpriseSessions.DesktopOrigin live, NativeModelPermissionProjection.Scope scope,
+                                          List<SessionModel> models, Set<String> reasons, boolean nativeOwner) {
+        if (models.size() > 2048) throw new EnterpriseException("DESKTOP_CATALOG_LIMIT",503,"目录过大，需要部署负责人核对");
         String version=store.jdbc().queryForObject("select catalog_version::text from enterprise_ai_control_state where instance_id=1",String.class);
-        var defaults=store.jdbc().queryForMap("select model_id from enterprise_ai_model_default where instance_id=1");
-        String defaultId=Objects.toString(defaults.get("model_id"),null);
+        var defaults=store.jdbc().queryForMap("select model_id,native_group_id from enterprise_ai_model_default where instance_id=1");
+        String defaultId=Objects.toString(defaults.get(nativeOwner?"native_group_id":"model_id"),null);
         final String selectedDefault=defaultId;
         if(defaultId!=null&&models.stream().noneMatch(model->model.id().equals(selectedDefault)))defaultId=null;
         var observed=Objects.requireNonNull(store.jdbc().queryForObject("select clock_timestamp()",java.sql.Timestamp.class)).toInstant();
@@ -142,10 +212,15 @@ public final class DesktopModelCatalogService {
             ||revision.contextTokens()<=0||revision.maxOutputTokens()<=0)throw unavailable();
         return new Capabilities(revision.inputTypes(),revision.requiredCapabilities(),revision.contextTokens(),revision.maxOutputTokens());
     }
-    public record SessionModel(String id,String alias,String displayName,String revision,String configurationCommandId,String route,String capabilityDigest,Capabilities capabilities) { }
+    public record SessionModel(String id,String alias,String displayName,String revision,String configurationCommandId,String route,String capabilityDigest,
+                               Capabilities capabilities,@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Boolean nativeGroup) {
+        public SessionModel(String id,String alias,String displayName,String revision,String configurationCommandId,String route,String capabilityDigest,Capabilities capabilities) {
+            this(id,alias,displayName,revision,configurationCommandId,route,capabilityDigest,capabilities,null);
+        }
+    }
     public record SessionCatalog(int schemaVersion,String enterpriseId,String policyEpoch,String catalogVersion,String organizationVersion,String defaultModelId,
         List<SessionModel> models,List<String> reasonCodes,String observedAt,boolean runtimeQualified) { }
-    public record Capabilities(List<String> inputTypes,List<String> requiredCapabilities,long contextTokens,long maxOutputTokens) { }
+    public record Capabilities(List<String> inputTypes,List<String> requiredCapabilities,Long contextTokens,Long maxOutputTokens) { }
     public record Model(String id,String alias,String displayName,String revision,String priceRevision,String capabilityDigest,Capabilities capabilities) { }
     public record Catalog(int schemaVersion,String enterpriseId,String policyEpoch,String catalogVersion,String organizationVersion,String defaultModelId,
         List<Model> models,List<String> reasonCodes,String observedAt,boolean runtimeQualified) { }

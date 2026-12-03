@@ -16,124 +16,6 @@ export interface AiVersionCommand extends AiCommand {
 export interface AiConfirmedCommand extends AiVersionCommand {
   previewId: string;
 }
-export type ProviderState = 'DRAFT' | 'ENABLED' | 'DISABLED' | 'ARCHIVED';
-export interface CredentialSummary {
-  configured: boolean;
-  maskedLabel: string;
-  updatedAt: string | null;
-  credentialVersion: string | null;
-  fieldNames: string[];
-}
-export interface NativeCredentialVersionView {
-  contractVersion: 'LITELLM_NATIVE_V1';
-  executionBackend: 'LITELLM_DB_API';
-  credentialVersion: string;
-  providerConfigVersion: string;
-  fieldNames: string[];
-  state:
-    | 'NOT_SENT'
-    | 'CANCELLED_NOT_SENT'
-    | 'WRITE_UNCONFIRMED'
-    | 'VERIFICATION_PENDING'
-    | 'ADOPTION_UNVERIFIED'
-    | 'CLEANUP_REQUIRED';
-  operationId: string;
-  operationState: OperationState;
-  operationPhase: string;
-  cancelRequested: boolean;
-  sendState: 'NOT_STARTED' | 'SEND_CLAIMED';
-  writeAcknowledged: boolean;
-  writeAcknowledgedAt: string | null;
-  nativeObservation: {
-    presence: 'UNKNOWN' | 'PRESENT' | 'ABSENT';
-    observedAt: string | null;
-    scope: 'CONFIGURED_ENDPOINT';
-  };
-  adoptionState: 'UNVERIFIED';
-  references: {
-    businessOperations: number;
-    nativeModelMappings: number | null;
-    runtimeUses: number | null;
-    complete: boolean;
-    incompleteReason: string | null;
-  };
-  createdAt: string;
-  updatedAt: string;
-}
-export interface ProviderView {
-  id: string;
-  name: string;
-  description: string;
-  protocolProfileId: string;
-  providerConfigVersion: string;
-  endpoint: string;
-  credentialSummary: CredentialSummary;
-  state: ProviderState;
-  version: string;
-  modelCounts: { total: number; enabled: number };
-  updatedAt: string;
-}
-export interface ProviderConfigView {
-  providerId: string;
-  revision: string;
-  protocolProfileId: string;
-  endpoint: string;
-  createdAt: string;
-}
-export interface ProviderFields {
-  name: string;
-  description?: string;
-  protocolProfileId: string;
-  endpoint: string;
-}
-export interface EnableNativeProvider extends AiVersionCommand, NativeCatalogContract {
-  modelId: string;
-  modelExpectedVersion: string;
-  configurationCommandId: string;
-}
-export interface NativeProviderActivationView {
-  providerId: string;
-  commandId: string;
-  providerVersion: string;
-  state: 'ENABLED';
-  checkedModelId: string;
-  configurationCommandId: string;
-}
-export interface ModelFields {
-  displayName: string;
-  description?: string;
-}
-export interface ModelView extends ModelFields {
-  id: string;
-  alias: string;
-  enabled: boolean;
-  version: string;
-  isDefault: boolean;
-  active: { revision: string; priceRevision: string | null } | null;
-  candidate: { revision: string; checkId: string | null; checkStatus: string | null } | null;
-  configuration: {
-    businessState: string;
-    candidateState: string | null;
-    syncState: string;
-    operationId: string | null;
-    blockedReasons: string[];
-  };
-  availability: {
-    state: 'UNKNOWN' | 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE';
-    observedAt: string | null;
-    stale: boolean;
-    reasonCodes: string[];
-  };
-  authorization: {
-    subjectType: SubjectType;
-    subjectId: string;
-    state: 'ALLOWED' | 'DENIED' | 'UNAVAILABLE';
-    policyEpoch: string;
-    reasons: string[];
-    asOf: string;
-  };
-  updatedAt: string;
-}
 export interface RevisionFields {
   providerId?: string | null;
   providerConfigVersion?: string | null;
@@ -158,7 +40,6 @@ export interface SourceFields {
   sourceUrl?: string | null;
   capturedAt: string;
 }
-export type SourceInput = SourceFields | { sourceId: string };
 export interface SourceView extends SourceFields {
   sourceId: string;
   digest: string;
@@ -216,18 +97,17 @@ export interface AiCapabilities {
     blockedReasons: string[];
   };
 }
-export interface AiIntegrationStatus {
-  state: string;
-  unresolvedOperations: number;
-  asOf: string;
-}
 export type OperationKind =
   | 'BUDGET_ADJUST'
   | 'CREDENTIAL_REPLACE'
   | 'MODEL_CHECK'
   | 'MODEL_ACTIVATE'
   | 'MODEL_REGISTER'
-  | 'REVISION_RETIRE';
+  | 'REVISION_RETIRE'
+  | 'PERSON_TRANSFER'
+  | 'DEPARTMENT_MOVE'
+  | 'MODEL_GRANT_CHANGE'
+  | 'GATEWAY_COMPENSATION';
 export type OperationState =
   | 'ACCEPTED'
   | 'RUNNING'
@@ -265,33 +145,13 @@ export interface OperationView {
   updatedAt: string;
   retryAfterSeconds: number;
   allowedActions: string[];
-}
-export type ImpactAction =
-  | 'PROVIDER_CONFIG'
-  | 'CREDENTIAL_REPLACE'
-  | 'PROVIDER_ENABLE'
-  | 'PROVIDER_DISABLE'
-  | 'PROVIDER_DELETE'
-  | 'MODEL_CHECK'
-  | 'MODEL_ACTIVATE'
-  | 'MODEL_DISABLE'
-  | 'DEFAULT_SET';
-export interface ImpactProposed {
-  protocolProfileId?: string;
-  endpoint?: string;
-  credentialVersion?: string;
-  fields?: Array<{ name: string; action: 'KEEP' | 'REPLACE' }>;
-  revision?: string;
-  priceRevision?: string;
-  checkId?: string;
-  rollback?: true;
-  modelId?: string | null;
+  writeRecovery?: { compensationId: string | null; originalOperationId: string | null; checkpoint: string | null } | null;
 }
 export interface ImpactRequest {
-  action: ImpactAction;
+  action: 'DEFAULT_SET';
   targetId: string;
   expectedVersion: string;
-  proposed?: ImpactProposed;
+  proposed: { modelId?: string | null };
 }
 export interface ImpactItem {
   type: string;
@@ -332,25 +192,6 @@ export interface ImpactPreview {
   blockedReasons: string[];
 }
 export type SubjectType = 'ENTERPRISE' | 'DEPARTMENT' | 'USER';
-export interface GrantFields {
-  allowMode: 'EXPLICIT' | 'INHERIT';
-  allowModelIds: string[];
-  denyModelIds: string[];
-}
-export interface GrantView extends GrantFields {
-  subjectType: SubjectType;
-  subjectId: string;
-  version: string;
-  ancestors: AncestorVersion[];
-  effectiveModelIds: string[];
-  denied: Array<{ modelId: string; reasons: Array<{ code: string; sourceType: string; sourceId: string }> }>;
-  policyEpoch: string;
-  organizationVersion: string;
-}
-export interface GrantPreview extends ImpactPreview {
-  before: GrantView;
-  after: GrantView;
-}
 export interface DefaultModelView {
   modelId: string | null;
   version: string;
@@ -394,6 +235,8 @@ export interface NativeRevisionFields extends Omit<
 > {
   providerId: string;
   providerConfigVersion: string;
+  providerType?: string;
+  credentialName?: string;
 }
 export interface SaveNativeMapping extends AiVersionCommand, NativeCatalogContract, NativeRevisionFields {
   baseRevision?: string | null;
@@ -403,8 +246,10 @@ export interface NativeRevisionView extends NativeCatalogContract, ModelRevision
     | 'UNRECONCILED'
     | 'CLOSED'
     | 'ACKNOWLEDGED_ADOPTION_UNVERIFIED'
-    | 'BOUND_CONFIGURATION_UNVERIFIED';
+    | 'BOUND_CONFIGURATION_UNVERIFIED'
+    | 'DIRECT';
   nativeCredentialName?: string;
+  providerType?: string;
 }
 export interface CurrentNativeMapping extends NativeCatalogContract {
   modelId: string;
@@ -423,6 +268,7 @@ export interface SaveNativeConfiguration extends AiVersionCommand, NativeCatalog
   mapping?: NativeRevisionFields;
   pricing: { currency: 'CNY'; changes: Record<string, NativePriceChange> };
   priceSource: string;
+  apiKey?: string;
 }
 export interface NativeConfigurationView extends NativeCatalogContract {
   modelId: string;
@@ -435,6 +281,7 @@ export interface NativeConfigurationView extends NativeCatalogContract {
   overrides: Record<string, unknown>;
   priceSource: string | null;
   errorCode: string | null;
+  deploymentId?: string;
 }
 /** One explicit provider probe; reads and an unconfirmed command never send it again. */
 export interface NativeModelHealthView extends NativeCatalogContract {
@@ -452,6 +299,7 @@ export interface CheckNativeModelHealth extends NativeCatalogContract {
   reason: string;
   expectedVersion: string;
   configurationCommandId: string;
+  deploymentId?: string;
 }
 export interface NativeCurrentModelQualificationView extends NativeCatalogContract {
   modelId: string;
@@ -560,7 +408,6 @@ export interface NativeDiagnosticPreflight extends NativeCatalogContract {
   state: 'READY' | 'BLOCKED';
   blockedReasons: string[];
 }
-
 
 /** Functional observations from the original Main report; qualification and fees have separate sources. */
 export interface NativeDiagnosticFunctionalResult {

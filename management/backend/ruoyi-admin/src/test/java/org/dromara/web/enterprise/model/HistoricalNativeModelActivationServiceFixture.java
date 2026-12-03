@@ -1,7 +1,5 @@
 package org.dromara.web.enterprise.model;
 
-import org.dromara.web.enterprise.model.NativeModelActivationService.Request;
-
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
 import org.dromara.web.enterprise.integration.*;
@@ -12,6 +10,10 @@ import java.util.UUID;
 
 /** Test-only historical command construction; never registered with Spring or packaged as runtime behavior. */
 public final class HistoricalNativeModelActivationServiceFixture {
+    public record Request(String contractVersion, NativeV1Contracts.ExecutionBackend executionBackend, String commandId,
+                          String reason, String expectedVersion, String modelRevision, String priceRevision,
+                          String checkId, String previewId) { }
+
     private final EnterpriseStore store;
     private final EnterpriseSessions sessions;
     private final AiJson json;

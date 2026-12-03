@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { Enterprise } from './enterprise.js';
+import { observeExistingSessionAccess } from './existing-model-grants.js';
 import type { NativeSessionDeployment } from './native-session.js';
 
 type Configuration = { model: Record<string, any>; path: string; saved: { commandId: string } };
@@ -44,44 +45,13 @@ export async function verifyNativeProviderRecovery({
   expect(originalSession.fingerprint).toMatch(/^[a-f0-9]{64}$/);
   const employeeId = await deployment.sql('select actor_id::text from enterprise_ai_desktop_session limit 1');
   expect(employeeId).toMatch(/^[1-9][0-9]*$/);
-  const syncRequest = async (method = 'GET') => {
-    const response = await fetch(
-      deployment.baseURL +
-        '/api/enterprise/ai/grants/USER/' +
-        employeeId +
-        '/session-sync' +
-        (method === 'POST' ? ':reconcile' : ''),
-      {
-        method,
-        headers: {
-          Authorization: 'Bearer ' + admin.token,
-          'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1',
-          'Content-Type': 'application/json'
-        },
-        ...(method === 'POST' ? { body: '{}' } : {}),
-        signal: AbortSignal.timeout(60_000)
-      }
-    );
-    const result = await response.json();
-    if (method === 'GET' && response.status === 409 && result.errorCode === 'SESSION_ACCESS_SOURCE_UNAVAILABLE') {
-      proof.pendingSyncSourceReads = (proof.pendingSyncSourceReads ?? 0) + 1;
-      return null; // Only this documented, read-only asynchronous source window is polled.
-    }
-    expect(response.status, String(result.errorCode ?? result.code)).toBe(200);
-    return result.data;
-  };
   const synchronize = async (phase: string, modelCount: number, blocked: boolean) => {
-    let explicitRetry = false;
-    let latest: any;
+    let latest: Awaited<ReturnType<typeof observeExistingSessionAccess>>;
     await expect
       .poll(
         async () => {
-          latest = await syncRequest();
+          latest = await observeExistingSessionAccess(deployment, 'USER', employeeId);
           if (!latest) return false;
-          if (latest.retryRequired > 0 && !explicitRetry) {
-            explicitRetry = true; // Existing administrator action, at most once in this explicit phase.
-            latest = await syncRequest('POST');
-          }
           const facts = JSON.parse(
             await deployment.sql(`select row_to_json(x) from
         (select c.version=b.control_version as current,b.id::text as id from enterprise_ai_control_state c
@@ -109,9 +79,9 @@ export async function verifyNativeProviderRecovery({
       .toBe(true);
     (proof.synchronization ??= []).push({
       phase,
-      explicitAdministratorRetry: explicitRetry,
-      batchId: latest.batchId,
-      nativeReadbackMatched: latest.nativeReadbackMatched,
+      explicitAdministratorRetry: false,
+      batchId: latest!.batchId,
+      nativeReadbackMatched: latest!.nativeReadbackMatched,
       modelCount,
       blocked
     });

@@ -20,7 +20,9 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     private final URI origin;private final SSLContext tls;private final String certificatePin;private final AiJson json;private final char[] master;private volatile boolean closed;
     private static final int MAX_BODY=262144,MAX_HEADERS=16384,TIMEOUT_MS=10000;
     private enum Reply {
-        JSON("application/json",MAX_BODY,4096,MAX_HEADERS), CSV("text/csv",4*1024*1024,16384,262144);
+        JSON("application/json",MAX_BODY,4096,MAX_HEADERS),
+        CATALOG("application/json",8*1024*1024,16384,262144),
+        CSV("text/csv",4*1024*1024,16384,262144);
         final String mediaType;final int maxBody,maxChunks,maxFraming;
         Reply(String mediaType,int maxBody,int maxChunks,int maxFraming){this.mediaType=mediaType;this.maxBody=maxBody;this.maxChunks=maxChunks;this.maxFraming=maxFraming;}
     }
@@ -43,9 +45,26 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     Response exchange(String method,String path,String body) {
         return exchange(method,path,body,java.time.Duration.ofMillis(TIMEOUT_MS));
     }
+    Response exchangeForWrite(String method, String path, String body, String checkpoint) {
+        try {
+            return exchange(method, path, body);
+        } catch (EnterpriseException failure) {
+            if (!"NATIVE_CREDENTIAL_RESULT_UNKNOWN".equals(failure.code())) throw failure;
+            throw new EnterpriseException("NATIVE_RESULT_UNKNOWN", 503, "网关写入结果待核对", Map.of("checkpoint", checkpoint));
+        }
+    }
     /** Bound this individual native request by the caller's remaining observation budget. */
     Response exchange(String method,String path,String body,java.time.Duration timeout) {
         return exchange(method,path,body,timeout,Reply.JSON);
+    }
+    /** The fixed catalog and deployment inventory can exceed the ordinary API response budget. */
+    Response catalog(String path) {
+        if (!Set.of("/public/providers/fields", "/public/litellm_model_cost_map?catalog_only=true", "/credentials",
+            "/config/list?config_type=general_settings").contains(path)
+            && !path.matches("/v2/model/info\\?size=100&page=[1-9][0-9]{0,2}")
+            && !path.matches("/v1/models\\?return_wildcard_routes=false(&team_id=[A-Za-z0-9_%.~*-]+)?")
+            && !path.matches("/health\\?model_id=[A-Za-z0-9_%.~*-]+")) throw AiJson.invalid();
+        return exchange("GET", path, null, Duration.ofMillis(TIMEOUT_MS), Reply.CATALOG);
     }
     /** Only the closed Organization CSV adapter may opt in to the larger binary reply budget. */
     Response exportCsv(String path) {
@@ -53,12 +72,13 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
         return exchange("GET",path,null,Duration.ofMillis(TIMEOUT_MS),Reply.CSV);
     }
     private Response exchange(String method,String path,String body,Duration timeout,Reply reply) {
-        external();if(closed)throw unknown();
+        external();if(closed)throw notSent();
         if(timeout==null || timeout.isZero() || timeout.isNegative()
             || timeout.compareTo(java.time.Duration.ofMillis(TIMEOUT_MS))>0)throw AiJson.invalid();
         byte[] payload=body==null?new byte[0]:body.getBytes(StandardCharsets.UTF_8);
         int port=origin.getPort()<0?443:origin.getPort();
         // A fresh raw TLS socket sends exactly one HTTP request. JDK HTTP reconnect/retry behavior cannot repeat POST.
+        boolean possiblySent = false;
         try(var socket=(SSLSocket)tls.getSocketFactory().createSocket()) {
             long deadline=System.nanoTime()+timeout.toNanos();
             try {
@@ -66,6 +86,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
                 socket.connect(new InetSocketAddress(origin.getHost(),port),remaining(deadline));socket.setSoTimeout(remaining(deadline));socket.startHandshake();
                 var peer=(X509Certificate)socket.getSession().getPeerCertificates()[0];if(!certificatePin.equals(GatewayServiceIdentity.fingerprint(peer)))throw unknown();
                 var output=socket.getOutputStream();String authority=origin.getHost()+":"+port;
+                possiblySent = true;
                 output.write((method+" "+path+" HTTP/1.1\r\nHost: "+authority+"\r\nAuthorization: Bearer "+new String(master)+"\r\nConnection: close\r\nAccept: "+reply.mediaType+"\r\nContent-Type: application/json\r\nContent-Length: "+payload.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));output.write(payload);output.flush();
                 var input=new BufferedInputStream(new FilterInputStream(socket.getInputStream()){
                     @Override public int read() throws IOException {socket.setSoTimeout(remaining(deadline));return super.read();}
@@ -94,7 +115,13 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
                 // JSSE may drain the peer's input again during close. The HTTP response has already been read or failed.
                 if (!socket.isClosed()) socket.setSoTimeout(1);
             }
-        }catch(EnterpriseException failure){throw failure;}catch(Exception ignored){throw unknown();}finally{Arrays.fill(payload,(byte)0);}
+        } catch (EnterpriseException failure) {
+            throw possiblySent ? failure : notSent();
+        } catch (Exception failure) {
+            throw possiblySent ? unknown() : notSent();
+        } finally {
+            Arrays.fill(payload, (byte) 0);
+        }
     }
     private static int remaining(long deadline) throws SocketTimeoutException {
         long nanos=deadline-System.nanoTime();if(nanos<=0)throw new SocketTimeoutException("Native management deadline elapsed");
@@ -114,6 +141,9 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     }
     @Override public void close(){closed=true;Arrays.fill(master,'\0');}
     private static void external(){if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Native key management must run outside PG transactions");}
+    private static EnterpriseException notSent() {
+        return new EnterpriseException("NATIVE_REQUEST_NOT_SENT", 503, "网关请求尚未发出");
+    }
     private static EnterpriseException unknown(){return new EnterpriseException("NATIVE_CREDENTIAL_RESULT_UNKNOWN",503,"网关凭据结果待核对");}
     private static EnterpriseException bodyLimit(Reply reply){return reply==Reply.CSV?new EnterpriseException("NATIVE_USAGE_EXPORT_LIMIT",413,"原生 CSV 超过 4 MiB，请缩小日期范围"):unknown();}
 }

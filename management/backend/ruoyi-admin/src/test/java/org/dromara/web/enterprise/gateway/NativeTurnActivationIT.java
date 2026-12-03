@@ -349,13 +349,13 @@ class NativeTurnActivationIT {
         if(confirmed)confirm(held);
         long activations=count("enterprise_ai_native_turn_activation");
         String holdState=confirmed?"CONFIRMED":"HELD";
-        if(change.endsWith("GRANT"))saveWaitingRequestGrant(policy,false);else qualified.set(false);
+        if(change.endsWith("GRANT"))saveWaitingRequestGrant(false);else qualified.set(false);
         var denied=permissions.calculatePending().orElseThrow();
         assertNotEquals(original.id(),denied.id());
         assertEquals("REVOKED",jdbc.queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential()));
         assertEquals("INVALIDATED",jdbc.queryForObject("select state from enterprise_ai_native_delivery where id=?::uuid",String.class,prepared.delivery()));
         assertEquals(1L,new NativeModelPermissionRevocations(store).status(denied.id()).originalCleanupPending());
-        if(change.endsWith("GRANT"))saveWaitingRequestGrant(policy,true);else qualified.set(true);
+        if(change.endsWith("GRANT"))saveWaitingRequestGrant(true);else qualified.set(true);
         var restored=permissions.calculatePending().orElseThrow();
         if(change.endsWith("QUALIFICATION"))assertEquals(original.source(),restored.source());
         assertEquals(List.of("200"),policy.snapshot().effective(new AiGrantContracts.Subject(AiGrantContracts.SubjectType.USER,"42")).effective());
@@ -373,14 +373,10 @@ class NativeTurnActivationIT {
         assertEquals("REVOKED",jdbc.queryForObject("select state from enterprise_ai_native_credential where id=?::uuid",String.class,prepared.credential()));
         assertEquals(1L,count("enterprise_ai_native_permission_key_revocation"));
     }
-    private void saveWaitingRequestGrant(ModelGrantPolicy policy,boolean allow){
-        var control=new AiControlService(jdbc);var source=new ModelControlImpactSource(store,JSON,policy);
-        var digest=new CommandDigest(MAPPER,"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32]));
-        var impacts=new AiImpactService(store,JSON,digest,List.of(source));
-        var grants=new ModelGrantService(store,JSON,policy,impacts,control,source);
-        var before=grants.get(ADMIN,"ENTERPRISE","1");var models=allow?List.of("200"):List.<String>of();
-        var preview=grants.preview(ADMIN,new AiGrantContracts.GrantPreviewRequest(AiGrantContracts.SubjectType.ENTERPRISE,"1",before.version(),AiGrantContracts.AllowMode.EXPLICIT,models,List.of()));
-        grants.save(ADMIN,"ENTERPRISE","1",new AiGrantContracts.SaveGrant(uuid(),"等待中请求撤权联验",before.version(),preview.previewId(),AiGrantContracts.AllowMode.EXPLICIT,models,List.of()));
+    private void saveWaitingRequestGrant(boolean allow){
+        var subject=ModelGrantPolicy.subject("ENTERPRISE","1");
+        org.dromara.web.enterprise.model.ExistingModelGrantFixture.seed(store,new AiControlService(jdbc),
+            subject,AiGrantContracts.AllowMode.EXPLICIT,allow?List.of("200"):List.of(),List.of());
     }
     @Test void businessAuthorityRejectsGrantWithdrawalBeforeObservation(){
         businessAuthority();jdbc.update("delete from enterprise_ai_model_grant_item where model_id=200");

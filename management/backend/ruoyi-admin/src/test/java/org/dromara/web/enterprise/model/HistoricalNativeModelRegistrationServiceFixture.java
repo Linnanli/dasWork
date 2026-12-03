@@ -1,13 +1,13 @@
 package org.dromara.web.enterprise.model;
 
-import org.dromara.web.enterprise.model.NativeModelRegistrationService.Request;
-
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.integration.*;
 import java.util.*;
 
 /** Test-only historical command construction; never registered with Spring or packaged as runtime behavior. */
 public final class HistoricalNativeModelRegistrationServiceFixture {
+    public record Request(String commandId, String reason, String expectedVersion) { }
+
     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final AiJson json;
     private final AiOperationService operations;private final NativeModelIntentRepository intents;
     public HistoricalNativeModelRegistrationServiceFixture(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,AiOperationService operations,NativeModelIntentRepository intents){

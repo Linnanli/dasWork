@@ -7,6 +7,7 @@ import type { UserInfo } from '@/api/system/user/types';
 export interface SetupStatus { mode: 'TEMPLATE' | 'ENTERPRISE'; state: 'NOT_INITIALIZED' | 'READY' | 'BLOCKED' }
 export interface SessionResult { token: string; purpose: EnterpriseIdentity['purpose']; user: Omit<EnterpriseIdentity, 'purpose'>; expiresAt?: string }
 export interface Department { id: string; code: string; name: string; parentId: string | null; parentCode: string | null; status: 'ACTIVE' | 'DISABLED'; version: number; isRoot: boolean; deptCategory?: string; orderNum?: number; leader?: string; phone?: string; email?: string; createdAt?: string }
+export interface OrganizationWrite { operationId?: string }
 export interface ManagementScope { departmentId: string; includeChildren: boolean }
 export interface IntegrationState { state: 'NOT_INTEGRATED' }
 export interface Person {
@@ -24,8 +25,8 @@ export interface Page<T> { items: T[]; total: number; page: number; pageSize: nu
 export interface Audit { id: string; actorLogin: string; action: string; before: unknown; after: unknown; reason: string; result: string; createdAt: string }
 export interface ImportCapacity { configured: boolean; validated: boolean; maxBytes: number; maxRows: number }
 export type ImportKind = 'DEPARTMENTS' | 'PEOPLE';
-export interface ImportCounts { added: number; updated: number; moved: number; errors: number }
-export interface ImportResult { batchId: string; state: 'COMMITTED'; counts: ImportCounts; rows: Array<{ rowNumber: number; object: string; state: 'SAVED' | 'FAILED'; action?: string; errors: Array<{ code: string; message: string }> }>; items: Array<{ id: string; login?: string; code?: string; deliveryId?: string; expiresAt?: string }> }
+export interface ImportCounts { added: number; updated: number; moved: number; errors: number; pending?: number; failedRestored?: number; reviewRequired?: number }
+export interface ImportResult { batchId: string; state: 'COMMITTED'; counts: ImportCounts; rows: Array<{ rowNumber: number; object: string; state: 'SAVED' | 'FAILED' | 'FAILED_RESTORED' | 'PENDING' | 'REVIEW_REQUIRED'; operationId?: string; action?: string; errors: Array<{ code: string; message: string }> }>; items: Array<{ id: string; login?: string; code?: string; deliveryId?: string; expiresAt?: string }> }
 export interface ImportProgress extends Omit<ImportResult, 'state'> { state: 'COMMITTING'; processedRows: number; totalRows: number }
 export interface ImportPreview {
   batchId: string; kind: ImportKind; mode: 'ADD' | 'UPDATE' | 'UPSERT'; state: string; version: number; counts: ImportCounts;
@@ -50,14 +51,14 @@ export const resetLogin = (data: { login: string; code: string }) => post<Sessio
 export const queryCommand = (commandId: string) => get<{ commandId: string; result: unknown }>(`/commands/${encodeURIComponent(commandId)}`);
 export const listDepartments = () => get<{ items: Department[] }>('/departments');
 export const createDepartment = (data: WriteCommand & { code: string; name: string; parentId?: string | null; deptCategory?: string; orderNum?: number; leader?: string | number; phone?: string; email?: string; status?: Department['status'] }) => post<Department>('/departments', data);
-export const updateDepartment = (id: string, data: WriteCommand & { name: string; parentId?: string | null; deptCategory?: string; orderNum?: number; leader?: string | number; phone?: string; email?: string; status?: Department['status'] }) => put<Department>(`/departments/${id}`, data);
+export const updateDepartment = (id: string, data: WriteCommand & { name: string; parentId?: string | null; deptCategory?: string; orderNum?: number; leader?: string | number; phone?: string; email?: string; status?: Department['status'] }) => put<Department & OrganizationWrite>(`/departments/${id}`, data);
 export const departmentImpact = (id: string, parentId?: string | null) => get<{ childCount: number; memberCount: number; historyCount: number; version: number; models: IntegrationState; tasks: IntegrationState }>(`/departments/${id}/impact`, { parentId: parentId || '' });
 export const changeDepartmentStatus = (id: string, data: WriteCommand & { status: Department['status'] }) => post<Department>(`/departments/${id}/status`, data);
 export const deleteDepartment = (id: string, data: WriteCommand) => enterpriseRequest<Department>({ url: `/enterprise/departments/${id}`, method: 'delete', data });
 export const listPeople = (params: object) => get<Page<Person>>('/people', params);
 export const getPerson = (id: string) => get<Person>(`/people/${id}`);
 export const createPerson = (data: WriteCommand & { login: string; name: string; departmentId?: string; jobNumber?: string; email?: string; phoneNumber?: string; gender?: string; remark?: string; postIds?: Array<string | number> }) => post<Person & DeliveryReference>('/people', data);
-export const updatePerson = (id: string, data: WriteCommand & { name: string; departmentId?: string; jobNumber?: string; email?: string; phoneNumber?: string; gender?: string; remark?: string; postIds?: Array<string | number> }) => put<Person>(`/people/${id}`, data);
+export const updatePerson = (id: string, data: WriteCommand & { name: string; departmentId?: string; jobNumber?: string; email?: string; phoneNumber?: string; gender?: string; remark?: string; postIds?: Array<string | number> }) => put<Person & OrganizationWrite>(`/people/${id}`, data);
 export const personImpact = (id: string, departmentId: string) => get<{ version: number; managementScopesUnchanged: boolean; historyUnchanged: boolean; models: IntegrationState; budget: IntegrationState; tasks: IntegrationState }>(`/people/${id}/impact`, { departmentId });
 export const updatePersonRole = (id: string, data: WriteCommand & { role: EnterpriseRole; managementScopes: ManagementScope[] }) => put<Person>(`/people/${id}/role`, data);
 export const changePersonStatus = (id: string, data: WriteCommand & { state: 'ACTIVE' | 'DISABLED'; confirmationLogin: string }) => post<Person>(`/people/${id}/status`, data);

@@ -316,7 +316,7 @@ SH
 
 核对 LiteLLM 的默认路由经 `default`。历史通道开启时，Java 的 `9443` 应拒绝无客户端证书的请求。关闭历史通道时，桌面 V3 应能取得网关配置。
 
-验证部署装配影响的登录、Key、模型响应和退出时，可运行下面的单条 Desktop 场景。在 `management/frontend` 执行，三个镜像 ID 均取 `docker image inspect --format '{{.Id}}'` 的结果。
+验证空实例的部署装配、登录、Key 和模型响应时，在 `management/frontend` 执行下面的 Desktop 场景。三个镜像 ID 均取 `docker image inspect --format '{{.Id}}'` 的结果。
 
 ```bash
 MANAGEMENT_NATIVE_BROWSER=true \
@@ -324,7 +324,11 @@ MANAGEMENT_NATIVE_HEALTH=true \
 MANAGEMENT_NATIVE_SESSION=true \
 MANAGEMENT_NATIVE_PROFILE=true \
 MANAGEMENT_NATIVE_SESSION_SCENARIO=NATIVE_PROFILE \
+MANAGEMENT_NATIVE_PROFILE_SCENARIO=CATALOG_OWNERSHIP \
 MANAGEMENT_NATIVE_PRODUCTION_IMAGES=true \
+MANAGEMENT_NATIVE_COMMUNITY_PROVIDER=true \
+MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT="$native_source_commit" \
+MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE="$native_source_tree" \
 MANAGEMENT_NATIVE_IMAGE="$native_image_id" \
 MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID="$native_image_id" \
 MANAGEMENT_PRODUCTION_BACKEND_IMAGE_ID="$backend_image_id" \
@@ -335,7 +339,7 @@ MANAGEMENT_PRODUCTION_FRONTEND_IMAGE_ID="$frontend_image_id" \
 
 macOS 系统 OpenSSL 不是 3 时另设 `DASWORK_TEST_OPENSSL_BIN`。该场景需要既有 Desktop 构建与 app-server 测试依赖，使用独立项目、临时端口、数据库及证书，退出时按标签清理。以产品 CLI 启动独立的合成上游场景时，另设 `MANAGEMENT_NATIVE_COMMUNITY_PROVIDER=true`，并把镜像的 `org.daswork.source-commit` 和 `org.daswork.source-tree` 标签值分别传给 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT` 和 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE`。[部署验收记录](../../docs/verification/litellm-enterprise-rewrite/2026-11-29-v109-legacy-retirement.json)
 
-只复验实际桌面的网关 401、上游 401、流内失败和原对话续发时，在同一命令增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=AUTH_RECOVERY`。使用同一版本构建的管理端前后端镜像，避免旧界面的配置核对挡住 Provider 启用。
+以下扩展场景的记录来自旧目录阶段，前置准备仍依赖当时的管理入口。空实例的新目录验证使用上面的 `CATALOG_OWNERSHIP`。旧场景 `AUTH_RECOVERY` 覆盖实际桌面的网关 401、上游 401、流内失败和原对话续发。
 
 预算场景复用产品 `native.yaml` 和 Redis 库 2。在同一命令中设置 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=BUDGET_RECOVERY`，可验证真实 Desktop 调零、恢复额度、原生 Redis 网络故障和原对话恢复。设置 `BUDGET_CONCURRENCY` 可用两个员工实际签发的 Key 验证单实例共同祖先额度和兄弟部门隔离。
 

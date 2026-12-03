@@ -38,25 +38,43 @@ public final class NativeModelCatalogService {
             ProviderConfigurationService.version(current.get("version").toString(),request.expectedVersion());
             if(request.baseRevision()!=null && store.jdbc().queryForList("select revision from enterprise_ai_model_revision where model_id=? and revision=? and retired_at is null",model,AiJson.version(request.baseRevision(),false)).isEmpty())throw notFound();
             long provider=AiJson.version(request.providerId(),false),config=AiJson.version(request.providerConfigVersion(),false);
-            org.dromara.web.enterprise.credential.NativeProviderCredentialDeletionService.requireWritable(store,provider);
-            var rows=store.jdbc().queryForList("select state,native_credential_name from enterprise_ai_provider where id=?",provider);
-            if(rows.size()!=1 || "ARCHIVED".equals(rows.getFirst().get("state")) || rows.getFirst().get("native_credential_name")==null)throw sourceUnavailable();
-            var credential=new NativeCredentialApiAdapter.ManagedReference(provider,rows.getFirst().get("native_credential_name").toString());
+            var rows=store.jdbc().queryForList("select state,native_credential_name,current_config_version from enterprise_ai_provider where id=?",provider);
+            if(rows.size()!=1 || "ARCHIVED".equals(rows.getFirst().get("state")) || !Objects.equals(rows.getFirst().get("current_config_version"),config))throw sourceUnavailable();
             var draft=prepareMapping(request,provider,config);long revision=number(current,"next_revision");
+            String credential;
+            if(request.providerType()==null){
+                if(request.credentialName()!=null || rows.getFirst().get("native_credential_name")==null)throw sourceUnavailable();
+                org.dromara.web.enterprise.credential.NativeProviderCredentialDeletionService.requireWritable(store,provider);
+                credential=new NativeCredentialApiAdapter.ManagedReference(provider,rows.getFirst().get("native_credential_name").toString()).name();
+            }else{
+                NativeProviderCatalogService.slug(request.providerType());
+                NativeProviderCatalogService.upstream(request.providerType(),draft.upstream());
+                credential=request.credentialName();
+                if(credential!=null)requireNamedBinding(credential,request.providerType(),draft.endpoint());
+            }
             var inference=new LinkedHashMap<>(json.map(request));
             for(String key:List.of("commandId","reason","expectedVersion","baseRevision"))inference.remove(key);
-            inference.put("alias",current.get("alias"));inference.put("endpoint",draft.endpoint());inference.put("nativeCredentialName",credential.name());
+            inference.put("alias",current.get("alias"));inference.put("endpoint",draft.endpoint());inference.put("nativeCredentialName",credential);
             inference.put("upstreamModel",draft.upstream());inference.put("upstreamVersionOrAlias",draft.upstreamVersion());
             inference.put("inputTypes",draft.inputs());inference.put("requiredCapabilities",draft.capabilities());
             String hash=hash("AI_NATIVE_INFERENCE_CONFIG",id,inference);
             var snapshot=new AiCatalogContracts.ModelRevisionSnapshot(id,String.valueOf(revision),request.providerId(),request.providerConfigVersion(),null,
                 draft.upstream(),draft.upstreamVersion(),draft.inputs(),request.contextTokens(),request.maxOutputTokens(),draft.capabilities(),hash,draft.missing(),null);
             store.jdbc().update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(?,?,?,?,?,?::jsonb)",model,revision,provider,config,hash,json.write(snapshot));
-            store.jdbc().update("insert into enterprise_ai_native_model_mapping(model_id,model_revision,provider_id,native_credential_name,origin_command_id,actor_id) values(?,?,?,?,?,?)",model,revision,provider,credential.name(),request.commandId(),actor.userId());
+            store.jdbc().update("insert into enterprise_ai_native_model_mapping(model_id,model_revision,provider_id,native_credential_name,origin_command_id,actor_id,provider_type) values(?,?,?,?,?,?,?)",
+                model,revision,provider,credential,request.commandId(),actor.userId(),request.providerType());
             store.jdbc().update("update enterprise_ai_model set current_native_mapping_revision=?,next_revision=next_revision+1,version=version+1,updated_at=now() where id=?",revision,model);control.catalogChanged();
             var result=new RevisionResult(VERSION,LITELLM_DB_API,String.valueOf(number(current,"version")+1),revision(model,revision));
             store.audit(actor,"AI_NATIVE_MODEL_MAPPING_SAVE","AI_MODEL",id,Map.of(),json.map(result),request.reason());return json.map(result);
         })),RevisionResult.class);
+    }
+    long requireNamedBinding(String name,String provider,String endpoint){
+        var rows=store.jdbc().queryForList("""
+            select generation from enterprise_ai_named_credential
+            where name=? and provider_type=? and endpoint=? and state='READY'
+            """,name,provider,endpoint);
+        if(rows.size()!=1)throw new EnterpriseException("NATIVE_CREDENTIAL_BINDING_UNAVAILABLE",409,"凭证不可用或与供应商、端点不匹配");
+        return EnterpriseStore.number(rows.getFirst().get("generation"));
     }
     public CurrentMapping currentMapping(EnterpriseActor actor,String id){
         long model=AiJson.version(id,false);return read(actor,()->{
@@ -132,7 +150,7 @@ public final class NativeModelCatalogService {
     }
     private RevisionView revision(long model,long revision){
         var rows=store.jdbc().queryForList("""
-            select r.snapshot,r.retired_at,m.credential_version,m.native_credential_name,o.cancel_requested,o.state as operation_state,p.state as provider_state,
+            select r.snapshot,r.retired_at,m.credential_version,m.native_credential_name,m.provider_type,o.cancel_requested,o.state as operation_state,p.state as provider_state,
              exists(select 1 from enterprise_ai_native_credential_reference_fence f where f.provider_id=m.provider_id and f.credential_version=m.credential_version) as source_closed
             from enterprise_ai_model_revision r left join enterprise_ai_native_model_mapping m on m.model_id=r.model_id and m.model_revision=r.revision
             left join enterprise_ai_operation o on o.id=m.credential_operation_id
@@ -141,9 +159,9 @@ public final class NativeModelCatalogService {
             """,model,revision);
         if(rows.isEmpty())throw notFound();var row=rows.getFirst();var value=json.read(row.get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
         String nativeName=Objects.toString(row.get("native_credential_name"),null);
-        String state=nativeName!=null?("ARCHIVED".equals(row.get("provider_state"))?"CLOSED":"BOUND_CONFIGURATION_UNVERIFIED"):
+        String state=row.get("provider_type")!=null && nativeName==null?"DIRECT":nativeName!=null?("ARCHIVED".equals(row.get("provider_state"))?"CLOSED":"BOUND_CONFIGURATION_UNVERIFIED"):
             row.get("credential_version")==null?"UNRECONCILED":Boolean.TRUE.equals(row.get("cancel_requested")) || Boolean.TRUE.equals(row.get("source_closed")) || List.of("FAILED","CANCELLED").contains(row.get("operation_state")) || "ARCHIVED".equals(row.get("provider_state"))?"CLOSED":"ACKNOWLEDGED_ADOPTION_UNVERIFIED";
-        return new RevisionView(VERSION,LITELLM_DB_API,value.modelId(),value.revision(),value.providerId(),value.providerConfigVersion(),Objects.toString(row.get("credential_version"),null),value.upstreamModel(),value.upstreamVersionOrAlias(),value.inputTypes(),value.contextTokens(),value.maxOutputTokens(),value.requiredCapabilities(),value.configDigest(),value.missingFields(),row.get("retired_at")==null?null:EnterpriseStore.instant(row.get("retired_at")).toString(),state,nativeName);
+        return new RevisionView(VERSION,LITELLM_DB_API,value.modelId(),value.revision(),value.providerId(),value.providerConfigVersion(),Objects.toString(row.get("credential_version"),null),value.upstreamModel(),value.upstreamVersionOrAlias(),value.inputTypes(),value.contextTokens(),value.maxOutputTokens(),value.requiredCapabilities(),value.configDigest(),value.missingFields(),row.get("retired_at")==null?null:EnterpriseStore.instant(row.get("retired_at")).toString(),state,nativeName,Objects.toString(row.get("provider_type"),null));
     }
     private PriceView price(long model,long price){
         var rows=store.jdbc().queryForList("select * from enterprise_ai_price_revision where model_id=? and revision=? and cost_source='LITELLM_NATIVE'",model,price);

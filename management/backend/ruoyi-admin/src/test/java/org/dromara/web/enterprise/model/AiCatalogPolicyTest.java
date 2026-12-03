@@ -19,6 +19,14 @@ class AiCatalogPolicyTest {
         assertFalse(new AiCatalogPolicy("","").capabilities().readiness().configurationReady());
         assertFalse(policy.capabilities().readiness().checkReady());
     }
+    @Test void nativeChatDefaultsStillPassThroughEnterpriseEgressPolicy(){
+        var catalog = new NativeProviderCatalogService(null, null, new AiCatalogPolicy("api.deepseek.com,api.provider.test", "CNY"));
+        assertEquals("https://api.deepseek.com/beta", catalog.endpoint(NativeProviderCatalogService.DEEPSEEK, null));
+        assertEquals("https://api.provider.test/v1", catalog.endpoint(NativeProviderCatalogService.COMPATIBLE, "https://api.provider.test/v1"));
+        assertThrows(EnterpriseException.class, () -> catalog.endpoint(NativeProviderCatalogService.COMPATIBLE, null));
+        var blocked = new NativeProviderCatalogService(null, null, policy);
+        assertThrows(EnterpriseException.class, () -> blocked.endpoint(NativeProviderCatalogService.DEEPSEEK, null));
+    }
     @Test void decimalValidationKeepsExactZeroAndTinyAmountsAndRejectsRounding(){
         for(String valid:List.of("0","0.000000000000000001","99999999999999999999.999999999999999999"))assertEquals(valid,AiCatalogPolicy.price(valid));
         for(String bad:List.of("-1","1e-8","NaN","01.0","0.0000000000000000001","100000000000000000000"," 1 "))

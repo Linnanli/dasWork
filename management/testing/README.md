@@ -49,6 +49,27 @@ Java 和 Playwright 共用 [5 份 Excel 样本](fixtures/import/)。样本覆盖
 
 独立诊断延期期间，`DiagnosticRetirementGateTest`、`DesktopSessionLoginIT` 和 [浏览器退役回归](../frontend/tests/e2e/ai-diagnostic-retirement.spec.ts) 覆盖新建返回 `410`、历史查询和相关清理边界。原生会话 Key 的签发、同步及撤销由现行网关用例覆盖。
 
+### 企业双写恢复与原生目录切换
+
+在 `management/backend` 运行以下命令。`native_image` 使用仓库固定的 1.109.1 社区版镜像，`native_image_id` 使用该镜像的完整 ID。用例启动独立的 PostgreSQL、Redis 和 LiteLLM，经在线管理接口提交调岗、部门层级、XLSX 导入和授权命令。测试通过 PostgreSQL 约束及真实 TLS 故障控制提交与回包边界，并核对两侧状态。
+
+```sh
+./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+  -DskipTests=false -Dtest=NativeV1AdminAdapterTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test='NativeManagementPublicHttpIT,NativeSessionAccessIT,NativeBaselineIT#freshInstallIsRepeatableAndCreatesNoExecutionAuthority+nativeCatalogUpgradePreservesHistoricalModelsAndEmployees' \
+  -Ddaswork.native.public-http=true -Ddaswork.native.image="$native_image" \
+  -Ddaswork.native.expected-image-id="$native_image_id" verify
+```
+
+验证空实例时，使用单机部署说明中的隔离环境变量并启用 `MANAGEMENT_NATIVE_COMMUNITY_PROVIDER=true`。在 `management/frontend` 执行以下命令，从管理页保存第一份凭证和部署，核对原生暂停和恢复、PostgreSQL 记录与旧路由退役。
+
+```sh
+./node_modules/.bin/playwright test tests/e2e/ai-native-management-positive.spec.ts \
+  --project=chromium --workers=1
+```
+
+复验受管桌面时，使用相同环境变量并设置 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=CATALOG_OWNERSHIP`，执行 `tests/e2e/desktop-native-session.spec.ts`。该场景使用空实例的原生目录，通过桌面登录和对话入口使用同一个会话 Key 调用改名前后的模型。随后暂停隔离数据库的一次 Key 更新并终止 Java 容器，重启后核对原操作只有一次网关写入，员工转入目标 Team，Key 标识和期限保持一致。上游与测试凭据均为本地合成数据。[单机部署验证](../../deployments/daswork/README.md#隔离环境验证)
+
 ## 报告与 CI
 
 - Java 报告位于 `backend/**/target/surefire-reports/` 和 `backend/ruoyi-admin/target/failsafe-reports/`。

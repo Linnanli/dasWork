@@ -195,6 +195,7 @@ export class NativeManagementDeployment extends Deployment {
             ...(diagnosticSubject ? { 'native-diagnostic-subject': diagnosticSubject } : {}),
             'native-management': {
               enabled: true,
+              'exclusive-enterprise': true,
               'admin-origin': 'https://litellm:4000',
               'admin-certificate-sha256': pin,
               'admin-trust-store': '/test-native/trust.p12',
@@ -213,12 +214,15 @@ export class NativeManagementDeployment extends Deployment {
       join(this.tlsRoot, 'config.yaml'),
       `model_list: []
 general_settings:
+  store_model_in_db: true
   master_key: os.environ/LITELLM_MASTER_KEY
   background_health_checks: false
   apply_user_budget_to_team_keys: true
   fail_closed_budget_enforcement: true
   disable_budget_reservation: false
   disable_reset_budget: false
+router_settings:
+  num_retries: 0
 litellm_settings:
   num_retries: 0
   telemetry: false

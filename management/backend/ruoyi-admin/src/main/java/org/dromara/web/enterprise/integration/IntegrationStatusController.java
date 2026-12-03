@@ -30,10 +30,4 @@ public class IntegrationStatusController {
             return new IntegrationStatus(policy.capabilities().readiness().state(),unresolved,Instant.now().toString());
         }));
     }
-    @PostMapping({"/providers/{id}/enable","/models/{id}/activate","/models/{id}/checks"})
-    public R<Void> onlineUnavailable(){sessions.requireAiAdmin();throw new EnterpriseException("CAPABILITY_UNAVAILABLE",503,"在线检查与启用尚未接入，请查看接入状态");}
-    @GetMapping("/models/{id}/checks")
-    public R<Void> checkHistoryUnavailable(){sessions.requireAiAdmin();throw new EnterpriseException("CAPABILITY_UNAVAILABLE",503,"检查报告领域尚未接入");}
-    @GetMapping("/model-checks/{checkId}")
-    public R<Void> checkReportUnavailable(){sessions.requireAiAdmin();throw new EnterpriseException("CAPABILITY_UNAVAILABLE",503,"检查报告领域尚未接入");}
 }

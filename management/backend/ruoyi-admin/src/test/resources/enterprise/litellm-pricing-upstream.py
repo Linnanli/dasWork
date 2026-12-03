@@ -20,15 +20,13 @@ class UsageFixture(BaseHTTPRequestHandler):
             return
         body = json.loads(self.rfile.read(size))
         print("DASWORK_SYNTHETIC_USAGE_MODEL " + json.dumps(body["model"]), flush=True)
-        if body["model"] == "health-reject":
-            encoded = json.dumps({"error": {"message": "synthetic credential rejection", "type": "authentication_error"}}).encode()
-            self.send_response(401)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(encoded)))
-            self.end_headers()
-            self.wfile.write(encoded)
-            return
         case = body["messages"][0]["content"]
+        if case == "retry-503":
+            self.respond(503, {"error": {"message": "synthetic service unavailable", "type": "service_unavailable"}})
+            return
+        if body["model"] == "health-reject":
+            self.respond(401, {"error": {"message": "synthetic credential rejection", "type": "authentication_error"}})
+            return
         prompt = {"long": 150000, "threshold-edge": 128000, "threshold-crossed": 128001}.get(case, 1000)
         prompt_details = {"cached_tokens": 200, "cache_creation_tokens": 100}
         completion_details = {"reasoning_tokens": 20}
@@ -54,8 +52,11 @@ class UsageFixture(BaseHTTPRequestHandler):
                       "prompt_tokens_details": prompt_details,
                       "completion_tokens_details": completion_details},
         }
+        self.respond(200, response)
+
+    def respond(self, status, response):
         encoded = json.dumps(response).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()

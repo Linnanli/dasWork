@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import type { DefaultModelView, ImpactPreview, ModelView } from '../../src/api/enterprise/aiTypes.js';
+import type { DefaultModelView, ImpactPreview } from '../../src/api/enterprise/aiTypes.js';
 import { test, expect, loginPage } from '../fixtures/enterprise.js';
 
 test.beforeEach(async ({ admin }) => {
@@ -15,36 +15,6 @@ const current = (): DefaultModelView => ({
   policyEpoch: '1',
   asOf: new Date().toISOString()
 });
-function model(id: string, active = true): ModelView {
-  return {
-    id,
-    alias: 'default-' + id,
-    displayName: '默认候选 ' + id,
-    description: '',
-    enabled: true,
-    version: '1',
-    isDefault: false,
-    active: active ? { revision: '201', priceRevision: '101' } : null,
-    candidate: null,
-    configuration: {
-      businessState: 'ENABLED',
-      candidateState: null,
-      syncState: 'UNKNOWN',
-      operationId: null,
-      blockedReasons: []
-    },
-    availability: { state: 'UNKNOWN', observedAt: null, stale: true, reasonCodes: [] },
-    authorization: {
-      subjectType: 'ENTERPRISE',
-      subjectId: '1',
-      state: 'ALLOWED',
-      policyEpoch: '1',
-      reasons: [],
-      asOf: new Date().toISOString()
-    },
-    updatedAt: new Date().toISOString()
-  };
-}
 function preview(body: Record<string, unknown>): ImpactPreview {
   return {
     previewId: randomUUID(),
@@ -74,41 +44,39 @@ function preview(body: Record<string, unknown>): ImpactPreview {
     blockedReasons: []
   };
 }
-async function choices(page: Page, rows: ModelView[]) {
-  await page.route('**/api/enterprise/ai/models?**', route => {
-    const url = new URL(route.request().url());
-    if (url.searchParams.get('enabled') !== 'true') return route.continue();
-    const term = url.searchParams.get('search') ?? '';
-    const items = rows.filter(item => item.displayName.includes(term) || item.alias.includes(term));
-    return route.fulfill({
-      json: { code: 200, data: { items, total: items.length, page: 1, pageSize: 20, asOf: new Date().toISOString() } }
-    });
-  });
+async function choices(page: Page, ids: string[]) {
+  await page.route('**/api/enterprise/ai/catalog/native/deployments', route => route.fulfill({
+    json: {
+      code: 200,
+      data: {
+        items: ids.map(id => ({
+          id: 'deployment-' + id,
+          enterpriseGroupId: id,
+          group: '默认候选 ' + id,
+          upstream: 'openai/gpt-4o-mini',
+          source: 'DB',
+          paused: id === '101',
+          pricing: {}
+        }))
+      }
+    }
+  }));
 }
 async function open(page: Page) {
   await loginPage(page, 'test.admin');
   await page.goto('/admin/models');
-  await page.getByRole('button', { name: '设置企业默认', exact: true }).click();
+  await page.getByRole('button', { name: '企业默认模型', exact: true }).click();
   return page.getByRole('dialog', { name: '设置企业默认模型' });
 }
 async function select(page: Page, id: string) {
   await page.getByRole('combobox', { name: '企业默认模型', exact: true }).click();
-  await page.getByText(`默认候选 ${id} · default-${id} · ${id}`, { exact: true }).click();
+  await page.getByRole('option', { name: `默认候选 ${id}`, exact: true }).click();
 }
 
-test('真实后台：未取得业务资格的候选不能设默认，清除经预览提交且刷新无新增写入', async ({
+test('真实后台：清除默认经预览提交，重复读不增加写入', async ({
   page,
-  admin,
   deployment
 }) => {
-  const draft = await admin.post('/enterprise/ai/models', {
-    commandId: randomUUID(),
-    reason: '默认模型拒绝测试',
-    alias: 'default-' + randomUUID().slice(0, 8),
-    displayName: '未取得资格'
-  });
-  // Only the selectable list is synthetic; preview and commands use the actual Java/PG authority.
-  await choices(page, [model(draft.id)]);
   let writes = 0;
   page.on('request', request => {
     if (request.url().endsWith('/enterprise/ai/default-model') && request.method() === 'PUT') writes++;
@@ -116,29 +84,24 @@ test('真实后台：未取得业务资格的候选不能设默认，清除经�
   const dialog = await open(page);
   const confirm = dialog.getByRole('button', { name: /确认设置默认/ });
   await expect(confirm).toBeDisabled();
-  await select(page, draft.id);
-  await dialog.getByLabel('原因', { exact: true }).fill('仅选择模型不能授予资格');
-  await dialog.getByRole('button', { name: /预览影响/ }).click();
-  await expect(dialog.getByText('默认模型必须已启用且具备真实业务资格', { exact: true })).toBeVisible();
-  await expect(confirm).toBeDisabled();
-  expect(writes).toBe(0);
+  await dialog.getByLabel('原因', { exact: true }).fill('清除企业默认模型');
   await dialog.getByLabel('清除默认模型', { exact: true }).check();
   await dialog.getByRole('button', { name: /预览影响/ }).click();
   await expect(dialog.getByRole('button', { name: '确认清除默认', exact: true })).toBeEnabled();
   await dialog.getByRole('button', { name: '确认清除默认', exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(writes).toBe(1);
-  expect(await deployment.sql('select model_id is null from enterprise_ai_model_default where instance_id=1')).toBe(
+  expect(await deployment.sql('select native_group_id is null from enterprise_ai_model_default where instance_id=1')).toBe(
     't'
   );
   expect(await deployment.sql('select version from enterprise_ai_model_default where instance_id=1')).toBe('2');
-  await page.getByRole('button', { name: '重新读取', exact: true }).click();
-  await expect(page.getByText('企业默认：无', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '企业默认模型', exact: true }).click();
+  await expect(page.getByText('当前默认：无', { exact: false })).toBeVisible();
   expect(writes).toBe(1);
 });
 
 test('响应夹具：选择搜索结果、修改后重新预览，回执丢失仅查询原命令且不重发', async ({ page }) => {
-  await choices(page, [model('101', false), model('102'), model('103')]);
+  await choices(page, ['101', '102', '103']);
   let value = current();
   const bodies: Record<string, unknown>[] = [],
     previews: Record<string, unknown>[] = [];
@@ -166,8 +129,6 @@ test('响应夹具：选择搜索结果、修改后重新预览，回执丢失�
   await dialog.getByRole('button', { name: /预览影响/ }).click();
   const confirm = dialog.getByRole('button', { name: /确认设置默认/ });
   await expect(confirm).toBeEnabled();
-  await dialog.getByLabel('搜索活动模型', { exact: true }).fill('103');
-  await dialog.getByLabel('搜索活动模型', { exact: true }).press('Enter');
   await select(page, '103');
   await expect(confirm).toBeDisabled();
   await dialog.getByRole('button', { name: /预览影响/ }).click();
@@ -182,12 +143,13 @@ test('响应夹具：选择搜索结果、修改后重新预览，回执丢失�
   expect(queries).toBe(1);
   expect(previews.map(body => body.proposed)).toEqual([{ modelId: '102' }, { modelId: '103' }]);
   expect(bodies[0]).toMatchObject({ expectedVersion: '1', modelId: '103', reason: '默认不扩大员工权限' });
-  await page.getByRole('button', { name: '重新读取', exact: true }).click();
+  await page.getByRole('button', { name: '企业默认模型', exact: true }).click();
+  await expect(page.getByText('当前默认：103', { exact: false })).toBeVisible();
   expect(bodies).toHaveLength(1);
 });
 
 test('响应夹具：版本冲突必须重读重做预览，失权清除默认表单', async ({ page }) => {
-  await choices(page, [model('102')]);
+  await choices(page, ['102']);
   let value = current(),
     deny = false;
   const versions: string[] = [];
@@ -225,7 +187,7 @@ test('响应夹具：版本冲突必须重读重做预览，失权清除默认�
 });
 
 test('响应夹具：受阻或过期的影响预览不能提交默认配置', async ({ page }) => {
-  await choices(page, [model('102')]);
+  await choices(page, ['102']);
   let reads = 0,
     writes = 0;
   await page.route('**/api/enterprise/ai/default-model', route => {
@@ -241,7 +203,7 @@ test('响应夹具：受阻或过期的影响预览不能提交默认配置', as
         code: 200,
         data: {
           ...result,
-          blockedReasons: reads === 1 ? ['NATIVE_QUALIFICATION_COST_SOURCE_UNAVAILABLE'] : [],
+          blockedReasons: reads === 1 ? ['NATIVE_GROUP_CHANGED'] : [],
           expiresAt: reads === 1 ? result.expiresAt : new Date(Date.now() + 2000).toISOString()
         }
       }

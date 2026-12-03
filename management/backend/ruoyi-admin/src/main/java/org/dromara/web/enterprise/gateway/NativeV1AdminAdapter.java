@@ -65,22 +65,85 @@ public final class NativeV1AdminAdapter {
     }
     void synchronizeDepartmentTeam(NativeModelAccessContract.TeamScope scope) {
         permissionWrite("/team/update", scope.updateBody());
+        var actual = observeDepartmentTeam(scope);
+        if (actual.blocked() != scope.blocked() || !scope.blocked() && !actual.routes().equals(scope.routes()))
+            throw unknown();
     }
 
     /** The Team has been synchronized. The native membership API owns the member's existing budget. */
     void synchronizeSessionMember(NativeModelAccessContract.TeamScope scope, String userId, List<String> routes) {
         nativeId(userId);
         routes.forEach(NativeModelAccessContract::route);
-        var info=map(request("GET","/team/info?team_id="+scope.teamId(),null,Duration.ofSeconds(10)));
-        var team=map(info.get("team_info"));
-        teamModelRoutes(info,scope.teamId(),scope.organizationId());
-        if(!(team.get("members_with_roles") instanceof List<?> members))throw unknown();
-        boolean present=members.stream().map(NativeV1AdminAdapter::map).anyMatch(member->userId.equals(member.get("user_id")));
-        if(!present) {
+        var member = observeSessionMember(scope, userId);
+        // Keep the old restrictive list when blocked Keys represent zero permission.
+        if (member.present() && (routes.isEmpty() || member.routes().equals(routes))) return;
+        if (!member.present()) {
             permissionWrite("/team/member_add",Map.of("team_id",scope.teamId(),"member",Map.of("user_id",userId,"role","user"),"allowed_models",routes));
-        } else if(!routes.isEmpty()) {
-            // Keep the old restrictive list when blocked Keys represent zero permission.
+        } else {
             permissionWrite("/team/member_update",Map.of("team_id",scope.teamId(),"user_id",userId,"allowed_models",routes));
+        }
+        var actual = observeSessionMember(scope, userId);
+        if (!actual.present() || !routes.isEmpty() && !actual.routes().equals(routes)) throw unknown();
+    }
+
+    record TeamAccess(boolean blocked, List<String> routes) { }
+    record MemberAccess(boolean present, List<String> routes) { }
+
+    TeamAccess observeDepartmentTeam(NativeModelAccessContract.TeamScope scope) {
+        var root = readTeam(scope);
+        return new TeamAccess(Boolean.TRUE.equals(map(root.get("team_info")).get("blocked")),
+            teamModelRoutes(root, scope.teamId(), scope.organizationId()).stream().sorted().toList());
+    }
+
+    MemberAccess observeSessionMember(NativeModelAccessContract.TeamScope scope, String userId) {
+        var root = readTeam(scope);
+        if (!(map(root.get("team_info")).get("members_with_roles") instanceof List<?> members)
+            || !(root.get("team_memberships") instanceof List<?> memberships)) throw unknown();
+        boolean present = members.stream().map(NativeV1AdminAdapter::map).anyMatch(member -> userId.equals(member.get("user_id")));
+        var matches = memberships.stream().map(NativeV1AdminAdapter::map)
+            .filter(member -> userId.equals(member.get("user_id"))).toList();
+        if (matches.size() != (present ? 1 : 0)) throw unknown();
+        if (!present) return new MemberAccess(false, List.of());
+        var budget = matches.getFirst().get("litellm_budget_table");
+        if (budget == null || map(budget).get("allowed_models") == null) return new MemberAccess(true, List.of());
+        if (!(map(budget).get("allowed_models") instanceof List<?> routes)) throw unknown();
+        return new MemberAccess(true, routes.stream().map(NativeV1AdminAdapter::text).sorted().toList());
+    }
+
+    private Map<String, Object> readTeam(NativeModelAccessContract.TeamScope scope) {
+        var row = map(request("GET", "/team/info?team_id="+scope.teamId(), null, Duration.ofSeconds(10)));
+        teamModelRoutes(row, scope.teamId(), scope.organizationId());
+        return row;
+    }
+
+    void writeDepartmentTeam(NativeModelAccessContract.TeamScope scope) {
+        writeAccess("/team/update", scope.updateBody());
+    }
+
+    void writeSessionMember(NativeModelAccessContract.TeamScope scope, String user, List<String> routes, boolean present) {
+        nativeId(user);
+        if (present) writeAccess("/team/member_update", Map.of("team_id", scope.teamId(), "user_id", user, "allowed_models", routes));
+        else writeAccess("/team/member_add", Map.of("team_id", scope.teamId(), "member", Map.of("user_id", user, "role", "user"),
+            "allowed_models", routes));
+    }
+
+    void removeSessionMember(String team, String user) {
+        nativeId(team);
+        nativeId(user);
+        writeAccess("/team/member_delete", Map.of("team_id", team, "user_id", user));
+    }
+
+    void writeSessionKey(NativeSessionKeyContract.AccessUpdate update) {
+        writeAccess("/key/update", update.updateBody());
+    }
+
+    private void writeAccess(String path, Map<String, ?> body) {
+        var response = transport.exchange("POST", path, NativeProtocolJson.write(body), Duration.ofSeconds(10));
+        try {
+            if (response.status() == 200) return;
+            throw NativeWriteOutcome.failure(transport, response, path);
+        } finally {
+            Arrays.fill(response.body(), (byte) 0);
         }
     }
 
@@ -196,7 +259,7 @@ public final class NativeV1AdminAdapter {
         return readSessionAccess(spec).map(observation->{if(!observation.matches(spec))throw unknown();return observation.key();});
     }
     /** Native management facts, still independent from serving-worker authentication cache adoption. */
-    private record SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,boolean blocked){
+    record SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,boolean blocked){
         public boolean matches(NativeSessionKeyContract.Specification spec){
             return binding.equals(spec.binding())&&blocked==spec.blocked();
         }
@@ -211,7 +274,7 @@ public final class NativeV1AdminAdapter {
         if(!List.of(key.fingerprint()).equals(result.get("deleted_keys")))throw unknown();
         return readSessionAccess(original).isEmpty();
     }
-    private Optional<SessionAccessObservation> readSessionAccess(NativeSessionKeyContract.Specification spec){
+    Optional<SessionAccessObservation> readSessionAccess(NativeSessionKeyContract.Specification spec){
         if(spec==null)throw AiJson.invalid();
         var root=map(request("GET","/key/list?key_alias="+spec.alias()+"&substring_matching=false&return_full_object=true&page=1&size=2",null));
         if(!(root.get("keys") instanceof List<?> keys) || number(root.get("total_count"))!=keys.size() || keys.size()>1 || number(root.get("current_page"))!=1)throw unknown();
@@ -232,11 +295,14 @@ public final class NativeV1AdminAdapter {
         return Optional.of(new SessionAccessObservation(new LiteLlmAdminAdapter.NativeKey(fingerprint,spec.alias(),instant(row.get("expires"))),
             binding,blocked));
     }
-    /** Caller must own the current durable authorization write and serialize it with security revocation.
-     * One dispatch only: a lost reply is UNKNOWN. This method never creates, replaces, renews or retries a Key.
+    /** Applies the current durable authorization write and verifies the original Key and expiry.
+     * A lost reply is UNKNOWN and leaves reconciliation to the caller.
      */
     public void sendSessionAccessUpdate(NativeSessionKeyContract.AccessUpdate update){
-        if(update==null)throw AiJson.invalid();permissionWrite("/key/update",update.updateBody());
+        if (update == null) throw AiJson.invalid();
+        permissionWrite("/key/update", update.updateBody());
+        var actual = readSessionAccess(update.original());
+        if (actual.filter(row -> row.key().equals(update.key()) && row.matches(update.target())).isEmpty()) throw unknown();
     }
 
     private void permissionWrite(String path,Map<String,?> body){

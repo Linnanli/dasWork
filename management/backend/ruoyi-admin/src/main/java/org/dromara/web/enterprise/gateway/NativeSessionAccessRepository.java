@@ -14,28 +14,14 @@ import static org.dromara.web.enterprise.model.AiGrantContracts.*;
 public final class NativeSessionAccessRepository {
     record FirstAttempt(String batchId,Instant cutoff) { }
     record TeamWork(long department, String batchId, NativeModelAccessContract.TeamScope scope) { }
-    public record TeamResult(long total, long applied, long writeUnknown, long retryRequired, long pending) { }
     record MemberAccess(long user, String batchId, NativeV1Contracts.KeyBinding binding,
                         NativeModelAccessContract.TeamScope team, List<String> routes) { }
     record KeyAccess(NativeSessionKeyContract.AccessUpdate update, boolean writeKey, boolean sameTeam) { }
     record MemberWork(MemberAccess member, List<KeyAccess> keys, boolean checkOldMemberships) { }
-    public record View(String contractVersion,String schemaVersion,Subject subject,String batchId,
-                       long sessions,long keyIdentityUnknown,long nativeReadbackMatched,long writeUnknown,
-                       long retryRequired,long pending,String effectivenessState,List<String> failureCodes,Instant asOf,
-                       TeamResult teams) { }
     private static final String LIVE="""
         s.purpose='NORMAL' and s.revoked_at is null and s.expires_at>clock_timestamp()
         and u.del_flag='0' and u.status='0' and u.account_status='ACTIVE' and u.credential_kind is null
         and s.auth_version=u.auth_version and (k.native_expires_at is null or k.native_expires_at>clock_timestamp())
-        """;
-    private static final String SCOPE="""
-        (?='ENTERPRISE' or ?='USER' and u.user_id=? or ?='DEPARTMENT' and
-            (u.dept_id=? or exists(select 1 from sys_dept d where d.dept_id=u.dept_id
-                and (','||d.ancestors||',') like '%,'||?::text||',%')
-             or exists(select 1 from enterprise_ai_native_subject n where n.subject_type='DEPARTMENT' and n.subject_id=?
-                and (jsonb_exists(k.specification->'binding'->'ancestorTags',n.native_id)
-                    or jsonb_exists(k.access_applied->'binding'->'ancestorTags',n.native_id))))
-        )
         """;
     private static final String FIRST_SCOPE="""
         (exists(select 1 from enterprise_ai_control_outbox e where e.session_sync_batch_id=?::uuid
@@ -71,15 +57,6 @@ public final class NativeSessionAccessRepository {
         from jsonb_array_elements(d.models) model
         cross join lateral enterprise_ai_native_permission_route(model.value) r(route)
         """;
-    private static final String CONFIRMED = """
-        coalesce(k.native_fingerprint is not null and (k.access_state is null or k.access_state='APPLIED')
-            and ((coalesce(k.access_applied,k.specification)->'binding')-'policyEpoch'-'organizationVersion') =
-                (enterprise_ai_native_permission_current_binding(u.user_id)-'policyEpoch'-'organizationVersion')
-            and d.subject_id is not null
-            and coalesce(k.access_applied,k.specification)->'routes' = (
-        """ + SCOPE_ROUTES + """
-            ), false)
-        """;
     private static final String TEAM_ROWS = """
         from enterprise_ai_native_permission_scope d
         join enterprise_ai_native_subject m on m.instance_id=1 and m.subject_type='DEPARTMENT'
@@ -89,11 +66,6 @@ public final class NativeSessionAccessRepository {
         ) desired
         where d.batch_id=?::uuid and d.subject_type='DEPARTMENT'
         """;
-    private static final String TEAM_SCOPE = """
-        and (?='ENTERPRISE' or ?='DEPARTMENT' and (d.subject_id=? or exists(select 1 from sys_dept dept
-            where dept.dept_id=d.subject_id and (','||dept.ancestors||',') like '%,'||?::text||',%'))
-            or ?='USER' and d.subject_id=(select dept_id from sys_user where user_id=?))
-        """;
     private static final String TEAM_CHANGED = "m.team_access_routes is distinct from desired.routes";
     private final EnterpriseStore store;private final AiJson json;private final NativeSessionKeyRepository keys;
     private final NativeKeyBindingResolver bindings;private final NativeModelPermissionRepository permissions;
@@ -101,8 +73,6 @@ public final class NativeSessionAccessRepository {
                                          NativeKeyBindingResolver bindings,NativeModelPermissionRepository permissions){
         this.store=store;this.json=json;this.keys=keys;this.bindings=bindings;this.permissions=permissions;
     }
-    public void requireAdministrator(EnterpriseActor actor){store.tx(()->{authorize(actor);return null;});}
-
     List<Long> firstUsers(FirstAttempt attempt, long after, boolean zeroPermission) {
         return store.tx(() -> {
             if (!isCurrent(attempt.batchId())) return List.of();
@@ -112,32 +82,14 @@ public final class NativeSessionAccessRepository {
             args.add(zeroPermission);
             args.add(after);
             return store.jdbc().queryForList("select distinct u.user_id " + SESSION_ROWS + USER_SCOPE + " where " + LIVE +
-                " and " + FIRST_SCOPE + " and coalesce(d.models='[]'::jsonb,false)=? and u.user_id>? order by u.user_id limit 32",
-                Long.class, args.toArray());
-        });
-    }
-
-    List<Long> manualUsers(EnterpriseActor actor, Subject subject) {
-        return store.tx(() -> {
-            authorize(actor);
-            var args = new ArrayList<Object>();
-            args.add(currentBatch(subject));
-            args.addAll(scopeArgs(subject));
-            return store.jdbc().queryForList("""
-                select user_id from (
-                    select u.user_id,min(coalesce(k.access_checked_at,'epoch'::timestamptz)) checked_at,
-                        bool_or(d.models='[]'::jsonb) zero_permission
-                """ + SESSION_ROWS + USER_SCOPE + " where " + LIVE +
-                " and " + SCOPE + " and k.native_fingerprint is not null and not (" + CONFIRMED + ")" +
-                " group by u.user_id order by checked_at,u.user_id limit 8) selected " +
-                " order by zero_permission desc nulls last,checked_at,user_id",
+                " and not enterprise_gateway_write_owns('users',u.user_id) and " + FIRST_SCOPE + " and coalesce(d.models='[]'::jsonb,false)=? and u.user_id>? order by u.user_id limit 32",
                 Long.class, args.toArray());
         });
     }
 
     List<TeamWork> firstTeams(String batch, long after) {
         return store.tx(() -> isCurrent(batch) ? teams(batch, " and " + TEAM_CHANGED +
-            " and d.subject_id>? order by d.subject_id limit 32", after) : List.of());
+            " and not enterprise_gateway_write_owns('departments',d.subject_id) and d.subject_id>? order by d.subject_id limit 32", after) : List.of());
     }
 
     /** A department can acquire its first verified mapping after the current D01 batch was claimed. */
@@ -146,17 +98,9 @@ public final class NativeSessionAccessRepository {
             select h.batch_id::text from enterprise_ai_native_permission_head h where h.instance_id=1
                 and exists(select 1 from enterprise_ai_native_subject m join enterprise_ai_native_permission_scope d
                     on d.batch_id=h.batch_id and d.subject_type=m.subject_type and d.subject_id=m.subject_id
-                    where m.instance_id=1 and m.subject_type='DEPARTMENT' and m.state='VERIFIED' and m.team_access_state is null)
+                    where m.instance_id=1 and m.subject_type='DEPARTMENT' and m.state='VERIFIED' and m.team_access_state is null
+                      and not enterprise_gateway_write_owns('departments',m.subject_id))
             """, String.class).stream().findFirst().orElse(null);
-    }
-
-    List<TeamWork> manualTeams(EnterpriseActor actor, Subject subject) {
-        return store.tx(() -> {
-            authorize(actor);
-            return teams(currentBatch(subject), TEAM_SCOPE + " and (" + TEAM_CHANGED +
-                " or m.team_access_state is distinct from 'APPLIED') order by m.team_access_checked_at nulls first,d.subject_id limit 8",
-                teamScopeArgs(subject));
-        });
     }
 
     private List<TeamWork> teams(String batch, String where, Object... filters) {
@@ -169,10 +113,10 @@ public final class NativeSessionAccessRepository {
                     List.of(json.read(row.getString("routes"), String[].class)))), args.toArray());
     }
 
-    /** A changed route set gets its first attempt. An unchanged uncertain result needs an explicit retry. */
-    Optional<Instant> beginTeam(String batch, NativeModelAccessContract.TeamScope scope, EnterpriseActor actor, boolean retry) {
+    /** A changed route set gets its first attempt. An unchanged uncertain result is never sent again. */
+    Optional<Instant> beginTeam(String batch, NativeModelAccessContract.TeamScope scope) {
         return store.tx(() -> {
-            if (actor == null) store.lockInstance(); else authorize(actor);
+            store.lockInstance();
             if (!isCurrent(batch)) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             String routes = json.write(scope.routes());
             var mapping = store.jdbc().queryForMap("""
@@ -183,11 +127,11 @@ public final class NativeSessionAccessRepository {
                 """, routes, routes, scope.teamId(), scope.organizationId());
             if (Boolean.TRUE.equals(mapping.get("same_routes"))) {
                 if ("APPLIED".equals(mapping.get("team_access_state"))) return Optional.empty();
-                if (!retry) throw unavailable(Objects.toString(mapping.get("team_access_failure"), "SESSION_ACCESS_TEAM_PENDING"));
+                throw unavailable(Objects.toString(mapping.get("team_access_failure"), "SESSION_ACCESS_TEAM_PENDING"));
             }
-            if (!scope.blocked() && !Boolean.TRUE.equals(mapping.get("covers_routes"))
-                && hasUnconfirmedZeroPermissionKeys(batch, EnterpriseStore.number(mapping.get("subject_id")), scope.teamId()))
-                throw unavailable("SESSION_ACCESS_TEAM_WAITING_FOR_KEY_BLOCK");
+            if (owned("departments", EnterpriseStore.number(mapping.get("subject_id"))))
+                throw unavailable("SESSION_ACCESS_OPERATION_PENDING");
+            requireTeamExpansion(batch, EnterpriseStore.number(mapping.get("subject_id")), scope, Boolean.TRUE.equals(mapping.get("covers_routes")));
             var started = store.jdbc().queryForObject("""
                 update enterprise_ai_native_subject set team_access_routes=?::jsonb,team_access_state='PENDING',
                     team_access_failure=null,team_access_checked_at=clock_timestamp()
@@ -196,6 +140,11 @@ public final class NativeSessionAccessRepository {
                 """, Timestamp.class, routes, scope.teamId(), scope.organizationId());
             return Optional.of(started.toInstant());
         });
+    }
+
+    private void requireTeamExpansion(String batch, long department, NativeModelAccessContract.TeamScope scope, boolean covers) {
+        if (!scope.blocked() && !covers && hasUnconfirmedZeroPermissionKeys(batch, department, scope.teamId()))
+            throw unavailable("SESSION_ACCESS_TEAM_WAITING_FOR_KEY_BLOCK");
     }
 
     private boolean hasUnconfirmedZeroPermissionKeys(String batch, long department, String team) {
@@ -210,10 +159,11 @@ public final class NativeSessionAccessRepository {
             """, Boolean.class, batch, department, team, team));
     }
 
-    void finishTeam(String batch, NativeModelAccessContract.TeamScope scope, Instant started, String state, String failure) {
+    void finishTeam(NativeModelAccessContract.TeamScope scope, Instant started, String state, String failure) {
         store.tx(() -> {
             store.lockInstance();
-            if ("APPLIED".equals(state) && !isCurrent(batch)) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
+            // A completed native read describes the recorded attempt even when a new projection was published.
+            // Callers compare these observed routes against the newest projection before depending on them.
             int changed = store.jdbc().update("""
                 update enterprise_ai_native_subject set team_access_state=?,team_access_failure=?,team_access_checked_at=clock_timestamp()
                 where instance_id=1 and subject_type='DEPARTMENT' and team_id=? and organization_id=?
@@ -227,7 +177,10 @@ public final class NativeSessionAccessRepository {
     MemberAccess creationAccess(EnterpriseSessions.DesktopOrigin origin, NativeSessionKeyContract.Specification spec) {
         return store.tx(() -> {
             keys.requireLive(origin);
-            var member = memberAccess(origin.userId());
+            long user = origin.userId();
+            if (owned("users", user) || owned("departments", EnterpriseStore.number(store.user(user).get("dept_id"))))
+                throw unavailable("SESSION_ACCESS_OPERATION_PENDING");
+            var member = memberAccess(user);
             var current = new NativeSessionKeyContract.Specification(spec.sessionRef(), spec.durationSeconds(),
                 member.binding(), member.routes());
             if (!current.equals(spec)) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
@@ -235,10 +188,11 @@ public final class NativeSessionAccessRepository {
         });
     }
 
-    Optional<MemberWork> beginMember(long user, String batch, EnterpriseActor actor, String lateSession) {
+    Optional<MemberWork> beginMember(long user, String batch, String lateSession) {
         return store.tx(() -> {
-            if (actor == null) store.lockInstance(); else authorize(actor);
+            store.lockInstance();
             if (batch != null && !isCurrent(batch)) return Optional.empty();
+            if (owned("users", user)) return Optional.empty();
             var member = memberAccess(user);
             var rows = store.jdbc().queryForList("select k.* " + SESSION_ROWS + " where u.user_id=? and " + LIVE +
                 " order by k.session_ref", user);
@@ -270,7 +224,7 @@ public final class NativeSessionAccessRepository {
         });
     }
 
-    private MemberAccess memberAccess(long user) {
+    MemberAccess memberAccess(long user) {
         var desired = currentUserAccess(user);
         var binding = bindings.observeCurrentInTransaction(user);
         String department = store.user(user).get("dept_id").toString();
@@ -280,6 +234,103 @@ public final class NativeSessionAccessRepository {
         return new MemberAccess(user, desired.batchId(), binding,
             new NativeModelAccessContract.TeamScope(binding.teamId(), binding.organizationId(), team.scope().routes()),
             desired.scope().routes().stream().distinct().sorted().toList());
+    }
+
+    record OrganizationAccess(String batch, List<TeamWork> teams, List<MemberWork> members) { }
+
+    boolean currentPermissionsVerified() {
+        return store.readSnapshot(() -> {
+            var current = permissions.desired(new Subject(SubjectType.ENTERPRISE, "1"));
+            if (current.isEmpty()) return false;
+            String batch = current.get().batchId();
+            boolean teamsReady = Boolean.TRUE.equals(store.jdbc().queryForObject("select not exists(select 1 " + TEAM_ROWS + """
+                and (m.team_access_state is distinct from 'APPLIED' or m.team_access_routes is distinct from desired.routes))
+                """, Boolean.class, batch));
+            return teamsReady && Boolean.TRUE.equals(store.jdbc().queryForObject("select not exists(select 1 " + SESSION_ROWS + USER_SCOPE
+                + " left join lateral (" + SCOPE_ROUTES + ") desired on true where " + LIVE + """
+                and not coalesce((k.access_state is null or k.access_state='APPLIED') and k.native_fingerprint is not null
+                    and d.subject_id is not null and coalesce(k.access_applied,k.specification)->'routes'=desired.routes,false))
+                """, Boolean.class, batch));
+        });
+    }
+
+    OrganizationAccess organizationAccess(List<String> users, List<String> departments) {
+        return store.tx(() -> {
+            store.lockInstance();
+            var current = permissions.desired(new Subject(SubjectType.ENTERPRISE, "1"))
+                .orElseThrow(() -> unavailable("SESSION_ACCESS_SOURCE_UNAVAILABLE"));
+            var teamWork = teams(current.batchId(), " and d.subject_id=any(string_to_array(?,',')::bigint[]) order by d.subject_id",
+                String.join(",", departments));
+            var members = new ArrayList<MemberWork>();
+            for (String user : users) {
+                long id = Long.parseLong(user);
+                if (!Boolean.TRUE.equals(store.jdbc().queryForObject("""
+                    select exists(select 1 from sys_user u where u.user_id=? and u.dept_id is not null and u.del_flag='0'
+                        and u.status='0' and u.account_status='ACTIVE' and u.credential_kind is null)
+                    """, Boolean.class, id))) continue;
+                var member = memberAccess(id);
+                var planned = new ArrayList<KeyAccess>();
+                var rows = store.jdbc().queryForList("select k.* " + SESSION_ROWS + " where u.user_id=? and " + LIVE
+                    + " and k.native_fingerprint is not null order by k.session_ref", id);
+                for (var row : rows) {
+                    var association = keys.association(row);
+                    var update = new NativeSessionKeyContract.AccessUpdate(association.specification(), association.nativeKey(),
+                        member.binding(), member.routes());
+                    var applied = row.get("access_applied") == null ? association.specification() :
+                        json.read(row.get("access_applied").toString(), NativeSessionKeyContract.Specification.class);
+                    planned.add(new KeyAccess(update, true, applied.binding().teamId().equals(member.binding().teamId())));
+                }
+                members.add(new MemberWork(member, List.copyOf(planned), true));
+            }
+            return new OrganizationAccess(current.batchId(), teamWork, List.copyOf(members));
+        });
+    }
+
+    boolean owned(String type, long id) {
+        return Boolean.TRUE.equals(store.jdbc().queryForObject("select enterprise_gateway_write_owns(?,?)", Boolean.class, type, id));
+    }
+
+    void confirmOrganizationTeam(TeamWork work) {
+        var scope = work.scope();
+        store.jdbc().update("""
+            update enterprise_ai_native_subject set team_access_routes=?::jsonb,team_access_state='APPLIED',
+                team_access_failure=null,team_access_checked_at=clock_timestamp()
+            where instance_id=1 and subject_type='DEPARTMENT' and team_id=? and organization_id=? and state='VERIFIED'
+              and (team_access_state is distinct from 'APPLIED' or team_access_routes is distinct from ?::jsonb)
+            """, json.write(scope.routes()), scope.teamId(), scope.organizationId(), json.write(scope.routes()));
+    }
+
+    void requireCurrent(TeamWork work) {
+        requireCurrentBatch(work.batchId());
+        var scope = work.scope();
+        boolean covers = Boolean.TRUE.equals(store.jdbc().queryForObject("""
+            select coalesce(team_access_state='APPLIED' and team_access_routes @> ?::jsonb,false)
+            from enterprise_ai_native_subject where subject_type='DEPARTMENT' and subject_id=? and team_id=? and state='VERIFIED'
+            """, Boolean.class, json.write(scope.routes()), work.department(), scope.teamId()));
+        requireTeamExpansion(work.batchId(), work.department(), scope, covers);
+    }
+
+    void requireCurrentBatch(String batch) {
+        if (!isCurrent(batch)) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
+    }
+
+    void confirmOrganizationKey(MemberAccess member, KeyAccess key) {
+        String session = key.update().original().sessionRef();
+        if (!live(session)) return;
+        String applied = json.write(key.update().target());
+        store.jdbc().update("""
+            update enterprise_ai_session_key set access_batch_id=?::uuid,access_state='APPLIED',access_failure=null,
+                access_checked_at=clock_timestamp(),access_applied=?::jsonb
+            where session_ref=?::uuid and native_fingerprint=?
+              and (access_state is distinct from 'APPLIED' or access_applied is distinct from ?::jsonb)
+            """, member.batchId(), applied, session, key.update().key().fingerprint(), applied);
+    }
+
+    boolean keyCleanupVerified(String session) {
+        return Boolean.TRUE.equals(store.jdbc().queryForObject("""
+            select exists(select 1 from enterprise_ai_session_key where session_ref=?::uuid
+                and (cleanup_state in ('EXPIRED','CONFIRMED') or native_expires_at<=clock_timestamp()))
+            """, Boolean.class, session));
     }
 
     void requireCurrent(MemberAccess member) {
@@ -301,8 +352,6 @@ public final class NativeSessionAccessRepository {
     void finishMember(MemberWork work, String state, String failure) {
         store.tx(() -> {
             store.lockInstance();
-            if ("APPLIED".equals(state) && !isCurrent(work.member().batchId()))
-                throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             for (var key : work.keys()) writeResult(work.member(), key, state, failure);
             return null;
         });
@@ -368,42 +417,8 @@ public final class NativeSessionAccessRepository {
         return permissions.desired(new Subject(SubjectType.USER,String.valueOf(user))).filter(value->!value.removed())
             .orElseThrow(()->unavailable("SESSION_ACCESS_SOURCE_UNAVAILABLE"));
     }
-    public View view(EnterpriseActor actor,Subject subject){return store.tx(()->{authorize(actor);String batch=currentBatch(subject);
-        var args=new ArrayList<Object>();args.add(batch);args.addAll(scopeArgs(subject));
-        var row=store.jdbc().queryForMap("""
-            select count(*) sessions,count(*) filter(where k.native_fingerprint is null) identity_unknown,
-                count(*) filter(where
-            """+CONFIRMED+"""
-                ) matched,
-                count(*) filter(where k.access_state in ('PENDING','UNKNOWN')) unknown,
-                count(*) filter(where k.access_state='FAILED') retry,
-                coalesce(jsonb_agg(distinct k.access_failure) filter(where k.access_failure is not null),'[]'::jsonb) failure_codes
-            """+SESSION_ROWS+USER_SCOPE+" where "+LIVE+" and "+SCOPE,args.toArray());
-        long total=EnterpriseStore.number(row.get("sessions")),unknown=EnterpriseStore.number(row.get("identity_unknown")),matched=EnterpriseStore.number(row.get("matched")),writing=EnterpriseStore.number(row.get("unknown")),retry=EnterpriseStore.number(row.get("retry"));
-        var teamArgs = new ArrayList<>();
-        teamArgs.add(batch);
-        teamArgs.addAll(Arrays.asList(teamScopeArgs(subject)));
-        var teams = store.jdbc().queryForMap("""
-            select count(*) total,count(*) filter(where state='APPLIED') applied,
-                count(*) filter(where state in ('PENDING','UNKNOWN')) unknown,
-                count(*) filter(where state='FAILED') failed,count(*) filter(where state is null) pending,
-                coalesce(jsonb_agg(distinct failure) filter(where failure is not null),'[]'::jsonb) failure_codes
-            from (select case when m.team_access_routes=desired.routes then m.team_access_state end state,
-                         case when m.team_access_routes=desired.routes then m.team_access_failure end failure
-            """ + TEAM_ROWS + TEAM_SCOPE + ") current_teams", teamArgs.toArray());
-        var teamResult = new TeamResult(EnterpriseStore.number(teams.get("total")), EnterpriseStore.number(teams.get("applied")),
-            EnterpriseStore.number(teams.get("unknown")), EnterpriseStore.number(teams.get("failed")), EnterpriseStore.number(teams.get("pending")));
-        var failures = new TreeSet<>(List.of(json.read(row.get("failure_codes").toString(), String[].class)));
-        failures.addAll(List.of(json.read(teams.get("failure_codes").toString(), String[].class)));
-        return new View(NativeSessionKeyContract.VERSION,"NATIVE_SESSION_KEY_SYNC_V1",subject,batch,total,unknown,matched,writing,retry,
-            Math.max(0,total-unknown-matched-writing-retry),"UNVERIFIED",List.copyOf(failures),Instant.now(),teamResult);
-    });}
-    private String currentBatch(Subject subject){return permissions.desired(subject).orElseThrow(()->unavailable("SESSION_ACCESS_SOURCE_UNAVAILABLE")).batchId();}
     private boolean isCurrent(String batch){return Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_permission_head where instance_id=1 and batch_id=?::uuid) and enterprise_ai_native_permission_batch_current(?::uuid)",Boolean.class,batch,batch));}
-    private boolean live(String session){return !store.jdbc().queryForList("select s.ref from enterprise_ai_session_key k join enterprise_ai_desktop_session s on s.ref=k.session_ref join sys_user u on u.user_id=s.actor_id where s.ref=?::uuid and "+LIVE,session).isEmpty();}
-    private void authorize(EnterpriseActor actor){actor.requireAiAdmin();store.lockInstance();store.requireCurrentActor(actor);}
-    private static List<Object> scopeArgs(Subject subject){ModelGrantPolicy.subject(subject.type().name(),subject.id());long id=Long.parseLong(subject.id());String type=subject.type().name();return List.of(type,type,id,type,id,id,id);}
-    private static Object[] teamScopeArgs(Subject subject){long id=Long.parseLong(subject.id());String type=subject.type().name();return new Object[]{type,type,id,id,type,id};}
+    boolean live(String session){return !store.jdbc().queryForList("select s.ref from enterprise_ai_session_key k join enterprise_ai_desktop_session s on s.ref=k.session_ref join sys_user u on u.user_id=s.actor_id where s.ref=?::uuid and "+LIVE,session).isEmpty();}
     private static List<Object> firstArgs(FirstAttempt attempt){return List.of(attempt.batchId(),java.sql.Timestamp.from(attempt.cutoff()),attempt.batchId(),java.sql.Timestamp.from(attempt.cutoff()),attempt.batchId());}
     private static EnterpriseException unavailable(String code){return new EnterpriseException(code,409,"会话 Key 授权同步尚未完成，请核对后重试");}
 }

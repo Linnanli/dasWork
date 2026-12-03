@@ -8,58 +8,20 @@ import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
 import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
-import static org.dromara.web.enterprise.integration.AiContracts.Page;
 
-/** Shared model identity, display fields and native catalog status. */
+/** Read-only access to historical Java model records. */
 @Service
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public class ModelCatalogService {
     private final EnterpriseStore store;
     private final AiJson json;
     private final List<AiModelAuthorization> authorization;
-    private final AiControlService control;
-    public ModelCatalogService(EnterpriseStore store,AiJson json,List<AiModelAuthorization> authorization,AiControlService control){
-        this.store=store;this.json=json;this.authorization=List.copyOf(authorization);this.control=control;
-    }
-    public ModelView create(EnterpriseActor actor,CreateModel request){
-        return command(actor,request.commandId(),"AI_MODEL_CREATE","new",request,ModelView.class,()->{
-            if(request.alias()==null||!request.alias().matches("[a-z][a-z0-9-]{0,63}"))throw AiJson.invalid();
-            String name=AiCatalogPolicy.text(request.displayName(),1,80),description=AiCatalogPolicy.description(request.description());
-            if(store.jdbc().queryForObject("select count(*) from enterprise_ai_model where alias=?",Long.class,request.alias())>0)
-                throw new EnterpriseException("ALIAS_EXISTS",409,"模型别名已被使用");
-            long id=store.nextId();store.jdbc().update("insert into enterprise_ai_model(id,alias,display_name,description) values (?,?,?,?)",id,request.alias(),name,description);
-            changed();ModelView result=view(actor,id,null,null);store.audit(actor,"AI_MODEL_CREATE","AI_MODEL",id,Map.of(),json.map(result),request.reason());return result;
-        });
-    }
-    public ModelView update(EnterpriseActor actor,String id,UpdateModel request){
-        long target=AiJson.version(id,false);
-        return command(actor,request.commandId(),"AI_MODEL_UPDATE",id,request,ModelView.class,()->{
-            ModelView before=view(actor,target,null,null);ProviderConfigurationService.version(before.version(),request.expectedVersion());
-            store.jdbc().update("update enterprise_ai_model set display_name=?,description=?,version=version+1,updated_at=now() where id=?",
-                AiCatalogPolicy.text(request.displayName(),1,80),AiCatalogPolicy.description(request.description()),target);
-            changed();ModelView result=view(actor,target,null,null);store.audit(actor,"AI_MODEL_UPDATE","AI_MODEL",id,json.map(before),json.map(result),request.reason());return result;
-        });
+    public ModelCatalogService(EnterpriseStore store,AiJson json,List<AiModelAuthorization> authorization){
+        this.store=store;this.json=json;this.authorization=List.copyOf(authorization);
     }
     public ModelView get(EnterpriseActor actor,String id,String subjectType,String subjectId){
         if((subjectType==null)!=(subjectId==null))throw AiJson.invalid();
         return read(actor,()->view(actor,AiJson.version(id,false),subjectType,subjectId));
-    }
-    public Page<ModelView> list(EnterpriseActor actor,String search,String providerId,Boolean enabled,String checkStatus,String sort,String order,int page,int size){
-        AiJson.page(page,size);String term=AiCatalogPolicy.search(search);Long provider=providerId==null?null:AiJson.version(providerId,false);
-        String column=switch(sort){case "displayName"->"display_name";case "alias"->"alias";case "updatedAt"->"updated_at";default->throw AiJson.invalid();};
-        if(!Set.of("asc","desc").contains(order))throw AiJson.invalid();
-        if(checkStatus!=null&&!Set.of("DRAFT","CHECK_DEPLOYING","CHECK_READY","CHECKING","PASSED","FAILED","UNKNOWN","CANCELLED","EXPIRED").contains(checkStatus))throw AiJson.invalid();
-        return read(actor,()->{
-            String sql=" from enterprise_ai_model m where (m.display_name like ? escape '!' or m.alias like ? escape '!')";
-            List<Object> args=new ArrayList<>(List.of(AiCatalogPolicy.literalLike(term),AiCatalogPolicy.literalLike(term)));
-            if(provider!=null){sql+=" and exists (select 1 from enterprise_ai_model_revision r where r.model_id=m.id and r.provider_id=? and r.retired_at is null)";args.add(provider);}
-            if(enabled!=null){sql+=" and m.enabled=?";args.add(enabled);}
-            // No online checks exist in M1. A filter must not manufacture a checked record.
-            if(checkStatus!=null)sql+=" and false";
-            Long total=store.jdbc().queryForObject("select count(*)"+sql,Long.class,args.toArray());args.add(size);args.add((page-1)*size);
-            var items=store.jdbc().queryForList("select m.id"+sql+" order by m."+column+" "+order+",m.id limit ? offset ?",args.toArray())
-                .stream().map(row->view(actor,EnterpriseStore.number(row.get("id")),null,null)).toList();return new Page<>(items,total,page,size,Instant.now().toString());
-        });
     }
     public ModelView view(EnterpriseActor actor,long id,String subjectType,String subjectId){
         Map<String,Object> row=row(id);boolean enabled=(Boolean)row.get("enabled");Active active=row.get("active_revision")==null?null:
@@ -85,8 +47,4 @@ public class ModelCatalogService {
     private Map<String,Object> row(long id){var rows=store.jdbc().queryForList("select * from enterprise_ai_model where id=?",id);
         if(rows.isEmpty())throw new EnterpriseException("NOT_FOUND",404,"模型不存在");return rows.getFirst();}
     private <T>T read(EnterpriseActor actor,Supplier<T> work){return store.tx(()->{store.lockInstance();actor.requireAiAdmin();store.requireCurrentActor(actor);return work.get();});}
-    private <T>T command(EnterpriseActor actor,String command,String type,String target,Object request,Class<T> result,Supplier<T> work){
-        return json.read(json.write(store.command(actor,command,type,target,json.map(request),()->json.map(work.get()))),result);
-    }
-    private void changed(){control.catalogChanged();}
 }

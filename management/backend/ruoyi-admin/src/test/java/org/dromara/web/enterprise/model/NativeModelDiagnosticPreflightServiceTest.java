@@ -5,7 +5,6 @@ import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.EnterpriseSessions;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
 import org.dromara.web.enterprise.gateway.NativeDiagnosticSubjectResolver;
-import org.dromara.web.enterprise.integration.AiJson;
 import org.dromara.web.enterprise.integration.AiContracts;
 import org.dromara.web.enterprise.integration.AiOperationWorker;
 import org.dromara.web.enterprise.integration.AiOperationService;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -169,8 +167,7 @@ class NativeModelDiagnosticPreflightServiceTest {
         given(price(null),revision());
         var sessions=mock(EnterpriseSessions.class);
         when(sessions.requireAiAdmin()).thenReturn(ACTOR);
-        var mvc=MockMvcBuilders.standaloneSetup(new NativeModelCatalogController(sessions,catalog,service,
-            new AiJson(JsonMapper.builder().build()))).build();
+        var mvc=MockMvcBuilders.standaloneSetup(new NativeModelCatalogController(sessions,catalog,service)).build();
         String path="/enterprise/ai/models/902/prices/1/diagnostic-preflight";
         mvc.perform(get(path)).andExpect(status().isNotFound());
         verifyNoInteractions(sessions);

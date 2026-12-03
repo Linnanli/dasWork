@@ -41,6 +41,7 @@ class NativeModelConfigurationIT {
     @BeforeEach void setup(){
         var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/native_configuration","native_configuration",PASSWORD);
         jdbc=new JdbcTemplate(data);jdbc.execute("truncate enterprise_ai_model,enterprise_ai_provider,enterprise_command,enterprise_command_claim,sys_user_role,sys_user,enterprise_audit,sys_oper_log restart identity cascade");
+        jdbc.update("update enterprise_ai_control_state set catalog_owner='JAVA' where instance_id=1");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values(1,'fixture.admin','管理员','ACTIVE')");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 1,role_id from sys_role where role_key='ENTERPRISE_ADMIN'");
         var digest=new CommandDigest(MAPPER,"fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32]));
@@ -139,7 +140,8 @@ class NativeModelConfigurationIT {
     @Test void revokedAfterIntentIsKnownUnsentAndCanBeCorrectedWithoutAnUncertainCreate(){
         doReturn(null).doThrow(new EnterpriseException("AUTH_REVOKED",401,"fixture revoked before send")).when(sessions).requireAiOrigin(1,1,"origin");
         assertEquals("AUTH_REVOKED",assertThrows(EnterpriseException.class,()->configurations.save(actor,"origin","90",input("2","2"))).code());
-        verifyNoInteractions(nativeApi);
+        verify(nativeApi, never()).createManaged(any());
+        verify(nativeApi, never()).updateManaged(any());
         assertEquals("REJECTED",jdbc.queryForObject("select state from enterprise_ai_native_model_configuration",String.class));
         assertEquals("BEFORE_NATIVE_WRITE:AUTH_REVOKED",jdbc.queryForObject("select error_code from enterprise_ai_native_model_configuration",String.class));
         doReturn(null).when(sessions).requireAiOrigin(1,1,"origin");nativeSuccess();
@@ -354,7 +356,7 @@ class NativeModelConfigurationIT {
         assertEquals("CONFIRMED",result.state());assertEquals("4",result.modelVersion());assertTrue(result.current());
         assertNull(jdbc.queryForObject("select active_price_revision from enterprise_ai_model where id=90",Long.class));
         assertEquals("1",jdbc.queryForObject("select active_revision::text from enterprise_ai_model where id=90",String.class));
-        var legacyView=new ModelCatalogService(store,new AiJson(MAPPER),List.of(),new AiControlService(jdbc));
+        var legacyView=new ModelCatalogService(store,new AiJson(MAPPER),List.of());
         var detail=store.tx(()->legacyView.view(actor,90,null,null));assertNotNull(detail.active());assertNull(detail.active().priceRevision());
         assertFalse(detail.configuration().blockedReasons().contains("PRICE_MISSING"));
         var catalog=store.tx(()->currentPolicy().catalog());
@@ -414,7 +416,7 @@ class NativeModelConfigurationIT {
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_current_activation",Integer.class));
     }
 
-    @Test void currentD01GrantDefaultDisableAndExplicitRestoreReuseExistingAuthorities() throws Exception {
+    @Test void currentD01GrantAndDefaultReuseExistingAuthorities() throws Exception {
         jdbc.execute("truncate enterprise_ai_model_grant,enterprise_ai_model_grant_item,enterprise_ai_native_permission_batch cascade");
         jdbc.update("insert into enterprise_ai_model_default(instance_id,model_id,version) values(1,null,1) on conflict(instance_id) do update set model_id=null,version=1");
         jdbc.update("insert into sys_dept(dept_id,parent_id,dept_name,status) values(800,0,'Desktop测试部门','0') on conflict(dept_id) do update set parent_id=0,status='0',del_flag='0'");
@@ -425,10 +427,8 @@ class NativeModelConfigurationIT {
         var dependency=new ModelControlImpactSource(store,json,policy);var impacts=new AiImpactService(store,json,digest,List.of(dependency));
         var grants=new ModelGrantService(store,json,policy,impacts,control,dependency);
         var enterprise=ModelGrantPolicy.subject("ENTERPRISE","1");
-        var layer=ModelGrantPolicy.input(enterprise,AiGrantContracts.AllowMode.EXPLICIT,List.of("90"),List.of(),"0");
-        var preview=impacts.preview(actor,ModelGrantService.grantPreview(enterprise,"0",layer));
-        grants.save(actor,"ENTERPRISE","1",new AiGrantContracts.SaveGrant(UUID.randomUUID().toString(),"当前配置授权","0",preview.previewId(),AiGrantContracts.AllowMode.EXPLICIT,List.of("90"),List.of()));
-        assertEquals(List.of("90"),grants.get(actor,"ENTERPRISE","1").effectiveModelIds());
+        ExistingModelGrantFixture.seed(store,control,enterprise,AiGrantContracts.AllowMode.EXPLICIT,List.of("90"),List.of());
+        assertEquals(List.of("90"),store.readSnapshot(() -> policy.snapshot().effective(enterprise).effective()));
         var repository=new NativeModelPermissionRepository(store,json);var permissions=new NativeModelPermissionService(store,policy,repository);
         permissions.recalculate();assertEquals(saved.commandId(),repository.desired(enterprise).orElseThrow().scope().models().getFirst().configurationCommandId());
         var origin=new EnterpriseSessions.DesktopOrigin(UUID.randomUUID().toString(),jdbc.queryForObject("select public_id::text from enterprise_ai_desktop_identity where instance_id=1",String.class),1,1,"NORMAL",java.time.Instant.now().plusSeconds(86400));
@@ -447,20 +447,10 @@ class NativeModelConfigurationIT {
         verify(policy,never()).snapshot();verifyNoInteractions(nativeApi,healthApi);
         var defaultPreview=impacts.preview(actor,ModelGrantService.defaultPreview("1","90"));
         assertEquals("90",grants.saveDefault(actor,new AiGrantContracts.SaveDefault(UUID.randomUUID().toString(),"设默认","1","90",defaultPreview.previewId())).modelId());
-        var disabledPreview=impacts.preview(actor,ModelGrantService.disablePreview("MODEL","90","4"));
-        var operations=new AiOperationService(store,sessions,json,List.of());
-        var disabled=new ModelControlService(store,json,control,impacts,operations,dependency,policy,null,new ModelCatalogService(store,json,List.of(grants),control));
-        disabled.model(actor,"90",new AiGrantContracts.Disable(UUID.randomUUID().toString(),"停用当前模型","4",disabledPreview.previewId()));
-        assertNull(grants.getDefault(actor).modelId());assertTrue(grants.get(actor,"ENTERPRISE","1").effectiveModelIds().isEmpty());
-        assertEquals("NATIVE_PERMISSION_SOURCE_UNAVAILABLE",assertThrows(EnterpriseException.class,()->store.tx(()->desktop.currentSessionCommit(origin))).code());
-        permissions.recalculate();assertTrue(repository.desired(enterprise).orElseThrow().scope().models().isEmpty());
-        var deniedDirectory=store.tx(()->desktop.currentSessionCommit(origin));assertTrue(deniedDirectory.models().isEmpty());assertNull(deniedDirectory.defaultModelId());
-        assertEquals("CONFIRMED",activation().enable(actor,"origin","90",enable(saved.commandId(),"5")).state());
-        assertEquals(List.of("90"),grants.get(actor,"ENTERPRISE","1").effectiveModelIds());
-        permissions.recalculate();assertEquals(selected.configurationCommandId(),store.tx(()->desktop.currentSessionCommit(origin)).models().getFirst().configurationCommandId());
+        assertEquals("90", grants.getDefault(actor).modelId());
         doThrow(new EnterpriseException("AUTH_REVOKED",401,"fixture revoked")).when(sessions).requireDesktopOriginCommit(1,1,origin.reference());
         assertEquals("AUTH_REVOKED",assertThrows(EnterpriseException.class,()->store.tx(()->desktop.currentSessionCommit(origin))).code());
-        assertFalse(jdbc.queryForObject("select enabled from enterprise_ai_model where id=91",Boolean.class));assertNull(grants.getDefault(actor).modelId());
+        assertFalse(jdbc.queryForObject("select enabled from enterprise_ai_model where id=91",Boolean.class));
     }
     @Test void laterFailedHealthRevokesCurrentEligibilityAndNewPassReusesSameConfiguration() throws Exception {
         var saved=readyCurrent();activation().enable(actor,"origin","90",enable(saved.commandId(),"3"));var policy=currentPolicy();
@@ -500,7 +490,7 @@ class NativeModelConfigurationIT {
         assertEquals("MODEL_NATIVE_DELETED",assertThrows(EnterpriseException.class,()->store.tx(()->configurations.healthSource(90))).code());
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_model set next_revision=next_revision+1,version=version+1 where id=90"));
         assertThrows(DataAccessException.class,()->jdbc.update("update enterprise_ai_model set next_price_revision=next_price_revision+1,version=version+1 where id=90"));
-        var display=new ModelCatalogService(store,new AiJson(MAPPER),List.of(),new AiControlService(jdbc)).get(actor,"90",null,null);assertEquals("DELETED",display.configuration().businessState());
+        var display=new ModelCatalogService(store,new AiJson(MAPPER),List.of()).get(actor,"90",null,null);assertEquals("DELETED",display.configuration().businessState());
         String publicJson=new AiJson(MAPPER).write(result);for(String forbidden:List.of("deploymentId","native_model_id","api_key","specification","offline.invalid"))assertFalse(publicJson.contains(forbidden));
         var original=(Map<?,?>)store.commandResult(actor,request.commandId()).get("result");assertEquals("SENDING",original.get("state"));assertEquals("4",original.get("modelVersion"));
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='AI_NATIVE_MODEL_DELETE'",Integer.class));

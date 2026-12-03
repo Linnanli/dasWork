@@ -13,10 +13,11 @@ const configuration = z
   .refine((value) => value === value.toLowerCase())
 export const enterpriseNativeModelRouteSchema = z
   .string()
-  .regex(/^dw-model-[1-9][0-9]*(-r[1-9][0-9]*-p[1-9][0-9]*)?$/)
-const routeMatches = (value: { modelId: string; route: string }): boolean =>
-  value.route === `dw-model-${value.modelId}` ||
-  value.route.startsWith(`dw-model-${value.modelId}-r`)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._/:-]{0,127}$/)
+  .refine((value) => !['all-team-models', 'all-proxy-models', 'no-default-models'].includes(value))
+const routeMatches = (value: { modelId: string; route: string; nativeGroup?: true }): boolean =>
+  value.nativeGroup === true ||
+  new RegExp(`^dw-model-${value.modelId}(?:-r[1-9][0-9]*-p[1-9][0-9]*)?$`).test(value.route)
 /** New Main session work binds the saved configuration and exact server-selected route, never a price version. */
 export const nativeSessionModelSelectionSchema = z
   .object({
@@ -25,6 +26,7 @@ export const nativeSessionModelSelectionSchema = z
     revision: version,
     configurationCommandId: configuration,
     route: enterpriseNativeModelRouteSchema,
+    nativeGroup: z.literal(true).optional(),
     policyEpoch: version,
     catalogVersion: version,
     capabilityDigest: z.string().regex(/^[0-9a-f]{64}$/)
@@ -40,18 +42,21 @@ export const enterpriseCatalogModelSchema = z
     revision: version,
     configurationCommandId: configuration,
     route: enterpriseNativeModelRouteSchema,
+    nativeGroup: z.literal(true).optional(),
     capabilityDigest: z.string().regex(/^[0-9a-f]{64}$/),
     capabilities: z
       .object({
         inputTypes: z.array(capability).max(32),
         requiredCapabilities: z.array(capability).max(32),
-        contextTokens: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-        maxOutputTokens: z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
+        contextTokens: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
+        maxOutputTokens: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable()
       })
       .strict()
   })
   .strict()
-  .refine((value) => routeMatches({ modelId: value.id, route: value.route }))
+  .refine((value) => routeMatches({ modelId: value.id, route: value.route, nativeGroup: value.nativeGroup }))
+  .refine((value) => value.nativeGroup === true ||
+    (value.capabilities.contextTokens !== null && value.capabilities.maxOutputTokens !== null))
 export const enterpriseCatalogSchema = z
   .object({
     schemaVersion: z.literal(2),

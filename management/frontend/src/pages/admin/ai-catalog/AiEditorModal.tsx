@@ -19,14 +19,16 @@ export default function AiEditorModal({
 }) {
   const [discard, setDiscard] = useState(false);
   const requestClose = () => {
+    if (props.confirmLoading) return;
     if (dirty || pending) setDiscard(true);
     else onClose();
   };
   return (
     <Modal
       {...props}
-      open
-      destroyOnHidden
+      open={props.open ?? true}
+      destroyOnHidden={props.destroyOnHidden ?? true}
+      closable={props.closable ?? !closeLabel}
       focusable={{ trap: true }}
       wrapProps={{ onKeyDown: keepModalTabFocus }}
       onCancel={requestClose}
@@ -40,7 +42,9 @@ export default function AiEditorModal({
           </Space>
         ) : closeLabel ? (
           <Space wrap>
-            <Button onClick={requestClose}>{closeLabel}</Button>
+            <Button autoInsertSpace={false} disabled={props.confirmLoading} onClick={requestClose}>
+              {closeLabel}
+            </Button>
             {props.footer as ReactNode}
           </Space>
         ) : (

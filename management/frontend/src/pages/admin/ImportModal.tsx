@@ -6,6 +6,7 @@ import { errorText } from '@/api/enterprise/request';
 import { saveBlob } from '@/utils/download';
 import { EditModal, Feedback } from './common';
 import { useCommand } from './useCommand';
+import GatewayWriteStatus from './GatewayWriteStatus';
 
 export default function ImportModal({ open, onClose, onSuccess, onDelivery, departmentOnly = false }: { open: boolean; onClose: () => void; onSuccess: () => void | Promise<void>; onDelivery: (reference: DeliveryReference) => void; departmentOnly?: boolean }) {
   const [capacity, setCapacity] = useState<ImportCapacity>();
@@ -14,6 +15,7 @@ export default function ImportModal({ open, onClose, onSuccess, onDelivery, depa
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<ImportPreview>();
   const [result, setResult] = useState<ImportResult>();
+  const [operationId, setOperationId] = useState<string>();
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
@@ -50,12 +52,14 @@ export default function ImportModal({ open, onClose, onSuccess, onDelivery, depa
     try { const value = await getImport(preview.batchId); setPreview(value); if (value.result) { setResult(value.result); await onSuccess(); } }
     catch (failure) { setError(errorText(failure)); }
   };
-  const changeInput = () => { setPreview(undefined); setResult(undefined); command.reset(); };
+  const changeInput = () => { setPreview(undefined); setResult(undefined); setOperationId(undefined); command.reset(); };
+  const rowStates: Record<string, string> = { SAVED: '已保存', FAILED: '失败', FAILED_RESTORED: '失败已恢复', PENDING: '同步中', REVIEW_REQUIRED: '待核对' };
   const rowColumns = [
     { title: '行号', dataIndex: 'rowNumber', width: 70 }, { title: '动作', dataIndex: 'action', width: 100 }, { title: '对象', dataIndex: 'object', width: 140 },
     { title: '之前', dataIndex: 'before', render: (value: unknown) => <pre style={{ whiteSpace: 'pre-wrap', maxWidth: 260 }}>{JSON.stringify(value, null, 2)}</pre> },
     { title: '之后', dataIndex: 'after', render: (value: unknown) => <pre style={{ whiteSpace: 'pre-wrap', maxWidth: 260 }}>{JSON.stringify(value, null, 2)}</pre> },
-    { title: '结果', dataIndex: 'state', render: (value: string) => value === 'SAVED' ? '已保存' : value === 'FAILED' ? '失败' : '待处理' },
+    { title: '结果', dataIndex: 'state', render: (value: string, row: { operationId?: string }) => row.operationId
+      ? <Button type="link" onClick={() => setOperationId(row.operationId)}>{rowStates[value]}</Button> : rowStates[value] || '待处理' },
     { title: '错误', dataIndex: 'errors', render: (items: Array<{ code: string; message: string }>) => items.map((item, index) => <div key={index}>{item.message}</div>) }
   ];
   return <EditModal open={open} title="XLSX 导入" width={1040} dirty={(!!file && !result) || !!command.pending} onCancel={onClose} footer={null}>
@@ -79,16 +83,17 @@ export default function ImportModal({ open, onClose, onSuccess, onDelivery, depa
       {(preview.state === 'EXPIRED' || (previewExpired && !result)) && <Alert type="warning" title={preview.state === 'STALE' ? '组织已发生变化，预览失效' : '预览已过期'} description="请重新上传文件，当前不能提交。" />}
       <Typography.Paragraph style={{ marginTop: 16 }}>批次 {preview.batchId} · 新增 {preview.counts.added} · 更新 {preview.counts.updated} · 调岗 {preview.counts.moved} · 错误 {preview.counts.errors}</Typography.Paragraph>
       {preview.progress && <Alert type="info" title={`已处理 ${preview.progress.processedRows}/${preview.progress.totalRows} 行，成功 ${preview.progress.counts.added + preview.progress.counts.updated}，失败 ${preview.progress.counts.errors}`} description="已保存的行和凭据交付记录会保留。可查询进度并继续处理剩余行，预览到期不会阻断此批次。" />}
-      <Table<{ rowNumber: number; object: string; action?: string; state?: string; before?: unknown; after?: unknown; errors: Array<{ code: string; message: string }> }> size="small" rowKey="rowNumber" dataSource={result ? result.rows : preview.rows} columns={rowColumns} pagination={{ pageSize: 20 }} scroll={{ x: 900 }} />
+      <Table<{ rowNumber: number; object: string; action?: string; state?: string; operationId?: string; before?: unknown; after?: unknown; errors: Array<{ code: string; message: string }> }> size="small" rowKey="rowNumber" dataSource={result ? result.rows : preview.rows} columns={rowColumns} pagination={{ pageSize: 20 }} scroll={{ x: 900 }} />
+      {operationId && <GatewayWriteStatus key={operationId} id={operationId} onTerminal={() => void reload()} />}
       {preview.counts.errors > 0 && !result && <Alert type="warning" title="预览中有错误；导入时逐行重新校验，通过的行保存，失败行不影响其他行。" />}
       <Button onClick={() => void importErrors(preview.batchId).then(blob => saveBlob(blob, `import-errors-${preview.batchId}.csv`)).catch(failure => setError(errorText(failure)))}>下载行错误报告</Button>
       {!result && <Form form={form} layout="vertical" style={{ marginTop: 12 }}><Form.Item name="reason" label="导入原因" rules={[{ required: true, whitespace: true, max: 500 }]}><Input.TextArea maxLength={500} rows={2} disabled={command.busy || !!command.pending} /></Form.Item><Alert type="info" title="按文件顺序逐行保存，成功行会保留。部门文件请将上级放在下级之前。" style={{ marginBottom: 12 }} /><Button type="primary" loading={command.busy} disabled={!!command.pending || command.conflict || previewExpired} onClick={() => void submit().catch(() => undefined)}>{committing ? '继续导入此批次' : '逐行导入此文件'}</Button></Form>}
       {command.conflict && <Alert type="warning" title="请核对操作结果或重新上传失败行；已保存的行会保留" />}
     </>}
     {result && <>
-      <Alert type={result.counts.errors ? 'warning' : 'success'} title={`导入完成：成功 ${result.counts.added + result.counts.updated}，失败 ${result.counts.errors}；新增 ${result.counts.added}，更新 ${result.counts.updated}，调岗 ${result.counts.moved}`} />
-      <Typography.Paragraph>通过的行已保存，失败行未修改。修正失败行后另行上传；同一批次重查或重试不会重复建号或生成凭据。结果不包含密码。</Typography.Paragraph>
-      <Button onClick={() => { setResult(undefined); setPreview(undefined); setFile(undefined); setMode(undefined); form.resetFields(); command.reset(); }}>开始另一批导入</Button>
+      <Alert type={result.counts.errors || result.counts.failedRestored || result.counts.reviewRequired ? 'warning' : result.counts.pending ? 'info' : 'success'}
+        title={`成功 ${result.counts.added + result.counts.updated}，校验失败 ${result.counts.errors}，同步中 ${result.counts.pending ?? 0}，失败已恢复 ${result.counts.failedRestored ?? 0}，待核对 ${result.counts.reviewRequired ?? 0}`} />
+      <Button onClick={() => { changeInput(); setFile(undefined); setMode(undefined); form.resetFields(); }}>开始另一批导入</Button>
     </>}
     {deliveryItems && deliveryItems.length > 0 && <Table rowKey="id" size="small" dataSource={deliveryItems} pagination={{ pageSize: 20 }} columns={[{ title: '账号/部门代码', render: (_, row) => row.login || row.code || row.id }, { title: '凭据交付', render: (_, row) => row.deliveryId && row.expiresAt ? <Button onClick={() => { onClose(); onDelivery({ deliveryId: row.deliveryId!, expiresAt: row.expiresAt! }); }}>单独领取一次</Button> : '无需交付' }]} />}
   </EditModal>;

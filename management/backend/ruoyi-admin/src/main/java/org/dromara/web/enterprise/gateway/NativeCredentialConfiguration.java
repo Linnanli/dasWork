@@ -1,6 +1,8 @@
 package org.dromara.web.enterprise.gateway;
 
 import org.dromara.web.enterprise.EnterpriseStore;
+import org.dromara.web.enterprise.EnterpriseSessions;
+import org.dromara.web.enterprise.EnterpriseOrganizationService;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.redisson.Redisson;
@@ -75,9 +77,8 @@ public class NativeCredentialConfiguration {
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
-    NativeSessionAccessService nativeSessionAccessService(ConfiguredRuntime runtime,NativeSessionAccessRepository journal,
-        org.dromara.web.enterprise.model.NativeModelPermissionService calculation){
-        return new NativeSessionAccessService(journal,calculation,runtime.sessionApi,sessionKeySyncEnabled);
+    NativeSessionAccessService nativeSessionAccessService(ConfiguredRuntime runtime,NativeSessionAccessRepository journal){
+        return new NativeSessionAccessService(journal,runtime.sessionApi,sessionKeySyncEnabled);
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
@@ -104,6 +105,16 @@ public class NativeCredentialConfiguration {
                 return new NativeSessionKeyContract.Specification(origin.reference(),duration,binding,projection.routes());
             },access,Clock.systemUTC());
     }
+    @Bean
+    @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
+    org.dromara.web.enterprise.integration.GatewayWriteRecovery gatewayWriteRecovery(EnterpriseStore store, EnterpriseSessions sessions,
+        @org.springframework.context.annotation.Lazy org.dromara.web.enterprise.integration.AiOperationService operations,
+        @org.springframework.context.annotation.Lazy EnterpriseOrganizationService organization,
+        @org.springframework.context.annotation.Lazy org.dromara.web.enterprise.model.ModelGrantService grants,
+        NativeSessionAccessService access, AiJson json) {
+        return new org.dromara.web.enterprise.integration.GatewayWriteRecovery(store, sessions, operations, organization, grants, access, json);
+    }
+
     public static final class ConfiguredRuntime implements NativeCredentialRuntime,AutoCloseable {
         private final GatewayCredentialService service;private final LiteLlmAdminAdapter adapter;private final RedissonClient redis;private final NativeDiagnosticKeyDeliveryStore diagnosticDelivery;
         private final NativeV1AdminAdapter sessionApi;private final GatewayCredentialDeliveryStore delivery;private volatile boolean closed;

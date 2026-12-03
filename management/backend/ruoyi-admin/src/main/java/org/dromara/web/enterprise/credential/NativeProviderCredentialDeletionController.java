@@ -12,12 +12,8 @@ import java.util.Set;
 @RequestMapping("/enterprise/ai/providers/{id}/credentials/deletion")
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeProviderCredentialDeletionController {
-    private final EnterpriseSessions sessions;private final NativeProviderCredentialDeletionService deletions;private final AiJson json;
-    public NativeProviderCredentialDeletionController(EnterpriseSessions sessions,NativeProviderCredentialDeletionService deletions,AiJson json){this.sessions=sessions;this.deletions=deletions;this.json=json;}
-    @DeleteMapping(headers="X-Daswork-AI-Contract=LITELLM_NATIVE_V1")
-    public R<NativeProviderCredentialDeletionService.View> delete(@PathVariable String id,@RequestBody String body){
-        AiJson.query(Set.of());var actor=sessions.requireAiAdmin();return R.ok(deletions.delete(actor,sessions.aiOriginReference(),id,json.read(body,NativeProviderCredentialDeletionService.Delete.class)));
-    }
+    private final EnterpriseSessions sessions;private final NativeProviderCredentialDeletionService deletions;
+    public NativeProviderCredentialDeletionController(EnterpriseSessions sessions,NativeProviderCredentialDeletionService deletions){this.sessions=sessions;this.deletions=deletions;}
     @GetMapping(headers="X-Daswork-AI-Contract=LITELLM_NATIVE_V1")
     public R<NativeProviderCredentialDeletionService.View> current(@PathVariable String id,@RequestParam(required=false) String commandId){
         AiJson.query(Set.of("commandId"));return R.ok(deletions.current(sessions.requireAiAdmin(),id,commandId));

@@ -1,4 +1,4 @@
-import { Button, Pagination, Space, Table, Typography, type TableColumnsType } from 'antd';
+import { Button, Pagination, Space, Table, Typography, type TableColumnsType, type TableProps } from 'antd';
 import type { AiPage } from '@/api/enterprise/aiTypes';
 
 export default function AiTable<T extends object>({
@@ -8,7 +8,9 @@ export default function AiTable<T extends object>({
   page,
   pageSize = 20,
   onPage,
-  loading
+  loading,
+  rowSelection,
+  onChange
 }: {
   data?: AiPage<T>;
   columns: TableColumnsType<T>;
@@ -17,6 +19,8 @@ export default function AiTable<T extends object>({
   pageSize?: number;
   onPage: (page: number, pageSize: number) => void;
   loading?: boolean;
+  rowSelection?: TableProps<T>['rowSelection'];
+  onChange?: TableProps<T>['onChange'];
 }) {
   return (
     <>
@@ -25,6 +29,8 @@ export default function AiTable<T extends object>({
         dataSource={data?.items ?? []}
         columns={columns}
         loading={loading}
+        rowSelection={rowSelection}
+        onChange={onChange}
         pagination={false}
         size="small"
         scroll={{ x: 'max-content' }}

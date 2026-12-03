@@ -94,7 +94,9 @@ export function nativePriceChanges(values: PriceValues): Record<string, NativePr
   return result;
 }
 
-export default function NativeModelPriceFields({ schema }: { schema: NativePricingSchema }) {
+export default function NativeModelPriceFields({ schema, draft }: { schema: NativePricingSchema; draft?: number }) {
+  const path = (...fields: string[]) => draft === undefined ? fields : [draft, ...fields];
+  const absolute = (...fields: string[]) => draft === undefined ? fields : ['drafts', draft, ...fields];
   return (
     <>
       <Typography.Title level={5}>人民币价格</Typography.Title>
@@ -106,7 +108,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
       {commonPriceFields.map(([name, label, unit]) => (
         <Form.Item key={name} label={`${label}（${unit === 'CNY_PER_SECOND' ? '人民币/秒' : '人民币/百万 token'}）`}>
           <Space wrap>
-            <Form.Item name={['rates', name, 'action']} initialValue="KEEP" noStyle>
+            <Form.Item name={path('rates', name, 'action')} initialValue="KEEP" noStyle>
               <Select
                 aria-label={`${label}价格操作`}
                 style={{ width: 160 }}
@@ -123,12 +125,12 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
             </Form.Item>
             <Form.Item
               noStyle
-              shouldUpdate={(before, after) => before.rates?.[name]?.action !== after.rates?.[name]?.action}
+              shouldUpdate
             >
               {({ getFieldValue }) =>
-                getFieldValue(['rates', name, 'action']) === 'SET' && (
+                getFieldValue(absolute('rates', name, 'action')) === 'SET' && (
                   <Form.Item
-                    name={['rates', name, 'amount']}
+                    name={path('rates', name, 'amount')}
                     noStyle
                     rules={[{ required: true, pattern: amountPattern, message: '请输入非负十进制价格' }]}
                   >
@@ -145,7 +147,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
           </Space>
         </Form.Item>
       ))}
-      <Form.List name="advanced">
+      <Form.List name={path('advanced')}>
         {(fields, { add, remove }) => (
           <>
             {fields.map(field => (
@@ -192,7 +194,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
           </>
         )}
       </Form.List>
-      <Form.Item name={['offPeak', 'action']} label="分时价格" initialValue="KEEP">
+      <Form.Item name={path('offPeak', 'action')} label="分时价格" initialValue="KEEP">
         <Select
           aria-label="分时价格操作"
           virtual={false}
@@ -202,9 +204,9 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
           ]}
         />
       </Form.Item>
-      <Form.Item noStyle shouldUpdate={(before, after) => before.offPeak?.action !== after.offPeak?.action}>
+      <Form.Item noStyle shouldUpdate>
         {({ getFieldValue }) =>
-          getFieldValue(['offPeak', 'action']) === 'SET' && (
+          getFieldValue(absolute('offPeak', 'action')) === 'SET' && (
             <>
               <Alert
                 type="info"
@@ -212,7 +214,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
                 description="以下分时单价使用人民币/token 原生单位，留空的费项按原生规则回退。显式日期为项目扩展，需目标运行时支持；不会推断节假日。"
               />
               <Form.Item
-                name={['offPeak', 'timezone']}
+                name={path('offPeak', 'timezone')}
                 label="分时星期和日期的时区"
                 initialValue="UTC"
                 rules={[{ required: true }]}
@@ -226,7 +228,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
                 />
               </Form.Item>
               <Form.Item
-                name={['offPeak', 'dates']}
+                name={path('offPeak', 'dates')}
                 label="全天使用分时价格的日期（项目扩展）"
                 extra={
                   schema.offPeakDatesSupported
@@ -261,7 +263,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
               {offPeakFields.map(([name, label]) => (
                 <Form.Item
                   key={name}
-                  name={['offPeak', 'rates', name]}
+                  name={path('offPeak', 'rates', name)}
                   label={`分时${label}（人民币/token）`}
                   rules={[{ pattern: amountPattern, message: '请输入非负十进制价格' }]}
                 >
@@ -269,7 +271,7 @@ export default function NativeModelPriceFields({ schema }: { schema: NativePrici
                 </Form.Item>
               ))}
               <Form.List
-                name={['offPeak', 'windows']}
+                name={path('offPeak', 'windows')}
                 rules={[
                   {
                     validator: async (_, windows?: unknown[]) => {

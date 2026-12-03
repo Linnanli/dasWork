@@ -120,8 +120,10 @@ public final class HistoricalNativeProviderCredentialServiceFixture {
             throw new EnterpriseException("VERSION_CONFLICT",409,"Provider 或凭据基准版本已变化");return row;
     }
     public static PreviewRequest preview(String id,String expected,Long base){
-        return ProviderCredentialPreview.create(id,expected,base,
-            List.of(new FieldChange("apiKey",FieldAction.REPLACE)));
+        var changes = List.of(new FieldChange("apiKey", FieldAction.REPLACE));
+        var proposed = new Proposed(null, null, Objects.toString(base, null), changes,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        return new PreviewRequest(ImpactAction.CREDENTIAL_REPLACE, id, expected, proposed);
     }
     private NativeCredentialApiAdapter requireApi(){var adapter=api.getIfAvailable();if(adapter==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"原生管理通道尚未配置");return adapter;}
     private void authorize(EnterpriseActor actor){actor.requireAiAdmin();store.requireCurrentActor(actor);}

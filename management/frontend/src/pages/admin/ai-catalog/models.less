@@ -3,6 +3,23 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  .ai-catalog-title {
+    margin-block: 0;
+  }
+  .ai-catalog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .ai-catalog-actions {
+    margin-block: 12px;
+  }
+  .ai-catalog-native-json {
+    font-family: monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   .ant-card {
     min-width: 0;
   }
@@ -19,9 +36,6 @@
     }
     .ant-form-inline .ant-form-item {
       margin-inline-end: 0;
-    }
-    .ant-card-body {
-      padding: 16px;
     }
   }
 }

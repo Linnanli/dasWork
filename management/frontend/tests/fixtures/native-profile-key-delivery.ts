@@ -1,15 +1,14 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { join } from 'node:path';
-import type { Enterprise } from './enterprise.js';
 import { expect, password } from './enterprise.js';
+import { observeExistingSessionAccess, seedExistingGrant } from './existing-model-grants.js';
 import { NativeBudgetDebugger } from './native-budget-jdwp.js';
 import type { NativeProfileDeployment } from './native-profile-deployment.js';
 
 type Credential = { state: string; expiresAt?: string; key?: string; reasonCode?: string };
 export type Session = { token: string; sessionRef: string; expiresAt: string; modelCredential: Credential };
-type Sync = { batchId: string; sessions: number; keyIdentityUnknown: number; nativeReadbackMatched: number };
 const contract = 'LITELLM_SESSION_V1';
 
 export async function desktopKeyRequest<T>(deployment: NativeProfileDeployment, path: string, body?: object, token?: string): Promise<T> {
@@ -36,9 +35,8 @@ export async function loginBeforeNativeKeyProvisioning(deployment: NativeProfile
   return session;
 }
 
-export async function verifyNativeKeyDeliveryRace({ deployment, admin, employeeId, independentLogin, modelId, checkpoint, proof, crashSessions }: {
+export async function verifyNativeKeyDeliveryRace({ deployment, employeeId, independentLogin, modelId, checkpoint, proof, crashSessions }: {
   deployment: NativeProfileDeployment;
-  admin: Enterprise;
   employeeId: string;
   independentLogin: string;
   modelId: string;
@@ -59,28 +57,8 @@ export async function verifyNativeKeyDeliveryRace({ deployment, admin, employeeI
     expect(/^sk-[a-zA-Z0-9_-]{16,256}$/.test(credential.key ?? '')).toBe(true);
     return credential.key!;
   };
-  const changeGrant = async (allowModelIds: string[]) => {
-    const path = '/enterprise/ai/grants/USER/' + employeeId;
-    const current = await admin.get(path);
-    const selection = { expectedVersion: current.version, allowMode: 'EXPLICIT', allowModelIds, denyModelIds: [] };
-    const preview = await admin.post('/enterprise/ai/grants:preview', { subjectType: 'USER', subjectId: employeeId, ...selection });
-    const response = await fetch(deployment.baseURL + '/api' + path, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1', Authorization: 'Bearer ' + admin.token },
-      body: JSON.stringify({ ...selection, commandId: randomUUID(), reason: '隔离 Key 交付并发验证', previewId: preview.previewId }),
-      signal: AbortSignal.timeout(10_000)
-    });
-    expect(response.status, 'Change employee model grant').toBe(200);
-  };
-  const sync = async (): Promise<Sync | null> => {
-    const response = await fetch(deployment.baseURL + '/api/enterprise/ai/grants/USER/' + employeeId + '/session-sync', {
-      headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': contract },
-      signal: AbortSignal.timeout(10_000)
-    });
-    if (response.status === 409) return null;
-    expect(response.status, 'Read Key synchronization status').toBe(200);
-    return (await response.json()).data;
-  };
+  const changeGrant = (allowModelIds: string[]) => seedExistingGrant(deployment, 'USER', employeeId, allowModelIds);
+  const sync = () => observeExistingSessionAccess(deployment, 'USER', employeeId);
   const waitSync = (sessions: number, unknown: number, confirmed: number, timeout: number, previousBatch?: string) =>
     expect.poll(async () => {
       const state = await sync();
@@ -207,12 +185,9 @@ export async function verifyNativeKeyDeliveryRace({ deployment, admin, employeeI
         if (boundary.persisted) {
           expect(await writes()).toHaveLength(1);
           await deployment.setKeyResultUnavailable(null);
-          const reconciled = await fetch(deployment.baseURL + '/api/enterprise/ai/grants/USER/' + employeeId + '/session-sync:reconcile', {
-            method: 'POST', body: '{}', signal: AbortSignal.timeout(30_000),
-            headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': contract, 'Content-Type': 'application/json' }
-          });
-          expect(reconciled.status).toBe(200);
-          await waitSync(1, 0, 1, 15_000);
+          const pending = await sync();
+          await changeGrant([]);
+          await waitSync(1, 0, 1, 15_000, pending?.batchId);
           const status = await readStatus();
           expect(status.state).toBe('READY');
           expect(status.key === undefined).toBe(true);

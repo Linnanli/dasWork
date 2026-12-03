@@ -1,11 +1,12 @@
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
-import { departmentImpact, listDepartments, type Department } from '@/api/enterprise';
+import { departmentImpact, listDepartments, type Department, type OrganizationWrite } from '@/api/enterprise';
 import { saveDepartment } from '@/api/enterprise/templateAdapter';
 import { errorText } from '@/api/enterprise/request';
 import { useCommand } from '@/pages/admin/useCommand';
 import DepartmentModal from '@/pages/admin/DepartmentModal';
 import { useLocation } from '@umijs/max';
 import ImportModal from '@/pages/admin/ImportModal';
+import GatewayWriteStatus from '@/pages/admin/GatewayWriteStatus';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import {
   ModalForm,
@@ -82,7 +83,14 @@ export default function SystemDeptPage() {
   const canAdd = hasPermi(userInfo, ['system:dept:add']);
   const canEdit = hasPermi(userInfo, ['system:dept:edit']);
   const canRemove = hasPermi(userInfo, ['system:dept:remove']);
-  const command = useCommand<Department>(() => { message.success('操作成功'); closeModal(); actionRef.current?.reload(); });
+  const [operationId, setOperationId] = useState<string>();
+  const [restored, setRestored] = useState(false);
+  const finish = () => { message.success('操作成功'); closeModal(); actionRef.current?.reload(); };
+  const command = useCommand<Department & OrganizationWrite>(value => {
+    if (value.operationId) { setOperationId(value.operationId); setRestored(false); }
+    else finish();
+  });
+  const syncing = !!operationId && !restored;
   const parentId = Form.useWatch('parentId', form);
   const editingDeptId = Form.useWatch('deptId', form);
   const isRoot = Form.useWatch('isRoot', { form, preserve: true });
@@ -108,7 +116,7 @@ export default function SystemDeptPage() {
   };
 
   const openAdd = async (row?: DeptVO) => {
-    command.reset(); setImpact(undefined);
+    command.reset(); setImpact(undefined); setOperationId(undefined);
     form.resetFields();
     const options = await loadDeptOptions();
     form.setFieldsValue({
@@ -122,7 +130,7 @@ export default function SystemDeptPage() {
   };
 
   const openEdit = async (row: DeptVO) => {
-    command.reset(); setImpact(undefined);
+    command.reset(); setImpact(undefined); setOperationId(undefined);
     form.resetFields();
     const [detail, optionTree] = await Promise.all([getDept(row.deptId), loadDeptOptions(row.deptId)]);
     const users = await listUserByDeptId(row.deptId).catch(() => ({ data: [] as UserVO[] }));
@@ -153,7 +161,9 @@ export default function SystemDeptPage() {
 
   const submitForm = async (values: DeptForm) => {
     if (enterprise) {
+      if (syncing) return false;
       if (values.deptId && !impactReady) { command.setError('请等待影响预览成功后保存'); return false; }
+      setOperationId(undefined);
       await command.execute(commandId => saveDepartment({ ...values, version: form.getFieldValue('version') }, commandId));
       return false;
     }
@@ -285,10 +295,14 @@ export default function SystemDeptPage() {
         modalProps={{ destroyOnHidden: true, onCancel: closeModal }}
         onOpenChange={open => !open && closeModal()}
         onFinish={submitForm}
-        submitter={{ submitButtonProps: { loading: command.busy, disabled: !!command.pending || command.conflict || (enterprise && !!editingDeptId && !impactReady) } }}
-        disabled={command.busy || !!command.pending}
+        submitter={{ submitButtonProps: { loading: command.busy, disabled: !!command.pending || syncing || command.conflict || (enterprise && !!editingDeptId && !impactReady) } }}
+        disabled={command.busy || !!command.pending || syncing}
       >
         {command.feedback}
+        {operationId && <GatewayWriteStatus key={operationId} id={operationId} onTerminal={operation => {
+          if (operation.state === 'SUCCEEDED') finish();
+          if (operation.state === 'FAILED' && !restored) { setRestored(true); command.setConflict(true); }
+        }} />}
         {impact && <Alert type="info" title={impact} />}
         {editingRoot && <Alert type="info" title="企业根部门可以改名，不能删除、停用或移动。" />}
         {command.conflict && <Button onClick={() => void getDept(form.getFieldValue('deptId')).then(result => { form.setFieldValue('version', result.data.version); command.setConflict(false); command.setError('已读取当前版本并保留输入，请核对后保存。'); })}>重新读取当前版本</Button>}

@@ -2,6 +2,7 @@ package org.dromara.web.enterprise.integration;
 
 import cn.dev33.satoken.annotation.SaIgnore;
 import org.dromara.common.core.domain.R;
+import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.EnterpriseSessions;
 import org.dromara.web.enterprise.model.ProviderConfigurationService;
 import org.dromara.web.enterprise.model.ModelCatalogService;
@@ -31,8 +32,13 @@ public class AiIntegrationController {
     public R<ImpactPreview> preview(@RequestBody String body) {
         AiJson.query(java.util.Set.of());
         PreviewRequest request = json.read(body, PreviewRequest.class);
-        if (request.action() == ImpactAction.GRANT_SET || request.action() == ImpactAction.BUDGET_ADJUST) throw AiJson.invalid();
-        return R.ok(impacts.preview(sessions.requireAiAdmin(), request));
+        var actor = sessions.requireAiAdmin();
+        var action = request.action();
+        if (action == null || action == ImpactAction.GRANT_SET || action == ImpactAction.BUDGET_ADJUST) throw AiJson.invalid();
+        if (action != ImpactAction.DEFAULT_SET) {
+            throw new EnterpriseException("LEGACY_AI_IMPACT_RETIRED", 410, "旧模型与凭证操作已退役");
+        }
+        return R.ok(impacts.preview(actor, request));
     }
     @GetMapping("/impact-previews/{id}/items")
     public R<Page<ImpactItem>> items(@PathVariable String id, @RequestParam(defaultValue = "1") int page,

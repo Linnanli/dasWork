@@ -7,12 +7,8 @@ import type {
 import { test, expect, loginPage } from '../fixtures/enterprise.js';
 
 test('响应夹具：检查凭据只读快照、未知清值、错绑隐藏及失权清除', async ({ page, admin, deployment }) => {
-  const model = await admin.post('/enterprise/ai/models', {
-    commandId: randomUUID(),
-    reason: '凭据只读界面验证',
-    alias: 'key-read-' + randomUUID().slice(0, 8),
-    displayName: '凭据诊断'
-  });
+  expect((await admin.get('/enterprise/ai/integration-status')).unresolvedOperations).toBe(0);
+  const modelId = '501';
   const operationId = randomUUID(),
     checkId = randomUUID(),
     deploymentId = randomUUID(),
@@ -22,7 +18,7 @@ test('响应夹具：检查凭据只读快照、未知清值、错绑隐藏及�
     executionBackend: 'LITELLM_DB_API',
     operationId,
     checkId,
-    modelId: model.id,
+    modelId,
     modelRevision: '1',
     priceRevision: '2',
     deploymentId,
@@ -51,7 +47,7 @@ test('响应夹具：检查凭据只读快照、未知清值、错绑隐藏及�
     originCommandId: randomUUID(),
     id: operationId,
     kind: 'MODEL_CHECK',
-    targetId: model.id,
+    targetId: modelId,
     version: '2',
     state: 'SUCCEEDED',
     phase: 'CLEANUP',
@@ -85,11 +81,11 @@ test('响应夹具：检查凭据只读快照、未知清值、错绑隐藏及�
     },
     currentSubjectsState: 'NOT_OBSERVED',
     issuedModel: {
-      modelId: model.id,
+      modelId,
       modelRevision: '1',
       priceRevision: '2',
       deploymentId,
-      route: `dw-model-${model.id}-r1-p2`,
+      route: `dw-model-${modelId}-r1-p2`,
       allowedEndpoints: ['/responses', '/v1/responses']
     },
     currentModelBinding: { state: 'CURRENT', reasonCode: null },

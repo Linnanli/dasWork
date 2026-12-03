@@ -3,6 +3,7 @@ package org.dromara.web.enterprise.gateway;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.integration.AiJson;
 import java.time.*;
+import java.net.URLEncoder;
 import java.nio.*;
 import java.nio.charset.*;
 import java.util.*;
@@ -12,7 +13,10 @@ public final class NativeCredentialApiAdapter {
     /** Stable business-to-native association. It carries no operation, secret version or content proof. */
     public record ManagedReference(long providerId,String name) {
         public ManagedReference {
-            if(providerId<1 || name==null || !name.matches("dw-provider-"+providerId+"-(managed|c[1-9][0-9]*)"))throw AiJson.invalid();
+            if (providerId < 1) throw AiJson.invalid();
+            if (name != null && name.startsWith("dw-provider-")) {
+                if (!name.matches("dw-provider-"+providerId+"-(managed|c[1-9][0-9]*)")) throw AiJson.invalid();
+            } else stableName(name);
         }
         public static ManagedReference forProvider(long providerId){return new ManagedReference(providerId,"dw-provider-"+providerId+"-managed");}
     }
@@ -20,6 +24,7 @@ public final class NativeCredentialApiAdapter {
     public record ManagedDeleteAcknowledgement(ManagedReference reference,Instant acknowledgedAt) { }
     /** A worker-local observation never confirms the value submitted by an administrator. */
     public record ManagedObservation(ManagedReference reference,boolean present,List<String> nativeFieldNames,Instant observedAt) { }
+    public record NamedObservation(String name, String displayName, String provider, String source, List<String> fields) { }
     public record Reference(long providerId,long credentialVersion,String originCommandId,String operationId) {
         public Reference {
             if(providerId<1 || credentialVersion<1)throw AiJson.invalid();originCommandId=AiJson.uuid(originCommandId).toString();operationId=AiJson.uuid(operationId).toString();
@@ -35,6 +40,129 @@ public final class NativeCredentialApiAdapter {
     public record DeleteAcknowledgement(Reference reference,Instant acknowledgedAt,boolean locallyAbsent) { }
     private final LiteLlmAdminAdapter transport;private final AiJson json;private final Clock clock;
     public NativeCredentialApiAdapter(LiteLlmAdminAdapter transport,AiJson json,Clock clock){this.transport=Objects.requireNonNull(transport);this.json=Objects.requireNonNull(json);this.clock=Objects.requireNonNull(clock);}
+
+    public List<NamedObservation> listNamed() {
+        var response = transport.catalog("/credentials");
+        try {
+            requireNativeSuccess(response);
+            if (!(decode(response.body()).get("credentials") instanceof List<?> rows)) throw unknown();
+            return rows.stream().map(NativeCredentialApiAdapter::namedView).toList();
+        } finally {
+            Arrays.fill(response.body(), (byte) 0);
+        }
+    }
+
+    public Optional<NamedObservation> inspectNamed(String name) {
+        var response = exchange("GET", "/credentials/by_name/" + namePath(name), null);
+        try {
+            if (nativeMissing(response, "Credential not found. Got credential name: " + name)) return Optional.empty();
+            requireNativeSuccess(response);
+            var view = namedView(decode(response.body()));
+            if (!name.equals(view.name())) throw unknown();
+            return Optional.of(view);
+        } finally {
+            Arrays.fill(response.body(), (byte) 0);
+        }
+    }
+
+    public Instant createNamed(String name, String displayName, String provider, String endpoint, char[] key, String deploymentId) {
+        var fields = new LinkedHashMap<String, Object>();
+        fields.put("credential_name", stableName(name));
+        fields.put("display_name", displayName);
+        fields.put("credential_info", Map.of("custom_llm_provider", provider));
+        if (deploymentId == null) {
+            validateSecret(key);
+            var values = new LinkedHashMap<String, Object>();
+            values.put("api_key", new String(key));
+            if (endpoint != null) values.put("api_base", endpoint);
+            fields.put("credential_values", values);
+        } else fields.put("model_id", deploymentId);
+        return mutateNamed("POST", "/credentials", fields);
+    }
+
+    public Instant updateNamed(String name, String displayName, char[] key) {
+        var fields = new LinkedHashMap<String, Object>();
+        fields.put("display_name", displayName);
+        fields.put("credential_info", Map.of());
+        if (key != null) {
+            validateSecret(key);
+            fields.put("credential_values", Map.of("api_key", new String(key)));
+        }
+        return mutateNamed("PATCH", "/credentials/" + namePath(name), fields);
+    }
+
+    public Instant deleteNamed(String name) {
+        return mutateNamed("DELETE", "/credentials/" + namePath(name), null);
+    }
+
+    public void createNativeNamed(Map<String, Object> body) { mutateNative("POST", "/credentials", body); }
+
+    public void patchNativeNamed(String name, Map<String, Object> body) {
+        mutateNative("PATCH", "/credentials/" + namePath(name), body);
+    }
+
+    public void deleteNativeNamed(String name) { mutateNative("DELETE", "/credentials/" + namePath(name), null); }
+
+    private void mutateNative(String method, String path, Map<String, Object> body) {
+        String request = null;
+        if (body != null) {
+            var fields = new LinkedHashMap<String, Object>();
+            // The native request requires this object. An empty patch preserves the stored metadata.
+            fields.put("credential_info", Map.of());
+            fields.putAll(body);
+            request = json.write(fields);
+        }
+        var response = transport.exchangeForWrite(method, path, request, "CREDENTIAL_WRITE");
+        try {
+            if (response.status() >= 200 && response.status() < 300) return;
+            if (response.status() >= 400 && response.status() < 500)
+                throw new EnterpriseException("NATIVE_CREDENTIAL_REJECTED", response.status(), "网关拒绝凭证操作",
+                    Map.of("nativeStatus", response.status()));
+            throw new EnterpriseException("NATIVE_RESULT_UNKNOWN", 503, "凭证操作结果待核对");
+        } finally {
+            Arrays.fill(response.body(), (byte) 0);
+        }
+    }
+
+    private Instant mutateNamed(String method, String path, Map<String, Object> fields) {
+        var response = exchange(method, path, fields == null ? null : json.write(fields));
+        try {
+            if ("POST".equals(method) && response.status() == 409)
+                throw new EnterpriseException("NATIVE_CREDENTIAL_NAME_CONFLICT", 409, "网关已存在同名凭证");
+            if (response.status() >= 400 && response.status() < 500)
+                throw new EnterpriseException("NATIVE_CREDENTIAL_REJECTED", 409, "网关拒绝凭证操作",
+                    Map.of("nativeStatus", response.status()));
+            requireSaveAcknowledgement(response);
+            return clock.instant();
+        } finally {
+            Arrays.fill(response.body(), (byte) 0);
+        }
+    }
+
+    private static NamedObservation namedView(Object value) {
+        if (!(value instanceof Map<?, ?> row) || !(row.get("credential_name") instanceof String name)
+            || !(row.get("credential_values") instanceof Map<?, ?> values)) throw unknown();
+        String provider = row.get("credential_info") instanceof Map<?, ?> info ? text(info, "custom_llm_provider") : null;
+        var fields = values.keySet().stream().filter(key -> key instanceof String field && field.matches("[A-Za-z][A-Za-z0-9_]{0,63}"))
+            .map(String.class::cast).sorted().toList();
+        var source = text(row, "source");
+        if (!Set.of("db", "config").contains(source == null ? "" : source)) throw unknown();
+        return new NamedObservation(name, text(row, "display_name"), provider, source.toUpperCase(java.util.Locale.ROOT), fields);
+    }
+
+    private static String text(Map<?, ?> value, String field) {
+        return value.get(field) instanceof String text ? text : null;
+    }
+
+    public static String stableName(String name) {
+        if (name == null || name.isBlank() || name.length() > 200 || !name.equals(name.strip())
+            || name.codePoints().anyMatch(Character::isISOControl)) throw AiJson.invalid();
+        return name;
+    }
+
+    private static String namePath(String name) {
+        return URLEncoder.encode(stableName(name), StandardCharsets.UTF_8).replace("+", "%20").replace(".", "%2E");
+    }
 
     /** PATCH uses the writer DB lookup. Only its explicit 404 permits one POST under the same unique name. */
     public SaveAcknowledgement saveApiKey(ManagedReference reference,char[] apiKey){
@@ -92,6 +220,15 @@ public final class NativeCredentialApiAdapter {
         try{validation=StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT).encode(CharBuffer.wrap(apiKey));}
         catch(CharacterCodingException failure){throw AiJson.invalid();}
         finally{if(validation!=null && validation.hasArray())Arrays.fill(validation.array(),(byte)0);}
+    }
+
+    public static void validateInputSecret(char[] key) {
+        validateSecret(key);
+        var value = CharBuffer.wrap(key);
+        for (String prefix : List.of("os.environ/", "oidc/")) {
+            if (value.length() >= prefix.length() && value.subSequence(0, prefix.length()).compareTo(CharBuffer.wrap(prefix)) == 0)
+                throw AiJson.invalid();
+        }
     }
 
     /** First supported profile requires a complete api_key. KEEP/partial replacement must be resolved before this API, without a Java secret store. */

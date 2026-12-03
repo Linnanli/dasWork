@@ -209,21 +209,11 @@ class NativeProviderCredentialIT {
     @Test void providerSummaryPreservesUncertaintyAndDoesNotPromotePendingIntentToCurrentVersion(){
         loseReply.set(true);credentials.replace(admin,origin,"20",request());drain();clearInvocations(api);
         var query=new NativeProviderCredentialQueryService(store);
-        var providers=new ProviderConfigurationService(store,JSON,new AiCatalogPolicy("api.provider.test","CNY"),impacts,query,new AiControlService(jdbc));
+        var providers=new ProviderConfigurationService(store,query);
         var summary=providers.get(admin,"20").credentialSummary();
         assertFalse(summary.configured());assertNull(summary.credentialVersion());assertTrue(summary.maskedLabel().contains("写入未确认"));
         assertNull(jdbc.queryForObject("select current_credential_version from enterprise_ai_provider where id=20",Long.class));
         assertEquals(1,query.references(20).credentialVersions());verifyNoInteractions(api);
-    }
-    @Test void retainedCancelledCredentialHistoryBlocksProviderDeletionWithoutCurrentPointer(){
-        var accepted=loseBeforeClaim();drain();operations.cancel(admin,accepted.operationId(),new CancelRequest(UUID.randomUUID().toString(),"关闭未发送的历史",operations.get(admin,accepted.operationId()).version()));drain();
-        var query=new NativeProviderCredentialQueryService(store);var policy=new AiCatalogPolicy("api.provider.test","CNY");
-        var source=new ProviderImpactSource(store,JSON,policy,query);
-        var snapshot=store.tx(()->{store.lockInstance();return source.inspect(admin,ProviderConfigurationService.deletePreview("20","1"));});
-        assertTrue(snapshot.blockedReasons().contains("REFERENCE_IN_USE"));assertEquals(0,query.references(20).businessOperations());
-        var providers=new ProviderConfigurationService(store,JSON,policy,impacts,query,new AiControlService(jdbc));
-        assertCode("REFERENCE_IN_USE",()->providers.archive(admin,"20",new AiCatalogContracts.DeleteProvider(UUID.randomUUID().toString(),"归档历史引用Provider","1",UUID.randomUUID().toString())));
-        assertEquals("DRAFT",jdbc.queryForObject("select state from enterprise_ai_provider where id=20",String.class));assertEquals(0,sends.get());
     }
     @Test void nativeVersionQueryDistinguishesUnsentCancellationFromCleanupAndUnknownWrites(){
         var query=new NativeProviderCredentialQueryService(store);var unsent=loseBeforeClaim();drain();

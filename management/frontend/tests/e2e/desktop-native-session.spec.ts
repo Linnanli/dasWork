@@ -2,12 +2,14 @@ import { _electron, type ElectronApplication, type Page } from '@playwright/test
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { request as requestHttps } from 'node:https';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { loginPage, password } from '../fixtures/enterprise.js';
+import { observeExistingSessionAccess, seedExistingGrant, type GrantSubject } from '../fixtures/existing-model-grants.js';
 import { verifyNativeBudgetCycle } from '../fixtures/native-budget-cycle.js';
 import { scheduledCalendar } from '../fixtures/native-calendar-clock.js';
 import { verifyNativeDailyWriter } from '../fixtures/native-daily-writer.js';
@@ -27,6 +29,7 @@ import { verifyNativeProfileAuthenticationRecovery } from '../fixtures/native-pr
 import { loginBeforeNativeKeyProvisioning, verifyNativeKeyDeliveryRace } from '../fixtures/native-profile-key-delivery.js';
 import { startKeyCutoverDesktopIngress, verifyNativeKeyCutover } from '../fixtures/native-profile-key-cutover.js';
 import { verifyNativeTeamTransport } from '../fixtures/native-profile-team-transport.js';
+import { verifyNativeTransferRestart } from '../fixtures/native-transfer-restart.js';
 import { verifyNativeProfileLogoutRecovery } from '../fixtures/native-profile-logout-recovery.js';
 import { verifyNativeWriterTreeHistory } from '../fixtures/native-writer-tree-history.js';
 import { verifyNativeProviderRecovery } from '../fixtures/native-provider-recovery.js';
@@ -52,6 +55,7 @@ const budgetPrecommit = process.env.MANAGEMENT_NATIVE_BUDGET_PRECOMMIT === 'true
 const staleBudgetRedis = process.env.MANAGEMENT_NATIVE_BUDGET_STALE_REDIS === 'true';
 const resetRedisGap = process.env.MANAGEMENT_NATIVE_BUDGET_RESET_GAP === 'true';
 const sessionScenario = process.env.MANAGEMENT_NATIVE_SESSION_SCENARIO ?? 'DEFAULT';
+const standardSession = sessionScenario === 'DEFAULT' && !faults && !access && !logWriter && !budgetCycle;
 if (!['DEFAULT', 'SECURITY_REVOCATION', 'GIT_COMMIT_MESSAGE', 'GIT_FAULTS', 'GIT_RACES', 'LONG_QUEUE', 'GOAL_STEER', 'COMMAND_TOOLS', 'HOST_TOOLS', 'COMPACTION', 'PROVIDER_RECOVERY', 'MODEL_CONTROLS', 'COLD_HISTORY', 'NATIVE_PROFILE', 'MCP_TOOLS', 'STOP_ISOLATION'].includes(sessionScenario)) throw new Error('Unknown native session scenario');
 const gitCommitMessage = sessionScenario === 'GIT_COMMIT_MESSAGE';
 const gitFaults = sessionScenario === 'GIT_FAULTS';
@@ -66,13 +70,14 @@ const coldHistory = sessionScenario === 'COLD_HISTORY';
 const nativeProfile = sessionScenario === 'NATIVE_PROFILE';
 const nativeProfileScenario = process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO ?? 'NORMAL';
 const profileCommandTools = nativeProfile && nativeProfileScenario === 'COMMAND_TOOLS';
+const catalogOwnership = nativeProfile && nativeProfileScenario === 'CATALOG_OWNERSHIP';
 const commandTools = sessionScenario === 'COMMAND_TOOLS' || profileCommandTools;
-if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'SECURITY_REVOCATION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'KEY_DELIVERY_CUTOVER', 'TEAM_TRANSPORT', 'COMMAND_TOOLS'].includes(nativeProfileScenario)
+if (!['NORMAL', 'BUDGET_RECOVERY', 'BUDGET_ATTRIBUTION', 'BUDGET_CONCURRENCY', 'BUDGET_CANCELLATION', 'BUDGET_SCHEDULE', 'WRITER_TREE_HISTORY', 'LOGOUT_RECOVERY', 'SECURITY_REVOCATION', 'AUTH_RECOVERY', 'KEY_DELIVERY_RACE', 'KEY_DELIVERY_CRASH', 'KEY_DELIVERY_CUTOVER', 'TEAM_TRANSPORT', 'COMMAND_TOOLS', 'CATALOG_OWNERSHIP'].includes(nativeProfileScenario)
   || (process.env.MANAGEMENT_NATIVE_PROFILE_SCENARIO && !nativeProfile))
   throw new Error('Select an explicit supported native profile scenario');
-if (profileCommandTools && (process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER !== 'true' ||
+if ((profileCommandTools || catalogOwnership) && (process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER !== 'true' ||
   process.env.MANAGEMENT_NATIVE_PRODUCTION_IMAGES !== 'true'))
-  throw new Error('Command tools require the community image entrypoint and immutable production images');
+  throw new Error('This scenario requires the community image entrypoint and immutable production images');
 const nativeProfileBudget = nativeProfile && nativeProfileScenario === 'BUDGET_RECOVERY';
 const communityBudget = nativeProfileBudget && process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER === 'true';
 const nativeBudgetAttribution = nativeProfile && nativeProfileScenario === 'BUDGET_ATTRIBUTION';
@@ -188,6 +193,8 @@ test(
       ? 'recreating all seven services drops delivery copies and preserves the actual Desktop thread and original Key'
       : nativeProfileTeamTransport
       ? 'real native Team write timeout and disconnect preserve the original Desktop conversation until explicit reconciliation'
+      : catalogOwnership
+      ? 'actual Desktop uses its original Key after a group rename on a fresh native catalog'
       : 'actual production Compose native profile supports original Desktop session inference and logout cleanup'
     : coldHistory
     ? 'actual cold Main history, Goal and enterprise catalog reads keep the original session and resume without replay'
@@ -222,7 +229,7 @@ test(
       : budget
         ? 'actual Desktop original Keys retain historical costs and enforce enterprise, user and three department budget levels'
         : access
-          ? 'actual Desktop multi-client original Keys survive partial department update and administrator retry'
+          ? 'actual Desktop multi-client original Keys survive partial department update and access reconciliation'
           : faults
             ? 'actual Desktop native Key expiry and logout cleanup retry'
             : 'employee login delivers one native 24-hour Key and actual Desktop chat uses native authentication',
@@ -249,7 +256,7 @@ test(
       console.log('NATIVE_SESSION_CHECKPOINT ' + value);
     };
     const contract = { contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API' };
-    const native = async (method: string, path: string, body?: object, expected = 200) => {
+    const nativeResponse = async (method: string, path: string, body?: object) => {
       const response = await fetch(deployment.baseURL + '/api/enterprise/ai' + path, {
         method,
         headers: {
@@ -261,6 +268,10 @@ test(
         signal: AbortSignal.timeout(60_000)
       });
       const value = await response.json();
+      return { response, value };
+    };
+    const native = async (method: string, path: string, body?: object, expected = 200) => {
+      const { response, value } = await nativeResponse(method, path, body);
       expect(response.status, method + ' ' + path + ': ' + (value.errorCode ?? value.code)).toBe(expected);
       return value.data;
     };
@@ -342,158 +353,198 @@ test(
       if (destination) await provision('DEPARTMENT', destination.id);
       checkpoint('actual-native-budget-subjects-verified');
 
-      const provider = await admin.post('/enterprise/ai/providers', {
-        commandId: randomUUID(),
-        reason: '显式本地合成来源',
-        name: '会话整链本地来源',
-        protocolProfileId: 'OPENAI_CHAT_COMPLETIONS_V1',
-        endpoint: 'https://api.provider.test/v1'
-      });
-      await native('PUT', '/providers/' + provider.id + '/credentials', {
-        ...contract,
-        reason: '本地合成凭据',
-        apiKey: 'native-price-fixture'
-      });
-      const configureModel = async (displayName: string) => {
-        const model = await admin.post('/enterprise/ai/models', {
+      const configureLegacyCatalog = async () => {
+        const provider = await admin.post('/enterprise/ai/providers', {
           commandId: randomUUID(),
-          reason: '显式本地会话整链',
-          alias: 'session-' + randomUUID().slice(0, 8),
-          displayName
+          reason: '显式本地合成来源',
+          name: '会话整链本地来源',
+          protocolProfileId: 'OPENAI_CHAT_COMPLETIONS_V1',
+          endpoint: 'https://api.provider.test/v1'
         });
-        const path = '/models/' + model.id + '/configuration';
-        const priceSource = '显式本地合成价格，不证明真实供应商人民币费用';
-        const saved = await native('PUT', path, {
+        await native('PUT', '/providers/' + provider.id + '/credentials', {
           ...contract,
-          commandId: randomUUID(),
-          reason: '隔离会话模型配置',
-          expectedVersion: model.version,
-          mapping: {
+          reason: '本地合成凭据',
+          apiKey: 'native-price-fixture'
+        });
+        const configureModel = async (displayName: string) => {
+          const model = await admin.post('/enterprise/ai/models', {
+            commandId: randomUUID(),
+            reason: '显式本地会话整链',
+            alias: 'session-' + randomUUID().slice(0, 8),
+            displayName
+          });
+          const path = '/models/' + model.id + '/configuration';
+          const priceSource = '显式本地合成价格，不证明真实供应商人民币费用';
+          const saved = await native('PUT', path, {
+            ...contract,
+            commandId: randomUUID(),
+            reason: '隔离会话模型配置',
+            expectedVersion: model.version,
+            mapping: {
+              providerId: provider.id,
+              providerConfigVersion: '1',
+              upstreamModel: 'session-synthetic',
+              upstreamVersionOrAlias: 'session-synthetic-v1',
+              inputTypes: ['TEXT'],
+              contextTokens: 128000,
+              maxOutputTokens: 4096,
+              requiredCapabilities: []
+            },
+            pricing: {
+              currency: 'CNY',
+              changes: {
+                input_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '1.01' },
+                output_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '2.02' }
+              }
+            },
+            priceSource
+          });
+          expect(saved.state).toBe('SAVED');
+          expect(saved.overrides).toEqual({ input_cost_per_token: '0.00000101', output_cost_per_token: '0.00000202' });
+          const schema = JSON.parse(
+            await readFile(
+              new URL(
+                '../../../backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json',
+                import.meta.url
+              ),
+              'utf8'
+            )
+          );
+          const pricingDigest = createHash('sha256')
+            .update(
+              'LITELLM_NATIVE_OBSERVED_PRICING_V1\n' +
+                schema.catalogSha256 +
+                '\n{"input_cost_per_token":0.00000101,"output_cost_per_token":0.00000202}\n'
+            )
+            .digest('hex');
+          const priceEntry = {
+            modelId: model.id,
             providerId: provider.id,
             providerConfigVersion: '1',
-            upstreamModel: 'session-synthetic',
-            upstreamVersionOrAlias: 'session-synthetic-v1',
-            inputTypes: ['TEXT'],
-            contextTokens: 128000,
-            maxOutputTokens: 4096,
-            requiredCapabilities: []
-          },
-          pricing: {
+            upstreamModel: 'openai/session-synthetic',
+            priceSource,
+            pricingDigest,
+            sourceDigests: [createHash('sha256').update(priceSource).digest('hex')],
             currency: 'CNY',
-            changes: {
-              input_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '1.01' },
-              output_cost_per_token: { action: 'SET', unit: 'CNY_PER_MILLION_TOKENS', amount: '2.02' }
-            }
-          },
-          priceSource
-        });
-        expect(saved.state).toBe('SAVED');
-        expect(saved.overrides).toEqual({ input_cost_per_token: '0.00000101', output_cost_per_token: '0.00000202' });
-        const schema = JSON.parse(
-          await readFile(
-            new URL(
-              '../../../backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json',
-              import.meta.url
-            ),
-            'utf8'
-          )
-        );
-        const pricingDigest = createHash('sha256')
-          .update(
-            'LITELLM_NATIVE_OBSERVED_PRICING_V1\n' +
-              schema.catalogSha256 +
-              '\n{"input_cost_per_token":0.00000101,"output_cost_per_token":0.00000202}\n'
-          )
-          .digest('hex');
-        const priceEntry = {
-          modelId: model.id,
-          providerId: provider.id,
-          providerConfigVersion: '1',
-          upstreamModel: 'openai/session-synthetic',
-          priceSource,
-          pricingDigest,
-          sourceDigests: [createHash('sha256').update(priceSource).digest('hex')],
-          currency: 'CNY',
-          coverage: 'ALL_APPLICABLE_NATIVE_COST_FIELDS'
+            coverage: 'ALL_APPLICABLE_NATIVE_COST_FIELDS'
+          };
+          return { model, path, saved, priceEntry };
         };
-        return { model, path, saved, priceEntry };
+        const primary = await configureModel('本地会话整链模型');
+        const secondary = access || providerRecovery || modelControls || nativeProfileTeamTransport ? await configureModel('本地会话保留模型') : null;
+        const configurations = secondary ? [primary, secondary] : [primary];
+        const { model } = primary;
+        await deployment.pinSyntheticCurrentPrice(configurations.map(value => value.priceEntry));
+        for (const { path, saved } of configurations) {
+          const health = await native('POST', path + '/health', {
+            ...contract,
+            commandId: randomUUID(),
+            reason: '明确当前基础检查',
+            expectedVersion: saved.modelVersion,
+            configurationCommandId: saved.commandId
+          });
+          expect(health.state).toBe('PASSED');
+        }
+        await loginPage(managementPage, 'test.admin');
+        await managementPage.goto('/admin/models?tab=providers&providerId=' + provider.id);
+        await managementPage.getByRole('button', { name: '启用 Provider', exact: true }).click();
+        const enableDialog = managementPage.getByRole('dialog', { name: '启用 Provider', exact: true });
+        await enableDialog.getByLabel('核对模型', { exact: true }).click();
+        await managementPage.getByText('本地会话整链模型', { exact: true }).last().click();
+        await enableDialog.getByLabel('启用原因', { exact: true }).fill('明确本地 Provider 启用，不隐式启用模型');
+        const confirmProvider = enableDialog.getByRole('button', { name: '确认启用 Provider', exact: true });
+        await expect(confirmProvider).toBeEnabled({ timeout: 30_000 });
+        const providerResponse = managementPage.waitForResponse(
+          response =>
+            new URL(response.url()).pathname.endsWith('/providers/' + provider.id + '/enable') &&
+            response.request().method() === 'POST'
+        );
+        await confirmProvider.click();
+        const providerResult = await providerResponse;
+        const providerPayload = await providerResult.json();
+        proof.providerEnable = {
+          status: providerResult.status(),
+          code: providerPayload.errorCode ?? providerPayload.code,
+          message: providerPayload.msg ?? providerPayload.message,
+          blockedReasons: providerPayload.details?.blockedReasons
+        };
+        expect(providerResult.status(), JSON.stringify(proof.providerEnable)).toBe(200);
+        expect(providerPayload.data?.state, JSON.stringify(proof.providerEnable)).toBe('ENABLED');
+        await expect(enableDialog).toBeHidden({ timeout: 30_000 });
+        expect((await admin.get('/enterprise/ai/providers/' + provider.id)).state).toBe('ENABLED');
+        expect((await admin.get('/enterprise/ai/models/' + model.id)).enabled).toBe(false);
+        checkpoint('actual-management-provider-enable-without-model-activation');
+        for (const { path, saved } of configurations) {
+          const qualification = await native('GET', path + '/qualification');
+          proof.qualification = qualification;
+          expect(qualification.state, qualification.blockedReasons.join(',')).toBe('CONFIGURATION_READY');
+          const enabled = await native('POST', path + '/enable', {
+            ...contract,
+            commandId: randomUUID(),
+            reason: '明确本地模型启用',
+            expectedVersion: qualification.modelVersion,
+            configurationCommandId: saved.commandId
+          });
+          expect(enabled.state).toBe('CONFIRMED');
+        }
+        await seedExistingGrant(deployment, 'ENTERPRISE', '1', configurations.map(value => value.model.id));
+        checkpoint('current-model-qualified-enabled-and-granted');
+        return { provider, primary, secondary };
       };
-      const primary = await configureModel('本地会话整链模型');
-      const secondary = access || providerRecovery || modelControls || nativeProfileTeamTransport ? await configureModel('本地会话保留模型') : null;
-      const configurations = secondary ? [primary, secondary] : [primary];
+
+      const configureNativeCatalog = async () => {
+        const path = '/catalog/native';
+        expect(await native('GET', path + '/owner')).toEqual({ owner: 'LITELLM', manageGateway: true, hasMigration: false });
+        const displayName = 'native-session-model';
+        const deploymentId = randomUUID();
+        const credentialName = 'session-test-credential';
+        await native('POST', path + '/credentials', {
+          reason: '隔离桌面验收用具名凭证',
+          input: {
+            credential_name: credentialName,
+            credential_info: { custom_llm_provider: 'openai' },
+            credential_values: { api_key: 'native-price-fixture', api_base: 'https://api.provider.test/v1' }
+          }
+        });
+        const created = await native('POST', path + '/deployments', {
+          reason: '隔离桌面验收用原生部署',
+          deployments: [{
+            model_name: displayName,
+            model_info: { id: deploymentId, mode: 'chat', max_input_tokens: 128000, max_output_tokens: 4096 },
+            litellm_params: {
+              model: 'openai/session-synthetic',
+              api_base: 'https://api.provider.test/v1',
+              litellm_credential_name: credentialName,
+              use_chat_completions_api: true,
+              input_cost_per_token: 0.00000101,
+              output_cost_per_token: 0.00000202
+            }
+          }]
+        });
+        expect(created).toEqual({ completed: [deploymentId], failure: null });
+        const { items } = await native('GET', path + '/deployments');
+        const registered = items.find((row: { id: string }) => row.id === deploymentId);
+        expect(registered).toMatchObject({ id: deploymentId, group: displayName, credential: credentialName, paused: false });
+        expect(registered.enterpriseGroupId).toMatch(/^[1-9][0-9]*$/);
+        const grantPath = path + '/grants/ENTERPRISE/1';
+        const before = await native('GET', grantPath);
+        const grant = await native('PUT', grantPath, {
+          commandId: randomUUID(), expectedVersion: before.rules.version, reason: '授权桌面实际调用模型',
+          mode: 'EXPLICIT', allow: [registered.enterpriseGroupId], deny: []
+        }, 202);
+        await expect.poll(async () => (await admin.get('/enterprise/ai/operations/' + grant.operationId)).state,
+          { timeout: 45_000 }).toBe('SUCCEEDED');
+        expect(await native('POST', path + '/deployments/' + deploymentId + '/health')).toEqual({ healthy: 1, unhealthy: 0 });
+        await loginPage(managementPage, 'test.admin');
+        checkpoint('fresh-native-catalog-and-enterprise-grant-ready');
+        return { model: { id: registered.enterpriseGroupId, displayName }, deploymentId };
+      };
+
+      const freshCatalog = catalogOwnership ? await configureNativeCatalog() : undefined;
+      const legacyCatalog = catalogOwnership ? undefined : await configureLegacyCatalog();
+      const primary = freshCatalog ?? legacyCatalog!.primary;
+      const secondary = legacyCatalog?.secondary;
       const { model } = primary;
-      await deployment.pinSyntheticCurrentPrice(configurations.map(value => value.priceEntry));
-      for (const { path, saved } of configurations) {
-        const health = await native('POST', path + '/health', {
-          ...contract,
-          commandId: randomUUID(),
-          reason: '明确当前基础检查',
-          expectedVersion: saved.modelVersion,
-          configurationCommandId: saved.commandId
-        });
-        expect(health.state).toBe('PASSED');
-      }
-      await loginPage(managementPage, 'test.admin');
-      await managementPage.goto('/admin/models?tab=providers&providerId=' + provider.id);
-      await managementPage.getByRole('button', { name: '启用 Provider', exact: true }).click();
-      const enableDialog = managementPage.getByRole('dialog', { name: '启用 Provider', exact: true });
-      await enableDialog.getByLabel('核对模型', { exact: true }).click();
-      await managementPage.getByText('本地会话整链模型', { exact: true }).last().click();
-      await enableDialog.getByLabel('启用原因', { exact: true }).fill('明确本地 Provider 启用，不隐式启用模型');
-      const confirmProvider = enableDialog.getByRole('button', { name: '确认启用 Provider', exact: true });
-      await expect(confirmProvider).toBeEnabled({ timeout: 30_000 });
-      const providerResponse = managementPage.waitForResponse(
-        response =>
-          new URL(response.url()).pathname.endsWith('/providers/' + provider.id + '/enable') &&
-          response.request().method() === 'POST'
-      );
-      await confirmProvider.click();
-      const providerResult = await providerResponse;
-      const providerPayload = await providerResult.json();
-      proof.providerEnable = {
-        status: providerResult.status(),
-        code: providerPayload.errorCode ?? providerPayload.code,
-        message: providerPayload.msg ?? providerPayload.message,
-        blockedReasons: providerPayload.details?.blockedReasons
-      };
-      expect(providerResult.status(), JSON.stringify(proof.providerEnable)).toBe(200);
-      expect(providerPayload.data?.state, JSON.stringify(proof.providerEnable)).toBe('ENABLED');
-      await expect(enableDialog).toBeHidden({ timeout: 30_000 });
-      expect((await admin.get('/enterprise/ai/providers/' + provider.id)).state).toBe('ENABLED');
-      expect((await admin.get('/enterprise/ai/models/' + model.id)).enabled).toBe(false);
-      checkpoint('actual-management-provider-enable-without-model-activation');
-      for (const { path, saved } of configurations) {
-        const qualification = await native('GET', path + '/qualification');
-        proof.qualification = qualification;
-        expect(qualification.state, qualification.blockedReasons.join(',')).toBe('CONFIGURATION_READY');
-        const enabled = await native('POST', path + '/enable', {
-          ...contract,
-          commandId: randomUUID(),
-          reason: '明确本地模型启用',
-          expectedVersion: qualification.modelVersion,
-          configurationCommandId: saved.commandId
-        });
-        expect(enabled.state).toBe('CONFIRMED');
-      }
-      const grant = await admin.get('/enterprise/ai/grants/ENTERPRISE/1');
-      const selection = {
-        expectedVersion: grant.version,
-        allowMode: 'EXPLICIT',
-        allowModelIds: configurations.map(value => value.model.id),
-        denyModelIds: []
-      };
-      const preview = await admin.post('/enterprise/ai/grants:preview', {
-        subjectType: 'ENTERPRISE',
-        subjectId: '1',
-        ...selection
-      });
-      await native('PUT', '/grants/ENTERPRISE/1', {
-        ...selection,
-        commandId: randomUUID(),
-        reason: '明确授予会话模型',
-        previewId: preview.previewId
-      });
-      checkpoint('current-model-qualified-enabled-and-granted');
 
       if (nativeBudgetConcurrency) {
         proof.scope = 'actual Java desktop Key delivery and one Native TLS Responses route with coordination Redis and synthetic upstream';
@@ -510,7 +561,7 @@ test(
         proof.scope = 'actual Java desktop HTTP delivery, native TLS Responses with a synthetic provider';
         const proofKey = nativeProfileKeyDeliveryCrash ? 'keyDeliveryCrash' : 'keyDeliveryRace';
         proof.nativeProfile = { accepted: false, [proofKey]: { accepted: false } };
-        await verifyNativeKeyDeliveryRace({ deployment: deployment as NativeProfileDeployment, admin,
+        await verifyNativeKeyDeliveryRace({ deployment: deployment as NativeProfileDeployment,
           employeeId: employee.id, independentLogin, modelId: model.id, checkpoint, proof: proof.nativeProfile[proofKey], crashSessions });
         proof.positiveInferenceAccepted = true;
         proof.nativeProfile.accepted = true;
@@ -1009,7 +1060,7 @@ test(
         join(root, 'workspace')
       );
       await page.locator('[data-slot="model-selector-trigger"]').click();
-      await page.getByRole('option', { name: '本地会话整链模型', exact: true }).click();
+      await page.getByRole('option', { name: model.displayName, exact: true }).click();
       await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok.');
       await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled();
       await page.getByRole('button', { name: '发送消息', exact: true }).click();
@@ -1029,6 +1080,140 @@ test(
         expect(await deployment.sql('select count(*) from ' + table), table).toBe('0');
       proof.positiveInferenceAccepted = true;
       checkpoint('actual-renderer-native-response-and-zero-legacy-writes');
+      if (freshCatalog) {
+        const path = '/catalog/native';
+        const keyIdentity = () => deployment.nativeSql('select md5(token || expires::text) from "LiteLLM_VerificationToken"');
+        const originalKey = await keyIdentity();
+        expect(originalKey).toMatch(/^[a-f0-9]{32}$/);
+        const { deploymentId, model: { displayName: group } } = freshCatalog;
+        await managementPage.goto('/admin/models');
+        await expect(managementPage.getByRole('heading', { name: '模型与凭证', exact: true })).toBeVisible();
+        await expect(managementPage.getByRole('button', { name: /核对并切换目录|目录切换记录/ })).toHaveCount(0);
+        await managementPage.getByRole('tab', { name: '凭证', exact: true }).click();
+        await expect(managementPage.getByRole('columnheader', { name: '关联部署', exact: true })).toBeVisible();
+        await managementPage.getByRole('tab', { name: '模型', exact: true }).click();
+        const modelRow = managementPage.getByRole('row').filter({ has: managementPage.getByRole('cell', { name: group, exact: true }) });
+        await modelRow.getByRole('button', { name: '编辑', exact: true }).click();
+        const editDialog = managementPage.getByRole('dialog', { name: '编辑部署', exact: true });
+        const renamed = 'native-desktop-catalog-renamed';
+        await editDialog.getByLabel('模型组名', { exact: true }).fill(renamed);
+        await expect(editDialog.getByLabel('上游 API Key', { exact: true })).toHaveValue('');
+        await editDialog.getByLabel('原因', { exact: true }).fill('核对原会话改名后的调用');
+        const saveDeployment = editDialog.getByRole('button', { name: /^保\s*存$/ });
+        await expect(saveDeployment).toBeEnabled();
+        await expect.poll(async () => {
+          const edited = managementPage.waitForResponse(response =>
+            new URL(response.url()).pathname.endsWith(path + '/deployments/' + deploymentId) && response.request().method() === 'PATCH'
+          );
+          await saveDeployment.click();
+          const response = await edited;
+          const value = await response.json();
+          if (response.status() === 409) expect(value.errorCode).toBe('NATIVE_GROUP_DRAINING');
+          else expect(response.status(), value.errorCode).toBe(200);
+          return response.status();
+        }, { timeout: 60_000, intervals: [500, 1000] }).toBe(200);
+        await expect(managementPage.getByRole('cell', { name: renamed, exact: true })).toBeVisible();
+        checkpoint('actual-management-deployment-rename-without-migration');
+        await page.locator('[data-slot="codex-sidebar"]').getByRole('button', { name: '新对话', exact: true }).click();
+        await page.locator('[data-slot="model-selector-trigger"]').click();
+        const option = page.getByRole('option', { name: renamed, exact: true });
+        const refresh = page.getByRole('button', { name: '刷新模型目录', exact: true });
+        await expect.poll(async () => {
+          if (await option.isVisible()) return true;
+          if (await refresh.isEnabled()) await refresh.click();
+          return false;
+        }, { timeout: 45_000, intervals: [750, 1250] }).toBe(true);
+        await option.click();
+        await page.locator('.aui-lexical-input[contenteditable="true"]').last().fill('Reply with session-chain-ok after rename.');
+        await page.getByRole('button', { name: '发送消息', exact: true }).click();
+        await expect(page.getByText('session-chain-ok', { exact: true }).last()).toBeVisible({ timeout: 90_000 });
+        expect(await keyIdentity()).toBe(originalKey);
+        expect(await deployment.nativeSql('select count(*) from "LiteLLM_VerificationToken"')).toBe(beforeKeys);
+        await expect.poll(() => deployment.nativeSql(`select count(*) from "LiteLLM_SpendLogs" where model_group='${renamed}'`),
+          { timeout: 20_000 }).toBe('1');
+        checkpoint('actual-codex-responses-with-original-key-and-renamed-native-group');
+        const destination = await admin.department('RESTART-TRANSFER');
+        await provision('DEPARTMENT', destination.id);
+        await verifyNativeTransferRestart({ deployment: deployment as NativeProfileDeployment, admin,
+          employeeId: employee.id, destination: destination.id, modelRoute: renamed });
+        checkpoint('worker-restart-readback-kept-the-original-key-with-one-native-write');
+        proof.nativeProfile = { ...(deployment as NativeProfileDeployment).profileEvidence, accepted: true };
+        return;
+      }
+      if (standardSession) {
+        const models = await native('GET', '/catalog/deployments');
+        const deployed = models.items.find((row: { modelId: string }) => row.modelId === model.id);
+        expect(deployed?.deploymentId).toMatch(/^[a-f0-9-]{36}$/);
+        const retryPath = '/catalog/deployments/' + deployed.deploymentId + '/retry-settings';
+        const budgetPath = '/budgets/ENTERPRISE/1';
+        const control = await native('GET', budgetPath + '/control');
+        const proposal = { ...contract, expectedVersion: control.version, action: 'LIMIT', maxBudget: '0.003' };
+        const preview = await native('POST', budgetPath + ':preview', proposal);
+        expect(preview.blockedReasons).toEqual([]);
+        const adjustment = await native('POST', budgetPath + ':adjust', {
+          ...proposal, previewId: preview.previewId, commandId: randomUUID(), reason: '验证失败重试释放企业预留预算'
+        }, 202);
+        await expect.poll(async () => {
+          const current = await native('GET', budgetPath + '/control');
+          return current.operationId === adjustment.operationId && current.writeState === 'VERIFIED';
+        }, { timeout: 45_000 }).toBe(true);
+
+        const login = await fetch(deployment.backendURL + '/desktop/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' },
+          body: JSON.stringify({ login: 'native.employee', password }),
+          signal: AbortSignal.timeout(30_000)
+        });
+        expect(login.status).toBe(200);
+        const { sessionRef, modelCredential } = (await login.json()).data;
+        expect(/^[a-f0-9-]{36}$/.test(sessionRef)).toBe(true);
+        expect(modelCredential?.state).toBe('READY');
+        expect(/^sk-[a-zA-Z0-9_-]{16,256}$/.test(modelCredential?.key ?? '')).toBe(true);
+        const authority = await deployment.compose(['port', 'litellm', '4000']);
+        const gateway = new URL('https://' + authority + '/v1/responses');
+        const gatewayTrust = await readFile(ca);
+        const infer = (content: string, maxTokens: number) => new Promise<{ status: number; cost: string; budgetRejected: boolean }>((resolve, reject) => {
+          const request = requestHttps(gateway, {
+            ca: gatewayTrust, method: 'POST', signal: AbortSignal.timeout(45_000),
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + modelCredential.key }
+          }, res => {
+            res.setEncoding('utf8');
+            let body = '';
+            res.on('data', (chunk: string) => { body += chunk; });
+            res.on('error', reject);
+            res.on('end', () => resolve({ status: res.statusCode ?? 0,
+              cost: String(res.headers['x-litellm-response-cost'] ?? ''), budgetRejected: body.includes('Estimated request cost:') }));
+          });
+          request.on('error', reject);
+          request.end(JSON.stringify({ model: deployed.group, input: content, max_output_tokens: maxTokens }));
+        });
+        const upstreamCalls = async () => ((await deployment.compose(['logs', '--no-color', 'litellm']))
+          .match(/DASWORK_SESSION_RETRY_BUDGET_UPSTREAM/g) ?? []).length;
+        const retry = await native('GET', retryPath);
+        const explicit = await native('PUT', retryPath, {
+          revision: retry.revision, custom: true, changes: { DefaultRetries: 1, ServiceUnavailableErrorRetries: 0 }
+        });
+        const failurePrompt = 'daswork-retry-budget-fixture-503';
+        const priorCalls = await upstreamCalls();
+        expect(await infer(failurePrompt, 1_500)).toMatchObject({ status: 422, budgetRejected: true });
+        expect(await upstreamCalls()).toBe(priorCalls);
+        expect(await infer(failurePrompt, 1_000)).toMatchObject({ status: 503, cost: '0' });
+        expect(await upstreamCalls()).toBe(priorCalls + 1);
+        await native('PUT', retryPath, {
+          revision: explicit.revision, custom: true, changes: { ServiceUnavailableErrorRetries: null }
+        });
+        expect(await infer(failurePrompt, 1_000)).toMatchObject({ status: 503, cost: '0' });
+        expect(await upstreamCalls()).toBe(priorCalls + 3);
+        const success = await infer('daswork-retry-budget-fixture-ok', 1_000);
+        expect(success.status).toBe(200);
+        expect(Number(success.cost)).toBeCloseTo(0.0000202, 12);
+        await expect.poll(async () => JSON.parse(await deployment.nativeSql(`
+          select json_build_object('charged', count(*) filter (where s.spend>0), 'cost', coalesce(sum(s.spend),0))
+          from "LiteLLM_SpendLogs" s join "LiteLLM_VerificationToken" k on s.api_key=k.token
+          where k.metadata->>'dw_session_ref'='${sessionRef}'
+        `)), { timeout: 60_000 }).toEqual({ charged: 1, cost: expect.closeTo(Number(success.cost), 12) });
+        checkpoint('actual-employee-key-retries-release-enterprise-budget-without-extra-charges');
+      }
       if (stopIsolation) {
         proof.stopIsolation = { accepted: false };
         if (nativeBudgetCancellation)
@@ -1098,7 +1283,7 @@ test(
         if (nativeWriterTreeHistory) {
           proof.nativeProfile.writerTreeHistory = { accepted: false };
           await verifyNativeWriterTreeHistory({ page, managementPage, testInfo, deployment: deployment as NativeProfileDeployment,
-            admin, native, employeeId: employee.id, departmentId: department.id, modelId: model.id,
+            admin, employeeId: employee.id, departmentId: department.id, modelId: model.id,
             originalParentId: historyParents!.original.id, destinationParentId: historyParents!.destination.id,
             diagnostics: () => proof.nativeDesktopDiagnostics ?? [], onGate: id => { activeGate = id; }, checkpoint,
             proof: proof.nativeProfile.writerTreeHistory });
@@ -1118,7 +1303,7 @@ test(
         if (nativeProfileTeamTransport) {
           proof.nativeProfile.teamTransport = { accepted: false };
           await verifyNativeTeamTransport({ page, managementPage, deployment: deployment as NativeProfileDeployment,
-            admin, native, departmentId: department.id, modelIds: [model.id, secondary!.model.id],
+            departmentId: department.id, modelIds: [model.id, secondary!.model.id],
             checkpoint, proof: proof.nativeProfile.teamTransport });
         }
         if (nativeProfileLogoutRecovery)
@@ -1144,7 +1329,7 @@ test(
       if (modelControls) {
         proof.modelControls = { accepted: false };
         await verifyNativeModelControls({
-          page, managementPage, deployment, admin, native, primary, secondary: secondary!, checkpoint,
+          page, managementPage, deployment, admin, native, primary: legacyCatalog!.primary, secondary: secondary!, checkpoint,
           proof: proof.modelControls,
           catalog: async () => {
             await page.evaluate(() => (window as any).desktopApp.codex.listModels());
@@ -1155,8 +1340,8 @@ test(
       if (providerRecovery) {
         proof.providerRecovery = { accepted: false };
         await verifyNativeProviderRecovery({
-          page, managementPage, deployment, admin, native, providerId: provider.id,
-          primary, secondary: secondary!, checkpoint, proof: proof.providerRecovery,
+          page, managementPage, deployment, admin, native, providerId: legacyCatalog!.provider.id,
+          primary: legacyCatalog!.primary, secondary: secondary!, checkpoint, proof: proof.providerRecovery,
           onGate: id => { activeGate = id; }
         });
       }
@@ -1557,13 +1742,15 @@ test(
           expect((await nativeState()).logs).toEqual(initial.logs);
           checkpoint('original-request-admitted-and-sent-before-transfer-usage-held-at-synthetic-upstream');
           const person = await admin.get('/enterprise/people/' + employee.id);
-          await admin.api('PUT', '/enterprise/people/' + employee.id, {
+          const transfer = await admin.api('PUT', '/enterprise/people/' + employee.id, {
             commandId: randomUUID(),
             reason: '实际在途费用与原会话 Key 调岗验证',
             expectedVersion: person.version,
             name: person.name,
             departmentId: destination!.id
-          });
+          }, 202);
+          await expect.poll(async () => (await admin.get('/enterprise/ai/operations/' + transfer.operationId)).state,
+            { timeout: 45_000 }).toBe('SUCCEEDED');
           await expect
             .poll(
               async () =>
@@ -1859,38 +2046,9 @@ test(
           checkpoint('enterprise-user-three-department-levels-limit-zero-remove-and-recovery-actual-desktop-matrix');
           return;
         }
-        const changeGrants = async (ids: string[], subjectType = 'ENTERPRISE', subjectId = '1') => {
-          const current = await admin.get('/enterprise/ai/grants/' + subjectType + '/' + subjectId);
-          const selection = {
-            expectedVersion: current.version,
-            allowMode: 'EXPLICIT',
-            allowModelIds: ids,
-            denyModelIds: []
-          };
-          const preview = await admin.post('/enterprise/ai/grants:preview', {
-            subjectType,
-            subjectId,
-            ...selection
-          });
-          await native('PUT', '/grants/' + subjectType + '/' + subjectId, {
-            ...selection,
-            commandId: randomUUID(),
-            reason: '实际原 Key 授权更新验证',
-            previewId: preview.previewId
-          });
-        };
-        const syncPath = '/api/enterprise/ai/grants/USER/' + employee.id + '/session-sync';
-        const syncState = async () => {
-          const response = await fetch(deployment.baseURL + syncPath, {
-            headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' },
-            signal: AbortSignal.timeout(30_000)
-          });
-          const payload = await response.json();
-          if (response.status === 409 && (payload.errorCode ?? payload.code) === 'SESSION_ACCESS_SOURCE_UNAVAILABLE')
-            return null;
-          expect(response.status, String(payload.errorCode ?? payload.code)).toBe(200);
-          return payload.data;
-        };
+        const changeGrants = (ids: string[], subjectType: GrantSubject = 'ENTERPRISE', subjectId = '1') =>
+          seedExistingGrant(deployment, subjectType, subjectId, ids);
+        const syncState = () => observeExistingSessionAccess(deployment, 'USER', employee.id);
         const waitSync = async (confirmed: number, failed = 0, unknown = 0, afterBatch?: string) => {
           await expect.poll(async () => {
             const state = await syncState();
@@ -1973,53 +2131,54 @@ test(
         const beforeMove = await deployment.keyUpdateObservations();
         expect(await memberPresent(before.team_id)).toBe(true);
         await deployment.setKeyUpdateRejection(failedSession);
-        const person = await admin.get('/enterprise/people/' + employee.id);
-        await admin.api('PUT', '/enterprise/people/' + employee.id, {
+        const personPath = '/enterprise/people/' + employee.id;
+        const person = await admin.get(personPath);
+        const submitMove = (version: string) => admin.api('PUT', personPath, {
           commandId: randomUUID(),
           reason: '验证两个部门模型不相交时原 Key 调岗',
-          expectedVersion: person.version,
+          expectedVersion: version,
           name: person.name,
           departmentId: destination!.id
-        });
-        const partial = await waitSync(0, 2);
-        expect(partial.failureCodes).toContain('UPDATE_OR_MOVE_KEYS_NATIVE_PERMISSION_WRITE_REJECTED');
-        await expect.poll(async () => (await deployment.keyUpdateObservations()).slice(beforeMove.length))
-          .toEqual([
-            { sessionRef: movingSessions[0], status: 200, deliveredStatus: 200, injected: false },
-            { sessionRef: failedSession, status: 403, deliveredStatus: 403, injected: true }
-          ]);
+        }, 202);
+        const readOperation = (id: string) => admin.get('/enterprise/ai/operations/' + id);
+        const rejectedMove = await submitMove(person.version);
+        await expect.poll(async () => (await readOperation(rejectedMove.operationId)).state,
+          { timeout: 45_000 }).toBe('FAILED');
+        const restored = await readOperation(rejectedMove.operationId);
+        expect(restored.error.code).toBe('NATIVE_WRITE_REJECTED_BEFORE_COMMIT');
+        expect(restored.writeRecovery.compensationId).not.toBe(rejectedMove.operationId);
+        expect((await readOperation(restored.writeRecovery.compensationId)).state).toBe('SUCCEEDED');
+        expect((await admin.get(personPath)).departmentId).toBe(department.id);
+        expect((await deployment.keyUpdateObservations()).slice(beforeMove.length)).toEqual([
+          { sessionRef: movingSessions[0], status: 200, deliveredStatus: 200, injected: false },
+          { sessionRef: failedSession, status: 422, deliveredStatus: 422, injected: true },
+          { sessionRef: movingSessions[0], status: 200, deliveredStatus: 200, injected: false }
+        ]);
         for (const key of await snapshots())
           expect(key).toMatchObject({
-            team_id: key.metadata.dw_session_ref === failedSession ? before.team_id : target.team_id,
+            team_id: before.team_id,
             models: ['all-team-models'],
-            blocked: false
+            blocked: false,
+            metadata: { tags: before.metadata.tags }
           });
         expect(await teamRoutes(target.team_id)).toEqual([primaryRoute]);
-        expect(await memberPresent(target.team_id)).toBe(true);
+        expect(await memberPresent(target.team_id)).toBe(false);
         expect(await memberPresent(before.team_id)).toBe(true);
         await unchanged();
-        checkpoint('partial-disjoint-department-move-preserves-original-membership-and-unblocked-keys');
+        checkpoint('partial-disjoint-department-move-restores-original-membership-and-unblocked-keys');
 
         await managementPage.goto('/admin/models?tab=grants&subjectType=USER&subjectId=' + employee.id);
-        const syncPanel = managementPage.locator('.ant-card').filter({
-          has: managementPage.getByText('会话 Key 授权同步', { exact: true })
-        }).last();
-        const retryOnPage = async () => {
-          const result = managementPage.waitForResponse(response =>
-            response.request().method() === 'POST' && response.url().endsWith(syncPath + ':reconcile')
-          );
-          await syncPanel.getByRole('button', { name: '核对并重试会话授权', exact: true }).click();
-          const response = await result;
-          expect(response.status()).toBe(200);
-          return (await response.json()).data;
-        };
-        await expect(syncPanel.getByText('授权同步未完成，请核对重试', { exact: true })).toBeVisible();
+        await expect(managementPage.getByRole('tab', { name: '模型', exact: true })).toBeVisible();
+        await expect(managementPage.getByRole('tab', { name: '授权', exact: true })).toHaveCount(0);
         const attemptsAfterPartial = await deployment.keyUpdateObservations();
-        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
-        await expect(syncPanel.getByText('授权同步未完成，请核对重试', { exact: true })).toBeVisible();
+        await managementPage.getByRole('button', { name: '刷新列表', exact: true }).click();
+        expect((await readOperation(rejectedMove.operationId)).state).toBe('FAILED');
         expect(await deployment.keyUpdateObservations()).toEqual(attemptsAfterPartial);
         await deployment.setKeyUpdateRejection(null);
-        expect((await retryOnPage()).nativeReadbackMatched).toBe(2);
+        const retriedMove = await submitMove((await admin.get(personPath)).version);
+        expect(retriedMove.operationId).not.toBe(rejectedMove.operationId);
+        await expect.poll(async () => (await readOperation(retriedMove.operationId)).state,
+          { timeout: 45_000 }).toBe('SUCCEEDED');
         await expect.poll(() => memberPresent(before.team_id)).toBe(false);
         for (const key of await snapshots())
           expect(key).toMatchObject({
@@ -2031,13 +2190,13 @@ test(
         await success(primary.model.displayName, true);
         await success(primary.model.displayName, true, secondPage);
         proof.disjointDepartmentUpdate = { originalSessionsKeysAndExpiriesPreserved: true, passed: true };
-        checkpoint('explicit-retry-finishes-disjoint-transfer-before-removing-old-member');
+        checkpoint('new-business-command-verifies-disjoint-transfer-and-removes-old-member');
 
         const beforeLoss = await deployment.keyUpdateObservations();
         await deployment.setKeyResultUnavailable(failedSession);
         await employeeGrant([]);
         const unknown = await waitSync(0, 0, 2);
-        expect(unknown.failureCodes).toContain('BLOCK_EXISTING_KEYS_NATIVE_RESULT_UNKNOWN');
+        expect(unknown?.failureCodes).toContain('BLOCK_EXISTING_KEYS_NATIVE_RESULT_UNKNOWN');
         await expect.poll(async () => (await deployment.keyUpdateObservations()).slice(beforeLoss.length))
           .toEqual([
             { sessionRef: movingSessions[0], status: 200, deliveredStatus: 200, injected: false },
@@ -2045,17 +2204,18 @@ test(
           ]);
         expect((await snapshots()).every(key => key.blocked)).toBe(true);
         const attemptsAfterLoss = await deployment.keyUpdateObservations();
-        await syncPanel.getByRole('button', { name: '刷新会话同步状态', exact: true }).click();
-        await expect(syncPanel.getByText('授权同步未完成，请核对重试', { exact: true })).toBeVisible();
+        await managementPage.getByRole('button', { name: '刷新列表', exact: true }).click();
+        expect((await syncState())?.writeUnknown).toBe(2);
         expect(await deployment.keyUpdateObservations()).toEqual(attemptsAfterLoss);
         await deployment.setKeyResultUnavailable(null);
-        expect((await retryOnPage()).nativeReadbackMatched).toBe(2);
+        await employeeGrant([]);
+        const confirmedBlock = await waitSync(2, 0, 0, unknown?.batchId);
         await employeeGrant([model.id]);
-        await waitSync(2, 0, 0, unknown.batchId);
+        await waitSync(2, 0, 0, confirmedBlock?.batchId);
         await success(primary.model.displayName, true);
         await success(primary.model.displayName, true, secondPage);
         proof.unknownResultReconciliation = { originalSessionsKeysAndExpiriesPreserved: true, passed: true };
-        checkpoint('lost-native-response-remains-unknown-until-explicit-retry');
+        checkpoint('lost-native-response-remains-unknown-until-new-policy-event');
         proof.originalIdentityAndExpiryPreserved = true;
         for (const table of [
           'enterprise_ai_execution_instance',
@@ -2223,11 +2383,8 @@ test(
           from enterprise_ai_control_state c join enterprise_ai_native_permission_head h on h.instance_id=c.instance_id
           join enterprise_ai_native_permission_batch b on b.id=h.batch_id where c.instance_id=1) x`)
           .then(value => JSON.parse(value)).catch(() => null);
-        proof.providerRecovery.sessionSync = await fetch(deployment.baseURL + '/api/enterprise/ai/grants/USER/'
-          + (await deployment.sql('select actor_id::text from enterprise_ai_desktop_session limit 1')) + '/session-sync', {
-          headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' },
-          signal: AbortSignal.timeout(30_000)
-        }).then(response => response.json()).then(value => value.data).catch(() => null);
+        proof.providerRecovery.sessionSync = await deployment.sql('select actor_id::text from enterprise_ai_desktop_session limit 1')
+          .then(id => observeExistingSessionAccess(deployment, 'USER', id)).catch(() => null);
         const log = await deployment.compose(['logs', '--no-color', 'backend']).catch(() => '');
         proof.providerRecovery.permissionFailures = [...log.matchAll(
           /(?:Native permission|Session access) checkpoint=([A-Z_]+)[^\n]* code=([A-Z_]+)/g

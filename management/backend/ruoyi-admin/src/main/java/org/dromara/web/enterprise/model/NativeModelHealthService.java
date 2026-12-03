@@ -17,7 +17,13 @@ import static org.dromara.web.enterprise.model.NativeModelConfigurationService.H
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeModelHealthService {
     public record Check(String contractVersion,NativeV1Contracts.ExecutionBackend executionBackend,String commandId,String reason,
-        String expectedVersion,String configurationCommandId) { }
+        String expectedVersion,String configurationCommandId,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String deploymentId) {
+        public Check(String contractVersion,NativeV1Contracts.ExecutionBackend executionBackend,String commandId,String reason,
+            String expectedVersion,String configurationCommandId){
+            this(contractVersion,executionBackend,commandId,reason,expectedVersion,configurationCommandId,null);
+        }
+    }
     public record View(String contractVersion,NativeV1Contracts.ExecutionBackend executionBackend,String modelId,String commandId,
         String configurationCommandId,String state,boolean current,String observedAt,String errorCode,String scope) { }
     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final AiJson json;
@@ -38,6 +44,7 @@ public final class NativeModelHealthService {
             String version=store.jdbc().queryForObject("select version::text from enterprise_ai_model where id=?",String.class,model);
             ProviderConfigurationService.version(version,input.expectedVersion());
             if(!source.command().equals(input.configurationCommandId()))throw changed();
+            if(input.deploymentId()!=null && !source.spec().identity().deploymentId().equals(AiJson.uuid(input.deploymentId()).toString()))throw changed();
             store.jdbc().update("""
                 insert into enterprise_ai_native_model_health(command_id,model_id,configuration_command_id,provider_id,credential_generation,actor_id,state,error_code)
                 values(?,?,?,?,?,?,'SENDING','NATIVE_MODEL_HEALTH_SEND_UNCONFIRMED')

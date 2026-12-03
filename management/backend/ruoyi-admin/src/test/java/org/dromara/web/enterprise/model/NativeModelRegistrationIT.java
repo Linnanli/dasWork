@@ -6,6 +6,7 @@ import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.credential.*;
 import org.dromara.web.enterprise.gateway.*;
 import org.dromara.web.enterprise.integration.*;
+import org.dromara.web.enterprise.model.HistoricalNativeModelRegistrationServiceFixture.Request;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.dao.DataAccessException;
@@ -488,7 +489,7 @@ class NativeModelRegistrationIT {
     }
     @Test void sameCommandReplaysOriginalReceiptAndAnotherCommandCannotReuseTheDeployment(){
         var request=request();var receipt=register(request);drain();assertEquals(receipt,register(request));assertEquals(1,sends.get());
-        assertCode("COMMAND_CONFLICT",()->register(new NativeModelRegistrationService.Request(request.commandId(),"同号更换原始内容","1")));
+        assertCode("COMMAND_CONFLICT",()->register(new Request(request.commandId(),"同号更换原始内容","1")));
         assertCode("NATIVE_MODEL_ALREADY_REGISTERED",()->register(request()));assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_intent",Integer.class));
     }
     @Test void lostReplyAndMatchingLookupCannotInventAckOrAuthorizeRetry(){
@@ -758,8 +759,8 @@ class NativeModelRegistrationIT {
                 price,UUID.randomUUID().toString(),"dw-model-901-r1-p"+price,cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),cost.effectiveDigest(),NativeCostSchema.writeValues(cost.fields()));
             new NativeModelCredentialReferences(store).bind(901,1,price,credential);return null;});
     }
-    private NativeModelRegistrationService.Request request(){return new NativeModelRegistrationService.Request(UUID.randomUUID().toString(),"创建固定原生模型候选","1");}
-    private Accepted register(NativeModelRegistrationService.Request request){return models.register(admin,origin,"901","1","1",request);}
+    private Request request(){return new Request(UUID.randomUUID().toString(),"创建固定原生模型候选","1");}
+    private Accepted register(Request request){return models.register(admin,origin,"901","1","1",request);}
     private void recover(String id,RecoveryAction action){operations.recover(recovery,id,new RecoveryRequest(UUID.randomUUID().toString(),"授权核对同一模型原操作",operations.get(recovery,id).version(),action));}
     private void cancel(String id){operations.cancel(admin,id,new CancelRequest(UUID.randomUUID().toString(),"取消原模型或凭据操作",operations.get(admin,id).version()));}
     private AiOperationService.Work next(){for(int i=0;i<16;i++){var work=operations.claim(UUID.randomUUID());if(work.isPresent())return work.get();}throw new AssertionError("No pending work");}

@@ -47,8 +47,11 @@ public class EnterpriseImportController {
     }
 
     @PostMapping("/{batchId}/commit")
-    public R<Map<String, Object>> commit(@PathVariable String batchId, @RequestBody Map<String, Object> input) {
-        return R.ok(imports.commit(sessions.requireActor(), batchId, input));
+    public ResponseEntity<R<Map<String, Object>>> commit(@PathVariable String batchId, @RequestBody Map<String, Object> input) {
+        var result = imports.commit(sessions.requireActor(), batchId, input);
+        var counts = (Map<?, ?>) result.get("counts");
+        return ResponseEntity.status(counts.get("pending") instanceof Number pending && pending.intValue() > 0 ? 202 : 200)
+            .body(R.ok(result));
     }
 
     @GetMapping("/{batchId}/errors")

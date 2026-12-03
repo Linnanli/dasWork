@@ -15,7 +15,6 @@ import org.dromara.web.enterprise.model.NativeModelPermissionRevocations;
 import org.dromara.web.enterprise.model.NativeModelPermissionSyncRepository;
 import org.dromara.web.enterprise.model.NativeModelPermissionSyncService;
 import org.dromara.web.enterprise.model.NativeModelPermissionSyncWorker;
-import org.dromara.web.enterprise.model.NativeModelPermissionReadService;
 import org.dromara.web.enterprise.model.AiControlService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -888,76 +887,6 @@ class NativeExecutionCredentialIT {
             new HistoricalNativeTeamPermissionAdapter.TeamModelAccessObservation(scope.teamId(),scope.organizationId(),List.of("dw-model-999-r1-p1"),false,Instant.now()));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_native_permission_authentication set state='MATCHED',observation=?::jsonb,source=?::jsonb where id=?::uuid",JSON.write(wrong),JSON.write(Map.of("profile","NATIVE_PERMISSION_CHANGE_V2","channelDigest",PERMISSION_CHANNEL)),id));
         assertCode("NATIVE_PERMISSION_NOT_EFFECTIVE",this::prepare);
-    }
-    @Test void permissionStatusMissingProjectionDoesNotCalculateOrContactNativeServices(){
-        var reads=new NativeModelPermissionReadService(store);clearInvocations(api,historicalTeams,copies);
-        var before=permissionStatusRows();var value=reads.read(ADMIN,"ENTERPRISE","1");
-        assertEquals("MISSING",value.projection().sourceState());assertNull(value.projection().batchId());assertNull(value.projection().subjectModelCount());
-        assertEquals("UNVERIFIED",value.fleetState());assertNull(value.confirmedVersions());assertNull(value.confirmedDigest());
-        assertTrue(value.blockedReasons().contains("PERMISSION_PROJECTION_MISSING"));assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
-    }
-    @Test void permissionStatusCurrentSourceIsNotNativeWriteOrFleetEffectiveness() throws Exception {
-        var fixture=permissionSyncFixture();var batch=fixture.permissions().calculatePending().orElseThrow();
-        var reads=new NativeModelPermissionReadService(store);clearInvocations(api,historicalTeams,copies);var before=permissionStatusRows();
-        var value=reads.read(ADMIN,"USER","1");
-        assertEquals("NATIVE_PERMISSION_SYNC_V1",value.schemaVersion());assertEquals("CURRENT",value.projection().sourceState());assertEquals(batch.id(),value.projection().batchId());
-        assertEquals(1,value.projection().subjectModelCount());assertEquals(value.source(),value.projection().versions());assertEquals(3,value.enterpriseTeams().total());assertEquals(3,value.enterpriseTeams().unplanned());
-        assertEquals(0,value.enterpriseTeams().acknowledged());assertEquals("UNVERIFIED",value.fleetState());assertEquals("UNVERIFIED",value.qualificationState());assertNull(value.confirmedVersions());
-        String publicJson=MAPPER.writeValueAsString(value);
-        for(String privateField:List.of("team_id","organization_id","channel_digest","send_token","fingerprint","key_alias","sk-","delivery_id","dw-model-"))assertFalse(publicJson.contains(privateField),privateField);
-        assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
-    }
-    @Test void permissionStatusAcknowledgedMatchedReadsStillDoNotConfirmFleetOrRetryWrites(){
-        var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();for(int i=0;i<3;i++)fixture.sync().tick();
-        clearInvocations(api,historicalTeams,copies);var before=permissionStatusRows();var reads=new NativeModelPermissionReadService(store);
-        for(int i=0;i<2;i++){
-            var value=reads.read(ADMIN,"DEPARTMENT","102");assertEquals(3,value.enterpriseTeams().acknowledged());assertEquals(3,value.enterpriseTeams().readMatched());
-            assertEquals("UNVERIFIED",value.fleetState());assertNull(value.confirmedVersions());assertNull(value.confirmedDigest());assertTrue(value.blockedReasons().contains("PERMISSION_FLEET_UNVERIFIED"));
-        }
-        assertEquals(3,fixture.posts().get());assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
-    }
-    @Test void permissionStatusRetainsOlderUnknownOriginalEvenWhenItsReadbackMatches(){
-        var fixture=permissionSyncFixture();fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
-        var work=fixture.journal().claim(PERMISSION_CHANNEL).orElseThrow();var send=fixture.journal().start(work,PERMISSION_CHANNEL,PERMISSION_PROCESS).orElseThrow();
-        assertTrue(fixture.journal().observe(work,permissionObservation(send.scope())));fixture.journal().release(work);
-        var reads=new NativeModelPermissionReadService(store);var original=reads.read(ADMIN,"ENTERPRISE","1");
-        assertEquals(1,original.enterpriseTeams().writeUnknown());assertEquals(1,original.enterpriseTeams().readMatched());assertEquals(0,original.enterpriseTeams().acknowledged());
-        changePermission(false);fixture.permissions().calculatePending().orElseThrow();fixture.journal().plan(PERMISSION_CHANNEL);
-        clearInvocations(api,historicalTeams,copies);var value=reads.read(ADMIN,"ENTERPRISE","1");assertEquals(1,value.enterpriseTeams().previousUnresolvedWrites());assertEquals(1,value.enterpriseTeams().waitingForOriginalAck());
-        assertEquals(3,value.enterpriseTeams().notStarted());assertTrue(value.blockedReasons().contains("PERMISSION_TEAM_WRITE_UNKNOWN"));assertEquals(0,fixture.posts().get());verifyNoInteractions(api,historicalTeams,copies);
-    }
-    @Test void permissionStatusStaleProjectionRetainsOriginalVersionUntilNewCalculation(){
-        var fixture=permissionSyncFixture();var batch=fixture.permissions().calculatePending().orElseThrow();changePermission(false);
-        clearInvocations(api,historicalTeams,copies);var before=permissionStatusRows();var value=new NativeModelPermissionReadService(store).read(ADMIN,"USER","1");
-        assertEquals("STALE",value.projection().sourceState());assertEquals(batch.id(),value.projection().batchId());assertNotEquals(value.source(),value.projection().versions());
-        assertEquals(1,value.projection().subjectModelCount());assertTrue(value.blockedReasons().contains("PERMISSION_PROJECTION_STALE"));assertEquals(before,permissionStatusRows());verifyNoInteractions(api,historicalTeams,copies);
-    }
-    @Test void permissionStatusKeyCleanupKeepsEarlierBatchAndSeparatesUnsentTerminationFromDeletion(){
-        var fixture=permissionSyncFixture();var sentKey=prepare();service.execute(sentKey.id());var unsent=prepare();
-        changePermission(false);fixture.permissions().calculatePending().orElseThrow();var reads=new NativeModelPermissionReadService(store);
-        var original=reads.read(ADMIN,"USER","1");assertEquals(2,original.enterpriseKeys().total());assertEquals(1,original.enterpriseKeys().pending());
-        assertEquals(1,original.enterpriseKeys().terminatedBeforeSend());assertEquals(0,original.enterpriseKeys().deletionConfirmed());assertEquals("REVOKED",service.get(unsent.id()).state());
-        changePermission(true);fixture.permissions().calculatePending().orElseThrow();clearInvocations(api,historicalTeams,copies);
-        var pending=reads.read(ADMIN,"DEPARTMENT","101");assertEquals(2,pending.enterpriseKeys().total());assertEquals(1,pending.enterpriseKeys().pending());verifyNoInteractions(api,historicalTeams,copies);
-        assertEquals("CONFIRMED",coordinator().reconcile(sentKey.id()).cleanupState());clearInvocations(api,historicalTeams,copies);
-        var cleaned=reads.read(ADMIN,"ENTERPRISE","1");assertEquals(0,cleaned.enterpriseKeys().pending());assertEquals(1,cleaned.enterpriseKeys().terminatedBeforeSend());assertEquals(1,cleaned.enterpriseKeys().deletionConfirmed());
-        assertEquals("UNVERIFIED",cleaned.fleetState());verifyNoInteractions(api,historicalTeams,copies);assertEquals(1,sends.get());
-    }
-    @Test void permissionStatusRequiresCurrentWebAdministratorAndStrictExistingSubject(){
-        var reads=new NativeModelPermissionReadService(store);
-        assertCode("FORBIDDEN",()->reads.read(new EnterpriseActor(1,"employee",EnterpriseActor.EMPLOYEE,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB),"ENTERPRISE","1"));
-        assertCode("WEB_SESSION_REQUIRED",()->reads.read(new EnterpriseActor(2,"admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP),"ENTERPRISE","1"));
-        assertCode("VALIDATION_ERROR",()->reads.read(ADMIN,"ENTERPRISE","2"));assertCode("VALIDATION_ERROR",()->reads.read(ADMIN,"USER","01"));
-        assertCode("NOT_FOUND",()->reads.read(ADMIN,"DEPARTMENT","999"));assertCode("NOT_FOUND",()->reads.read(ADMIN,"USER","999"));
-        jdbc.update("update sys_user set auth_version=auth_version+1 where user_id=2");assertCode("AUTH_REVOKED",()->reads.read(ADMIN,"ENTERPRISE","1"));
-    }
-    /** Exact persisted rows: a status refresh cannot advance calculation, write, revocation, delivery or audit. */
-    private Map<String,List<Map<String,Object>>> permissionStatusRows(){
-        var rows=new LinkedHashMap<String,List<Map<String,Object>>>();
-        for(String table:List.of("enterprise_ai_native_permission_batch","enterprise_ai_native_permission_scope","enterprise_ai_native_permission_head",
-            "enterprise_ai_native_permission_team_write","enterprise_ai_native_permission_key_revocation","enterprise_ai_native_credential","enterprise_ai_native_delivery",
-            "enterprise_ai_native_credential_event","enterprise_ai_control_outbox","enterprise_audit"))rows.put(table,jdbc.queryForList("select * from "+table));
-        return rows;
     }
     private record PermissionSyncFixture(NativeModelPermissionService permissions,NativeModelPermissionSyncRepository journal,NativeModelPermissionSyncService sync,
         Map<String,NativeModelAccessContract.TeamScope> nativeTeams,AtomicInteger posts) { }

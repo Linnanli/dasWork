@@ -1,14 +1,13 @@
-import { Alert, Button, Form, Input, Pagination, Radio, Select, Space, Typography } from 'antd';
+import { Alert, Button, Form, Input, Radio, Select, Space, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import type { DefaultModelView, ImpactPreview } from '@/api/enterprise/aiTypes';
-import { getAiDefaultModel, listAiModels, previewAiImpact, saveAiDefaultModel } from '@/api/enterprise/ai';
+import { getAiDefaultModel, previewAiImpact, saveAiDefaultModel } from '@/api/enterprise/ai';
 import { errorText } from '@/api/enterprise/request';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { aiSessionCurrent, denied, useAiAccess } from './access';
 import AiEditorModal from './AiEditorModal';
 import ImpactSummary from './ImpactSummary';
 import { useAiCommand } from './useAiCommand';
-import { useAiRead } from './useAiRead';
 
 interface DefaultFields {
   action: 'SET' | 'CLEAR';
@@ -18,18 +17,17 @@ interface DefaultFields {
 
 export default function DefaultEditor({
   value,
+  nativeModels,
   onClose,
   onSaved
 }: {
   value: DefaultModelView;
+  nativeModels: Array<{ value: string; label: string; disabled: boolean }>;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
   const [form] = Form.useForm<DefaultFields>();
   const action = Form.useWatch('action', form) ?? 'SET';
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<{ value: string; label: string }>();
   const [current, setCurrent] = useState(value);
   const [preview, setPreview] = useState<ImpactPreview>();
   const [error, setError] = useState<string>();
@@ -43,16 +41,6 @@ export default function DefaultEditor({
     return () => clearTimeout(timer);
   }, [preview]);
   const invalidate = useAiAccess();
-  const models = useAiRead(`default-models:${search}:${page}`, () =>
-    listAiModels({ search, enabled: true, page, pageSize: 20 })
-  );
-  const options = (models.data?.items ?? []).map(model => ({
-    value: model.id,
-    label: `${model.displayName} · ${model.alias} · ${model.id}${model.active ? '' : '（尚无活动映射）'}`,
-    disabled: !model.enabled || !model.active
-  }));
-  if (selected && !options.some(option => option.value === selected.value))
-    options.unshift({ ...selected, disabled: false });
   const command = useAiCommand<DefaultModelView>(async () => {
     form.resetFields();
     await onSaved();
@@ -97,7 +85,6 @@ export default function DefaultEditor({
       setPreview(undefined);
       command.reset();
       setError('已读取当前默认配置，请重新预览确认。');
-      await models.refresh();
     } catch (failure) {
       failed(failure);
     }
@@ -150,15 +137,8 @@ export default function DefaultEditor({
       <Alert
         type="info"
         title="默认不会授予模型权限"
-        description="后台将在预览和提交时核验所选活动模型的业务资格。默认仅影响模型选择，各员工仍须具备使用权限；清除后不会自动选择其他模型。"
+        description="默认偏好仅对拥有该模型使用权限的员工生效。"
       />
-      {models.error && (
-        <Alert
-          type="warning"
-          title="可选模型读取失败"
-          description="请刷新模型列表。已选模型仍须重新通过后台预览和提交核验。"
-        />
-      )}
       {command.feedback}
       {error && <Alert type="error" title={error} />}
       {command.conflict && <Button onClick={() => void reread()}>读取当前版本后重新确认</Button>}
@@ -182,45 +162,15 @@ export default function DefaultEditor({
           />
         </Form.Item>
         {action === 'SET' && (
-          <>
-            <Form.Item label="搜索活动模型">
-              <Input.Search
-                aria-label="搜索活动模型"
-                placeholder="模型名称或别名"
-                maxLength={128}
-                enterButton="搜索"
-                onSearch={value => {
-                  setSearch(value.trim());
-                  setPage(1);
-                }}
-              />
-            </Form.Item>
-            <Form.Item name="modelId" label="企业默认模型" rules={[{ required: true, message: '请选择活动模型' }]}>
-              <Select
-                virtual={false}
-                aria-label="企业默认模型"
-                placeholder="请选择已启用且有活动映射的模型"
-                loading={models.loading}
-                options={options}
-                onChange={value => {
-                  const option = options.find(item => item.value === value);
-                  setSelected(option ? { value: option.value, label: option.label } : undefined);
-                }}
-              />
-            </Form.Item>
-            <Pagination
-              size="small"
-              current={page}
-              pageSize={20}
-              total={models.data?.total ?? 0}
-              showSizeChanger={false}
-              disabled={busy || command.busy || !!command.pending}
-              onChange={setPage}
+          <Form.Item name="modelId" label="企业默认模型" rules={[{ required: true, message: '请选择活动模型' }]}>
+            <Select
+              virtual={false}
+              aria-label="企业默认模型"
+              placeholder="请选择可用模型"
+              showSearch={{ optionFilterProp: 'label' }}
+              options={nativeModels}
             />
-            <Button disabled={busy || command.busy || !!command.pending} onClick={() => void models.refresh()}>
-              刷新模型列表
-            </Button>
-          </>
+          </Form.Item>
         )}
         <Form.Item name="reason" label="原因" rules={[{ required: true, whitespace: true, max: 500 }]}>
           <Input.TextArea maxLength={500} rows={3} />

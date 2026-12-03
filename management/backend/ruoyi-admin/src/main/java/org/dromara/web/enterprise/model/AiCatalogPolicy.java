@@ -45,6 +45,8 @@ public class AiCatalogPolicy {
         if (!hosts.contains(uri.getHost().toLowerCase(Locale.ROOT))) throw new EnterpriseException("ENDPOINT_NOT_ALLOWED", 400, "Provider 地址未获准");
         return uri.normalize().toASCIIString();
     }
+    public boolean hasProviderHosts() { return !hosts.isEmpty(); }
+    public boolean allowsEndpoint(String input) { return hosts.contains(https(input, false).getHost().toLowerCase(Locale.ROOT)); }
     private static URI https(String input, boolean source) {
         if (input == null || input.isBlank() || input.length() > 2048 || input.codePoints().anyMatch(Character::isISOControl)) throw AiJson.invalid();
         try {

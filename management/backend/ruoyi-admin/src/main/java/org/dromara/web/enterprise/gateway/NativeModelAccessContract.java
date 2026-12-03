@@ -23,8 +23,10 @@ public final class NativeModelAccessContract {
         }
     }
 
-    static void route(String value){
-        if(value==null || !value.matches("dw-model-[1-9][0-9]*(-r[1-9][0-9]*-p[1-9][0-9]*)?"))throw AiJson.invalid();
+    public static void route(String value){
+        if(value==null || !value.matches("[A-Za-z0-9][A-Za-z0-9._/:-]{0,127}")
+            || java.util.Set.of("all-team-models","all-proxy-models","no-default-models").contains(value)
+            || value.startsWith("dw-model-") && !value.matches("dw-model-[1-9][0-9]*(-r[1-9][0-9]*-p[1-9][0-9]*)?"))throw AiJson.invalid();
     }
     static void fingerprint(String value){if(value==null || !value.matches("[0-9a-f]{64}"))throw AiJson.invalid();}
 }

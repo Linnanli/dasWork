@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import type { NativeLogView } from '../../src/api/enterprise/nativeLogTypes.js';
 import { command, loginPage, type Enterprise } from './enterprise.js';
+import { seedExistingGrant } from './existing-model-grants.js';
 import type { NativeProfileDeployment } from './native-profile-deployment.js';
 
 type Diagnostics = {
@@ -14,11 +15,10 @@ type WriterRow = {
   litellm_call_id: string | null; spend: string; key_fingerprint: string | null;
 };
 export async function verifyNativeWriterTreeHistory({
-  page, managementPage, testInfo, deployment, admin, native, employeeId, departmentId, modelId,
+  page, managementPage, testInfo, deployment, admin, employeeId, departmentId, modelId,
   originalParentId, destinationParentId, diagnostics, onGate, checkpoint, proof
 }: {
   page: Page; managementPage: Page; testInfo: TestInfo; deployment: NativeProfileDeployment; admin: Enterprise;
-  native(method: string, path: string, body?: object): Promise<unknown>;
   employeeId: string; departmentId: string; modelId: string; originalParentId: string; destinationParentId: string;
   diagnostics(): Diagnostics; onGate(id: string | undefined): void; checkpoint(value: string): void; proof: Record<string, any>;
 }) {
@@ -165,8 +165,10 @@ export async function verifyNativeWriterTreeHistory({
   expect(current).toBeDefined();
   proof.movedDepartment = await admin.api('PUT', '/enterprise/departments/' + departmentId, command({
     expectedVersion: current.version, name: current.name, parentId: destinationParentId
-  }));
+  }), 202);
   expect(proof.movedDepartment.parentId).toBe(destinationParentId);
+  await expect.poll(async () => (await admin.get('/enterprise/ai/operations/' + proof.movedDepartment.operationId)).state,
+    { timeout: 60_000 }).toBe('SUCCEEDED');
   await expect.poll(async () => (await key()).tags, { timeout: 60_000 }).toEqual(
     originalKey.tags.map((tag: string) => tag === mappings[originalParentId]!.native_id ? mappings[destinationParentId]!.native_id : tag));
   const movedKey = await key();
@@ -239,13 +241,7 @@ export async function verifyNativeWriterTreeHistory({
   await loginPage(managementPage, 'test.admin');
   if (cleanRoom) {
     const policyEpoch = () => deployment.sql('select policy_epoch::text from enterprise_ai_control_state where instance_id=1');
-    const grantPath = '/grants/USER/' + employeeId;
-    const changeGrant = async (allowModelIds: string[]) => {
-      const current = await admin.get('/enterprise/ai' + grantPath);
-      const selection = { expectedVersion: current.version, allowMode: 'EXPLICIT', allowModelIds, denyModelIds: [] };
-      const preview = await admin.post('/enterprise/ai/grants:preview', { subjectType: 'USER', subjectId: employeeId, ...selection });
-      await native('PUT', grantPath, command({ ...selection, previewId: preview.previewId }));
-    };
+    const changeGrant = (allowModelIds: string[]) => seedExistingGrant(deployment, 'USER', employeeId, allowModelIds);
     const epochBefore = await policyEpoch();
     const policyTurn = await submit('Request before model grant change. Reply with session-chain-ok.', true);
     await changeGrant([]);
@@ -298,8 +294,10 @@ export async function verifyNativeWriterTreeHistory({
     const employee = await admin.get('/enterprise/people/' + employeeId);
     const transferred = await admin.api('PUT', '/enterprise/people/' + employeeId, command({
       expectedVersion: employee.version, name: employee.name, departmentId: destinationParentId
-    }));
+    }), 202);
     expect(transferred.departmentId).toBe(destinationParentId);
+    await expect.poll(async () => (await admin.get('/enterprise/ai/operations/' + transferred.operationId)).state,
+      { timeout: 60_000 }).toBe('SUCCEEDED');
     await expect.poll(async () => (await key()).team_id, { timeout: 60_000 }).toBe(mappings[destinationParentId]!.team_id);
     const transferredKey = await key();
     const transferredTags = movedKey.tags.filter((tag: string) => tag !== mappings[departmentId]!.native_id);

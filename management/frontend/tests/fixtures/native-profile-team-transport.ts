@@ -1,22 +1,12 @@
-import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { expect, type Enterprise } from './enterprise.js';
+import { expect } from './enterprise.js';
+import { observeExistingSessionAccess, seedExistingGrant } from './existing-model-grants.js';
 import type { NativeProfileDeployment } from './native-profile-deployment.js';
 
-type SyncState = {
-  batchId: string;
-  sessions: number;
-  nativeReadbackMatched: number;
-  failureCodes: string[];
-  teams: { total: number; applied: number; writeUnknown: number };
-};
-
-export async function verifyNativeTeamTransport({ page, managementPage, deployment, admin, native, departmentId, modelIds, checkpoint, proof }: {
+export async function verifyNativeTeamTransport({ page, managementPage, deployment, departmentId, modelIds, checkpoint, proof }: {
   page: Page;
   managementPage: Page;
   deployment: NativeProfileDeployment;
-  admin: Enterprise;
-  native(method: string, path: string, body?: object): Promise<unknown>;
   departmentId: string;
   modelIds: [string, string];
   checkpoint(name: string): void;
@@ -24,29 +14,8 @@ export async function verifyNativeTeamTransport({ page, managementPage, deployme
 }) {
   expect(deployment.profileEvidence.productionImagesUsed).toBe(true);
   expect(departmentId).toMatch(/^\d+$/);
-  const subject = 'DEPARTMENT/' + departmentId;
-  const grantPath = '/grants/' + subject;
-  const syncPath = '/api/enterprise/ai' + grantPath + '/session-sync';
-  const state = async (): Promise<SyncState | null> => {
-    const response = await fetch(deployment.baseURL + syncPath, {
-      headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' },
-      signal: AbortSignal.timeout(10_000)
-    });
-    const payload = await response.json();
-    if (response.status === 409 && (payload.errorCode ?? payload.code) === 'SESSION_ACCESS_SOURCE_UNAVAILABLE') return null;
-    expect(response.status).toBe(200);
-    return payload.data;
-  };
-  const grant = async (allowModelIds: string[]) => {
-    const current = await admin.get('/enterprise/ai' + grantPath);
-    const selection = { expectedVersion: current.version, allowMode: 'EXPLICIT', allowModelIds, denyModelIds: [] };
-    const preview = await admin.post('/enterprise/ai/grants:preview', {
-      subjectType: 'DEPARTMENT', subjectId: departmentId, ...selection
-    });
-    await native('PUT', grantPath, {
-      ...selection, commandId: randomUUID(), reason: '隔离 Team 传输故障验收', previewId: preview.previewId
-    });
-  };
+  const state = () => observeExistingSessionAccess(deployment, 'DEPARTMENT', departmentId);
+  const grant = (allowModelIds: string[]) => seedExistingGrant(deployment, 'DEPARTMENT', departmentId, allowModelIds);
   const logs = async () => {
     const output = await deployment.compose(['logs', '--no-color', 'litellm']);
     return {
@@ -85,18 +54,16 @@ export async function verifyNativeTeamTransport({ page, managementPage, deployme
   expect(original.every(value => /^1:[a-f0-9]{32}$/.test(value))).toBe(true);
   const originalThreads = await threads();
   expect(originalThreads).toHaveLength(1);
-  await managementPage.goto('/admin/models?tab=grants&subjectType=' + subject.replace('/', '&subjectId='));
-  const panel = managementPage.locator('.ant-card').filter({
-    has: managementPage.getByText('会话 Key 授权同步', { exact: true })
-  }).last();
-  const refresh = panel.getByRole('button', { name: '刷新会话同步状态', exact: true });
-  const reconcile = panel.getByRole('button', { name: '核对并重试会话授权', exact: true });
-  const incomplete = panel.getByText('授权同步未完成，请核对重试', { exact: true });
+  await managementPage.goto('/admin/models?tab=grants&subjectType=DEPARTMENT&subjectId=' + departmentId);
+  const refresh = managementPage.getByRole('button', { name: '刷新列表', exact: true });
+  await expect(refresh).toBeVisible();
+  await expect(managementPage.getByRole('tab', { name: '授权', exact: true })).toHaveCount(0);
   const replies = page.getByText('session-chain-ok', { exact: true });
   const rounds: Record<string, unknown>[] = [];
   proof.rounds = rounds;
 
-  for (const [mode, desired] of [['TIMEOUT', modelIds.slice(0, 1)], ['DISCONNECT', modelIds]] as const) {
+  for (const mode of ['TIMEOUT', 'DISCONNECT'] as const) {
+    const desired = modelIds.slice(0, 1);
     const previousBatch = (await state())?.batchId;
     const before = await logs();
     await deployment.armTeamTransport(mode);
@@ -111,7 +78,7 @@ export async function verifyNativeTeamTransport({ page, managementPage, deployme
     expect(await routes()).toEqual(desired.map(id => 'dw-model-' + id).sort());
     expect(await memberRetained()).toBe('t');
     await refresh.click();
-    await expect(incomplete).toBeVisible();
+    expect((await state())?.teams.writeUnknown).toBe(1);
     expect((await logs()).team.slice(before.team.length)).toEqual(afterFault);
     checkpoint('team-' + mode.toLowerCase() + '-reported-unknown-with-one-write-and-no-refresh-replay');
 
@@ -129,18 +96,14 @@ export async function verifyNativeTeamTransport({ page, managementPage, deployme
     expect((await logs()).upstream - upstreamBefore).toBe(1);
     expect((await logs()).team.slice(before.team.length)).toEqual(afterFault);
 
-    const retryResponse = managementPage.waitForResponse(response => response.url().endsWith(syncPath + ':reconcile')
-      && response.request().method() === 'POST');
-    await reconcile.click();
-    expect((await retryResponse).status()).toBe(200);
+    await grant(modelIds);
     await expect.poll(applied, { timeout: 20_000 }).toEqual([1, 1, 1, 1]);
-    await expect(incomplete).toHaveCount(0);
     expect((await logs()).team.slice(before.team.length)).toEqual([...afterFault,
       { phase: 'request', mode: 'NORMAL' }, { phase: 'response', mode: 'NORMAL', status: 200 }]);
     expect(await identity()).toEqual(original);
-    rounds.push({ mode, nativeStatus: 200, writesBeforeRetry: 1, explicitRetryWrites: 1, upstream: 1,
+    rounds.push({ mode, nativeStatus: 200, writesBeforePolicyChange: 1, newPolicyWrites: 1, upstream: 1,
       memberRetained: true, originalDesktopSessionAndThreadRetained: true });
-    checkpoint('team-' + mode.toLowerCase() + '-original-thread-continued-and-admin-reconciled');
+    checkpoint('team-' + mode.toLowerCase() + '-original-thread-continued-and-new-policy-applied');
   }
   proof.accepted = true;
 }

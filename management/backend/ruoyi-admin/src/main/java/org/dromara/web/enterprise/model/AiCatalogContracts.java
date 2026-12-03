@@ -11,12 +11,6 @@ public final class AiCatalogContracts {
     public record ProviderView(String id, String name, String description, String protocolProfileId, String providerConfigVersion,
         String endpoint, CredentialSummary credentialSummary, ProviderState state, String version, ModelCounts modelCounts, String updatedAt) { }
     public record ProviderConfigView(String providerId, String revision, String protocolProfileId, String endpoint, String createdAt) { }
-    public record CreateProvider(String commandId, String reason, String name, String description, String protocolProfileId, String endpoint) { }
-    public record UpdateProvider(String commandId, String reason, String expectedVersion, String name, String description,
-        String protocolProfileId, String endpoint, String previewId) { }
-    public record DeleteProvider(String commandId, String reason, String expectedVersion, String previewId) { }
-    public record CreateModel(String commandId, String reason, String alias, String displayName, String description) { }
-    public record UpdateModel(String commandId, String reason, String expectedVersion, String displayName, String description) { }
     public record ModelRevisionSnapshot(String modelId, String revision, String providerId, String providerConfigVersion, String credentialVersion,
         String upstreamModel, String upstreamVersionOrAlias, List<String> inputTypes, Long contextTokens, Long maxOutputTokens,
         List<String> requiredCapabilities, String configDigest, List<String> missingFields, String retiredAt) { }

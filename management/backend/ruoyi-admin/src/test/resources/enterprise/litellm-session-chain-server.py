@@ -60,6 +60,9 @@ class SessionKeyWriteFaultBoundary:
             raise ValueError('Invalid owned Key update session')
         rejected = self.matches('key-update-reject.json', session)
         mask = self.matches('key-result-unavailable.json', session)
+        if rejected:
+            payload['blocked'] = 'invalid-boolean'
+            buffered = [{'type': 'http.request', 'body': json.dumps(payload).encode(), 'more_body': False}]
         status = None
         delivered = None
 
@@ -78,12 +81,7 @@ class SessionKeyWriteFaultBoundary:
             await send(message)
 
         try:
-            if rejected:
-                await observed({'type': 'http.response.start', 'status': 403,
-                                'headers': [(b'content-type', b'application/json')]})
-                await observed({'type': 'http.response.body', 'body': b'{"error":{"message":"Owned rejection"}}'})
-            else:
-                await self.app(scope, replay_receive, observed)
+            await self.app(scope, replay_receive, observed)
         finally:
             with (self.root / 'key-update-observations.jsonl').open('a') as output:
                 output.write(json.dumps({'sessionRef': session, 'status': status, 'injected': rejected,

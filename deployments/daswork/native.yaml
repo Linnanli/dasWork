@@ -1,5 +1,6 @@
 model_list: []
 general_settings:
+  store_model_in_db: true
   master_key: os.environ/LITELLM_MASTER_KEY
   coordination_redis:
     host: redis
@@ -11,6 +12,8 @@ general_settings:
   fail_closed_budget_enforcement: true
   disable_budget_reservation: false
   disable_reset_budget: false
+router_settings:
+  num_retries: 0
 litellm_settings:
   num_retries: 0
   telemetry: false

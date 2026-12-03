@@ -124,14 +124,21 @@ public final class NativeModelApiAdapter {
     public record ManagedIdentity(long modelId,String deploymentId,String route) {
         public ManagedIdentity {
             if(modelId<1)throw AiJson.invalid();deploymentId=AiJson.uuid(deploymentId).toString();
-            if(route==null || !route.matches("dw-model-"+modelId+"(?:-r[1-9][0-9]*-p[1-9][0-9]*)?"))throw AiJson.invalid();
+            NativeModelAccessContract.route(route);
         }
     }
     public record ManagedSpecification(ManagedIdentity identity,long mappingRevision,String commandId,String apiBase,String upstreamModel,
-        NativeCredentialApiAdapter.ManagedReference credential,NativeModelPricing.Patch pricing) {
+        NativeCredentialApiAdapter.ManagedReference credential,NativeModelPricing.Patch pricing,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String providerType,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Boolean blocked) {
+        public ManagedSpecification(ManagedIdentity identity,long mappingRevision,String commandId,String apiBase,String upstreamModel,
+            NativeCredentialApiAdapter.ManagedReference credential,NativeModelPricing.Patch pricing) {
+            this(identity,mappingRevision,commandId,apiBase,upstreamModel,credential,pricing,null,null);
+        }
         public ManagedSpecification {
-            if(identity==null || mappingRevision<1 || credential==null || pricing==null)throw AiJson.invalid();commandId=AiJson.uuid(commandId).toString();
-            if(apiBase==null || upstreamModel==null || !upstreamModel.matches("openai/[A-Za-z0-9][A-Za-z0-9._/-]{0,255}"))throw AiJson.invalid();
+            if(identity==null || mappingRevision<1 || pricing==null || providerType==null && credential==null)throw AiJson.invalid();commandId=AiJson.uuid(commandId).toString();
+            String prefix=providerType==null?"openai":org.dromara.web.enterprise.model.NativeProviderCatalogService.slug(providerType);
+            if(apiBase==null || upstreamModel==null || !upstreamModel.matches(prefix+"/[A-Za-z0-9][A-Za-z0-9._/-]{0,255}"))throw AiJson.invalid();
         }
         Map<String,Object> metadata(){
             var info=new LinkedHashMap<String,Object>();info.put("id",identity.deploymentId());info.put("dw_contract",NativeV1Contracts.VERSION);
@@ -142,9 +149,19 @@ public final class NativeModelApiAdapter {
             var params=new LinkedHashMap<String,Object>();params.put("model",upstreamModel);params.put("api_base",apiBase);
             // This catalog declares OpenAI Chat. Let native LiteLLM bridge the app-server's Responses wire API.
             params.put("use_chat_completions_api",true);
-            params.put("litellm_credential_name",credential.name());params.putAll(pricing.parameters());return Collections.unmodifiableMap(params);
+            if(credential!=null)params.put("litellm_credential_name",credential.name());
+            params.putAll(pricing.parameters());return Collections.unmodifiableMap(params);
         }
-        Map<String,Object> body(){return Map.of("model_name",identity.route(),"litellm_params",parameters(),"model_info",metadata());}
+        Map<String,Object> body(){return body(null,false);}
+        Map<String,Object> body(char[] apiKey,boolean updating){
+            var params=new LinkedHashMap<>(parameters());
+            if(apiKey!=null){NativeCredentialApiAdapter.validateInputSecret(apiKey);params.put("api_key",new String(apiKey));}
+            var body=new LinkedHashMap<String,Object>();
+            body.put("model_name",identity.route());body.put("litellm_params",params);body.put("model_info",metadata());
+            if(blocked!=null)body.put("blocked",blocked);
+            if(updating && providerType!=null)body.put("litellm_params_to_remove",List.of(credential==null?"litellm_credential_name":"api_key"));
+            return body;
+        }
     }
     public record ManagedWriteAcknowledgement(ManagedIdentity identity,String commandId,Instant acknowledgedAt) { }
     public record ManagedDeleteAcknowledgement(ManagedIdentity identity,Instant acknowledgedAt) { }
@@ -182,14 +199,26 @@ public final class NativeModelApiAdapter {
             return new ManagedDeletionObservation(identity,"PRESENT",clock.instant());
         }catch(RuntimeException invalid){throw unknown();}finally{Arrays.fill(response.body(),(byte)0);}
     }
-    public ManagedWriteAcknowledgement createManaged(ManagedSpecification spec){return writeCurrent(spec,"POST","/model/new");}
-    public ManagedWriteAcknowledgement updateManaged(ManagedSpecification spec){
-        if(spec==null)throw AiJson.invalid();return writeCurrent(spec,"PATCH","/model/"+spec.identity().deploymentId()+"/update");
+    public void requireManagedGroup(String group, Map<String, String> knownDeployments) {
+        boolean foreign = new NativeCatalogApiAdapter(transport,json).deployments().stream()
+            .filter(row -> group.equals(row.group()))
+            .anyMatch(row -> !row.database() || row.businessModel() == null
+                || !row.businessModel().equals(knownDeployments.get(row.id())));
+        if (foreign)
+            throw new EnterpriseException("NATIVE_MODEL_GROUP_CONFLICT",409,"模型组含有其他来源的部署，请选择独立模型组");
     }
-    private ManagedWriteAcknowledgement writeCurrent(ManagedSpecification spec,String method,String path){
+    public ManagedWriteAcknowledgement createManaged(ManagedSpecification spec){return createManaged(spec,null);}
+    public ManagedWriteAcknowledgement createManaged(ManagedSpecification spec,char[] key){return writeCurrent(spec,"POST","/model/new",key);}
+    public ManagedWriteAcknowledgement updateManaged(ManagedSpecification spec){
+        return updateManaged(spec,null);
+    }
+    public ManagedWriteAcknowledgement updateManaged(ManagedSpecification spec,char[] key){
+        if(spec==null)throw AiJson.invalid();return writeCurrent(spec,"PATCH","/model/"+spec.identity().deploymentId()+"/update",key);
+    }
+    private ManagedWriteAcknowledgement writeCurrent(ManagedSpecification spec,String method,String path,char[] key){
         if(spec==null || !spec.apiBase().equals(policy.endpoint(spec.apiBase())))throw AiJson.invalid();
         requireSupportedPricing(spec.pricing().modelInfo());
-        var response=exchange(method,path,NativeCostSchema.writeValues(spec.body()));
+        var response=exchange(method,path,NativeCostSchema.writeValues(spec.body(key,"PATCH".equals(method))));
         try{
             if(response.status()==401 || response.status()==403)throw new EnterpriseException("NATIVE_MODEL_AUTH_REJECTED",502,
                 "原生模型管理认证被拒绝，请核对管理凭据",Map.of("nativeStatus",response.status(),"checkpoint","NATIVE_WRITE"));

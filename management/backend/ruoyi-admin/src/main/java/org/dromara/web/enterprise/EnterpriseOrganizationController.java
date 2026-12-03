@@ -3,6 +3,7 @@ package org.dromara.web.enterprise;
 import cn.dev33.satoken.annotation.SaIgnore;
 import org.dromara.common.core.domain.R;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,8 +41,9 @@ public class EnterpriseOrganizationController {
     }
 
     @PutMapping("/departments/{id}")
-    public R<Map<String, Object>> updateDepartment(@PathVariable long id, @RequestBody Map<String, Object> input) {
-        return R.ok(organization.updateDepartment(sessions.requireActor(), id, input));
+    public ResponseEntity<R<Map<String, Object>>> updateDepartment(@PathVariable long id, @RequestBody Map<String, Object> input) {
+        var result = organization.updateDepartment(sessions.requireActor(), id, input);
+        return ResponseEntity.status(result.containsKey("operationId") ? 202 : 200).body(R.ok(result));
     }
 
     @GetMapping("/departments/{id}/impact")
@@ -94,8 +96,9 @@ public class EnterpriseOrganizationController {
     }
 
     @PutMapping("/people/{id}")
-    public R<Map<String, Object>> updatePerson(@PathVariable long id, @RequestBody Map<String, Object> input) {
-        return R.ok(organization.updatePerson(sessions.requireActor(), id, input));
+    public ResponseEntity<R<Map<String, Object>>> updatePerson(@PathVariable long id, @RequestBody Map<String, Object> input) {
+        var result = organization.updatePerson(sessions.requireActor(), id, input);
+        return ResponseEntity.status(result.containsKey("operationId") ? 202 : 200).body(R.ok(result));
     }
 
     @DeleteMapping("/people/{id}")

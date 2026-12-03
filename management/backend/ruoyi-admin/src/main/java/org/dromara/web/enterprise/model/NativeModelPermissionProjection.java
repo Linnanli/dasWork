@@ -16,22 +16,32 @@ public final class NativeModelPermissionProjection {
         public Source {AiJson.version(controlVersion,false);AiJson.version(policyEpoch,false);AiJson.version(organizationVersion,false);}
     }
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-    public record Route(String modelId,String modelRevision,String priceRevision,String configurationCommandId,String route) {
+    public record Route(String modelId,String modelRevision,String priceRevision,String configurationCommandId,String route,Boolean nativeGroup) {
         /** Historical projections retain their exact three-field identity and wire representation. */
-        public Route(String modelId,String modelRevision,String priceRevision){this(modelId,modelRevision,priceRevision,null,null);}
+        public Route(String modelId,String modelRevision,String priceRevision){this(modelId,modelRevision,priceRevision,null,null,null);}
+        public Route(String modelId,String modelRevision,String priceRevision,String configurationCommandId,String route){
+            this(modelId,modelRevision,priceRevision,configurationCommandId,route,null);
+        }
         public Route {
             AiJson.version(modelId,false);AiJson.version(modelRevision,false);
+            if (nativeGroup != null && !nativeGroup) throw AiJson.invalid();
             if(priceRevision!=null){
                 AiJson.version(priceRevision,false);
-                if(configurationCommandId!=null || route!=null)throw AiJson.invalid();
+                if(configurationCommandId!=null || route!=null || nativeGroup!=null)throw AiJson.invalid();
             }else{
-                if(configurationCommandId==null || !AiJson.uuid(configurationCommandId).toString().equals(configurationCommandId)
-                    || route==null || !route.matches("dw-model-"+modelId+"(-r[1-9][0-9]*-p[1-9][0-9]*)?"))throw AiJson.invalid();
+                if (configurationCommandId == null || !AiJson.uuid(configurationCommandId).toString().equals(configurationCommandId))
+                    throw AiJson.invalid();
+                NativeModelAccessContract.route(route);
+                if (nativeGroup == null && (route.indexOf(':') >= 0 || route.startsWith("dw-model-")
+                    && !route.matches("dw-model-" + modelId + "(-r[1-9][0-9]*-p[1-9][0-9]*)?"))) throw AiJson.invalid();
             }
         }
         /** Selected only from the saved current business configuration, never from caller-supplied native identity. */
         public static Route current(String modelId,String mappingRevision,String configurationCommandId,String route){
             return new Route(modelId,mappingRevision,null,configurationCommandId,route);
+        }
+        public static Route group(String id,String revision,String reference,String route){
+            return new Route(id,revision,null,reference,route,true);
         }
         public String nativeRoute(){return route==null?"dw-model-"+modelId+"-r"+modelRevision+"-p"+priceRevision:route;}
     }

@@ -11,6 +11,8 @@ import org.testcontainers.utility.MountableFile;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,8 +36,9 @@ class NativeBaselineIT {
         migrate(db, "/opt/enterprise-database");
         assertEquals(before, history(db));
         assertEquals(identity, sql(db, "select public_id from enterprise_ai_desktop_identity where instance_id=1"));
-        assertEquals("V001,V002,V003,V004,V005,V006,V007,V008,V009,V010,V011,V012,V013,V014,V015,V016,V017,V018,V019,V020,V021,V022,V023,V024,V025,V026,V027,V028,V029,V030,V031,V032,V033,V034,V035,V036,V037,V038,V039,V040,V041,V042,V043,V044,V045,V046,V047,V048,V049,V050,V051,V052,V053,V054,V055,V056,V057,V058,V059,V060",
+        assertEquals(IntStream.rangeClosed(1, 70).mapToObj(version -> "V%03d".formatted(version)).collect(Collectors.joining(",")),
             sql(db, "select string_agg(version,',' order by version) from enterprise_schema_history"));
+        assertEquals("LITELLM|t", catalogOwner(db));
         for (String table : List.of("enterprise_ai_task", "enterprise_ai_generation", "enterprise_ai_binding",
             "enterprise_ai_desktop_session", "enterprise_ai_operation", "enterprise_ai_native_subject",
             "enterprise_ai_native_provider_credential", "enterprise_ai_native_credential",
@@ -65,6 +68,30 @@ class NativeBaselineIT {
             + "where conrelid='enterprise_ai_operation'::regclass and conname='enterprise_ai_operation_execution_backend_check'");
         assertTrue(backendConstraint.contains("LITELLM_DB_API"));
         assertFalse(backendConstraint.contains("LEGACY_PACKAGE"));
+    }
+
+    @Test void nativeCatalogUpgradePreservesHistoricalModelsAndEmployees() throws Exception {
+        for (String history : List.of("", """
+            insert into enterprise_ai_model(id,alias,display_name) values(100,'legacy-model','旧模型');
+            """, """
+            insert into sys_user(user_id,user_name,nick_name,account_status) values(100,'legacy.employee','既有员工','ACTIVE');
+            insert into sys_user_role(user_id,role_id) select 100,role_id from sys_role where role_key='EMPLOYEE';
+            """)) {
+            String db = database(), dir = directory(db);
+            copy(dir, "V00[1-9]__*.sql");
+            copy(dir, "V0[1-6][0-9]__*.sql");
+            migrate(db, dir);
+            assertEquals("JAVA|t", catalogOwner(db));
+            if (!history.isEmpty()) sql(db, history);
+            String inventory = sql(db, "select (select count(*) from enterprise_ai_model), (select count(*) from sys_user_role)");
+            migrate(db, "/opt/enterprise-database");
+            assertEquals(history.isEmpty() ? "LITELLM|t" : "JAVA|t", catalogOwner(db));
+            assertEquals(inventory, sql(db, "select (select count(*) from enterprise_ai_model), (select count(*) from sys_user_role)"));
+        }
+    }
+
+    private String catalogOwner(String db) throws Exception {
+        return sql(db, "select catalog_owner,catalog_migration is null from enterprise_ai_control_state where instance_id=1");
     }
 
     @Test void lateBaselineFailureRollsBackEveryNativeObjectAndCanRetry() throws Exception {

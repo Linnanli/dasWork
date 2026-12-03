@@ -5,6 +5,7 @@ import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.gateway.NativeV1Contracts;
 import org.dromara.web.enterprise.integration.*;
+import org.dromara.web.enterprise.model.HistoricalNativeModelActivationServiceFixture.Request;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.dao.DataAccessException;
@@ -585,7 +586,7 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
 
     @Test void changedPayloadCannotReuseTheOriginalActivationCommand() {
         var input=request();activations.activate(admin,origin,"100",input);
-        var changed=new NativeModelActivationService.Request(input.contractVersion(),input.executionBackend(),input.commandId(),input.reason(),
+        var changed=new Request(input.contractVersion(),input.executionBackend(),input.commandId(),input.reason(),
             input.expectedVersion(),input.modelRevision(),input.priceRevision(),UUID.randomUUID().toString(),input.previewId());
         assertCode("COMMAND_CONFLICT",()->activations.activate(admin,origin,"100",changed));assertEquals(1,activationCount());
     }
@@ -615,7 +616,7 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
     @Test void rollbackRequiresItsOwnPreviewAndSharesThePendingSwitchExclusion() {
         var rollback=rollbackFixture();
         var ordinary=impacts.preview(admin,NativeModelActivationImpactSource.request("100","3","1","1",rollback.checkId()));
-        var wrong=new NativeModelActivationService.Request(rollback.contractVersion(),rollback.executionBackend(),UUID.randomUUID().toString(),
+        var wrong=new Request(rollback.contractVersion(),rollback.executionBackend(),UUID.randomUUID().toString(),
             rollback.reason(),"3","1","1",rollback.checkId(),ordinary.previewId());
         assertThrows(EnterpriseException.class,()->activations.rollback(admin,origin,"100",wrong));
         var accepted=activations.rollback(admin,origin,"100",rollback);
@@ -638,7 +639,7 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
     @Test void rollbackHistoryIsImmutableAndCannotBeAddedToAnOrdinaryActivation() {
         var input=rollbackFixture();
         var ordinaryPreview=impacts.preview(admin,NativeModelActivationImpactSource.request("100","3","1","1",input.checkId()));
-        var ordinary=new NativeModelActivationService.Request(input.contractVersion(),input.executionBackend(),UUID.randomUUID().toString(),
+        var ordinary=new Request(input.contractVersion(),input.executionBackend(),UUID.randomUUID().toString(),
             input.reason(),"3","1","1",input.checkId(),ordinaryPreview.previewId());
         var accepted=activations.activate(admin,origin,"100",ordinary);
         String historical=jdbc.queryForObject("select operation_id::text from enterprise_ai_native_model_activation_receipt",String.class);
@@ -681,12 +682,12 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         assertEquals(1,activationCount());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_rollback_intent",Integer.class));
     }
 
-    private String rollbackOrCode(NativeModelActivationService.Request request) {
+    private String rollbackOrCode(Request request) {
         try {activations.rollback(admin,origin,"100",request);return "ACCEPTED";}catch(EnterpriseException failure){return failure.code();}
     }
 
     /** Historical receipt is produced normally; the later version and fresh diagnostic sources are explicit isolated fixtures. */
-    private NativeModelActivationService.Request rollbackFixture() {
+    private Request rollbackFixture() {
         activations.activate(admin,origin,"100",request());tick();
         String freshCheck=UUID.randomUUID().toString(),freshOperation=UUID.randomUUID().toString();
         store.tx(()->{
@@ -712,18 +713,18 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
         });
         return rollbackRequest("3",freshCheck);
     }
-    private NativeModelActivationService.Request rollbackRequest(String expected,String check) {
+    private Request rollbackRequest(String expected,String check) {
         var preview=impacts.preview(admin,NativeModelActivationImpactSource.request("100",expected,"1","1",check,true));
-        return new NativeModelActivationService.Request(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
+        return new Request(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
             UUID.randomUUID().toString(),"显式回退到仍有资格的历史版本",expected,"1","1",check,preview.previewId());
     }
 
-    private NativeModelActivationService.Request request() {
+    private Request request() {
         var preview=impacts.preview(admin,NativeModelActivationImpactSource.request("100","1","1","1",outcome.checkId()));
-        return new NativeModelActivationService.Request(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
+        return new Request(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
             UUID.randomUUID().toString(),"激活核验后的固定候选","1","1","1",outcome.checkId(),preview.previewId());
     }
-    private String acceptOrCode(NativeModelActivationService.Request request) {
+    private String acceptOrCode(Request request) {
         try {activations.activate(admin,origin,"100",request);return "ACCEPTED";}catch(EnterpriseException failure){return failure.code();}
     }
     private void tick() {try(var worker=new AiOperationWorker(operations)){worker.tick();}}

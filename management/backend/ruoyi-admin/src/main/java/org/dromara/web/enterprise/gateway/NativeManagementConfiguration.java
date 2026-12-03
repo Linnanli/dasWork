@@ -67,6 +67,9 @@ public class NativeManagementConfiguration {
     @Bean NativeModelApiAdapter nativeModelApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json,org.dromara.web.enterprise.model.AiCatalogPolicy policy){
         return new NativeModelApiAdapter(nativeManagementTransport,json,policy,Clock.systemUTC());
     }
+    @Bean NativeCatalogApiAdapter nativeCatalogApi(LiteLlmAdminAdapter nativeManagementTransport, AiJson json) {
+        return new NativeCatalogApiAdapter(nativeManagementTransport, json);
+    }
     @Bean NativeModelHealthApiAdapter nativeModelHealthApi(LiteLlmAdminAdapter nativeManagementTransport){
         return new NativeModelHealthApiAdapter(nativeManagementTransport,Clock.systemUTC());
     }

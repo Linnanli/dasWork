@@ -152,6 +152,7 @@ public class EnterpriseImportService {
         });
         Map<String, Object> preview = EnterpriseStore.jsonMap(batch.get("preview"));
         if (!"COMMITTED".equals(batch.get("state"))) {
+            var submission = organization.gatewaySubmission(actor, commandId);
             // Preserve file order: referenced parent departments must have been saved before their child row.
             for (Map<String, Object> row : maps(preview.get("rows"))) {
                 int rowNumber = ((Number) row.get("rowNumber")).intValue();
@@ -184,21 +185,25 @@ public class EnterpriseImportService {
                         }
                         long version = "UPDATE".equals(mode) ? EnterpriseStore.number(original.get("version")) : 0;
                         after.put("reason", reason);
+                        var gateway = submission == null ? null : new org.dromara.web.enterprise.integration.GatewayWriteRecovery.Submission(
+                            batchId + ":row:" + rowNumber, submission.origin());
                         Map<String, Object> object;
                         if ("DEPARTMENTS".equals(kind)) {
                             after.put("parentId", departmentId(string(after.get("parentCode")), true));
                             object = "ADD".equals(mode) ? organization.createDepartmentInTransaction(actor, after)
-                                : organization.updateDepartmentInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version);
+                                : gateway == null ? organization.updateDepartmentInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version)
+                                : organization.updateDepartmentInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version, gateway);
                         } else {
                             after.put("departmentId", departmentId(string(after.get("departmentCode")), false));
                             object = "ADD".equals(mode) ? organization.createPersonInTransaction(actor, after)
-                                : organization.updatePersonInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version);
+                                : gateway == null ? organization.updatePersonInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version)
+                                : organization.updatePersonInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version, gateway);
                         }
                         Map<String, Object> result = new LinkedHashMap<>();
-                        result.put("rowNumber", rowNumber); result.put("object", row.get("object")); result.put("state", "SAVED"); result.put("action", mode);
+                        result.put("rowNumber", rowNumber); result.put("object", row.get("object")); result.put("state", object.containsKey("operationId") ? "PENDING" : "SAVED"); result.put("action", mode);
                         result.put("moved", !before.isEmpty() && (!Objects.equals(before.get("departmentCode"), after.get("departmentCode")) || !Objects.equals(before.get("parentCode"), after.get("parentCode"))));
                         result.put("errors", List.of());
-                        for (String key : List.of("id", "login", "code", "deliveryId", "expiresAt")) if (object.containsKey(key)) result.put(key, object.get(key));
+                        for (String key : List.of("id", "login", "code", "deliveryId", "expiresAt", "operationId")) if (object.containsKey(key)) result.put(key, object.get(key));
                         saveRow(batchId, rowNumber, result); return result;
                     });
                 } catch (EnterpriseException failure) {
@@ -210,7 +215,7 @@ public class EnterpriseImportService {
             }
         }
         // This command finalizes only the summary; it never wraps already committed business rows.
-        return store.command(actor, commandId, "IMPORT_COMMIT", batchId, input, () -> {
+        var committed = store.command(actor, commandId, "IMPORT_COMMIT", batchId, input, () -> {
             Map<String, Object> current = batch(batchId);
             if ("COMMITTED".equals(current.get("state"))) return EnterpriseStore.jsonMap(current.get("result"));
             List<Map<String, Object>> results = rowResults(batchId);
@@ -220,6 +225,8 @@ public class EnterpriseImportService {
             store.jdbc().update("update enterprise_import_batch set state='COMMITTED',result=?::jsonb where id=?", JsonUtils.toJsonString(result), batchId);
             return result;
         });
+        return maps(committed.get("rows")).stream().anyMatch(row -> row.containsKey("operationId"))
+            ? store.readSnapshot(() -> importOutcome(batchId, "COMMITTED", rowResults(batchId))) : committed;
     }
 
     private Map<String, Object> savedRow(String batchId, int rowNumber) {
@@ -228,21 +235,50 @@ public class EnterpriseImportService {
     }
 
     private List<Map<String, Object>> rowResults(String batchId) {
-        return store.jdbc().queryForList("select result from enterprise_import_row where batch_id=? order by row_number", batchId)
-            .stream().map(value -> EnterpriseStore.jsonMap(value.get("result"))).toList();
+        return store.jdbc().queryForList("""
+            select r.result,o.state as operation_state,o.error_code from enterprise_import_row r
+            left join enterprise_ai_operation o on o.id=(r.result->>'operationId')::uuid
+            where r.batch_id=? order by r.row_number
+            """, batchId).stream().map(row -> {
+                var result = EnterpriseStore.jsonMap(row.get("result"));
+                if (!result.containsKey("operationId")) return result;
+                String state = switch (Objects.toString(row.get("operation_state"), "UNKNOWN")) {
+                    case "SUCCEEDED" -> "SAVED";
+                    case "FAILED" -> "FAILED_RESTORED";
+                    case "ACCEPTED", "RUNNING" -> "PENDING";
+                    default -> "REVIEW_REQUIRED";
+                };
+                result.put("state", state);
+                if ("FAILED_RESTORED".equals(state) || "REVIEW_REQUIRED".equals(state)) {
+                    result.put("errors", List.of(rowError(Objects.toString(row.get("error_code"), "NATIVE_RESULT_UNKNOWN"),
+                        "FAILED_RESTORED".equals(state) ? "网关同步失败，已恢复本行变更" : "网关同步结果待核对")));
+                }
+                return result;
+            }).toList();
     }
 
     private static Map<String, Object> importOutcome(String batchId, String state, List<Map<String, Object>> results) {
-        int added = 0, updated = 0, moved = 0, failures = 0;
+        int added = 0, updated = 0, moved = 0, failures = 0, restored = 0, pending = 0, review = 0;
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> value : results) {
-            if ("FAILED".equals(value.get("state"))) { failures++; continue; }
+            switch (string(value.get("state"))) {
+                case "FAILED" -> { failures++; continue; }
+                case "FAILED_RESTORED" -> { failures++; restored++; continue; }
+                case "PENDING" -> { pending++; continue; }
+                case "REVIEW_REQUIRED" -> { review++; continue; }
+                default -> { }
+            }
             if ("ADD".equals(value.get("action"))) added++; else updated++;
             if (Boolean.TRUE.equals(value.get("moved"))) moved++;
             items.add(value);
         }
-        return Map.of("batchId", batchId, "state", state, "counts", Map.of("added", added, "updated", updated, "moved", moved, "errors", failures),
-            "items", items, "rows", results);
+        var counts = new LinkedHashMap<String, Integer>(Map.of("added", added, "updated", updated, "moved", moved, "errors", failures));
+        if (restored + pending + review > 0) {
+            counts.put("failedRestored", restored);
+            counts.put("pending", pending);
+            counts.put("reviewRequired", review);
+        }
+        return Map.of("batchId", batchId, "state", state, "counts", counts, "items", items, "rows", results);
     }
 
     private void saveRow(String batchId, int rowNumber, Map<String, Object> value) {
@@ -280,8 +316,11 @@ public class EnterpriseImportService {
     private Map<String, Object> batchView(Map<String, Object> batch) {
         Map<String, Object> view = new LinkedHashMap<>(EnterpriseStore.jsonMap(batch.get("preview")));
         view.put("state", batch.get("state"));
-        if (batch.get("result") != null) view.put("result", EnterpriseStore.jsonMap(batch.get("result")));
-        else {
+        if (batch.get("result") != null) {
+            var result = EnterpriseStore.jsonMap(batch.get("result"));
+            view.put("result", maps(result.get("rows")).stream().anyMatch(row -> row.containsKey("operationId"))
+                ? importOutcome(string(batch.get("id")), "COMMITTED", rowResults(string(batch.get("id")))) : result);
+        } else {
             String batchId = string(batch.get("id"));
             List<Map<String, Object>> results = rowResults(batchId);
             // Existing deployments may have committed rows before COMMITTING was introduced.

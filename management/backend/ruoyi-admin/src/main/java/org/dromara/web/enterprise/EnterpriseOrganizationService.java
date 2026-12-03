@@ -1,6 +1,11 @@
 package org.dromara.web.enterprise;
 
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.mybatis.helper.DataPermissionHelper;
+import org.dromara.web.enterprise.integration.AiContracts.Kind;
+import org.dromara.web.enterprise.integration.AiContracts.TargetType;
+import org.dromara.web.enterprise.integration.GatewayWriteRecovery;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.dromara.system.domain.bo.SysUserBo;
 import org.dromara.system.domain.bo.SysDeptBo;
 import org.dromara.system.service.ISysUserService;
@@ -37,6 +42,13 @@ public class EnterpriseOrganizationService {
     private final EnterpriseOrganizationData data;
     private final ISysUserService users;
     private final ISysDeptService departments;
+    @Autowired(required = false)
+    private GatewayWriteRecovery gatewayWrites;
+
+    GatewayWriteRecovery.Submission gatewaySubmission(EnterpriseActor actor, String commandId) {
+        return gatewayWrites == null ? null : gatewayWrites.submission(actor, commandId);
+    }
+
 
     public EnterpriseOrganizationService(EnterpriseStore store, EnterpriseScopeService scopes,
                                          CredentialDeliveryService credentials, JsonMapper json,
@@ -146,8 +158,10 @@ public class EnterpriseOrganizationService {
 
     public Map<String, Object> updateDepartment(EnterpriseActor actor, long id, Map<String, Object> input) {
         scopes.requireEnterpriseAdmin(actor);
-        return store.command(actor, commandId(input), "UPDATE_DEPARTMENT", "DEPARTMENT:" + id, input,
-            () -> updateDepartmentInTransaction(actor, id, input, expectedVersion(input)));
+        String commandId = commandId(input);
+        var submission = gatewaySubmission(actor, commandId);
+        return store.command(actor, commandId, "UPDATE_DEPARTMENT", "DEPARTMENT:" + id, input,
+            () -> updateDepartmentInTransaction(actor, id, input, expectedVersion(input), submission));
     }
 
     public Map<String, Object> createDepartmentInTransaction(EnterpriseActor actor, Map<String, Object> input) {
@@ -174,6 +188,17 @@ public class EnterpriseOrganizationService {
 
     public Map<String, Object> updateDepartmentInTransaction(EnterpriseActor actor, long id,
                                                             Map<String, Object> input, long expectedVersion) {
+        return updateDepartmentInTransaction(actor, id, input, expectedVersion, null);
+    }
+
+    Map<String, Object> updateDepartmentInTransaction(EnterpriseActor actor, long id, Map<String, Object> input,
+                                                      long expectedVersion, GatewayWriteRecovery.Submission submission) {
+        return applyDepartmentUpdate(actor, id, input, expectedVersion, submission, false);
+    }
+
+    private Map<String, Object> applyDepartmentUpdate(EnterpriseActor actor, long id, Map<String, Object> input,
+                                                       long expectedVersion, GatewayWriteRecovery.Submission submission,
+                                                       boolean restoring) {
         scopes.requireEnterpriseAdmin(actor);
         store.lockInstance();
         Map<String, Object> beforeRow = departmentRow(id);
@@ -187,7 +212,8 @@ public class EnterpriseOrganizationService {
         if (isRootDepartment(beforeRow)) {
             if (parentId != 0 || "DISABLED".equals(input.get("status"))) throw rootProtected();
         } else parentId = departmentParent(parentId);
-        if (subtreeIds(id).contains(parentId)) throw invalid("部门不能移动到自身或下级部门");
+        Set<Long> descendants = subtreeIds(id);
+        if (descendants.contains(parentId)) throw invalid("部门不能移动到自身或下级部门");
         Map<String, Object> parent = parentId == number(beforeRow.get("parent_id"))
             ? (parentId == 0 ? Map.of() : departmentRow(parentId)) : activeParent(parentId);
         if ("ACTIVE".equals(input.get("status")) && "1".equals(beforeRow.get("status"))) activeParent(parentId);
@@ -195,18 +221,34 @@ public class EnterpriseOrganizationService {
         Map<String, Object> before = departmentDto(beforeRow);
         SysDeptBo bo = departmentBo(input, beforeRow);
         bo.setDeptId(id); bo.setParentId(parentId); bo.setDeptName(name);
-        Set<Long> descendants = subtreeIds(id);
+        boolean moved = number(beforeRow.get("parent_id")) != parentId;
+        List<String> affectedUsers = List.of();
+        List<String> affectedTeams = List.of();
+        if (!restoring && gatewayWrites != null && gatewayWrites.enabled() && bo.getStatus().equals(beforeRow.get("status"))) {
+            var scope = moved ? descendants.stream().map(String::valueOf).toList() : List.of(String.valueOf(id));
+            gatewayWrites.requireFree(Kind.DEPARTMENT_MOVE, List.of(), scope);
+            if (moved) {
+                affectedUsers = gatewayWrites.participants(descendants);
+                if (!affectedUsers.isEmpty() || !gatewayWrites.provisionedTeams(descendants).isEmpty()) affectedTeams = scope;
+            }
+        }
         descendants.remove(id);
         // The template owns ancestor maintenance; enterprise versions invalidate every affected descendant preview.
         departments.updateDept(bo);
         jdbc.update("update sys_dept set version=version+1 where dept_id=?", id);
-        if (number(beforeRow.get("parent_id")) != parentId) {
+        if (moved) {
             if (!descendants.isEmpty()) jdbc.update("update sys_dept set version=version+1 where dept_id in (" + placeholders(descendants.size()) + ")", descendants.toArray());
             revokeChangedTreeScopes(text(beforeRow.get("ancestors")), ancestors);
         }
         bumpOrganizationVersion();
         Map<String, Object> after = departmentDto(departmentRow(id));
-        store.audit(actor, "UPDATE_DEPARTMENT", "DEPARTMENT", Long.toString(id), before, after, reason);
+        store.audit(actor, restoring ? "COMPENSATE_DEPARTMENT_MOVE" : "UPDATE_DEPARTMENT", "DEPARTMENT", Long.toString(id), before, after, reason);
+        if (!affectedUsers.isEmpty() || !affectedTeams.isEmpty()) {
+            var accepted = gatewayWrites.accept(actor, submission, Kind.DEPARTMENT_MOVE, id, number(after.get("version")),
+                affectedUsers, affectedTeams, changedFields(before, after, "parentId", "name", "deptCategory", "orderNum",
+                    "leader", "phone", "email"), reason);
+            after.put("operationId", accepted.operationId());
+        }
         return after;
     }
 
@@ -287,8 +329,10 @@ public class EnterpriseOrganizationService {
 
     public Map<String, Object> updatePerson(EnterpriseActor actor, long id, Map<String, Object> input) {
         scopes.requireEnterpriseAdmin(actor);
-        return store.command(actor, commandId(input), "UPDATE_PERSON", "PERSON:" + id, input,
-            () -> updatePersonInTransaction(actor, id, input, expectedVersion(input)));
+        String commandId = commandId(input);
+        var submission = gatewaySubmission(actor, commandId);
+        return store.command(actor, commandId, "UPDATE_PERSON", "PERSON:" + id, input,
+            () -> updatePersonInTransaction(actor, id, input, expectedVersion(input), submission));
     }
 
     public Map<String, Object> createPersonInTransaction(EnterpriseActor actor, Map<String, Object> input) {
@@ -320,6 +364,17 @@ public class EnterpriseOrganizationService {
 
     public Map<String, Object> updatePersonInTransaction(EnterpriseActor actor, long id,
                                                         Map<String, Object> input, long expectedVersion) {
+        return updatePersonInTransaction(actor, id, input, expectedVersion, null);
+    }
+
+    Map<String, Object> updatePersonInTransaction(EnterpriseActor actor, long id, Map<String, Object> input,
+                                                  long expectedVersion, GatewayWriteRecovery.Submission submission) {
+        return applyPersonUpdate(actor, id, input, expectedVersion, submission, false);
+    }
+
+    private Map<String, Object> applyPersonUpdate(EnterpriseActor actor, long id, Map<String, Object> input,
+                                                   long expectedVersion, GatewayWriteRecovery.Submission submission,
+                                                   boolean restoring) {
         scopes.requireEnterpriseAdmin(actor);
         store.lockInstance();
         Map<String, Object> row = personRow(id);
@@ -327,16 +382,23 @@ public class EnterpriseOrganizationService {
         if (input.containsKey("login") && !text(input.get("login")).equals(row.get("user_name"))) {
             throw invalid("登录账号创建后不可修改");
         }
-        String name = required(input, "name", 80);
+        String name = restoring && !input.containsKey("name") ? text(row.get("nick_name")) : required(input, "name", 80);
         String reason = reason(input);
-        long departmentId = input.get("departmentId") == null ? number(row.get("dept_id")) : requiredId(input.get("departmentId"));
+        long departmentId = input.get("departmentId") == null ? optionalId(row.get("dept_id"))
+            : restoring ? optionalId(input.get("departmentId")) : requiredId(input.get("departmentId"));
         if (departmentId == 0 && !"ENTERPRISE_ADMIN".equals(row.get("role"))) throw invalid("主部门不能为空");
-        if (row.get("dept_id") == null || number(row.get("dept_id")) != departmentId) activeParent(departmentId);
+        if (departmentId != 0 && optionalId(row.get("dept_id")) != departmentId) activeParent(departmentId);
         String jobNumber = optionalText(input.containsKey("jobNumber") ? input.get("jobNumber") : row.get("job_number"), "工号", 64);
         String email = email(input.containsKey("email") ? input.get("email") : row.get("email"));
         ensureUniquePerson(text(row.get("user_name")), jobNumber, id);
         Map<String, Object> before = personDto(actor, row);
-        boolean transferred = row.get("dept_id") == null || number(row.get("dept_id")) != departmentId;
+        boolean transferred = optionalId(row.get("dept_id")) != departmentId;
+        boolean tracksGateway = !restoring && gatewayWrites != null && gatewayWrites.enabled();
+        var gatewayUsers = List.of(String.valueOf(id));
+        var gatewayTeams = java.util.stream.LongStream.of(optionalId(row.get("dept_id")), departmentId)
+            .filter(value -> value > 0).distinct().mapToObj(String::valueOf).toList();
+        if (tracksGateway) gatewayWrites.requireFree(Kind.PERSON_TRANSFER, gatewayUsers, gatewayTeams);
+        boolean synchronize = tracksGateway && transferred && gatewayWrites.hasParticipant(id);
         SysUserBo bo = personBo(input, row);
         bo.setUserId(id); bo.setDeptId(departmentId == 0 ? null : departmentId); bo.setNickName(name); bo.setEmail(email); bo.setUpdateBy(actor.userId());
         if (input.containsKey("postIds")) bo.setPostIds(validatedPosts(departmentId, input.get("postIds")));
@@ -346,9 +408,37 @@ public class EnterpriseOrganizationService {
             jobNumber, id, expectedVersion);
         bumpOrganizationVersion();
         Map<String, Object> after = personDto(actor, personRow(id));
-        store.audit(actor, transferred ? "TRANSFER_PERSON" : "UPDATE_PERSON", "PERSON", Long.toString(id),
-            snapshot(before), snapshot(after), reason);
+        store.audit(actor, restoring ? "COMPENSATE_PERSON_TRANSFER" : transferred ? "TRANSFER_PERSON" : "UPDATE_PERSON",
+            "PERSON", Long.toString(id), snapshot(before), snapshot(after), reason);
+        if (synchronize) {
+            var accepted = gatewayWrites.accept(actor, submission, Kind.PERSON_TRANSFER, id, number(after.get("version")),
+                gatewayUsers, gatewayTeams, changedFields(before, after, "departmentId", "postIds", "name", "jobNumber",
+                    "email", "phoneNumber", "gender", "remark"), reason);
+            after.put("operationId", accepted.operationId());
+        }
         return after;
+    }
+
+    public Map<String, Object> restoreGatewayChange(EnterpriseActor actor, TargetType type, long id, GatewayWriteRecovery.Change change) {
+        Map<String, Object> input = new LinkedHashMap<>(change.before());
+        input.put("reason", "恢复网关同步确定失败的组织变更");
+        // The worker has no HTTP session. The enterprise service still checks the recovery actor and row version.
+        return DataPermissionHelper.ignore(() -> {
+            if (type == TargetType.USER) {
+                if (input.get("departmentId") == null) input.put("departmentId", "0");
+                return applyPersonUpdate(actor, id, input, change.businessVersion(), null, true);
+            }
+            input.putIfAbsent("name", text(departmentRow(id).get("dept_name")));
+            return applyDepartmentUpdate(actor, id, input, change.businessVersion(), null, true);
+        });
+    }
+
+    private static Map<String, Object> changedFields(Map<String, Object> before, Map<String, Object> after, String... fields) {
+        Map<String, Object> changed = new LinkedHashMap<>();
+        for (String field : fields) {
+            if (!java.util.Objects.equals(before.get(field), after.get(field))) changed.put(field, before.get(field));
+        }
+        return changed;
     }
 
     public Map<String, Object> deletePerson(EnterpriseActor actor, long id, Map<String, Object> input) {

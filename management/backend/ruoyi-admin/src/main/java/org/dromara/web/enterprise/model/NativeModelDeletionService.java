@@ -35,6 +35,10 @@ public final class NativeModelDeletionService {
             sessions.requireAiOriginCommit(actor.userId(),actor.authVersion(),origin);var current=model(model);
             ProviderConfigurationService.version(current.get("version").toString(),input.expectedVersion());requireMutable(store,current);
             if(Boolean.TRUE.equals(current.get("enabled")))throw new EnterpriseException("MODEL_DELETE_REQUIRES_DISABLED",409,"请先停用当前模型");
+            if(Boolean.TRUE.equals(store.jdbc().queryForObject("""
+                select exists(select 1 from enterprise_ai_model where native_group_model_id=? and native_deleted_at is null
+                    and native_model_id is not null)
+                """,Boolean.class,model)))throw new EnterpriseException("MODEL_GROUP_HAS_DEPLOYMENTS",409,"请先移除该模型组中的其他部署");
             // This is a write-order guard, not a task/key/fee/history reference-drain requirement.
             if(Boolean.TRUE.equals(store.jdbc().queryForObject("""
                 select exists(select 1 from enterprise_ai_native_model_configuration where model_id=?

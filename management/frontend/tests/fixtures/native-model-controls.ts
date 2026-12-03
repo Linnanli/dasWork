@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { Enterprise } from './enterprise.js';
+import { observeExistingSessionAccess, seedExistingGrant } from './existing-model-grants.js';
 import type { NativeSessionDeployment } from './native-session.js';
 
 type Configuration = { model: Record<string, any>; path: string; saved: { commandId: string } };
@@ -76,20 +77,11 @@ export async function verifyNativeModelControls({
     await expect
       .poll(
         async () => {
-          const response = await fetch(
-            deployment.baseURL + '/api/enterprise/ai/grants/USER/' + employeeId + '/session-sync',
-            {
-              headers: { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_SESSION_V1' },
-              signal: AbortSignal.timeout(60_000)
-            }
-          );
-          const body = await response.json();
-          if (response.status === 409 && body.errorCode === 'SESSION_ACCESS_SOURCE_UNAVAILABLE') {
+          latest = await observeExistingSessionAccess(deployment, 'USER', employeeId);
+          if (!latest) {
             proof.pendingSyncSourceReads = (proof.pendingSyncSourceReads ?? 0) + 1;
             return false;
           }
-          expect(response.status, String(body.errorCode ?? body.code)).toBe(200);
-          latest = body.data;
           const current = JSON.parse(
             await deployment.sql(`select row_to_json(x) from
         (select c.version=b.control_version as current,b.id::text as id from enterprise_ai_control_state c
@@ -313,24 +305,7 @@ export async function verifyNativeModelControls({
 
   const freshDefaultCommand = await defaultCommand(target.model.id, cleared.version);
   expect((await request('PUT', '/default-model', freshDefaultCommand)).status).toBe(200);
-  const grant = await admin.get('/enterprise/ai/grants/ENTERPRISE/1');
-  const grantInput = {
-    expectedVersion: grant.version,
-    allowMode: 'EXPLICIT',
-    allowModelIds: [retained.model.id],
-    denyModelIds: []
-  };
-  const grantPreview = await admin.post('/enterprise/ai/grants:preview', {
-    subjectType: 'ENTERPRISE',
-    subjectId: '1',
-    ...grantInput
-  });
-  await native('PUT', '/grants/ENTERPRISE/1', {
-    ...grantInput,
-    commandId: randomUUID(),
-    reason: 'L15 默认不授予模型权限',
-    previewId: grantPreview.previewId
-  });
+  await seedExistingGrant(deployment, 'ENTERPRISE', '1', [retained.model.id]);
   expect((await defaults()).modelId).toBe(target.model.id);
   await synchronize('default-does-not-grant-employee-access', [retained.model.id], null);
   await actualChat(retained);

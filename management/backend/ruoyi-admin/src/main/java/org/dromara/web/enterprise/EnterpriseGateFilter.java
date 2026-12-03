@@ -131,7 +131,7 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
                 if ("POST".equals(request.getMethod()) && RETIRED_DIAGNOSTIC_COMMAND.matcher(mvcPath).matches())
                     throw diagnosticExecutionRetired();
                 if ("POST".equals(request.getMethod()) && RETIRED_MODEL_ACTIVATION.matcher(mvcPath).matches())
-                    throw new EnterpriseException("LEGACY_MODEL_ACTIVATION_RETIRED", 410, "历史报告激活与回退已停止，请使用当前配置启用入口");
+                    throw new EnterpriseException("LEGACY_MODEL_ACTIVATION_RETIRED", 410, "历史报告激活与回退已停止，请在网关目录管理部署");
                 if ("GET".equals(request.getMethod()) && "/enterprise/ai/budgets/effective".equals(path) && !budgetRead)
                     throw new EnterpriseException("AI_CONTRACT_REQUIRED", 400, "\u8bf7\u63d0\u4f9b\u56fa\u5b9a\u7684\u539f\u751f\u5408\u540c\u7248\u672c");
                 if("GET".equals(request.getMethod()) && departmentUsagePath && !departmentUsageRead)

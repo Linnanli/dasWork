@@ -31,14 +31,25 @@ public final class NativeModelConfigurationService {
         var result=new LinkedHashMap<>(NativeModelPricing.schema());result.put("offPeakDatesSupported",false);result.put("offPeakDatesState","UNAVAILABLE");return Map.copyOf(result);
     }
     public ConfigurationView save(EnterpriseActor actor,String origin,String id,SaveConfiguration input){
+        try{
+            return saveConfiguration(actor,origin,id,input);
+        }finally{
+            if(input!=null && input.apiKey()!=null)Arrays.fill(input.apiKey(),'\0');
+        }
+    }
+    private ConfigurationView saveConfiguration(EnterpriseActor actor,String origin,String id,SaveConfiguration input){
         if(input==null)throw AiJson.invalid();requireVersion(input.contractVersion(),input.executionBackend());
         actor.requireAiAdmin();EnterpriseStore.requireReason(input.reason());AiJson.uuid(input.commandId());
         long model=AiJson.version(id,false);
         if((input.mapping()==null)==(input.mappingRevision()==null))throw AiJson.invalid();
         if(input.mappingRevision()!=null)AiJson.version(input.mappingRevision(),false);
+        if(input.apiKey()!=null)NativeCredentialApiAdapter.validateInputSecret(input.apiKey());
         String source=AiCatalogPolicy.text(input.priceSource(),1,2000);var adapter=adapter();
         sessions.requireAiOrigin(actor.userId(),actor.authVersion(),origin);var send=new AtomicReference<Plan>();
-        store.command(actor,input.commandId(),"AI_NATIVE_MODEL_CONFIGURATION_SAVE",id,json.map(input),()->{
+        var commandInput=new LinkedHashMap<>(json.map(input));
+        commandInput.remove("apiKey");
+        if(input.apiKey()!=null)commandInput.put("replaceSecret",true);
+        store.command(actor,input.commandId(),"AI_NATIVE_MODEL_CONFIGURATION_SAVE",id,commandInput,()->{
             sessions.requireAiOriginCommit(actor.userId(),actor.authVersion(),origin);var current=model(model);
             NativeModelDeletionService.requireMutable(store,current);
             ProviderConfigurationService.version(current.get("version").toString(),input.expectedVersion());
@@ -47,10 +58,11 @@ public final class NativeModelConfigurationService {
                 var fields=input.mapping();String child=UUID.nameUUIDFromBytes(("native-model-mapping:"+input.commandId()).getBytes(StandardCharsets.UTF_8)).toString();
                 mapping=Long.parseLong(catalog.saveMapping(actor,origin,id,new SaveMapping(input.contractVersion(),input.executionBackend(),child,input.reason(),
                     input.expectedVersion(),null,fields.providerId(),fields.providerConfigVersion(),fields.upstreamModel(),fields.upstreamVersionOrAlias(),
-                    fields.inputTypes(),fields.contextTokens(),fields.maxOutputTokens(),fields.requiredCapabilities())).revision().revision());
+                    fields.inputTypes(),fields.contextTokens(),fields.maxOutputTokens(),fields.requiredCapabilities(),fields.providerType(),fields.credentialName())).revision().revision());
                 current=model(model);
             }else mapping=AiJson.version(input.mappingRevision(),false);
             var binding=binding(current,mapping);var previous=latest(current);String mode="CREATE";
+            requireGroupConnection(current,EnterpriseStore.number(binding.get("provider_id")));
             Map<String,Object> overrides=Map.of();
             if(previous!=null){
                 String state=previous.get("state").toString();
@@ -68,7 +80,7 @@ public final class NativeModelConfigurationService {
                     if (!acknowledged.isEmpty()) overrides = configuredOverrides(acknowledged.getFirst());
                 }
             }
-            var identity=identity(current);if(current.get("native_model_id")==null && !identity.route().equals("dw-model-"+model))mode="UPDATE";
+            var identity=identity(current);if(current.get("native_model_id")==null && current.get("active_revision")!=null)mode="UPDATE";
             var pricing=NativeModelPricing.resolve(input.pricing(),overrides);
             adapter.requireSupportedPricing(pricing.modelInfo());
             var declared = new LinkedHashMap<>(overrides);
@@ -79,9 +91,20 @@ public final class NativeModelConfigurationService {
             declared.putAll(pricing.modelInfo());
             var snapshot=json.read(binding.get("snapshot").toString(),AiCatalogContracts.ModelRevisionSnapshot.class);
             if(snapshot.upstreamModel()==null)throw new EnterpriseException("MODEL_CONFIGURATION_INCOMPLETE",409,"请先填写上游模型");
-            String upstream=snapshot.upstreamModel().startsWith("openai/")?snapshot.upstreamModel():"openai/"+snapshot.upstreamModel();
-            var credential=new NativeCredentialApiAdapter.ManagedReference(EnterpriseStore.number(binding.get("provider_id")),binding.get("native_credential_name").toString());
-            var spec=new NativeModelApiAdapter.ManagedSpecification(identity,mapping,input.commandId(),policy.endpoint(binding.get("endpoint").toString()),upstream,credential,pricing);
+            String providerType=Objects.toString(binding.get("provider_type"),null);
+            String upstream=NativeProviderCatalogService.upstream(providerType==null?NativeProviderCatalogService.COMPATIBLE:providerType,snapshot.upstreamModel());
+            String endpoint=policy.endpoint(binding.get("endpoint").toString());
+            String credentialName=Objects.toString(binding.get("native_credential_name"),null);
+            var credential=credentialName==null?null:new NativeCredentialApiAdapter.ManagedReference(EnterpriseStore.number(binding.get("provider_id")),credentialName);
+            if(credential!=null && input.apiKey()!=null)throw AiJson.invalid();
+            if(credential==null && input.apiKey()==null){
+                var before=previous==null?null:plan(previous).spec();
+                if(before==null || !"SAVED".equals(previous.get("state")) || before.credential()!=null
+                    || !Objects.equals(providerType,before.providerType()) || !endpoint.equals(before.apiBase()))
+                    throw new EnterpriseException("NATIVE_DEPLOYMENT_SECRET_REQUIRED",422,"请填写当前部署的 API Key");
+            }
+            var spec=new NativeModelApiAdapter.ManagedSpecification(identity,mapping,input.commandId(),endpoint,upstream,credential,pricing,
+                providerType,current.get("native_group_model_id")!=null && "CREATE".equals(mode)?Boolean.TRUE:null);
             long version=EnterpriseStore.number(current.get("version"))+1;
             store.jdbc().update("""
                 insert into enterprise_ai_native_model_configuration(command_id,model_id,mapping_revision,actor_id,model_version,write_mode,specification,price_source,configured_overrides,state)
@@ -98,13 +121,19 @@ public final class NativeModelConfigurationService {
             try{
                 // Recheck volatile authorization immediately before I/O, outside any database transaction.
                 sessions.requireAiOrigin(actor.userId(),actor.authVersion(),origin);
-                store.tx(()->{store.lockInstance();authorize(actor);sessions.requireAiOriginCommit(actor.userId(),actor.authVersion(),origin);requireCurrent(plan);return null;});
+                var group=store.tx(()->{
+                    store.lockInstance();authorize(actor);sessions.requireAiOriginCommit(actor.userId(),actor.authVersion(),origin);
+                    requireCurrent(plan);return groupDeployments(plan);
+                });
+                if(group!=null)adapter.requireManagedGroup(plan.spec().identity().route(),group);
             }catch(EnterpriseException failure){
                 recordFailure(plan,"REJECTED","BEFORE_NATIVE_WRITE:"+failure.code());throw failure;
             }
             NativeModelApiAdapter.ManagedWriteAcknowledgement ack=null;
             try{
-                ack="CREATE".equals(plan.mode())?adapter.createManaged(plan.spec()):adapter.updateManaged(plan.spec());
+                ack="CREATE".equals(plan.mode())
+                    ?(input.apiKey()==null?adapter.createManaged(plan.spec()):adapter.createManaged(plan.spec(),input.apiKey()))
+                    :(input.apiKey()==null?adapter.updateManaged(plan.spec()):adapter.updateManaged(plan.spec(),input.apiKey()));
                 var received=ack;
                 store.tx(()->{
                     store.lockInstance();
@@ -146,7 +175,7 @@ public final class NativeModelConfigurationService {
         if(row==null || !"SAVED".equals(row.get("state")))throw new EnterpriseException("NATIVE_CONFIGURATION_UNCONFIRMED",409,"请先成功保存当前原生配置");
         var plan=plan(row);requireCurrent(plan);var linked=binding(current,plan.mapping());
         long provider=EnterpriseStore.number(linked.get("provider_id"));
-        long generation=store.jdbc().queryForObject("select native_credential_generation from enterprise_ai_provider where id=?",Long.class,provider);
+        long generation=EnterpriseStore.number(linked.get("credential_generation"));
         return new HealthSource(plan.command(),model,plan.mapping(),provider,generation,plan.spec());
     }
     private Map<String,Object> model(long id){
@@ -156,17 +185,53 @@ public final class NativeModelConfigurationService {
     private Map<String,Object> binding(Map<String,Object> model,long mapping){
         if(model.get("current_native_mapping_revision")==null || mapping!=EnterpriseStore.number(model.get("current_native_mapping_revision")))throw changed();
         var rows=store.jdbc().queryForList("""
-            select r.snapshot,r.provider_id,p.native_credential_name,c.endpoint from enterprise_ai_native_model_mapping m
+            select r.snapshot,r.provider_id,m.native_credential_name,m.provider_type,c.endpoint,p.native_credential_generation
+            from enterprise_ai_native_model_mapping m
             join enterprise_ai_model_revision r on (r.model_id,r.revision)=(m.model_id,m.model_revision)
             join enterprise_ai_provider p on p.id=r.provider_id
             join enterprise_ai_provider_config_revision c on (c.provider_id,c.revision)=(r.provider_id,r.provider_config_version)
             where m.model_id=? and m.model_revision=? and r.retired_at is null and p.state<>'ARCHIVED'
-                and m.native_credential_name=p.native_credential_name and p.current_config_version=r.provider_config_version
+                and (m.provider_type is not null or m.native_credential_name=p.native_credential_name)
+                and p.current_config_version=r.provider_config_version
             """,model.get("id"),mapping);
         if(rows.size()!=1)throw changed();
-        org.dromara.web.enterprise.credential.NativeProviderCredentialDeletionService.requireWritable(store,EnterpriseStore.number(rows.getFirst().get("provider_id")));
-        return rows.getFirst();
+        var row=rows.getFirst();
+        String type=Objects.toString(row.get("provider_type"),null), name=Objects.toString(row.get("native_credential_name"),null);
+        long generation=0;
+        if(type==null){
+            org.dromara.web.enterprise.credential.NativeProviderCredentialDeletionService.requireWritable(store,EnterpriseStore.number(row.get("provider_id")));
+            generation=EnterpriseStore.number(row.get("native_credential_generation"));
+        }else if(name!=null)generation=catalog.requireNamedBinding(name,type,row.get("endpoint").toString());
+        row.put("credential_generation",generation);
+        return row;
     }
+    private void requireGroupConnection(Map<String,Object> model,long provider) {
+        long id=EnterpriseStore.number(model.get("id"));
+        Object group=model.get("native_group_model_id");
+        boolean mismatch=Boolean.TRUE.equals(store.jdbc().queryForObject("""
+            select exists(
+                select 1 from enterprise_ai_model m
+                join enterprise_ai_native_model_mapping binding on
+                    (binding.model_id,binding.model_revision)=(m.id,m.current_native_mapping_revision)
+                where m.native_deleted_at is null and (m.id=? or m.native_group_model_id=?)
+                    and binding.provider_id<>?
+            )
+            """,Boolean.class,group,id,provider));
+        if(mismatch)throw new EnterpriseException("NATIVE_GROUP_CONNECTION_MISMATCH",409,"同一模型组的部署必须使用同一个业务连接");
+    }
+
+    private Map<String,String> groupDeployments(Plan plan) {
+        var model=model(plan.model());
+        if(model.get("requested_native_route")==null && model.get("native_group_model_id")==null)return null;
+        String route=plan.spec().identity().route();
+        var known=new LinkedHashMap<String,String>();
+        store.jdbc().queryForList("""
+            select native_model_id::text deployment_id,id::text model_id from enterprise_ai_model
+            where native_model_route=? and native_model_id is not null and native_deleted_at is null
+            """,route).forEach(row->known.put(row.get("deployment_id").toString(),row.get("model_id").toString()));
+        return known;
+    }
+
     private NativeModelApiAdapter.ManagedIdentity identity(Map<String,Object> model){
         long id=EnterpriseStore.number(model.get("id"));
         if(model.get("native_model_id")!=null)return new NativeModelApiAdapter.ManagedIdentity(id,model.get("native_model_id").toString(),model.get("native_model_route").toString());
@@ -174,7 +239,13 @@ public final class NativeModelConfigurationService {
             var old=store.jdbc().queryForList("select deployment_id,route from enterprise_ai_native_model_revision where model_id=? and model_revision=? and price_revision=?",id,model.get("active_revision"),model.get("active_price_revision"));
             if(old.size()!=1)throw changed();return new NativeModelApiAdapter.ManagedIdentity(id,old.getFirst().get("deployment_id").toString(),old.getFirst().get("route").toString());
         }
-        return new NativeModelApiAdapter.ManagedIdentity(id,UUID.randomUUID().toString(),"dw-model-"+id);
+        String route=Objects.toString(model.get("requested_native_route"),"dw-model-"+id);
+        if(model.get("native_group_model_id")!=null){
+            var group=model(EnterpriseStore.number(model.get("native_group_model_id")));
+            route=Objects.toString(group.get("native_model_route"),null);
+            if(route==null || group.get("native_deleted_at")!=null)throw changed();
+        }
+        return new NativeModelApiAdapter.ManagedIdentity(id,UUID.randomUUID().toString(),route);
     }
     private Map<String,Object> latest(Map<String,Object> model){return model.get("native_configuration_command_id")==null?null:configuration(EnterpriseStore.number(model.get("id")),model.get("native_configuration_command_id").toString());}
     private Map<String,Object> configuration(long model,String command){
@@ -200,7 +271,8 @@ public final class NativeModelConfigurationService {
         var acknowledged=row.get("acknowledged_at");
         var overrides=acknowledged==null?Map.<String,Object>of():configuredOverrides(row);
         return new ConfigurationView(NativeV1Contracts.VERSION,LITELLM_DB_API,String.valueOf(model),String.valueOf(plan.version()),command,String.valueOf(plan.mapping()),row.get("state").toString(),isCurrent(model,plan),
-            acknowledged==null?null:EnterpriseStore.instant(acknowledged).toString(),(Map<String,Object>)NativeCostSchema.display(overrides),row.get("price_source").toString(),Objects.toString(row.get("error_code"),null));
+            acknowledged==null?null:EnterpriseStore.instant(acknowledged).toString(),(Map<String,Object>)NativeCostSchema.display(overrides),row.get("price_source").toString(),Objects.toString(row.get("error_code"),null),
+            plan.spec().providerType()==null?null:plan.spec().identity().deploymentId());
     }
     private void authorize(EnterpriseActor actor){actor.requireAiAdmin();store.requireCurrentActor(actor);}
     private NativeModelApiAdapter adapter(){var value=api.getIfAvailable();if(value==null)throw new EnterpriseException("NATIVE_MANAGEMENT_UNAVAILABLE",503,"原生管理通道尚未配置");return value;}

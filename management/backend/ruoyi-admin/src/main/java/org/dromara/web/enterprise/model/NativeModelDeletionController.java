@@ -12,12 +12,8 @@ import java.util.Set;
 @RequestMapping("/enterprise/ai/models/{id}/configuration/deletion")
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeModelDeletionController {
-    private final EnterpriseSessions sessions;private final NativeModelDeletionService deletions;private final AiJson json;
-    public NativeModelDeletionController(EnterpriseSessions sessions,NativeModelDeletionService deletions,AiJson json){this.sessions=sessions;this.deletions=deletions;this.json=json;}
-    @DeleteMapping(headers="X-Daswork-AI-Contract=LITELLM_NATIVE_V1")
-    public R<NativeModelDeletionService.View> delete(@PathVariable String id,@RequestBody String body){
-        AiJson.query(Set.of());var actor=sessions.requireAiAdmin();return R.ok(deletions.delete(actor,sessions.aiOriginReference(),id,json.read(body,NativeModelDeletionService.Delete.class)));
-    }
+    private final EnterpriseSessions sessions;private final NativeModelDeletionService deletions;
+    public NativeModelDeletionController(EnterpriseSessions sessions,NativeModelDeletionService deletions){this.sessions=sessions;this.deletions=deletions;}
     @GetMapping(headers="X-Daswork-AI-Contract=LITELLM_NATIVE_V1")
     public R<NativeModelDeletionService.View> current(@PathVariable String id,@RequestParam(required=false) String commandId){
         AiJson.query(Set.of("commandId"));return R.ok(deletions.current(sessions.requireAiAdmin(),id,commandId));
