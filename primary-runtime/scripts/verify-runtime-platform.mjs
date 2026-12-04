@@ -56,6 +56,12 @@ try {
     join(inputRoot, "runtime-inputs.manifest.json"),
     requireEntry(entryMap, "provenance/runtime-inputs.manifest.json"),
   );
+  if (platform === "darwin") {
+    const reportPath = "provenance/libreoffice-source-build.json";
+    const destination = join(inputRoot, reportPath);
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, requireEntry(entryMap, reportPath));
+  }
   const inputReceipt = join(directory, "input-validation.json");
   const verifier = fileURLToPath(
     new URL("./verify-runtime-inputs.mjs", import.meta.url),
