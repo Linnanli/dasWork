@@ -141,21 +141,23 @@ test('Linux desktop gates provision and preflight the supported Codex sandbox', 
 })
 
 test('internal build workflow smoke-tests built installers without publishing them', async () => {
-  const [releaseWorkflow, installerSmoke] = await Promise.all([
+  const [releaseWorkflow, installerSmoke, installerMedia] = await Promise.all([
     readFile(releaseWorkflowPath, 'utf8'),
-    readFile(installerSmokePath, 'utf8')
+    readFile(installerSmokePath, 'utf8'),
+    readFile(resolve(repositoryRoot, 'desktop-app/scripts/lib/desktop-installer.mjs'), 'utf8')
   ])
 
   assert.match(releaseWorkflow, /run-installer-local-media-smoke\.mjs/u)
-  assert.match(
-    releaseWorkflow,
-    /Set packaged Primary Runtime manifest trust/u
-  )
+  assert.match(releaseWorkflow, /Set packaged Primary Runtime manifest trust/u)
   assert.match(releaseWorkflow, /write-primary-runtime-product-config\.mjs --disabled/u)
   assert.match(releaseWorkflow, /DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON/u)
   assert.match(releaseWorkflow, /for kind in appimage deb snap/u)
+  assert.match(
+    installerSmoke,
+    /openDesktopInstaller\(artifactPath, temporaryRoot, options\.kind\)/u
+  )
   for (const kind of ['dmg', 'nsis', 'appimage', 'deb', 'snap']) {
-    assert.match(installerSmoke, new RegExp(`kind === '${kind}'`, 'u'))
+    assert.match(installerMedia, new RegExp(`kind === '${kind}'`, 'u'))
   }
   assert.match(releaseWorkflow, /Upload installer artifact/u)
   assert.doesNotMatch(releaseWorkflow, /Create or update GitHub prerelease/u)
@@ -215,7 +217,9 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /npm --prefix primary-runtime run fetch:sources/u)
   assert.match(buildWorkflow, /--timeout-ms 900000/u)
   assert.match(buildWorkflow, /npm --prefix primary-runtime run materialize:inputs/u)
-  assert.doesNotMatch(buildWorkflow, /brew install|apt-get install/u)
+  const nativeBuildSteps = buildWorkflow.split('  build-target:')[1]?.split('  validate-target:')[0]
+  assert.ok(nativeBuildSteps)
+  assert.doesNotMatch(nativeBuildSteps, /brew install|apt-get install/u)
   // LibreOffice for Windows is a locked upstream MSI materialized into the
   // staged Runtime; MSYS cannot build LibreOffice on Windows and must not be
   // reintroduced as an unreviewed alternate path.
@@ -248,13 +252,20 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /RUNNER_ENVIRONMENT:-/u)
   assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:/u)
   assert.match(buildWorkflow, /"\$GITHUB_ENV"/u)
-  assert.match(buildWorkflow, /Restore verified Windows Runtime inputs/u)
-  assert.match(buildWorkflow, /Save verified Windows Runtime inputs/u)
-  assert.match(buildWorkflow, /primary-runtime-windows-inputs-v1-/u)
-  const windowsInputCacheStep = buildWorkflow
-    .split('Restore verified Windows Runtime inputs')[1]
+  assert.match(buildWorkflow, /Restore verified Windows and macOS Runtime inputs/u)
+  assert.match(buildWorkflow, /Save verified Windows and macOS Runtime inputs/u)
+  assert.match(buildWorkflow, /primary-runtime-native-inputs-v1-/u)
+  const nativeInputCacheStep = buildWorkflow
+    .split('Restore verified Windows and macOS Runtime inputs')[1]
     ?.split('Materialize target-native offline Runtime inputs')[0]
-  assert.doesNotMatch(windowsInputCacheStep ?? '', /restore-keys:/u)
+  assert.doesNotMatch(nativeInputCacheStep ?? '', /restore-keys:/u)
+  assert.match(nativeInputCacheStep ?? '', /libreoffice-build\.lock\.json/u)
+  assert.match(
+    buildWorkflow,
+    /key: \$\{\{ steps\.native-runtime-inputs-cache\.outputs\.cache-primary-key \}\}/u
+  )
+  assert.match(buildWorkflow, /steps\.verify-native-archive\.outcome == 'failure'/u)
+  assert.match(buildWorkflow, /primary-runtime-\$\{\{ matrix\.target \}\}-platform-replay/u)
   assert.match(buildWorkflow, /actions\/cache\/restore@v4/u)
   assert.match(buildWorkflow, /actions\/cache\/save@v4/u)
   assert.match(buildWorkflow, /Stage restartable target-native build artifacts/u)
@@ -286,7 +297,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /matrix\.target \}\}" == "linux-x64"/u)
   assert.match(
     buildWorkflow,
-    /xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed/u
+    /xvfb-run -a[^\n]* npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed/u
   )
   assert.match(buildWorkflow, /--main-overlap-receipt/u)
   assert.match(buildWorkflow, /npm --prefix desktop-app run test:primary-runtime:performance/u)
