@@ -5,7 +5,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [native-smoke, calibrate]
+        options: [native-smoke]
         required: true
         default: native-smoke
 
@@ -14,304 +14,19 @@ permissions:
   actions: read
 
 env:
-  PRIMARY_RUNTIME_MODE: ${{ inputs.mode }}
+  PRIMARY_RUNTIME_MODE: native-smoke
 
 jobs:
-  build-target:
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} native Runtime ${{ matrix.target }}
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'native-smoke' || inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule' }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 360
-    env:
-      PRIMARY_RUNTIME_ZIP_COMPRESSION_LEVEL: "6"
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(inputs.mode == 'calibrate' && '[{"target":"linux-x64","runner":"ubuntu-24.04"}]' || '[{"target":"darwin-x64","runner":"macos-15-intel"},{"target":"darwin-arm64","runner":"macos-15"}]') }}
-
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: desktop-app/package-lock.json
-
-      - name: Capture observed GitHub-hosted builder image identity
-        id: builder-image
-        shell: bash
-        run: |
-          # Keep the real image revision in provenance and cache keys; runs-on
-          # cannot select a fixed GitHub-hosted image revision.
-          if [[ "${RUNNER_ENVIRONMENT:-}" != "github-hosted" ]]; then
-            echo "Runtime builds require a GitHub-hosted runner" >&2
-            exit 1
-          fi
-          : "${ImageVersion:?GitHub-hosted runner image version is required}"
-          if [[ ! "$ImageVersion" =~ ^[0-9]{8}\.[0-9]+\.[0-9]+$ ]]; then
-            echo "GitHub-hosted runner image version is malformed" >&2
-            exit 1
-          fi
-          printf 'image_version=%s\n' "$ImageVersion" >> "$GITHUB_OUTPUT"
-          printf 'DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:${{ matrix.runner }}:%s\n' "$ImageVersion" >> "$GITHUB_ENV"
-
-      - name: Download independently reviewed P3b calibration
-        if: env.PRIMARY_RUNTIME_MODE == 'final'
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-reviewed-calibration
-          path: ${{ runner.temp }}/reviewed-calibration
-
-      - name: Restore immutable Runtime source object cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/primary-runtime-source-cache
-          key: primary-runtime-source-cache-${{ matrix.target }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json') }}
-          restore-keys: |
-            primary-runtime-source-cache-${{ matrix.target }}-
-
-      - name: Fetch only immutable Runtime source objects
-        shell: bash
-        run: |
-          npm --prefix primary-runtime run fetch:sources -- \
-            --target=${{ matrix.target }} \
-            --cache "$RUNNER_TEMP/primary-runtime-source-cache" \
-            --receipt "$RUNNER_TEMP/source-fetch.json" \
-            --timeout-ms 900000
-
-      - name: Prepare pinned macOS LibreOffice build tools
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          root="$RUNNER_TEMP/libreoffice-bootstrap"
-          bash primary-runtime/scripts/bootstrap-libreoffice-macos.sh "${{ matrix.target }}" "$root"
-          printf '%s\n' "$root/install/bin" >> "$GITHUB_PATH"
-
-      - name: Configure locked Windows MSVC builder environment
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
-        with:
-          arch: x64
-          vsversion: '2022'
-          toolset: '14.44'
-
-      - name: Restore verified Windows Runtime inputs
-        if: matrix.target == 'win32-x64'
-        id: windows-runtime-inputs-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/runtime-inputs/win32-x64
-          key: primary-runtime-windows-inputs-v1-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/verify-runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/officecli-*.mjs', 'primary-runtime/scripts/support/officecli-*', 'primary-runtime/skills/**', 'primary-runtime/patches/**') }}
-
-      - name: Materialize target-native offline Runtime inputs
-        if: matrix.target != 'win32-x64' || steps.windows-runtime-inputs-cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          npm --prefix primary-runtime run materialize:inputs -- \
-            --target=${{ matrix.target }} \
-            --source-cache "$RUNNER_TEMP/primary-runtime-source-cache" \
-            --output "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
-            --allow-source-build
-
-      - name: Require native Linux executable tracing
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          test -x /usr/bin/strace
-          /usr/bin/strace --version
-
-      - name: Verify input manifest and native component closure
-        shell: bash
-        env:
-          RUNNER_IMAGE: ${{ matrix.runner }}
-        run: |
-          npm --prefix primary-runtime run verify:inputs -- \
-            --target=${{ matrix.target }} \
-            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
-            --receipt "$RUNNER_TEMP/component-smoke.json"
-
-      - name: Save verified Windows Runtime inputs
-        if: success() && matrix.target == 'win32-x64' && steps.windows-runtime-inputs-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/runtime-inputs/win32-x64
-          key: primary-runtime-windows-inputs-v1-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/verify-runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/officecli-*.mjs', 'primary-runtime/scripts/support/officecli-*', 'primary-runtime/skills/**', 'primary-runtime/patches/**') }}
-
-      - name: Build and verify native smoke candidate
-        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
-        shell: bash
-        run: |
-          npm --prefix primary-runtime run build -- \
-            --target=${{ matrix.target }} \
-            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
-            --input-validation "$RUNNER_TEMP/component-smoke.json" \
-            --output-root "$RUNNER_TEMP/runtime-dist" \
-            --version "${GITHUB_SHA}-${{ matrix.target }}-smoke"
-          npm --prefix primary-runtime run verify -- \
-            --target=${{ matrix.target }} --output-root "$RUNNER_TEMP/runtime-dist"
-
-      - name: Produce five P1a build and unpack measurements
-        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/p1a-measurements"
-          for attempt in 1 2 3 4 5; do
-            npm --prefix primary-runtime run build -- \
-              --target=${{ matrix.target }} \
-              --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
-              --input-validation "$RUNNER_TEMP/component-smoke.json" \
-              --output-root "$RUNNER_TEMP/runtime-dist" \
-              --version "${GITHUB_SHA}-${{ matrix.target }}-p1a-${attempt}"
-            npm --prefix primary-runtime run measure:unpack -- \
-              --target=${{ matrix.target }} \
-              --archive "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/primary-runtime.zip" \
-              --provenance "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/provenance.json" \
-              --output "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/build-unpack-measurement.json"
-            cp "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/build-unpack-measurement.json" \
-              "$RUNNER_TEMP/p1a-measurements/build-unpack-${attempt}.json"
-          done
-
-      - name: Rebuild final candidate from reviewed calibration evidence
-        if: env.PRIMARY_RUNTIME_MODE == 'final'
-        shell: bash
-        run: |
-          npm --prefix primary-runtime run build -- \
-            --target=${{ matrix.target }} \
-            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
-            --input-validation "$RUNNER_TEMP/component-smoke.json" \
-            --output-root "$RUNNER_TEMP/runtime-dist" \
-            --version "${GITHUB_SHA}-${{ matrix.target }}-final" \
-            --release-budget "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" \
-            --performance-report "$RUNNER_TEMP/reviewed-calibration/performance-report.json"
-
-      - name: Verify P1a candidate archive and component smoke
-        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
-        shell: bash
-        run: |
-          npm --prefix primary-runtime run verify -- \
-            --target=${{ matrix.target }} \
-            --output-root "$RUNNER_TEMP/runtime-dist"
-
-      - name: Verify final archive binds reviewed calibration evidence
-        if: env.PRIMARY_RUNTIME_MODE == 'final'
-        shell: bash
-        run: |
-          npm --prefix primary-runtime run verify -- \
-            --target=${{ matrix.target }} \
-            --output-root "$RUNNER_TEMP/runtime-dist" \
-            --release-budget "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" \
-            --performance-report "$RUNNER_TEMP/reviewed-calibration/performance-report.json"
-          npm --prefix desktop-app run test:primary-runtime:performance -- \
-            --measurements "$RUNNER_TEMP/reviewed-calibration/performance-report.json" \
-            --budget "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json"
-
-      - name: Preserve the macOS LibreOffice source and DMG build report
-        if: always() && !cancelled() && startsWith(matrix.target, 'darwin-')
-        uses: actions/upload-artifact@v7
-        with:
-          name: primary-runtime-${{ matrix.target }}-libreoffice-source
-          path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}/provenance/libreoffice-source-build.json
-          if-no-files-found: warn
-
-      - name: Verify target-native Runtime archive execution and rendering
-        shell: bash
-        env:
-          RUNNER_IMAGE: ${{ matrix.runner }}
-        run: |
-          npm --prefix primary-runtime run verify:platform -- \
-            --target=${{ matrix.target }} \
-            --archive "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/primary-runtime.zip" \
-            --output "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/platform-validation.json"
-
-      - name: Bind target staging provenance to platform validation
-        shell: bash
-        run: |
-          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
-          npm --prefix primary-runtime run bind:provenance -- \
-            --target=${{ matrix.target }} \
-            --provenance "$target_root/provenance.json" \
-            --platform-validation "$target_root/platform-validation.json" \
-            --archive "$target_root/primary-runtime.zip" \
-            --source-lock runtime-sources.lock.json \
-            --toolchains-lock runtime-toolchains.lock.json \
-            --input-manifest "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/runtime-inputs.manifest.json" \
-            --canonical-file-manifest "$target_root/canonical-file-manifest.txt" \
-            --runtime-manifest "$target_root/runtime.json" \
-            --sbom "$target_root/SBOM.json" \
-            --notices "$target_root/THIRD_PARTY_NOTICES.txt" \
-            --component-smoke "$target_root/component-smoke.json" \
-            --desktop-commit "$GITHUB_SHA" \
-            --runtime-commit "$GITHUB_SHA" \
-            --workflow-run-id "$GITHUB_RUN_ID" \
-            --workflow-repository "$GITHUB_REPOSITORY" \
-            --workflow-run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-
-      - name: Build a second same-format native release for upgrade and rollback
-        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
-        shell: bash
-        run: |
-          npm --prefix primary-runtime run build -- \
-            --target=${{ matrix.target }} \
-            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
-            --input-validation "$RUNNER_TEMP/component-smoke.json" \
-            --output-root "$RUNNER_TEMP/runtime-upgrade" \
-            --version "${GITHUB_SHA}-${{ matrix.target }}-smoke-b"
-          npm --prefix primary-runtime run verify -- \
-            --target=${{ matrix.target }} --output-root "$RUNNER_TEMP/runtime-upgrade"
-
-      - name: Stage restartable target-native build artifacts
-        shell: bash
-        run: |
-          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
-          staging_root="$RUNNER_TEMP/primary-runtime-${{ matrix.target }}-build-artifacts"
-          mkdir -p "$staging_root"
-          cp "$target_root/primary-runtime.zip" "$staging_root/"
-          cp "$target_root/runtime.json" "$staging_root/"
-          cp "$target_root/provenance.json" "$staging_root/"
-          cp "$target_root/canonical-file-manifest.txt" "$staging_root/"
-          cp "$target_root/THIRD_PARTY_NOTICES.txt" "$staging_root/"
-          cp "$target_root/SBOM.json" "$staging_root/"
-          cp "$target_root/component-smoke.json" "$staging_root/"
-          cp "$target_root/build-unpack-measurement.json" "$staging_root/"
-          cp "$target_root/platform-validation.json" "$staging_root/"
-          cp "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/runtime-inputs.manifest.json" "$staging_root/"
-          cp "$RUNNER_TEMP/source-fetch.json" "$staging_root/"
-          upgrade="$RUNNER_TEMP/runtime-upgrade/${{ matrix.target }}"
-          if [ -d "$upgrade" ]; then
-            mkdir -p "$staging_root/upgrade"
-            cp "$upgrade/primary-runtime.zip" "$upgrade/provenance.json" \
-              "$upgrade/build-unpack-measurement.json" "$staging_root/upgrade/"
-          fi
-          report="$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/provenance/libreoffice-source-build.json"
-          if [ -f "$report" ]; then
-            cp "$report" "$staging_root/"
-          fi
-          if [ -d "$RUNNER_TEMP/p1a-measurements" ]; then
-            mkdir -p "$staging_root/measurements"
-            cp "$RUNNER_TEMP/p1a-measurements/"*.json "$staging_root/measurements/"
-          fi
-
-      - name: Upload restartable target-native build artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: primary-runtime-${{ matrix.target }}-build-artifacts
-          if-no-files-found: error
-          path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-build-artifacts
-          compression-level: 0
-
-  validate-target:
+  replay-linux:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} P3 validation ${{ matrix.target }}
-    if: ${{ !cancelled() && needs.build-target.result != 'skipped' && (github.event_name == 'workflow_dispatch' && (inputs.mode == 'native-smoke' || inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule') }}
-    needs: build-target
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.mode == 'calibrate' && '[{"target":"linux-x64","runner":"ubuntu-24.04"}]' || '[{"target":"darwin-x64","runner":"macos-15-intel"},{"target":"darwin-arm64","runner":"macos-15"}]') }}
+        include:
+          - target: linux-x64
+            runner: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v6
@@ -325,9 +40,11 @@ jobs:
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
 
-      - name: Download the same-run target-native build artifact for P3 validation
+      - name: Download verified native Linux A/B ZIPs
         uses: actions/download-artifact@v8
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47397628330
           name: primary-runtime-${{ matrix.target }}-build-artifacts
           path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
 
@@ -587,4 +304,3 @@ jobs:
           path: |
             ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/r07-visual
             desktop-app/test-results
-

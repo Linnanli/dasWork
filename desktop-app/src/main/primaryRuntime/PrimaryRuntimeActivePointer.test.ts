@@ -62,20 +62,64 @@ describe('PrimaryRuntimeActivePointer', () => {
     })
   })
 
-  it.each([false, true])('rolls back a readback failure with a previous installation = %s', async (hasPrevious) => {
-    const cacheRoot = await fixtureDirectory()
-    const pointer = new PrimaryRuntimeActivePointer(cacheRoot)
-    const first = await selection(cacheRoot, 'a')
-    const next = await selection(cacheRoot, 'b')
-    if (hasPrevious) await pointer.activate(first.record, first.root)
-    await writeFile(join(next.root, 'runtime.json'), 'changed after diagnostics')
+  it.each([false, true])(
+    'recovers a process exit after the pointer swap with a previous installation = %s',
+    async (hasPrevious) => {
+      const cacheRoot = await fixtureDirectory()
+      const pointer = new PrimaryRuntimeActivePointer(cacheRoot)
+      const first = await selection(cacheRoot, 'a')
+      const next = await selection(cacheRoot, 'b')
+      if (hasPrevious) await pointer.activate(first.record, first.root)
+      const before = await pointer.read()
+      await writeFile(
+        pointer.pointerPath,
+        JSON.stringify({
+          schemaVersion: 1,
+          generation: (before?.generation ?? 0) + 1,
+          ...next.record,
+          recoverTo: before
+        })
+      )
+      await writeFile(pointer.pendingPointerPath, '{"incomplete":true}')
 
-    await expect(pointer.activate(next.record, next.root, hasPrevious ? first.record : undefined))
-      .rejects.toThrow('different manifest')
+      const restarted = new PrimaryRuntimeActivePointer(cacheRoot)
+      await expect(restarted.read()).resolves.toEqual(before)
+      await restarted.recover()
+      await expect(restarted.read()).resolves.toEqual(before)
+      await expect(readFile(pointer.pendingPointerPath, 'utf8')).rejects.toMatchObject({
+        code: 'ENOENT'
+      })
+      if (hasPrevious) {
+        expect(
+          parsePrimaryRuntimeActivePointer(await readFile(pointer.pointerPath, 'utf8'))
+        ).toEqual(before)
+      } else {
+        await expect(readFile(pointer.pointerPath, 'utf8')).rejects.toMatchObject({
+          code: 'ENOENT'
+        })
+      }
+    }
+  )
 
-    await expect(pointer.resolveRoot()).resolves.toBe(hasPrevious ? first.root : null)
-    if (hasPrevious) await expect(pointer.read()).resolves.toMatchObject({ generation: 1, ...first.record })
-  })
+  it.each([false, true])(
+    'rolls back a readback failure with a previous installation = %s',
+    async (hasPrevious) => {
+      const cacheRoot = await fixtureDirectory()
+      const pointer = new PrimaryRuntimeActivePointer(cacheRoot)
+      const first = await selection(cacheRoot, 'a')
+      const next = await selection(cacheRoot, 'b')
+      if (hasPrevious) await pointer.activate(first.record, first.root)
+      await writeFile(join(next.root, 'runtime.json'), 'changed after diagnostics')
+
+      await expect(
+        pointer.activate(next.record, next.root, hasPrevious ? first.record : undefined)
+      ).rejects.toThrow('different manifest')
+
+      await expect(pointer.resolveRoot()).resolves.toBe(hasPrevious ? first.root : null)
+      if (hasPrevious)
+        await expect(pointer.read()).resolves.toMatchObject({ generation: 1, ...first.record })
+    }
+  )
 
   it('leaves the active pointer intact when it cannot create its pending file', async () => {
     const cacheRoot = await fixtureDirectory()
@@ -94,17 +138,22 @@ describe('PrimaryRuntimeActivePointer', () => {
   it('rejects malformed and escaping selections', async () => {
     expect(() => parsePrimaryRuntimeActivePointer('{"schemaVersion":1}')).toThrow()
     const first = await selection(await fixtureDirectory(), 'a')
-    expect(() => parsePrimaryRuntimeActivePointer(JSON.stringify({
-      schemaVersion: 1,
-      generation: 1,
-      ...first.record,
-      directory: '../outside'
-    }))).toThrow('does not match its archive digest')
+    expect(() =>
+      parsePrimaryRuntimeActivePointer(
+        JSON.stringify({
+          schemaVersion: 1,
+          generation: 1,
+          ...first.record,
+          directory: '../outside'
+        })
+      )
+    ).toThrow('does not match its archive digest')
   })
 })
 
 async function selection(
-  cacheRoot: string, digestCharacter: string
+  cacheRoot: string,
+  digestCharacter: string
 ): Promise<{ record: PrimaryRuntimeActiveSelection; root: string }> {
   const archiveSha256 = digestCharacter.repeat(64)
   const directory = versionDirectoryForArchive(archiveSha256)

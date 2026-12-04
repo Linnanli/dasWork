@@ -24,7 +24,6 @@ import {
 } from './support/app'
 import { createLocalProject, sendComposerMessage } from './support/chatActions'
 import {
-  measureR07RenderedSlide,
   openR07PresentationInWorkspace,
   verifyR07RenderedSlides,
   verifyR07Presentation,
@@ -32,6 +31,7 @@ import {
   type R07RenderQaReceipt,
   type R07PresentationWorkspace
 } from './support/r07Presentation'
+import { measureR07RenderedSlide } from './support/r07RenderMetrics'
 import {
   createR07EvidenceRecorder,
   requirePositiveDuration,
