@@ -15,7 +15,6 @@ permissions:
 
 env:
   PRIMARY_RUNTIME_MODE: ${{ inputs.mode }}
-  DASWORK_E2E_TRUST_WINDOWS_LOOPBACK: '1'
 
 jobs:
   replay-windows:

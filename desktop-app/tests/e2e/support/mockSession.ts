@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process'
 import { once } from 'node:events'
-import { randomUUID, X509Certificate } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { type RequestListener, type Server } from 'node:http'
 import { createServer as createTlsServer } from 'node:https'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { delimiter, dirname, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
@@ -27,7 +27,6 @@ export async function startMockSession(
 ): Promise<MockSession> {
   const root = await mkdtemp(join(tmpdir(), 'daswork-e2e-session-'))
   const servers: Server[] = []
-  let removeWindowsRoot: (() => Promise<void>) | undefined
   const close = async (): Promise<void> => {
     try {
       for (const server of servers) {
@@ -38,20 +37,13 @@ export async function startMockSession(
         )
       }
     } finally {
-      try {
-        await removeWindowsRoot?.()
-      } finally {
-        await rm(root, { recursive: true, force: true })
-      }
+      await rm(root, { recursive: true, force: true })
     }
   }
   try {
     const tlsModule = '../../../scripts/lib/primary-runtime-local-tls.mjs'
     const { createPrimaryRuntimeLocalTls } = await import(tlsModule)
     const tls = await createPrimaryRuntimeLocalTls(root)
-    if (process.platform === 'win32' && process.env.DASWORK_E2E_TRUST_WINDOWS_LOOPBACK === '1') {
-      removeWindowsRoot = await trustHostedWindowsLoopbackCa(tls.caPath)
-    }
     const certificate = { key: await readFile(tls.keyPath), cert: await readFile(tls.certPath) }
     const key = 'sk-fixture-' + randomUUID()
     const gateway = createTlsServer(certificate, (request, response) => {
@@ -205,18 +197,10 @@ export async function startMockSession(
     )
     const baseUrl = 'https://127.0.0.1:' + (authority.address() as { port: number }).port
     if (windows) {
-      // The default CLI starts via cmd.exe. Enterprise creation adds arguments
-      // and starts the pinned executable directly with system certificate roots.
-      await writeFile(
-        join(root, 'codex.cmd'),
-        `@echo off\r\nset "SSL_CERT_FILE=%~dp0tls\\ca-cert.pem"\r\n"${native.replaceAll('%', '%%')}" %*\r\n`
-      )
-      return {
-        baseUrl,
-        caPath: tls.caPath,
-        nativeCommandPath: [root, dirname(native)].join(delimiter),
-        close
-      }
+      // Enterprise creation adds argv and launches codex.exe directly. The
+      // fixture executable forwards stdio and supplies the CA to the pinned CLI.
+      await writeWindowsCodexLauncher(root, native)
+      return { baseUrl, caPath: tls.caPath, nativeCommandPath: root, close }
     }
     const quote = (value: string): string => "'" + value.replaceAll("'", "'\\''") + "'"
     const nativeLauncher = join(root, 'native-app-server')
@@ -251,17 +235,29 @@ export async function startMockSession(
   }
 }
 
-async function trustHostedWindowsLoopbackCa(caPath: string): Promise<() => Promise<void>> {
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
-    throw new Error('Windows E2E certificate installation requires a disposable GitHub runner.')
-  }
+async function writeWindowsCodexLauncher(root: string, native: string): Promise<void> {
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR
   if (!systemRoot) throw new Error('Windows E2E could not locate SystemRoot.')
-  const certutil = join(systemRoot, 'System32', 'certutil.exe')
-  const thumbprint = new X509Certificate(await readFile(caPath)).fingerprint.replaceAll(':', '')
-  const options = { timeout: 10_000, windowsHide: true }
-  await exec(certutil, ['-f', '-user', '-addstore', 'Root', caPath], options)
-  return async () => {
-    await exec(certutil, ['-user', '-delstore', 'Root', thumbprint], options)
-  }
+  await writeFile(join(root, 'native-cli-path.txt'), native)
+  await exec(
+    join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    [
+      '-NoLogo',
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      '$ErrorActionPreference = "Stop"; ' +
+        'Add-Type -TypeDefinition ([IO.File]::ReadAllText($env:DASWORK_E2E_CODEX_LAUNCHER_SOURCE)) ' +
+        '-Language CSharp -OutputAssembly $env:DASWORK_E2E_CODEX_LAUNCHER_EXE -OutputType ConsoleApplication'
+    ],
+    {
+      env: {
+        ...process.env,
+        DASWORK_E2E_CODEX_LAUNCHER_SOURCE: join(__dirname, 'windows-codex-launcher.cs'),
+        DASWORK_E2E_CODEX_LAUNCHER_EXE: join(root, 'codex.exe')
+      },
+      timeout: 30_000,
+      windowsHide: true
+    }
+  )
 }
