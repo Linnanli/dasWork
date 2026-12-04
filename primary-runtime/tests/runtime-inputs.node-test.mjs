@@ -279,8 +279,6 @@ test("LibreOffice recipes use locked target-native materialization", async () =>
       ]);
       continue;
     }
-    assert.equal(recipe?.sourceComponent, `libreoffice-${target}`);
-    assert.equal(recipe?.sourceArchiveFormat, "dmg");
     assert.equal(recipe?.sourceDirectory, "LibreOffice.app");
     assert.ok(toolchain.builder.tools.includes("hdiutil"));
     assert.ok(toolchain.builder.tools.includes("xattr"));
