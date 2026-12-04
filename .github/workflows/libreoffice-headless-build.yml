@@ -8,8 +8,21 @@ permissions:
   contents: read
 
 jobs:
-  build-intel:
-    runs-on: macos-15-intel
+  build:
+    name: Build LibreOffice ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-x64
+            runner: macos-15-intel
+            arch: x86_64
+            bottle: sequoia
+          - target: darwin-arm64
+            runner: macos-15
+            arch: arm64
+            bottle: arm64_sequoia
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v6
@@ -19,15 +32,15 @@ jobs:
       - name: Check native builder architecture
         shell: bash
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = "${{ matrix.arch }}"
           test -d /Applications/Xcode_16.4.app/Contents/Developer
           DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer xcodebuild -version
 
       - name: Install SHA-256-locked GNU Make bottle
         shell: bash
         run: |
-          expected="$(jq -r '.bootstrapTools.gnuMake.bottleSha256["darwin-x64"]' primary-runtime/libreoffice-build.lock.json)"
-          formula="$(brew info --json=v2 make | jq -r '.formulae[0].bottle.stable.files.sequoia.sha256')"
+          expected="$(jq -r --arg target "${{ matrix.target }}" '.bootstrapTools.gnuMake.bottleSha256[$target]' primary-runtime/libreoffice-build.lock.json)"
+          formula="$(brew info --json=v2 make | jq -r --arg bottle "${{ matrix.bottle }}" '.formulae[0].bottle.stable.files[$bottle].sha256')"
           test "$formula" = "$expected"
           brew fetch --force-bottle make
           bottle="$(brew --cache --force-bottle make)"
@@ -36,31 +49,28 @@ jobs:
           brew install make
           gmake --version | head -1
 
-      - name: Install source-locked Automake
+      - name: Build the locked GNU Automake and gperf sources
         shell: bash
         run: |
-          brew update
-          expected_version="$(jq -r '.bootstrapTools.automake.version' primary-runtime/libreoffice-build.lock.json)"
-          expected_source="$(jq -r '.bootstrapTools.automake.sourceSha256' primary-runtime/libreoffice-build.lock.json)"
-          formula="$(brew info --json=v2 automake)"
-          actual_version="$(jq -r '.formulae[0].versions.stable' <<< "$formula")"
-          actual_source="$(jq -r '.formulae[0].urls.stable.checksum' <<< "$formula")"
-          echo "Automake formula version=$actual_version source-sha256=$actual_source"
-          test "$actual_version" = "$expected_version"
-          test "$actual_source" = "$expected_source"
-          brew install automake
-          test "$(aclocal --version | head -1)" = "aclocal (GNU automake) $expected_version"
-
-      - name: Install source-locked gperf
-        shell: bash
-        run: |
-          expected_version="$(jq -r '.bootstrapTools.gperf.version' primary-runtime/libreoffice-build.lock.json)"
-          expected_source="$(jq -r '.bootstrapTools.gperf.sourceSha256' primary-runtime/libreoffice-build.lock.json)"
-          formula="$(brew info --json=v2 gperf)"
-          test "$(jq -r '.formulae[0].versions.stable' <<< "$formula")" = "$expected_version"
-          test "$(jq -r '.formulae[0].urls.stable.checksum' <<< "$formula")" = "$expected_source"
-          brew install gperf
-          gperf --version | head -1
+          prefix="$RUNNER_TEMP/libreoffice-bootstrap"
+          mkdir -p "$prefix"
+          for tool in automake gperf; do
+            version="$(jq -r --arg tool "$tool" '.bootstrapTools[$tool].version' primary-runtime/libreoffice-build.lock.json)"
+            expected="$(jq -r --arg tool "$tool" '.bootstrapTools[$tool].sourceSha256' primary-runtime/libreoffice-build.lock.json)"
+            extension=tar.gz
+            if [ "$tool" = automake ]; then extension=tar.xz; fi
+            archive="$RUNNER_TEMP/$tool-$version.$extension"
+            curl --fail --location --retry 3 --output "$archive" "https://ftpmirror.gnu.org/gnu/$tool/$tool-$version.$extension"
+            test "$(shasum -a 256 "$archive" | cut -d ' ' -f 1)" = "$expected"
+            tar -xf "$archive" -C "$RUNNER_TEMP"
+            (
+              cd "$RUNNER_TEMP/$tool-$version"
+              ./configure --prefix="$prefix"
+              gmake -j3
+              gmake install
+            )
+          done
+          printf '%s\n' "$prefix/bin" >> "$GITHUB_PATH"
 
       - name: Download pinned upstream source
         shell: bash
@@ -73,7 +83,7 @@ jobs:
         shell: bash
         run: |
           node primary-runtime/scripts/build-libreoffice-headless.mjs \
-            --target=darwin-x64 \
+            --target=${{ matrix.target }} \
             --source-archive="$RUNNER_TEMP/libreoffice-core.tar.gz" \
             --output="$RUNNER_TEMP/libreoffice-build" \
             --jobs=3
@@ -82,18 +92,18 @@ jobs:
         if: success()
         shell: bash
         run: |
-          tar -czf "$RUNNER_TEMP/libreoffice-darwin-x64-experiment.tar.gz" \
+          tar -czf "$RUNNER_TEMP/libreoffice-${{ matrix.target }}-experiment.tar.gz" \
             -C "$RUNNER_TEMP/libreoffice-build" \
             LibreOffice.app source-build-report.json
-          shasum -a 256 "$RUNNER_TEMP/libreoffice-darwin-x64-experiment.tar.gz" \
-            | tee "$RUNNER_TEMP/libreoffice-darwin-x64-experiment.sha256"
+          shasum -a 256 "$RUNNER_TEMP/libreoffice-${{ matrix.target }}-experiment.tar.gz" \
+            | tee "$RUNNER_TEMP/libreoffice-${{ matrix.target }}-experiment.sha256"
 
       - name: Retain experimental build for local restricted validation
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: libreoffice-darwin-x64-experiment
+          name: libreoffice-${{ matrix.target }}-experiment
           path: |
-            ${{ runner.temp }}/libreoffice-darwin-x64-experiment.tar.gz
-            ${{ runner.temp }}/libreoffice-darwin-x64-experiment.sha256
+            ${{ runner.temp }}/libreoffice-${{ matrix.target }}-experiment.tar.gz
+            ${{ runner.temp }}/libreoffice-${{ matrix.target }}-experiment.sha256
           retention-days: 7
