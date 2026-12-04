@@ -572,8 +572,12 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       }
       if (nativeUpgradeControl && nativeUpgradeReport) {
         expect(packagedExecutable).toBeTruthy()
-        await checkSignedNativeUpgrade(page, cacheRoot, nativeUpgradeControl, nativeUpgradeReport)
-        runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
+        runtimeActivation = await checkSignedNativeUpgrade(
+          page,
+          cacheRoot,
+          nativeUpgradeControl,
+          nativeUpgradeReport
+        )
       }
       runtimeOfficeSkillContract = await expectRuntimeOfficeSkill(page)
       // Start the document task in the same project after activation, when app-server
@@ -709,7 +713,7 @@ async function checkSignedNativeUpgrade(
   cacheRoot: string,
   controlPath: string,
   reportPath: string
-): Promise<void> {
+): Promise<RuntimeActivationTrace> {
   const control = JSON.parse(await readFile(controlPath, 'utf8')) as {
     repositoryRoot: string
     manifestPublicKeys: string
@@ -721,6 +725,7 @@ async function checkSignedNativeUpgrade(
   expect(activeA.manifestSequence).toBe(first.sequence)
   const manifestPublicKeys = parseFeedPublicKeyring(control.manifestPublicKeys, 'manifest')
   const selected = [activeA]
+  let finalActivation: RuntimeActivationTrace = {}
   for (const release of [upgrade, rollback]) {
     if (!release.stagedRoot) throw new Error('Expected the staged native release.')
     await publishRepository({
@@ -729,16 +734,40 @@ async function checkSignedNativeUpgrade(
       manifestPublicKeys,
       allowCalibrationCandidate: true
     })
-    const status = await page.evaluate(async () => {
-      const result = await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
-      return result.runtime
+    const { status, operationId } = await page.evaluate(
+      async ({ version, sequence }) => {
+        const plugins = window.desktopApp.plugins
+        let operationId: string | undefined
+        const unsubscribe = plugins.subscribePrimaryRuntimeStatus((update) => {
+          if (update.targetVersion === version && update.manifestSequence === sequence) {
+            operationId = update.operationId ?? operationId
+          }
+        })
+        try {
+          const result = await plugins.runPrimaryRuntimeUpdate({ version: 1 })
+          return { status: result.runtime, operationId }
+        } finally {
+          unsubscribe()
+        }
+      },
+      { version: release.version, sequence: release.sequence }
+    )
+    expect(status).toMatchObject({
+      state: 'ready',
+      currentVersion: release.version,
+      pluginReady: true
     })
-    expect(status).toMatchObject({ state: 'ready', currentVersion: release.version })
+    expect(operationId, 'The signed selection has a matching activation operation.').toBeTruthy()
     const pointer = await readNativeRuntimeSelection(cacheRoot)
     expect(pointer.archiveSha256).toBe(release.sha256)
     expect(pointer.manifestSequence).toBe(release.sequence)
     expect(pointer.generation).toBeGreaterThan(selected.at(-1)!.generation)
     selected.push(pointer)
+    finalActivation = {
+      operationId,
+      activeVersion: pointer.version,
+      manifestSequence: pointer.manifestSequence
+    }
   }
   expect(selected[1].directory).not.toBe(activeA.directory)
   expect(selected[2].directory).toBe(activeA.directory)
@@ -754,6 +783,7 @@ async function checkSignedNativeUpgrade(
       2
     ) + '\n'
   )
+  return finalActivation
 }
 
 async function readNativeRuntimeSelection(cacheRoot: string): Promise<
