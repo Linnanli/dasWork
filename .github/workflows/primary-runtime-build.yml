@@ -145,7 +145,16 @@ jobs:
           const roots = fs.globSync('desktop-app/test-results/**/desktop-chat-diagnostics.json')
           const stages = new Set()
           for (const root of roots) {
-            const { logs } = JSON.parse(fs.readFileSync(root, 'utf8'))
+            const { logs, backendRequests } = JSON.parse(fs.readFileSync(root, 'utf8'))
+            if (Array.isArray(backendRequests)) {
+              const responses = backendRequests.some(
+                ({ method, url }) => method === 'POST' && /^\/(?:v1\/)?responses$/.test(url)
+              )
+              stages.add(responses ? 'model: RESPONSES_REQUEST_SEEN' : 'model: NO_RESPONSES_REQUEST')
+            }
+            if (logs.some(line => /UnknownIssuer|unknown issuer|unable to get local issuer/i.test(line))) {
+              stages.add('transport: TLS_ISSUER')
+            }
             for (const line of logs) {
               const stage = /^\[main:stderr\] \[workbench-native\] (SOURCE_VALIDATION|HELPER_VERIFICATION|PRIVATE_LAYOUT|CREDENTIAL_CHANNEL|HELPER_PROBE|NATIVE_CONNECTION|SKILL_ROOTS)_FAILED$/.exec(line)
               const task = /^\[main:stderr\]   checkpoint: '(BOOTSTRAP_READ|CONNECTION_PREPARATION|OWNER_READ|SESSION|CONFIGURATION_READ|CONFIGURATION_VALIDATION|INTENT)',?$/.exec(line)

@@ -227,10 +227,11 @@ export class PrimaryRuntimeService {
   }
 
   async cancelInstall(): Promise<void> {
-    this.inFlightInstall?.controller.abort()
-    if (this.inFlightInstall) this.inFlightInstall.state = 'rolling-back'
+    const current = this.inFlightInstall
+    if (!current || !canCancelInstall(current.state)) return
+    current.controller.abort()
+    current.state = 'rolling-back'
     this.notifyStatusListeners()
-    return undefined
   }
 
   /** Main-only change notification for fixed UI state, never a Runtime path or feed value. */
@@ -292,7 +293,7 @@ export class PrimaryRuntimeService {
         recovery: progressRecovery(this.inFlightInstall.state),
         canInstallOrRepair: false,
         canRunUpdate: false,
-        canCancel: true,
+        canCancel: canCancelInstall(this.inFlightInstall.state),
         ...(this.nextUpdateCheckAt ? { nextCheckAt: this.nextUpdateCheckAt } : {})
       }
     }
@@ -665,7 +666,7 @@ export class PrimaryRuntimeService {
 
   private setInstallerProgress(progress: PrimaryRuntimeInstallerProgress): void {
     const current = this.inFlightInstall
-    if (!current) return
+    if (!current || current.controller.signal.aborted) return
     current.state = installerPhaseToUserState(progress.phase)
     if (progress.phase === 'downloading') {
       current.downloadedBytes = progress.downloadedBytes
@@ -1084,6 +1085,15 @@ function metadataFailureCopy(error: Error): { message: string; recovery: string 
     }
   }
   return undefined
+}
+
+function canCancelInstall(state: PrimaryRuntimeUserState): boolean {
+  return (
+    state !== 'activating' &&
+    state !== 'committing' &&
+    state !== 'configuring' &&
+    state !== 'rolling-back'
+  )
 }
 
 function progressMessage(

@@ -998,6 +998,8 @@ describe('PrimaryRuntimeService', () => {
     const releaseActivation = deferred()
     const innerFailure = new Error('candidate sync failed')
     const rootCause = new Error('rollback restore failed')
+    const diagnostics = new PrimaryRuntimeDiagnostics()
+    const diagnose = vi.spyOn(diagnostics, 'diagnose')
     const aggregate = new AggregateError([innerFailure], 'post activation failed')
     Object.defineProperty(aggregate, 'cause', {
       value: rootCause,
@@ -1007,7 +1009,7 @@ describe('PrimaryRuntimeService', () => {
     const service = new PrimaryRuntimeService({
       locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
       cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics(),
+      diagnostics,
       postActivation: async () => {
         activationEntered.resolve()
         await releaseActivation.promise
@@ -1022,6 +1024,11 @@ describe('PrimaryRuntimeService', () => {
 
     const first = service.install().catch((error: unknown) => error)
     await activationEntered.promise
+    expect(diagnose).toHaveBeenCalledTimes(1)
+    const status = { state: 'configuring', canCancel: false, runtimeActive: true }
+    await expect(service.getUserStatus()).resolves.toMatchObject(status)
+    await service.cancelInstall()
+    await expect(service.getUserStatus()).resolves.toMatchObject(status)
     const second = service.install().catch((error: unknown) => error)
     releaseActivation.resolve()
     const errors = await Promise.all([first, second])

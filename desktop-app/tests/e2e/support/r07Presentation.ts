@@ -82,6 +82,8 @@ export async function withR07PresentationWorkspace(
     renderedSlidesDirectory: 'r07-rendered-slides',
     contactSheetFile: 'r07-contact-sheet.png'
   }
+  const removeWorkspace = (): Promise<void> =>
+    rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   try {
     await Promise.all([
       writeFile(join(root, fixture.inputFile), fixture.html, 'utf8'),
@@ -90,9 +92,13 @@ export async function withR07PresentationWorkspace(
       writeFile(join(root, imageFile), controlFlowPng())
     ])
     await run(workspace)
-  } finally {
-    await rm(root, { recursive: true, force: true })
+  } catch (error) {
+    await removeWorkspace().catch((cleanupError: NodeJS.ErrnoException) => {
+      console.error('[r07] Workspace cleanup also failed', cleanupError.code ?? 'unknown')
+    })
+    throw error
   }
+  await removeWorkspace()
 }
 
 export async function readR07PresentationFixture(): Promise<R07PresentationFixture> {

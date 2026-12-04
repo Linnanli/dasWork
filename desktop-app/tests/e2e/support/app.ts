@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process'
 import { access, chmod, lstat, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import type { Readable } from 'node:stream'
+import { promisify } from 'node:util'
 import {
   _electron as electron,
   expect,
@@ -36,6 +38,7 @@ export type LaunchAppOptions = {
   environment?: NodeJS.ProcessEnv
 }
 
+const exec = promisify(execFile)
 const appTempDirs = new WeakMap<ElectronApplication, string[]>()
 const e2eLaunchCooldownMs = 1_500
 let nextE2eLaunchAt = 0
@@ -349,15 +352,24 @@ async function killElectronProcessTree(
 ): Promise<void> {
   if (process.pid && !processClosed.hasClosed()) {
     try {
-      // Playwright launches Electron as a process-group leader on Unix. Killing
-      // the group also closes any Codex CLI descendants that otherwise retain
-      // the Electron stdout/stderr pipes after a crash.
-      globalThis.process.kill(
-        globalThis.process.platform === 'win32' ? process.pid : -process.pid,
-        'SIGKILL'
-      )
+      // Descendants can retain the Electron pipes and lock the workspace and
+      // installer files after the main process exits.
+      if (globalThis.process.platform === 'win32') {
+        await exec('taskkill.exe', ['/PID', String(process.pid), '/T', '/F'], {
+          timeout: 5_000,
+          windowsHide: true
+        })
+      } else {
+        // Playwright launches the Unix Electron process as a group leader.
+        globalThis.process.kill(-process.pid, 'SIGKILL')
+      }
     } catch (error) {
-      if (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH') throw error
+      if (
+        !processClosed.hasClosed() &&
+        (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH')
+      ) {
+        throw error
+      }
     }
   }
 

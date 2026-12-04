@@ -141,7 +141,9 @@ export async function runPackagedPrimaryRuntimeFeedE2e(
       await writeFile(PACKAGED_PRODUCT_CONFIG_FILE, originalProductConfig, { mode: 0o600 })
     } finally {
       cleanUpInstaller?.()
-      if (installerRoot) await rm(installerRoot, { recursive: true, force: true })
+      if (installerRoot) {
+        await rm(installerRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+      }
     }
   }
 }
