@@ -533,7 +533,8 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       await expect
         .poll(() => app!.evaluate(({ app: electronApp }) => electronApp.isPackaged))
         .toBe(Boolean(packagedExecutable))
-      await createLocalProject(page, 'Primary Runtime R07 project', workspace.root)
+      const projectName = 'Primary Runtime R07 project'
+      await createLocalProject(page, projectName, workspace.root)
 
       // A Runtime update is deliberately non-blocking for ordinary chat. This
       // response is asserted before waiting for Runtime readiness, so the test
@@ -575,10 +576,28 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
       }
       runtimeOfficeSkillContract = await expectRuntimeOfficeSkill(page)
-      await sendComposerMessage(
-        page,
+      // Start the document task in the same project after activation, when app-server
+      // snapshots the current tool and skill availability for the new thread.
+      await page.getByRole('button', { name: `Select ${projectName}`, exact: true }).hover()
+      await page.getByRole('button', { name: `在 ${projectName} 中新对话`, exact: true }).click()
+      await expect(page.locator('[data-role="assistant"]')).toHaveCount(0)
+      const priorResponses = providerResponseBodies(backend).length
+      const presentationPrompt =
         'Read the workspace HTML, load the verified Runtime dependencies, then create and QA the six-page presentation.'
-      )
+      await sendComposerMessage(page, presentationPrompt)
+      await expect(page.locator('[data-role="user"]').last()).toContainText(presentationPrompt)
+      await expect
+        .poll(() => providerResponseBodies(backend).length, {
+          message: 'The new R07 thread sends its first model request.',
+          timeout: 90_000
+        })
+        .toBeGreaterThan(priorResponses)
+      await expect
+        .poll(() => functionCallOutputCount(providerResponseBodies(backend), loaderCallId), {
+          message: 'The new R07 thread returns the real Runtime loader result.',
+          timeout: 90_000
+        })
+        .toBeGreaterThan(0)
 
       const approvalPanel = page.locator('[data-slot="server-request-panel"]')
       // The P3b command is explicitly escalated and must pass through the

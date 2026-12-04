@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { request as httpsRequest } from 'node:https'
 import { dirname, join, resolve } from 'node:path'
 
@@ -71,18 +71,32 @@ type RuntimeInstallMarker = {
   manifestSize: number
 }
 
-test('AT-E2E-SYNTHETIC-OFFLINE uses the same loader contract when the Feed is unavailable', async ({}, testInfo) => {
+test('AT-E2E-SYNTHETIC-OFFLINE uses the same loader contract when the Feed is unavailable', async ({
+  browserName
+}, testInfo) => {
   testInfo.setTimeout(180_000)
+  expect(browserName).toBe('chromium')
   const manifestUrl = new URL(process.env.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL!)
   manifestUrl.pathname += '.unavailable'
   const missingCallId = 'call-runtime-missing'
-  const chatMessage = 'Ordinary chat remains available while the desktop dependency feed is unavailable.'
+  const chatMessage =
+    'Ordinary chat remains available while the desktop dependency feed is unavailable.'
   const backend = await startMockBackend({
     responses: [
-      dynamicFunctionCallResponse('response-runtime-missing', missingCallId, 'load_workspace_dependencies', {}, {
-        namespace: 'daswork_app'
-      }),
-      assistantMessageResponse('response-runtime-missing-chat', 'message-runtime-missing-chat', chatMessage)
+      dynamicFunctionCallResponse(
+        'response-runtime-missing',
+        missingCallId,
+        'load_workspace_dependencies',
+        {},
+        {
+          namespace: 'daswork_app'
+        }
+      ),
+      assistantMessageResponse(
+        'response-runtime-missing-chat',
+        'message-runtime-missing-chat',
+        chatMessage
+      )
     ]
   })
   const logs: string[] = []
@@ -96,7 +110,10 @@ test('AT-E2E-SYNTHETIC-OFFLINE uses the same loader contract when the Feed is un
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
-    await sendMessage(page, 'Try loading the workspace dependencies and report whether chat is available.')
+    await sendMessage(
+      page,
+      'Try loading the workspace dependencies and report whether chat is available.'
+    )
     await expect(page.locator('[data-role="assistant"]').last()).toContainText(chatMessage)
     const missing = await waitForCallOutput(backend, missingCallId)
     expect(JSON.parse(missing)).toMatchObject({
@@ -154,7 +171,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
       assistantMessageResponse(
         'response-synthetic-runtime-upgraded-final',
         'message-synthetic-runtime-upgraded-final',
-        'The synthetic signed Runtime upgraded through the local Feed.'
+        'Normal chat and the Runtime loader worked while the managed Skill awaited repair.'
       ),
       dynamicFunctionCallResponse(
         'response-synthetic-runtime-loader-refreshed',
@@ -229,18 +246,74 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
     expect(loaderOutput).not.toContain('Primary Runtime root:')
     const initialDependencies = dependencies
 
+    const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'))
+    const accounts = join(userData, 'accounts')
+    const [account, ...others] = await readdir(accounts)
+    expect(account).toBeTruthy()
+    expect(others).toEqual([])
+    const marker = join(
+      accounts,
+      account,
+      'codex',
+      'skills',
+      'daswork-primary-runtime',
+      '.daswork-primary-runtime.json'
+    )
+    const oldMarker = await readFile(marker)
+    // An unowned managed namespace makes the real coordinator refuse the write.
+    await writeFile(marker, '{}')
     await publishSyntheticSnapshot(control, control.staged.v2)
-    await expectArchiveReachable(control.archiveUrls.v1, control.tls.caPath)
-    await page.evaluate(async () => {
-      await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
+    await expectFeedAssetStatus(control.archiveUrls.v1, control.tls.caPath, 200)
+    const upgrade = await page.evaluate(async () => {
+      const result = await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
+      return result.runtime
     })
-    await expectPrimaryRuntimeReady(page, control.versions.v2)
+    expect(upgrade).toMatchObject({
+      state: 'failed',
+      currentVersion: control.versions.v2,
+      failureStage: 'sync_skills',
+      runtimeActive: true,
+      pluginReady: false
+    })
     await sendComposerMessage(page, 'Load the upgraded signed synthetic Runtime dependencies.')
     const upgradedOutput = await waitForCallOutput(backend, upgradedLoaderCallId)
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText(
+      'Normal chat and the Runtime loader worked while the managed Skill awaited repair.'
+    )
     const upgradedDependencies = parseWorkspaceDependencies(upgradedOutput)
     expect(upgradedDependencies.node).not.toBe(initialDependencies.node)
     expect(upgradedDependencies.nodeModules).not.toBe(initialDependencies.nodeModules)
     const upgradedMarker = await runtimeInstallMarker(upgradedDependencies)
+
+    await writeFile(marker, oldMarker)
+    const offlineFeed = `${control.repositoryRoot}.e2e-offline`
+    await rename(control.repositoryRoot, offlineFeed)
+    try {
+      await Promise.all([
+        expectFeedAssetStatus(
+          process.env.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL!,
+          control.tls.caPath,
+          404
+        ),
+        expectFeedAssetStatus(control.archiveUrls.v1, control.tls.caPath, 404)
+      ])
+      const repaired = await page.evaluate(async () => {
+        const result = await window.desktopApp.plugins.installOrRepairPrimaryRuntime({ version: 1 })
+        return result.runtime
+      })
+      expect(repaired).toMatchObject({
+        state: 'ready',
+        currentVersion: control.versions.v2,
+        runtimeActive: true,
+        pluginReady: true
+      })
+      await expect(runtimeInstallMarker(upgradedDependencies)).resolves.toEqual(upgradedMarker)
+      expect(JSON.parse(await readFile(marker, 'utf8'))).toMatchObject({
+        bundleVersion: control.versions.v2
+      })
+    } finally {
+      await rename(offlineFeed, control.repositoryRoot)
+    }
 
     await publishSyntheticMetadataSnapshot(control, control.metadataSnapshots.v2Refresh)
     await page.evaluate(async () => {
@@ -429,21 +502,27 @@ async function runtimeInstallMarker(
   }
 }
 
-async function expectArchiveReachable(url: string, caPath: string): Promise<void> {
+async function expectFeedAssetStatus(
+  url: string,
+  caPath: string,
+  expectedStatus: number
+): Promise<void> {
   const ca = await readFile(caPath, 'utf8')
   const statusCode = await new Promise<number>((resolveStatus, reject) => {
-    const request = httpsRequest(url, { ca, rejectUnauthorized: true }, (response) => {
-      response.resume()
-      response.once('error', reject)
-      response.once('end', () => resolveStatus(response.statusCode ?? 0))
-    })
-    request.setTimeout(5_000, () =>
-      request.destroy(new Error('Synthetic archive probe timed out.'))
+    const request = httpsRequest(
+      url,
+      { method: 'HEAD', ca, rejectUnauthorized: true },
+      (response) => {
+        response.resume()
+        response.once('error', reject)
+        response.once('end', () => resolveStatus(response.statusCode ?? 0))
+      }
     )
+    request.setTimeout(5_000, () => request.destroy(new Error('Synthetic Feed probe timed out.')))
     request.once('error', reject)
     request.end()
   })
-  expect(statusCode).toBe(200)
+  expect(statusCode).toBe(expectedStatus)
 }
 
 function readInstructionPath(

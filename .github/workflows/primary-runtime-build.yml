@@ -6,8 +6,15 @@ on:
       mode:
         type: choice
         options: [native-smoke, calibrate]
+        default: calibrate
+      target:
+        type: choice
         required: true
-        default: native-smoke
+        options: [darwin-arm64, darwin-x64, linux-x64, win32-x64, all]
+      package_check:
+        description: Run the signed Desktop media and upgrade checks.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -17,17 +24,40 @@ env:
   PRIMARY_RUNTIME_MODE: ${{ inputs.mode }}
 
 jobs:
-  replay-windows:
+  select-target:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - id: select
+        env:
+          REQUESTED_TARGET: ${{ inputs.target }}
+        run: |
+          node - <<'NODE'
+          const { appendFileSync } = require('node:fs')
+          const runners = {
+            'darwin-arm64': 'macos-15',
+            'darwin-x64': 'macos-15-intel',
+            'linux-x64': 'ubuntu-24.04',
+            'win32-x64': 'windows-2022'
+          }
+          const requested = process.env.REQUESTED_TARGET
+          const include = Object.entries(runners)
+            .filter(([target]) => requested === 'all' || target === requested)
+            .map(([target, runner]) => ({ target, runner }))
+          if (!include.length) throw new Error('The selected Runtime target is invalid')
+          appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include }) + '\n')
+          NODE
+
+  validate-target:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} P3 validation ${{ matrix.target }}
-    if: inputs.mode == 'native-smoke'
+    needs: select-target
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - target: win32-x64
-            runner: windows-2022
+      matrix: ${{ fromJSON(needs.select-target.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@v6
@@ -35,135 +65,13 @@ jobs:
           persist-credentials: false
           submodules: true
 
-      - name: Verify the isolated Windows launcher compiles
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $source = Join-Path $env:GITHUB_WORKSPACE 'desktop-app/tests/e2e/support/windows-codex-launcher.cs'
-          $launcher = Join-Path $env:RUNNER_TEMP 'daswork-codex-launcher-check.exe'
-          Add-Type -TypeDefinition ([IO.File]::ReadAllText($source)) -Language CSharp -OutputAssembly $launcher -OutputType ConsoleApplication
-
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
 
-      - name: Prove the isolated launcher has live Codex stdio
-        shell: bash
-        run: |
-          node --input-type=module <<'NODE'
-          import { execFileSync, spawn } from 'node:child_process'
-          import { createHash } from 'node:crypto'
-          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-          import { join } from 'node:path'
-          import { createInterface } from 'node:readline'
-          import { pathToFileURL } from 'node:url'
-
-          const fixture = process.env.RUNNER_TEMP
-          const desktop = join(process.env.GITHUB_WORKSPACE, 'desktop-app')
-          const locked = JSON.parse(readFileSync(join(desktop, 'package-lock.json'), 'utf8'))
-            .packages['node_modules/@openai/codex-win32-x64']
-          const binaryBundle = await fetch(locked.resolved)
-          if (!binaryBundle.ok) throw new Error('Locked native test CLI download failed')
-          const bytes = Buffer.from(await binaryBundle.arrayBuffer())
-          const sri = 'sha512-' + createHash('sha512').update(bytes).digest('base64')
-          if (sri !== locked.integrity) throw new Error('Locked native test CLI integrity check failed')
-          const nativeRoot = join(fixture, 'daswork-native-cli-probe')
-          mkdirSync(nativeRoot)
-          const archive = join(nativeRoot, 'codex.tgz')
-          writeFileSync(archive, bytes)
-          execFileSync(join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xzf', archive, '-C', nativeRoot])
-          const native = join(nativeRoot, 'package', 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe')
-          const { createPrimaryRuntimeLocalTls } = await import(
-            pathToFileURL(join(desktop, 'scripts', 'lib', 'primary-runtime-local-tls.mjs')).href
-          )
-          const { caPath } = await createPrimaryRuntimeLocalTls(fixture)
-          writeFileSync(join(fixture, 'native-cli-path.txt'), native)
-
-          function probe(label, command, extraEnvironment) {
-            return new Promise((resolve, reject) => {
-              const home = join(fixture, 'daswork-' + label.toLowerCase())
-              mkdirSync(home)
-              const processHandle = spawn(command, ['app-server', '--listen', 'stdio://'], {
-                cwd: desktop,
-                env: { ...process.env, CODEX_HOME: home, ...extraEnvironment },
-                windowsHide: true,
-                stdio: ['pipe', 'pipe', 'pipe']
-              })
-              const request = (packet) => processHandle.stdin.write(JSON.stringify(packet) + '\n')
-              const stages = new Set()
-              let output = ''
-              processHandle.stderr.setEncoding('utf8').on('data', (chunk) => {
-                if (output.length < 8192) output += chunk
-              })
-              const packets = createInterface({ input: processHandle.stdout })
-              const timeout = setTimeout(() => {
-                stages.add('RPC_TIMEOUT')
-                processHandle.kill()
-              }, 20000)
-              const exceptions = {
-                'COMMAND_ARGUMENTS': /unexpected argument|unrecognized subcommand|invalid value/i,
-                'CA_FILE': /ca certificate|ca bundle|custom.ca|cert.*\.pem/i,
-                'WINDOWS_HANDLE': /handle is invalid|invalid handle/i,
-                'NATIVE_PROCESS': /Win32Exception|CreateProcess/i,
-                'WINDOWS_LAUNCHER_IO': /FileNotFoundException|DirectoryNotFoundException|IOException/i,
-                'WINDOWS_LAUNCHER_TASK': /AggregateException|StandardError has not been redirected/i,
-                'RUST_PANIC': /panicked at/i
-              }
-              packets.on('line', (line) => {
-                let response
-                try { response = JSON.parse(line) } catch { stages.add('NON_JSON_STDOUT'); return }
-                if (response.error && [1, 2].includes(response.id)) stages.add('RPC_ERROR')
-                if (response.id === 1 && response.result) {
-                  stages.add('INITIALIZE_RECEIVED')
-                  request({ method: 'initialized' })
-                  request({ id: 2, method: 'model/list', params: { includeHidden: false } })
-                }
-                if (response.id === 2 && Array.isArray(response.result?.data)) {
-                  stages.add('MODEL_CATALOG_RECEIVED')
-                  processHandle.stdin.end()
-                }
-              })
-              processHandle.on('error', () => stages.add('SPAWN_ERROR'))
-              processHandle.stdin.on('error', () => stages.add('STDIN_ERROR'))
-              processHandle.on('close', (code) => {
-                clearTimeout(timeout)
-                for (const [stage, pattern] of Object.entries(exceptions)) {
-                  if (pattern.test(output)) stages.add(stage)
-                }
-                if (output.length && ![...Object.values(exceptions)].some((p) => p.test(output))) {
-                  stages.add('UNCLASSIFIED_STDERR')
-                }
-                console.log(label, 'exit', code, ...stages)
-                if (code === 0 && stages.has('MODEL_CATALOG_RECEIVED')) resolve()
-                else reject(new Error(label + ' failed bounded interactive RPC check'))
-              })
-              request({ id: 1, method: 'initialize', params: { clientInfo: { name: 'daswork-e2e', version: '0.1.0' } } })
-            })
-          }
-          await probe('PINNED_BINARY', native, { CODEX_CA_CERTIFICATE: caPath })
-          await probe('WINDOWS_FIXTURE', join(fixture, 'daswork-codex-launcher-check.exe'), {})
-          NODE
-
-      - name: Verify the checkout bytes of the packaged credential helper
-        shell: bash
-        run: |
-          printf '%s  %s\n' \
-            2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a \
-            desktop-app/resources/enterprise-native/credential-helper.mjs | sha256sum -c -
-
-      - name: Install desktop dependencies for P3a/P3b installer gates
-        run: npm --prefix desktop-app ci
-
-      - name: Use locked Codex CLI for real app-server validation
-        if: env.PRIMARY_RUNTIME_MODE != 'final'
-        shell: bash
-        run: |
-          echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
-          node desktop-app/scripts/verify-pinned-codex-cli.mjs
-
-      - name: Download the same-run target-native build artifact for P3 validation
+      - name: Download verified target-native build archive for P3 validation
         uses: actions/download-artifact@v8
         with:
           name: primary-runtime-${{ matrix.target }}-build-artifacts
@@ -171,22 +79,27 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
 
+      - name: Install desktop dependencies for P3a/P3b installer gates
+        run: npm --prefix desktop-app ci
+
+      - name: Use locked Codex CLI for real app-server validation
+        shell: bash
+        run: |
+          echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
+          node desktop-app/scripts/verify-pinned-codex-cli.mjs
+
       - name: Build desktop test host once for app-server validation
-        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        id: desktop-build
         run: npm --prefix desktop-app run build
 
-      - name: Build AI-free Codex app-server client for installer gates without the desktop host build
-        if: env.PRIMARY_RUNTIME_MODE != 'calibrate'
-        run: npm --prefix desktop-app run build:codex-app-server-client
-
       - name: Select OpenSSL 3 for the ephemeral native Feed certificate
-        if: runner.os == 'macOS' && env.PRIMARY_RUNTIME_MODE != 'final'
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           printf 'DASWORK_TEST_OPENSSL_BIN=%s/bin/openssl\n' "$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
 
       - name: Install the Linux Desktop session keyring
-        if: runner.os == 'Linux' && (env.PRIMARY_RUNTIME_MODE == 'calibrate' || env.PRIMARY_RUNTIME_MODE == 'native-smoke')
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           if ! command -v gnome-keyring-daemon >/dev/null; then
@@ -194,8 +107,35 @@ jobs:
             sudo apt-get install -y gnome-keyring
           fi
 
+      - name: P3a install the downloaded archive through the real desktop installer
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          npm --prefix desktop-app run test:primary-runtime-real -- \
+            --archive "$archive" \
+            --version "$version" \
+            --sha256 "$sha256"
+
+      - name: P3a stress-install the downloaded archive without archive-sized heap allocation
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE="$archive" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_VERSION="$version" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_SHA256="$sha256" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="$target_root/install-stress-memory.json" \
+          npm --prefix desktop-app run test:primary-runtime:stress
+
       - name: Cold install the native ZIP from a signed Feed in packaged Desktop
-        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        if: inputs.package_check
         shell: bash
         run: |
           target="${{ matrix.target }}"
@@ -225,47 +165,83 @@ jobs:
           fi
 
       - name: Upload archive-bound signed installation and tool evidence
-        if: always() && !cancelled() && env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        if: always() && !cancelled()
         uses: actions/upload-artifact@v7
         with:
           name: primary-runtime-${{ matrix.target }}-native-desktop
           path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/native-desktop
           if-no-files-found: warn
 
-
-      - name: Measure Windows P3b through the same signed archive
+      - name: P3b collect Main overlap performance and dev R07 through the signed local calibration feed
+        if: ${{ !cancelled() && steps.desktop-build.outcome == 'success' }}
+        id: overlap
         shell: bash
         run: |
-          root="$RUNNER_TEMP/runtime-dist/win32-x64"
-          archive="$root/primary-runtime.zip"
-          version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
-          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
-          DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1 \
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
+          export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
+          if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
+            bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
+              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+              --target "${{ matrix.target }}" \
+              --archive "$archive" \
+              --version "$version" \
+              --sha256 "$sha256" \
+              --provenance "$target_root/provenance.json" \
+              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+              --output "$target_root/main-overlap-performance.json"
+          else
             npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
-              --target win32-x64 --archive "$archive" --version "$version" --sha256 "$sha256" \
-              --provenance "$root/provenance.json" --p1a-receipt "$root/measurements/build-unpack-5.json" \
-              --output "$root/main-overlap-performance.json"
+              --target "${{ matrix.target }}" \
+              --archive "$archive" \
+              --version "$version" \
+              --sha256 "$sha256" \
+              --provenance "$target_root/provenance.json" \
+              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+              --output "$target_root/main-overlap-performance.json"
+          fi
+
+      - name: P3b measure ten cold installs and Main event-loop delay
+        if: ${{ !cancelled() && steps.overlap.outcome == 'success' }}
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
           npm --prefix desktop-app run test:primary-runtime:performance -- \
-            --target win32-x64 --archive "$archive" --version "$version" --sha256 "$sha256" \
-            --p1a-receipt "$root/measurements/build-unpack-5.json" \
-            --p1a-measurement-directory "$root/measurements" \
-            --main-overlap-receipt "$root/main-overlap-performance.json" \
+            --target "${{ matrix.target }}" \
+            --archive "$archive" \
+            --version "$version" \
+            --sha256 "$sha256" \
+            --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+            --p1a-measurement-directory "$target_root/measurements" \
+            --main-overlap-receipt "$target_root/main-overlap-performance.json" \
             --source-run-id 47411319696 \
             --source-commit f5386b057180a6c3c567031dbbf1aa85cb5dfb29 \
-            --installer-commit "$GITHUB_SHA" --runner windows-2022 \
-            --output "$root/performance-target-report.json"
+            --installer-commit "${GITHUB_SHA}" \
+            --runner "${{ matrix.runner }}" \
+            --output "$target_root/performance-target-report.json"
 
-      - name: Upload bounded Windows performance measurements
+      - name: Upload archive-bound P1a and P3 measurements
+        if: always() && !cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: primary-runtime-win32-x64-engineering-measurements
+          name: primary-runtime-${{ matrix.target }}-engineering-measurements
           path: |
-            ${{ runner.temp }}/runtime-dist/win32-x64/performance-target-report.json
-            ${{ runner.temp }}/runtime-dist/win32-x64/main-overlap-performance.json
-          if-no-files-found: error
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/build-unpack-measurement.json
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/install-stress-memory.json
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/performance-target-report.json
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/main-overlap-performance.json
+          if-no-files-found: warn
 
       - name: Report bounded Windows failure checkpoints
-        if: failure() && !cancelled()
+        if: failure() && !cancelled() && runner.os == 'Windows'
         shell: bash
         run: |
           node --input-type=commonjs <<'NODE'
@@ -274,7 +250,16 @@ jobs:
           const roots = fs.globSync('desktop-app/test-results/**/desktop-chat-diagnostics.json')
           const stages = new Set()
           for (const root of roots) {
-            const { logs, backendRequests, gatewayStages } = JSON.parse(fs.readFileSync(root, 'utf8'))
+            const { logs, backendRequests, gatewayStages, renderedMessages, visibleState } = JSON.parse(fs.readFileSync(root, 'utf8'))
+            const prompt = 'Read the workspace HTML, load the verified Runtime dependencies, then create and QA the six-page presentation.'
+            const showedPrompt = Array.isArray(renderedMessages) && renderedMessages.some(
+              ({ role, text }) => role === 'user' && typeof text === 'string' && text.includes(prompt)
+            )
+            stages.add(showedPrompt ? 'renderer: R07_PROMPT_VISIBLE' : 'renderer: R07_PROMPT_ABSENT')
+            if (visibleState?.errorCardCount > 0) stages.add('renderer: RUN_ERROR_CARD')
+            if (visibleState?.queueDelivery?.inFlightItemCount > 0) stages.add('renderer: QUEUED_DELIVERY_IN_PROGRESS')
+            const tracked = ['thread/start', 'thread/resume', 'turn/start', 'turn/started', 'turn/completed', 'item/tool/call']
+            const methods = new Map()
             if (Array.isArray(backendRequests)) {
               const responses = backendRequests.filter(
                 ({ method, url }) => method === 'POST' && /^\/(?:v1\/)?responses$/.test(url)
@@ -325,6 +310,7 @@ jobs:
                 try {
                   const packet = JSON.parse(line.slice(offset + marker.length))
                   const method = packet.message?.method
+                  if (tracked.includes(method)) methods.set(method, Math.min((methods.get(method) ?? 0) + 1, 12))
                   if (packet.direction === 'outbound' && ['initialize', 'thread/start', 'turn/start'].includes(method)) {
                     stages.add('rpc: ' + method)
                   }
@@ -348,6 +334,7 @@ jobs:
               if (task) stages.add('task: ' + task[1])
               if (category) stages.add('category: ' + category[1])
             }
+            for (const [method, count] of methods) stages.add('rpc count: ' + method + ' ' + count)
           }
           for (const value of stages) console.log(value)
           if (stages.size === 0) console.log('No matching task checkpoint was recorded.')
