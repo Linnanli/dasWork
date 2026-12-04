@@ -442,7 +442,7 @@
         "name": "libreoffice-linux-x64",
         "capability": "libreoffice",
         "version": "26.2.6.3",
-        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6/deb/x86_64/LibreOffice_26.2.6_Linux_x86-64_deb.tar.gz",
+        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6.3/deb/x86_64/LibreOffice_26.2.6.3_Linux_x86-64_deb.tar.gz",
         "sha256": "fd0e8f8f2408dd2e5b90286e60f3f97cf566ba441cd48cfc5bcc68067303e0bc",
         "license": "MPL-2.0 OR LGPL-3.0-or-later",
         "platforms": [
@@ -464,8 +464,8 @@
       {
         "name": "libreoffice-windows-x64",
         "capability": "libreoffice",
-        "version": "26.2.6",
-        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6/win/x86_64/LibreOffice_26.2.6_Win_x86-64.msi",
+        "version": "26.2.6.3",
+        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6.3/win/x86_64/LibreOffice_26.2.6.3_Win_x86-64.msi",
         "sha256": "f9877032fd908beb9c0ddf06df4af5c2e85f419c42e14876c4cce5aae5fb2660",
         "license": "MPL-2.0 OR LGPL-3.0-or-later",
         "platforms": [
