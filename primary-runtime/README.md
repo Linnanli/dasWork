@@ -34,5 +34,6 @@ and preserves a source build report with the output.
   enabled engineering test. The release publisher and ordinary Desktop
   installer reject the synthetic marker.
 
-The [Feed contract](../docs/specs/primary-runtime-feed-v1.md) documents the
+The [engineering acceptance record](../docs/verification/primary-runtime-v4-acceptance.md)
+tracks target ZIP digests and signed Desktop results. The [Feed contract](../docs/specs/primary-runtime-feed-v1.md) documents the
 engineering publishing path and the public release trust boundary.

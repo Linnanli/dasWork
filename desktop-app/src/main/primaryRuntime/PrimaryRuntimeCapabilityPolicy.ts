@@ -49,7 +49,9 @@ export class PrimaryRuntimeCapabilityPolicy {
     return {
       ...this.committed,
       loaderPublished,
-      workspaceInstructionsEnabled: loaderPublished && this.committed.runtimeStatus === 'ready' &&
+      workspaceInstructionsEnabled:
+        loaderPublished &&
+        this.committed.runtimeStatus === 'ready' &&
         this.committed.runtimePluginsSynchronized
     }
   }
@@ -105,7 +107,10 @@ export class PrimaryRuntimeCapabilityPolicy {
       revision: `primary-runtime-capabilities-${this.revision}`,
       runtimeStatus: diagnostic.status,
       ...(diagnostic.manifest
-        ? { bundleVersion: diagnostic.manifest.bundleVersion, runtimeFormatVersion: diagnostic.manifest.bundleFormatVersion }
+        ? {
+            bundleVersion: diagnostic.manifest.bundleVersion,
+            runtimeFormatVersion: diagnostic.manifest.bundleFormatVersion
+          }
         : {}),
       runtimePluginsSynchronized,
       loaderPublished,

@@ -43,9 +43,13 @@ describe('RuntimeOwnedSkillManager', () => {
       directory: 'officecli',
       content: '# Updated Skill\n'
     })
-    await expect(fixture.manager({
-      bundledSkills: [{ ...replacement, sha256: 'a'.repeat(64) }]
-    }).reconcile()).rejects.toThrow('digest does not match')
+    await expect(
+      fixture
+        .manager({
+          bundledSkills: [{ ...replacement, sha256: 'a'.repeat(64) }]
+        })
+        .reconcile()
+    ).rejects.toThrow('digest does not match')
     await expect(readFile(initial.skillPaths[0], 'utf8')).resolves.toBe(fixture.skill)
   })
 
@@ -83,7 +87,6 @@ describe('RuntimeOwnedSkillManager', () => {
     )
     await expect(readFile(join(userDirectory, 'SKILL.md'), 'utf8')).resolves.toBe('# User-owned')
   })
-
 })
 
 async function createFixture(): Promise<{

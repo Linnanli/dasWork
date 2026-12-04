@@ -1,7 +1,10 @@
 import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 
-import { PrimaryRuntimeActivePointer, type PrimaryRuntimeActiveSelection } from './PrimaryRuntimeActivePointer'
+import {
+  PrimaryRuntimeActivePointer,
+  type PrimaryRuntimeActiveSelection
+} from './PrimaryRuntimeActivePointer'
 
 export type PrimaryRuntimeLocatorCandidateKind = 'development' | 'active-cache' | 'packaged'
 
@@ -45,7 +48,12 @@ export class PrimaryRuntimeLocator {
     const active = await this.activePointer.read()
     if (active) {
       const root = await this.activePointer.resolveDirectory(active.directory).catch(() => null)
-      return { kind: 'active-cache', path: root ?? join(this.input.appCacheRoot, active.directory), selection: active, ...(!root ? { unavailable: true } : {}) }
+      return {
+        kind: 'active-cache',
+        path: root ?? join(this.input.appCacheRoot, active.directory),
+        selection: active,
+        ...(!root ? { unavailable: true } : {})
+      }
     }
 
     if (this.input.resourcesPath) {

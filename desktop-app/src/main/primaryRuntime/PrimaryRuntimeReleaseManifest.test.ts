@@ -111,7 +111,6 @@ describe('Primary Runtime signed release manifest', () => {
         )
       })
     ).rejects.toThrow('permitted size')
-
   })
 })
 

@@ -68,10 +68,11 @@ export class DesktopHostCapabilityRuntime {
     this.registry = new DynamicAppToolRegistry()
     this.nativeDiagnostics = NativeDiagnosticTools.forRegistry(this.registry)
     this.registry.register(createReadThreadTerminalTool(options.readThreadTerminal))
-    this.registry.register(createLoadWorkspaceDependenciesTool(
-      options.workspaceDependencies,
-      (hostId) => this.primaryRuntimeCapabilities.loaderEligible(hostId)
-    ))
+    this.registry.register(
+      createLoadWorkspaceDependenciesTool(options.workspaceDependencies, (hostId) =>
+        this.primaryRuntimeCapabilities.loaderEligible(hostId)
+      )
+    )
   }
 
   async snapshot(

@@ -194,10 +194,7 @@ function remainingTime(deadline: number): number {
   return Math.min(remaining, PRESENTATION_RENDER_TIMEOUT_MS)
 }
 
-function processOptions(
-  root: string,
-  deadline: number
-): Parameters<ProcessRunner>[2] {
+function processOptions(root: string, deadline: number): Parameters<ProcessRunner>[2] {
   return {
     cwd: root,
     env: {

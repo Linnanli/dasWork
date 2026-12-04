@@ -49,14 +49,18 @@ describe('PresentationPanel', () => {
     }
     await act(async () => root.render(<PresentationPanel document={document} />))
 
-    expect(container.querySelector('[aria-label="第 1 页"]')?.getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('[aria-label="第 1 页"]')?.getAttribute('aria-current')).toBe(
+      'page'
+    )
     expect(container.textContent).not.toContain('解析器不完整的文字')
     expect(container.querySelector('.presentation-element')?.textContent).toBe('')
 
     await act(async () => {
       container.querySelector<HTMLButtonElement>('button[aria-label="下一页"]')?.click()
     })
-    expect(container.querySelector('[aria-label="第 2 页"]')?.getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('[aria-label="第 2 页"]')?.getAttribute('aria-current')).toBe(
+      'page'
+    )
     expect(container.textContent).toContain('2 / 2')
   })
 })

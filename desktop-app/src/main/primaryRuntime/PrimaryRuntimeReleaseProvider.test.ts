@@ -166,7 +166,9 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
         privateKey
       ).toString('base64')
     }
-    const trustState = new FilePrimaryRuntimeTrustStateStore(join(await fixtureDirectory(), "trust.json"))
+    const trustState = new FilePrimaryRuntimeTrustStateStore(
+      join(await fixtureDirectory(), 'trust.json')
+    )
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify(manifest)))
@@ -185,7 +187,7 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
     await expect(
       provider.downloadArchive(descriptor, await fixtureArchivePath(), new AbortController().signal)
     ).resolves.toMatchObject({ sha256: release.archiveSha256 })
-    expect(await trustState.read()).toMatchObject({ sequence: 7, keyId: "release-key" })
+    expect(await trustState.read()).toMatchObject({ sequence: 7, keyId: 'release-key' })
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
       new URL('https://releases.example.test/manifest.json'),

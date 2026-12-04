@@ -81,10 +81,7 @@ export function ArtifactTabContent({
   const hasPreview = Boolean(renderedHtml)
   const renderError = activeRenderState?.error
   const document = hasPreview
-    ? presentationDocumentForRender(
-        parsed?.document,
-        activeRenderState?.slideCount ?? 0
-      )
+    ? presentationDocumentForRender(parsed?.document, activeRenderState?.slideCount ?? 0)
     : undefined
 
   useEffect(() => {

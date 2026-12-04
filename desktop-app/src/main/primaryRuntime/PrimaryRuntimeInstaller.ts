@@ -117,8 +117,11 @@ export class PrimaryRuntimeInstaller {
     )
     const current = await this.activePointer.read()
     const verifiedCurrent = current ? await this.diagnoseSelection(current) : undefined
-    if (verifiedCurrent && current?.archiveSha256 === release.archiveSha256 &&
-        current.version === release.version) {
+    if (
+      verifiedCurrent &&
+      current?.archiveSha256 === release.archiveSha256 &&
+      current.version === release.version
+    ) {
       return {
         status: 'installed',
         version: current.version,
@@ -128,9 +131,10 @@ export class PrimaryRuntimeInstaller {
       }
     }
     const previous = verifiedCurrent ? current : current?.previous
-    const previousHealthy = current && !verifiedCurrent && previous
-      ? await this.diagnoseSelection(previous)
-      : verifiedCurrent
+    const previousHealthy =
+      current && !verifiedCurrent && previous
+        ? await this.diagnoseSelection(previous)
+        : verifiedCurrent
 
     const retained = current?.previous
     const retainedDiagnostic =
@@ -139,24 +143,36 @@ export class PrimaryRuntimeInstaller {
           ? await this.diagnoseSelection(retained)
           : previousHealthy
         : undefined
-    const candidate = retained && retainedDiagnostic
-      ? {
-          version: retained.version,
-          archiveSha256: retained.archiveSha256,
-          manifestSha256: retained.manifestSha256,
-          versionDirectory: retained.directory,
-          diagnostic: retainedDiagnostic
-        }
-      : await this.downloadAndPrepare(release, releaseProvider, budget.maxUnpackedBytes, reserve, signal)
+    const candidate =
+      retained && retainedDiagnostic
+        ? {
+            version: retained.version,
+            archiveSha256: retained.archiveSha256,
+            manifestSha256: retained.manifestSha256,
+            versionDirectory: retained.directory,
+            diagnostic: retainedDiagnostic
+          }
+        : await this.downloadAndPrepare(
+            release,
+            releaseProvider,
+            budget.maxUnpackedBytes,
+            reserve,
+            signal
+          )
     throwIfAborted(signal)
     this.reportProgress({ phase: 'activating' })
-    const activeRoot = await this.activePointer.activate({
-      version: candidate.version,
-      archiveSha256: candidate.archiveSha256,
-      manifestSha256: candidate.manifestSha256,
-      directory: candidate.versionDirectory
-    }, candidate.diagnostic.root, previousHealthy && previous && previous.directory !== candidate.versionDirectory
-      ? selectVersion(previous) : undefined)
+    const activeRoot = await this.activePointer.activate(
+      {
+        version: candidate.version,
+        archiveSha256: candidate.archiveSha256,
+        manifestSha256: candidate.manifestSha256,
+        directory: candidate.versionDirectory
+      },
+      candidate.diagnostic.root,
+      previousHealthy && previous && previous.directory !== candidate.versionDirectory
+        ? selectVersion(previous)
+        : undefined
+    )
     return {
       status: 'installed',
       version: candidate.version,
@@ -173,15 +189,27 @@ export class PrimaryRuntimeInstaller {
     reserve: number,
     signal: AbortSignal
   ): Promise<PreparedPrimaryRuntimeInstall> {
-    const archivePath = join(this.input.cacheRoot, DOWNLOADS_DIRECTORY, `${release.archiveSha256}.zip`)
+    const archivePath = join(
+      this.input.cacheRoot,
+      DOWNLOADS_DIRECTORY,
+      `${release.archiveSha256}.zip`
+    )
     await ensureVerifiedArchive({
       archivePath,
       descriptor: release,
       releaseProvider,
       signal,
       beforeDownload: async () => {
-        this.reportProgress({ phase: 'downloading', downloadedBytes: 0, totalBytes: release.archiveSizeBytes })
-        await assertDiskCapacity(this.input.cacheRoot, release.archiveSizeBytes + reserve, this.availableDiskBytes)
+        this.reportProgress({
+          phase: 'downloading',
+          downloadedBytes: 0,
+          totalBytes: release.archiveSizeBytes
+        })
+        await assertDiskCapacity(
+          this.input.cacheRoot,
+          release.archiveSizeBytes + reserve,
+          this.availableDiskBytes
+        )
       },
       onProgress: (progress) => this.reportProgress({ phase: 'downloading', ...progress })
     })
@@ -201,15 +229,21 @@ export class PrimaryRuntimeInstaller {
     const stagingRoot = join(this.input.cacheRoot, `${STAGING_PREFIX}${randomUUID()}`)
     const extractedRoot = join(stagingRoot, 'runtime')
     const preferredDirectory = versionDirectoryForArchive(descriptor.archiveSha256)
-    const versionDirectory = await pathExists(join(this.input.cacheRoot, preferredDirectory))
+    const versionDirectory = (await pathExists(join(this.input.cacheRoot, preferredDirectory)))
       ? `${preferredDirectory}.${randomUUID()}`
       : preferredDirectory
     const versionRoot = join(this.input.cacheRoot, versionDirectory)
     let moved = false
     try {
-      await extractRuntimeZip(archivePath, extractedRoot, signal, maxUnpackedBytes, async (bytes) => {
-        await assertDiskCapacity(this.input.cacheRoot, bytes + reserve, this.availableDiskBytes)
-      })
+      await extractRuntimeZip(
+        archivePath,
+        extractedRoot,
+        signal,
+        maxUnpackedBytes,
+        async (bytes) => {
+          await assertDiskCapacity(this.input.cacheRoot, bytes + reserve, this.availableDiskBytes)
+        }
+      )
       throwIfAborted(signal)
       await mkdir(dirname(versionRoot), { recursive: true })
       await rename(extractedRoot, versionRoot)
@@ -219,7 +253,9 @@ export class PrimaryRuntimeInstaller {
       this.reportProgress({ phase: 'verifying' })
       const diagnostic = readyRuntimeDiagnostic(await this.diagnostics.diagnose(versionRoot))
       if (diagnostic.manifest.bundleVersion !== descriptor.version) {
-        throw new Error('Primary Runtime release version differs from the verified bundle manifest.')
+        throw new Error(
+          'Primary Runtime release version differs from the verified bundle manifest.'
+        )
       }
       return {
         version: descriptor.version,
@@ -284,11 +320,18 @@ export class PrimaryRuntimeInstaller {
       active && basename(active.directory),
       active?.previous && basename(active.previous.directory)
     ])
-    const entries = await readdir(this.activePointer.versionsRoot, { withFileTypes: true }).catch(() => [])
+    const entries = await readdir(this.activePointer.versionsRoot, { withFileTypes: true }).catch(
+      () => []
+    )
     for (const entry of entries) {
-      if (entry.isDirectory() && /^[a-f0-9]{64}(?:\.[a-f0-9-]{36})?$/u.test(entry.name) &&
-          !protectedNames.has(entry.name)) {
-        await removeRuntimeTree(join(this.activePointer.versionsRoot, entry.name)).catch(() => undefined)
+      if (
+        entry.isDirectory() &&
+        /^[a-f0-9]{64}(?:\.[a-f0-9-]{36})?$/u.test(entry.name) &&
+        !protectedNames.has(entry.name)
+      ) {
+        await removeRuntimeTree(join(this.activePointer.versionsRoot, entry.name)).catch(
+          () => undefined
+        )
       }
     }
   }
@@ -296,7 +339,9 @@ export class PrimaryRuntimeInstaller {
   private async diagnoseSelection(
     selection: PrimaryRuntimeActiveSelection
   ): Promise<PrimaryRuntimeReadyDiagnostic | undefined> {
-    const root = await this.activePointer.resolveDirectory(selection.directory).catch(() => undefined)
+    const root = await this.activePointer
+      .resolveDirectory(selection.directory)
+      .catch(() => undefined)
     if (!root) return undefined
     const diagnostic = await this.diagnostics.diagnose(root)
     return diagnostic.status === 'ready' &&
@@ -387,7 +432,12 @@ async function extractRuntimeZip(
 ): Promise<void> {
   const archive = await openZip(archivePath)
   try {
-    const { entries, diskBytes } = await planExtraction(archive, targetRoot, signal, maxUnpackedBytes)
+    const { entries, diskBytes } = await planExtraction(
+      archive,
+      targetRoot,
+      signal,
+      maxUnpackedBytes
+    )
     await beforeWrite(diskBytes)
     await mkdir(targetRoot, { recursive: true })
     for (const { entry, path } of entries) {
@@ -435,7 +485,11 @@ function planExtraction(
         if (path === targetRoot || !isPathInside(targetRoot, path)) {
           throw new Error('Primary Runtime archive contains a path outside the runtime root.')
         }
-        unpackedBytes = checkedUnpackedBytes(unpackedBytes, entry.uncompressedSize, maxUnpackedBytes)
+        unpackedBytes = checkedUnpackedBytes(
+          unpackedBytes,
+          entry.uncompressedSize,
+          maxUnpackedBytes
+        )
         // Account for filesystem allocation and directory entries as well as
         // logical uncompressed bytes. yauzl validates actual stream sizes.
         diskBytes += (Math.ceil(entry.uncompressedSize / 4096) + 1) * 4096

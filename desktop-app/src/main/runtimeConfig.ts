@@ -33,7 +33,9 @@ export function loadDesktopRuntimeConfig(env: NodeJS.ProcessEnv): DesktopRuntime
   const primaryRuntimeRelease = parsePrimaryRuntimeRelease(env)
   const primaryRuntimeManifest = parsePrimaryRuntimeManifest(env)
   if (primaryRuntimeRelease && primaryRuntimeManifest) {
-    throw new Error('Primary Runtime direct release and signed manifest settings cannot be used together.')
+    throw new Error(
+      'Primary Runtime direct release and signed manifest settings cannot be used together.'
+    )
   }
 
   return {
@@ -118,7 +120,10 @@ function parsePrimaryRuntimeManifest(
     manifestUrl: url.toString(),
     allowedOrigins,
     channel,
-    publicKeys: parseRuntimePublicKeyring(publicKeys, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'),
+    publicKeys: parseRuntimePublicKeyring(
+      publicKeys,
+      'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'
+    ),
     ...(pollIntervalMs ? { pollIntervalMs } : {}),
     ...(localTestCaPath ? { localTestCaPath } : {})
   }
@@ -209,9 +214,7 @@ function parseAllowedHttpsOrigins(value: string): string[] {
         url.search ||
         url.hash
       ) {
-        throw new Error(
-          'DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must contain HTTPS origins only.'
-        )
+        throw new Error('DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must contain HTTPS origins only.')
       }
       return url.origin
     })

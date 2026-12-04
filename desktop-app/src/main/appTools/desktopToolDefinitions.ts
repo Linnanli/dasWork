@@ -101,7 +101,7 @@ export function createLoadWorkspaceDependenciesTool(
         }
       if (!runtime)
         return { state: 'unavailable', reason: 'Workspace dependencies are unavailable.' }
-      if (!(context.workspaceDependenciesEnabled ?? await loaderEligible(context.hostId))) {
+      if (!(context.workspaceDependenciesEnabled ?? (await loaderEligible(context.hostId)))) {
         return {
           state: 'unavailable',
           reason: 'Workspace dependencies are not enabled for this host.'
@@ -134,11 +134,12 @@ function unavailableRuntimeResult(error: unknown): string {
     status,
     ...(failure?.operationId ? { operationId: failure.operationId } : {}),
     issues: (failure?.issues ?? []).map(({ code }) => ({ code })),
-    recovery: status === 'unsupported'
-      ? 'This host does not support the Primary Runtime.'
-      : status === 'installing'
-        ? 'Wait for Primary Runtime installation to finish, then call this tool again.'
-        : 'Install or repair the Primary Runtime from Plugins & Skills, then call this tool again.'
+    recovery:
+      status === 'unsupported'
+        ? 'This host does not support the Primary Runtime.'
+        : status === 'installing'
+          ? 'Wait for Primary Runtime installation to finish, then call this tool again.'
+          : 'Install or repair the Primary Runtime from Plugins & Skills, then call this tool again.'
   })
 }
 

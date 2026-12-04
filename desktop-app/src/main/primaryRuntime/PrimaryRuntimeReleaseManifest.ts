@@ -94,7 +94,9 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
     throw new Error('Primary Runtime manifest sequence has rolled back.')
   }
 
-  const key = Object.hasOwn(input.publicKeys, manifest.keyId) ? input.publicKeys[manifest.keyId] : undefined
+  const key = Object.hasOwn(input.publicKeys, manifest.keyId)
+    ? input.publicKeys[manifest.keyId]
+    : undefined
   if (!key) throw new Error(`Primary Runtime manifest uses unknown key ID: ${manifest.keyId}.`)
   const publicKey = publicKeyFor(key)
   const signature = decodeBase64Signature(manifest.signature)
@@ -102,14 +104,7 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
     Object.entries(manifest).filter(([key]) => key !== 'signature')
   )
   const canonical = canonicalPrimaryRuntimeReleaseManifestPayload(unsigned)
-  if (
-    !verify(
-      null,
-      Buffer.from(canonical, 'utf8'),
-      publicKey,
-      signature
-    )
-  ) {
+  if (!verify(null, Buffer.from(canonical, 'utf8'), publicKey, signature)) {
     throw new Error('Primary Runtime manifest signature is invalid.')
   }
 
@@ -139,7 +134,9 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
     expiresAt: manifest.expiresAt,
     payloadHash: createHash('sha256').update(canonical).digest('hex'),
     keyId: manifest.keyId,
-    keySha256: createHash('sha256').update(publicKey.export({ type: 'spki', format: 'der' })).digest('hex'),
+    keySha256: createHash('sha256')
+      .update(publicKey.export({ type: 'spki', format: 'der' }))
+      .digest('hex'),
     channel: manifest.channel
   }
 }

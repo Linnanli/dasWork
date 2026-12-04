@@ -1,13 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import {
-  lstat,
-  mkdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  writeFile
-} from 'node:fs/promises'
+import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import type { PrimaryRuntimeManifest } from '../primaryRuntime'
@@ -67,11 +59,19 @@ export class RuntimeOwnedSkillManager {
           await mkdir(destination)
           await writeFile(join(destination, 'SKILL.md'), skill.bytes, { flag: 'wx' })
         }
-        await writeFile(join(stagingRoot, OWNER_MARKER), `${JSON.stringify({
-          owner: MANAGED_SKILLS_DIRECTORY,
-          bundleVersion: this.input.bundleVersion,
-          skills: skills.map(({ name, sha256 }) => ({ name, sha256 }))
-        }, null, 2)}\n`, { flag: 'wx' })
+        await writeFile(
+          join(stagingRoot, OWNER_MARKER),
+          `${JSON.stringify(
+            {
+              owner: MANAGED_SKILLS_DIRECTORY,
+              bundleVersion: this.input.bundleVersion,
+              skills: skills.map(({ name, sha256 }) => ({ name, sha256 }))
+            },
+            null,
+            2
+          )}\n`,
+          { flag: 'wx' }
+        )
       }
       if (existing) await rename(managedRoot, backup)
       try {
@@ -123,7 +123,6 @@ export class RuntimeOwnedSkillManager {
     }
     return sources
   }
-
 }
 
 async function assertManagedRoot(path: string): Promise<void> {

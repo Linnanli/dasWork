@@ -42,8 +42,7 @@ describe('Primary Runtime startup config', () => {
           DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
           DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://attacker.example.test',
           DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://attacker.example.test/config.json',
-          DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS:
-            'https://attacker.example.test',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://attacker.example.test',
           DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'attacker',
           DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest":"attacker"}',
           DASWORK_WORKSPACE_DEPENDENCIES_ENABLED: 'true'

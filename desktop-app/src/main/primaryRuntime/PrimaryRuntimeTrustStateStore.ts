@@ -25,7 +25,9 @@ const previousTrustStateSchema = z
     schemaVersion: z.literal(1),
     records: z
       .object({
-        manifest: trustRecordSchema.omit({ keySha256: true }).extend({ role: z.literal('manifest') })
+        manifest: trustRecordSchema
+          .omit({ keySha256: true })
+          .extend({ role: z.literal('manifest') })
       })
       .passthrough()
   })
@@ -50,9 +52,9 @@ export class FilePrimaryRuntimeTrustStateStore implements PrimaryRuntimeTrustSta
       if (current.success) return current.data.manifest
       // Preserve the manifest floor from the previous on-disk format. The
       // first accepted higher sequence overwrites it with a key fingerprint.
-      const previous = previousTrustStateSchema.parse(state).records.manifest
-      const { role: _role, ...manifest } = previous
-      return manifest
+      const { sequence, payloadHash, keyId, acceptedAt, origin, channel } =
+        previousTrustStateSchema.parse(state).records.manifest
+      return { sequence, payloadHash, keyId, acceptedAt, origin, channel }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
       throw error
@@ -78,7 +80,10 @@ export class FilePrimaryRuntimeTrustStateStore implements PrimaryRuntimeTrustSta
     try {
       const handle = await open(temporaryPath, 'wx', 0o600)
       try {
-        await handle.writeFile(`${JSON.stringify({ schemaVersion: 1, manifest: record })}\n`, 'utf8')
+        await handle.writeFile(
+          `${JSON.stringify({ schemaVersion: 1, manifest: record })}\n`,
+          'utf8'
+        )
         await handle.sync()
       } finally {
         await handle.close()
@@ -101,7 +106,9 @@ export function assertMonotonicAcceptance(
     throw new Error('Primary Runtime manifest sequence has rolled back.')
   }
   if (candidate.sequence === existing.sequence && !existing.keySha256) {
-    throw new Error('Primary Runtime manifest requires a higher sequence to upgrade its trust state.')
+    throw new Error(
+      'Primary Runtime manifest requires a higher sequence to upgrade its trust state.'
+    )
   }
   if (
     candidate.sequence === existing.sequence &&

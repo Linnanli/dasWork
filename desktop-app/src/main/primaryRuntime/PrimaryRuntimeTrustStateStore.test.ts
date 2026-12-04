@@ -54,7 +54,7 @@ describe('PrimaryRuntimeTrustStateStore', () => {
 
   it('preserves the previous manifest floor and persists only a higher signed sequence', async () => {
     const path = await fixturePath()
-    const { keySha256: _keySha256, ...record } = initial
+    const record = { ...initial, keySha256: undefined }
     await writeFile(
       path,
       JSON.stringify({

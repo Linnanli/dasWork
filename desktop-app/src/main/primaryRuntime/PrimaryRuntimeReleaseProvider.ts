@@ -206,7 +206,9 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
   }
 
   private async acceptRelease(): Promise<PrimaryRuntimeReleaseDescriptor> {
-    const manifest = await this.httpClient.getJson(this.input.manifestUrl, { maxBytes: 1024 * 1024 })
+    const manifest = await this.httpClient.getJson(this.input.manifestUrl, {
+      maxBytes: 1024 * 1024
+    })
     const acceptedAt = this.now()
     const verified = parseAndVerifyPrimaryRuntimeReleaseManifest({
       manifest,
@@ -272,8 +274,6 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
     }
     return this.archiveProvider.downloadArchive(descriptor, destinationPath, signal, onProgress)
   }
-
-
 }
 
 async function writeAll(

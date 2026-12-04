@@ -81,7 +81,9 @@ describe('desktop tool definitions', () => {
         loadDependencies: async () => {
           throw new PrimaryRuntimeUnavailableError({
             status: 'broken',
-            issues: [{ code: 'missing-package', message: 'pptxgenjs is missing.', path: '/private' }]
+            issues: [
+              { code: 'missing-package', message: 'pptxgenjs is missing.', path: '/private' }
+            ]
           })
         }
       })

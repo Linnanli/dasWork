@@ -10,7 +10,7 @@ import * as esbuild from 'esbuild'
 import electronExecutable from 'electron'
 
 import { e2eTempRoot } from './support/app'
-import { measureR07RenderedSlide } from './support/r07RenderMetrics'
+import { assertR07ChartLabelMetrics, measureR07RenderedSlide } from './support/r07RenderMetrics'
 import { captureR07PreviewSlides } from './support/r07PreviewCapture'
 
 type SlideFixture = {
@@ -102,9 +102,14 @@ test('captureR07PreviewSlides keeps real artifact preview navigation stable acro
     ).toHaveAttribute('data-preview-ready', 'true')
     const diagnosticsBeforeCapture = await page.evaluate(() => window.r07ArtifactPreviewDiagnostics)
 
-    const captures = await captureR07PreviewSlides({ page, outputDirectory })
+    const captures = await captureR07PreviewSlides({
+      page,
+      outputDirectory,
+      chartLabels: { category1: 'First category', category2: 'Second category', legend: 'Series A' }
+    })
 
     expect(captures).toHaveLength(6)
+    assertR07ChartLabelMetrics(captures[4])
     for (const [index, capture] of captures.entries()) {
       const expected = slides[index]
       expect(capture.file).toBe(expected.file)
@@ -194,7 +199,8 @@ function previewHtml(slides: SlideFixture[]): string {
       body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; }
       [data-slot="right-workspace-shell"] { padding: 24px; }
       [data-slot="presentation-panel"] { display: grid; gap: 16px; width: 960px; }
-      .presentation-html-frame { width: 960px; height: 540px; border: 0; }
+      #counter { height: 24px; line-height: 24px; }
+      .presentation-html-frame { display: block; width: 960px; height: 540px; border: 0; }
       button { width: 96px; height: 36px; }
     </style>
   </head>
@@ -407,13 +413,22 @@ function resolveModulePath(pathWithoutExtension: string): string {
 }
 
 function slideFixtureHtml(slides: SlideFixture[]): string {
-  const thumbnails = slides.map((slide) =>
-    `<div class="thumb"><div class="thumb-inner"><img width="96" src="${slide.dataUrl}" alt="" /></div></div>`
+  const thumbnails = slides.map(
+    (slide) =>
+      `<div class="thumb"><div class="thumb-inner"><img width="96" src="${slide.dataUrl}" alt="" /></div></div>`
   )
-  const panels = slides.map((slide) =>
-    `<section class="slide-container"><div class="slide-wrapper">
-      <div class="slide" style="width:960px;height:540px;overflow:hidden">
+  const panels = slides.map(
+    (slide, index) =>
+      `<section class="slide-container"><div class="slide-wrapper">
+      <div class="slide" style="position:relative;width:960px;height:540px;overflow:hidden">
         <img width="960" height="540" src="${slide.dataUrl}" alt="" />
+        ${
+          index === 4
+            ? `<svg style="position:absolute;left:50px;bottom:40px;background:white" width="380" height="36">
+          <text x="5" y="23">First category</text><text x="200" y="23">Second category</text>
+        </svg><span style="position:absolute;left:450px;bottom:40px;background:white">Series A</span>`
+            : ''
+        }
       </div>
     </div></section>`
   )

@@ -106,7 +106,11 @@ export class PrimaryRuntimeDiagnostics {
     const pythonPath = await resolveRuntimeFile(runtimeRoot, manifest.python.path, issues, {
       executable: true
     })
-    const pythonPackages = await resolvePythonPackages(runtimeRoot, manifest.python.packages, issues)
+    const pythonPackages = await resolvePythonPackages(
+      runtimeRoot,
+      manifest.python.packages,
+      issues
+    )
     const binaries = await resolveBinaries(runtimeRoot, manifest.binaries, issues)
     const fonts = await resolveFonts(runtimeRoot, manifest.fonts, issues)
     await resolveBundledPlugins(runtimeRoot, manifest.bundledPlugins ?? [], issues)
@@ -127,7 +131,14 @@ export class PrimaryRuntimeDiagnostics {
       fonts
     }
 
-    return { status: 'ready', root: runtimeRoot, manifest, manifestSha256, dependencies, issues: [] }
+    return {
+      status: 'ready',
+      root: runtimeRoot,
+      manifest,
+      manifestSha256,
+      dependencies,
+      issues: []
+    }
   }
 }
 
@@ -159,7 +170,12 @@ async function resolvePythonPackages(
   for (const entry of packages) {
     const path = await resolveRuntimeDirectory(root, entry.path, issues)
     if (!path) continue
-    if (!(await resolveRuntimeFile(root, pythonPackageMetadataPath(entry), issues, { executable: false }))) continue
+    if (
+      !(await resolveRuntimeFile(root, pythonPackageMetadataPath(entry), issues, {
+        executable: false
+      }))
+    )
+      continue
     resolved.push({
       name: entry.name,
       ...(entry.version ? { version: entry.version } : {}),
