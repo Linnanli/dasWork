@@ -95,9 +95,14 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   assert.match(e2eSource, /\^\(\?:ready\|failed\)\$/u)
   assert.match(e2eSource, /post-install plugin synchronization failed/u)
   assert.match(e2eSource, /sandbox_permissions: 'require_escalated'/u)
+  assert.match(e2eSource, /const execution = \{\s*workdir: workspace\.root/u)
   assert.match(
     e2eSource,
-    /execCommandResponse\('response-runtime-command', runtimeCommandCallId, \{[\s\S]*?workdir: workspace\.root/u
+    /execCommandResponse\('response-runtime-command', runtimeCommandCallId, \{\s*\.\.\.execution,\s*cmd: command/u
+  )
+  assert.match(
+    e2eSource,
+    /shellCommandResponse\('response-runtime-command', runtimeCommandCallId, \{\s*\.\.\.execution,\s*command,/u
   )
   assert.match(e2eSource, /runtimeOfficeCommandSource/u)
   assert.match(e2eSource, /OFFICECLI_SKIP_UPDATE/u)

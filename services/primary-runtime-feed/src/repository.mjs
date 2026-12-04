@@ -1,4 +1,4 @@
-import { createHash, createPublicKey, sign, verify } from "node:crypto";
+import { createHash, createPublicKey, randomUUID, sign, verify } from "node:crypto";
 import {
   copyFile,
   cp,
@@ -10,7 +10,6 @@ import {
   realpath,
   rename,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
@@ -18,6 +17,8 @@ import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 export const FEED_ROOT = "/v1/runtime";
 export const ARCHIVE_INDEX_PATH = "archive-index.json";
 const maxMetadataBytes = 1024 * 1024;
+const publishedPointer = "current.json";
+const snapshotDirectory = "metadata-snapshots";
 const requiredTargets = [
   "darwin-x64",
   "darwin-arm64",
@@ -160,7 +161,7 @@ export function runtimeFeedPathForRequest(pathname) {
 export async function readPublishedRuntimeFeedAsset(repositoryRoot, pathname) {
   const relativePath = runtimeFeedPathForRequest(pathname);
   if (!relativePath) return null;
-  const publishedRoot = await resolvePublishedRoot(repositoryRoot);
+  const publishedRoot = await resolvePublishedRuntimeFeedRoot(repositoryRoot);
   const repository = await resolveRepositoryRoot(repositoryRoot);
   const indexedArchive = await resolveIndexedArchiveAsset({
     repositoryRoot: repository,
@@ -265,8 +266,9 @@ async function withPublicationLock(root, publish) {
 }
 
 async function publishSnapshot(root, manifest, archiveIndex) {
-  const next = resolve(root, "metadata-snapshots", `${Date.now()}-${Math.random().toString(16).slice(2)}`);
-  const nextLink = resolve(root, `.current-next-${process.pid}`);
+  const snapshot = randomUUID();
+  const next = resolve(root, snapshotDirectory, snapshot);
+  const nextPointer = resolve(root, `.${publishedPointer}.${snapshot}`);
   try {
     await mkdir(resolve(next, manifest.channel), { recursive: true });
     await writeJsonFile(resolve(next, manifest.channel, "LATEST.json"), manifest);
@@ -279,10 +281,10 @@ async function publishSnapshot(root, manifest, archiveIndex) {
       archives: archiveIndex.archives,
       manifest,
     });
-    await symlink(relative(root, next), nextLink);
-    await rename(nextLink, resolve(root, "current"));
+    await writeJsonFile(nextPointer, { snapshot });
+    await rename(nextPointer, resolve(root, publishedPointer));
   } catch (error) {
-    await rm(nextLink, { force: true }).catch(() => {});
+    await rm(nextPointer, { force: true }).catch(() => {});
     await rm(next, { recursive: true, force: true }).catch(() => {});
     throw error;
   }
@@ -295,7 +297,7 @@ export async function loadPublishedRuntimeFeedSnapshot({
   previousSnapshot,
 }) {
   const root = await resolveRepositoryRoot(repositoryRoot);
-  const snapshotRoot = await resolvePublishedRoot(root);
+  const snapshotRoot = await resolvePublishedRuntimeFeedRoot(root);
   const manifest = await validateReleaseManifest(snapshotRoot, { manifestPublicKeys });
   if (previousSnapshot) assertPublicationOrder(previousSnapshot.manifest, manifest);
   const archiveIndex = await readDevelopmentArchiveIndex(snapshotRoot);
@@ -360,7 +362,7 @@ export async function readPublishedRuntimeFeedSnapshotAsset(snapshot, pathname) 
 }
 
 async function assertPublicationSequence(root, manifest) {
-  const published = await resolvePublishedRoot(root);
+  const published = await resolvePublishedRuntimeFeedRoot(root);
   if (published === await resolveRepositoryRoot(root)) return;
   const current = await readReleaseManifest(published);
   assertPublicationOrder(current, manifest);
@@ -408,7 +410,7 @@ async function resolveIndexedArchiveAsset({
 }
 
 async function readCurrentDevelopmentArchiveIndex(repositoryRoot) {
-  const current = await resolvePublishedRoot(repositoryRoot);
+  const current = await resolvePublishedRuntimeFeedRoot(repositoryRoot);
   const index = await readDevelopmentArchiveIndex(current);
   if (!index) {
     return {
@@ -740,8 +742,30 @@ export async function readReleaseManifest(root) {
   return manifests[0];
 }
 
-async function resolvePublishedRoot(repositoryRoot) {
+export async function resolvePublishedRuntimeFeedRoot(repositoryRoot) {
   const root = await resolveRepositoryRoot(repositoryRoot);
+  const pointer = await readRegularFile(resolve(root, publishedPointer), "current pointer", 128)
+    .catch((error) => {
+      if (error?.code === "ENOENT") return undefined;
+      throw error;
+    });
+  if (pointer !== undefined) {
+    const selection = JSON.parse(pointer);
+    if (
+      !hasExactlyKeys(selection, ["snapshot"]) ||
+      typeof selection.snapshot !== "string" ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(selection.snapshot)
+    ) {
+      throw new Error("Runtime feed current pointer has an invalid snapshot ID.");
+    }
+    const snapshot = resolve(root, snapshotDirectory, selection.snapshot);
+    if (!(await lstat(snapshot)).isDirectory() || (await realpath(snapshot)) !== snapshot) {
+      throw new Error("Runtime feed current pointer must reference an immutable snapshot directory.");
+    }
+    return snapshot;
+  }
+
+  // Existing development profiles may retain a snapshot published before current.json.
   const current = resolve(root, "current");
   try {
     const details = await lstat(current);
@@ -756,10 +780,8 @@ async function resolvePublishedRoot(repositoryRoot) {
 
 async function resolveRepositoryRoot(repositoryRoot) {
   const configuredRoot = resolve(repositoryRoot);
-  // macOS commonly presents /var as a symlink to /private/var. Resolve the
-  // repository root before comparing it to the realpath of the `current`
-  // release pointer; otherwise a valid pointer is incorrectly treated as
-  // outside the repository and the server falls back to an empty root.
+  // macOS can present /var as an alias for /private/var. Compare snapshot
+  // directories against the canonical repository root.
   return realpath(configuredRoot).catch((error) => {
     if (error?.code === "ENOENT") return configuredRoot;
     throw error;

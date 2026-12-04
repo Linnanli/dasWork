@@ -8,6 +8,8 @@ The serving process holds no signing keys.
 
 ## Local development
 
+The development publisher atomically replaces the regular file `current.json` to select a verified metadata snapshot.
+
 Run from the repository root with a validated engineering build available to
 the importer.
 

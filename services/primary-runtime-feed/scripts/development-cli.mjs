@@ -12,7 +12,6 @@ import {
   open,
   readFile,
   readdir,
-  realpath,
   rename,
   rm,
   writeFile,
@@ -29,6 +28,7 @@ import {
   parseFeedPublicKeyring,
   publishDevelopmentMetadataSnapshot,
   publishDevelopmentRepositorySnapshot,
+  resolvePublishedRuntimeFeedRoot,
   signFeedMetadata,
   verifyFeedMetadataSignature,
 } from "../src/repository.mjs";
@@ -125,8 +125,6 @@ export function profilePaths(profileRoot) {
     downloadsRoot: join(root, "downloads"),
     repositoryRoot: join(root, "repository"),
     archivesRoot: join(root, "repository", "archives"),
-    snapshotsRoot: join(root, "repository", "snapshots"),
-    currentPath: join(root, "repository", "current"),
     lockPath: join(root, ".lock"),
     profileStatePath: join(root, "profile.json"),
     clientProfilePath: join(root, "client-profile.json"),
@@ -374,10 +372,10 @@ export async function importDevelopmentRuntimeFeed(options) {
 export async function refreshDevelopmentRuntimeFeed(options) {
   return withProfileLock(options.profileRoot, async () => {
     const paths = profilePaths(options.profileRoot);
-    const current = await readCurrentSnapshot(paths);
+    const current = await resolvePublishedRuntimeFeedRoot(paths.repositoryRoot);
     const signing = await readDevelopmentSigning(paths);
-    const manifest = await readJson(join(current.root, developmentChannel, "LATEST.json"));
-    const archiveIndex = await readArchiveIndex(current.root);
+    const manifest = await readJson(join(current, developmentChannel, "LATEST.json"));
+    const archiveIndex = await readArchiveIndex(current);
     verifyFeedMetadataSignature(manifest, signing.manifestPublicKeys, "manifest");
     await verifyArchiveIndexFiles(paths, archiveIndex, {
       checkSha256: true,
@@ -476,7 +474,6 @@ async function ensureDevelopmentProfile(paths, port) {
   await mkdir(paths.root, { recursive: true, mode: 0o700 });
   await mkdir(paths.repositoryRoot, { recursive: true });
   await mkdir(paths.archivesRoot, { recursive: true });
-  await mkdir(paths.snapshotsRoot, { recursive: true });
   if (!existed) {
     await writeJson(paths.profileStatePath, {
       schemaVersion: 1,
@@ -628,8 +625,8 @@ async function readMetadataSequence(paths) {
 
 async function readCurrentPublishedSequence(paths) {
   try {
-    const current = await readCurrentSnapshot(paths);
-    const manifest = await readJson(join(current.root, developmentChannel, "LATEST.json"));
+    const current = await resolvePublishedRuntimeFeedRoot(paths.repositoryRoot);
+    const manifest = await readJson(join(current, developmentChannel, "LATEST.json"));
     return Number.isSafeInteger(manifest.sequence) ? manifest.sequence : 0;
   } catch (error) {
     if (error?.code === "ENOENT") return 0;
@@ -872,13 +869,11 @@ async function createSignedSnapshot({ paths, targetRoots, sequence, origin, sign
       targetRoots,
       signing,
     });
-    await publishDevelopmentRepositorySnapshot({
+    return await publishDevelopmentRepositorySnapshot({
       repositoryRoot: paths.repositoryRoot,
       stagedRoot: stagingRoot,
-
       manifestPublicKeys: signing.manifestPublicKeys,
     });
-    return realpath(paths.currentPath);
   } finally {
     await rm(workRoot, { recursive: true, force: true });
   }
@@ -927,14 +922,6 @@ async function writeClientProfile({ paths, origin, signing }) {
 function withoutSignature(value) {
   const { signature: _signature, ...unsigned } = value;
   return unsigned;
-}
-
-async function readCurrentSnapshot(paths) {
-  const root = await realpath(paths.currentPath);
-  if (!isInside(paths.repositoryRoot, root)) {
-    throw new Error("Primary Runtime development current snapshot escapes repository.");
-  }
-  return { root };
 }
 
 async function readArchiveIndex(snapshotRoot) {

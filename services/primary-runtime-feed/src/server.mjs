@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { readFile, realpath } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:https";
 import { resolve } from "node:path";
 
@@ -8,6 +8,7 @@ import {
   parseFeedPublicKeyring,
   readPublishedRuntimeFeedAsset,
   readPublishedRuntimeFeedSnapshotAsset,
+  resolvePublishedRuntimeFeedRoot,
 } from "./repository.mjs";
 
 export async function createPrimaryRuntimeFeedServer({
@@ -147,7 +148,9 @@ async function refreshDevelopmentSnapshot({ repositoryRoot, keyring, snapshot })
       snapshot: next.id === snapshot.id ? snapshot : next,
     };
   } catch (error) {
-    const current = await currentSnapshotId(repositoryRoot);
+    const current = await resolvePublishedRuntimeFeedRoot(repositoryRoot).catch(() =>
+      resolve(repositoryRoot),
+    );
     const reason = error instanceof Error ? error.message : String(error);
     return {
       snapshot,
@@ -155,12 +158,6 @@ async function refreshDevelopmentSnapshot({ repositoryRoot, keyring, snapshot })
       message: `Primary Runtime development feed kept last-good snapshot after rejecting ${current}: ${reason}`,
     };
   }
-}
-
-async function currentSnapshotId(repositoryRoot) {
-  return realpath(resolve(repositoryRoot, "current")).catch(() =>
-    resolve(repositoryRoot, "current"),
-  );
 }
 
 async function resolveDevelopmentPublicKeyring({

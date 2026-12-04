@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { createHash, generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
 import { request as httpsRequest } from "node:https";
 import {
   copyFile,
@@ -8,14 +8,13 @@ import {
   mkdtemp,
   mkdir,
   readFile,
-  realpath,
   rename,
   rm,
   symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -26,6 +25,7 @@ import {
   publishDevelopmentMetadataSnapshot,
   publishDevelopmentRepositorySnapshot,
   readPublishedRuntimeFeedAsset,
+  resolvePublishedRuntimeFeedRoot,
   publishRepository,
   runtimeFeedPathForRequest,
   signFeedMetadata,
@@ -312,7 +312,7 @@ test("P1a calibration candidates require the explicit local calibration-only all
   }
 });
 
-test("publishing serves its current pointer after realpath normalization", async () => {
+test("publishing replaces a regular pointer and can adopt an existing development snapshot", async () => {
   const root = await mkdtemp(join(tmpdir(), "primary-runtime-feed-published-"));
   const staged = join(root, "staged");
   try {
@@ -322,6 +322,21 @@ test("publishing serves its current pointer after realpath normalization", async
       stagedRoot: staged,
       ...verification,
     });
+    const pointer = join(root, "current.json");
+    assert.ok((await lstat(pointer)).isFile());
+    const previous = await resolvePublishedRuntimeFeedRoot(root);
+    await rename(previous, join(root, "current"));
+    await rm(pointer);
+    const legacy = await readPublishedRuntimeFeedAsset(root, MANIFEST_PATH);
+    assert.match(legacy.path, /[\\/]current[\\/]/u);
+    await publishRepository({ repositoryRoot: root, stagedRoot: staged, ...verification });
+    const firstPointer = await readFile(pointer, "utf8");
+    const nextStaged = join(root, "next");
+    await writeReleaseTree(nextStaged, { signing: verification.signing, version: "2026.09.11", sequence: 4 });
+    await publishRepository({ repositoryRoot: root, stagedRoot: nextStaged, ...verification });
+    assert.ok((await lstat(pointer)).isFile());
+    assert.notEqual(await readFile(pointer, "utf8"), firstPointer);
+
     const manifest = await readPublishedRuntimeFeedAsset(root, MANIFEST_PATH);
     assert.equal(manifest.contentType, "application/json; charset=utf-8");
     const archive = await readPublishedRuntimeFeedAsset(
@@ -329,6 +344,8 @@ test("publishing serves its current pointer after realpath normalization", async
       "/v1/runtime/archives/2026.09.10/darwin-arm64/primary-runtime.zip",
     );
     assert.equal(archive.size, Buffer.byteLength("archive:darwin-arm64"));
+    await writeFile(pointer, JSON.stringify({ snapshot: "../current" }));
+    await assert.rejects(resolvePublishedRuntimeFeedRoot(root), /invalid snapshot ID/u);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -579,9 +596,7 @@ test("development publishing hot-serves current metadata and only indexed immuta
       "2026.09.11",
     );
 
-    await writeInvalidSnapshotAndSwitchCurrent(root, {
-      kind: "invalid-signature",
-    });
+    await writeInvalidSnapshotAndSwitchCurrent(root);
     const refreshErrors = [];
     const originalConsoleError = console.error;
     console.error = (message) => refreshErrors.push(String(message));
@@ -877,12 +892,13 @@ async function getBytes(server, { path }) {
 }
 
 async function resolveCurrent(root, path) {
-  return join(await realpath(join(root, "current")), path);
+  return join(await resolvePublishedRuntimeFeedRoot(root), path);
 }
 
-async function writeInvalidSnapshotAndSwitchCurrent(root, { kind }) {
-  const source = await realpath(join(root, "current"));
-  const invalid = join(root, "metadata-snapshots", `invalid-${kind}`);
+async function writeInvalidSnapshotAndSwitchCurrent(root) {
+  const source = await resolvePublishedRuntimeFeedRoot(root);
+  const snapshot = randomUUID();
+  const invalid = join(root, "metadata-snapshots", snapshot);
   await mkdir(join(invalid, "stable"), { recursive: true });
   const manifest = JSON.parse(await readFile(join(source, "stable", "LATEST.json"), "utf8"));
   manifest.signature = "c2lnbmF0dXJlLXRhbXBlcmVk";
@@ -891,10 +907,9 @@ async function writeInvalidSnapshotAndSwitchCurrent(root, { kind }) {
     join(invalid, "archive-index.json"),
     await readFile(join(source, "archive-index.json"), "utf8"),
   );
-  const nextLink = join(root, `.current-invalid-${process.pid}-${Date.now()}`);
-  await symlink(relative(root, invalid), nextLink);
-  await rm(join(root, "current"), { force: true });
-  await rename(nextLink, join(root, "current"));
+  const nextPointer = join(root, `current-${snapshot}.json`);
+  await writeFile(nextPointer, JSON.stringify({ snapshot }));
+  await rename(nextPointer, join(root, "current.json"));
 }
 
 async function writeReleaseTree(
