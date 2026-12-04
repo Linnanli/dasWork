@@ -127,6 +127,11 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   )
   assert.match(e2eSource, /runtimeCommandOutput/u)
   assert.match(e2eSource, /expect\(runtimeCommandOutput\)\.toBeTruthy\(\)/u)
+  assert.match(
+    e2eSource,
+    /dynamicFunctionCallResponse\(`response-\$\{nextCallId\}`, nextCallId, 'write_stdin', \{\s*session_id: Number\(sessionId\),\s*chars: ''/u
+  )
+  assert.match(e2eSource, /'The native Runtime command has exited\.'/u)
   assert.match(e2eSource, /officecli:created:6/u)
   assert.match(e2eSource, /runPrimaryRuntimeUpdate\(\{ version: 1 \}\)/u)
   assert.match(e2eSource, /serializeDiagnosticData/u)

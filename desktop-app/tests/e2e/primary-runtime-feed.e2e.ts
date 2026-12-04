@@ -57,6 +57,12 @@ import {
 
 const loaderCallId = 'call-primary-runtime-loader'
 const runtimeCommandCallId = 'call-primary-runtime-presentation-command'
+const runtimeCommandCallIds = [
+  runtimeCommandCallId,
+  `${runtimeCommandCallId}-poll-1`,
+  `${runtimeCommandCallId}-poll-2`
+]
+const runningCommandSession = /^Process running with session ID (-?\d+)\r?$/mu
 const packagedExecutable = process.env['DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE']?.trim()
 const p3bSampleOutput = process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT']?.trim()
 const p3bSampleIndex = Number(process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX'] ?? '0')
@@ -499,10 +505,9 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
           evidenceRecorder.observe('loader')
           return response
         },
-        assistantMessageResponse(
-          'response-runtime-final',
-          'message-runtime-final',
-          'The signed Primary Runtime created, rendered, checked, and previewed the six-page presentation through the native desktop command path.'
+        ...runtimeCommandCallIds.map(
+          (callId, index) => (request: MockRequest) =>
+            runtimeOfficeCommandResultResponse(request, callId, runtimeCommandCallIds[index + 1])
         )
       ]
     })
@@ -634,10 +639,17 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         1
       )
 
-      const runtimeCommandOutput = providerBodies
-        .map((body) => functionCallOutputText(body, runtimeCommandCallId))
-        .find((output): output is string => Boolean(output))
+      const runtimeCommandChunks = runtimeCommandCallIds.flatMap((callId) => {
+        const output = providerBodies
+          .map((body) => functionCallOutputText(body, callId))
+          .find((output): output is string => Boolean(output))
+        return output ? [output] : []
+      })
+      const runtimeCommandOutput = runtimeCommandChunks.join('\n')
       expect(runtimeCommandOutput).toBeTruthy()
+      expect(runtimeCommandChunks.at(-1), 'The native Runtime command has exited.').not.toMatch(
+        runningCommandSession
+      )
       expect(serializeDiagnosticData({ runtimeCommandOutput })).toContain('officecli:created:6')
       const convertedPdf = await readFile(join(workspace.root, 'runtime-dependencies.pdf'))
       expect(convertedPdf.subarray(0, 5).toString('ascii')).toBe('%PDF-')
@@ -1193,6 +1205,29 @@ function runtimeOfficeCommandResponse(
     })
   }
   throw new Error('The pinned app-server did not offer a native command tool for R07.')
+}
+
+function runtimeOfficeCommandResultResponse(
+  request: MockRequest,
+  callId: string,
+  nextCallId?: string
+): ResponsesStep {
+  const body = JSON.parse(request.body) as unknown
+  const output = functionCallOutputText(body, callId)
+  const sessionId = output?.match(runningCommandSession)?.[1]
+  // Slow runners may return an output chunk before the native command exits.
+  if (sessionId && nextCallId) {
+    return dynamicFunctionCallResponse(`response-${nextCallId}`, nextCallId, 'write_stdin', {
+      session_id: Number(sessionId),
+      chars: '',
+      yield_time_ms: 30_000
+    })
+  }
+  return assistantMessageResponse(
+    'response-runtime-final',
+    'message-runtime-final',
+    'The signed Primary Runtime created, rendered, checked, and previewed the six-page presentation through the native desktop command path.'
+  )
 }
 
 function runtimeOfficeCommandSource(
