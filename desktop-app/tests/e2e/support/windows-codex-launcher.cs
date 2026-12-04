@@ -45,7 +45,17 @@ internal static class WindowsCodexLauncher
         {
             try
             {
-                await Console.OpenStandardInput().CopyToAsync(destination);
+                using (Stream input = Console.OpenStandardInput())
+                {
+                    var buffer = new byte[4096];
+                    int length;
+                    while ((length = await input.ReadAsync(buffer, 0, buffer.Length)) != 0)
+                    {
+                        // Each JSON-RPC packet can be smaller than the Process pipe buffer.
+                        await destination.WriteAsync(buffer, 0, length);
+                        await destination.FlushAsync();
+                    }
+                }
             }
             catch (IOException)
             {

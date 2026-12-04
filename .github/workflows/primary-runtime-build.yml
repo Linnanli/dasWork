@@ -49,21 +49,6 @@ jobs:
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
 
-      - name: Download the same-run target-native build artifact for P3 validation
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-${{ matrix.target }}-build-artifacts
-          run-id: 47411319696
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
-
-      - name: Download independently reviewed calibration for final staging
-        if: env.PRIMARY_RUNTIME_MODE == 'final'
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-reviewed-calibration
-          path: ${{ runner.temp }}/reviewed-calibration
-
       - name: Verify the checkout bytes of the packaged credential helper
         shell: bash
         run: |
@@ -80,6 +65,68 @@ jobs:
         run: |
           echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
           node desktop-app/scripts/verify-pinned-codex-cli.mjs
+
+      - name: Prove the compiled Windows fixture forwards real Codex RPC
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { spawn } from 'node:child_process'
+          import { writeFileSync } from 'node:fs'
+          import { createRequire } from 'node:module'
+          import { dirname, join } from 'node:path'
+          import { createInterface } from 'node:readline'
+
+          const fixture = process.env.RUNNER_TEMP
+          const desktop = join(process.env.GITHUB_WORKSPACE, 'desktop-app')
+          const requireDesktop = createRequire(join(desktop, 'package.json'))
+          const requireCodex = createRequire(requireDesktop.resolve('@openai/codex/package.json'))
+          const nativeRoot = dirname(requireCodex.resolve('@openai/codex-win32-x64/package.json'))
+          const native = join(nativeRoot, 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe')
+          writeFileSync(join(fixture, 'native-cli-path.txt'), native)
+          const launcher = spawn(join(fixture, 'daswork-codex-launcher-check.exe'), ['app-server', '--listen', 'stdio://'], {
+            cwd: desktop,
+            env: { ...process.env, CODEX_HOME: join(fixture, 'daswork-codex-launcher-probe') },
+            windowsHide: true,
+            stdio: ['pipe', 'pipe', 'ignore']
+          })
+          const request = (packet) => launcher.stdin.write(JSON.stringify(packet) + '\n')
+          let modelCatalogReceived = false
+          const packets = createInterface({ input: launcher.stdout })
+          const timeout = setTimeout(() => {
+            launcher.kill()
+            console.error('Windows launcher RPC probe timed out')
+            process.exitCode = 1
+          }, 20000)
+          packets.on('line', (line) => {
+            const response = JSON.parse(line)
+            if (response.id === 1 && response.result) {
+              console.log('launcher: INITIALIZE_RECEIVED')
+              request({ method: 'initialized' })
+              request({ id: 2, method: 'model/list', params: { includeHidden: false } })
+            }
+            if (response.id === 2 && Array.isArray(response.result?.data)) {
+              console.log('launcher: MODEL_CATALOG_RECEIVED')
+              modelCatalogReceived = true
+              launcher.stdin.end()
+            }
+          })
+          launcher.on('close', (code) => {
+            clearTimeout(timeout)
+            if (code !== 0 || !modelCatalogReceived) {
+              console.error('Windows launcher did not complete the Codex RPC probe')
+              process.exitCode = 1
+            }
+          })
+          request({ id: 1, method: 'initialize', params: { clientInfo: { name: 'daswork-e2e', version: '0.1.0' } } })
+          NODE
+
+      - name: Download the same-run target-native build artifact for P3 validation
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-${{ matrix.target }}-build-artifacts
+          run-id: 47411319696
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
 
       - name: Build desktop test host once for app-server validation
         if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
