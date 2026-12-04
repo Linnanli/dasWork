@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { access, copyFile, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, sep } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { expect, test } from '@playwright/test'
@@ -49,6 +49,7 @@ import {
   functionCallOutputText,
   providerResponseBodies,
   execCommandResponse,
+  shellCommandResponse,
   startMockBackend,
   type MockRequest,
   type ResponsesStep
@@ -544,10 +545,10 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       await expect(page.locator('[data-role="assistant"]')).toContainText(
         'The ordinary app-server chat stayed responsive while the Runtime installation ran.'
       )
-      const runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
+      let runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
+      const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
+      const cacheRoot = resolvePrimaryRuntimeCacheRoot({ userDataPath, isPackaged: true })
       if (nativeInstallReport) {
-        const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
-        const cacheRoot = resolvePrimaryRuntimeCacheRoot({ userDataPath, isPackaged: true })
         const selected = await readNativeRuntimeSelection(cacheRoot)
         expect(selected.archiveSha256).toBe(
           process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_EXPECTED_SHA256
@@ -567,6 +568,11 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
             2
           ) + '\n'
         )
+      }
+      if (nativeUpgradeControl && nativeUpgradeReport) {
+        expect(packagedExecutable).toBeTruthy()
+        await checkSignedNativeUpgrade(page, cacheRoot, nativeUpgradeControl, nativeUpgradeReport)
+        runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
       }
       runtimeOfficeSkillContract = await expectRuntimeOfficeSkill(page)
       await sendComposerMessage(
@@ -641,15 +647,6 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         .toBe(true)
       await verifyR07Presentation(join(workspace.root, workspace.outputFile))
       await expectR07QaOutputs(workspace)
-      if (nativeUpgradeControl && nativeUpgradeReport) {
-        expect(packagedExecutable).toBeTruthy()
-        await checkSignedNativeUpgrade(
-          page,
-          dependencies.officecli,
-          nativeUpgradeControl,
-          nativeUpgradeReport
-        )
-      }
       evidenceRecorder.observe('artifact')
       const previewResult = await openR07PresentationPreviewAndReadArtifact(
         page,
@@ -690,7 +687,7 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
 
 async function checkSignedNativeUpgrade(
   page: Page,
-  officecli: string,
+  cacheRoot: string,
   controlPath: string,
   reportPath: string
 ): Promise<void> {
@@ -700,10 +697,6 @@ async function checkSignedNativeUpgrade(
     releases: Array<{ version: string; sha256: string; sequence: number; stagedRoot?: string }>
   }
   const [first, upgrade, rollback] = control.releases
-  const directoryMarker = `${sep}versions${sep}${first.sha256}${sep}`
-  const directoryIndex = officecli.indexOf(directoryMarker)
-  expect(directoryIndex).toBeGreaterThan(0)
-  const cacheRoot = officecli.slice(0, directoryIndex)
   const activeA = await readNativeRuntimeSelection(cacheRoot)
   expect(activeA.archiveSha256).toBe(first.sha256)
   expect(activeA.manifestSequence).toBe(first.sequence)
@@ -1120,7 +1113,8 @@ function runtimeOfficeCommandResponse(
       'The Runtime OfficeCLI command was requested before skill contents were verified.'
     )
   }
-  const loaderOutput = functionCallOutputText(JSON.parse(request.body) as unknown, loaderCallId)
+  const body = JSON.parse(request.body) as unknown
+  const loaderOutput = functionCallOutputText(body, loaderCallId)
   if (!loaderOutput) {
     throw new Error(
       'The Runtime OfficeCLI command was requested before loader output was returned.'
@@ -1128,15 +1122,28 @@ function runtimeOfficeCommandResponse(
   }
   const dependencies = parseWorkspaceDependencies(loaderOutput)
   const command = runtimeOfficeCommandSource(dependencies, workspace, skillContract, loaderOutput)
-
-  return execCommandResponse('response-runtime-command', runtimeCommandCallId, {
-    cmd: command,
+  const tools = isRecord(body) && Array.isArray(body.tools) ? body.tools : []
+  const execution = {
     workdir: workspace.root,
-    yield_time_ms: 30_000,
-    sandbox_permissions: 'require_escalated',
+    sandbox_permissions: 'require_escalated' as const,
     justification:
       'The signed Primary Runtime presentation command needs its one-time approved execution path.'
-  })
+  }
+  if (tools.some((tool) => isRecord(tool) && tool.name === 'exec_command')) {
+    return execCommandResponse('response-runtime-command', runtimeCommandCallId, {
+      ...execution,
+      cmd: command,
+      yield_time_ms: 30_000
+    })
+  }
+  if (tools.some((tool) => isRecord(tool) && tool.name === 'shell_command')) {
+    return shellCommandResponse('response-runtime-command', runtimeCommandCallId, {
+      ...execution,
+      command,
+      timeout_ms: 120_000
+    })
+  }
+  throw new Error('The pinned app-server did not offer a native command tool for R07.')
 }
 
 function runtimeOfficeCommandSource(

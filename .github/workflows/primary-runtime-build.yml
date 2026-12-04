@@ -276,10 +276,39 @@ jobs:
           for (const root of roots) {
             const { logs, backendRequests, gatewayStages } = JSON.parse(fs.readFileSync(root, 'utf8'))
             if (Array.isArray(backendRequests)) {
-              const responses = backendRequests.some(
+              const responses = backendRequests.filter(
                 ({ method, url }) => method === 'POST' && /^\/(?:v1\/)?responses$/.test(url)
               )
-              stages.add(responses ? 'model: RESPONSES_REQUEST_SEEN' : 'model: NO_RESPONSES_REQUEST')
+              stages.add(responses.length ? 'model: RESPONSES_REQUEST_SEEN' : 'model: NO_RESPONSES_REQUEST')
+              stages.add('model: RESPONSE_REQUEST_COUNT_' + Math.min(responses.length, 12))
+              const outputs = {
+                'call-primary-runtime-loader': 'LOADER',
+                'call-primary-runtime-presentation-command': 'COMMAND',
+              }
+              const failureClasses = {
+                TOOL_UNAVAILABLE: /(?:tool|function).*(?:not found|unavailable|does not exist)|unsupported call/i,
+                APPROVAL_POLICY: /approval policy|cannot request approval|permissions.*escalation/i,
+                COMMAND_TOO_LONG: /command.*too long|filename.*extension.*too long|os error 206/i,
+                SHELL_FAILURE: /shell.*not found|not recognized as.*cmdlet|failed to spawn|os error 2/i,
+              }
+              for (const { body } of responses) {
+                try {
+                  const request = JSON.parse(body)
+                  for (const tool of request.tools ?? []) {
+                    if (['exec_command', 'shell_command'].includes(tool.name)) {
+                      stages.add('model command tool: ' + tool.name)
+                    }
+                  }
+                  for (const item of request.input ?? []) {
+                    if (item.type !== 'function_call_output' || !Object.hasOwn(outputs, item.call_id)) continue
+                    const name = outputs[item.call_id]
+                    stages.add('R07: ' + name + '_OUTPUT_SEEN')
+                    for (const [category, pattern] of Object.entries(failureClasses)) {
+                      if (pattern.test(JSON.stringify(item.output))) stages.add('R07: ' + name + '_' + category)
+                    }
+                  }
+                } catch {}
+              }
             }
             if (logs.some(line => /UnknownIssuer|unknown issuer|unable to get local issuer/i.test(line))) {
               stages.add('transport: TLS_ISSUER')
@@ -298,6 +327,13 @@ jobs:
                   const method = packet.message?.method
                   if (packet.direction === 'outbound' && ['initialize', 'thread/start', 'turn/start'].includes(method)) {
                     stages.add('rpc: ' + method)
+                  }
+                  if (packet.direction === 'inbound' && ['item/tool/call', 'item/commandExecution/requestApproval'].includes(method)) {
+                    stages.add('rpc: ' + method)
+                  }
+                  const policy = packet.message?.params?.approvalPolicy
+                  if (packet.direction === 'outbound' && ['on-request', 'never', 'untrusted', 'on-failure'].includes(policy)) {
+                    stages.add('approval policy: ' + policy)
                   }
                   if (packet.direction === 'inbound' && method === 'turn/completed') {
                     const status = packet.message?.params?.turn?.status
