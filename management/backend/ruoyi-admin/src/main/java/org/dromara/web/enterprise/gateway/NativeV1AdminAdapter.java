@@ -65,6 +65,10 @@ public final class NativeV1AdminAdapter {
     }
     void synchronizeDepartmentTeam(NativeModelAccessContract.TeamScope scope) {
         permissionWrite("/team/update", scope.updateBody());
+        verifyDepartmentTeamAccess(scope);
+    }
+
+    void verifyDepartmentTeamAccess(NativeModelAccessContract.TeamScope scope) {
         var actual = observeDepartmentTeam(scope);
         if (actual.blocked() != scope.blocked() || !scope.blocked() && !actual.routes().equals(scope.routes()))
             throw unknown();

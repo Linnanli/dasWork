@@ -3,6 +3,7 @@ package org.dromara.web.enterprise.gateway;
 import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.integration.GatewayWriteRecovery;
 import org.dromara.web.enterprise.integration.AiContentHash;
+import org.dromara.web.enterprise.integration.AiContracts.Kind;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -35,13 +36,26 @@ public final class NativeSessionAccessService {
 
     public boolean currentPermissionsVerified() { return journal.currentPermissionsVerified(); }
 
+    public boolean groupPermissionsDrained(String group) {
+        external();
+        var drain = journal.groupDrain(group);
+        if (drain.isEmpty()) return false;
+        for (var work : drain.get().teamsToObserve()) {
+            synchronized (teamLock(work.scope())) {
+                var actual = api.observeDepartmentTeam(work.scope());
+                if (!actual.blocked() && actual.routes().contains(group)) return false;
+            }
+        }
+        return journal.isCurrent(drain.get().batch());
+    }
+
     public boolean keyCleanupVerified(String session) { return journal.keyCleanupVerified(session); }
 
     /** Publish restrictions before expanding a Team, then move existing Keys and remove obsolete memberships. */
     public void applyOrganizationChange(GatewayWriteRecovery.Change change, GatewayWriteRecovery.Progress progress,
                                         boolean transferred, boolean restoring) {
         external();
-        var plan = journal.organizationAccess(change.users(), change.departments());
+        var plan = journal.organizationAccess(change.users(), change.departments(), change.businessKind() == Kind.MODEL_GRANT_CHANGE);
         for (var work : plan.members()) {
             synchronized (employeeLock(work.member().user())) {
                 reconcileMember(progress, work.member());
@@ -260,14 +274,20 @@ public final class NativeSessionAccessService {
     }
 
     private void writeTeam(String batch, NativeModelAccessContract.TeamScope scope) {
-        var started = journal.beginTeam(batch, scope);
-        if (started.isEmpty()) return;
+        var attempt = journal.beginTeam(batch, scope);
+        if (attempt.isEmpty()) return;
+        var started = attempt.get().started();
+        if (attempt.get().observeOnly()) {
+            api.verifyDepartmentTeamAccess(scope);
+            journal.finishTeam(scope, started, "APPLIED", null);
+            return;
+        }
         try {
             api.synchronizeDepartmentTeam(scope);
-            journal.finishTeam(scope, started.get(), "APPLIED", null);
+            journal.finishTeam(scope, started, "APPLIED", null);
         } catch (RuntimeException failure) {
             String reason = code(failure);
-            journal.finishTeam(scope, started.get(), "NATIVE_PERMISSION_WRITE_REJECTED".equals(reason) ? "FAILED" : "UNKNOWN", reason);
+            journal.finishTeam(scope, started, "NATIVE_PERMISSION_WRITE_REJECTED".equals(reason) ? "FAILED" : "UNKNOWN", reason);
             throw failure;
         }
     }

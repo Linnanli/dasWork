@@ -29,12 +29,15 @@ final class NativeHttpFaults implements AutoCloseable {
     private final HttpsServer proxy;
     private final ServerSocket front;
     private final AtomicReference<KeyFault> keyFault = new AtomicReference<>();
+    private final AtomicReference<TeamFault> teamFault = new AtomicReference<>();
     private final AtomicReference<String> lostCreation = new AtomicReference<>();
     private final AtomicBoolean rejectNextHandshake = new AtomicBoolean();
     private final AtomicReference<HttpRequest> delayed = new AtomicReference<>();
     private final AtomicInteger faultCount = new AtomicInteger();
     private final Supplier<URI> origin;
     private final HttpClient client;
+
+    private record TeamFault(String team, Fault fault, AtomicInteger updates) { }
 
     NativeHttpFaults(DeploymentTestTls tls, Supplier<URI> origin) {
         this.origin = origin;
@@ -61,6 +64,16 @@ final class NativeHttpFaults implements AutoCloseable {
     URI uri() { return URI.create("https://localhost:" + front.getLocalPort()); }
     int count() { return faultCount.get(); }
     void next(String key, Fault fault, int count) { keyFault.set(new KeyFault(key, fault, new AtomicInteger(count))); }
+
+    void firstTeamUpdate(String team, Fault fault) {
+        teamFault.set(new TeamFault(team, fault, new AtomicInteger()));
+    }
+
+    int teamUpdates(String team) {
+        var rule = teamFault.get();
+        if (rule == null || !team.equals(rule.team())) throw new IllegalStateException("No update counter for this Team");
+        return rule.updates().get();
+    }
 
     void loseCreationAcknowledgment(String deployment) { lostCreation.set(deployment); }
 
@@ -105,6 +118,10 @@ final class NativeHttpFaults implements AutoCloseable {
                     && active.key().equals(JSON.readValue(body, Map.class).get("key"))) fault = active.fault();
             }
             if (fault != null) active.remaining().decrementAndGet();
+            var team = teamFault.get();
+            boolean trackedTeamUpdate = team != null && path.getPath().equals("/team/update") && body.length > 0
+                && team.team().equals(JSON.readValue(body, Map.class).get("team_id"));
+            if (trackedTeamUpdate && team.updates().incrementAndGet() == 1) fault = team.fault();
             var lost = lostCreation.get();
             boolean loseCreation = lost != null && path.getPath().equals("/model/new") && body.length > 0
                 && JSON.readValue(body, Map.class).get("model_info") instanceof Map<?, ?> info && lost.equals(info.get("id"))
@@ -125,7 +142,11 @@ final class NativeHttpFaults implements AutoCloseable {
                 faultCount.incrementAndGet();
                 return;
             }
-            if (fault == Fault.LOSE_ACK) { faultCount.incrementAndGet(); return; }
+            if (fault == Fault.LOSE_ACK) {
+                if (trackedTeamUpdate && result.statusCode() != 200) throw new IOException("Expected the Team update to commit before losing its HTTP reply");
+                faultCount.incrementAndGet();
+                return;
+            }
             if (fault == Fault.REJECT_REQUEST) { if (result.statusCode() != 422) throw new IOException("Expected native request validation"); faultCount.incrementAndGet(); }
             if (fault == Fault.REJECT_HANDSHAKE) rejectNextHandshake.set(true);
             result.headers().firstValue("Content-Type").ifPresent(type -> exchange.getResponseHeaders().set("Content-Type", type));

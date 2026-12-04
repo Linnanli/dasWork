@@ -13,6 +13,7 @@ import static org.dromara.web.enterprise.model.AiGrantContracts.*;
 /** Current native authorization results on the existing session Key association. */
 public final class NativeSessionAccessRepository {
     record FirstAttempt(String batchId,Instant cutoff) { }
+    record TeamAttempt(Instant started, boolean observeOnly) { }
     record TeamWork(long department, String batchId, NativeModelAccessContract.TeamScope scope) { }
     record MemberAccess(long user, String batchId, NativeV1Contracts.KeyBinding binding,
                         NativeModelAccessContract.TeamScope team, List<String> routes) { }
@@ -113,24 +114,28 @@ public final class NativeSessionAccessRepository {
                     List.of(json.read(row.getString("routes"), String[].class)))), args.toArray());
     }
 
-    /** A changed route set gets its first attempt. An unchanged uncertain result is never sent again. */
-    Optional<Instant> beginTeam(String batch, NativeModelAccessContract.TeamScope scope) {
+    /** Read back an earlier uncertain attempt for the same routes. A changed route set gets its first write. */
+    Optional<TeamAttempt> beginTeam(String batch, NativeModelAccessContract.TeamScope scope) {
         return store.tx(() -> {
             store.lockInstance();
             if (!isCurrent(batch)) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             String routes = json.write(scope.routes());
             var mapping = store.jdbc().queryForMap("""
-                select subject_id,team_access_state,team_access_failure,team_access_routes=?::jsonb as same_routes,
+                select subject_id,team_access_state,team_access_failure,team_access_checked_at,team_access_routes=?::jsonb as same_routes,
                     team_access_state='APPLIED' and team_access_routes @> ?::jsonb as covers_routes
                 from enterprise_ai_native_subject where instance_id=1 and subject_type='DEPARTMENT' and state='VERIFIED'
                     and team_id=? and organization_id=?
                 """, routes, routes, scope.teamId(), scope.organizationId());
-            if (Boolean.TRUE.equals(mapping.get("same_routes"))) {
-                if ("APPLIED".equals(mapping.get("team_access_state"))) return Optional.empty();
-                throw unavailable(Objects.toString(mapping.get("team_access_failure"), "SESSION_ACCESS_TEAM_PENDING"));
-            }
+            boolean sameRoutes = Boolean.TRUE.equals(mapping.get("same_routes"));
+            String state = (String) mapping.get("team_access_state");
+            if (sameRoutes && "APPLIED".equals(state)) return Optional.empty();
             if (owned("departments", EnterpriseStore.number(mapping.get("subject_id"))))
                 throw unavailable("SESSION_ACCESS_OPERATION_PENDING");
+            if (sameRoutes) {
+                if ("PENDING".equals(state) || "UNKNOWN".equals(state))
+                    return Optional.of(new TeamAttempt(EnterpriseStore.instant(mapping.get("team_access_checked_at")), true));
+                throw unavailable(Objects.toString(mapping.get("team_access_failure"), "SESSION_ACCESS_TEAM_PENDING"));
+            }
             requireTeamExpansion(batch, EnterpriseStore.number(mapping.get("subject_id")), scope, Boolean.TRUE.equals(mapping.get("covers_routes")));
             var started = store.jdbc().queryForObject("""
                 update enterprise_ai_native_subject set team_access_routes=?::jsonb,team_access_state='PENDING',
@@ -138,7 +143,7 @@ public final class NativeSessionAccessRepository {
                 where instance_id=1 and subject_type='DEPARTMENT' and team_id=? and organization_id=?
                 returning team_access_checked_at
                 """, Timestamp.class, routes, scope.teamId(), scope.organizationId());
-            return Optional.of(started.toInstant());
+            return Optional.of(new TeamAttempt(started.toInstant(), false));
         });
     }
 
@@ -167,7 +172,7 @@ public final class NativeSessionAccessRepository {
             int changed = store.jdbc().update("""
                 update enterprise_ai_native_subject set team_access_state=?,team_access_failure=?,team_access_checked_at=clock_timestamp()
                 where instance_id=1 and subject_type='DEPARTMENT' and team_id=? and organization_id=?
-                    and team_access_state='PENDING' and team_access_checked_at=?
+                    and team_access_state in ('PENDING','UNKNOWN') and team_access_checked_at=?
                 """, state, failure, scope.teamId(), scope.organizationId(), Timestamp.from(started));
             if (changed != 1 && "APPLIED".equals(state)) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             return null;
@@ -237,6 +242,7 @@ public final class NativeSessionAccessRepository {
     }
 
     record OrganizationAccess(String batch, List<TeamWork> teams, List<MemberWork> members) { }
+    record GroupDrain(String batch, List<TeamWork> teamsToObserve) { }
 
     boolean currentPermissionsVerified() {
         return store.readSnapshot(() -> {
@@ -254,7 +260,28 @@ public final class NativeSessionAccessRepository {
         });
     }
 
-    OrganizationAccess organizationAccess(List<String> users, List<String> departments) {
+    Optional<GroupDrain> groupDrain(String group) {
+        return store.readSnapshot(() -> {
+            var current = permissions.desired(new Subject(SubjectType.ENTERPRISE, "1"));
+            if (current.isEmpty()) return Optional.empty();
+            String batch = current.get().batchId();
+            boolean teamHasRoute = Boolean.TRUE.equals(store.jdbc().queryForObject(
+                "select exists(select 1 " + TEAM_ROWS + """
+                    and (jsonb_exists(m.team_access_routes, ?) or jsonb_exists(desired.routes, ?)))
+                    """, Boolean.class, batch, group, group));
+            if (teamHasRoute) return Optional.empty();
+            boolean keyHasRoute = Boolean.TRUE.equals(store.jdbc().queryForObject(
+                "select exists(select 1 " + SESSION_ROWS + USER_SCOPE
+                    + " left join lateral (" + SCOPE_ROUTES + ") desired on true where " + LIVE + """
+                    and (jsonb_exists(coalesce(k.access_applied,k.specification)->'routes', ?) or jsonb_exists(desired.routes, ?)))
+                    """, Boolean.class, batch, group, group));
+            if (keyHasRoute) return Optional.empty();
+            // An unconfirmed attempt can overwrite the planned routes while the native Team still has its old list.
+            return Optional.of(new GroupDrain(batch, teams(batch, " and m.team_access_state in ('PENDING','UNKNOWN','FAILED')")));
+        });
+    }
+
+    OrganizationAccess organizationAccess(List<String> users, List<String> departments, boolean grantChange) {
         return store.tx(() -> {
             store.lockInstance();
             var current = permissions.desired(new Subject(SubjectType.ENTERPRISE, "1"))
@@ -268,11 +295,19 @@ public final class NativeSessionAccessRepository {
                     select exists(select 1 from sys_user u where u.user_id=? and u.dept_id is not null and u.del_flag='0'
                         and u.status='0' and u.account_status='ACTIVE' and u.credential_kind is null)
                     """, Boolean.class, id))) continue;
-                var member = memberAccess(id);
-                var planned = new ArrayList<KeyAccess>();
                 var rows = store.jdbc().queryForList("select k.* " + SESSION_ROWS + " where u.user_id=? and " + LIVE
-                    + " and k.native_fingerprint is not null order by k.session_ref", id);
+                    + " order by k.session_ref", id);
+                MemberAccess member;
+                try {
+                    member = memberAccess(id);
+                } catch (EnterpriseException failure) {
+                    // An employee with no Key claim and an incomplete mapping takes the current grant at first login.
+                    if (grantChange && rows.isEmpty() && "NATIVE_SUBJECT_NOT_READY".equals(failure.code())) continue;
+                    throw failure;
+                }
+                var planned = new ArrayList<KeyAccess>();
                 for (var row : rows) {
+                    if (row.get("native_fingerprint") == null) continue;
                     var association = keys.association(row);
                     var update = new NativeSessionKeyContract.AccessUpdate(association.specification(), association.nativeKey(),
                         member.binding(), member.routes());
@@ -417,7 +452,7 @@ public final class NativeSessionAccessRepository {
         return permissions.desired(new Subject(SubjectType.USER,String.valueOf(user))).filter(value->!value.removed())
             .orElseThrow(()->unavailable("SESSION_ACCESS_SOURCE_UNAVAILABLE"));
     }
-    private boolean isCurrent(String batch){return Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_permission_head where instance_id=1 and batch_id=?::uuid) and enterprise_ai_native_permission_batch_current(?::uuid)",Boolean.class,batch,batch));}
+    boolean isCurrent(String batch){return Boolean.TRUE.equals(store.jdbc().queryForObject("select exists(select 1 from enterprise_ai_native_permission_head where instance_id=1 and batch_id=?::uuid) and enterprise_ai_native_permission_batch_current(?::uuid)",Boolean.class,batch,batch));}
     boolean live(String session){return !store.jdbc().queryForList("select s.ref from enterprise_ai_session_key k join enterprise_ai_desktop_session s on s.ref=k.session_ref join sys_user u on u.user_id=s.actor_id where s.ref=?::uuid and "+LIVE,session).isEmpty();}
     private static List<Object> firstArgs(FirstAttempt attempt){return List.of(attempt.batchId(),java.sql.Timestamp.from(attempt.cutoff()),attempt.batchId(),java.sql.Timestamp.from(attempt.cutoff()),attempt.batchId());}
     private static EnterpriseException unavailable(String code){return new EnterpriseException(code,409,"会话 Key 授权同步尚未完成，请核对后重试");}

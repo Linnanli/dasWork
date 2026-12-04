@@ -221,7 +221,9 @@ public class NativeCatalogManagement {
         if (group.sent() || (group.pendingDeployment() != null && (!group.pendingDeployment().equals(deployment)
             || !Objects.equals(group.pendingName(), destination)))) throw unknown(group.name());
         var sessionAccess = access.getIfAvailable();
-        if (sessionAccess == null || !sessionAccess.currentPermissionsVerified())
+        boolean drained = sessionAccess != null && (destination == null
+            ? sessionAccess.currentPermissionsVerified() : sessionAccess.groupPermissionsDrained(group.name()));
+        if (!drained)
             throw new EnterpriseException("NATIVE_GROUP_DRAINING", 409, "模型组正在核对现有会话权限，请稍后继续同一操作", Map.of("modelGroup", group.name()));
     }
 

@@ -4,6 +4,9 @@ import org.dromara.web.enterprise.EnterpriseActor;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.EnterpriseStore;
 import org.dromara.web.enterprise.deployment.DeploymentTestTls;
+import org.dromara.web.enterprise.model.AiGrantContracts.Subject;
+import org.dromara.web.enterprise.model.AiGrantContracts.SubjectType;
+import org.dromara.web.enterprise.model.NativeModelPermissionRepository;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -35,6 +38,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.*;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -704,14 +708,115 @@ class NativeManagementPublicHttpIT {
 
         verifyNativeCredentialWrites(admin, lost);
         verifyDepartmentAndImport(admin, nativeJdbc, allowed, newGroup, renamed);
+
+        String otherRoute = "native-catalog-unrelated";
+        String otherDeployment = UUID.randomUUID().toString();
+        assertEquals(List.of(otherDeployment), createDeployments(admin, nativeDeployment(otherDeployment, otherRoute, credential)).get("completed"));
+        String otherGroup = deployment(admin, otherDeployment).get("enterpriseGroupId").toString();
+        changeGrant(admin, enterpriseGrant, "EXPLICIT", List.of(newGroup, otherGroup), List.of());
+        assertAll("Standard deployment authorization and recovery",
+            () -> verifyFirstTeamReadback(admin, nativeJdbc, otherGroup, otherRoute),
+            () -> verifyRenameWhileUnrelatedTeamIsPending(admin, allowed, recreated, renamed, otherGroup),
+            () -> verifyGrantRevocationWithOriginalKey(admin, nativeJdbc, allowed, otherRoute));
+    }
+
+    private void verifyFirstTeamReadback(String admin, JdbcTemplate nativeJdbc, String group, String route) throws Exception {
+        String department = departmentWithUnrelatedGrant(admin, "LOST-TEAM-REPLY", group);
+        int faults = FAULTS.count();
+        var mapping = provision(admin, "DEPARTMENT", department, row ->
+            FAULTS.firstTeamUpdate(row.get("teamId").toString(), NativeHttpFaults.Fault.LOSE_ACK));
+        String team = mapping.get("teamId").toString();
+        await(() -> FAULTS.count() == faults + 1 && "UNKNOWN".equals(teamAccessState(team)));
+        assertEquals(Boolean.FALSE, nativeJdbc.queryForObject("""
+            select blocked from "LiteLLM_TeamTable" where team_id=? and models=array[?]::text[]
+            """, Boolean.class, team, route));
+
+        String login = "team.readback.employee";
+        var person = addCatalogEmployee(admin, department, login);
+        String id = person.get("id").toString();
+        String user = provision(admin, "USER", id).get("nativeId").toString();
+        String password = activateCatalogEmployee(admin, login, person);
+        var projection = application.getBean(NativeModelPermissionRepository.class);
+        await(() -> projection.desired(new Subject(SubjectType.USER, id)).isPresent());
+        var employee = new CatalogEmployee(id, department, team, user, desktopLogin(login, password));
+        assertEquals("APPLIED", teamAccessState(team));
+        assertEquals(1, FAULTS.teamUpdates(team), "The missing Team outcome must be read back without a second write");
+        assertCanRespond(employee, route);
+    }
+
+    private void verifyRenameWhileUnrelatedTeamIsPending(String admin, CatalogEmployee allowed, String deployment,
+                                                        String original, String group) throws Exception {
+        String department = departmentWithUnrelatedGrant(admin, "UNRELATED-TEAM", group);
+        var mapping = provision(admin, "DEPARTMENT", department, row ->
+            FAULTS.firstTeamUpdate(row.get("teamId").toString(), NativeHttpFaults.Fault.REJECT_REQUEST));
+        String team = mapping.get("teamId").toString();
+        await(() -> "FAILED".equals(teamAccessState(team)));
+        assertCanRespond(allowed, original);
+        String renamed = original + "-drained";
+        untilDrained("PATCH", DEPLOYMENTS + "/" + deployment, admin, editModel(renamed));
+        assertEquals("FAILED", teamAccessState(team));
+        assertFalse(nativeVisible(original));
+        assertCanRespond(allowed, renamed);
+    }
+
+    private void verifyGrantRevocationWithOriginalKey(String admin, JdbcTemplate nativeJdbc, CatalogEmployee allowed,
+                                                      String route) throws Exception {
+        assertCanRespond(allowed, route);
+        String alias = "dw-session-" + allowed.session().get("sessionRef");
+        var before = sessionKeys(nativeJdbc, allowed.gatewayUser()).get(alias);
+        String userGrant = CATALOG + "/grants/USER/" + allowed.id();
+        changeGrant(admin, userGrant, "EXPLICIT", List.of(), List.of());
+        assertBlocked(allowed, route);
+        var blocked = sessionKeys(nativeJdbc, allowed.gatewayUser()).get(alias);
+        assertEquals(before.get("token"), blocked.get("token"));
+        assertEquals(before.get("expires"), blocked.get("expires"));
+
+        changeGrant(admin, userGrant, "INHERIT", List.of(), List.of());
+        assertCanRespond(allowed, route);
+        String incomplete = data("POST", "/enterprise/departments", admin, mutation(Map.of("code", "NOT-PROVISIONED",
+            "name", "尚未开通原生 Team", "parentId", allowed.department())), false).get("id").toString();
+        var person = addCatalogEmployee(admin, incomplete, "incomplete.department.employee");
+        String user = provision(admin, "USER", person.get("id").toString()).get("nativeId").toString();
+        activateCatalogEmployee(admin, "incomplete.department.employee", person);
+        assertTrue(sessionKeys(nativeJdbc, user).isEmpty());
+
+        var accepted = setGrant(admin, CATALOG + "/grants/DEPARTMENT/" + allowed.department(), "EXPLICIT", List.of(), List.of());
+        assertEquals(202, accepted.status());
+        String id = map(accepted.body().get("data")).get("operationId").toString();
+        var outcome = await(() -> data("GET", "/enterprise/ai/operations/" + id, admin, null, false),
+            operation -> !Set.of("ACCEPTED", "RUNNING").contains(operation.get("state")));
+        var response = inference(allowed, route);
+        assertEquals("SUCCEEDED", outcome.get("state"),
+            () -> "Department revocation ended in " + outcome.get("state") + ", error " + outcome.get("error")
+                + ", the original Key returned HTTP " + response.statusCode());
+        assertBlocked(response);
+        var after = sessionKeys(nativeJdbc, allowed.gatewayUser()).get(alias);
+        assertEquals(before.get("token"), after.get("token"));
+        assertEquals(before.get("expires"), after.get("expires"));
+    }
+
+    private String departmentWithUnrelatedGrant(String admin, String code, String group) throws Exception {
+        String department = data("POST", "/enterprise/departments", admin,
+            mutation(Map.of("code", code, "name", code)), false).get("id").toString();
+        var response = setGrant(admin, CATALOG + "/grants/DEPARTMENT/" + department, "EXPLICIT", List.of(group), List.of());
+        assertEquals(200, response.status(), response.body().toString());
+        return department;
+    }
+
+    private String teamAccessState(String team) {
+        return jdbc.queryForObject("select team_access_state from enterprise_ai_native_subject where team_id=?", String.class, team);
     }
 
     private void changeGrant(String admin, String path, String mode, List<String> allow, List<String> deny) throws Exception {
-        var rules = map(data("GET", path, admin, null, true).get("rules"));
-        var changed = request("PUT", path, admin,
-            mutation(Map.of("mode", mode, "allow", allow, "deny", deny, "expectedVersion", rules.get("version"))), true);
+        var changed = setGrant(admin, path, mode, allow, deny);
         assertEquals(202, changed.status(), changed.body().toString());
         awaitOperation(admin, map(changed.body().get("data")).get("operationId").toString(), "SUCCEEDED");
+    }
+
+    private Response setGrant(String admin, String path, String mode, List<String> allow, List<String> deny) throws Exception {
+        var rules = map(data("GET", path, admin, null, true).get("rules"));
+        return request("PUT", path, admin,
+            mutation(Map.of("mode", mode, "allow", allow, "deny", deny, "expectedVersion", rules.get("version"))), true);
     }
 
     private void verifyNativeCredentialWrites(String admin, String deployment) throws Exception {
@@ -829,17 +934,27 @@ class NativeManagementPublicHttpIT {
     }
 
     private CatalogEmployee catalogEmployee(String admin, String department, String team, String login) throws Exception {
-        var person = data("POST", "/enterprise/people", admin, mutation(Map.of("login", login, "name", "目录验收员工", "departmentId", department)), false);
+        var person = addCatalogEmployee(admin, department, login);
         String id = person.get("id").toString();
         String nativeUser = provision(admin, "USER", id).get("nativeId").toString();
+        String password = activateCatalogEmployee(admin, login, person);
+        awaitCurrentSessionScope(id, department);
+        return new CatalogEmployee(id, department, team, nativeUser, desktopLogin(login, password));
+    }
+
+    private Map<String, Object> addCatalogEmployee(String admin, String department, String login) throws Exception {
+        return data("POST", "/enterprise/people", admin,
+            mutation(Map.of("login", login, "name", "目录验收员工", "departmentId", department)), false);
+    }
+
+    private String activateCatalogEmployee(String admin, String login, Map<String, Object> person) throws Exception {
         var claim = data("POST", "/enterprise/deliveries/" + person.get("deliveryId") + "/claim", admin, Map.of(), false);
         Object initial = map(((List<?>) claim.get("items")).getFirst()).get("credential");
         var pending = data("POST", "/desktop/auth/login", null, Map.of("login", login, "password", initial), false);
         var password = "目录员工验收!9Qv2rYt4";
         data("POST", "/desktop/auth/change-password", pending.get("token").toString(),
             Map.of("password", password, "confirmPassword", password, "commandId", UUID.randomUUID().toString()), false);
-        awaitCurrentSessionScope(id, department);
-        return new CatalogEmployee(id, department, team, nativeUser, desktopLogin(login, password));
+        return password;
     }
 
     private Response untilDrained(String method, String path, String admin, Object body) throws Exception {
@@ -965,10 +1080,16 @@ class NativeManagementPublicHttpIT {
     }
 
     private Map<String, Object> provision(String admin, String type, String id) throws Exception {
+        return provision(admin, type, id, row -> { });
+    }
+
+    private Map<String, Object> provision(String admin, String type, String id,
+                                          Consumer<Map<String, Object>> beforeProvision) throws Exception {
         String base = "/enterprise/ai/native-subjects";
         var created = request("POST", base, admin, versioned(Map.of("subject", type, "subjectId", id, "initialBudgetAction", "REMOVE")), true);
         assertEquals(201, created.status(), () -> "Provision " + type + ": " + created.body().get("errorCode"));
         var row = map(created.body().get("data"));
+        beforeProvision.accept(row);
         String path = base + "/" + row.get("id");
         var submitted = request("POST", path + ":provision", admin, versioned(Map.of("expectedVersion", row.get("version"))), true);
         assertEquals(202, submitted.status(), () -> "Provision " + type + ": " + submitted.body().get("errorCode"));
