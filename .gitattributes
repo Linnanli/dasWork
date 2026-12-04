@@ -7,5 +7,5 @@ primary-runtime/runtime-hard-limits.json text eol=lf
 primary-runtime/runtime-sources.lock.json text eol=lf
 primary-runtime/runtime-toolchains.lock.json text eol=lf
 
-# Patch-preimage fixtures are byte- and Git-blob-bound across every CI platform.
-primary-runtime/tests/fixtures/presentation-skill-v0.8.0/** -text
+# Desktop verifies the packaged credential helper by its exact SHA-256.
+desktop-app/resources/enterprise-native/credential-helper.mjs text eol=lf
