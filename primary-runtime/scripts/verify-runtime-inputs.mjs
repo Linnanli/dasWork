@@ -8,7 +8,12 @@ import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { assertRuntimeInputsManifest, readRuntimeToolchainsLock, runtimePayloadPaths } from "./runtime-inputs.mjs";
+import {
+  assertRuntimeInputsManifest,
+  libreOfficeSourceReportPath,
+  readRuntimeToolchainsLock,
+  runtimePayloadPaths,
+} from "./runtime-inputs.mjs";
 import { readRuntimeSourcesLock, runtimeFontPathForComponent, sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
 import {
@@ -215,8 +220,7 @@ async function smokeDocumentDependencies() {
 }
 
 async function verifyLibreOfficeSourceReport() {
-  const path = "provenance/libreoffice-source-build.json";
-  const report = await readFile(join(options.inputRoot, path));
+  const report = await readFile(join(options.inputRoot, libreOfficeSourceReportPath));
   const receipt = JSON.parse(report);
   const component = sourceLock.components.native.find((entry) => entry.name === "libreoffice-macos-source");
   if (receipt.schemaVersion !== "daswork-libreoffice-source-build.v1" ||

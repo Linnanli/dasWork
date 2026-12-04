@@ -10,6 +10,8 @@ import {
   artifactsForTarget,
   assertRuntimeInputsManifest,
   isObservedBuilderImageIdentity,
+  isRuntimeInputPath,
+  libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
   validateRuntimeToolchainsLock,
   writeRuntimeInputsManifest,
@@ -548,8 +550,16 @@ test("P1 complex Office fixtures are checked in for copy-edit preservation smoke
 test("platform validation restores each archived input mode from its manifest", async () => {
   const source = await readFile(verifyPlatformScript, "utf8");
 
-  assert.match(source, /const inputFileModes = inputFileModesFromManifest\(inputManifest\)/u);
+  assert.match(source, /const inputFileModes = inputFileModesFromManifest\(inputManifest, target\)/u);
+  assert.match(source, /if \(!isRuntimeInputPath\(entry\.path, target\)\) continue/u);
   assert.match(source, /const mode = inputFileModes\.get\(entry\.path\)/u);
+  for (const target of ["darwin-arm64", "darwin-x64"]) {
+    assert.ok(isRuntimeInputPath(libreOfficeSourceReportPath, target));
+    assert.ok(isRuntimeInputPath("dependencies/native/soffice", target));
+    assert.ok(isRuntimeInputPath("fonts/example/font.ttf", target));
+    assert.ok(!isRuntimeInputPath("provenance/extra.json", target));
+  }
+  assert.ok(!isRuntimeInputPath(libreOfficeSourceReportPath, "linux-x64"));
   assert.match(source, /await chmod\(path, mode\)/u);
   assert.match(source, /archive input \$\{entry\.path\} is not bound/u);
   assert.doesNotMatch(source, /function isExecutableEntry/u);

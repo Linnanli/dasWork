@@ -23,7 +23,10 @@ import {
 } from "./source-lock.mjs";
 import {
   assertRuntimeInputsManifest,
+  isRuntimeInputPath,
+  libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
+  runtimePayloadPaths,
 } from "./runtime-inputs.mjs";
 import {
   assertBudgetWithinHardLimits,
@@ -41,7 +44,6 @@ import {
   assertRuntimeBundleManifest,
   runtimeBundleFormatVersion,
 } from "../bundle-manifest.mjs";
-import { runtimePayloadPaths } from "./runtime-inputs.mjs";
 
 const builderName = "@daswork/primary-runtime-builder";
 const outputArchiveName = "primary-runtime.zip";
@@ -106,7 +108,7 @@ await mkdir(outputRoot, { recursive: true });
 const bundleVersion =
   argumentsValue.version ?? `${lock.builderVersion}+${target}`;
 const inputEntries = await withEntryDigests(
-  await collectInputEntries(inputRoot),
+  await collectInputEntries(inputRoot, target),
 );
 const bundledSkillEntries = await withEntryDigests(
   await collectBundledSkillEntries(),
@@ -268,7 +270,7 @@ function buildRuntimeManifest({
     bundledSkills: bundledSkillFileManifest(bundledSkillEntries),
     sourceDigests: [
       ...inputEntries
-        .filter((entry) => entry.path === "provenance/libreoffice-source-build.json")
+        .filter((entry) => entry.path === libreOfficeSourceReportPath)
         .map(({ path, sha256 }) => ({ path, sha256 })),
       {
         path: "provenance/source-lock.json",
@@ -326,15 +328,10 @@ async function collectBundledSkillEntries() {
     .map((entry) => ({ ...entry, path: `skills/${entry.path}` }));
 }
 
-async function collectInputEntries(inputRoot) {
+async function collectInputEntries(inputRoot, target) {
   const entries = [];
   await collectDirectory({ root: inputRoot, directory: inputRoot, entries });
-  return entries.filter(
-    (entry) =>
-      entry.path.startsWith("dependencies/") ||
-      entry.path.startsWith("fonts/") ||
-      entry.path === "provenance/libreoffice-source-build.json",
-  );
+  return entries.filter((entry) => isRuntimeInputPath(entry.path, target));
 }
 
 async function collectDirectory({ root, directory, entries }) {

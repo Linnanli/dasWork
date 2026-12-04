@@ -29,6 +29,7 @@ import {
   assertCachedArtifact,
   contentAddressedCachePath,
   isObservedBuilderImageIdentity,
+  libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
   writeRuntimeInputsManifest,
 } from "./runtime-inputs.mjs";
@@ -517,7 +518,7 @@ async function materializeNativeRecipes({
         "--output", sourceRoot,
         "--jobs", "3",
       ], { label: "locked macOS LibreOffice build", timeoutMs: 300 * 60 * 1000, streamOutput: true });
-      const report = join(outputRoot, "provenance", "libreoffice-source-build.json");
+      const report = join(outputRoot, libreOfficeSourceReportPath);
       await mkdir(dirname(report), { recursive: true });
       await copyFile(join(sourceRoot, "source-build-report.json"), report);
     } else {

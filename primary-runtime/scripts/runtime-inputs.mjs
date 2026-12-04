@@ -11,6 +11,16 @@ export const runtimeToolchainsSchema =
   "daswork-primary-runtime-toolchains.v2";
 export const runtimeInputsManifestSchema =
   "daswork-primary-runtime-inputs.v1";
+export const libreOfficeSourceReportPath = "provenance/libreoffice-source-build.json";
+
+export function isRuntimeInputPath(path, target) {
+  return (
+    isRelativePath(path) &&
+    (path.startsWith("dependencies/") ||
+      path.startsWith("fonts/") ||
+      (target.startsWith("darwin-") && path === libreOfficeSourceReportPath))
+  );
+}
 
 const targetSet = new Set(supportedRuntimeTargets);
 const targetKeys = new Set([
