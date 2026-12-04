@@ -229,6 +229,7 @@ try {
       : undefined,
   });
   await materializeNativeRecipes({
+    target,
     targetToolchain,
     componentsByName,
     artifactsByName,
@@ -471,6 +472,7 @@ async function materializeFonts({
 }
 
 async function materializeNativeRecipes({
+  target,
   targetToolchain,
   componentsByName,
   artifactsByName,
@@ -536,7 +538,7 @@ async function materializeNativeRecipes({
         });
       }
     } else {
-      await materializePrebuiltNativeRecipe({ recipe, buildRoot });
+      await materializePrebuiltNativeRecipe({ target, recipe, buildRoot });
     }
     for (const output of recipe.outputs) {
       const source =
@@ -610,7 +612,7 @@ function addLockedNativeDependencyPrefixes({ file, args, dependencyPrefixes }) {
   ];
 }
 
-async function materializePrebuiltNativeRecipe({ recipe, buildRoot }) {
+async function materializePrebuiltNativeRecipe({ target, recipe, buildRoot }) {
   if (recipe.toolchain.extraction !== "dpkg-deb-readonly") return;
   if (target !== "linux-x64") {
     throw new Error(

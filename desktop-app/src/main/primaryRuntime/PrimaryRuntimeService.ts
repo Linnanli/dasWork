@@ -686,7 +686,7 @@ export class PrimaryRuntimeService {
         // product release replaces it even when a version label was reused.
         const available =
           diagnostic.status !== 'unsupported' &&
-          (diagnostic.manifest?.legacyV2 === true || activeVersion !== descriptor.version)
+          (activeVersion !== descriptor.version)
         this.checkedActiveVersion = activeVersion
         this.updateAvailable = available
         this.lastUpdateCheckFailure = null

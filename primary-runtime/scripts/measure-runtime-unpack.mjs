@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
+import { runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
 import { sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
 import { readStoredZipArchive } from "./zip-writer.mjs";
@@ -18,7 +19,7 @@ const runtime = readJsonEntry(entryMap, "runtime.json");
 const externalProvenance = JSON.parse(await readFile(options.provenancePath, "utf8"));
 const [platform, arch] = target.split("-");
 if (
-  runtime.bundleFormatVersion !== 3 ||
+  runtime.bundleFormatVersion !== runtimeBundleFormatVersion ||
   runtime.target?.platform !== platform ||
   runtime.target?.arch !== arch
 ) {

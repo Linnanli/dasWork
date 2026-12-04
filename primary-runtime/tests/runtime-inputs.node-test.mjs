@@ -787,40 +787,17 @@ test("P1 scripts resolve default lock paths through file URLs safely on Windows"
   }
 });
 
-test("v3 Runtime no longer requires a Node ZIP executable for Office capability", async () => {
-  const [verifier, builder] = await Promise.all([
-    readFile(verifyInputsScript, "utf8"),
-    readFile(resolve(import.meta.dirname, "../scripts/build-runtime.mjs"), "utf8"),
-  ]);
-
-  assert.doesNotMatch(verifier, /dependencies\/node\/node\.exe/u);
-  assert.doesNotMatch(builder, /dependencies\/node\/node\.exe/u);
-  assert.match(builder, /bundleFormatVersion: 3/u);
+test("Runtime resolves locked language and Office tool paths for all release targets", async () => {
+  const { runtimePayloadPaths } = await import("../scripts/runtime-inputs.mjs");
+  const { targets } = JSON.parse(await readFile(toolchainsLockPath, "utf8"));
+  for (const [target, toolchain] of Object.entries(targets)) {
+    const paths = runtimePayloadPaths(target, toolchain);
+    assert.ok(paths.node.startsWith("dependencies/node/"));
+    assert.ok(paths.python.startsWith("dependencies/python/"));
+    assert.match(paths.binaries.soffice, /soffice(?:\.com)?$/u);
+    assert.match(paths.binaries.officecli, /officecli(?:\.exe)?$/u);
+  }
 });
-
-
-test("v3 Runtime input verification uses OfficeCLI and does not require LibreOffice", async () => {
-  const verifier = await readFile(verifyInputsScript, "utf8");
-
-  assert.match(verifier, /DASWORK_PRIMARY_RUNTIME_VERIFY_COMMAND_TIMEOUT_MS/u);
-  assert.match(verifier, /primary-runtime:verify-inputs\] start/u);
-  assert.match(verifier, /officecli-version/u);
-  assert.match(verifier, /officecli-view-pptx-svg/u);
-  assert.match(verifier, /poppler-pdfinfo-version/u);
-  assert.doesNotMatch(verifier, /libreoffice-version/u);
-  assert.doesNotMatch(verifier, /PPTX_RUNTIME_SOFFICE_USER_INSTALLATION/u);
-  assert.doesNotMatch(verifier, /name === "soffice"/u);
-  assert.match(verifier, /timed out after \$\{defaultCommandTimeoutMs\}ms/u);
-  assert.doesNotMatch(verifier, /runRawCommand\("(?:ldd|otool)"/u);
-
-  const patch = await readFile(
-    resolve(import.meta.dirname, "../patches/presentation-skill-runtime-v0.8.0.patch"),
-    "utf8",
-  );
-  assert.match(patch, /PPTX_RUNTIME_SOFFICE_USER_INSTALLATION/u);
-  assert.match(patch, /Runtime LibreOffice conversion failed/u);
-});
-
 
 test("materialization keeps source-build intermediates outside the immutable input root", async () => {
   const source = await readFile(materializeScript, "utf8");
@@ -842,7 +819,7 @@ test("Runtime manifest exposes OfficeCLI as a native binary without bundling pre
   ]);
 
   assert.match(materializer, /materializeOfficeCli/u);
-  assert.match(verifier, /for \(const binary of manifest\.binaries/u);
+  assert.match(verifier, /assertRuntimeBundleFiles\(manifest, entryMap\)/u);
   assert.doesNotMatch(materializer, /writeRuntimePluginMarketplace/u);
 });
 

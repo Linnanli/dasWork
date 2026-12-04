@@ -4,6 +4,11 @@ import { createHash } from 'node:crypto'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 
 import {
+  pythonPackageMetadataPath,
+  runtimeManifestRecovery
+} from '../../../../primary-runtime/bundle-manifest.mjs'
+
+import {
   PRIMARY_RUNTIME_MANIFEST_FILENAME,
   readPrimaryRuntimeManifest
 } from './PrimaryRuntimeManifest'
@@ -58,7 +63,7 @@ export class PrimaryRuntimeDiagnostics {
         issues: [
           {
             code: 'invalid-manifest',
-            message: 'Primary Runtime manifest is missing or invalid.',
+            message: runtimeManifestRecovery,
             path: join(runtimeRoot, PRIMARY_RUNTIME_MANIFEST_FILENAME)
           }
         ]
@@ -93,76 +98,35 @@ export class PrimaryRuntimeDiagnostics {
       }
     }
 
-    const nodePath = manifest.node
-      ? await resolveRuntimeFile(runtimeRoot, manifest.node.path, issues, {
-          executable: true
-        })
-      : null
-    const nodePackages = await resolveNodePackages(runtimeRoot, manifest.nodePackages ?? [], issues)
-
-    const pythonPath = manifest.python
-      ? await resolveRuntimeFile(runtimeRoot, manifest.python.path, issues, { executable: true })
-      : null
-    const pythonPackages = manifest.python?.packages
-      ? await resolveDirectories(runtimeRoot, manifest.python.packages, issues)
-      : []
-    const binaries = await resolveBinaries(runtimeRoot, manifest.binaries ?? [], issues)
-    validateRequiredBinaries(manifest, binaries, issues)
-    const fonts = await resolveFonts(runtimeRoot, manifest.fonts ?? [], issues)
+    const nodePath = await resolveRuntimeFile(runtimeRoot, manifest.node.path, issues, {
+      executable: true
+    })
+    const nodePackages = await resolveNodePackages(runtimeRoot, manifest.nodePackages, issues)
+    const pythonPath = await resolveRuntimeFile(runtimeRoot, manifest.python.path, issues, {
+      executable: true
+    })
+    const pythonPackages = await resolvePythonPackages(runtimeRoot, manifest.python.packages, issues)
+    const binaries = await resolveBinaries(runtimeRoot, manifest.binaries, issues)
+    const fonts = await resolveFonts(runtimeRoot, manifest.fonts, issues)
     await resolveBundledPlugins(runtimeRoot, manifest.bundledPlugins ?? [], issues)
-    await resolveBundledSkills(runtimeRoot, manifest.bundledSkills ?? [], issues)
-    await verifySourceDigests(runtimeRoot, manifest.sourceDigests ?? [], issues)
+    await resolveBundledSkills(runtimeRoot, manifest.bundledSkills, issues)
+    await verifySourceDigests(runtimeRoot, manifest.sourceDigests, issues)
 
-    if (issues.length > 0 || (manifest.node && !nodePath)) {
+    if (issues.length > 0 || !nodePath || !pythonPath) {
       return { status: 'broken', root: runtimeRoot, manifest, issues }
     }
 
     const dependencies: PrimaryRuntimeDependencies = {
       root: runtimeRoot,
       bundleVersion: manifest.bundleVersion,
-      ...(manifest.node && nodePath
-        ? {
-            node: {
-              path: nodePath,
-              ...(manifest.node.version ? { version: manifest.node.version } : {})
-            }
-          }
-        : {}),
+      node: { path: nodePath, version: manifest.node.version },
       nodePackages,
-      ...(manifest.python && pythonPath
-        ? {
-            python: {
-              path: pythonPath,
-              ...(manifest.python.version ? { version: manifest.python.version } : {}),
-              packages: pythonPackages
-            }
-          }
-        : {}),
+      python: { path: pythonPath, version: manifest.python.version, packages: pythonPackages },
       binaries,
       fonts
     }
 
     return { status: 'ready', root: runtimeRoot, manifest, dependencies, issues: [] }
-  }
-}
-
-function validateRequiredBinaries(
-  manifest: PrimaryRuntimeManifest,
-  binaries: readonly { name: string; path: string }[],
-  issues: PrimaryRuntimeDiagnosticIssue[]
-): void {
-  const requiredBinaryNames = [
-    ...(manifest.binaries ?? [])
-      .filter((entry) => entry.required === true)
-      .map((entry) => entry.name),
-    ...(manifest.bundleFormatVersion === 3 ? ['officecli'] : [])
-  ]
-  for (const name of new Set(requiredBinaryNames)) {
-    if (binaries.some((binary) => binary.name === name)) continue
-    issues.push({
-      code: 'missing-binary',
-      message: `Primary Runtime is missing required binary: ${name}.`
-    })
   }
 }
 
@@ -185,7 +149,7 @@ async function resolveNodePackages(
   return resolved
 }
 
-async function resolveDirectories(
+async function resolvePythonPackages(
   root: string,
   packages: readonly PrimaryRuntimePackageManifest[],
   issues: PrimaryRuntimeDiagnosticIssue[]
@@ -194,6 +158,7 @@ async function resolveDirectories(
   for (const entry of packages) {
     const path = await resolveRuntimeDirectory(root, entry.path, issues)
     if (!path) continue
+    if (!(await resolveRuntimeFile(root, pythonPackageMetadataPath(entry), issues, { executable: false }))) continue
     resolved.push({
       name: entry.name,
       ...(entry.version ? { version: entry.version } : {}),
@@ -350,10 +315,9 @@ async function resolveBundledSkills(
     const path = await resolveRuntimeFile(root, skill.path, issues, { executable: false })
     if (!path) continue
     try {
-      const digest = createHash('sha256')
-        .update(await readFile(path))
-        .digest('hex')
-      if (digest !== skill.sha256) {
+      const contents = await readFile(path)
+      const digest = createHash('sha256').update(contents).digest('hex')
+      if (contents.byteLength !== skill.sizeBytes || digest !== skill.sha256) {
         issues.push({
           code: 'bundled-skill-digest-mismatch',
           message: 'Runtime-owned bundled skill digest does not match its manifest.',

@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
 import { sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
 import { readStoredZipArchive } from "./zip-writer.mjs";
@@ -24,7 +25,7 @@ const inputManifest = JSON.parse(
 const inputFileModes = inputFileModesFromManifest(inputManifest);
 const [platform, arch] = target.split("-");
 if (
-  runtimeManifest.bundleFormatVersion !== 3 ||
+  runtimeManifest.bundleFormatVersion !== runtimeBundleFormatVersion ||
   runtimeManifest.target?.platform !== platform ||
   runtimeManifest.target?.arch !== arch
 ) {

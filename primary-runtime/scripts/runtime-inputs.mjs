@@ -653,3 +653,19 @@ function isHttpsUrl(value) {
     return false;
   }
 }
+
+export function runtimePayloadPaths(target, toolchain) {
+  const windows = target === "win32-x64";
+  const binaryPaths = (recipe) => {
+    const closure = toolchain.nativeRecipes.find((item) => item.name === recipe)?.closure;
+    if (!closure) throw new Error(`Primary Runtime toolchain lacks the ${recipe} recipe for ${target}.`);
+    return closure.entrypoints;
+  };
+  const [pdfinfo, pdftoppm] = binaryPaths("poppler");
+  return {
+    node: windows ? "dependencies/node/node.exe" : "dependencies/node/bin/node",
+    python: windows ? "dependencies/python/python.exe" : "dependencies/python/bin/python",
+    pythonPackages: "dependencies/python/packages",
+    binaries: { pdfinfo, pdftoppm, officecli: binaryPaths("officecli")[0], soffice: binaryPaths("libreoffice")[0] },
+  };
+}
