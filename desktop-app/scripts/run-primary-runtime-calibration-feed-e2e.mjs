@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { createHash, generateKeyPairSync } from 'node:crypto'
 import { once } from 'node:events'
 import { createReadStream } from 'node:fs'
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, link, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -57,6 +57,15 @@ try {
         ...environment,
         DASWORK_APP_TOOLS_LIVE_TRACE_REPORT: join(reportRoot, 'live-tools.json'),
         DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY: join(reportRoot, 'preview'),
+        ...(fixture.upgradeControlPath
+          ? {
+              DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_CONTROL: fixture.upgradeControlPath,
+              DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_REPORT: join(
+                reportRoot,
+                'upgrade-rollback.json'
+              )
+            }
+          : {}),
         ...libreOfficeEnvironment(options, fixture)
       },
       { assetReceiptPath: join(reportRoot, 'packaged-app-assets.json') }
@@ -118,14 +127,18 @@ try {
 }
 
 async function runLibreOfficeSandbox(input, fixture, environment) {
-  return run(process.execPath, [
-    'node_modules/@playwright/test/cli.js',
-    'test',
-    'tests/e2e/primary-runtime-feed.e2e.ts',
-    '--grep',
-    'AT-RT-LIBREOFFICE-SANDBOX',
-    '--reporter=line'
-  ], { ...environment, ...libreOfficeEnvironment(input, fixture) })
+  return run(
+    process.execPath,
+    [
+      'node_modules/@playwright/test/cli.js',
+      'test',
+      'tests/e2e/primary-runtime-feed.e2e.ts',
+      '--grep',
+      'AT-RT-LIBREOFFICE-SANDBOX',
+      '--reporter=line'
+    ],
+    { ...environment, ...libreOfficeEnvironment(input, fixture) }
+  )
 }
 
 function libreOfficeEnvironment(input, fixture) {
@@ -138,6 +151,84 @@ function libreOfficeEnvironment(input, fixture) {
 }
 
 async function createP1aCalibrationFeedFixture(root, input) {
+  const firstRelease = await readCalibrationCandidate(input)
+  const host = '127.0.0.1'
+  const port = await reserveLoopbackPort(host)
+  const origin = `https://${host}:${port}`
+  const manifestKey = generateFeedKey()
+  const manifestPublicKeys = JSON.stringify({
+    'p3b-calibration-manifest-v1': manifestKey.publicKey
+  })
+  const repositoryRoot = join(root, 'repository')
+  const stagedRoot = join(repositoryRoot, 'staged')
+  const publishInputs = { origin, manifestKey }
+  const firstArchive = await stageCalibrationCandidate(stagedRoot, 1, firstRelease, publishInputs)
+  let upgradeControlPath
+  if (input.upgradeRoot) {
+    const provenance = join(input.upgradeRoot, 'provenance.json')
+    const identity = JSON.parse(await readFile(provenance, 'utf8'))
+    const secondRelease = await readCalibrationCandidate({
+      target: input.target,
+      archive: join(input.upgradeRoot, 'primary-runtime.zip'),
+      p1aReceipt: join(input.upgradeRoot, 'build-unpack-measurement.json'),
+      version: identity.bundleVersion,
+      sha256: identity.archiveSha256,
+      provenance
+    })
+    if (
+      secondRelease.version === firstRelease.version ||
+      secondRelease.sha256 === firstRelease.sha256
+    ) {
+      throw new Error('Native upgrade validation requires two distinct archives and versions.')
+    }
+
+    const upgradeRoot = join(repositoryRoot, 'staged-upgrade')
+    const returnRoot = join(repositoryRoot, 'staged-return')
+    await stageCalibrationCandidate(upgradeRoot, 2, secondRelease, publishInputs)
+    await stageCalibrationCandidate(
+      returnRoot,
+      3,
+      { ...firstRelease, stagedArchive: firstArchive },
+      publishInputs
+    )
+    upgradeControlPath = join(root, 'native-upgrade-control.json')
+    await writeJson(upgradeControlPath, {
+      repositoryRoot,
+      manifestPublicKeys,
+      releases: [
+        { version: firstRelease.version, sha256: firstRelease.sha256, sequence: 1 },
+        {
+          version: secondRelease.version,
+          sha256: secondRelease.sha256,
+          sequence: 2,
+          stagedRoot: upgradeRoot
+        },
+        {
+          version: firstRelease.version,
+          sha256: firstRelease.sha256,
+          sequence: 3,
+          stagedRoot: returnRoot
+        }
+      ]
+    })
+  }
+  const tls = await createPrimaryRuntimeLocalTls(root)
+  return {
+    archiveSha256: firstRelease.sha256,
+    host,
+    port,
+    repositoryRoot,
+    stagedRoot,
+    tls,
+    manifestPublicKeys,
+    upgradeControlPath
+  }
+}
+
+async function readCalibrationCandidate(input) {
+  if (typeof input.version !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._+-]*$/u.test(input.version)) {
+    throw new Error('P3b Main-overlap feed candidate version is invalid.')
+  }
   const archive = await stat(input.archive)
   const archiveSha256 = await sha256File(input.archive)
   if (archiveSha256 !== input.sha256) {
@@ -165,54 +256,48 @@ async function createP1aCalibrationFeedFixture(root, input) {
     throw new Error('P3b Main-overlap feed requires a P1a receipt bound to the archive.')
   }
 
-  const host = '127.0.0.1'
-  const port = await reserveLoopbackPort(host)
-  const origin = `https://${host}:${port}`
-  const manifestKey = generateFeedKey()
+  return {
+    ...input,
+    sha256: archiveSha256,
+    archiveSizeBytes: archive.size,
+    budget: calibrationFeedBudget(archive.size, measurement.unpackedBytes)
+  }
+}
+
+async function stageCalibrationCandidate(stagedRoot, sequence, input, { origin, manifestKey }) {
   const now = Date.now()
-  const issuedAt = new Date(now).toISOString()
-  const expiresAt = new Date(now + 60 * 60 * 1000).toISOString()
-  const budget = calibrationFeedBudget(archive.size, measurement.unpackedBytes)
+  const [platform, arch] = input.target.split('-')
   const manifest = signFeedMetadata(
     {
       schemaVersion: 1,
-      sequence: 1,
+      sequence,
       channel,
-      issuedAt,
-      expiresAt,
+      issuedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + 60 * 60 * 1000).toISOString(),
       keyId: 'p3b-calibration-manifest-v1',
       releases: [
         {
-          platform: input.target.split('-')[0],
-          arch: input.target.split('-')[1],
+          platform,
+          arch,
           version: input.version,
           archiveFormat: 'zip',
           archiveUrl: `${origin}/v1/runtime/archives/${input.version}/${input.target}/primary-runtime.zip`,
-          archiveSizeBytes: archive.size,
-          archiveSha256,
-          budget
+          archiveSizeBytes: input.archiveSizeBytes,
+          archiveSha256: input.sha256,
+          budget: input.budget
         }
       ]
     },
     manifestKey.privateKey
   )
-  const repositoryRoot = join(root, 'repository')
-  const stagedRoot = join(repositoryRoot, 'staged')
   const archiveRoot = join(stagedRoot, 'archives', input.version, input.target)
+  const archivePath = join(archiveRoot, 'primary-runtime.zip')
   await writeJson(join(stagedRoot, channel, 'LATEST.json'), manifest)
   await mkdir(archiveRoot, { recursive: true })
-  await copyFile(input.archive, join(archiveRoot, 'primary-runtime.zip'))
+  if (input.stagedArchive) await link(input.stagedArchive, archivePath)
+  else await copyFile(input.archive, archivePath)
   await copyFile(input.provenance, join(archiveRoot, 'provenance.json'))
-  const tls = await createPrimaryRuntimeLocalTls(root)
-  return {
-    archiveSha256,
-    host,
-    port,
-    repositoryRoot,
-    stagedRoot,
-    tls,
-    manifestPublicKeys: JSON.stringify({ 'p3b-calibration-manifest-v1': manifestKey.publicKey })
-  }
+  return archivePath
 }
 
 function calibrationFeedBudget(archiveBytes, unpackedBytes) {
@@ -286,6 +371,10 @@ function parseOptions(argv) {
   const sha256 = required('--sha256').toLowerCase()
   if (!/^[a-f0-9]{64}$/u.test(sha256)) throw new Error('P3b Main-overlap feed SHA256 is invalid.')
   const packaged = values.get('--packaged') === 'true'
+  const upgradeRoot = values.get('--upgrade-root')
+  if (upgradeRoot && !packaged) {
+    throw new Error('Native archive upgrades are verified through the packaged host.')
+  }
   const libreOfficeOnly = values.get('--libreoffice-only') === 'true'
   if (libreOfficeOnly && (packaged || process.platform !== 'darwin')) {
     throw new Error('The LibreOffice-only validation requires a native macOS development host.')
@@ -294,6 +383,7 @@ function parseOptions(argv) {
   return {
     target,
     packaged,
+    ...(upgradeRoot ? { upgradeRoot: resolve(upgradeRoot) } : {}),
     ...(verifyLibreOffice
       ? { libreOfficeSourceReport: resolve(required('--libreoffice-source-report')) }
       : {}),

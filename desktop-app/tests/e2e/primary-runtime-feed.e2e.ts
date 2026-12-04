@@ -1,10 +1,15 @@
 import { createHash } from 'node:crypto'
 import { access, copyFile, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page, TestInfo } from '@playwright/test'
+
+import {
+  parseFeedPublicKeyring,
+  publishRepository
+} from '../../../services/primary-runtime-feed/src/repository.mjs'
 
 import {
   attachDiagnostics,
@@ -51,6 +56,8 @@ const p3bSampleIndex = Number(process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_IN
 const appToolsLiveTraceReportPath = process.env['DASWORK_APP_TOOLS_LIVE_TRACE_REPORT']?.trim()
 const r07VisualArtifactDirectory = process.env['DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY']?.trim()
 const libreOfficeReportDirectory = process.env.DASWORK_RUNTIME_LIBREOFFICE_REPORT_DIRECTORY
+const nativeUpgradeControl = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_CONTROL
+const nativeUpgradeReport = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_REPORT
 const primaryRuntimeE2eTimeoutMs = 600_000
 const primaryRuntimeReadinessTimeoutMs = 300_000
 
@@ -137,13 +144,21 @@ if (libreOfficeReportDirectory) {
       const workspaceReports = join(root, 'reports')
       await Promise.all([
         copyFile(verifier, verifierPath),
-        ...inputs.map(([format, path]) => copyFile(join(repoRoot, path), join(root, `input.${format}`)))
+        ...inputs.map(([format, path]) =>
+          copyFile(join(repoRoot, path), join(root, `input.${format}`))
+        )
       ])
       const backend = await startMockBackend({
         responses: [
-          dynamicFunctionCallResponse('response-lo-loader', loader, 'load_workspace_dependencies', {}, {
-            namespace: 'daswork_app'
-          }),
+          dynamicFunctionCallResponse(
+            'response-lo-loader',
+            loader,
+            'load_workspace_dependencies',
+            {},
+            {
+              namespace: 'daswork_app'
+            }
+          ),
           (request) => {
             const output = functionCallOutputText(JSON.parse(request.body) as unknown, loader) ?? ''
             const verifiedPath = (label: string, hasVersion = false): string => {
@@ -158,14 +173,37 @@ if (libreOfficeReportDirectory) {
             const pdfinfo = verifiedPath('- pdfinfo')
             const pdftoppm = verifiedPath('- pdftoppm')
             const pdftotext = join(dirname(pdfinfo), 'pdftotext')
-            const commands = inputs.map(([format, , token]) =>
-              [
-                node, verifierPath, '--binary', soffice, '--input', join(root, `input.${format}`),
-                '--report-dir', workspaceReports, '--label', format,
-                '--mode', 'enabled', '--environment-class', 'app-server-restricted',
-                '--expected-pages', '1', '--expected-text', token, '--pdfinfo', pdfinfo,
-                '--pdftotext', pdftotext, '--pdftoppm', pdftoppm, '--expect-success'
-              ].map(shellQuote).join(' ') + ' || status=1'
+            const commands = inputs.map(
+              ([format, , token]) =>
+                [
+                  node,
+                  verifierPath,
+                  '--binary',
+                  soffice,
+                  '--input',
+                  join(root, `input.${format}`),
+                  '--report-dir',
+                  workspaceReports,
+                  '--label',
+                  format,
+                  '--mode',
+                  'enabled',
+                  '--environment-class',
+                  'app-server-restricted',
+                  '--expected-pages',
+                  '1',
+                  '--expected-text',
+                  token,
+                  '--pdfinfo',
+                  pdfinfo,
+                  '--pdftotext',
+                  pdftotext,
+                  '--pdftoppm',
+                  pdftoppm,
+                  '--expect-success'
+                ]
+                  .map(shellQuote)
+                  .join(' ') + ' || status=1'
             )
             return execCommandResponse('response-lo-convert', convert, {
               cmd: ['status=0', ...commands, 'exit "$status"'].join('\n'),
@@ -173,7 +211,11 @@ if (libreOfficeReportDirectory) {
               yield_time_ms: 30_000
             })
           },
-          assistantMessageResponse('response-lo-final', 'message-lo-final', 'LibreOffice conversions ran.')
+          assistantMessageResponse(
+            'response-lo-final',
+            'message-lo-final',
+            'LibreOffice conversions ran.'
+          )
         ]
       })
       const logs: string[] = []
@@ -183,27 +225,38 @@ if (libreOfficeReportDirectory) {
         const directory = entries.find((name) => name.startsWith(`${format}-`))
         if (!directory) return undefined
         const path = join(workspaceReports, directory, 'report.json')
-        return access(path).then(() => path, () => undefined)
+        return access(path).then(
+          () => path,
+          () => undefined
+        )
       }
 
       try {
         app = await launchApp(backend, logs, {
           cwd: root,
           launchTimeoutMs: 90_000,
-          ...(packagedExecutable ? { executablePath: packagedExecutable, args: [] } : { args: [appRoot] }),
+          ...(packagedExecutable
+            ? { executablePath: packagedExecutable, args: [] }
+            : { args: [appRoot] }),
           environment: { CODEX_APP_SERVER_BIN: undefined }
         })
         const page = await app.firstWindow()
         collectRendererLogs(page, logs)
         await createLocalProject(page, 'LibreOffice PDF conversion', root)
         await expectPrimaryRuntimeReady(page, logs)
-        await sendComposerMessage(page, 'Convert the three workspace documents to PDF in the sandbox.')
+        await sendComposerMessage(
+          page,
+          'Convert the three workspace documents to PDF in the sandbox.'
+        )
         await expect(page.locator('[data-role="assistant"]').last()).toContainText(
-          'LibreOffice conversions ran.', { timeout: 120_000 }
+          'LibreOffice conversions ran.',
+          { timeout: 120_000 }
         )
         for (const [format] of inputs) {
           await expect.poll(() => reportPathFor(format), { timeout: 210_000 }).toBeTruthy()
-          const receipt = JSON.parse(await readFile((await reportPathFor(format))!, 'utf8')) as unknown
+          const receipt = JSON.parse(
+            await readFile((await reportPathFor(format))!, 'utf8')
+          ) as unknown
           expect(receipt).toMatchObject({
             host: { platform: 'darwin', architecture: process.arch },
             sandbox: { unixSocketBindDenied: true, elevated: false },
@@ -216,27 +269,37 @@ if (libreOfficeReportDirectory) {
         const body = providerResponseBodies(backend)
         expect(functionCallOutputCount(body, loader)).toBeGreaterThan(0)
         expect(functionCallOutputCount(body, convert)).toBeGreaterThan(0)
-        expect(logs.some((line) =>
-          codexPacketFromLog(line)?.message.method === 'item/commandExecution/requestApproval'
-        )).toBe(false)
+        expect(
+          logs.some(
+            (line) =>
+              codexPacketFromLog(line)?.message.method === 'item/commandExecution/requestApproval'
+          )
+        ).toBe(false)
       } finally {
         for (const [format, input] of inputs) {
           const path = await reportPathFor(format)
           if (!path) continue
           const evidence = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>
           const output = join(reportRoot, `${format}.json`)
-          await writeFile(output, JSON.stringify({
-            ...evidence,
-            archiveSha256,
-            target,
-            sourceReport,
-            sourceReportSha256: createHash('sha256').update(sourceReportBytes).digest('hex'),
-            verifierSha256: await sha256File(verifier),
-            fixture: input,
-            appServerExecutable: 'desktop pinned Codex CLI',
-            workflowRunId: process.env.GITHUB_RUN_ID,
-            desktopCommit: process.env.GITHUB_SHA
-          }, null, 2) + '\n')
+          await writeFile(
+            output,
+            JSON.stringify(
+              {
+                ...evidence,
+                archiveSha256,
+                target,
+                sourceReport,
+                sourceReportSha256: createHash('sha256').update(sourceReportBytes).digest('hex'),
+                verifierSha256: await sha256File(verifier),
+                fixture: input,
+                appServerExecutable: 'desktop pinned Codex CLI',
+                workflowRunId: process.env.GITHUB_RUN_ID,
+                desktopCommit: process.env.GITHUB_SHA
+              },
+              null,
+              2
+            ) + '\n'
+          )
           for (const name of await readdir(dirname(path))) {
             if (/^page-\d+\.png$/u.test(name)) {
               await copyFile(join(dirname(path), name), join(reportRoot, `${format}-${name}`))
@@ -244,10 +307,18 @@ if (libreOfficeReportDirectory) {
           }
           const pdf = join(dirname(path), 'output', 'input.pdf')
           // The verifier always derives the PDF name from the Office fixture.
-          if (await access(pdf).then(() => true, () => false)) {
+          if (
+            await access(pdf).then(
+              () => true,
+              () => false
+            )
+          ) {
             await copyFile(pdf, join(reportRoot, `${format}.pdf`))
           }
-          await testInfo.attach(`libreoffice-${format}.json`, { path: output, contentType: 'application/json' })
+          await testInfo.attach(`libreoffice-${format}.json`, {
+            path: output,
+            contentType: 'application/json'
+          })
         }
         await attachDiagnostics(testInfo, logs, backend, app)
         await closeApp(app)
@@ -538,6 +609,15 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
           observations: evidenceRecorder.snapshot()
         })
       }
+      if (nativeUpgradeControl && nativeUpgradeReport) {
+        expect(packagedExecutable).toBeTruthy()
+        await checkSignedNativeUpgrade(
+          page,
+          dependencies.officecli,
+          nativeUpgradeControl,
+          nativeUpgradeReport
+        )
+      }
     } finally {
       await attachDiagnostics(testInfo, logs, backend, app)
       await closeApp(app)
@@ -545,6 +625,69 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
     }
   })
 })
+
+async function checkSignedNativeUpgrade(
+  page: Page,
+  officecli: string,
+  controlPath: string,
+  reportPath: string
+): Promise<void> {
+  const control = JSON.parse(await readFile(controlPath, 'utf8')) as {
+    repositoryRoot: string
+    manifestPublicKeys: string
+    releases: Array<{ version: string; sha256: string; sequence: number; stagedRoot?: string }>
+  }
+  const [first, upgrade, rollback] = control.releases
+  const directoryMarker = `${sep}versions${sep}${first.sha256}${sep}`
+  const directoryIndex = officecli.indexOf(directoryMarker)
+  expect(directoryIndex).toBeGreaterThan(0)
+  const cacheRoot = officecli.slice(0, directoryIndex)
+  const readPointer = async (): Promise<{
+    directory: string
+    archiveSha256: string
+    generation: number
+  }> => JSON.parse(await readFile(join(cacheRoot, 'active.json'), 'utf8'))
+  const activeA = await readPointer()
+  expect(activeA.archiveSha256).toBe(first.sha256)
+  const manifestPublicKeys = parseFeedPublicKeyring(control.manifestPublicKeys, 'manifest')
+  const selected = [{ ...activeA, manifestSequence: first.sequence }]
+  for (const release of [upgrade, rollback]) {
+    if (!release.stagedRoot) throw new Error('Expected the staged native release.')
+    await publishRepository({
+      repositoryRoot: control.repositoryRoot,
+      stagedRoot: release.stagedRoot,
+      manifestPublicKeys,
+      allowCalibrationCandidate: true
+    })
+    const status = await page.evaluate(async () => {
+      const result = await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
+      return result.runtime
+    })
+    expect(status).toMatchObject({ state: 'ready', currentVersion: release.version })
+    const pointer = await readPointer()
+    expect(pointer.archiveSha256).toBe(release.sha256)
+    const trust = JSON.parse(await readFile(join(cacheRoot, 'trust-state.json'), 'utf8')) as {
+      manifest: { sequence: number }
+    }
+    expect(trust.manifest.sequence).toBe(release.sequence)
+    expect(pointer.generation).toBeGreaterThan(selected.at(-1)!.generation)
+    selected.push({ ...pointer, manifestSequence: release.sequence })
+  }
+  expect(selected[1].directory).not.toBe(activeA.directory)
+  expect(selected[2].directory).toBe(activeA.directory)
+  await writeFile(
+    reportPath,
+    JSON.stringify(
+      {
+        schemaVersion: 'daswork-primary-runtime-native-upgrade.v1',
+        target: `${process.platform}-${process.arch}`,
+        selected
+      },
+      null,
+      2
+    ) + '\n'
+  )
+}
 
 async function expectPrimaryRuntimeReady(
   page: Page,
@@ -1241,7 +1384,10 @@ function runtimeOfficeCommandSource(
       'size=20pt'
     ]
   ]
-  commandArgs.push([office, 'save', outputPath], ...runtimeDocumentSmokeCommands(loaderOutput, workspace.root))
+  commandArgs.push(
+    [office, 'save', outputPath],
+    ...runtimeDocumentSmokeCommands(loaderOutput, workspace.root)
+  )
   const svgCommands = Array.from({ length: 6 }, (_, index) => ({
     args: [
       office,
@@ -1308,25 +1454,51 @@ function runtimeDocumentSmokeCommands(loaderOutput: string, root: string): strin
   const pdf = join(root, 'runtime-dependencies.pdf')
   return [
     [node, '-e', 'require(process.argv[1])', join(modules, 'pptxgenjs')],
-    [python, '-I', '-B', '-c', [
-      'import sys',
-      'sys.path.insert(0, sys.argv[1])',
-      'from PIL import Image',
-      'from lxml import etree',
-      'import pptx, xlsxwriter, typing_extensions',
-      "Image.new('RGB', (1, 1))",
-      "etree.fromstring(b'<runtime/>')",
-      'with xlsxwriter.Workbook(sys.argv[2]) as workbook:',
-      "    workbook.add_worksheet().write('A1', 'Primary Runtime dependency smoke')"
-    ].join('\n'), pythonPackages, sheet],
+    [
+      python,
+      '-I',
+      '-B',
+      '-c',
+      [
+        'import sys',
+        'sys.path.insert(0, sys.argv[1])',
+        'from PIL import Image',
+        'from lxml import etree',
+        'import pptx, xlsxwriter, typing_extensions',
+        "Image.new('RGB', (1, 1))",
+        "etree.fromstring(b'<runtime/>')",
+        'with xlsxwriter.Workbook(sys.argv[2]) as workbook:',
+        "    workbook.add_worksheet().write('A1', 'Primary Runtime dependency smoke')"
+      ].join('\n'),
+      pythonPackages,
+      sheet
+    ],
     [
       libreOffice,
       ...(process.platform === 'darwin' ? ['-env:DASWORK_HEADLESS_NO_IPC=1'] : []),
       `-env:UserInstallation=${pathToFileURL(join(root, 'runtime-libreoffice-profile')).href}`,
-      '--headless', '--nologo', '--norestore', '--convert-to', 'pdf', '--outdir', root, sheet
+      '--headless',
+      '--nologo',
+      '--norestore',
+      '--convert-to',
+      'pdf',
+      '--outdir',
+      root,
+      sheet
     ],
     [pdfinfo, pdf],
-    [pdftoppm, '-f', '1', '-l', '1', '-scale-to', '320', '-png', pdf, join(root, 'runtime-dependencies')]
+    [
+      pdftoppm,
+      '-f',
+      '1',
+      '-l',
+      '1',
+      '-scale-to',
+      '320',
+      '-png',
+      pdf,
+      join(root, 'runtime-dependencies')
+    ]
   ]
 }
 
