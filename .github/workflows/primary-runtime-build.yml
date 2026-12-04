@@ -1,4 +1,4 @@
-name: Primary Runtime engineering build
+name: Primary Runtime engineering replay
 
 on:
   workflow_dispatch:
@@ -17,137 +17,104 @@ env:
   PRIMARY_RUNTIME_MODE: ${{ inputs.mode }}
 
 jobs:
-  replay-windows:
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} P3 validation ${{ matrix.target }}
-    if: inputs.mode == 'native-smoke'
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 180
+  replay-linux:
+    name: Linux native calibration from the five verified builds
+    if: inputs.mode == 'calibrate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
-      fail-fast: false
       matrix:
         include:
-          - target: win32-x64
-            runner: windows-2022
-
+          - target: linux-x64
+            runner: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: f5386b057180a6c3c567031dbbf1aa85cb5dfb29
           persist-credentials: false
           submodules: true
-
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
-
-      - name: Download the same-run target-native build artifact for P3 validation
+      - name: Download archive and five measurement records from the native Linux builder
         uses: actions/download-artifact@v8
         with:
-          name: primary-runtime-${{ matrix.target }}-build-artifacts
-          run-id: 47405739170
+          name: primary-runtime-linux-x64-build-artifacts
+          run-id: 47411319696
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
-
-      - name: Download independently reviewed calibration for final staging
-        if: env.PRIMARY_RUNTIME_MODE == 'final'
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-reviewed-calibration
-          path: ${{ runner.temp }}/reviewed-calibration
-
-      - name: Install desktop dependencies for P3a/P3b installer gates
-        run: npm --prefix desktop-app ci
-
-      - name: Use locked Codex CLI for real app-server validation
-        if: env.PRIMARY_RUNTIME_MODE != 'final'
+          path: ${{ runner.temp }}/runtime-dist/linux-x64
+      - name: Install development Desktop dependencies and keyring
         shell: bash
         run: |
-          echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
-          node desktop-app/scripts/verify-pinned-codex-cli.mjs
-
-      - name: Build desktop test host once for app-server validation
-        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
-        run: npm --prefix desktop-app run build
-
-      - name: Build AI-free Codex app-server client for installer gates without the desktop host build
-        if: env.PRIMARY_RUNTIME_MODE != 'calibrate'
-        run: npm --prefix desktop-app run build:codex-app-server-client
-
-      - name: Select OpenSSL 3 for the ephemeral native Feed certificate
-        if: runner.os == 'macOS' && env.PRIMARY_RUNTIME_MODE != 'final'
-        shell: bash
-        run: |
-          printf 'DASWORK_TEST_OPENSSL_BIN=%s/bin/openssl\n' "$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
-
-      - name: Install the Linux Desktop session keyring
-        if: runner.os == 'Linux' && (env.PRIMARY_RUNTIME_MODE == 'calibrate' || env.PRIMARY_RUNTIME_MODE == 'native-smoke')
-        shell: bash
-        run: |
+          npm --prefix desktop-app ci
           if ! command -v gnome-keyring-daemon >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y gnome-keyring
           fi
-
-      - name: Cold install the native ZIP from a signed Feed in packaged Desktop
-        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+          node desktop-app/scripts/verify-pinned-codex-cli.mjs
+          npm --prefix desktop-app run build
+      - name: P3b collect Main overlap performance and dev R07 through the signed local calibration feed
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
         shell: bash
         run: |
-          target="${{ matrix.target }}"
-          root="$RUNNER_TEMP/runtime-dist/$target"
-          version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
-          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
-          args=(
-            --target "$target"
-            --archive "$root/primary-runtime.zip"
-            --version "$version"
-            --sha256 "$sha256"
-            --provenance "$root/provenance.json"
-            --p1a-receipt "$root/build-unpack-measurement.json"
-            --packaged true --output "$root/native-desktop"
-          )
-          if [[ -d "$root/upgrade" ]]; then
-            args+=(--upgrade-root "$root/upgrade")
-          fi
-          if [[ "$target" == darwin-* ]]; then
-            args+=(--libreoffice-source-report "$root/libreoffice-source-build.json")
-          fi
-          if [[ "$target" == linux-x64 ]]; then
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
+          export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
+          if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
             bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
-              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
+              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+              --target "${{ matrix.target }}" \
+              --archive "$archive" \
+              --version "$version" \
+              --sha256 "$sha256" \
+              --provenance "$target_root/provenance.json" \
+              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+              --output "$target_root/main-overlap-performance.json"
           else
-            npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
+            npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+              --target "${{ matrix.target }}" \
+              --archive "$archive" \
+              --version "$version" \
+              --sha256 "$sha256" \
+              --provenance "$target_root/provenance.json" \
+              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+              --output "$target_root/main-overlap-performance.json"
           fi
 
-      - name: Upload archive-bound signed installation and tool evidence
-        if: always() && !cancelled() && env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+      - name: P3b measure ten cold installs and Main event-loop delay
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          npm --prefix desktop-app run test:primary-runtime:performance -- \
+            --target "${{ matrix.target }}" \
+            --archive "$archive" \
+            --version "$version" \
+            --sha256 "$sha256" \
+            --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+            --p1a-measurement-directory "$target_root/measurements" \
+            --main-overlap-receipt "$target_root/main-overlap-performance.json" \
+            --source-run-id 47411319696 \
+            --source-commit "$(git rev-parse HEAD)" \
+            --installer-commit "$(git rev-parse HEAD)" \
+            --runner "${{ matrix.runner }}" \
+            --output "$target_root/performance-target-report.json"
+
+      - name: Upload numeric archive-bound Linux calibration receipts
         uses: actions/upload-artifact@v7
         with:
-          name: primary-runtime-${{ matrix.target }}-native-desktop
-          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/native-desktop
-          if-no-files-found: warn
-
-
-      - name: Report bounded Windows failure checkpoints
-        if: failure() && !cancelled()
-        shell: bash
-        run: |
-          node --input-type=commonjs <<'NODE'
-          const fs = require('node:fs')
-          const path = require('node:path')
-          const roots = fs.globSync('desktop-app/test-results/**/desktop-chat-diagnostics.json')
-          const stages = new Set()
-          for (const root of roots) {
-            const { logs } = JSON.parse(fs.readFileSync(root, 'utf8'))
-            for (const line of logs) {
-              const stage = /^\[main:stderr\] \[workbench-native\] (SOURCE_VALIDATION|HELPER_VERIFICATION|PRIVATE_LAYOUT|CREDENTIAL_CHANNEL|HELPER_PROBE|NATIVE_CONNECTION|SKILL_ROOTS)_FAILED$/.exec(line)
-              const task = /^\[main:stderr\]   checkpoint: '(BOOTSTRAP_READ|CONNECTION_PREPARATION|OWNER_READ|SESSION|CONFIGURATION_READ|CONFIGURATION_VALIDATION|INTENT)',?$/.exec(line)
-              const category = /^\[main:stderr\]   category: '(OPERATION_UNCONFIRMED|SESSION|INTENT|CONFIGURATION_READ|CONFIGURATION_VALIDATION)',?$/.exec(line)
-              if (stage) stages.add('native: ' + stage[1])
-              if (task) stages.add('task: ' + task[1])
-              if (category) stages.add('category: ' + category[1])
-            }
-          }
-          for (const value of stages) console.log(value)
-          if (stages.size === 0) console.log('No matching task checkpoint was recorded.')
-          NODE
+          name: primary-runtime-linux-x64-engineering-measurements
+          path: |
+            ${{ runner.temp }}/runtime-dist/linux-x64/performance-target-report.json
+            ${{ runner.temp }}/runtime-dist/linux-x64/main-overlap-performance.json
+          if-no-files-found: error
