@@ -749,9 +749,9 @@
       ]
     },
     "win32-x64": {
-      "runner": "windows-2025",
+      "runner": "windows-2022",
       "builder": {
-        "identity": "github-hosted:windows-2025",
+        "identity": "github-hosted:windows-2022",
         "tools": [
           "git",
           "tar",

@@ -288,9 +288,8 @@ jobs:
       matrix:
         include:
           - target: win32-x64
-            runner: windows-2025
-          - target: linux-x64
-            runner: ubuntu-24.04
+            runner: windows-2022
+
 
     steps:
       - uses: actions/checkout@v6
@@ -358,6 +357,8 @@ jobs:
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
+          vsversion: '2022'
+          toolset: '14.44'
 
       - name: Restore verified Windows Runtime inputs
         if: matrix.target == 'win32-x64'
@@ -550,7 +551,7 @@ jobs:
           - target: darwin-arm64
             runner: macos-15
           - target: win32-x64
-            runner: windows-2025
+            runner: windows-2022
           - target: linux-x64
             runner: ubuntu-24.04
 
