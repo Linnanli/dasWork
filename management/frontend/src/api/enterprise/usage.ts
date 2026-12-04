@@ -37,11 +37,14 @@ export async function getUsageOverview(range: UsageRange) {
   if (v?.contractVersion !== 'LITELLM_NATIVE_V1' || v.scope?.subjectType !== 'ENTERPRISE' || v.scope.subjectId !== '1' ||
     !integer(v.scope.organizationVersion) || !uuid(v.snapshotId) || v.range?.startDate !== range.startDate || v.range.endDate !== range.endDate ||
     v.timezone !== 'Asia/Shanghai' || !Number.isFinite(Date.parse(v.asOf)) || v.source !== 'LITELLM_ORGANIZATION_DAILY_AGGREGATED' ||
-    v.logicalUsageState !== 'NOT_INTEGRATED' || v.nativeCnyCost !== null || v.shanghaiTrendState !== 'UNAVAILABLE' || v.watermark !== null ||
-    !ref || !['OBSERVED', 'UNKNOWN'].includes(ref.state) || ref.dayBoundary !== 'UNVERIFIED' || ref.currencyEvidence !== 'UNVERIFIED' ||
+    v.logicalUsageState !== 'NOT_INTEGRATED' || v.shanghaiTrendState !== 'UNAVAILABLE' || v.watermark !== null ||
+    !ref || !['OBSERVED', 'UNKNOWN'].includes(ref.state) || ref.dayBoundary !== 'UNVERIFIED' || !['CNY', 'UNVERIFIED'].includes(ref.currencyEvidence) ||
     ref.usagePresence !== 'UNVERIFIED' || ref.callKindCoverage !== 'ALL_NATIVE_RECORDED_KINDS' || !Array.isArray(ref.days) ||
     v.coverage?.completeness !== 'UNCONFIRMED' || v.coverage.historicalDepartmentScope !== 'NOT_SUPPORTED' || v.coverage.observedDays !== ref.days.length ||
     !Array.isArray(v.reasonCodes)) throw conflict();
+  if (ref.currencyEvidence === 'CNY'
+    ? ref.state !== 'OBSERVED' || !validNativeAmount(v.nativeCnyCost) || v.nativeCnyCost !== ref.totals?.rawSpend
+    : v.nativeCnyCost !== null) throw conflict();
   if (ref.state === 'UNKNOWN') {
     if (ref.totals !== null || ref.days.length || ref.observedAt !== null || v.evidenceStatus !== 'UNKNOWN' || v.coverage.diagnosticIsolation !== 'UNVERIFIED') throw conflict();
   } else {

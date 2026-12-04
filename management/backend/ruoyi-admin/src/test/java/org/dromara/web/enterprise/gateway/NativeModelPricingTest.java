@@ -3,11 +3,28 @@ package org.dromara.web.enterprise.gateway;
 import org.dromara.web.enterprise.EnterpriseException;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.dromara.web.enterprise.gateway.NativeModelPricing.*;
 
 class NativeModelPricingTest {
+    @Test void verifiedDeepSeekTariffRequiresExplicitRatesAndTheReviewedCalendar() {
+        var params = new LinkedHashMap<String, Object>();
+        var info = new LinkedHashMap<String, Object>();
+        DeepSeekFlashPricing.supplyRates(params, info);
+        var now = Instant.parse("2026-12-04T05:52:21Z");
+        var observed = new LinkedHashMap<>(params);
+        observed.putAll(info);
+        assertEquals(new BigDecimal("0.000002"), params.get("input_cost_per_token"));
+        assertEquals(new BigDecimal("0.000008"), params.get("output_cost_per_token"));
+        assertEquals(new BigDecimal("0.00000004"), params.get("cache_read_input_token_cost"));
+        assertTrue(DeepSeekFlashPricing.configuredRates(params, observed, now));
+        assertFalse(DeepSeekFlashPricing.configuredRates(params, observed, Instant.parse("2026-12-31T16:00:00Z")));
+        params.remove("cache_read_input_token_cost");
+        assertFalse(DeepSeekFlashPricing.configuredRates(params, observed, now));
+    }
+
     private static Change token(String amount){return new Change(Action.SET,Unit.CNY_PER_MILLION_TOKENS,amount,null);}
     private static Patch resolve(Map<String,Change> changes){return NativeModelPricing.resolve(new Edit("CNY",changes),Map.of());}
     @Test void tokenPricesConvertOnceExactlyAndZeroStaysExplicit(){

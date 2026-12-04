@@ -20,7 +20,7 @@ services:
       DASWORK_NATIVE_SESSION_SCENARIO: NATIVE_PROFILE
       DASWORK_NATIVE_PROFILE_SCENARIO: ${MANAGEMENT_NATIVE_PROFILE_SCENARIO:-NORMAL}
     networks:
-      default:
+      provider-egress:
         aliases: [api.provider.test]
     volumes:
       - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro

@@ -1,5 +1,6 @@
 """Local HTTPS usage fixture. It never calls an external provider or computes a price."""
 import json
+import os
 import ssl
 import time
 import uuid
@@ -63,7 +64,7 @@ class UsageFixture(BaseHTTPRequestHandler):
         self.wfile.write(encoded)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 443), UsageFixture)
+server = ThreadingHTTPServer((os.environ.get("TEST_SYNTHETIC_PROVIDER_BIND", "127.0.0.1"), 443), UsageFixture)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain("/tests/upstream.crt", "/tests/upstream.key")
 server.socket = context.wrap_socket(server.socket, server_side=True)

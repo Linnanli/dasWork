@@ -513,26 +513,30 @@ class ComposeTest(unittest.TestCase):
         return json.loads(result.stdout)
 
     def assert_networks(self, config):
-        membership = {'frontend': {'default'}, 'backend': {'default', 'enterprise-data'},
+        membership = {'frontend': {'default', 'litellm-control'}, 'backend': {'default', 'enterprise-data', 'litellm-control'},
                       'postgres': {'enterprise-data'}, 'redis': {'enterprise-data', 'litellm-data'},
-                      'delivery-redis': {'enterprise-data'}, 'litellm': {'default', 'litellm-data'},
-                      'litellm-postgres': {'litellm-data'}, 'backend-peer': {'default', 'enterprise-data'},
-                      'synthetic-provider': {'default'}}
+                      'delivery-redis': {'enterprise-data'}, 'litellm': {'litellm-control', 'litellm-data'},
+                      'litellm-postgres': {'litellm-data'}, 'backend-peer': {'default', 'enterprise-data', 'litellm-control'},
+                      'provider-egress': {'litellm-control', 'provider-egress'}, 'synthetic-provider': {'provider-egress'}}
         for service, spec in config['services'].items():
             self.assertEqual(set(spec['networks']), membership[service], service)
         for name, spec in config['networks'].items():
             self.assertEqual(spec['driver'], 'bridge')
             self.assertEqual(spec['name'], self.values['DASWORK_PROJECT'] + '_' + name)
-            self.assertEqual(spec.get('internal', False), name != 'default')
+            self.assertEqual(spec.get('internal', False), name not in {'default', 'provider-egress'})
 
     def assert_test_labels(self, config):
-        for name in ('enterprise-data', 'litellm-data'):
+        names = ['enterprise-data', 'litellm-data', 'litellm-control']
+        if 'provider-egress' in config['services']:
+            names.append('provider-egress')
+        for name in names:
             self.assertEqual(config['networks'][name]['labels']['com.daswork.test-run'], 'abcdef12')
 
-    def test_default_is_seven_services_with_private_stores(self):
+    def test_default_deployment_isolates_native_egress(self):
+        self.env['ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS'] = 'api.example.com'
         config = self.config()
         self.assert_networks(config)
-        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm'})
+        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm', 'provider-egress'})
         for name, service in config['services'].items():
             self.assertNotIn('build', service)
             self.assertEqual(service['restart'], 'no')
@@ -555,7 +559,13 @@ class ComposeTest(unittest.TestCase):
         database_mount = config['services']['litellm-postgres']['volumes'][0]
         self.assertEqual(database_mount['source'], 'native-postgres-data')
         self.assertEqual(config['volumes']['native-postgres-data']['name'], 'daswork-config-test_native-postgres-data')
-        self.assertNotIn('native-management', (native['networks']['default'] or {}).get('aliases', []))
+        self.assertNotIn('native-management', (native['networks']['litellm-control'] or {}).get('aliases', []))
+        self.assertEqual(native['depends_on']['provider-egress']['condition'], 'service_healthy')
+        self.assertEqual(native['environment']['HTTPS_PROXY'], 'http://provider-egress:3128')
+        self.assertEqual(native['environment']['NO_PROXY'], 'localhost,127.0.0.1,::1')
+        self.assertEqual(native['environment']['no_proxy'], native['environment']['NO_PROXY'])
+        for service in ('backend', 'provider-egress'):
+            self.assertEqual(config['services'][service]['environment']['ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS'], 'api.example.com')
         self.assertNotIn('DASWORK_NATIVE_CONTROL_ORIGIN', native['environment'])
         self.assertEqual({v['target'] for v in native['volumes'] if v['target'].startswith('/run/daswork-native')},
                          {'/run/daswork-native/ca.crt', '/run/daswork-native/native.crt', '/run/daswork-native/native.key'})
@@ -619,7 +629,7 @@ class ComposeTest(unittest.TestCase):
             root / 'compose.native-health.yml', root / 'compose.native-session.yml')
         self.assert_networks(config)
         self.assert_test_labels(config)
-        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm'})
+        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm', 'provider-egress'})
         self.assertIn('@litellm-postgres:5432/', config['services']['litellm']['environment']['DATABASE_URL'])
         config = self.config(root / 'compose.yml', root / 'compose.native-management.yml',
             root / 'compose.native-health.yml', root / 'compose.native-session.yml',
@@ -627,7 +637,7 @@ class ComposeTest(unittest.TestCase):
             profiles=('budget-worker-peer',))
         self.assert_networks(config)
         self.assert_test_labels(config)
-        self.assertEqual(set(config['services']['backend-peer']['networks']), {'default', 'enterprise-data'})
+        self.assertEqual(set(config['services']['backend-peer']['networks']), {'default', 'enterprise-data', 'litellm-control'})
 
     def test_management_fixture_uses_product_base_and_owned_paths(self):
         self.env.update(MANAGEMENT_TEST_RUN_ID='abcdef12', TEST_SERVICE_PASSWORD='fixture', TEST_JWT_SECRET='fixture',
@@ -668,7 +678,7 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(gateway['depends_on']['synthetic-provider']['condition'], 'service_healthy')
         provider = config['services']['synthetic-provider']
         self.assertNotIn('ports', provider)
-        self.assertEqual(provider['networks']['default']['aliases'], ['api.provider.test'])
+        self.assertEqual(provider['networks']['provider-egress']['aliases'], ['api.provider.test'])
         for service in ('backend', 'frontend'):
             self.assertEqual(config['services'][service]['image'], IMAGE_ID)
             self.assertNotIn('build', config['services'][service])

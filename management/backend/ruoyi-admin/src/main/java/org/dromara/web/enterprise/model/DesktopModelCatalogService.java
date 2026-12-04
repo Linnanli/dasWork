@@ -117,7 +117,7 @@ public final class DesktopModelCatalogService {
             if (ref == null || !route.equals(ref.route())) throw pending();
             var backing = byGroup.getOrDefault(ref.name(), List.of()).stream()
                 .filter(row -> ref.deployments().contains(row.deployment().id())).toList();
-            if (backing.isEmpty()) continue;
+            if (backing.isEmpty() || backing.stream().allMatch(row -> "embedding".equals(row.deployment().mode()))) continue;
             Long input = commonLimit(backing.stream().map(NativeCatalogApiAdapter.NativeDeployment::inputTokens).toList());
             Long output = commonLimit(backing.stream().map(NativeCatalogApiAdapter.NativeDeployment::outputTokens).toList());
             var capabilities = new Capabilities(List.of("TEXT"), List.of(), input, output);

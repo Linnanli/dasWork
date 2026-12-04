@@ -13,6 +13,7 @@ services:
     networks:
       default: {}
       enterprise-data: {}
+      litellm-control: {}
     environment:
       ENTERPRISE_AI_SETTLEMENT_CURRENCY: CNY
       SPRING_APPLICATION_JSON: ${TEST_NATIVE_MANAGEMENT_JSON:?Managed by Playwright}

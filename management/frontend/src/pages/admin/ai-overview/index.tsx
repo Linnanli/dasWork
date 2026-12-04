@@ -24,9 +24,10 @@ function Overview() {
   const value = read.error ? undefined : read.data;
   const ref = value?.nativeReference;
   const metrics = usageMetrics(ref?.totals);
+  const currency = ref?.currencyEvidence === 'CNY' ? 'CNY' : '币种未核验';
   return <main aria-label="AI 用量概览" style={{ display: 'grid', gap: 16 }}>
     <Typography.Title level={2}>AI 用量概览</Typography.Title>
-    <Alert type="info" title="统计口径尚未全部核验" description="业务完成情况、人民币费用和完整的上海日趋势暂不可用。可在下方原生请求日志中查询企业已记录日志的上海日汇总。" />
+    <Alert type="info" title="统计口径尚未全部核验" description="可在下方原生请求日志查询企业已记录日志的上海日汇总。人民币费用以所选范围的原生计价记录为准。" />
     <Card title="查询范围">
       <Form layout="inline" onFinish={() => {
         if (!validUsageRange(draft)) { setNotice('请选择最多 31 天的有效日期范围'); return; }
@@ -46,13 +47,13 @@ function Overview() {
       <Card title="关键指标状态">
         <Descriptions items={[
           { key: 'logical', label: '业务请求与完成率', children: '未接入' },
-          { key: 'cost', label: '人民币费用（CNY）', children: '未知' },
+          { key: 'cost', label: '人民币费用（CNY）', children: <NativeAmount value={value.nativeCnyCost} /> },
           { key: 'trend', label: '上海日界趋势', children: '暂不可用' },
           { key: 'watermark', label: '采集完整性', children: '无法确认' }
         ]} />
       </Card>
       <Card title="原生记录参考">
-        <Typography.Paragraph type="secondary">日期采用原生记录的日期标签，日界未核验。此处包含该企业原生统计记录的各类调用；未核验 token 是否完整上报，金额未确认币种，不计入人民币费用。</Typography.Paragraph>
+        <Typography.Paragraph type="secondary">日期采用原生记录的日期标签，日界未核验。此处包含该企业原生统计记录的各类调用，token 上报完整性未知。</Typography.Paragraph>
         {ref?.state === 'UNKNOWN' ? <Alert type="warning" title="原生来源未知" description={value.reasonCodes.join(' · ')} /> : <>
           {value.coverage.diagnosticIsolation === 'UNVERIFIED' && <Alert type="info" title="诊断调用是否计入尚未核验" />}
           <Descriptions items={[
@@ -60,15 +61,15 @@ function Overview() {
             { key: 'success', label: '原生成功次数', children: ref?.totals?.successfulCalls },
             { key: 'failed', label: '原生失败次数', children: ref?.totals?.failedCalls },
             { key: 'rate', label: '原生调用成功率', children: metricText(metrics.successRate) },
-            { key: 'spend', label: '原生金额（币种未核验）', children: <NativeAmount value={ref?.totals?.rawSpend} /> },
-            { key: 'meanCost', label: '每次原生记录平均金额（币种未核验）', children: metricText(metrics.rawMeanCost) },
+            { key: 'spend', label: `原生金额（${currency}）`, children: <NativeAmount value={ref?.totals?.rawSpend} /> },
+            { key: 'meanCost', label: `每次原生记录平均金额（${currency}）`, children: metricText(metrics.rawMeanCost) },
             { key: 'input', label: '输入 token', children: ref?.totals?.inputTokens },
             { key: 'output', label: '输出 token', children: ref?.totals?.outputTokens },
             { key: 'tokens', label: '原生总 token（上报完整性未知）', children: ref?.totals?.totalTokens },
             { key: 'cacheRead', label: '缓存读取输入 token', children: ref?.cacheTokens.readInputTokens ?? '未知' },
             { key: 'cacheCreate', label: '缓存创建输入 token', children: ref?.cacheTokens.creationInputTokens ?? '未知' }
           ]} />
-          <Typography.Paragraph type="secondary">成功率以同范围原生成功次数除以记录次数，保留两位小数；平均原始金额以同范围原始金额除以记录次数，最多保留八位小数。记录次数为零时不适用。这些指标不代表业务完成率、人民币均价或实际余额。</Typography.Paragraph>
+          <Typography.Paragraph type="secondary">成功率以同范围原生成功次数除以记录次数，保留两位小数。平均金额以同范围原始金额除以记录次数，最多保留八位小数。记录次数为零时，两项均不适用。</Typography.Paragraph>
           <section aria-label="原生成功调用耗时参考">
             <Typography.Paragraph type="secondary">仅含成功、非内部调用且有有效耗时的已计时样本；不能代表全部调用、业务端到端耗时或首 token 时间。平均值按样本数加权，毫秒值最多保留三位小数。</Typography.Paragraph>
             <Descriptions items={[
@@ -91,8 +92,8 @@ function Overview() {
             { title: '总 token', dataIndex: ['counters', 'totalTokens'] },
             { title: '缓存读取输入 token', dataIndex: ['cacheTokens', 'readInputTokens'], render: v => v ?? '未知' },
             { title: '缓存创建输入 token', dataIndex: ['cacheTokens', 'creationInputTokens'], render: v => v ?? '未知' },
-            { title: '原生金额（币种未核验）', dataIndex: ['counters', 'rawSpend'], render: (value: string) => <NativeAmount value={value} /> },
-            { title: '平均原始金额（币种未核验）', render: (_, day) => metricText(usageMetrics(day.counters).rawMeanCost) },
+            { title: `原生金额（${currency}）`, dataIndex: ['counters', 'rawSpend'], render: (value: string) => <NativeAmount value={value} /> },
+            { title: `平均原始金额（${currency}）`, render: (_, day) => metricText(usageMetrics(day.counters).rawMeanCost) },
             { title: '已计时样本', dataIndex: ['timing', 'timedRequests'], render: v => v ?? '未知' },
             { title: '样本平均耗时（毫秒）', dataIndex: ['timing', 'meanResponseTimeMs'], render: v => v ?? '未知' }
           ]} />

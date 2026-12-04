@@ -38,6 +38,8 @@ export interface NativeDeployment {
   outputTokens: number | null;
   useChatCompletions: boolean | null;
   pricing: Record<string, string>;
+  currency?: 'CNY' | null;
+  pendingRename?: string | null;
 }
 export interface NativeCredential {
   credential: {
@@ -88,6 +90,8 @@ export const createNativeDeployments = (deployments: NativeDeploymentInput[], re
 export const editNativeDeployment = (id: string, input: NativeDeploymentInput, reason: string) =>
   send<void>(at(id), 'patch', { input, reason });
 export const deleteNativeDeployment = (id: string, reason: string) => send<void>(at(id), 'delete', { reason });
+export const cancelNativeRename = (id: string, destination: string, reason: string) =>
+  send<void>(at(id) + '/pending-rename', 'delete', { reason, destination });
 export const setNativeRouting = (id: string, paused: boolean, reason: string) =>
   send<void>(at(id) + '/routing', 'put', { paused, reason });
 export const checkNativeDeployment = (id: string) =>

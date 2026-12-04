@@ -80,7 +80,7 @@ public final class NativeBudgetQueryService {
     }
     private Layer observe(Resolved layer,String orgVersion,NativeV1AdminAdapter api){
         String at=Instant.now().toString(),reason=null,binding="UNVERIFIED",evidence="UNKNOWN",limitMode="UNKNOWN";
-        String duration=null,reset=null,cycle="UNVERIFIED",spendStatus="SOURCE_UNAVAILABLE",spendAt=null;NativeValues raw=null;boolean stale=false;
+        String duration=null,reset=null,cycle="UNVERIFIED",spendStatus="SOURCE_UNAVAILABLE",spendAt=null;NativeValues raw=null;boolean stale=false,cny=false;
         var gaps=new ArrayList<Gap>();var reasons=new LinkedHashSet<String>();
         if(!layer.visible()){
             return new Layer(layer.type(),null,"\u4e0a\u7ea7\u9884\u7b97\u9650\u5236",layer.relation(),"RESTRICTED","RESTRICTED",orgVersion,"RESTRICTED",null,null,
@@ -108,13 +108,17 @@ public final class NativeBudgetQueryService {
                     else if(layer.type()==SubjectType.DEPARTMENT)spendStatus="SOURCE_UNAVAILABLE";
                     else if(!current)spendStatus="CYCLE_UNVERIFIED";
                     else if(observed.spendPresence()==Presence.KNOWN && observed.spend()!=null){spendStatus="OBSERVED";spend=observed.spend();spendAt=at;}
-                    raw=new NativeValues(amount(observed.limit()),amount(spend),null,"UNVERIFIED",spendStatus);evidence="PARTIAL";
+                    cny = layer.type() == SubjectType.ENTERPRISE && spend != null && spend.signum() > 0
+                        && api.verifiesOrganizationSpendCurrency(observed);
+                    raw=new NativeValues(amount(observed.limit()),amount(spend),cny ? "CNY" : null,cny ? "CNY" : "UNVERIFIED",spendStatus);evidence="PARTIAL";
                     if("DIRECT_DEPARTMENT".equals(layer.relation())){
                         try {api.verifyTeam(mapping.teamId(),mapping.organizationId());}
                         catch(EnterpriseException unavailable){binding="UNVERIFIED";reasons.add("DIRECT_TEAM_UNVERIFIED");}
                     }
-                    gaps.add(new Gap("currency","CURRENCY_UNVERIFIED"));gaps.add(new Gap("maxBudget","CURRENCY_UNVERIFIED"));
-                    gaps.add(new Gap("nativeSpend",spend==null?spendStatus:"CURRENCY_UNVERIFIED"));
+                    if (!cny) {
+                        gaps.add(new Gap("currency","CURRENCY_UNVERIFIED"));gaps.add(new Gap("maxBudget","CURRENCY_UNVERIFIED"));
+                        gaps.add(new Gap("nativeSpend",spend==null?spendStatus:"CURRENCY_UNVERIFIED"));
+                    }
                     if(!current)reasons.add("CYCLE_UNVERIFIED");
                 }
             }
@@ -123,8 +127,10 @@ public final class NativeBudgetQueryService {
         gaps.add(new Gap("cycle.start","SOURCE_UNAVAILABLE"));gaps.add(new Gap("watermark","SOURCE_UNAVAILABLE"));
         gaps.add(new Gap("sync.cacheState","SOURCE_UNAVAILABLE"));gaps.add(new Gap("reservationAmount","SOURCE_UNAVAILABLE"));gaps.add(new Gap("availableAmount","SOURCE_UNAVAILABLE"));
         if(!layer.spendVisible() && gaps.stream().noneMatch(g->"nativeSpend".equals(g.field())))gaps.add(new Gap("nativeSpend","NOT_AUTHORIZED"));
-        reasons.add("CURRENCY_UNVERIFIED");reasons.add("COMPLETENESS_UNCONFIRMED");reasons.add(spendStatus);
-        return new Layer(layer.type(),Long.toString(layer.id()),layer.name(),layer.relation(),"FULL",binding,orgVersion,limitMode,null,null,null,
+        if (!cny) reasons.add("CURRENCY_UNVERIFIED");
+        reasons.add("COMPLETENESS_UNCONFIRMED");reasons.add(spendStatus);
+        return new Layer(layer.type(),Long.toString(layer.id()),layer.name(),layer.relation(),"FULL",binding,orgVersion,limitMode,
+            cny ? raw.maxBudget() : null,cny ? "CNY" : null,cny ? raw.spend() : null,
             spendSource(layer.type()),spendAt,layer.spendVisible()?"FULL":"RESTRICTED",raw,duration,reset,new Cycle(ZONE.getId(),null,reset,cycle),
             layer.sync(),
             null,"UNAVAILABLE",null,"LITELLM_NATIVE",evidence,at,null,stale,List.copyOf(gaps),List.copyOf(reasons));

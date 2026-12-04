@@ -140,6 +140,8 @@ public final class GatewayWriteRecovery implements AiOperationHandler {
     @Override public Set<String> allowedActions(AiOperationService.Snapshot operation) {
         if ("GATEWAY_WRITE_SUPERSEDED".equals(operation.errorCode())) return Set.of();
         if (operation.state() == State.RECOVERY_REQUIRED && operation.phase() == Phase.RESTORING) return Set.of("RETRY");
+        if (operation.state() == State.RECOVERY_REQUIRED && operation.phase() == Phase.APPLYING_NATIVE
+            && "NATIVE_REQUEST_NOT_SENT".equals(operation.errorCode())) return Set.of("RETRY", "RECONCILE");
         return Set.of(State.UNKNOWN, State.RECOVERY_REQUIRED).contains(operation.state()) && operation.phase() == Phase.APPLYING_NATIVE
             ? Set.of("RECONCILE") : Set.of();
     }
@@ -307,6 +309,10 @@ public final class GatewayWriteRecovery implements AiOperationHandler {
             if (observingUncertain && !uncertain(prior)) {
                 deferredWrite = true;
                 return;
+            }
+            if (!observeOnly && work.action() == WorkAction.RETRY && prior.state() == StepState.RETRYABLE
+                && prior.writes() >= MAX_ATTEMPTS && "NATIVE_REQUEST_NOT_SENT".equals(prior.reason())) {
+                prior = prior.next(StepState.RETRYABLE, prior.target(), 0, 0, prior.reason(), 0);
             }
             boolean exhausted = prior.state() == StepState.REJECTED || prior.state() == StepState.RETRYABLE && prior.writes() >= MAX_ATTEMPTS;
             if (exhausted && !observeOnly) throw failed(prior.reason());

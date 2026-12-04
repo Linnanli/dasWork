@@ -20,6 +20,7 @@ export default function GatewayWriteStatus({
     value => (inProgress(value) ? (value.retryAfterSeconds || 2) * 1000 : 60_000)
   );
   const operation = read.data;
+  const retryLabel = operation?.phase === 'RESTORING' ? '继续恢复业务资料' : '重试未发送的网关写入';
   const terminal = useEffectEvent((value: OperationView) => onTerminal?.(value));
   const reported = useRef<string>(undefined);
   useEffect(() => {
@@ -38,7 +39,7 @@ export default function GatewayWriteStatus({
       await recoverAiOperation(id, {
         mode,
         commandId: crypto.randomUUID(),
-        reason: mode === 'RETRY' ? '继续补偿命令的业务恢复' : '查询业务写入生效结果',
+        reason: mode === 'RETRY' ? retryLabel : '查询业务写入生效结果',
         expectedVersion: operation.version
       });
       setError(undefined);
@@ -92,7 +93,7 @@ export default function GatewayWriteStatus({
             )}
             {operation?.allowedActions.includes('RETRY') && (
               <Button size="small" loading={checking} onClick={() => void recover('RETRY')}>
-                继续恢复业务资料
+                {retryLabel}
               </Button>
             )}
             {review && operation?.writeRecovery?.compensationId && (

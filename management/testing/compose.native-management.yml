@@ -1,5 +1,9 @@
 # Opt-in browser fixture. Native PG is independent and ephemeral; no license mock or Provider inference.
 services:
+  provider-egress:
+    profiles: !reset []
+    environment:
+      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: api.provider.test
   litellm-postgres:
     profiles: !reset []
     volumes: !reset []

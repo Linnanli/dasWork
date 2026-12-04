@@ -43,7 +43,8 @@ public final class NativeUsageReadService {
             Reference value=observed==null?new Reference("UNKNOWN","UNVERIFIED","UNVERIFIED","UNVERIFIED",
                 "ALL_NATIVE_RECORDED_KINDS",null,List.of(),Timing.unknown("NATIVE_SOURCE_UNAVAILABLE"),null,CacheTokens.unknown(),
                 List.of(Grouping.unknown("MODEL"),Grouping.unknown("MODEL_GROUP"),Grouping.unknown("PROVIDER"))):observed;
-            var gaps=new ArrayList<>(List.of(new Gap("logicalUsage","NOT_INTEGRATED"),new Gap("nativeCnyCost","CURRENCY_UNVERIFIED"),
+            boolean cny = "CNY".equals(value.currencyEvidence());
+            var gaps=new ArrayList<>(List.of(new Gap("logicalUsage","NOT_INTEGRATED"),
                 new Gap("shanghaiTrends","NATIVE_DAILY_BOUNDARY_UNVERIFIED"),new Gap("usagePresence","SOURCE_UNAVAILABLE"),
                 new Gap("watermark","SOURCE_UNAVAILABLE"),new Gap("historicalDepartmentScope","NOT_SUPPORTED"),
                 new Gap("ttft","NOT_SUPPORTED_BY_DAILY_AGGREGATE"),new Gap("durationPercentiles","NOT_SUPPORTED_BY_DAILY_AGGREGATE")));
@@ -52,11 +53,15 @@ public final class NativeUsageReadService {
             for(var grouping:value.groupings())if(!"OBSERVED".equals(grouping.state()))gaps.add(new Gap("nativeGrouping."+grouping.dimension(),grouping.reasonCode()));
             gaps.add(new Gap("nativeDeploymentGrouping","NOT_SUPPORTED_BY_DAILY_AGGREGATE"));
             var reasons=new ArrayList<>(List.of("BUSINESS_USAGE_NOT_INTEGRATED","NATIVE_DAILY_BOUNDARY_UNVERIFIED",
-                "CURRENCY_UNVERIFIED","DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF","COMPLETENESS_UNCONFIRMED","NON_MODEL_KIND_NOT_EXCLUDED"));
+                "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF","COMPLETENESS_UNCONFIRMED","NON_MODEL_KIND_NOT_EXCLUDED"));
+            if (!cny) {
+                gaps.add(new Gap("nativeCnyCost","CURRENCY_UNVERIFIED"));
+                reasons.add("CURRENCY_UNVERIFIED");
+            }
             if(sourceReason!=null)reasons.add(sourceReason);
             if(observed!=null && !diagnosticFiltered)reasons.add("DIAGNOSTIC_ISOLATION_UNVERIFIED");
             var view=new View(NativeV1Contracts.VERSION,UUID.randomUUID().toString(),new Scope("ENTERPRISE","1",before.organizationVersion()),range,
-                NativeV1Contracts.ZONE.getId(),"NOT_INTEGRATED",null,"UNAVAILABLE",value,"LITELLM_ORGANIZATION_DAILY_AGGREGATED",
+                NativeV1Contracts.ZONE.getId(),"NOT_INTEGRATED",cny ? value.totals().rawSpend() : null,"UNAVAILABLE",value,"LITELLM_ORGANIZATION_DAILY_AGGREGATED",
                 observed==null?"UNKNOWN":"PARTIAL",Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString(),null,false,
                 new Coverage("UNCONFIRMED","NOT_SUPPORTED",diagnosticFiltered?"SEPARATE_ORGANIZATION_FILTERED":"UNVERIFIED",value.days().size()),List.copyOf(gaps),List.copyOf(reasons),null);
             return view.withExport(new ExportSnapshot("UNAVAILABLE",null,null,"NATIVE_EXPORT_V2_REQUIRED"));

@@ -26,6 +26,11 @@ public final class NativeCostSchema {
     private static final Set<String> FIELDS=Set.copyOf((List<String>)MANIFEST.get("pricingFields"));
     private NativeCostSchema(){ }
     public static Set<String> fields(){return FIELDS;}
+    public static Map<String, Object> pricingFields(Map<?, ?> source) {
+        var pricing = new LinkedHashMap<String, Object>();
+        for (String field : FIELDS) if (source.get(field) != null) pricing.put(field, source.get(field));
+        return pricing;
+    }
     /** Native requests and frozen values keep numeric JSON types independently of public decimal presentation. */
     public static String writeValues(Map<String,?> values){return NativeProtocolJson.write(values);}
     @SuppressWarnings("unchecked") public static Map<String,Object> readEvidence(String text){return NativeProtocolJson.read(text,Map.class);}

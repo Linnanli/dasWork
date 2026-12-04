@@ -40,12 +40,16 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，在私有配置中填写 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS`，再通过管理端配置供应商凭据和人民币报价。
 
+LiteLLM 通过 Compose 的 `provider-egress` 访问外部供应商。代理按 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 校验 HTTPS 443 的实际连接主机，供应商默认地址和显式地址都用这份名单。空名单禁止外部供应商请求。首次增加出口代理时，使用 `./daswork up --prepare` 获取镜像。
+
+使用 `deepseek/deepseek-flash` 和 `https://api.deepseek.com` 新建部署时，管理端通过 LiteLLM 写入已核验的官方人民币费率，当前分时日历覆盖 2026 年 12 月 4 日至 31 日。恢复路由和变更价格时会核对该服务的费率。预算和历史用量以原生日志留存的计价快照核对币种。[DeepSeek 官方定价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)
+
 | 部署情形 | 配置与构建 |
 | --- | --- |
 | 新社区版 | `daswork build` 同时构建网关及前后端，也可单独 `daswork build litellm`。开发启动验证本次项目的网关构建记录；通过验收的交付镜像可直接指定完整 ID。 |
 | 官方授权对照 | 使用独立项目和独立镜像标签，设 `DASWORK_NATIVE_VARIANT=licensed-v109` 及有效的 `LITELLM_LICENSE`，执行 `daswork build litellm`。网关只在这个现代变体读入授权值。[授权镜像定义](images/native-licensed.Dockerfile) |
 
-社区版发布从干净提交执行 `daswork build --release litellm`。在所选私有配置中把 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 设为已验收的完整本机镜像 ID（`sha256:` 加 64 个十六进制字符），再执行 `daswork up --release`。启动器先验证所选标签指向这个 ID，再按 ID 启动容器。`smoke` 核对七个服务的健康状态和网关容器实际运行的镜像 ID。发布使用的输入、逐层扫描与离线导入记录见[运行时构建说明](images/litellm-community/README.md#社区版-11091)。
+社区版发布从干净提交执行 `daswork build --release litellm`。在所选私有配置中把 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 设为已验收的完整本机镜像 ID（`sha256:` 加 64 个十六进制字符），再执行 `daswork up --release`。启动器先验证所选标签指向这个 ID，再按 ID 启动容器。`smoke` 核对各服务的健康状态和网关容器实际运行的镜像 ID。发布使用的输入、逐层扫描与离线导入记录见[运行时构建说明](images/litellm-community/README.md#社区版-11091)。
 
 Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的请求、重试和缓存交付遵循 LiteLLM 的处理方式。撤权后的在途请求作为后续优化项跟踪。[Issue #19](https://github.com/Linnanli/dasWork/issues/19)
 
@@ -57,11 +61,13 @@ Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的
 
 | Compose 网络 | 类型 | 服务 |
 | --- | --- | --- |
-| `default` | bridge | frontend、backend、litellm |
+| `default` | bridge | frontend、backend |
 | `enterprise-data` | internal bridge | backend、postgres、redis、delivery-redis |
 | `litellm-data` | internal bridge | litellm、litellm-postgres、redis |
+| `litellm-control` | internal bridge | frontend、backend、litellm、provider-egress |
+| `provider-egress` | bridge | provider-egress |
 
-Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Nginx 发布管理端口 `8002 → 80` 和推理端口 `4000 → 443`。LiteLLM 从 `default` 访问模型供应商。
+Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Nginx 发布管理端口 `8002 → 80` 和推理端口 `4000 → 443`。LiteLLM 从专用出口代理访问模型供应商。
 
 Java 的历史查询与清理通道默认开启，在私网使用 `9443` mTLS。无需历史通道的环境可在 `deployment.env` 设置 `ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED=false`。后端仍通过 `admin-trust.p12` 信任 LiteLLM 管理通道，桌面 V3 和会话 Key 继续使用已登记的网关身份。Nginx 的管理和推理入口均拒绝转发历史内部路径。
 
@@ -105,7 +111,7 @@ cd ../..
 ./daswork migrate
 ```
 
-`down` 保留数据。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock。LiteLLM 原生 Prisma 迁移随所选镜像的 CLI 启动。`smoke` 核对七个服务、确切镜像、TLS 就绪和镜像许可状态。
+`down` 保留数据。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock。LiteLLM 原生 Prisma 迁移随所选镜像的 CLI 启动。`smoke` 核对各服务、确切镜像、TLS 就绪和镜像许可状态。
 
 ## 单机服务器
 
@@ -125,7 +131,7 @@ DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests
 ./deployments/daswork/daswork smoke
 ```
 
-`smoke` 核对七个服务的健康状态、实际运行的网关镜像 ID 和两侧入口。管理首页和状态 API 返回 `200`，已退役的内部准入路径经管理入口返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。1.109.1 的两个变体均核对原生许可状态，社区版还检查项目扩展的安装来源。`up` 在启动阶段核对原生数据库迁移。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
+`smoke` 核对各服务的健康状态、实际运行的网关镜像 ID 和两侧入口。管理首页和状态 API 返回 `200`，已退役的内部准入路径经管理入口返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。1.109.1 的两个变体均核对原生许可状态，社区版还检查项目扩展的安装来源。`up` 在启动阶段核对原生数据库迁移。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
 
 ### 统计与 CSV 来源核对
 
@@ -232,7 +238,7 @@ python3 scripts/reconcile-ingress.py --day "${DASWORK_AUDIT_SHANGHAI_DAY:?}" \
 
 ### 目标机运行状态核验
 
-在目标机 `deployments/daswork` 目录执行，沿用切换时选定的 `DASWORK_ENV_FILE`。在同一维护窗口留存 `smoke` 和下列只读检查的输出。先核对七个服务的实际镜像 ID 是否与交付清单一致、健康状态是否均为 `healthy`，以及后端运行环境是否为 Java 21。
+在目标机 `deployments/daswork` 目录执行，沿用切换时选定的 `DASWORK_ENV_FILE`。在同一维护窗口留存 `smoke` 和下列只读检查的输出。先核对各服务的实际镜像 ID 是否与交付清单一致、健康状态是否均为 `healthy`，以及后端运行环境是否为 Java 21。
 
 ```bash
 (
@@ -357,7 +363,7 @@ macOS 系统 OpenSSL 不是 3 时另设 `DASWORK_TEST_OPENSSL_BIN`。该场景�
 
 复验 Key 交付的三个进程中断点时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=KEY_DELIVERY_CRASH`。此场景通过仅绑定回环地址的临时 JVM 调试端口暂停请求线程，终止并重启隔离 Java 容器，核对原登录、Key 身份和期限、重复交付、当前授权及退出清理。
 
-复验部署重建导致交付副本丢失时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=KEY_DELIVERY_CUTOVER`。场景使用固定 ID 的社区镜像，在隔离项目内保留三份持久卷与本机访问端口，重建全部七个服务。真实 Desktop 验证已领取 Key 的原对话继续，另一个会话验证待领取副本丢失、原期限、重复交付、注销和显式重新登录。上游使用隔离夹具。
+复验部署重建导致交付副本丢失时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=KEY_DELIVERY_CUTOVER`。场景使用固定 ID 的社区镜像，在隔离项目内保留三份持久卷与本机访问端口，重建全部服务。真实 Desktop 验证已领取 Key 的原对话继续，另一个会话验证待领取副本丢失、原期限、重复交付、注销和显式重新登录。上游使用隔离夹具。
 
 复验本机 macOS 应用包时，在同一场景设置 `MANAGEMENT_NATIVE_PACKAGED_EXECUTABLE` 为本次 `DasWork.app/Contents/MacOS/DasWork` 的绝对路径。夹具为 Java 桌面接口提供仅绑定回环的 HTTPS 入口，并只向本轮应用进程提供临时 CA。结果记录实际启动的可执行文件、ASAR 和凭据 helper 的 SHA-256。公开发布仍需对应发布包的签名、Native Pipe 身份校验和独立来源审查证据。
 

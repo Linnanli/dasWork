@@ -135,3 +135,48 @@ test('空目录直接通过管理页保存原生凭证和部署，并暂停、�
     'PUT ' + routing
   ]);
 });
+
+test('模型组全暂停时仍能通过管理页撤权', async ({ page, admin, deployment }) => {
+  test.setTimeout(180_000);
+  const group = 'browser-paused-' + randomUUID().slice(0, 8);
+  const grant = catalog + '/grants/ENTERPRISE/1';
+  const send = async (method: string, path: string, data?: object) => {
+    const response = await page.request.fetch(deployment.baseURL + path, {
+      method,
+      data,
+      headers: { Authorization: 'Bearer ' + admin.token, clientid: 'enterprise-web', 'X-Daswork-AI-Contract': contract }
+    });
+    expect(response.ok()).toBe(true);
+    const result = await response.json();
+    expect(result.code).toBe(200);
+    return result.data;
+  };
+  const created = await send('POST', catalog + '/deployments', {
+    reason: '准备待暂停模型组',
+    deployments: [{ model_name: group, litellm_params: { model: 'openai/gpt-4o-mini', api_base: 'https://api.provider.test/v1',
+      api_key: 'browser-synthetic-' + randomUUID() }, model_info: { mode: 'chat' } }]
+  });
+  expect(created).toEqual({ completed: [expect.stringMatching(/^[0-9a-f-]{36}$/)], failure: null });
+  const id = created.completed[0];
+  const { items } = await send('GET', catalog + '/deployments');
+  const modelGroup = items.find((item: { id: string }) => item.id === id)?.enterpriseGroupId;
+  expect(modelGroup).toMatch(/^\d+$/);
+  const original = await send('GET', grant);
+  await send('PUT', grant, { mode: 'EXPLICIT', allow: [modelGroup], deny: [], commandId: randomUUID(),
+    expectedVersion: original.rules.version, reason: '授权待暂停模型组' });
+  await expect.poll(async () => (await send('GET', grant)).rules.allow).toEqual([modelGroup]);
+  await send('PUT', catalog + '/deployments/' + id + '/routing', { paused: true, reason: '暂停授权模型组全部部署' });
+
+  await loginPage(page, 'test.admin');
+  await page.goto('/admin/models');
+  await expect(page.getByRole('row').filter({ hasText: id })).toContainText('已暂停');
+  await page.getByRole('button', { name: '模型授权', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '模型授权', exact: true });
+  const selected = dialog.getByText(group, { exact: true });
+  await expect(selected).toBeVisible();
+  await dialog.getByRole('combobox', { name: '允许模型组', exact: true }).press('Backspace');
+  await expect(selected).toBeHidden();
+  await dialog.getByLabel('原因', { exact: true }).fill('撤销已暂停模型组的授权');
+  await dialog.getByRole('button', { name: '保存授权', exact: true }).click();
+  await expect.poll(async () => (await send('GET', grant)).rules.allow).toEqual([]);
+});

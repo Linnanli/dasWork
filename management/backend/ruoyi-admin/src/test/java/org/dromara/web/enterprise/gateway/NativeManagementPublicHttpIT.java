@@ -623,7 +623,15 @@ class NativeManagementPublicHttpIT {
         assertFalse(nativeVisible(group));
         assertFalse(desktopRoutes(allowed).contains(group));
         assertNull(data("GET", "/desktop/ai/models", allowed.token(), null, false).get("defaultModelId"));
+        String embedding = "native-catalog-embedding";
+        assertEquals(List.of(embedding), createDeployments(admin, Map.of("model_name", group,
+            "model_info", Map.of("id", embedding, "mode", "embedding"),
+            "litellm_params", Map.of("model", "openai/text-embedding-3-small", "litellm_credential_name", credential))).get("completed"));
+        assertTrue(nativeVisible(group));
+        assertFalse(desktopRoutes(allowed).contains(group));
         routing(admin, original, false);
+        assertEquals(groupId, awaitDesktopRoute(allowed, group).get("defaultModelId"));
+        untilDrained("DELETE", DEPLOYMENTS + "/" + embedding, admin, Map.of("reason", "删除组内嵌入部署"));
         routing(admin, sibling, false);
         routing(admin, original, true);
         assertTrue(nativeVisible(group));
@@ -631,6 +639,15 @@ class NativeManagementPublicHttpIT {
 
         var split = "native-catalog-split";
         routing(admin, original, false);
+        String discarded = "native-catalog-discarded";
+        var pending = request("PATCH", DEPLOYMENTS + "/" + sibling, admin, editModel(discarded), true);
+        assertEquals("NATIVE_GROUP_DRAINING", pending.body().get("errorCode"), pending.body().toString());
+        assertEquals(discarded, deployment(admin, sibling).get("pendingRename"));
+        assertEquals(200, request("DELETE", DEPLOYMENTS + "/" + sibling + "/pending-rename", admin,
+            Map.of("reason", "取消未发送的改名", "destination", discarded), true).status());
+        assertEquals(group, deployment(admin, sibling).get("group"));
+        assertEquals(groupId, awaitDesktopRoute(allowed, group).get("defaultModelId"));
+
         untilDrained("PATCH", DEPLOYMENTS + "/" + sibling, admin, editModel(split));
         assertDenied(allowed, split);
         assertBlocked(denied, split);
@@ -641,6 +658,15 @@ class NativeManagementPublicHttpIT {
         untilDrained("PATCH", DEPLOYMENTS + "/" + sibling, admin, editModel(group));
         assertEquals(groupId, deployment(admin, sibling).get("enterpriseGroupId"));
         assertCanRespond(allowed, group);
+
+        String wildcard = "native-catalog-hidden-*";
+        untilDrained("PATCH", DEPLOYMENTS + "/" + sibling, admin, editModel(wildcard));
+        var hidden = deployment(admin, sibling);
+        assertEquals(wildcard, hidden.get("group"));
+        assertNull(hidden.get("enterpriseGroupId"));
+        assertEquals(groupId, deployment(admin, original).get("enterpriseGroupId"));
+        assertEquals(groupId, awaitDesktopRoute(allowed, group).get("defaultModelId"));
+        untilDrained("PATCH", DEPLOYMENTS + "/" + sibling, admin, editModel(group));
 
         untilDrained("DELETE", DEPLOYMENTS + "/" + original, admin, Map.of("reason", "删除组内一个部署"));
         assertEquals(groupId, deployment(admin, sibling).get("enterpriseGroupId"));
@@ -765,7 +791,18 @@ class NativeManagementPublicHttpIT {
         String alias = "dw-session-" + allowed.session().get("sessionRef");
         var before = sessionKeys(nativeJdbc, allowed.gatewayUser()).get(alias);
         String userGrant = CATALOG + "/grants/USER/" + allowed.id();
-        changeGrant(admin, userGrant, "EXPLICIT", List.of(), List.of());
+        int faults = FAULTS.count();
+        FAULTS.next(allowed.session().get("sessionRef").toString(), NativeHttpFaults.Fault.REJECT_HANDSHAKE, 3);
+        var revocation = setGrant(admin, userGrant, "EXPLICIT", List.of(), List.of());
+        assertEquals(202, revocation.status());
+        String revocationId = map(revocation.body().get("data")).get("operationId").toString();
+        var waiting = awaitOperation(admin, revocationId, "RECOVERY_REQUIRED");
+        assertEquals("NATIVE_REQUEST_NOT_SENT", map(waiting.get("error")).get("code"));
+        assertEquals(faults + 3, FAULTS.count());
+        assertTrue(((List<?>) waiting.get("allowedActions")).contains("RETRY"));
+        assertEquals(202, request("POST", "/enterprise/ai/operations/" + revocationId + "/recover", admin,
+            mutation(Map.of("mode", "RETRY", "expectedVersion", waiting.get("version"))), false).status());
+        awaitOperation(admin, revocationId, "SUCCEEDED");
         assertBlocked(allowed, route);
         var blocked = sessionKeys(nativeJdbc, allowed.gatewayUser()).get(alias);
         assertEquals(before.get("token"), blocked.get("token"));

@@ -2,6 +2,7 @@ import { Alert, Button, Card, Collapse, Form, Input, InputNumber, Select, Space,
 import { useRef, useState } from 'react';
 import { getCatalogPricingSchema, listCatalogProviders } from '@/api/enterprise/modelCredentialCatalog';
 import {
+  cancelNativeRename,
   createNativeDeployments,
   deleteNativeCredential,
   deleteNativeDeployment,
@@ -136,9 +137,14 @@ export function NativeDeploymentEditor({
     setRequested(values.drafts.map(draft => draft.id));
     if (deployment) {
       await write.send(
-        () => editNativeDeployment(deployment.id, payload[0], values.reason.trim()),
+        async () => {
+          try {
+            await editNativeDeployment(deployment.id, payload[0], values.reason.trim());
+          } finally {
+            onChanged();
+          }
+        },
         () => {
-          onChanged();
           onClose();
         }
       );
@@ -453,6 +459,7 @@ export function NativeCredentialEditor({
 
 export type NativeAction =
   | { type: 'deleteDeployment' | 'routing'; deployment: NativeDeployment }
+  | { type: 'cancelRename'; deployment: NativeDeployment; destination: string }
   | { type: 'deleteCredential'; name: string };
 
 export function NativeCatalogAction({ action, onClose, onChanged }: Dialog & { action: NativeAction }) {
@@ -465,7 +472,9 @@ export function NativeCatalogAction({ action, onClose, onChanged }: Dialog & { a
         : '暂停部署'
       : action.type === 'deleteCredential'
         ? '删除凭证'
-        : '删除部署';
+        : action.type === 'cancelRename'
+          ? '取消改名'
+          : '删除部署';
   const submit = async () => {
     const values = await validated(form);
     if (!values) return;
@@ -474,6 +483,7 @@ export function NativeCatalogAction({ action, onClose, onChanged }: Dialog & { a
       () => {
         if (action.type === 'deleteCredential') return deleteNativeCredential(action.name, reason);
         if (action.type === 'deleteDeployment') return deleteNativeDeployment(action.deployment.id, reason);
+        if (action.type === 'cancelRename') return cancelNativeRename(action.deployment.id, action.destination, reason);
         return setNativeRouting(action.deployment.id, !action.deployment.paused, reason);
       },
       () => {

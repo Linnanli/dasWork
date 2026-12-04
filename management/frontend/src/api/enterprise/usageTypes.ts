@@ -36,12 +36,12 @@ export interface UsageOverview {
   range: UsageRange;
   timezone: 'Asia/Shanghai';
   logicalUsageState: 'NOT_INTEGRATED';
-  nativeCnyCost: null;
+  nativeCnyCost: string | null;
   shanghaiTrendState: 'UNAVAILABLE';
   nativeReference: {
     state: 'OBSERVED' | 'UNKNOWN';
     dayBoundary: 'UNVERIFIED';
-    currencyEvidence: 'UNVERIFIED';
+    currencyEvidence: 'CNY' | 'UNVERIFIED';
     usagePresence: 'UNVERIFIED';
     callKindCoverage: 'ALL_NATIVE_RECORDED_KINDS';
     totals: UsageCounters | null;

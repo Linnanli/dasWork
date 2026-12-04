@@ -411,11 +411,11 @@ else:
     result = compose(values, ["exec", "-T", "litellm", "python", "-c", license_probe, runtime.edition], capture=True)
     if runtime.edition == "community-v109":
         require(result.stdout.strip() == "True", "网关的社区许可、自研包来源或就绪检查失败。")
-        print("七个服务、管理入口、推理入口、社区许可和自研包来源检查通过。")
+        print("服务、管理入口、推理入口、社区许可和自研包来源检查通过。")
         print("社区版镜像 " + runtime.image_id)
     else:
         require(result.stdout.strip() == "True", "网关未报告有效企业许可。")
-        print("七个服务、管理入口、推理入口和 LiteLLM 原生企业许可检查通过。")
+        print("服务、管理入口、推理入口和 LiteLLM 原生企业许可检查通过。")
         print("授权版镜像 " + runtime.image_id)
 
 

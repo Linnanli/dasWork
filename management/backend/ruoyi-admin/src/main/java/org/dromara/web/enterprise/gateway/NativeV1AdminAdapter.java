@@ -27,6 +27,12 @@ public final class NativeV1AdminAdapter {
     /** Non-secret identity of the configured native management channel, without a network request. */
     public String channelDigest(){return transport.channelDigest();}
 
+    boolean verifiesOrganizationSpendCurrency(BudgetObservation budget) {
+        var start = budget.resetAt().atZone(ZONE).minusMonths(1).toInstant();
+        return new NativeLogApiAdapter(transport, clock)
+            .verifiesCny(budget.nativeId(), start, budget.resetAt(), budget.spend().toPlainString(), null);
+    }
+
     /** Caller commits a single-send intent first. Response loss is UNKNOWN; never retry this create. */
     public void createBudget(String id,BigDecimal limit,Subject subject){
         createBudget(id,limit,subject,clock.instant());

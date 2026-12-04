@@ -7,6 +7,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
 
@@ -22,15 +23,17 @@ public class NativeCatalogManagement {
         "input_cost_per_token", "output_cost_per_token", "cache_read_input_token_cost", "cache_creation_input_token_cost",
         "input_cost_per_second", "output_cost_per_second");
     private static final Set<String> CREDENTIAL_VALUES = Set.of("api_key", "api_base");
+    private static final Set<String> PRICING_TARGET = Set.of("model", "api_base", "custom_llm_provider");
     public record Command(String reason, Map<String, Object> input) { }
     public record Delete(String reason) { }
+    public record CancelRename(String reason, String destination) { }
     public record Batch(String reason, List<Map<String, Object>> deployments) { }
     public record Routing(String reason, boolean paused) { }
     public record Failure(int index, String deployment, String code, int status, Map<String, Object> details) { }
     public record BatchResult(List<String> completed, Failure failure) { }
     public record Row(String id, String group, String enterpriseGroupId, String upstream, String endpoint, String credential,
                       String source, boolean paused, String mode, Long inputTokens, Long outputTokens,
-                      Boolean useChatCompletions, Map<String, Object> pricing) { }
+                      Boolean useChatCompletions, Map<String, Object> pricing, String currency, String pendingRename) { }
     public record Credential(NativeCredentialApiAdapter.NamedObservation credential, List<String> deployments) { }
 
     private final EnterpriseStore store;
@@ -58,15 +61,18 @@ public class NativeCatalogManagement {
     public List<Row> deployments(EnterpriseActor actor) {
         requireNative(actor);
         var observed = models.nativeDeployments();
+        Instant now = Instant.now();
         var refs = new HashMap<String, NativeModelGroupRepository.Group>();
-        groups.active(null).forEach(group -> refs.put(group.name(), group));
+        groups.current().forEach(group -> refs.put(group.name(), group));
         return observed.stream().map(row -> {
             var model = row.deployment();
             var group = refs.get(model.group());
-            String id = group != null && model.teamId() == null && group.deployments().contains(model.id()) ? Long.toString(group.id()) : null;
+            String id = group != null && "ACTIVE".equals(group.state()) && model.teamId() == null
+                && group.deployments().contains(model.id()) ? Long.toString(group.id()) : null;
+            String pendingRename = group != null && !group.sent() && model.id().equals(group.pendingDeployment()) ? group.pendingName() : null;
             return new Row(model.id(), model.group(), id, model.model(), disclosedEndpoint(row.endpoint()), model.credential(),
                 model.database() ? "DB" : "CONFIG", model.blocked(), model.mode(), row.inputTokens(), row.outputTokens(),
-                row.useChatCompletions(), row.pricing());
+                row.useChatCompletions(), row.pricing(), hasVerifiedRate(row, now) ? "CNY" : null, pendingRename);
         }).toList();
     }
 
@@ -84,6 +90,7 @@ public class NativeCatalogManagement {
                     if (id.isBlank() || id.length() > 512 || id.codePoints().anyMatch(Character::isISOControl)) throw AiJson.invalid();
                     info.put("id", id);
                     payload.put("model_info", info);
+                    checkPricing(payload, null);
                     var before = inventory();
                     refresh(before);
                     if (find(before, id).isPresent()) throw new EnterpriseException("NATIVE_DEPLOYMENT_ID_IN_USE", 409, "该部署已存在，请查询原部署");
@@ -107,6 +114,7 @@ public class NativeCatalogManagement {
             var deployments = models.nativeDeployments();
             var observed = deployments.stream().filter(row -> id.equals(row.deployment().id())).findFirst().orElseThrow(NativeCatalogManagement::absent);
             var payload = model(input.input(), false, observed.priceOverrides());
+            checkPricing(payload, observed);
             var inventory = deployments.stream().map(NativeCatalogApiAdapter.NativeDeployment::deployment).toList();
             var current = observed.deployment();
             String destination = payload.containsKey("model_name") ? string(payload.get("model_name")) : current.group();
@@ -124,8 +132,28 @@ public class NativeCatalogManagement {
         });
     }
 
+    public void cancelRename(EnterpriseActor actor, String id, CancelRename input) {
+        write(actor, input.reason(), () -> store.tx(() -> {
+            store.lockInstance();
+            store.requireCurrentActor(actor);
+            var group = groups.current().stream().filter(ref -> "DRAINING".equals(ref.state()) && !ref.sent()
+                && ref.pendingName() != null && ref.pendingName().equals(input.destination()) && id.equals(ref.pendingDeployment()))
+                .findFirst().orElseThrow(() -> new EnterpriseException("NATIVE_RENAME_CANCEL_NOT_ALLOWED", 409, "该改名已发送或已结束，请刷新部署状态"));
+            groups.finish(group, group.name(), group.deployments());
+            groups.publish();
+            store.audit(actor, "AI_NATIVE_DEPLOYMENT_RENAME_CANCEL", "DEPLOYMENT", id, Map.of(), Map.of(), input.reason());
+            return null;
+        }));
+    }
+
     public void routing(EnterpriseActor actor, String id, Routing input) {
         write(actor, input.reason(), () -> {
+            if (!input.paused()) {
+                var row = models.nativeDeployments().stream().filter(item -> id.equals(item.deployment().id()))
+                    .findFirst().orElseThrow(NativeCatalogManagement::absent);
+                if (DeepSeekFlashPricing.configuredTarget(row.deployment().model(), row.endpoint()) && officialProvider(row.providerOverride()))
+                    DeepSeekFlashPricing.requireRates(row.priceOverrides(), row.effectivePricing(), Instant.now());
+            }
             beforeWrite(actor);
             models.changeRouting(id, input.paused());
             audit(actor, input.paused() ? "AI_NATIVE_DEPLOYMENT_PAUSE" : "AI_NATIVE_DEPLOYMENT_RESUME", "DEPLOYMENT", id, input.reason());
@@ -236,7 +264,7 @@ public class NativeCatalogManagement {
                 and not exists(select 1 from enterprise_ai_model_group_ref r where r.name=? and r.state='ACTIVE')
             """, Boolean.class, name, name));
         var sessionAccess = access.getIfAvailable();
-        if (retired && (sessionAccess == null || !sessionAccess.currentPermissionsVerified()))
+        if (retired && (sessionAccess == null || !sessionAccess.groupPermissionsDrained(name)))
             throw new EnterpriseException("NATIVE_GROUP_DRAINING", 409, "正在清理同名历史模型组的会话权限", Map.of("modelGroup", name));
     }
 
@@ -245,17 +273,15 @@ public class NativeCatalogManagement {
         var visible = new TreeMap<>(observed);
         var current = groups.current();
         var retired = groups.retiredNames();
-        var allDeployments = new HashSet<String>();
-        inventory.forEach(row -> allDeployments.add(row.id()));
-        boolean reuse = visible.keySet().stream().anyMatch(retired::contains) || current.stream().anyMatch(ref ->
-            !visible.getOrDefault(ref.name(), Set.of()).isEmpty()
-                && Collections.disjoint(ref.deployments(), visible.get(ref.name())));
-        boolean drained = false;
-        if (reuse) {
-            var sessionAccess = access.getIfAvailable();
-            drained = sessionAccess != null && sessionAccess.currentPermissionsVerified();
+        var nativeById = new HashMap<String, NativeCatalogApiAdapter.Deployment>();
+        inventory.forEach(row -> nativeById.put(row.id(), row));
+        var currentNames = new HashSet<String>();
+        current.forEach(ref -> currentNames.add(ref.name()));
+        var reusable = new HashSet<String>();
+        var sessionAccess = access.getIfAvailable();
+        if (sessionAccess != null) for (String name : observed.keySet()) {
+            if (retired.contains(name) && !currentNames.contains(name) && sessionAccess.groupPermissionsDrained(name)) reusable.add(name);
         }
-        boolean canReuseRetiredNames = drained;
         store.tx(() -> {
             store.lockInstance();
             boolean changed = false;
@@ -263,23 +289,23 @@ public class NativeCatalogManagement {
                 Set<String> actual = observed.getOrDefault(group.name(), Set.of());
                 if ("DRAINING".equals(group.state())) {
                     if (!group.sent()) { visible.remove(group.name()); continue; }
-                    if (actual.contains(group.pendingDeployment())) { visible.remove(group.name()); continue; }
                     String destination = group.pendingName();
+                    var nativeDeployment = nativeById.get(group.pendingDeployment());
                     var moved = destination == null ? Set.<String>of() : observed.getOrDefault(destination, Set.of());
-                    if (destination == null ? allDeployments.contains(group.pendingDeployment()) : !moved.contains(group.pendingDeployment())) {
+                    if (destination == null ? nativeDeployment != null : nativeDeployment == null || !destination.equals(nativeDeployment.group())) {
                         visible.remove(group.name());
                         continue;
                     }
                     if (!Collections.disjoint(actual, group.deployments())) {
                         groups.finish(group, group.name(), actual);
                         visible.remove(group.name());
-                    } else if (actual.isEmpty() && destination != null && moved.size() == 1
-                        && NativeModelGroupRepository.exactName(destination) && current.stream().noneMatch(other -> destination.equals(other.name()))) {
+                    } else if (actual.isEmpty() && moved.equals(Set.of(group.pendingDeployment())) && !currentNames.contains(destination)
+                        && (!retired.contains(destination) || reusable.contains(destination))) {
                         groups.finish(group, destination, moved);
                         visible.remove(destination);
                     } else {
                         groups.finish(group, group.name(), Set.of());
-                        if (!canReuseRetiredNames) visible.remove(group.name());
+                        visible.remove(group.name());
                     }
                     changed = true;
                 } else if (!Collections.disjoint(actual, group.deployments())) {
@@ -293,7 +319,7 @@ public class NativeCatalogManagement {
                 }
             }
             for (var group : visible.entrySet()) {
-                if (!canReuseRetiredNames && retired.contains(group.getKey())) continue;
+                if (retired.contains(group.getKey()) && !reusable.contains(group.getKey())) continue;
                 groups.insert(group.getKey(), group.getValue());
                 changed = true;
             }
@@ -360,6 +386,42 @@ public class NativeCatalogManagement {
             }
         }
         return payload;
+    }
+
+    private static boolean officialProvider(Object override) {
+        return override == null || "deepseek".equals(override);
+    }
+
+    private static boolean hasVerifiedRate(NativeCatalogApiAdapter.NativeDeployment row, Instant now) {
+        return DeepSeekFlashPricing.configuredTarget(row.deployment().model(), row.endpoint()) && officialProvider(row.providerOverride())
+            && DeepSeekFlashPricing.configuredRates(row.priceOverrides(), row.effectivePricing(), now);
+    }
+
+    private static void checkPricing(Map<String, Object> payload, NativeCatalogApiAdapter.NativeDeployment current) {
+        var params = new LinkedHashMap<>(object(payload.get("litellm_params")));
+        Object model = params.getOrDefault("model", current == null ? null : current.deployment().model());
+        Object endpoint = params.getOrDefault("api_base", current == null ? null : current.endpoint());
+        Object provider = params.getOrDefault("custom_llm_provider", current == null ? null : current.providerOverride());
+        if (!DeepSeekFlashPricing.configuredTarget(model, endpoint) || !officialProvider(provider)) return;
+        var info = new LinkedHashMap<>(object(payload.get("model_info")));
+        if (current == null) {
+            DeepSeekFlashPricing.supplyRates(params, info);
+            payload.put("litellm_params", params);
+            payload.put("model_info", info);
+        } else if (params.keySet().stream().noneMatch(name -> PRICING_TARGET.contains(name) || NativeCostSchema.fields().contains(name))
+                && info.keySet().stream().noneMatch(NativeCostSchema.fields()::contains)) {
+            return;
+        }
+        var explicit = new LinkedHashMap<String, Object>();
+        var effective = new LinkedHashMap<String, Object>();
+        if (current != null) {
+            explicit.putAll(current.priceOverrides());
+            effective.putAll(current.effectivePricing());
+        }
+        explicit.putAll(params);
+        effective.putAll(params);
+        effective.putAll(info);
+        DeepSeekFlashPricing.requireRates(explicit, effective, Instant.now());
     }
 
     private Map<String, Object> credential(Map<String, Object> submitted, boolean create) {

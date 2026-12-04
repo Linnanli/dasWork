@@ -56,12 +56,15 @@ export default function BudgetEditor({ control: initial, layer, sourceStale, onC
     finally { lock.current = false; if (current()) setPreparing(false); }
   };
   const locked = preparing || state.busy || state.pending || sourceStale;
+  const currencyVerified = layer?.currency === 'CNY';
   return <AiEditorModal title="调整当前预算上限" width={680} dirty={dirty} pending={state.pending ? state.commandId : undefined} onClose={onClose}
     closeLabel="关闭" footer={<Space wrap>
       <Button aria-label={state.conflict ? '重新读取并预览' : '预览影响'} disabled={locked} loading={preparing} onClick={() => void prepare()}>{state.conflict ? '重新读取并预览' : '预览影响'}</Button>
       <Button aria-label="确认提交调额" type="primary" loading={state.busy} disabled={locked || state.conflict || !preview || !confirmed || !!preview.blockedReasons.length} onClick={() => void submit()}>确认提交调额</Button>
     </Space>}>
-    <Alert type="warning" title="原生数值，币种未核验" description="目标结算币种为 CNY，当前原生费用币种尚未核验。本操作只改变上限，不重置已用数值或周期。" />
+    <Alert type={currencyVerified ? 'info' : 'warning'}
+      title={currencyVerified ? '当前预算币种为 CNY' : '原生数值，币种未核验'}
+      description="此操作只调整预算上限。已用金额和重置时间沿用当前周期。" />
     {sourceStale && <Alert type="warning" title="当前预算来源读取失败，暂停新的调额提交；仍可查询原命令。" />}
     <Descriptions size="small" column={1} items={[
       { key: 'subject', label: '业务对象', children: `${initial.subjectType} · ${initial.subjectId}${layer ? ' · ' + layer.name : ''}` },

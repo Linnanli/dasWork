@@ -61,7 +61,7 @@ services:
     restart: ${DASWORK_RESTART_POLICY:-no}
   backend:
     image: ${DASWORK_BACKEND_IMAGE:-daswork/backend:local}
-    networks: [default, enterprise-data]
+    networks: [default, enterprise-data, litellm-control]
     environment:
       SPRING_PROFILES_ACTIVE: management,enterprise,enterprise-native
       ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
@@ -128,7 +128,7 @@ services:
       start_period: 30s
   frontend:
     image: ${DASWORK_FRONTEND_IMAGE:-daswork/frontend:local}
-    networks: [default]
+    networks: [default, litellm-control]
     depends_on:
       backend:
         condition: service_healthy
@@ -180,7 +180,7 @@ services:
     platform: linux/amd64
     image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-community:1.109.1}
     restart: ${DASWORK_RESTART_POLICY:-no}
-    networks: [default, litellm-data]
+    networks: [litellm-control, litellm-data]
     environment:
       DATABASE_URL: postgresql://${NATIVE_POSTGRES_USER:-litellm}:${NATIVE_POSTGRES_PASSWORD:-}@litellm-postgres:5432/${NATIVE_POSTGRES_DB:-litellm}
       CONFIG_FILE_PATH: /etc/daswork/native.yaml
@@ -189,6 +189,12 @@ services:
       DASWORK_NATIVE_REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
       LITELLM_TELEMETRY: 'False'
+      HTTP_PROXY: http://provider-egress:3128
+      HTTPS_PROXY: http://provider-egress:3128
+      http_proxy: http://provider-egress:3128
+      https_proxy: http://provider-egress:3128
+      NO_PROXY: localhost,127.0.0.1,::1
+      no_proxy: localhost,127.0.0.1,::1
     volumes:
     - type: bind
       source: ${NATIVE_TLS_ROOT:-./.local/tls/native}/native.key
@@ -233,6 +239,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      provider-egress:
+        condition: service_healthy
     healthcheck:
       test:
       - CMD
@@ -243,6 +251,25 @@ services:
       timeout: 5s
       retries: 30
       start_period: 20s
+  provider-egress:
+    image: ubuntu/squid:6.6-24.04_beta
+    networks: [litellm-control, provider-egress]
+    restart: ${DASWORK_RESTART_POLICY:-no}
+    environment:
+      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: ${ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS:-}
+    entrypoint: [/bin/sh, /etc/daswork/provider-egress.sh]
+    healthcheck:
+      test: [CMD, squid, -f, /tmp/daswork-squid.conf, -k, check]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+    - type: bind
+      source: ${DASWORK_SOURCE_ROOT:-../..}/deployments/daswork/scripts/provider-egress.sh
+      target: /etc/daswork/provider-egress.sh
+      read_only: true
+      bind:
+        create_host_path: false
 networks:
   default:
     driver: bridge
@@ -252,6 +279,11 @@ networks:
   litellm-data:
     driver: bridge
     internal: true
+  litellm-control:
+    driver: bridge
+    internal: true
+  provider-egress:
+    driver: bridge
 volumes:
   enterprise-postgres-data: {}
   enterprise-redis-data: {}

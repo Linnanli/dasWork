@@ -35,7 +35,7 @@ function LayerCard({ layer }: { layer: BudgetLayer }) {
       { key: 'reservation', label: '在途占用', children: '未知' },
       { key: 'available', label: '精确可用余额', children: '未知' }
     ]} />
-    {layer.nativeValues && <div className="budget-native-values" aria-label="未核验原生数值">
+    {layer.nativeValues && layer.currency !== 'CNY' && <div className="budget-native-values" aria-label="未核验原生数值">
       <Typography.Text strong>原生数值，币种未核验</Typography.Text>
       <Descriptions size="small" column={1} items={[
         { key: 'raw-limit', label: '原生上限数值', children: layer.limitMode === 'UNLIMITED' ? '不限额（原生返回）' : unknown(layer.nativeValues.maxBudget) },

@@ -3,7 +3,10 @@ services:
   litellm:
     environment:
       SSL_CERT_FILE: /test-native/ca.crt
-    extra_hosts: ['api.provider.test:127.0.0.1']
+      TEST_SYNTHETIC_PROVIDER_BIND: 0.0.0.0
+    networks:
+      litellm-control:
+        aliases: [api.provider.test]
     volumes:
       - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-pricing-upstream.py:/tests/upstream.py:ro
       - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.crt:/tests/upstream.crt:ro

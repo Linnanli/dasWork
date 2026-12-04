@@ -98,11 +98,13 @@ export default function NativeCatalogPage({
         <Alert
           type="warning"
           title={ownership.owner === 'JAVA' ? '现有模型目录待迁移' : '模型目录正在切换'}
-          action={ownership.manageGateway && (
-            <Button onClick={() => setModal({ view: 'migration' })}>
-              {ownership.owner === 'JAVA' ? '核对并切换目录' : '查看切换进度'}
-            </Button>
-          )}
+          action={
+            ownership.manageGateway && (
+              <Button onClick={() => setModal({ view: 'migration' })}>
+                {ownership.owner === 'JAVA' ? '核对并切换目录' : '查看切换进度'}
+              </Button>
+            )
+          }
         />
       )}
       {operation ? (
@@ -182,9 +184,11 @@ export default function NativeCatalogPage({
                           render: (_, row) => (row.paused ? <Tag>已暂停</Tag> : <Tag color="green">可路由</Tag>)
                         },
                         {
-                          title: '人民币 / 百万 token',
+                          title: '费率 / 百万 token',
                           render: (_, row) => (
                             <>
+                              <Typography.Text type="secondary">{row.currency === 'CNY' ? 'CNY' : '币种待核验'}</Typography.Text>
+                              <br />
                               输入 {millionTokenDisplay(row.pricing.input_cost_per_token)}
                               <br />
                               输出 {millionTokenDisplay(row.pricing.output_cost_per_token)}
@@ -198,6 +202,19 @@ export default function NativeCatalogPage({
                               {row.source === 'DB' && (
                                 <Button type="link" onClick={() => setModal({ view: 'deployment', row })}>
                                   编辑
+                                </Button>
+                              )}
+                              {row.pendingRename && (
+                                <Button
+                                  type="link"
+                                  onClick={() =>
+                                    setModal({
+                                      view: 'action',
+                                      action: { type: 'cancelRename', deployment: row, destination: row.pendingRename! }
+                                    })
+                                  }
+                                >
+                                  取消改名
                                 </Button>
                               )}
                               <Button type="link" onClick={() => setModal({ view: 'health', row })}>
@@ -342,7 +359,12 @@ export default function NativeCatalogPage({
       {modal?.view === 'health' && <NativeHealth row={modal.row} onClose={close} />}
       {modal?.view === 'retry' && <CatalogRetryEditor id={modal.id} onClose={close} onSaved={refresh} />}
       {modal?.view === 'price' && <CatalogPriceEditor onClose={close} />}
-      {modal?.view === 'grants' && <NativeGrantEditor models={[...defaultOptions.values()]} onClose={close} />}
+      {modal?.view === 'grants' && (
+        <NativeGrantEditor
+          models={[...defaultOptions.values()].map(({ value, label }) => ({ value, label }))}
+          onClose={close}
+        />
+      )}
       {modal?.view === 'default' &&
         (defaults.data ? (
           <DefaultEditor

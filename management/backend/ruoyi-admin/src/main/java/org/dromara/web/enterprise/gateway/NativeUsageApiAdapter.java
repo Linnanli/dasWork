@@ -10,6 +10,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.*;
 
 import static org.dromara.web.enterprise.gateway.NativeUsageContracts.*;
@@ -18,7 +19,10 @@ import static org.dromara.web.enterprise.gateway.NativeUsageContracts.*;
 public final class NativeUsageApiAdapter {
     private final LiteLlmAdminAdapter transport;
     private final Clock clock;
-    public NativeUsageApiAdapter(LiteLlmAdminAdapter transport,Clock clock){this.transport=transport;this.clock=clock;}
+    private final NativeLogApiAdapter log;
+    public NativeUsageApiAdapter(LiteLlmAdminAdapter transport,Clock clock){
+        this.transport=transport;this.clock=clock;this.log=new NativeLogApiAdapter(transport, clock);
+    }
 
     /** Reads the exact business organization; a null diagnostic ID leaves diagnostic exclusion unverified. */
     public Reference observe(String organizationId,String diagnosticOrganizationId,Range range) {
@@ -71,7 +75,10 @@ public final class NativeUsageApiAdapter {
         }
         var groupings=List.of(grouping("MODEL","models",breakdowns,days),grouping("MODEL_GROUP","model_groups",breakdowns,days),
             grouping("PROVIDER","providers",breakdowns,days));
-        return new Reference("OBSERVED","UNVERIFIED","UNVERIFIED","UNVERIFIED","ALL_NATIVE_RECORDED_KINDS",
+        var from = LocalDate.parse(range.startDate()).atStartOfDay(ZoneOffset.UTC).toInstant();
+        var to = LocalDate.parse(range.endDate()).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        boolean cny = log.verifiesCny(organizationId, from, to, totals.rawSpend(), totals.nativeCalls());
+        return new Reference("OBSERVED","UNVERIFIED",cny ? "CNY" : "UNVERIFIED","UNVERIFIED","ALL_NATIVE_RECORDED_KINDS",
             totals,List.copyOf(days),totalTiming,clock.instant().toString(),cache,groupings);
     }
     // Rollups cover every key even with api_key_limit=1. Never forward metadata or per-key breakdowns.

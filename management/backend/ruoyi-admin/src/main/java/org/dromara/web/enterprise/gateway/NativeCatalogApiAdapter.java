@@ -16,7 +16,8 @@ public final class NativeCatalogApiAdapter {
     public record Storage(boolean storedInDatabase, String source, boolean editable) { }
     public record RetrySettings(int defaultRetries, Map<String, Object> global, Map<String, Map<String, Object>> groups) { }
     public record NativeDeployment(Deployment deployment, String endpoint, Long inputTokens, Long outputTokens,
-                                   Boolean useChatCompletions, Map<String, Object> pricing, Map<String, Object> priceOverrides) { }
+                                   Boolean useChatCompletions, Map<String, Object> pricing, Map<String, Object> priceOverrides,
+                                   Map<String, Object> effectivePricing, String providerOverride) { }
     private static final Set<String> PRICE_FIELDS = Set.of("input_cost_per_token", "output_cost_per_token",
         "cache_read_input_token_cost", "cache_creation_input_token_cost", "input_cost_per_token_batches",
         "output_cost_per_token_batches", "input_cost_per_second", "output_cost_per_second");
@@ -116,16 +117,18 @@ public final class NativeCatalogApiAdapter {
             info.get("access_groups") instanceof List<?> groups
                 ? groups.stream().filter(String.class::isInstance).map(String.class::cast).toList() : List.of());
         var prices = new TreeMap<String, Object>();
-        var overrides = new TreeMap<String, Object>();
+        var overrides = NativeCostSchema.pricingFields(params);
+        var effective = new LinkedHashMap<>(overrides);
+        effective.putAll(NativeCostSchema.pricingFields(info));
         for (String field : PRICE_FIELDS) {
-            if (params.get(field) instanceof Number explicit && Double.isFinite(explicit.doubleValue())) overrides.put(field, explicit);
             Object number = info.getOrDefault(field, params.get(field));
             if (number instanceof Number value && Double.isFinite(value.doubleValue()))
                 prices.put(field, new BigDecimal(value.toString()).stripTrailingZeros().toPlainString());
         }
         return new NativeDeployment(identity, text(params, "api_base"), positiveCount(info.get("max_input_tokens")),
             positiveCount(info.get("max_output_tokens")), params.get("use_chat_completions_api") instanceof Boolean bridge ? bridge : null,
-            Map.copyOf(prices), Map.copyOf(overrides));
+            Map.copyOf(prices), Map.copyOf(overrides), Map.copyOf(effective),
+            text(params, "custom_llm_provider"));
     }
 
     private static Long positiveCount(Object value) {

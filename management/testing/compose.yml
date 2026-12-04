@@ -86,6 +86,11 @@ services:
     profiles: [native]
   litellm:
     profiles: [native]
+  provider-egress:
+    profiles: [native]
+    labels: *test-labels
+    volumes:
+      - ../../deployments/daswork/scripts/provider-egress.sh:/etc/daswork/provider-egress.sh:ro
 volumes:
   test-database:
     labels: *test-labels
@@ -95,4 +100,8 @@ networks:
   enterprise-data:
     labels: *test-labels
   litellm-data:
+    labels: *test-labels
+  litellm-control:
+    labels: *test-labels
+  provider-egress:
     labels: *test-labels

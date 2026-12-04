@@ -97,6 +97,13 @@ public class NativeCatalogManagementController {
         return R.ok();
     }
 
+    @DeleteMapping("/deployments/{id}/pending-rename")
+    public R<Void> cancelRename(@PathVariable String id, @RequestBody String body) {
+        var actor = sessions.requireAiAdmin();
+        gateway(catalog).cancelRename(actor, id, json.read(body, NativeCatalogManagement.CancelRename.class));
+        return R.ok();
+    }
+
     @PostMapping("/deployments/{id}/health")
     public R<?> health(@PathVariable String id) {
         var actor = sessions.requireAiAdmin();
