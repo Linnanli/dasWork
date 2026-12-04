@@ -50,10 +50,10 @@ function extractDeb(artifactPath, temporaryRoot) {
   const extractDirectory = join(temporaryRoot, 'deb-root')
   mkdirSync(extractDirectory)
   run('dpkg-deb', ['--extract', artifactPath, extractDirectory])
-  const root = join(extractDirectory, 'opt', 'desktop-app')
+  const root = join(extractDirectory, 'opt', 'DasWork')
   return {
     root,
-    executable: join(root, 'desktop-app'),
+    executable: join(root, 'daswork'),
     cleanup: () => undefined
   }
 }
@@ -64,7 +64,7 @@ function extractSnap(artifactPath, temporaryRoot) {
   const root = join(extractDirectory, 'app')
   return {
     root,
-    executable: join(root, 'desktop-app'),
+    executable: join(root, 'daswork'),
     cleanup: () => undefined
   }
 }

@@ -175,8 +175,11 @@ export class PrimaryRuntimeService {
     const diagnostic = await this.diagnostics.diagnose(candidate.path)
     const identity = candidate.selection
     if (diagnostic.status === 'ready' && identity) {
-      if (diagnostic.manifestSha256 !== identity.manifestSha256 ||
-          diagnostic.manifest?.bundleVersion !== identity.version) return invalidActiveRuntime()
+      if (
+        diagnostic.manifestSha256 !== identity.manifestSha256 ||
+        diagnostic.manifest?.bundleVersion !== identity.version
+      )
+        return invalidActiveRuntime()
       return { ...diagnostic, archiveSha256: identity.archiveSha256 }
     }
     return diagnostic
@@ -185,15 +188,24 @@ export class PrimaryRuntimeService {
   async isCurrentDiagnostic(diagnostic: PrimaryRuntimeDiagnostic): Promise<boolean> {
     const current = await this.input.locator.locate()
     if (diagnostic.status !== 'ready') return !current || diagnostic.root === current.path
-    return !current?.unavailable &&
+    return (
+      !current?.unavailable &&
       diagnostic.root === current?.path &&
       diagnostic.archiveSha256 === current?.selection?.archiveSha256 &&
       (!current?.selection ||
         (diagnostic.manifestSha256 === current.selection.manifestSha256 &&
           diagnostic.manifest?.bundleVersion === current.selection.version))
+    )
   }
 
-  notifySkillStatusChanged(): void {
+  notifySkillStatusChanged(diagnostic?: PrimaryRuntimeDiagnostic): void {
+    if (
+      diagnostic &&
+      this.lastFailure?.error instanceof PrimaryRuntimePostInstallError &&
+      this.isSkillReady?.(diagnostic)
+    ) {
+      this.lastFailure = null
+    }
     this.notifyStatusListeners()
   }
 
@@ -354,7 +366,9 @@ export class PrimaryRuntimeService {
         ...(targetVersion ? { targetVersion } : {}),
         runtimeActive: true,
         pluginReady: skillReady,
-        message: skillReady ? 'Primary Runtime 已就绪。' : 'Primary Runtime 已启用，受管 Skill 待同步。',
+        message: skillReady
+          ? 'Primary Runtime 已就绪。'
+          : 'Primary Runtime 已启用，受管 Skill 待同步。',
         recovery: skillReady
           ? '新建任务即可使用与此 Runtime 同代的技能和工作区依赖。'
           : '可在插件中心重试同步当前版本的 Skill。',
@@ -500,10 +514,16 @@ export class PrimaryRuntimeService {
     const selection = Promise.resolve().then(async () => {
       if (trigger === 'repair' && this.postActivation) {
         const current = await this.diagnoseDependencies()
-        if (current.status === 'ready' && current.root && current.manifest &&
-            current.manifestSha256 && current.archiveSha256 && current.dependencies &&
-            (this.isSkillReady?.(current) === false ||
-              this.lastFailure?.error instanceof PrimaryRuntimePostInstallError)) {
+        if (
+          current.status === 'ready' &&
+          current.root &&
+          current.manifest &&
+          current.manifestSha256 &&
+          current.archiveSha256 &&
+          current.dependencies &&
+          (this.isSkillReady?.(current) === false ||
+            this.lastFailure?.error instanceof PrimaryRuntimePostInstallError)
+        ) {
           inFlight.version = current.manifest.bundleVersion
           return {
             status: 'installed' as const,
@@ -521,21 +541,25 @@ export class PrimaryRuntimeService {
           }
         }
       }
-      const release = descriptor ?? await this.getReleaseDescriptor()
+      const release = descriptor ?? (await this.getReleaseDescriptor())
       inFlight.version = release.version
       inFlight.manifestSequence = release.manifestSequence
       inFlight.state = 'checking'
       this.notifyStatusListeners()
       return release
     })
-    inFlight.versionPromise = selection.then((chosen) => chosen.version, () => 'pending')
+    inFlight.versionPromise = selection.then(
+      (chosen) => chosen.version,
+      () => 'pending'
+    )
 
     const promise = selection
       .then(async (chosen) => {
         if (controller.signal.aborted) {
           throw new DOMException('Primary Runtime installation was cancelled.', 'AbortError')
         }
-        const result = 'diagnostic' in chosen ? chosen : await installer.install(controller.signal, chosen)
+        const result =
+          'diagnostic' in chosen ? chosen : await installer.install(controller.signal, chosen)
         inFlight.activeVersion = result.version
         inFlight.runtimeActive = true
         if (this.postActivation) {
@@ -675,7 +699,8 @@ export class PrimaryRuntimeService {
         const available =
           diagnostic.status !== 'unsupported' &&
           (activeVersion !== descriptor.version ||
-            (diagnostic.archiveSha256 !== undefined && diagnostic.archiveSha256 !== descriptor.archiveSha256))
+            (diagnostic.archiveSha256 !== undefined &&
+              diagnostic.archiveSha256 !== descriptor.archiveSha256))
         this.checkedActiveVersion = activeVersion
         this.updateAvailable = available
         this.lastUpdateCheckFailure = null
@@ -709,9 +734,7 @@ export class PrimaryRuntimeService {
     return diagnostic.status === 'ready' ? diagnostic.manifest?.bundleVersion : undefined
   }
 
-  private async runPostActivationHook(
-    result: PrimaryRuntimeInstallResult
-  ): Promise<void> {
+  private async runPostActivationHook(result: PrimaryRuntimeInstallResult): Promise<void> {
     try {
       await this.postActivation?.(result)
     } catch (error) {
@@ -725,10 +748,12 @@ export class PrimaryRuntimeService {
 function invalidActiveRuntime(): PrimaryRuntimeDiagnostic {
   return {
     status: 'broken',
-    issues: [{
-      code: 'invalid-manifest',
-      message: 'Primary Runtime active version failed verification. Repair it from Plugin Center.'
-    }]
+    issues: [
+      {
+        code: 'invalid-manifest',
+        message: 'Primary Runtime active version failed verification. Repair it from Plugin Center.'
+      }
+    ]
   }
 }
 
@@ -1128,12 +1153,18 @@ export class PrimaryRuntimeUnavailableError extends Error {
   readonly status: Exclude<PrimaryRuntimeDiagnostic['status'], 'ready'> | 'installing'
   readonly issues: PrimaryRuntimeDiagnosticIssue[]
 
-  constructor(readonly diagnostic: PrimaryRuntimeDiagnostic, readonly operationId?: string) {
+  constructor(
+    readonly diagnostic: PrimaryRuntimeDiagnostic,
+    readonly operationId?: string
+  ) {
     super(reasonForDiagnostic(diagnostic))
     this.name = 'PrimaryRuntimeUnavailableError'
-    this.status = operationId && diagnostic.status !== 'unsupported'
-      ? 'installing'
-      : diagnostic.status === 'ready' ? 'broken' : diagnostic.status
+    this.status =
+      operationId && diagnostic.status !== 'unsupported'
+        ? 'installing'
+        : diagnostic.status === 'ready'
+          ? 'broken'
+          : diagnostic.status
     this.issues = diagnostic.issues
   }
 }

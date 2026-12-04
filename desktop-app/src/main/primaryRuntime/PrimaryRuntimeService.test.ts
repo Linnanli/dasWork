@@ -1,14 +1,5 @@
 import { createHash } from 'node:crypto'
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  realpath,
-  rm,
-  symlink,
-  writeFile
-} from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -30,10 +21,7 @@ import {
   type PrimaryRuntimeInstallCallError,
   type PrimaryRuntimeTelemetryEvent
 } from './PrimaryRuntimeService'
-import type {
-  PrimaryRuntimeManifest,
-  PrimaryRuntimeReleaseDescriptor
-} from './primaryRuntimeTypes'
+import type { PrimaryRuntimeManifest, PrimaryRuntimeReleaseDescriptor } from './primaryRuntimeTypes'
 
 const directories: string[] = []
 
@@ -265,9 +253,7 @@ describe('PrimaryRuntimeService', () => {
 
     await expect(new PrimaryRuntimeDiagnostics().diagnose(root)).resolves.toMatchObject({
       status: 'broken',
-      issues: expect.arrayContaining([
-        expect.objectContaining({ code: 'missing-file' })
-      ])
+      issues: expect.arrayContaining([expect.objectContaining({ code: 'missing-file' })])
     })
     await expect(service.loadDependencies()).rejects.toMatchObject({
       name: 'PrimaryRuntimeUnavailableError',
@@ -560,9 +546,11 @@ describe('PrimaryRuntimeService', () => {
     const diagnostics = new PrimaryRuntimeDiagnostics()
     const diagnose = vi.spyOn(diagnostics, 'diagnose')
     const getRelease = vi.fn(async () => archive.descriptor)
-    const postActivation = vi.fn().mockRejectedValueOnce(
-      new PrimaryRuntimePostInstallError('reload_skills', 'Skills catalog reload failed.')
-    )
+    const postActivation = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new PrimaryRuntimePostInstallError('reload_skills', 'Skills catalog reload failed.')
+      )
     const service = new PrimaryRuntimeService({
       locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
       cacheRoot,
@@ -597,7 +585,8 @@ describe('PrimaryRuntimeService', () => {
 
     getRelease.mockRejectedValue(new Error('feed offline'))
     await expect(service.repair()).resolves.toMatchObject({
-      activeRoot, archiveSha256: archive.descriptor.archiveSha256
+      activeRoot,
+      archiveSha256: archive.descriptor.archiveSha256
     })
     expect(getRelease).toHaveBeenCalledTimes(1)
     expect(postActivation).toHaveBeenLastCalledWith(
@@ -605,8 +594,39 @@ describe('PrimaryRuntimeService', () => {
     )
     expect(await pointer.read()).toEqual(selected)
     await expect(service.getUserStatus()).resolves.toMatchObject({
-      state: 'ready', currentVersion: 'skill-reload-failure', pluginReady: true
+      state: 'ready',
+      currentVersion: 'skill-reload-failure',
+      pluginReady: true
     })
+  })
+
+  it('clears the Skill failure when reconnect reconciles the current Runtime', async () => {
+    const cacheRoot = await fixtureDirectory()
+    const archive = await releaseArchive({ bundleVersion: 'skill-reconnect-repair' })
+    const service = runtimeServiceWithRelease(cacheRoot, archive)
+    const reconcile = vi.fn(async () => {
+      throw new PrimaryRuntimePostInstallError('reload_skills', 'Connection lost during reload.')
+    })
+    const isSkillReady = vi.fn(() => false)
+    service.setPostActivationHook(reconcile, isSkillReady)
+    await expect(service.install()).rejects.toThrow('Connection lost during reload')
+    const diagnostic = await service.diagnoseDependencies()
+
+    service.notifySkillStatusChanged(diagnostic)
+    await expect(service.getUserStatus()).resolves.toMatchObject({
+      state: 'failed',
+      failureStage: 'reload_skills',
+      pluginReady: false
+    })
+
+    isSkillReady.mockReturnValue(true)
+    service.notifySkillStatusChanged(diagnostic)
+    await expect(service.getUserStatus()).resolves.toMatchObject({
+      state: 'ready',
+      currentVersion: 'skill-reconnect-repair',
+      pluginReady: true
+    })
+    await expect(service.getUpdateStatus()).resolves.toMatchObject({ status: 'idle' })
   })
 
   it('maps missing authorization or provenance to a non-bypassable recovery path', async () => {
@@ -842,7 +862,8 @@ describe('PrimaryRuntimeService', () => {
       bundleVersion: 'cached-archive',
       extraFiles: [{ path: 'resource.bin', content: 'x'.repeat(128 * 1024) }]
     })
-    const availableDiskBytes = vi.fn(async () => Number.MAX_SAFE_INTEGER)
+    const availableDiskBytes = vi
+      .fn(async () => Number.MAX_SAFE_INTEGER)
       .mockResolvedValueOnce(Number.MAX_SAFE_INTEGER)
       .mockResolvedValueOnce(0)
     const downloadArchive = vi.fn((descriptor, destinationPath) =>
@@ -883,7 +904,9 @@ describe('PrimaryRuntimeService', () => {
 
     await expect(service.install()).rejects.toThrow('Disk full during download')
     await expect(readdir(join(cacheRoot, 'downloads'))).resolves.toEqual([])
-    await expect(service.loadDependencies()).resolves.toMatchObject({ bundleVersion: 'old-healthy' })
+    await expect(service.loadDependencies()).resolves.toMatchObject({
+      bundleVersion: 'old-healthy'
+    })
   })
 
   it('rejects unsafe archive paths and preserves the active pointer', async () => {
@@ -992,7 +1015,8 @@ describe('PrimaryRuntimeService', () => {
       },
       releaseProvider: {
         getRelease: async () => archive.descriptor,
-        downloadArchive: (descriptor, destination) => writeFixtureArchive(descriptor, archive.bytes, destination)
+        downloadArchive: (descriptor, destination) =>
+          writeFixtureArchive(descriptor, archive.bytes, destination)
       }
     })
 
@@ -1126,22 +1150,30 @@ function manifest(overrides: Partial<PrimaryRuntimeManifest> = {}): PrimaryRunti
       path: 'bin/python',
       version: '3.12.0',
       packages: ['python-pptx', 'Pillow', 'XlsxWriter'].map((name) => ({
-        name, version: '1.0.0', path: 'python-packages'
+        name,
+        version: '1.0.0',
+        path: 'python-packages'
       }))
     },
     binaries: ['officecli', 'soffice', 'pdfinfo', 'pdftoppm'].map((name) => ({
-      name, path: `bin/${name}`, required: true
+      name,
+      path: `bin/${name}`,
+      required: true
     })),
     fonts: [{ name: 'noto-sans-cjk-sc', path: 'fonts/NotoSansCJKsc-Regular.otf' }],
-    bundledSkills: [{
-      path: 'skills/officecli/SKILL.md',
-      sha256: createHash('sha256').update(fixtureSkill).digest('hex'),
-      sizeBytes: Buffer.byteLength(fixtureSkill)
-    }],
-    sourceDigests: [{
-      path: 'sources.json',
-      sha256: createHash('sha256').update(fixtureSource).digest('hex')
-    }],
+    bundledSkills: [
+      {
+        path: 'skills/officecli/SKILL.md',
+        sha256: createHash('sha256').update(fixtureSkill).digest('hex'),
+        sizeBytes: Buffer.byteLength(fixtureSkill)
+      }
+    ],
+    sourceDigests: [
+      {
+        path: 'sources.json',
+        sha256: createHash('sha256').update(fixtureSource).digest('hex')
+      }
+    ],
     ...overrides
   }
 }
@@ -1150,7 +1182,9 @@ function fixtureRuntimeFiles(): Array<{ path: string; content: string; mode?: nu
   const fixture = manifest()
   return [
     ...[fixture.node, fixture.python, ...fixture.binaries].map(({ path }) => ({
-      path, content: '#!/bin/sh\n', mode: 0o755
+      path,
+      content: '#!/bin/sh\n',
+      mode: 0o755
     })),
     {
       path: 'node_modules/pptxgenjs/package.json',
@@ -1171,12 +1205,15 @@ async function publishFixtureRuntime(cacheRoot: string, bundleVersion: string): 
   const archiveSha256 = createHash('sha256').update(bundleVersion).digest('hex')
   const directory = versionDirectoryForArchive(archiveSha256)
   const root = await fixtureRuntime(join(cacheRoot, directory), { bundleVersion })
-  await new PrimaryRuntimeActivePointer(cacheRoot).activate({
-    version: bundleVersion,
-    archiveSha256,
-    manifestSha256: await sha256File(join(root, 'runtime.json')),
-    directory
-  }, root)
+  await new PrimaryRuntimeActivePointer(cacheRoot).activate(
+    {
+      version: bundleVersion,
+      archiveSha256,
+      manifestSha256: await sha256File(join(root, 'runtime.json')),
+      directory
+    },
+    root
+  )
   return root
 }
 

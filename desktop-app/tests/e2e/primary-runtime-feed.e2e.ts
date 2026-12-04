@@ -583,9 +583,7 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       await expect(approvalPanel).toContainText('是否允许执行以下命令？', {
         timeout: 20_000
       })
-      // The command payload is Base64-encoded to preserve Windows quoting, so
-      // assert the renderer-visible escalation reason rather than a source
-      // filename that is intentionally absent from the displayed shell text.
+      // Assert the renderer-visible reason for using the approved command path.
       await expect(approvalPanel).toContainText(
         'The signed Primary Runtime presentation command needs its one-time approved execution path.'
       )
@@ -1644,8 +1642,9 @@ async function expectR07QaOutputs(workspace: R07PresentationWorkspace): Promise<
     readFile(join(workspace.root, 'officecli-validation.json'), 'utf8'),
     readdir(join(workspace.root, workspace.renderedSlidesDirectory))
   ])
-  const layout = JSON.parse(layoutSource) as { summary?: { slide_count?: number } }
-  const validation = JSON.parse(validationSource) as {
+  // Windows PowerShell can prefix UTF-8 files with a byte order mark.
+  const layout = JSON.parse(layoutSource.trimStart()) as { summary?: { slide_count?: number } }
+  const validation = JSON.parse(validationSource.trimStart()) as {
     success?: boolean
     warnings?: unknown[]
     data?: { count?: number; errors?: unknown[] }

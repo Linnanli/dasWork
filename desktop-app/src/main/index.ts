@@ -330,14 +330,18 @@ async function createCodexRuntime(
     archiveSha256?: string
     generation: number
   } | undefined
-  const isSkillReady = (diagnostic: PrimaryRuntimeDiagnostic): boolean =>
-    Boolean(skillBinding &&
-      diagnostic.status === 'ready' &&
-      skillBinding.root === diagnostic.root &&
-      skillBinding.manifestSha256 === diagnostic.manifestSha256 &&
-      skillBinding.archiveSha256 === diagnostic.archiveSha256 &&
-      hostConnection.diagnostics()?.physicalConnectionActive &&
-      skillBinding.generation === hostConnection.diagnostics()?.generation)
+  const isSkillReady = (diagnostic: PrimaryRuntimeDiagnostic): boolean => {
+    const connection = hostConnection.diagnostics()
+    return Boolean(
+      skillBinding &&
+        diagnostic.status === 'ready' &&
+        skillBinding.root === diagnostic.root &&
+        skillBinding.manifestSha256 === diagnostic.manifestSha256 &&
+        skillBinding.archiveSha256 === diagnostic.archiveSha256 &&
+        connection?.physicalConnectionActive &&
+        skillBinding.generation === connection.generation
+    )
+  }
 
   const reconcileBundledPluginCatalog = async ({
     diagnostic: selected
@@ -361,9 +365,12 @@ async function createCodexRuntime(
       })
       bundledPluginDescriptors = uniqueBundledPluginDescriptors(active.descriptors)
       if (!(await primaryRuntime.isCurrentDiagnostic(diagnostic))) return
-      if (active.status !== 'ready' || generation === undefined ||
-          generation !== hostConnection.diagnostics()?.generation ||
-          !hostConnection.diagnostics()?.physicalConnectionActive) {
+      const connection = hostConnection.diagnostics()
+      if (
+        active.status !== 'ready' ||
+        !connection?.physicalConnectionActive ||
+        generation !== connection.generation
+      ) {
         skillBinding = undefined
         hostCapabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: false })
         primaryRuntime.notifySkillStatusChanged()
@@ -372,14 +379,20 @@ async function createCodexRuntime(
           'Runtime-owned skills and bundled plugins did not reconcile successfully.'
         )
       }
-      skillBinding = diagnostic.status === 'ready' && diagnostic.root && diagnostic.manifestSha256
-        ? { root: diagnostic.root, manifestSha256: diagnostic.manifestSha256, archiveSha256: diagnostic.archiveSha256, generation }
-        : undefined
+      skillBinding =
+        diagnostic.status === 'ready' && diagnostic.root && diagnostic.manifestSha256
+          ? {
+              root: diagnostic.root,
+              manifestSha256: diagnostic.manifestSha256,
+              archiveSha256: diagnostic.archiveSha256,
+              generation: connection.generation
+            }
+          : undefined
       hostCapabilities.updatePrimaryRuntimeState({
         diagnostic,
         runtimePluginsSynchronized: isSkillReady(diagnostic)
       })
-      primaryRuntime.notifySkillStatusChanged()
+      primaryRuntime.notifySkillStatusChanged(diagnostic)
     } finally {
       await lease.release()
     }
@@ -681,11 +694,7 @@ function resolvePackagedLoopbackTestCaPath(
   if (process.env.DASWORK_PRIMARY_RUNTIME_FEED_E2E !== '1') {
     throw new Error('Packaged Primary Runtime test CA requires the feed E2E opt-in.')
   }
-  if (
-    ![config.manifestUrl, ...config.allowedOrigins].every(
-      isLoopbackHttpsUrl
-    )
-  ) {
+  if (![config.manifestUrl, ...config.allowedOrigins].every(isLoopbackHttpsUrl)) {
     throw new Error('Packaged Primary Runtime test CA requires a loopback HTTPS feed.')
   }
   return certificatePath
@@ -721,10 +730,7 @@ async function reconcileBundledPlugins(input: {
 }> {
   const { diagnostic } = input
   const primaryDescriptors = await readPrimaryRuntimeBundledPluginDescriptors(diagnostic)
-  const descriptors = uniqueBundledPluginDescriptors([
-    ...input.appDescriptors,
-    ...primaryDescriptors
-  ])
+  const descriptors = uniqueBundledPluginDescriptors([...input.appDescriptors, ...primaryDescriptors])
   const retiredDescriptors = await retiredPrimaryRuntimeDescriptorsForReconcile({
     catalogClient: input.catalogClient,
     cacheRoot: input.primaryRuntimeCacheRoot,
@@ -739,10 +745,22 @@ async function reconcileBundledPlugins(input: {
     retiredPluginIds: ['codex-app-tools@dascowork-bundled'],
     invalidateCaches: () => input.hostCapabilities.refresh(),
     syncRuntimeSkills: async () => {
-      const runtime = diagnostic.status === 'ready' && diagnostic.root && diagnostic.manifest
-        ? { runtimeRoot: diagnostic.root, bundleVersion: diagnostic.manifest.bundleVersion, manifest: diagnostic.manifest }
-        : { runtimeRoot: input.codexHome, bundleVersion: 'unavailable', manifest: { bundledSkills: [] } }
-      const result = await new RuntimeOwnedSkillManager({ codexHome: input.codexHome, ...runtime }).reconcile()
+      const runtime =
+        diagnostic.status === 'ready' && diagnostic.root && diagnostic.manifest
+          ? {
+              runtimeRoot: diagnostic.root,
+              bundleVersion: diagnostic.manifest.bundleVersion,
+              manifest: diagnostic.manifest
+            }
+          : {
+              runtimeRoot: input.codexHome,
+              bundleVersion: 'unavailable',
+              manifest: { bundledSkills: [] }
+            }
+      const result = await new RuntimeOwnedSkillManager({
+        codexHome: input.codexHome,
+        ...runtime
+      }).reconcile()
       return result.skillPaths
     }
   }).reconcile()
