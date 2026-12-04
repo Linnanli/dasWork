@@ -81,13 +81,15 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
 
     capabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: false })
     const beforeSkillSync = await capabilities.snapshot()
-    expect(beforeSkillSync.presentationsEligible).toBe(false)
+    expect(beforeSkillSync.presentationsEligible).toBe(true)
+    expect(beforeSkillSync.workspaceInstructionsEnabled).toBe(false)
     expect(beforeSkillSync.availableToolNames).toContain('load_workspace_dependencies')
     // P3a validates the archive and loader contract; the signed Feed E2E
     // exercises the actual app-server skill and plugin synchronization.
     capabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: true })
     const snapshot = await capabilities.snapshot()
     expect(snapshot.presentationsEligible).toBe(true)
+    expect(snapshot.workspaceInstructionsEnabled).toBe(true)
     expect(snapshot.availableToolNames).toContain('load_workspace_dependencies')
 
     const result = await capabilities.dispatch({

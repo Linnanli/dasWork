@@ -38,9 +38,9 @@ export type DesktopCapabilitySnapshot = {
     | 'failed'
   dasWorkAppMcp: DesktopCapabilityState
   bundledPlugins: DesktopCapabilityState
-  /** Runtime instructions are enabled once the Runtime itself is healthy. */
+  /** Runtime instructions are enabled once the active package Skill is synchronized. */
   workspaceInstructionsEnabled: boolean
-  /** Presentation work is enabled after Runtime plugin/skill synchronization. */
+  /** Presentation preview is enabled once the Runtime files are ready. */
   presentationsEligible: boolean
   degraded: boolean
 }

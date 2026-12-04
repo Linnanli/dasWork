@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { access, copyFile, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page, TestInfo } from '@playwright/test'
@@ -476,6 +477,8 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         .find((output): output is string => Boolean(output))
       expect(runtimeCommandOutput).toBeTruthy()
       expect(serializeDiagnosticData({ runtimeCommandOutput })).toContain('officecli:created:6')
+      const convertedPdf = await readFile(join(workspace.root, 'runtime-dependencies.pdf'))
+      expect(convertedPdf.subarray(0, 5).toString('ascii')).toBe('%PDF-')
 
       const loaderRequest = providerBodies.find((body) =>
         Boolean(functionCallOutputText(body, loaderCallId))
@@ -907,12 +910,12 @@ function runtimeOfficeCommandResponse(
     )
   }
   const dependencies = parseWorkspaceDependencies(loaderOutput)
-  const command = runtimeOfficeCommandSource(dependencies, workspace, skillContract)
+  const command = runtimeOfficeCommandSource(dependencies, workspace, skillContract, loaderOutput)
 
   return execCommandResponse('response-runtime-command', runtimeCommandCallId, {
     cmd: command,
     workdir: workspace.root,
-    yield_time_ms: 10_000,
+    yield_time_ms: 30_000,
     sandbox_permissions: 'require_escalated',
     justification:
       'The signed Primary Runtime presentation command needs its one-time approved execution path.'
@@ -922,7 +925,8 @@ function runtimeOfficeCommandResponse(
 function runtimeOfficeCommandSource(
   dependencies: WorkspaceDependencies,
   workspace: R07PresentationWorkspace,
-  skillContract: RuntimeOfficeSkillContract
+  skillContract: RuntimeOfficeSkillContract,
+  loaderOutput: string
 ): string {
   const facts = workspace.facts.map((fact) => fact.value)
   const outputPath = join(workspace.root, workspace.outputFile)
@@ -1237,7 +1241,7 @@ function runtimeOfficeCommandSource(
       'size=20pt'
     ]
   ]
-  commandArgs.push([office, 'save', outputPath])
+  commandArgs.push([office, 'save', outputPath], ...runtimeDocumentSmokeCommands(loaderOutput, workspace.root))
   const svgCommands = Array.from({ length: 6 }, (_, index) => ({
     args: [
       office,
@@ -1281,6 +1285,49 @@ function runtimeOfficeCommandSource(
     `printf '%s' ${shellQuote(JSON.stringify({ summary: { slide_count: 6 }, renderer: 'officecli-svg' }))} > ${shellQuote(layoutPath)}`,
     `printf '%s' ${shellQuote('officecli:created:6')}`
   ].join(' && ')
+}
+
+function runtimeDocumentSmokeCommands(loaderOutput: string, root: string): string[][] {
+  const requireVerifiedPath = (label: string, hasVersion = false): string => {
+    const path = readInstructionPath(loaderOutput, label, hasVersion)
+    if (!path || !isAbsolute(path)) throw new Error(`Loader did not provide ${label}.`)
+    return path
+  }
+  const pythonPaths = /^Runtime Python packages:\r?\n- ([^\r\n]+)/mu.exec(loaderOutput)
+  const pythonPackages = pythonPaths?.[1]
+  if (!pythonPackages || !isAbsolute(pythonPackages)) {
+    throw new Error('Loader did not provide the managed Python package path.')
+  }
+  const node = requireVerifiedPath('Runtime Node', true)
+  const modules = requireVerifiedPath('Runtime Node modules')
+  const python = requireVerifiedPath('Runtime Python', true)
+  const libreOffice = requireVerifiedPath('- soffice')
+  const pdfinfo = requireVerifiedPath('- pdfinfo')
+  const pdftoppm = requireVerifiedPath('- pdftoppm')
+  const sheet = join(root, 'runtime-dependencies.xlsx')
+  const pdf = join(root, 'runtime-dependencies.pdf')
+  return [
+    [node, '-e', 'require(process.argv[1])', join(modules, 'pptxgenjs')],
+    [python, '-I', '-B', '-c', [
+      'import sys',
+      'sys.path.insert(0, sys.argv[1])',
+      'from PIL import Image',
+      'from lxml import etree',
+      'import pptx, xlsxwriter, typing_extensions',
+      "Image.new('RGB', (1, 1))",
+      "etree.fromstring(b'<runtime/>')",
+      'with xlsxwriter.Workbook(sys.argv[2]) as workbook:',
+      "    workbook.add_worksheet().write('A1', 'Primary Runtime dependency smoke')"
+    ].join('\n'), pythonPackages, sheet],
+    [
+      libreOffice,
+      ...(process.platform === 'darwin' ? ['-env:DASWORK_HEADLESS_NO_IPC=1'] : []),
+      `-env:UserInstallation=${pathToFileURL(join(root, 'runtime-libreoffice-profile')).href}`,
+      '--headless', '--nologo', '--norestore', '--convert-to', 'pdf', '--outdir', root, sheet
+    ],
+    [pdfinfo, pdf],
+    [pdftoppm, '-f', '1', '-l', '1', '-scale-to', '320', '-png', pdf, join(root, 'runtime-dependencies')]
+  ]
 }
 
 function runtimeOfficeSkillContractFromContents(

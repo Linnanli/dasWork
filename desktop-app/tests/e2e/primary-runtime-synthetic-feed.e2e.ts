@@ -71,6 +71,55 @@ type RuntimeInstallMarker = {
   manifestSize: number
 }
 
+test('AT-E2E-SYNTHETIC-OFFLINE uses the same loader contract when the Feed is unavailable', async ({}, testInfo) => {
+  testInfo.setTimeout(180_000)
+  const manifestUrl = new URL(process.env.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL!)
+  manifestUrl.pathname += '.unavailable'
+  const missingCallId = 'call-runtime-missing'
+  const chatMessage = 'Ordinary chat remains available while the desktop dependency feed is unavailable.'
+  const backend = await startMockBackend({
+    responses: [
+      dynamicFunctionCallResponse('response-runtime-missing', missingCallId, 'load_workspace_dependencies', {}, {
+        namespace: 'daswork_app'
+      }),
+      assistantMessageResponse('response-runtime-missing-chat', 'message-runtime-missing-chat', chatMessage)
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  try {
+    app = await launchApp(backend, logs, {
+      environment: {
+        CODEX_APP_SERVER_BIN: undefined,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: manifestUrl.href
+      }
+    })
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    await sendMessage(page, 'Try loading the workspace dependencies and report whether chat is available.')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText(chatMessage)
+    const missing = await waitForCallOutput(backend, missingCallId)
+    expect(JSON.parse(missing)).toMatchObject({
+      status: 'missing',
+      issues: [{ code: 'missing-runtime' }],
+      recovery: expect.stringContaining('Install or repair the Primary Runtime')
+    })
+    const status = await page.evaluate(async () => {
+      const result = await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
+      return result.runtime
+    })
+    expect(status).toMatchObject({
+      state: 'failed',
+      canInstallOrRepair: true,
+      recovery: expect.any(String)
+    })
+  } finally {
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+  }
+})
+
 test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runtime', async ({
   browserName
 }, testInfo) => {
