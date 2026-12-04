@@ -475,6 +475,7 @@ export async function attachDiagnostics(
       visibleState,
       renderedMessages,
       backendRequests: backend.requests,
+      gatewayStages: [...backend.gatewayStages],
       logs
     })
   )

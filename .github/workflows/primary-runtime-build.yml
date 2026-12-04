@@ -35,6 +35,14 @@ jobs:
           persist-credentials: false
           submodules: true
 
+      - name: Verify the isolated Windows launcher compiles
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $env:GITHUB_WORKSPACE 'desktop-app/tests/e2e/support/windows-codex-launcher.cs'
+          $launcher = Join-Path $env:RUNNER_TEMP 'daswork-codex-launcher-check.exe'
+          Add-Type -TypeDefinition ([IO.File]::ReadAllText($source)) -Language CSharp -OutputAssembly $launcher -OutputType ConsoleApplication
+
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -176,7 +184,7 @@ jobs:
           const roots = fs.globSync('desktop-app/test-results/**/desktop-chat-diagnostics.json')
           const stages = new Set()
           for (const root of roots) {
-            const { logs, backendRequests } = JSON.parse(fs.readFileSync(root, 'utf8'))
+            const { logs, backendRequests, gatewayStages } = JSON.parse(fs.readFileSync(root, 'utf8'))
             if (Array.isArray(backendRequests)) {
               const responses = backendRequests.some(
                 ({ method, url }) => method === 'POST' && /^\/(?:v1\/)?responses$/.test(url)
@@ -186,7 +194,27 @@ jobs:
             if (logs.some(line => /UnknownIssuer|unknown issuer|unable to get local issuer/i.test(line))) {
               stages.add('transport: TLS_ISSUER')
             }
+            for (const stage of gatewayStages ?? []) {
+              if (['TLS_NEGOTIATED', 'TLS_REJECTED', 'AUTH_REJECTED', 'REQUEST_FORWARDED'].includes(stage)) {
+                stages.add('gateway: ' + stage)
+              }
+            }
             for (const line of logs) {
+              const marker = '[codex packet] '
+              const offset = line.indexOf(marker)
+              if (offset >= 0) {
+                try {
+                  const packet = JSON.parse(line.slice(offset + marker.length))
+                  const method = packet.message?.method
+                  if (packet.direction === 'outbound' && ['initialize', 'thread/start', 'turn/start'].includes(method)) {
+                    stages.add('rpc: ' + method)
+                  }
+                  if (packet.direction === 'inbound' && method === 'turn/completed') {
+                    const status = packet.message?.params?.turn?.status
+                    if (['completed', 'failed', 'interrupted'].includes(status)) stages.add('turn: ' + status)
+                  }
+                } catch {}
+              }
               const stage = /^\[main:stderr\] \[workbench-native\] (SOURCE_VALIDATION|HELPER_VERIFICATION|PRIVATE_LAYOUT|CREDENTIAL_CHANNEL|HELPER_PROBE|NATIVE_CONNECTION|SKILL_ROOTS)_FAILED$/.exec(line)
               const task = /^\[main:stderr\]   checkpoint: '(BOOTSTRAP_READ|CONNECTION_PREPARATION|OWNER_READ|SESSION|CONFIGURATION_READ|CONFIGURATION_VALIDATION|INTENT)',?$/.exec(line)
               const category = /^\[main:stderr\]   category: '(OPERATION_UNCONFIRMED|SESSION|INTENT|CONFIGURATION_READ|CONFIGURATION_VALIDATION)',?$/.exec(line)

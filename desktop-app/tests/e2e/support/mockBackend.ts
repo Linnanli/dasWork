@@ -6,7 +6,7 @@ import {
   type RequestListener,
   type ServerResponse
 } from 'node:http'
-import { startMockSession, type MockSession } from './mockSession'
+import { startMockSession, type MockGatewayStage, type MockSession } from './mockSession'
 
 export type MockRequest = {
   method: string
@@ -20,6 +20,7 @@ export type MockBackend = {
   modelApiBasePath: string
   capabilities: string[]
   requests: MockRequest[]
+  gatewayStages: ReadonlySet<MockGatewayStage>
   openSession(profile: string): Promise<MockSession>
   close(): Promise<void>
 }
@@ -68,6 +69,7 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
   const searchResponses = [...(options.searchResponses ?? [])]
   const activeResponses = new Set<ServerResponse>()
   const sessions = new Map<string, MockSession>()
+  const gatewayStages = new Set<MockGatewayStage>()
   const handler: RequestListener = async (request, response) => {
     activeResponses.add(response)
     response.once('close', () => activeResponses.delete(response))
@@ -132,13 +134,15 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
     modelApiBasePath: options.modelApiBasePath ?? '',
     capabilities: options.capabilities ?? ['text'],
     requests,
+    gatewayStages,
     openSession: async (profile) => {
       const existing = sessions.get(profile)
       if (existing) return existing
       const session = await startMockSession(
         handler,
         options.capabilities ?? ['text'],
-        options.modelApiBasePath ?? ''
+        options.modelApiBasePath ?? '',
+        gatewayStages
       )
       sessions.set(profile, session)
       return session

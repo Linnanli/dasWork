@@ -28,11 +28,13 @@ internal static class WindowsCodexLauncher
 
         using (var codex = Process.Start(start))
         {
-            ForwardInput(codex.StandardInput.BaseStream);
+            Task stdin = ForwardInput(codex.StandardInput.BaseStream);
             Task stdout = codex.StandardOutput.BaseStream.CopyToAsync(Console.OpenStandardOutput());
             Task stderr = codex.StandardError.BaseStream.CopyToAsync(Console.OpenStandardError());
             codex.WaitForExit();
             Task.WaitAll(stdout, stderr);
+            // The parent can keep its stdin pipe open after Codex exits.
+            if (stdin.IsFaulted) stdin.GetAwaiter().GetResult();
             return codex.ExitCode;
         }
     }

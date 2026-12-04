@@ -11,6 +11,12 @@ import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
 
+export type MockGatewayStage =
+  | 'TLS_NEGOTIATED'
+  | 'TLS_REJECTED'
+  | 'AUTH_REJECTED'
+  | 'REQUEST_FORWARDED'
+
 export type MockSession = {
   baseUrl: string
   caPath: string
@@ -23,7 +29,8 @@ export type MockSession = {
 export async function startMockSession(
   provider: RequestListener,
   capabilities: string[],
-  modelApiBasePath: string
+  modelApiBasePath: string,
+  gatewayStages: Set<MockGatewayStage>
 ): Promise<MockSession> {
   const root = await mkdtemp(join(tmpdir(), 'daswork-e2e-session-'))
   const servers: Server[] = []
@@ -48,14 +55,18 @@ export async function startMockSession(
     const key = 'sk-fixture-' + randomUUID()
     const gateway = createTlsServer(certificate, (request, response) => {
       if (request.headers.authorization !== 'Bearer ' + key) {
+        gatewayStages.add('AUTH_REJECTED')
         response.writeHead(401).end()
         return
       }
       // Only this owned mock server handles Responses; no external model connection is made.
       if (request.url?.startsWith('/v1/'))
         request.url = modelApiBasePath + request.url.slice('/v1'.length)
+      gatewayStages.add('REQUEST_FORWARDED')
       provider(request, response)
     })
+    gateway.on('tlsClientError', () => gatewayStages.add('TLS_REJECTED'))
+    gateway.on('secureConnection', () => gatewayStages.add('TLS_NEGOTIATED'))
     servers.push(gateway)
     gateway.listen(0, '127.0.0.1')
     await once(gateway, 'listening')
