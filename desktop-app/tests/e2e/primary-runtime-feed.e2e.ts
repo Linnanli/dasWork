@@ -10,6 +10,8 @@ import {
   parseFeedPublicKeyring,
   publishRepository
 } from '../../../services/primary-runtime-feed/src/repository.mjs'
+import { parsePrimaryRuntimeActivePointer } from '../../src/main/primaryRuntime/PrimaryRuntimeActivePointer'
+import { resolvePrimaryRuntimeCacheRoot } from '../../src/main/primaryRuntime/primaryRuntimeCacheRoot'
 
 import {
   attachDiagnostics,
@@ -59,6 +61,7 @@ const r07VisualArtifactDirectory = process.env['DASWORK_R07_VISUAL_ARTIFACT_DIRE
 const libreOfficeReportDirectory = process.env.DASWORK_RUNTIME_LIBREOFFICE_REPORT_DIRECTORY
 const nativeUpgradeControl = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_CONTROL
 const nativeUpgradeReport = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_REPORT
+const nativeInstallReport = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_INSTALL_REPORT
 const primaryRuntimeE2eTimeoutMs = 600_000
 const primaryRuntimeReadinessTimeoutMs = 300_000
 
@@ -255,18 +258,23 @@ if (libreOfficeReportDirectory) {
         )
         for (const [format] of inputs) {
           await expect.poll(() => reportPathFor(format), { timeout: 210_000 }).toBeTruthy()
-          const receipt = JSON.parse(
-            await readFile((await reportPathFor(format))!, 'utf8')
-          ) as unknown
+          const path = (await reportPathFor(format))!
+          const receipt = JSON.parse(await readFile(path, 'utf8')) as unknown
           expect(receipt).toMatchObject({
             host: { platform: 'darwin', architecture: process.arch },
             sandbox: { unixSocketBindDenied: true, elevated: false },
             binary: { sha256: sourceReport.sofficeSha256 },
-            conversion: { exitCode: 0, timedOut: false },
+            conversion: { exitCode: 0, timedOut: false, processGroupAfterExit: 'empty' },
             directories: { profileCleanup: 'removed' },
             pdf: { pages: 1, textFound: true, renderedPages: 1 },
             passed: true
           })
+          const pages = (await readdir(dirname(path))).filter((name) =>
+            /^page-\d+\.png$/u.test(name)
+          )
+          expect(pages).toHaveLength(1)
+          const pageMetrics = await measureR07RenderedSlide(join(dirname(path), pages[0]))
+          expect(pageMetrics.nonWhiteRatio).toBeGreaterThan(0)
         }
         const body = providerResponseBodies(backend)
         expect(functionCallOutputCount(body, loader)).toBeGreaterThan(0)
@@ -524,6 +532,29 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         'The ordinary app-server chat stayed responsive while the Runtime installation ran.'
       )
       const runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
+      if (nativeInstallReport) {
+        const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
+        const cacheRoot = resolvePrimaryRuntimeCacheRoot({ userDataPath, isPackaged: true })
+        const selected = await readNativeRuntimeSelection(cacheRoot)
+        expect(selected.archiveSha256).toBe(
+          process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_EXPECTED_SHA256
+        )
+        expect(selected.generation).toBe(1)
+        await writeFile(
+          nativeInstallReport,
+          JSON.stringify(
+            {
+              schemaVersion: 'daswork-primary-runtime-native-install.v1',
+              target: `${process.platform}-${process.arch}`,
+              workflowRunId: process.env.GITHUB_RUN_ID,
+              desktopCommit: process.env.GITHUB_SHA,
+              selected
+            },
+            null,
+            2
+          ) + '\n'
+        )
+      }
       runtimeOfficeSkillContract = await expectRuntimeOfficeSkill(page)
       await sendComposerMessage(
         page,
@@ -662,15 +693,11 @@ async function checkSignedNativeUpgrade(
   const directoryIndex = officecli.indexOf(directoryMarker)
   expect(directoryIndex).toBeGreaterThan(0)
   const cacheRoot = officecli.slice(0, directoryIndex)
-  const readPointer = async (): Promise<{
-    directory: string
-    archiveSha256: string
-    generation: number
-  }> => JSON.parse(await readFile(join(cacheRoot, 'active.json'), 'utf8'))
-  const activeA = await readPointer()
+  const activeA = await readNativeRuntimeSelection(cacheRoot)
   expect(activeA.archiveSha256).toBe(first.sha256)
+  expect(activeA.manifestSequence).toBe(first.sequence)
   const manifestPublicKeys = parseFeedPublicKeyring(control.manifestPublicKeys, 'manifest')
-  const selected = [{ ...activeA, manifestSequence: first.sequence }]
+  const selected = [activeA]
   for (const release of [upgrade, rollback]) {
     if (!release.stagedRoot) throw new Error('Expected the staged native release.')
     await publishRepository({
@@ -684,14 +711,11 @@ async function checkSignedNativeUpgrade(
       return result.runtime
     })
     expect(status).toMatchObject({ state: 'ready', currentVersion: release.version })
-    const pointer = await readPointer()
+    const pointer = await readNativeRuntimeSelection(cacheRoot)
     expect(pointer.archiveSha256).toBe(release.sha256)
-    const trust = JSON.parse(await readFile(join(cacheRoot, 'trust-state.json'), 'utf8')) as {
-      manifest: { sequence: number }
-    }
-    expect(trust.manifest.sequence).toBe(release.sequence)
+    expect(pointer.manifestSequence).toBe(release.sequence)
     expect(pointer.generation).toBeGreaterThan(selected.at(-1)!.generation)
-    selected.push({ ...pointer, manifestSequence: release.sequence })
+    selected.push(pointer)
   }
   expect(selected[1].directory).not.toBe(activeA.directory)
   expect(selected[2].directory).toBe(activeA.directory)
@@ -707,6 +731,25 @@ async function checkSignedNativeUpgrade(
       2
     ) + '\n'
   )
+}
+
+async function readNativeRuntimeSelection(cacheRoot: string): Promise<
+  ReturnType<typeof parsePrimaryRuntimeActivePointer> & {
+    manifestSequence: number
+    releaseManifestSha256: string
+  }
+> {
+  const [active, trustState] = await Promise.all([
+    readFile(join(cacheRoot, 'active.json'), 'utf8'),
+    readFile(join(cacheRoot, 'trust-state.json'), 'utf8')
+  ])
+  const trust = JSON.parse(trustState) as { manifest: { sequence: number; payloadHash: string } }
+  expect(trust.manifest.payloadHash).toMatch(/^[a-f0-9]{64}$/u)
+  return {
+    ...parsePrimaryRuntimeActivePointer(active),
+    manifestSequence: trust.manifest.sequence,
+    releaseManifestSha256: trust.manifest.payloadHash
+  }
 }
 
 async function expectPrimaryRuntimeReady(
@@ -1764,6 +1807,10 @@ async function writeDisplayedR07PreviewSlides(
   page: Page,
   workspace: R07PresentationWorkspace
 ): Promise<Map<string, string>> {
+  await page.setViewportSize({ width: 1500, height: 1000 })
+  const maximize = page.getByRole('button', { name: '最大化工作区', exact: true })
+  await maximize.click()
+  await expect(page.getByRole('button', { name: '恢复工作区宽度', exact: true })).toBeVisible()
   const renderedRoot = join(workspace.root, workspace.renderedSlidesDirectory)
   const slides = await captureR07PreviewSlides({ page, outputDirectory: renderedRoot })
   await writeR07ContactSheet({

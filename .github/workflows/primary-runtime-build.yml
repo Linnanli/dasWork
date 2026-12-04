@@ -165,7 +165,7 @@ jobs:
           fi
           if [[ "$target" == linux-x64 ]]; then
             bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
-              xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
+              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
           else
             npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
           fi
