@@ -20,7 +20,7 @@ import {
   functionCallOutputText,
   type MockBackend,
   providerResponseBodies,
-  shellCommandResponse,
+  execCommandResponse,
   startMockBackend,
   type MockRequest,
   type ResponsesStep
@@ -48,22 +48,17 @@ type SyntheticFeedControl = {
     v2Refresh: SignedSyntheticFeedMetadata
     v1Return: SignedSyntheticFeedMetadata
   }
-  bundleVersions: {
-    v1: string
-    v2: string
-  }
+  versions: { v1: string; v2: string }
   archiveUrls: {
     v1: string
   }
   tls: {
     caPath: string
   }
-  configPublicKeys: string
   manifestPublicKeys: string
 }
 
 type SignedSyntheticFeedMetadata = {
-  config: unknown
   manifest: unknown
 }
 
@@ -157,7 +152,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
     await page.evaluate(async () => {
       await window.desktopApp.plugins.installOrRepairPrimaryRuntime({ version: 1 })
     })
-    await expectPrimaryRuntimeReady(page, control.bundleVersions.v1)
+    await expectPrimaryRuntimeReady(page, control.versions.v1)
     await expectSyntheticPresentationSkill(page)
     await sendMessage(page, 'Load the signed synthetic test Runtime and confirm its owned package.')
 
@@ -190,7 +185,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
     await page.evaluate(async () => {
       await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
     })
-    await expectPrimaryRuntimeReady(page, control.bundleVersions.v2)
+    await expectPrimaryRuntimeReady(page, control.versions.v2)
     await sendComposerMessage(page, 'Load the upgraded signed synthetic Runtime dependencies.')
     const upgradedOutput = await waitForCallOutput(backend, upgradedLoaderCallId)
     const upgradedDependencies = parseWorkspaceDependencies(upgradedOutput)
@@ -202,7 +197,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
     await page.evaluate(async () => {
       await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
     })
-    await expectPrimaryRuntimeReady(page, control.bundleVersions.v2)
+    await expectPrimaryRuntimeReady(page, control.versions.v2)
     await sendComposerMessage(page, 'Load the refreshed signed synthetic Runtime dependencies.')
     const refreshedOutput = await waitForCallOutput(backend, refreshedLoaderCallId)
     expect(parseWorkspaceDependencies(refreshedOutput)).toEqual(upgradedDependencies)
@@ -212,7 +207,7 @@ test('AT-E2E-SYNTHETIC-01 installs and hot-upgrades a test-only signed Feed Runt
     await page.evaluate(async () => {
       await window.desktopApp.plugins.runPrimaryRuntimeUpdate({ version: 1 })
     })
-    await expectPrimaryRuntimeReady(page, control.bundleVersions.v1)
+    await expectPrimaryRuntimeReady(page, control.versions.v1)
     await sendComposerMessage(page, 'Load the returned signed synthetic Runtime dependencies.')
     const returnedOutput = await waitForCallOutput(backend, returnedLoaderCallId)
     expect(parseWorkspaceDependencies(returnedOutput)).toEqual(initialDependencies)
@@ -272,6 +267,7 @@ function syntheticRuntimeCommandResponse(request: MockRequest): ResponsesStep {
   const syntheticPackageEntrypoint = `${dependencies.nodeModules}/${syntheticPackageName}/index.js`
   const command = [
     'unset npm_config_prefix;',
+    `DASWORK_SYNTHETIC_RUNTIME_HOST_NODE=${shellQuote(process.execPath)}`,
     `NODE_PATH=${shellQuote(dependencies.nodeModules)}`,
     shellQuote(dependencies.node),
     '--input-type=module',
@@ -286,8 +282,8 @@ function syntheticRuntimeCommandResponse(request: MockRequest): ResponsesStep {
     )
   ].join(' ')
 
-  return shellCommandResponse('response-synthetic-runtime-command', runtimeCommandCallId, {
-    command
+  return execCommandResponse('response-synthetic-runtime-command', runtimeCommandCallId, {
+    cmd: command
   })
 }
 
@@ -336,7 +332,6 @@ async function publishSyntheticSnapshot(
   await publishDevelopmentRepositorySnapshot({
     repositoryRoot: control.repositoryRoot,
     stagedRoot,
-    configPublicKeys: parseFeedPublicKeyring(control.configPublicKeys, 'config'),
     manifestPublicKeys: parseFeedPublicKeyring(control.manifestPublicKeys, 'manifest'),
     allowSyntheticTestOnly: true
   })
@@ -353,7 +348,6 @@ async function publishSyntheticMetadataSnapshot(
   })
   await publishDevelopmentMetadataSnapshot({
     repositoryRoot: control.repositoryRoot,
-    config: metadata.config,
     manifest: metadata.manifest,
     archiveIndex: snapshot.archiveIndex,
     ...keyring
@@ -361,11 +355,9 @@ async function publishSyntheticMetadataSnapshot(
 }
 
 function feedKeyring(control: SyntheticFeedControl): {
-  configPublicKeys: Record<string, string>
   manifestPublicKeys: Record<string, string>
 } {
   return {
-    configPublicKeys: parseFeedPublicKeyring(control.configPublicKeys, 'config'),
     manifestPublicKeys: parseFeedPublicKeyring(control.manifestPublicKeys, 'manifest')
   }
 }

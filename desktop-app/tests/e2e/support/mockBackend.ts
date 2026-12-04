@@ -229,6 +229,20 @@ export function shellCommandResponse(
   return dynamicFunctionCallResponse(responseId, callId, 'shell_command', args)
 }
 
+export function execCommandResponse(
+  responseId: string,
+  callId: string,
+  args: {
+    cmd: string
+    workdir?: string
+    yield_time_ms?: number
+    sandbox_permissions?: 'require_escalated'
+    justification?: string
+  }
+): ResponsesStreamStep {
+  return dynamicFunctionCallResponse(responseId, callId, 'exec_command', args)
+}
+
 /**
  * Emits a standard Responses API function call.  Keep this helper at the
  * model HTTP boundary: Electron, the app-server, and desktop tool registry

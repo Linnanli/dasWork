@@ -10,7 +10,7 @@ import {
 
 import {
   PRIMARY_RUNTIME_MANIFEST_FILENAME,
-  readPrimaryRuntimeManifest
+  parsePrimaryRuntimeManifest
 } from './PrimaryRuntimeManifest'
 import type {
   PrimaryRuntimeBinaryManifest,
@@ -52,10 +52,11 @@ export class PrimaryRuntimeDiagnostics {
     }
 
     let manifest: PrimaryRuntimeManifest
+    let manifestSha256: string
     try {
-      manifest = await readPrimaryRuntimeManifest(
-        join(runtimeRoot, PRIMARY_RUNTIME_MANIFEST_FILENAME)
-      )
+      const bytes = await readFile(join(runtimeRoot, PRIMARY_RUNTIME_MANIFEST_FILENAME))
+      manifest = parsePrimaryRuntimeManifest(JSON.parse(bytes.toString('utf8')))
+      manifestSha256 = createHash('sha256').update(bytes).digest('hex')
     } catch {
       return {
         status: 'broken',
@@ -126,7 +127,7 @@ export class PrimaryRuntimeDiagnostics {
       fonts
     }
 
-    return { status: 'ready', root: runtimeRoot, manifest, dependencies, issues: [] }
+    return { status: 'ready', root: runtimeRoot, manifest, manifestSha256, dependencies, issues: [] }
   }
 }
 

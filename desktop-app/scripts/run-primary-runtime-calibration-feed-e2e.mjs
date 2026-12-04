@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 
 import { createPrimaryRuntimeLocalTls } from './lib/primary-runtime-local-tls.mjs'
+import { runPackagedPrimaryRuntimeFeedE2e } from './run-primary-runtime-packaged-feed-e2e.mjs'
 
 import { signFeedMetadata } from '../../services/primary-runtime-feed/src/repository.mjs'
 
@@ -35,9 +36,8 @@ try {
     DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: fixture.tls.keyPath,
     DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: fixture.tls.certPath,
     DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA: fixture.tls.caPath,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: fixture.configPublicKeys,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: channel,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: channel,
     DASWORK_PRIMARY_RUNTIME_FEED_HOST: fixture.host,
     DASWORK_PRIMARY_RUNTIME_FEED_PORT: String(fixture.port)
   })
@@ -46,51 +46,67 @@ try {
     primaryRuntimeFeedChildEnvironment(configuration, {
       ...process.env,
       DASWORK_PRIMARY_RUNTIME_FEED_E2E: '1',
-      DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: fixture.tls.caPath
+      DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH: fixture.tls.caPath
     })
   )
-  const buildStatus = await ensureDesktopBuild(environment)
-  if (buildStatus !== 0) process.exitCode = buildStatus
-  else {
-    const samplePaths = []
-    let e2eStatus = 0
-    for (let sampleIndex = 1; sampleIndex <= 10; sampleIndex += 1) {
-      const samplePath = join(root, `p3b-main-overlap-sample-${sampleIndex}.json`)
-      samplePaths.push(samplePath)
-      e2eStatus = await run(
-        process.execPath,
-        [
-          'node_modules/@playwright/test/cli.js',
-          'test',
-          'tests/e2e/primary-runtime-feed.e2e.ts',
-          '--grep',
-          'AT-P3B-MAIN-OVERLAP',
-          '--reporter=line'
-        ],
-        {
-          ...environment,
-          DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX: String(sampleIndex),
-          DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT: samplePath
-        }
-      )
-      if (e2eStatus !== 0) break
-    }
-    if (e2eStatus !== 0) process.exitCode = e2eStatus
-    else {
-      const r07Status = await run(
-        process.execPath,
-        [
-          'node_modules/@playwright/test/cli.js',
-          'test',
-          'tests/e2e/primary-runtime-feed.e2e.ts',
-          '--grep',
-          'AT-E2E-01/OFFICECLI-RUNTIME',
-          '--reporter=line'
-        ],
-        environment
-      )
-      if (r07Status !== 0) process.exitCode = r07Status
-      else await writeReceipt(options.output, fixture, samplePaths)
+  if (options.packaged) {
+    const reportRoot = join(options.output, options.target, fixture.archiveSha256)
+    process.exitCode = await runPackagedPrimaryRuntimeFeedE2e(
+      configuration,
+      {
+        ...environment,
+        DASWORK_APP_TOOLS_LIVE_TRACE_REPORT: join(reportRoot, 'live-tools.json'),
+        DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY: join(reportRoot, 'preview'),
+        ...libreOfficeEnvironment(options, fixture)
+      },
+      { assetReceiptPath: join(reportRoot, 'packaged-app-assets.json') }
+    )
+  } else {
+    const buildStatus = await ensureDesktopBuild(environment)
+    if (buildStatus !== 0) process.exitCode = buildStatus
+    else if (options.libreOfficeSourceReport) {
+      process.exitCode = await runLibreOfficeSandbox(options, fixture, environment)
+    } else {
+      const samplePaths = []
+      let e2eStatus = 0
+      for (let sampleIndex = 1; sampleIndex <= 10; sampleIndex += 1) {
+        const samplePath = join(root, `p3b-main-overlap-sample-${sampleIndex}.json`)
+        samplePaths.push(samplePath)
+        e2eStatus = await run(
+          process.execPath,
+          [
+            'node_modules/@playwright/test/cli.js',
+            'test',
+            'tests/e2e/primary-runtime-feed.e2e.ts',
+            '--grep',
+            'AT-P3B-MAIN-OVERLAP',
+            '--reporter=line'
+          ],
+          {
+            ...environment,
+            DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX: String(sampleIndex),
+            DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT: samplePath
+          }
+        )
+        if (e2eStatus !== 0) break
+      }
+      if (e2eStatus !== 0) process.exitCode = e2eStatus
+      else {
+        const r07Status = await run(
+          process.execPath,
+          [
+            'node_modules/@playwright/test/cli.js',
+            'test',
+            'tests/e2e/primary-runtime-feed.e2e.ts',
+            '--grep',
+            'AT-E2E-01/OFFICECLI-RUNTIME',
+            '--reporter=line'
+          ],
+          environment
+        )
+        if (r07Status !== 0) process.exitCode = r07Status
+        else await writeReceipt(options.output, fixture, samplePaths)
+      }
     }
   }
 } finally {
@@ -99,6 +115,26 @@ try {
     await once(server, 'close')
   }
   await rm(root, { recursive: true, force: true })
+}
+
+async function runLibreOfficeSandbox(input, fixture, environment) {
+  return run(process.execPath, [
+    'node_modules/@playwright/test/cli.js',
+    'test',
+    'tests/e2e/primary-runtime-feed.e2e.ts',
+    '--grep',
+    'AT-RT-LIBREOFFICE-SANDBOX',
+    '--reporter=line'
+  ], { ...environment, ...libreOfficeEnvironment(input, fixture) })
+}
+
+function libreOfficeEnvironment(input, fixture) {
+  if (!input.libreOfficeSourceReport) return {}
+  return {
+    DASWORK_RUNTIME_LIBREOFFICE_ARCHIVE_SHA256: fixture.archiveSha256,
+    DASWORK_RUNTIME_LIBREOFFICE_REPORT_DIRECTORY: input.output,
+    DASWORK_RUNTIME_LIBREOFFICE_SOURCE_REPORT: input.libreOfficeSourceReport
+  }
 }
 
 async function createP1aCalibrationFeedFixture(root, input) {
@@ -132,7 +168,6 @@ async function createP1aCalibrationFeedFixture(root, input) {
   const host = '127.0.0.1'
   const port = await reserveLoopbackPort(host)
   const origin = `https://${host}:${port}`
-  const configKey = generateFeedKey()
   const manifestKey = generateFeedKey()
   const now = Date.now()
   const issuedAt = new Date(now).toISOString()
@@ -161,24 +196,10 @@ async function createP1aCalibrationFeedFixture(root, input) {
     },
     manifestKey.privateKey
   )
-  const config = signFeedMetadata(
-    {
-      schemaVersion: 1,
-      sequence: 1,
-      channel,
-      manifestUrl: `${origin}/v1/runtime/channels/${channel}/manifest.json`,
-      pollIntervalMs: 30_000,
-      issuedAt,
-      expiresAt,
-      keyId: 'p3b-calibration-config-v1'
-    },
-    configKey.privateKey
-  )
   const repositoryRoot = join(root, 'repository')
   const stagedRoot = join(repositoryRoot, 'staged')
   const archiveRoot = join(stagedRoot, 'archives', input.version, input.target)
-  await writeJson(join(stagedRoot, 'config.json'), config)
-  await writeJson(join(stagedRoot, 'channels', channel, 'manifest.json'), manifest)
+  await writeJson(join(stagedRoot, channel, 'LATEST.json'), manifest)
   await mkdir(archiveRoot, { recursive: true })
   await copyFile(input.archive, join(archiveRoot, 'primary-runtime.zip'))
   await copyFile(input.provenance, join(archiveRoot, 'provenance.json'))
@@ -190,7 +211,6 @@ async function createP1aCalibrationFeedFixture(root, input) {
     repositoryRoot,
     stagedRoot,
     tls,
-    configPublicKeys: JSON.stringify({ 'p3b-calibration-config-v1': configKey.publicKey }),
     manifestPublicKeys: JSON.stringify({ 'p3b-calibration-manifest-v1': manifestKey.publicKey })
   }
 }
@@ -265,8 +285,18 @@ function parseOptions(argv) {
   }
   const sha256 = required('--sha256').toLowerCase()
   if (!/^[a-f0-9]{64}$/u.test(sha256)) throw new Error('P3b Main-overlap feed SHA256 is invalid.')
+  const packaged = values.get('--packaged') === 'true'
+  const libreOfficeOnly = values.get('--libreoffice-only') === 'true'
+  if (libreOfficeOnly && (packaged || process.platform !== 'darwin')) {
+    throw new Error('The LibreOffice-only validation requires a native macOS development host.')
+  }
+  const verifyLibreOffice = process.platform === 'darwin' && (packaged || libreOfficeOnly)
   return {
     target,
+    packaged,
+    ...(verifyLibreOffice
+      ? { libreOfficeSourceReport: resolve(required('--libreoffice-source-report')) }
+      : {}),
     archive: resolve(required('--archive')),
     version: required('--version'),
     sha256,

@@ -146,7 +146,7 @@ Engineering fixture ${version}.
   }));
   const runtimeManifest = {
     bundleFormatVersion: runtimeBundleFormatVersion,
-    bundleVersion: `${version}+${target}`,
+    bundleVersion: version,
     target: { platform, arch },
     node: {
       path: "dependencies/node/bin/node",
