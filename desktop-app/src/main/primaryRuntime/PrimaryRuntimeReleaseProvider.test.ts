@@ -166,7 +166,7 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
         privateKey
       ).toString('base64')
     }
-    let highestSequence: number | undefined
+    const trustState = new FilePrimaryRuntimeTrustStateStore(join(await fixtureDirectory(), "trust.json"))
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify(manifest)))
@@ -176,22 +176,7 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
       allowedOrigins: ['https://releases.example.test'],
       channel: 'stable',
       publicKeys: { 'release-key': publicKey },
-      sequenceStore: {
-        async readHighestSequence() {
-          return highestSequence
-        },
-        async persistHighestSequence(sequence) {
-          highestSequence = sequence
-        }
-      },
-      trustState: {
-        async read() {
-          return undefined
-        },
-        async accept() {
-          return undefined
-        }
-      },
+      trustState,
       now: () => new Date('2026-09-07T00:00:00.000Z'),
       fetchImpl
     })
@@ -200,7 +185,7 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
     await expect(
       provider.downloadArchive(descriptor, await fixtureArchivePath(), new AbortController().signal)
     ).resolves.toMatchObject({ sha256: release.archiveSha256 })
-    expect(highestSequence).toBe(7)
+    expect(await trustState.read()).toMatchObject({ sequence: 7, keyId: "release-key" })
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
       new URL('https://releases.example.test/manifest.json'),
@@ -218,14 +203,6 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
       allowedOrigins: ['https://releases.example.test'],
       channel: 'stable',
       publicKeys: { 'release-key': publicKey },
-      sequenceStore: {
-        async readHighestSequence() {
-          return undefined
-        },
-        async persistHighestSequence() {
-          return undefined
-        }
-      },
       trustState: new FilePrimaryRuntimeTrustStateStore(trustStatePath),
       now: () => new Date('2026-09-07T00:00:00.000Z'),
       fetchImpl: vi

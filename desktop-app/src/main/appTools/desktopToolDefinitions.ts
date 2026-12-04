@@ -4,7 +4,8 @@ import {
   readThreadTerminalToolResult,
   type ThreadTerminalReader
 } from '../terminal/readThreadTerminalTool'
-import type { DynamicAppToolDefinition } from './DynamicAppToolRegistry'
+import { PrimaryRuntimeUnavailableError } from '../primaryRuntime'
+import type { DesktopToolHostId, DynamicAppToolDefinition } from './DynamicAppToolRegistry'
 
 export type WorkspaceDependencies = object
 
@@ -83,7 +84,8 @@ export function createReadThreadTerminalTool(
 }
 
 export function createLoadWorkspaceDependenciesTool(
-  runtime: WorkspaceDependencyLoader | undefined
+  runtime: WorkspaceDependencyLoader | undefined,
+  loaderEligible: (hostId: DesktopToolHostId) => Promise<boolean> = async () => true
 ): DynamicAppToolDefinition {
   return {
     namespace: 'daswork_app',
@@ -99,7 +101,7 @@ export function createLoadWorkspaceDependenciesTool(
         }
       if (!runtime)
         return { state: 'unavailable', reason: 'Workspace dependencies are unavailable.' }
-      if (context.workspaceDependenciesEnabled === false) {
+      if (!(context.workspaceDependenciesEnabled ?? await loaderEligible(context.hostId))) {
         return {
           state: 'unavailable',
           reason: 'Workspace dependencies are not enabled for this host.'
@@ -118,36 +120,25 @@ export function createLoadWorkspaceDependenciesTool(
         const dependencies = await runtime.loadDependencies()
         if (context.signal.aborted) return unavailable('Dynamic tool call was cancelled.')
         return workspaceDependenciesSuccess(dependencies)
-      } catch {
-        return unavailable(await unavailableRuntimeResult(runtime))
+      } catch (error) {
+        return unavailable(unavailableRuntimeResult(error))
       }
     }
   }
 }
 
-async function unavailableRuntimeResult(runtime: WorkspaceDependencyLoader): Promise<string> {
-  let diagnostic: WorkspaceDependencyDiagnostic | undefined
-  try {
-    diagnostic = await runtime.diagnoseDependencies?.()
-  } catch {
-    // Preserve the least-privilege failure result if diagnostics itself is
-    // unavailable. Never surface a Runtime path or a raw error stack here.
-  }
-
-  const status = diagnostic?.status ?? 'failed'
+function unavailableRuntimeResult(error: unknown): string {
+  const failure = error instanceof PrimaryRuntimeUnavailableError ? error : undefined
+  const status = failure?.status ?? 'failed'
   return JSON.stringify({
     status,
-    ...(diagnostic?.operationId ? { operationId: diagnostic.operationId } : {}),
-    ...(diagnostic?.activeVersion ? { activeVersion: diagnostic.activeVersion } : {}),
-    issues: (diagnostic?.issues ?? []).map((issue) => ({
-      ...(issue.code ? { code: issue.code } : {}),
-      message: issue.message
-    })),
-    recovery:
-      diagnostic?.recovery ??
-      (status === 'unsupported'
-        ? 'This host does not support the Primary Runtime.'
-        : 'Install or repair the Primary Runtime from Plugins & Skills, then create a new task.')
+    ...(failure?.operationId ? { operationId: failure.operationId } : {}),
+    issues: (failure?.issues ?? []).map(({ code }) => ({ code })),
+    recovery: status === 'unsupported'
+      ? 'This host does not support the Primary Runtime.'
+      : status === 'installing'
+        ? 'Wait for Primary Runtime installation to finish, then call this tool again.'
+        : 'Install or repair the Primary Runtime from Plugins & Skills, then call this tool again.'
   })
 }
 

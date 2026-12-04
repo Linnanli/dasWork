@@ -108,7 +108,7 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
   assert.match(e2eSource, /verifyR07Presentation/u)
   assert.match(e2eSource, /verifyR07RenderedSlides/u)
   assert.match(e2eSource, /writeDisplayedR07PreviewSlides/u)
-  assert.match(r07PreviewCaptureSource, /presentation-stage-image/u)
+  assert.match(r07PreviewCaptureSource, /iframe\.presentation-html-frame/u)
   assert.match(r07PreviewCaptureSource, /captureR07PreviewSlides/u)
   assert.match(e2eSource, /openR07PresentationInWorkspace/u)
   assert.match(e2eSource, /cwd: workspace\.root/u)

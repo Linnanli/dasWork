@@ -1,6 +1,4 @@
-import { createHash, createPublicKey, randomUUID, verify, type KeyObject } from 'node:crypto'
-import { mkdir, open, readFile, rename } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto'
 
 import { z } from 'zod'
 
@@ -51,28 +49,8 @@ const manifestSchema = z
   })
   .strict()
 
-const sequenceFileSchema = z
-  .object({
-    schemaVersion: z.literal(1),
-    highestSequence: z.number().int().positive()
-  })
-  .strict()
-
 export type PrimaryRuntimeSignedReleaseManifest = z.infer<typeof manifestSchema>
 export type PrimaryRuntimeManifestPublicKey = string | KeyObject
-
-/**
- * Product release engineering populates this immutable keyring when a formal
- * Runtime feed is provisioned. An empty keyring is intentionally fail-closed.
- */
-export const PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS: Readonly<
-  Record<string, PrimaryRuntimeManifestPublicKey>
-> = Object.freeze({})
-
-export type PrimaryRuntimeManifestSequenceStore = {
-  readHighestSequence(): Promise<number | undefined>
-  persistHighestSequence(sequence: number): Promise<void>
-}
 
 export type PrimaryRuntimeVerifiedRelease = PrimaryRuntimeReleaseDescriptor & {
   archiveUrl: string
@@ -82,6 +60,7 @@ export type PrimaryRuntimeVerifiedRelease = PrimaryRuntimeReleaseDescriptor & {
   expiresAt: string
   payloadHash: string
   keyId: string
+  keySha256: string
   channel: string
 }
 
@@ -115,17 +94,19 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
     throw new Error('Primary Runtime manifest sequence has rolled back.')
   }
 
-  const key = input.publicKeys[manifest.keyId]
+  const key = Object.hasOwn(input.publicKeys, manifest.keyId) ? input.publicKeys[manifest.keyId] : undefined
   if (!key) throw new Error(`Primary Runtime manifest uses unknown key ID: ${manifest.keyId}.`)
+  const publicKey = publicKeyFor(key)
   const signature = decodeBase64Signature(manifest.signature)
   const unsigned = Object.fromEntries(
     Object.entries(manifest).filter(([key]) => key !== 'signature')
   )
+  const canonical = canonicalPrimaryRuntimeReleaseManifestPayload(unsigned)
   if (
     !verify(
       null,
-      Buffer.from(canonicalPrimaryRuntimeReleaseManifestPayload(unsigned), 'utf8'),
-      publicKeyFor(key),
+      Buffer.from(canonical, 'utf8'),
+      publicKey,
       signature
     )
   ) {
@@ -142,7 +123,9 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
   }
   const release = releases[0]
   const archiveUrl = validateArchiveUrl(release.archiveUrl, input.allowedOrigins)
-  const canonical = canonicalPrimaryRuntimeReleaseManifestPayload(unsigned)
+  if (release.archiveSizeBytes > release.budget.maxArchiveBytes) {
+    throw new Error('Primary Runtime manifest archive exceeds its declared maximum size.')
+  }
   return {
     version: release.version,
     archiveFormat: release.archiveFormat,
@@ -156,6 +139,7 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
     expiresAt: manifest.expiresAt,
     payloadHash: createHash('sha256').update(canonical).digest('hex'),
     keyId: manifest.keyId,
+    keySha256: createHash('sha256').update(publicKey.export({ type: 'spki', format: 'der' })).digest('hex'),
     channel: manifest.channel
   }
 }
@@ -176,37 +160,6 @@ export async function fetchPrimaryRuntimeReleaseManifest(input: {
     allowedOrigins: input.allowedOrigins,
     fetchImpl: input.fetchImpl
   }).getJson(input.manifestUrl, { maxBytes: MAX_MANIFEST_BYTES, signal: input.signal })
-}
-
-export class FilePrimaryRuntimeManifestSequenceStore implements PrimaryRuntimeManifestSequenceStore {
-  constructor(private readonly statePath: string) {}
-
-  async readHighestSequence(): Promise<number | undefined> {
-    try {
-      return sequenceFileSchema.parse(JSON.parse(await readFile(this.statePath, 'utf8')))
-        .highestSequence
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
-      throw error
-    }
-  }
-
-  async persistHighestSequence(sequence: number): Promise<void> {
-    const current = await this.readHighestSequence()
-    if (current !== undefined && sequence <= current) return
-
-    await mkdir(dirname(this.statePath), { recursive: true })
-    const temporaryPath = `${this.statePath}.next-${randomUUID()}`
-    const file = await open(temporaryPath, 'wx', 0o600)
-    try {
-      await file.writeFile(`${JSON.stringify({ schemaVersion: 1, highestSequence: sequence })}\n`)
-      await file.sync()
-      await file.close()
-      await rename(temporaryPath, this.statePath)
-    } finally {
-      await file.close().catch(() => undefined)
-    }
-  }
 }
 
 function validateArchiveUrl(value: string, allowedOrigins: readonly string[]): URL {

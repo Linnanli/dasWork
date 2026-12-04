@@ -14,7 +14,9 @@ await mkdir(options.reportDir, { recursive: true });
 const runDir = await mkdtemp(join(options.reportDir, `${options.label}-`));
 const outputDir = join(runDir, "output");
 await mkdir(outputDir);
-const probe = await probeUnixSocket(join(runDir, "socket-probe"));
+const originalDirectory = process.cwd();
+process.chdir(runDir);
+const probe = await probeUnixSocket("socket-probe").finally(() => process.chdir(originalDirectory));
 const binary = resolve(options.binary);
 const input = resolve(options.input);
 const args = [
@@ -38,7 +40,12 @@ try {
     const textResult = await run(options.pdftotext, [pdfPath, "-"], 15000);
     const pages = Number(/^Pages:\s*(\d+)\s*$/m.exec(info.stdout)?.[1]);
     const render = await run(options.pdftoppm, ["-f", "1", "-l", String(pages), "-scale-to", "960", "-png", pdfPath, join(runDir, "page")], 60000);
-    const renderedPages = (await readdir(runDir)).filter((name) => /^page-\d+\.png$/.test(name)).length;
+    const renderedPages = await Promise.all(
+      (await readdir(runDir))
+        .filter((name) => /^page-\d+\.png$/.test(name))
+        .sort()
+        .map(async (name) => ({ name, sha256: await sha256(join(runDir, name)) })),
+    );
     pdf = {
       path: pdfPath, size: pdfStat.size, sha256: await sha256(pdfPath),
       pages, expectedPages: options.expectedPages,
@@ -47,7 +54,7 @@ try {
       extractedTextSample: textResult.stdout.slice(0, 2000),
       pdfinfo: info.stdout, pdfinfoExitCode: info.exitCode,
       pdftotextExitCode: textResult.exitCode,
-      renderedPages, renderExitCode: render.exitCode, renderStderr: render.stderr,
+      renderedPages: renderedPages.length, renderedPageFiles: renderedPages, renderExitCode: render.exitCode, renderStderr: render.stderr,
     };
   }
 } catch (error) {

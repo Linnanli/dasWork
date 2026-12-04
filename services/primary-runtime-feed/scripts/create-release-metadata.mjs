@@ -31,16 +31,6 @@ const releases = await Promise.all(
     async ([target, root]) => releaseForTarget({ target, root, origin }),
   ),
 );
-const config = {
-  schemaVersion: 1,
-  sequence: options.sequence,
-  channel: options.channel,
-  manifestUrl: `${origin}/v1/runtime/channels/${options.channel}/manifest.json`,
-  pollIntervalMs: 3_600_000,
-  issuedAt,
-  expiresAt,
-  keyId: options.configKeyId,
-};
 const manifest = {
   schemaVersion: 1,
   sequence: options.sequence,
@@ -55,7 +45,6 @@ const evidence = {
   releaseClass: "engineering",
   productionTrust: false,
   publiclyDeployable: false,
-  configUnsignedSha256: sha256(canonicalJson(config)),
   manifestUnsignedSha256: sha256(canonicalJson(manifest)),
   targets: Object.fromEntries(
     await Promise.all(
@@ -66,7 +55,6 @@ const evidence = {
   ),
 };
 await mkdir(options.output, { recursive: true });
-await writeJson(join(options.output, "config.unsigned.json"), config);
 await writeJson(join(options.output, "manifest.unsigned.json"), manifest);
 await writeJson(join(options.output, "engineering-evidence.json"), evidence);
 process.stdout.write(`${JSON.stringify(evidence, null, 2)}\n`);
@@ -182,7 +170,6 @@ function parseArgs(argv) {
     origin: values.get("--origin") ?? "https://engineering.invalid",
     channel: values.get("--channel") ?? "engineering",
     sequence,
-    configKeyId: values.get("--config-key-id") ?? "engineering-config-v1",
     manifestKeyId: values.get("--manifest-key-id") ?? "engineering-manifest-v1",
   };
 }

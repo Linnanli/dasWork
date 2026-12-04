@@ -93,9 +93,8 @@ jobs:
             --target "darwin-arm64=$RUNNER_TEMP/targets/darwin-arm64" \
             --target "win32-x64=$RUNNER_TEMP/targets/win32-x64" \
             --target "linux-x64=$RUNNER_TEMP/targets/linux-x64"
-          mkdir -p "$metadata/channels/engineering"
-          npm --prefix services/primary-runtime-feed run sign:config -- --key "$key" --input "$metadata/config.unsigned.json" --output "$metadata/config.json"
-          npm --prefix services/primary-runtime-feed run sign:manifest -- --key "$key" --input "$metadata/manifest.unsigned.json" --output "$metadata/channels/engineering/manifest.json"
+          mkdir -p "$metadata/engineering"
+          npm --prefix services/primary-runtime-feed run sign:manifest -- --key "$key" --input "$metadata/manifest.unsigned.json" --output "$metadata/engineering/LATEST.json"
           cp "$RUNNER_TEMP/engineering-key/public-keyring.json" "$metadata/public-keyring.json"
           rm -f "$key"
 
@@ -103,8 +102,7 @@ jobs:
         shell: bash
         run: |
           keyring="$(cat "$RUNNER_TEMP/metadata/public-keyring.json")"
-          export DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON="$keyring"
-          export DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
+          export DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
           npm --prefix services/primary-runtime-feed run assemble-release-staging -- \
             --output "$RUNNER_TEMP/feed-staging" \
             --metadata "$RUNNER_TEMP/metadata" \

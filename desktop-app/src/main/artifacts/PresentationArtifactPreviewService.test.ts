@@ -1,4 +1,4 @@
-import { access, mkdir, mkdtemp, rm, truncate, writeFile } from 'node:fs/promises'
+import { access, mkdtemp, rm, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -13,7 +13,6 @@ import { PresentationArtifactPreviewService } from './PresentationArtifactPrevie
 
 const sourceId = 'sourceid123456789'
 const tempDirectories: string[] = []
-const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const previewHtml =
   '<!DOCTYPE html><html><head><style>.slide{width:1920px}</style></head><body><div class="slide">中文</div></body></html>'
 const fontBytes = Buffer.from('verified runtime font')
@@ -40,8 +39,6 @@ describe('PresentationArtifactPreviewService', () => {
         generation: 7,
         slideCount
       })
-      expect('html' in result).toBe(true)
-      if (!('html' in result)) throw new Error('Expected HTML preview')
       expect(result.html).toContain('.slide{width:1920px}')
       expect(result.html).toContain('<div class="slide">中文</div>')
       expect(result.html.match(/data-daswork-preview-font/gu)).toHaveLength(1)
@@ -84,35 +81,6 @@ describe('PresentationArtifactPreviewService', () => {
     const service = createService({ fonts: {}, runProcess })
     await expect(service.render(sourceId)).rejects.toThrow('preview font: noto-sans-cjk-sc')
     expect(runProcess).not.toHaveBeenCalled()
-  })
-
-  it('preserves the LibreOffice PNG preview path for rollback archives', async () => {
-    const runProcess = vi.fn(async (command: string, args: readonly string[]) => {
-      if (command === '/runtime/soffice') {
-        const outputDirectory = args[args.indexOf('--outdir') + 1]
-        await writeFile(join(outputDirectory, 'source.pdf'), 'pdf')
-      } else {
-        const prefix = args[args.length - 1]
-        await mkdir(join(prefix, '..'), { recursive: true })
-        await writeFile(`${prefix}-1.png`, pngSignature)
-      }
-      return { stdout: '', stderr: '' }
-    })
-    const service = createService({
-      binaries: { soffice: '/runtime/soffice', pdftoppm: '/runtime/pdftoppm' },
-      fonts: {},
-      runProcess
-    })
-
-    await expect(service.render(sourceId)).resolves.toMatchObject({
-      generation: 7,
-      slides: [{ number: 1, base64: pngSignature.toString('base64') }]
-    })
-    expect(runProcess).toHaveBeenCalledWith(
-      '/runtime/pdftoppm',
-      expect.arrayContaining(['-png', '-l', '31']),
-      expect.any(Object)
-    )
   })
 
   it('does not call the runtime for unavailable or oversized artifact bytes', async () => {
@@ -232,12 +200,12 @@ describe('PresentationArtifactPreviewService', () => {
     await expect(access(root)).rejects.toThrow()
   })
 
-  it('accepts only the strict HTML or legacy PNG result contract', () => {
+  it('accepts only the strict HTML result contract', () => {
     const common = { version: ARTIFACT_PREVIEW_API_VERSION, sourceId, generation: 7 }
     const html = { ...common, html: previewHtml, slideCount: 1 }
-    const slides = { ...common, slides: [{ number: 1, base64: pngSignature.toString('base64') }] }
+    const slides = { ...common, slides: [{ number: 1, base64: 'iVBORw0KGgo=' }] }
     expect(artifactPresentationRenderResultSchema.safeParse(html).success).toBe(true)
-    expect(artifactPresentationRenderResultSchema.safeParse(slides).success).toBe(true)
+    expect(artifactPresentationRenderResultSchema.safeParse(slides).success).toBe(false)
     expect(
       artifactPresentationRenderResultSchema.safeParse({ ...html, slides: slides.slides }).success
     ).toBe(false)

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   parseFeedPublicKeyring,
+  readReleaseManifest,
   validateReleaseTree,
 } from "../src/repository.mjs";
 
@@ -13,8 +14,7 @@ const requiredTargets = [
   "win32-x64",
   "linux-x64",
 ];
-const channelPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/u;
-const versionPattern = /^[A-Za-z0-9._-]+$/u;
+const versionPattern = /^[A-Za-z0-9._+-]+$/u;
 
 /**
  * Combines independently built target archives with signed engineering metadata.
@@ -25,7 +25,6 @@ export async function assembleReleaseStaging({
   outputRoot,
   metadataRoot,
   targetRoots,
-  configPublicKeys,
   manifestPublicKeys,
 }) {
   const output = resolve(outputRoot);
@@ -33,30 +32,12 @@ export async function assembleReleaseStaging({
   const targets = await resolveTargetRoots(targetRoots);
   await assertAbsent(output);
 
-  const configPath = await resolveRegularFile(
-    metadata,
-    "config.json",
-    "signed config",
-  );
-  const config = await readJson(configPath, "signed config");
-  if (!channelPattern.test(config.channel ?? "")) {
-    throw new Error("Runtime feed signed config has an invalid channel.");
-  }
-  const manifestRelativePath = join(
-    "channels",
-    config.channel,
-    "manifest.json",
-  );
-  const manifestPath = await resolveRegularFile(
-    metadata,
-    manifestRelativePath,
-    "signed channel manifest",
-  );
-  const manifest = await readJson(manifestPath, "signed channel manifest");
+  const manifest = await readReleaseManifest(metadata);
+  const manifestRelativePath = join(manifest.channel, "LATEST.json");
+  const manifestPath = await resolveRegularFile(metadata, manifestRelativePath, "signed channel manifest");
   const releases = indexReleases(manifest);
 
   await mkdir(output, { recursive: false });
-  await copyInto(output, "config.json", configPath);
   await copyInto(output, manifestRelativePath, manifestPath);
   for (const target of requiredTargets) {
     const release = releases.get(target);
@@ -92,7 +73,7 @@ export async function assembleReleaseStaging({
     }
   }
 
-  await validateReleaseTree(output, { configPublicKeys, manifestPublicKeys });
+  await validateReleaseTree(output, { manifestPublicKeys });
   return output;
 }
 
@@ -267,12 +248,8 @@ function parseArgs(argv) {
 if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
   const output = await assembleReleaseStaging({
     ...parseArgs(process.argv.slice(2)),
-    configPublicKeys: requiredPublicKeyring(
-      "DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON",
-      "config",
-    ),
     manifestPublicKeys: requiredPublicKeyring(
-      "DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON",
+      "DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON",
       "manifest",
     ),
   });

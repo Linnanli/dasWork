@@ -35,7 +35,6 @@ export async function createDevelopmentPrimaryRuntimeFeedServer({
   repositoryRoot,
   tls,
   allowedHosts,
-  configPublicKeys,
   manifestPublicKeys,
   publicKeyring,
 }) {
@@ -46,8 +45,7 @@ export async function createDevelopmentPrimaryRuntimeFeedServer({
   }
   const keyring = await resolveDevelopmentPublicKeyring({
     repositoryRoot,
-    configPublicKeys,
-    manifestPublicKeys,
+      manifestPublicKeys,
     publicKeyring,
   });
   const trustedHosts = normalizeAllowedRequestHosts(allowedHosts);
@@ -55,8 +53,7 @@ export async function createDevelopmentPrimaryRuntimeFeedServer({
   const cert = await readFile(tls.certPath);
   let snapshot = await loadPublishedRuntimeFeedSnapshot({
     repositoryRoot,
-    configPublicKeys: keyring.configPublicKeys,
-    manifestPublicKeys: keyring.manifestPublicKeys,
+    manifestPublicKeys: keyring,
   });
   let lastRefreshErrorKey;
   let refreshQueue = Promise.resolve();
@@ -115,6 +112,11 @@ function createRuntimeFeedServer({ key, cert, trustedHosts, readAsset }) {
         response.end();
         return;
       }
+      if (request.headers["if-none-match"]?.split(/,\s*/u).includes(asset.etag)) {
+        response.writeHead(304, { etag: asset.etag, "cache-control": asset.cacheControl });
+        response.end();
+        return;
+      }
       response.writeHead(200, {
         "content-type": asset.contentType,
         "content-length": String(asset.size),
@@ -126,7 +128,7 @@ function createRuntimeFeedServer({ key, cert, trustedHosts, readAsset }) {
         response.end();
         return;
       }
-      createReadStream(asset.path).pipe(response);
+      createReadStream(asset.path).on("error", (error) => response.destroy(error)).pipe(response);
     } catch (error) {
       response.writeHead(500, { "cache-control": "no-store" });
       response.end(runtimeFeedInternalErrorBody(error));
@@ -138,8 +140,7 @@ async function refreshDevelopmentSnapshot({ repositoryRoot, keyring, snapshot })
   try {
     const next = await loadPublishedRuntimeFeedSnapshot({
       repositoryRoot,
-      configPublicKeys: keyring.configPublicKeys,
-      manifestPublicKeys: keyring.manifestPublicKeys,
+        manifestPublicKeys: keyring,
       previousSnapshot: snapshot,
     });
     return {
@@ -164,22 +165,11 @@ async function currentSnapshotId(repositoryRoot) {
 
 async function resolveDevelopmentPublicKeyring({
   repositoryRoot,
-  configPublicKeys,
   manifestPublicKeys,
   publicKeyring,
 }) {
-  if (publicKeyring) {
-    const parsed = parseFeedPublicKeyring(publicKeyring, "development");
-    return { configPublicKeys: parsed, manifestPublicKeys: parsed };
-  }
-  if (configPublicKeys || manifestPublicKeys) {
-    if (!configPublicKeys || !manifestPublicKeys) {
-      throw new Error(
-        "Primary Runtime development feed requires config and manifest public keyrings.",
-      );
-    }
-    return { configPublicKeys, manifestPublicKeys };
-  }
+  if (publicKeyring) return parseFeedPublicKeyring(publicKeyring, "development");
+  if (manifestPublicKeys) return manifestPublicKeys;
   const keyringPath = resolve(
     repositoryRoot,
     "..",
@@ -190,7 +180,7 @@ async function resolveDevelopmentPublicKeyring({
     await readFile(keyringPath, "utf8"),
     "development",
   );
-  return { configPublicKeys: parsed, manifestPublicKeys: parsed };
+  return parsed;
 }
 
 export function runtimeFeedInternalErrorBody(_error) {

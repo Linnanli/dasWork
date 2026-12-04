@@ -149,6 +149,8 @@ export type PrimaryRuntimeDiagnostic = {
   status: PrimaryRuntimeDiagnosticStatus
   root?: string
   manifest?: PrimaryRuntimeManifest
+  manifestSha256?: string
+  archiveSha256?: string
   dependencies?: PrimaryRuntimeDependencies
   issues: PrimaryRuntimeDiagnosticIssue[]
 }
@@ -157,6 +159,7 @@ export type PrimaryRuntimeReadyDiagnostic = PrimaryRuntimeDiagnostic & {
   status: 'ready'
   root: string
   manifest: PrimaryRuntimeManifest
+  manifestSha256: string
   dependencies: PrimaryRuntimeDependencies
 }
 

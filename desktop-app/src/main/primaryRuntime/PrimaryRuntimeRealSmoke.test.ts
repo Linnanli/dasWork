@@ -11,6 +11,7 @@ import { DesktopHostCapabilityRuntime } from '../appTools/DesktopHostCapabilityR
 import { readPrimaryRuntimeBundledPluginDescriptors } from '../bundledPlugins'
 import { PrimaryRuntimeLocator } from './PrimaryRuntimeLocator'
 import { PrimaryRuntimeService } from './PrimaryRuntimeService'
+import { runtimeBundleFormatVersion } from '../../../../primary-runtime/bundle-manifest.mjs'
 
 const candidateArchive = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE?.trim()
 const candidateVersion = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION?.trim()
@@ -27,7 +28,7 @@ afterEach(async () => {
 }, realRuntimeSmokeTimeoutMs)
 
 describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', () => {
-  it('installs a v3 Runtime with the OfficeCLI skill', async () => {
+  it('installs the current Runtime with the OfficeCLI skill', async () => {
     expect(candidateArchive, 'real Runtime gate requires a P1a candidate archive').toBeTruthy()
     expect(candidateVersion, 'real Runtime gate requires a P1a candidate version').toBeTruthy()
     expect(candidateSha256, 'real Runtime gate requires a P1a candidate SHA256').toMatch(
@@ -75,16 +76,18 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
     expect(diagnostic).toMatchObject({
       status: 'ready',
       root: install.activeRoot,
-      manifest: { bundleFormatVersion: 3 }
+      manifest: { bundleFormatVersion: runtimeBundleFormatVersion }
     })
 
     capabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: false })
     const beforeSkillSync = await capabilities.snapshot()
-    expect(beforeSkillSync.availableToolNames).not.toContain('load_workspace_dependencies')
+    expect(beforeSkillSync.presentationsEligible).toBe(false)
+    expect(beforeSkillSync.availableToolNames).toContain('load_workspace_dependencies')
     // P3a validates the archive and loader contract; the signed Feed E2E
     // exercises the actual app-server skill and plugin synchronization.
     capabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: true })
     const snapshot = await capabilities.snapshot()
+    expect(snapshot.presentationsEligible).toBe(true)
     expect(snapshot.availableToolNames).toContain('load_workspace_dependencies')
 
     const result = await capabilities.dispatch({

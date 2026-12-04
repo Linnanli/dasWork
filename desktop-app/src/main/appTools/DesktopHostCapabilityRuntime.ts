@@ -68,7 +68,10 @@ export class DesktopHostCapabilityRuntime {
     this.registry = new DynamicAppToolRegistry()
     this.nativeDiagnostics = NativeDiagnosticTools.forRegistry(this.registry)
     this.registry.register(createReadThreadTerminalTool(options.readThreadTerminal))
-    this.registry.register(createLoadWorkspaceDependenciesTool(options.workspaceDependencies))
+    this.registry.register(createLoadWorkspaceDependenciesTool(
+      options.workspaceDependencies,
+      (hostId) => this.primaryRuntimeCapabilities.loaderEligible(hostId)
+    ))
   }
 
   async snapshot(
@@ -90,7 +93,7 @@ export class DesktopHostCapabilityRuntime {
     const snapshotContext = {
       ...context,
       ...(runtimeStatus ? { primaryRuntimeStatus: runtimeStatus.status } : {}),
-      workspaceDependenciesEnabled: runtimeCapabilities.loaderPublished && !diagnosticFailed
+      workspaceDependenciesEnabled: runtimeCapabilities.loaderPublished
     }
     const dynamicTools = await this.registry.nativeProjection(snapshotContext)
     const availableToolNames = await this.registry.availableToolNames(snapshotContext)
@@ -117,7 +120,7 @@ export class DesktopHostCapabilityRuntime {
       bundledPlugins: this.bundledPlugins,
       workspaceInstructionsEnabled:
         runtimeCapabilities.workspaceInstructionsEnabled && !diagnosticFailed,
-      presentationsEligible: runtimeCapabilities.presentationsEligible && !diagnosticFailed,
+      presentationsEligible: primaryRuntime === 'ready',
       degraded
     }
   }
@@ -128,6 +131,11 @@ export class DesktopHostCapabilityRuntime {
     runtimePluginsSynchronized: boolean
   }): void {
     this.primaryRuntimeCapabilities.update(input)
+    this.refresh()
+  }
+
+  invalidateRuntimeSkillReadiness(): void {
+    this.primaryRuntimeCapabilities.invalidateSkillReadiness()
     this.refresh()
   }
 

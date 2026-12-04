@@ -26,7 +26,6 @@ function validProfile(overrides = {}) {
   return {
     origin: 'https://127.0.0.1:9443',
     channel: 'development',
-    configPublicKeys: { config: publicKey },
     manifestPublicKeys: { manifest: publicKey },
     caPath: '/private/tmp/runtime-feed-ca.pem',
     ...overrides
@@ -55,14 +54,13 @@ test('local Feed client profile schema accepts only public connection material',
   assert.deepEqual(Object.keys(profile).sort(), [
     'caPath',
     'channel',
-    'configPublicKeys',
     'manifestPublicKeys',
     'origin'
   ])
   assert.equal(profile.origin, 'https://127.0.0.1:9443')
   assert.equal(profile.channel, 'development')
   assert.equal(profile.caPath, '/private/tmp/runtime-feed-ca.pem')
-  assert.deepEqual(profile.configPublicKeys, { config: publicKey })
+  assert.deepEqual(profile.manifestPublicKeys, { manifest: publicKey })
 
   assert.throws(
     () => validateLocalFeedClientProfile(validProfile({ origin: 'https://feed.example.test' })),
@@ -79,7 +77,7 @@ test('local Feed client profile schema accepts only public connection material',
   assert.throws(
     () =>
       validateLocalFeedClientProfile(
-        validProfile({ configPublicKeys: { config: '-----BEGIN PRIVATE KEY-----\\n' } })
+        validProfile({ manifestPublicKeys: { manifest: '-----BEGIN PRIVATE KEY-----\\n' } })
       ),
     /public keys only/u
   )
@@ -111,18 +109,17 @@ test('local Feed child environment strips direct Runtime overrides and isolates 
 
   assert.equal(environment.DASWORK_PRIMARY_RUNTIME_ROOT, undefined)
   assert.equal(environment.DASWORK_PRIMARY_RUNTIME_VERSION, undefined)
-  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL, undefined)
   assert.equal(environment.DASWORK_DEV_LOCAL_FEED_USER_DATA_DIR, undefined)
   assert.equal(environment.DASWORK_E2E_USER_DATA_DIR, undefined)
   assert.equal(environment.DASWORK_DEV_LOCAL_FEED, '1')
   assert.equal(environment[localFeedRuntimeCacheEnvironmentVariable], undefined)
   assert.equal(
-    environment.DASWORK_PRIMARY_RUNTIME_CONFIG_URL,
-    'https://127.0.0.1:9443/v1/runtime/config.json'
+    environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL,
+    'https://127.0.0.1:9443/v1/runtime/development/LATEST.json'
   )
-  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS, profile.origin)
-  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL, 'development')
-  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH, profile.caPath)
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS, profile.origin)
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL, 'development')
+  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH, profile.caPath)
   assert.throws(
     () =>
       localFeedChildEnvironment(profile, {

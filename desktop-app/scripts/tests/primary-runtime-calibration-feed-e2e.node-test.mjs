@@ -97,7 +97,7 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   assert.match(e2eSource, /sandbox_permissions: 'require_escalated'/u)
   assert.match(
     e2eSource,
-    /shellCommandResponse\('response-runtime-command', runtimeCommandCallId, \{[\s\S]*?timeout_ms: 120_000/u
+    /execCommandResponse\('response-runtime-command', runtimeCommandCallId, \{[\s\S]*?workdir: workspace\.root/u
   )
   assert.match(e2eSource, /runtimeOfficeCommandSource/u)
   assert.match(e2eSource, /OFFICECLI_SKIP_UPDATE/u)
@@ -131,7 +131,7 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   )
   assert.match(
     await readFile(resolve(appRoot, 'src/main/index.ts'), 'utf8'),
-    /void primaryRuntime\s*\.diagnoseDependencies\(\)\s*\.then\(\(\) => bundledPluginReconciler\.run\('startup'\)\)[\s\S]*void primaryRuntimeUpdates\?\.start\(\)/u
+    /void bundledPluginReconciler\.run\('startup'\)\s*if \(primaryRuntimeReleaseProvider\) void primaryRuntimeUpdates\?\.start\(\)/u
   )
   assert.match(tlsPolicySource, /ca: input\.ca/u)
   assert.match(tlsPolicySource, /rejectUnauthorized: true/u)
