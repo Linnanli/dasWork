@@ -140,6 +140,10 @@ if (libreOfficeReportDirectory) {
       ['xlsx', 'primary-runtime/fixtures/officecli/complex-existing.xlsx', '25'],
       ['pptx', 'desktop-app/tests/e2e/fixtures/artifact-presentation.pptx', 'Artifact PPTX']
     ] as const
+    const conversions = inputs.flatMap(([format, input, token]) => [
+      { format, input, token, mode: 'enabled', label: format },
+      { format, input, token, mode: 'default', label: `${format}-without-switch` }
+    ])
     const reportRoot = join(libreOfficeReportDirectory, target, archiveSha256)
     await mkdir(reportRoot, { recursive: true })
 
@@ -180,8 +184,8 @@ if (libreOfficeReportDirectory) {
             const pdfinfo = verifiedPath('- pdfinfo')
             const pdftoppm = verifiedPath('- pdftoppm')
             const pdftotext = join(dirname(pdfinfo), 'pdftotext')
-            const commands = inputs.map(
-              ([format, , token]) =>
+            const commands = conversions.map(
+              ({ format, token, mode, label }) =>
                 [
                   node,
                   verifierPath,
@@ -192,9 +196,9 @@ if (libreOfficeReportDirectory) {
                   '--report-dir',
                   workspaceReports,
                   '--label',
-                  format,
+                  label,
                   '--mode',
-                  'enabled',
+                  mode,
                   '--environment-class',
                   'app-server-restricted',
                   '--expected-pages',
@@ -207,7 +211,7 @@ if (libreOfficeReportDirectory) {
                   pdftotext,
                   '--pdftoppm',
                   pdftoppm,
-                  '--expect-success'
+                  ...(mode === 'enabled' ? ['--expect-success'] : ['--timeout-ms', '15000'])
                 ]
                   .map(shellQuote)
                   .join(' ') + ' || status=1'
@@ -227,9 +231,9 @@ if (libreOfficeReportDirectory) {
       })
       const logs: string[] = []
       let app: ElectronApplication | undefined
-      const reportPathFor = async (format: string): Promise<string | undefined> => {
+      const reportPathFor = async (label: string): Promise<string | undefined> => {
         const entries = await readdir(workspaceReports).catch(() => [])
-        const directory = entries.find((name) => name.startsWith(`${format}-`))
+        const directory = entries.find((name) => name.slice(0, name.lastIndexOf('-')) === label)
         if (!directory) return undefined
         const path = join(workspaceReports, directory, 'report.json')
         return access(path).then(
@@ -259,16 +263,21 @@ if (libreOfficeReportDirectory) {
           'LibreOffice conversions ran.',
           { timeout: 120_000 }
         )
-        for (const [format] of inputs) {
-          await expect.poll(() => reportPathFor(format), { timeout: 210_000 }).toBeTruthy()
-          const path = (await reportPathFor(format))!
+        for (const { mode, label } of conversions) {
+          await expect.poll(() => reportPathFor(label), { timeout: 210_000 }).toBeTruthy()
+          const path = (await reportPathFor(label))!
           const receipt = JSON.parse(await readFile(path, 'utf8')) as unknown
           expect(receipt).toMatchObject({
+            mode,
             host: { platform: 'darwin', architecture: process.arch },
             sandbox: { unixSocketBindDenied: true, elevated: false },
             binary: { sha256: sourceReport.sofficeSha256 },
-            conversion: { exitCode: 0, timedOut: false, processGroupAfterExit: 'empty' },
-            directories: { profileCleanup: 'removed' },
+            conversion: { processGroupAfterExit: 'empty' },
+            directories: { profileCleanup: 'removed' }
+          })
+          if (mode === 'default') continue
+          expect(receipt).toMatchObject({
+            conversion: { exitCode: 0, timedOut: false },
             pdf: { pages: 1, textFound: true, renderedPages: 1 },
             passed: true
           })
@@ -294,8 +303,8 @@ if (libreOfficeReportDirectory) {
           const appServerSandbox = recordSandboxSettings(logs)
           const sourceReportSha256 = createHash('sha256').update(sourceReportBytes).digest('hex')
           const verifierSha256 = await sha256File(verifier)
-          for (const [format, input] of inputs) {
-            const path = await reportPathFor(format)
+          for (const { label, input, mode } of conversions) {
+            const path = await reportPathFor(label)
             const evidence = path
               ? (JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>)
               : {
@@ -310,7 +319,7 @@ if (libreOfficeReportDirectory) {
                 const source = join(dirname(path), name)
                 const metrics = await measureR07RenderedSlide(source)
                 visuals.push({ name, ...metrics, nonblank: metrics.nonWhiteRatio > 0 })
-                await copyFile(source, join(reportRoot, `${format}-${name}`))
+                await copyFile(source, join(reportRoot, `${label}-${name}`))
               }
               const pdf = join(dirname(path), 'output', 'input.pdf')
               if (
@@ -319,10 +328,10 @@ if (libreOfficeReportDirectory) {
                   () => false
                 )
               ) {
-                await copyFile(pdf, join(reportRoot, `${format}.pdf`))
+                await copyFile(pdf, join(reportRoot, `${label}.pdf`))
               }
             }
-            const output = join(reportRoot, `${format}.json`)
+            const output = join(reportRoot, `${label}.json`)
             await writeFile(
               output,
               JSON.stringify(
@@ -330,6 +339,7 @@ if (libreOfficeReportDirectory) {
                   ...evidence,
                   archiveSha256,
                   target,
+                  mode,
                   sourceReport,
                   sourceReportSha256,
                   verifierSha256,
@@ -344,7 +354,7 @@ if (libreOfficeReportDirectory) {
                 2
               ) + '\n'
             )
-            await testInfo.attach(`libreoffice-${format}.json`, {
+            await testInfo.attach(`libreoffice-${label}.json`, {
               path: output,
               contentType: 'application/json'
             })

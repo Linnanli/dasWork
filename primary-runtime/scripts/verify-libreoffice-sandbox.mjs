@@ -14,7 +14,9 @@ await mkdir(options.reportDir, { recursive: true });
 const runDir = await mkdtemp(join(options.reportDir, `${options.label}-`));
 const outputDir = join(runDir, "output");
 const profileDir = join(runDir, "profile");
-await mkdir(outputDir);
+const fontCacheDir = join(runDir, "font-cache");
+await Promise.all([mkdir(outputDir), mkdir(fontCacheDir)]);
+process.env.XDG_CACHE_HOME = fontCacheDir;
 const originalDirectory = process.cwd();
 process.chdir(runDir);
 const probe = await probeUnixSocket("socket-probe").finally(() => process.chdir(originalDirectory));
@@ -71,7 +73,7 @@ const profileCleanup = await rm(profileDir, { recursive: true, force: true }).th
 );
 const report = {
   schemaVersion: "daswork-libreoffice-sandbox.v1",
-  label: options.label, environmentClass: options.environmentClass,
+  label: options.label, mode: options.mode, environmentClass: options.environmentClass,
   host: { platform: platform(), architecture: arch(), release: release() },
   sandbox: { unixSocketBindDenied: probe.denied, error: probe.error, elevated: false },
   binary: { path: binary, sha256: await sha256(binary) },

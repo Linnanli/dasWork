@@ -98,7 +98,8 @@ await run(make.command, ["fetch"], { cwd: source, env });
 const externalSources = await verifyFetchedSources(source, lock);
 await run(make.command, ["test-install", `-j${args.jobs ?? 2}`], { cwd: source, env });
 
-const app = join(source, "test-install", "LibreOffice.app");
+// The locked upstream configuration builds the development-branded app.
+const app = join(source, "test-install", "LibreOfficeDev.app");
 const soffice = join(app, "Contents", "MacOS", "soffice");
 if (!(await stat(soffice)).isFile()) throw new Error(`Missing built soffice: ${soffice}`);
 await cp(app, join(output, "LibreOffice.app"), { recursive: true, verbatimSymlinks: true });
