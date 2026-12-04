@@ -1041,6 +1041,10 @@
           ],
           "sourceArchiveFormat": "tar.xz",
           "sourceDirectory": "poppler-26.09.0",
+          "sourcePatch": {
+            "path": "patches/poppler-msvc-complete-object-types.patch",
+            "sha256": "860fafd021bbab06d7d92c3d8e91dd9a77d98e2bfa49d3df028b4c284e76049e"
+          },
           "toolchain": {
             "compiler": "MSVC-17.14",
             "buildSystem": "cmake+ninja",

@@ -39,6 +39,7 @@ const recipeKeys = new Set([
   "nativeDependencies",
   "sourceArchiveFormat",
   "sourceDirectory",
+  "sourcePatch",
   "toolchain",
   "environment",
   "commands",
@@ -472,6 +473,12 @@ function isNativeRecipe(value) {
     isNativeDependencies(value.nativeDependencies) &&
     allowedArchiveFormats.has(value.sourceArchiveFormat) &&
     isRelativePathOrRoot(value.sourceDirectory) &&
+    (value.sourcePatch === undefined ||
+      (value.materialization === "source-build" &&
+        isPlainObject(value.sourcePatch) &&
+        !hasUnexpectedKeys(value.sourcePatch, new Set(["path", "sha256"])) &&
+        isRelativePath(value.sourcePatch.path) &&
+        isSha256(value.sourcePatch.sha256))) &&
     isPlainObject(value.toolchain) &&
     Object.values(value.toolchain).every(isNonEmptyString) &&
     isRecipeEnvironment(value.environment, value.materialization) &&

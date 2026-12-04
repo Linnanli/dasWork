@@ -532,6 +532,17 @@ async function materializeNativeRecipes({
       `${recipe.name} locked source directory`,
     );
     if (recipe.materialization === "source-build") {
+      if (recipe.sourcePatch) {
+        const patchRoot = fileURLToPath(new URL("../", import.meta.url));
+        const patch = await safeChild(patchRoot, recipe.sourcePatch.path);
+        if (sha256(await readFile(patch)) !== recipe.sourcePatch.sha256) {
+          throw new Error(`AT-RT-INPUT-01 blocked: ${recipe.name} source patch digest mismatch.`);
+        }
+        await run(resolveLockedBuilderCommand("git"), ["apply", patch], {
+          label: `native recipe ${recipe.name}: apply locked source patch`,
+          cwd: buildRoot,
+        });
+      }
       const dependencyPrefixes = await resolveNativeDependencyPrefixes({
         recipe,
         recipesByName,
@@ -692,6 +703,17 @@ async function extractArchive({
   }
   if (archiveFormat === "dmg") {
     await extractMacosDmg({ archive, output, stripComponents });
+    return;
+  }
+  // The Windows inbox tar stalled on the locked libpng XZ input. CMake's
+  // bundled archive reader handles these unstripped source archives.
+  if (target === "win32-x64" && archiveFormat === "tar.xz" && stripComponents === 0) {
+    await mkdir(output, { recursive: true });
+    await run(resolveLockedBuilderCommand("cmake"), ["-E", "tar", "xf", archive], {
+      label: `extract ${basename(archive)} with locked CMake`,
+      cwd: output,
+      timeoutMs: 2 * 60 * 1000,
+    });
     return;
   }
   await extractWithLockedTar({ archive, output, stripComponents });
