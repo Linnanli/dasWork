@@ -592,3 +592,290 @@ jobs:
             ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/r07-visual
             desktop-app/test-results
 
+  replay-linux:
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} P3 validation ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Download verified native Linux A/B ZIPs
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47397628330
+          name: primary-runtime-${{ matrix.target }}-build-artifacts
+          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
+
+      - name: Download independently reviewed calibration for final staging
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-reviewed-calibration
+          path: ${{ runner.temp }}/reviewed-calibration
+
+      - name: Install desktop dependencies for P3a/P3b installer gates
+        run: npm --prefix desktop-app ci
+
+      - name: Use locked Codex CLI for real app-server validation
+        if: env.PRIMARY_RUNTIME_MODE != 'final'
+        shell: bash
+        run: |
+          echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
+          node desktop-app/scripts/verify-pinned-codex-cli.mjs
+
+      - name: Build desktop test host once for app-server validation
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        run: npm --prefix desktop-app run build
+
+      - name: Build AI-free Codex app-server client for installer gates without the desktop host build
+        if: env.PRIMARY_RUNTIME_MODE != 'calibrate'
+        run: npm --prefix desktop-app run build:codex-app-server-client
+
+      - name: Select OpenSSL 3 for the ephemeral native Feed certificate
+        if: runner.os == 'macOS' && env.PRIMARY_RUNTIME_MODE != 'final'
+        shell: bash
+        run: |
+          printf 'DASWORK_TEST_OPENSSL_BIN=%s/bin/openssl\n' "$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
+
+      - name: Install the Linux Desktop session keyring
+        if: runner.os == 'Linux' && (env.PRIMARY_RUNTIME_MODE == 'calibrate' || env.PRIMARY_RUNTIME_MODE == 'native-smoke')
+        shell: bash
+        run: |
+          if ! command -v gnome-keyring-daemon >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y gnome-keyring
+          fi
+
+      - name: P3a install the downloaded archive through the real desktop installer
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          npm --prefix desktop-app run test:primary-runtime-real -- \
+            --archive "$archive" \
+            --version "$version" \
+            --sha256 "$sha256"
+
+      - name: P3a stress-install the downloaded archive without archive-sized heap allocation
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE="$archive" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_VERSION="$version" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_SHA256="$sha256" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="$target_root/install-stress-memory.json" \
+          npm --prefix desktop-app run test:primary-runtime:stress
+
+      - name: Verify LibreOffice in a real restricted macOS app-server turn
+        if: startsWith(matrix.target, 'darwin-') && env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        env:
+          DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY: "1"
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          version="$(node -p 'require(process.argv[1]).bundleVersion' "$target_root/runtime.json")"
+          sha256="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
+          npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+            --target "${{ matrix.target }}" --archive "$archive" --version "$version" --sha256 "$sha256" \
+            --provenance "$target_root/provenance.json" \
+            --p1a-receipt "$target_root/build-unpack-measurement.json" \
+            --libreoffice-only true --libreoffice-source-report "$target_root/libreoffice-source-build.json" \
+            --output "$target_root/libreoffice-sandbox"
+
+      - name: Upload archive-bound macOS sandbox evidence
+        if: always() && !cancelled() && startsWith(matrix.target, 'darwin-') && env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-libreoffice-sandbox
+          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/libreoffice-sandbox
+          if-no-files-found: warn
+
+      - name: Cold install the native ZIP from a signed Feed in packaged Desktop
+        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        shell: bash
+        run: |
+          target="${{ matrix.target }}"
+          root="$RUNNER_TEMP/runtime-dist/$target"
+          version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
+          args=(
+            --target "$target"
+            --archive "$root/primary-runtime.zip"
+            --version "$version"
+            --sha256 "$sha256"
+            --provenance "$root/provenance.json"
+            --p1a-receipt "$root/build-unpack-measurement.json"
+            --packaged true --output "$root/native-desktop"
+          )
+          if [[ -d "$root/upgrade" ]]; then
+            args+=(--upgrade-root "$root/upgrade")
+          fi
+          if [[ "$target" == darwin-* ]]; then
+            args+=(--libreoffice-source-report "$root/libreoffice-source-build.json")
+          fi
+          if [[ "$target" == linux-x64 ]]; then
+            bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
+              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
+          else
+            npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
+          fi
+
+      - name: Upload archive-bound signed installation and tool evidence
+        if: always() && !cancelled() && env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-native-desktop
+          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/native-desktop
+          if-no-files-found: warn
+
+      - name: P3b collect Main overlap performance and dev R07 through the signed local calibration feed
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
+          export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
+          if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
+            bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
+              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+              --target "${{ matrix.target }}" \
+              --archive "$archive" \
+              --version "$version" \
+              --sha256 "$sha256" \
+              --provenance "$target_root/provenance.json" \
+              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+              --output "$target_root/main-overlap-performance.json"
+          else
+            npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+              --target "${{ matrix.target }}" \
+              --archive "$archive" \
+              --version "$version" \
+              --sha256 "$sha256" \
+              --provenance "$target_root/provenance.json" \
+              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+              --output "$target_root/main-overlap-performance.json"
+          fi
+
+      - name: P3b measure ten cold installs and Main event-loop delay
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          npm --prefix desktop-app run test:primary-runtime:performance -- \
+            --target "${{ matrix.target }}" \
+            --archive "$archive" \
+            --version "$version" \
+            --sha256 "$sha256" \
+            --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
+            --p1a-measurement-directory "$target_root/measurements" \
+            --main-overlap-receipt "$target_root/main-overlap-performance.json" \
+            --source-run-id "${GITHUB_RUN_ID}" \
+            --source-commit "${GITHUB_SHA}" \
+            --installer-commit "${GITHUB_SHA}" \
+            --runner "${{ matrix.runner }}" \
+            --output "$target_root/performance-target-report.json"
+
+      - name: Stage declared P1a calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          staging_root="$RUNNER_TEMP/primary-runtime-${{ matrix.target }}-candidate-staging"
+          mkdir -p "$staging_root/measurements"
+          cp "$target_root/primary-runtime.zip" "$staging_root/"
+          cp "$target_root/runtime.json" "$staging_root/"
+          cp "$target_root/provenance.json" "$staging_root/"
+          cp "$target_root/canonical-file-manifest.txt" "$staging_root/"
+          cp "$target_root/THIRD_PARTY_NOTICES.txt" "$staging_root/"
+          cp "$target_root/SBOM.json" "$staging_root/"
+          cp "$target_root/component-smoke.json" "$staging_root/"
+          cp "$target_root/build-unpack-measurement.json" "$staging_root/"
+          cp "$target_root/install-stress-memory.json" "$staging_root/"
+          cp -R "$target_root/r07-visual" "$staging_root/"
+          cp "$target_root/main-overlap-performance.json" "$staging_root/"
+          cp "$target_root/performance-target-report.json" "$staging_root/"
+          cp "$target_root/platform-validation.json" "$staging_root/"
+          cp "$target_root/runtime-inputs.manifest.json" "$staging_root/"
+          cp "$target_root/source-fetch.json" "$staging_root/"
+          cp "$target_root/measurements/"*.json "$staging_root/measurements/"
+
+      - name: Stage declared final engineering evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          staging_root="$RUNNER_TEMP/primary-runtime-${{ matrix.target }}-staging"
+          mkdir -p "$staging_root"
+          cp "$target_root/primary-runtime.zip" "$staging_root/"
+          cp "$target_root/runtime.json" "$staging_root/"
+          cp "$target_root/provenance.json" "$staging_root/"
+          cp "$target_root/canonical-file-manifest.txt" "$staging_root/"
+          cp "$target_root/THIRD_PARTY_NOTICES.txt" "$staging_root/"
+          cp "$target_root/SBOM.json" "$staging_root/"
+          cp "$target_root/component-smoke.json" "$staging_root/"
+          cp "$target_root/build-unpack-measurement.json" "$staging_root/"
+          cp "$target_root/install-stress-memory.json" "$staging_root/"
+          cp "$target_root/platform-validation.json" "$staging_root/"
+          cp "$target_root/runtime-inputs.manifest.json" "$staging_root/"
+          cp "$target_root/source-fetch.json" "$staging_root/"
+          cp "$RUNNER_TEMP/reviewed-calibration/performance-report.json" "$staging_root/"
+          cp "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" "$staging_root/"
+
+      - name: Upload target-native calibration staging
+        if: success() && env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-candidate-staging
+          if-no-files-found: error
+          path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-candidate-staging
+
+      - name: Upload target-native final staging
+        if: success() && env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-staging
+          if-no-files-found: error
+          path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-staging
+
+      - name: Retain native Runtime and preview diagnostics after a failed gate
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-desktop-diagnostics
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/r07-visual
+            desktop-app/test-results

@@ -16,18 +16,10 @@ export type R07ChartLabelRatios = {
   legend: number
 }
 
-export type R07RenderMetricOptions = {
-  includeChartLabelRatios?: boolean
-}
-
-const r07ChartLabelRegions: Record<
+export type R07ChartLabelRegions = Record<
   keyof R07ChartLabelRatios,
   readonly [number, number, number, number]
-> = {
-  category1: [0.15, 0.692, 0.36, 0.721],
-  category2: [0.45, 0.692, 0.63, 0.721],
-  legend: [0.36, 0.72, 0.43, 0.742]
-}
+>
 
 const r07ChartLabelMinimums: R07ChartLabelRatios = {
   category1: 0.003,
@@ -37,7 +29,7 @@ const r07ChartLabelMinimums: R07ChartLabelRatios = {
 
 export async function measureR07RenderedSlide(
   path: string,
-  options: R07RenderMetricOptions = {}
+  chartLabelRegions?: R07ChartLabelRegions
 ): Promise<R07SlideMetrics> {
   const image = await loadImage(await readFile(path))
   const canvas = createCanvas(image.width, image.height)
@@ -58,8 +50,15 @@ export async function measureR07RenderedSlide(
     height: image.height,
     nonWhiteRatio: nonWhite / (image.width * image.height),
     colorBucketCount: buckets.size,
-    ...(options.includeChartLabelRatios
-      ? { chartLabelRatios: measureR07ChartLabelRatios(data, image.width, image.height) }
+    ...(chartLabelRegions
+      ? {
+          chartLabelRatios: measureR07ChartLabelRatios(
+            data,
+            image.width,
+            image.height,
+            chartLabelRegions
+          )
+        }
       : {})
   }
 }
@@ -81,12 +80,13 @@ export function assertR07ChartLabelMetrics(metrics: R07SlideMetrics): void {
 function measureR07ChartLabelRatios(
   data: Uint8ClampedArray,
   width: number,
-  height: number
+  height: number,
+  regions: R07ChartLabelRegions
 ): R07ChartLabelRatios {
   return {
-    category1: measureDarkPixelRatio(data, width, height, r07ChartLabelRegions.category1),
-    category2: measureDarkPixelRatio(data, width, height, r07ChartLabelRegions.category2),
-    legend: measureDarkPixelRatio(data, width, height, r07ChartLabelRegions.legend)
+    category1: measureDarkPixelRatio(data, width, height, regions.category1),
+    category2: measureDarkPixelRatio(data, width, height, regions.category2),
+    legend: measureDarkPixelRatio(data, width, height, regions.legend)
   }
 }
 

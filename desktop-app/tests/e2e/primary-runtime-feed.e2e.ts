@@ -26,7 +26,6 @@ import { createLocalProject, sendComposerMessage } from './support/chatActions'
 import {
   measureR07RenderedSlide,
   openR07PresentationInWorkspace,
-  renderedSlideMetrics,
   verifyR07RenderedSlides,
   verifyR07Presentation,
   withR07PresentationWorkspace,
@@ -38,7 +37,11 @@ import {
   requirePositiveDuration,
   type R07EvidenceObservations
 } from './support/primaryRuntimeEvidence'
-import { captureR07PreviewSlides, writeR07ContactSheet } from './support/r07PreviewCapture'
+import {
+  captureR07PreviewSlides,
+  writeR07ContactSheet,
+  type R07CapturedSlide
+} from './support/r07PreviewCapture'
 import {
   assistantMessageResponse,
   dynamicFunctionCallResponse,
@@ -630,6 +633,15 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         .toBe(true)
       await verifyR07Presentation(join(workspace.root, workspace.outputFile))
       await expectR07QaOutputs(workspace)
+      if (nativeUpgradeControl && nativeUpgradeReport) {
+        expect(packagedExecutable).toBeTruthy()
+        await checkSignedNativeUpgrade(
+          page,
+          dependencies.officecli,
+          nativeUpgradeControl,
+          nativeUpgradeReport
+        )
+      }
       evidenceRecorder.observe('artifact')
       const previewResult = await openR07PresentationPreviewAndReadArtifact(
         page,
@@ -659,15 +671,6 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
           visualArtifactDirectory: exportedVisualArtifactDirectory,
           observations: evidenceRecorder.snapshot()
         })
-      }
-      if (nativeUpgradeControl && nativeUpgradeReport) {
-        expect(packagedExecutable).toBeTruthy()
-        await checkSignedNativeUpgrade(
-          page,
-          dependencies.officecli,
-          nativeUpgradeControl,
-          nativeUpgradeReport
-        )
       }
     } finally {
       await attachDiagnostics(testInfo, logs, backend, app)
@@ -1751,13 +1754,13 @@ async function openR07PresentationPreviewAndReadArtifact(
     generation: binary.content.generation,
     checksum: binary.content.checksum
   }
-  const renderedSlideHashes = await writeDisplayedR07PreviewSlides(page, workspace)
+  const capturedSlides = await writeDisplayedR07PreviewSlides(page, workspace)
   // Preserve the actual inputs and displayed pages even when pixel QA fails.
   await testInfo.attach('r07-presentation.pptx', {
     path: presentationPath,
     contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
   })
-  for (const file of renderedSlideHashes.keys()) {
+  for (const { file } of capturedSlides) {
     await testInfo.attach(`r07-preview-${file}`, {
       path: join(workspace.root, workspace.renderedSlidesDirectory, file),
       contentType: 'image/png'
@@ -1767,33 +1770,17 @@ async function openR07PresentationPreviewAndReadArtifact(
     path: join(workspace.root, workspace.contactSheetFile),
     contentType: 'image/png'
   })
-  const measuredReceipt = await verifyR07RenderedSlides(workspace)
-  const slides = await Promise.all(
-    measuredReceipt.slides.map(async (slide) => {
-      const sha256 = renderedSlideHashes.get(slide.file)
-      if (!sha256) throw new Error(`R07 preview did not capture ${slide.file}.`)
-      const metrics = await renderedSlideMetrics(
-        join(workspace.root, workspace.renderedSlidesDirectory, slide.file)
-      )
-      expect(metrics).toMatchObject({
-        width: slide.width,
-        height: slide.height,
-        nonWhiteRatio: slide.nonWhiteRatio,
-        colorBucketCount: slide.colorBucketCount
-      })
-      return {
-        ...slide,
-        sha256,
-        source: {
-          kind: 'electron-host-preview' as const,
-          artifactSourceId: trace.sourceId,
-          receiptId: trace.receiptId,
-          generation: trace.generation,
-          presentationSha256: trace.checksum
-        }
-      }
-    })
-  )
+  const measuredReceipt = await verifyR07RenderedSlides(workspace, capturedSlides)
+  const slides = measuredReceipt.slides.map((slide) => ({
+    ...slide,
+    source: {
+      kind: 'electron-host-preview' as const,
+      artifactSourceId: trace.sourceId,
+      receiptId: trace.receiptId,
+      generation: trace.generation,
+      presentationSha256: trace.checksum
+    }
+  }))
   return {
     trace,
     renderQaReceipt: {
@@ -1806,23 +1793,31 @@ async function openR07PresentationPreviewAndReadArtifact(
 async function writeDisplayedR07PreviewSlides(
   page: Page,
   workspace: R07PresentationWorkspace
-): Promise<Map<string, string>> {
+): Promise<R07CapturedSlide[]> {
   await page.setViewportSize({ width: 1500, height: 1000 })
   const maximize = page.getByRole('button', { name: '最大化工作区', exact: true })
   await maximize.click()
   await expect(page.getByRole('button', { name: '恢复工作区宽度', exact: true })).toBeVisible()
   const renderedRoot = join(workspace.root, workspace.renderedSlidesDirectory)
-  const slides = await captureR07PreviewSlides({ page, outputDirectory: renderedRoot })
+  const slides = await captureR07PreviewSlides({
+    page,
+    outputDirectory: renderedRoot,
+    chartLabels: {
+      category1: '市场规模（亿元）',
+      category2: '企业试点渗透率（%）',
+      legend: '市场指标'
+    }
+  })
   await writeR07ContactSheet({
     slides,
     outputDirectory: renderedRoot,
     outputPath: join(workspace.root, workspace.contactSheetFile)
   })
-  const contactSheetMetrics = await renderedSlideMetrics(
+  const contactSheetMetrics = await measureR07RenderedSlide(
     join(workspace.root, workspace.contactSheetFile)
   )
   expect(contactSheetMetrics).toMatchObject({ width: 1032, height: 456 })
-  return new Map(slides.map((slide) => [slide.file, slide.sha256]))
+  return slides
 }
 
 async function exportR07VisualArtifacts(input: {

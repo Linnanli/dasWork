@@ -57,6 +57,8 @@ try {
         ...environment,
         DASWORK_APP_TOOLS_LIVE_TRACE_REPORT: join(reportRoot, 'live-tools.json'),
         DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY: join(reportRoot, 'preview'),
+        DASWORK_PRIMARY_RUNTIME_NATIVE_EXPECTED_SHA256: fixture.archiveSha256,
+        DASWORK_PRIMARY_RUNTIME_NATIVE_INSTALL_REPORT: join(reportRoot, 'cold-install.json'),
         ...(fixture.upgradeControlPath
           ? {
               DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_CONTROL: fixture.upgradeControlPath,
@@ -68,7 +70,10 @@ try {
           : {}),
         ...libreOfficeEnvironment(options, fixture)
       },
-      { assetReceiptPath: join(reportRoot, 'packaged-app-assets.json') }
+      {
+        assetReceiptPath: join(reportRoot, 'packaged-app-assets.json'),
+        useInstallerMedia: process.env.GITHUB_ACTIONS === 'true'
+      }
     )
   } else {
     const buildStatus = await ensureDesktopBuild(environment)

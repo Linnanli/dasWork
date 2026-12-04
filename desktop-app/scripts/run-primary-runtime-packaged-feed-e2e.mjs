@@ -2,9 +2,12 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- This E2E runner is covered by its Node contract test. */
 
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { readFile, readdir, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { createReadStream } from 'node:fs'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import {
@@ -18,7 +21,9 @@ import {
   startPrimaryRuntimeFeed
 } from './dev-with-primary-runtime-feed.mjs'
 import { requirePrimaryRuntimeFeedE2eEnvironment } from './run-primary-runtime-feed-e2e.mjs'
+import { openDesktopInstaller } from './lib/desktop-installer.mjs'
 import { writePackagedAppAssetReceipt } from './packaged-app-assets.mjs'
+import { releaseArtifactName } from './release-artifacts.mjs'
 
 const appRoot = resolve(import.meta.dirname, '..')
 
@@ -50,7 +55,7 @@ async function main() {
 export async function runPackagedPrimaryRuntimeFeedE2e(
   configuration,
   environment,
-  { assetReceiptPath } = {}
+  { assetReceiptPath, useInstallerMedia = false } = {}
 ) {
   if (!assetReceiptPath) {
     throw new Error('Packaged Primary Runtime E2E requires an independent asset receipt path.')
@@ -61,6 +66,8 @@ export async function runPackagedPrimaryRuntimeFeedE2e(
     throw new Error('Run the packaged Primary Runtime E2E through its npm script.')
   }
   const originalProductConfig = await readFile(PACKAGED_PRODUCT_CONFIG_FILE)
+  let installerRoot
+  let cleanUpInstaller
   try {
     const packagedResourceEnvironment = {
       ...environment,
@@ -70,16 +77,52 @@ export async function runPackagedPrimaryRuntimeFeedE2e(
     await writePackagedProductConfig(
       packagedProductConfigFromEnvironment(packagedResourceEnvironment)
     )
-    const packageStatus = await run([npmCli, 'run', 'build:unpack'], packagedResourceEnvironment)
-    if (packageStatus !== 0) return packageStatus
-
-    const packagedApplication = await findPackagedApplication(join(appRoot, 'dist'))
+    let packagedApplication
+    let artifact
+    if (useInstallerMedia) {
+      const media = {
+        darwin: { kind: 'dmg', flags: ['--mac', 'dmg'] },
+        linux: { kind: 'appimage', flags: ['--linux', 'AppImage'] },
+        win32: { kind: 'nsis', flags: ['--win', 'nsis'] }
+      }[process.platform]
+      if (!media) throw new Error(`Unsupported Desktop installer target ${process.platform}.`)
+      const buildStatus = await run([npmCli, 'run', 'build'], packagedResourceEnvironment)
+      if (buildStatus !== 0) return buildStatus
+      const packageStatus = await run(
+        [
+          'node_modules/electron-builder/cli.js',
+          ...media.flags,
+          `--${process.arch}`,
+          '--publish',
+          'never'
+        ],
+        packagedResourceEnvironment
+      )
+      if (packageStatus !== 0) return packageStatus
+      const { version } = JSON.parse(await readFile(join(appRoot, 'package.json'), 'utf8'))
+      artifact = join(appRoot, 'dist', releaseArtifactName(version, media.kind, process.arch))
+      installerRoot = await mkdtemp(join(tmpdir(), 'daswork-runtime-desktop-media-'))
+      packagedApplication = openDesktopInstaller(artifact, installerRoot, media.kind)
+      cleanUpInstaller = packagedApplication.cleanup
+    } else {
+      const packageStatus = await run([npmCli, 'run', 'build:unpack'], packagedResourceEnvironment)
+      if (packageStatus !== 0) return packageStatus
+      packagedApplication = await findPackagedApplication(join(appRoot, 'dist'))
+    }
     if (!packagedApplication) {
       throw new Error(
         `Could not find a packaged application for ${process.platform}/${process.arch}.`
       )
     }
     await writePackagedAppAssetReceipt({ root: packagedApplication.root, output: assetReceiptPath })
+    if (artifact) {
+      const sha256 = createHash('sha256')
+      for await (const chunk of createReadStream(artifact)) sha256.update(chunk)
+      await writeFile(
+        join(dirname(assetReceiptPath), 'desktop-installer.json'),
+        JSON.stringify({ file: basename(artifact), sha256: sha256.digest('hex') }, null, 2) + '\n'
+      )
+    }
     return await run(
       [
         'node_modules/@playwright/test/cli.js',
@@ -94,7 +137,12 @@ export async function runPackagedPrimaryRuntimeFeedE2e(
       }
     )
   } finally {
-    await writeFile(PACKAGED_PRODUCT_CONFIG_FILE, originalProductConfig, { mode: 0o600 })
+    try {
+      await writeFile(PACKAGED_PRODUCT_CONFIG_FILE, originalProductConfig, { mode: 0o600 })
+    } finally {
+      cleanUpInstaller?.()
+      if (installerRoot) await rm(installerRoot, { recursive: true, force: true })
+    }
   }
 }
 
