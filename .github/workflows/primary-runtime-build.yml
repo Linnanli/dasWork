@@ -15,6 +15,7 @@ permissions:
 
 env:
   PRIMARY_RUNTIME_MODE: ${{ inputs.mode }}
+  DASWORK_E2E_TRUST_WINDOWS_LOOPBACK: '1'
 
 jobs:
   replay-windows:
@@ -45,7 +46,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: primary-runtime-${{ matrix.target }}-build-artifacts
-          run-id: 47405739170
+          run-id: 47411319696
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
 
@@ -134,6 +135,37 @@ jobs:
           path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/native-desktop
           if-no-files-found: warn
 
+
+      - name: Measure Windows P3b through the same signed archive
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/runtime-dist/win32-x64"
+          archive="$root/primary-runtime.zip"
+          version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
+          DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1 \
+            npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+              --target win32-x64 --archive "$archive" --version "$version" --sha256 "$sha256" \
+              --provenance "$root/provenance.json" --p1a-receipt "$root/measurements/build-unpack-5.json" \
+              --output "$root/main-overlap-performance.json"
+          npm --prefix desktop-app run test:primary-runtime:performance -- \
+            --target win32-x64 --archive "$archive" --version "$version" --sha256 "$sha256" \
+            --p1a-receipt "$root/measurements/build-unpack-5.json" \
+            --p1a-measurement-directory "$root/measurements" \
+            --main-overlap-receipt "$root/main-overlap-performance.json" \
+            --source-run-id 47411319696 \
+            --source-commit f5386b057180a6c3c567031dbbf1aa85cb5dfb29 \
+            --installer-commit "$GITHUB_SHA" --runner windows-2022 \
+            --output "$root/performance-target-report.json"
+
+      - name: Upload bounded Windows performance measurements
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-win32-x64-engineering-measurements
+          path: |
+            ${{ runner.temp }}/runtime-dist/win32-x64/performance-target-report.json
+            ${{ runner.temp }}/runtime-dist/win32-x64/main-overlap-performance.json
+          if-no-files-found: error
 
       - name: Report bounded Windows failure checkpoints
         if: failure() && !cancelled()

@@ -1,11 +1,15 @@
+import { execFile } from 'node:child_process'
 import { once } from 'node:events'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, X509Certificate } from 'node:crypto'
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { type RequestListener, type Server } from 'node:http'
 import { createServer as createTlsServer } from 'node:https'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
+import { promisify } from 'node:util'
+
+const exec = promisify(execFile)
 
 export type MockSession = {
   baseUrl: string
@@ -23,20 +27,31 @@ export async function startMockSession(
 ): Promise<MockSession> {
   const root = await mkdtemp(join(tmpdir(), 'daswork-e2e-session-'))
   const servers: Server[] = []
+  let removeWindowsRoot: (() => Promise<void>) | undefined
   const close = async (): Promise<void> => {
-    for (const server of servers) {
-      server.closeAllConnections()
-      if (!server.listening) continue
-      await new Promise<void>((done, reject) =>
-        server.close((error) => (error ? reject(error) : done()))
-      )
+    try {
+      for (const server of servers) {
+        server.closeAllConnections()
+        if (!server.listening) continue
+        await new Promise<void>((done, reject) =>
+          server.close((error) => (error ? reject(error) : done()))
+        )
+      }
+    } finally {
+      try {
+        await removeWindowsRoot?.()
+      } finally {
+        await rm(root, { recursive: true, force: true })
+      }
     }
-    await rm(root, { recursive: true, force: true })
   }
   try {
     const tlsModule = '../../../scripts/lib/primary-runtime-local-tls.mjs'
     const { createPrimaryRuntimeLocalTls } = await import(tlsModule)
     const tls = await createPrimaryRuntimeLocalTls(root)
+    if (process.platform === 'win32' && process.env.DASWORK_E2E_TRUST_WINDOWS_LOOPBACK === '1') {
+      removeWindowsRoot = await trustHostedWindowsLoopbackCa(tls.caPath)
+    }
     const certificate = { key: await readFile(tls.keyPath), cert: await readFile(tls.certPath) }
     const key = 'sk-fixture-' + randomUUID()
     const gateway = createTlsServer(certificate, (request, response) => {
@@ -190,8 +205,8 @@ export async function startMockSession(
     )
     const baseUrl = 'https://127.0.0.1:' + (authority.address() as { port: number }).port
     if (windows) {
-      // The fixed default CLI launch uses cmd.exe. Direct metadata probes use
-      // the pinned executable with their own argv and do not contact the gateway.
+      // The default CLI starts via cmd.exe. Enterprise creation adds arguments
+      // and starts the pinned executable directly with system certificate roots.
       await writeFile(
         join(root, 'codex.cmd'),
         `@echo off\r\nset "SSL_CERT_FILE=%~dp0tls\\ca-cert.pem"\r\n"${native.replaceAll('%', '%%')}" %*\r\n`
@@ -233,5 +248,20 @@ export async function startMockSession(
   } catch (error) {
     await close()
     throw error
+  }
+}
+
+async function trustHostedWindowsLoopbackCa(caPath: string): Promise<() => Promise<void>> {
+  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
+    throw new Error('Windows E2E certificate installation requires a disposable GitHub runner.')
+  }
+  const systemRoot = process.env.SystemRoot ?? process.env.WINDIR
+  if (!systemRoot) throw new Error('Windows E2E could not locate SystemRoot.')
+  const certutil = join(systemRoot, 'System32', 'certutil.exe')
+  const thumbprint = new X509Certificate(await readFile(caPath)).fingerprint.replaceAll(':', '')
+  const options = { timeout: 10_000, windowsHide: true }
+  await exec(certutil, ['-f', '-user', '-addstore', 'Root', caPath], options)
+  return async () => {
+    await exec(certutil, ['-user', '-delstore', 'Root', thumbprint], options)
   }
 }
