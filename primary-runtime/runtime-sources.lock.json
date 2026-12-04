@@ -450,24 +450,14 @@
         ]
       },
       {
-        "name": "libreoffice-darwin-x64",
+        "name": "libreoffice-macos-source",
         "capability": "libreoffice",
-        "version": "26.2.6",
-        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6/mac/x86_64/LibreOffice_26.2.6_MacOS_x86-64.dmg",
-        "sha256": "135b8a95b8133396d54bf8e726dbc0066145efa0d785963fc3d4592acbfcfe5b",
+        "version": "26.8.0.3",
+        "source": "https://codeload.github.com/LibreOffice/core/tar.gz/refs/tags/libreoffice-26.8.0.3",
+        "sha256": "10cf530dcbf171ff40c34c9c2a32d43d0bd8a7fa00150b99667ac820b40e9aa5",
         "license": "MPL-2.0 OR LGPL-3.0-or-later",
         "platforms": [
-          "darwin-x64"
-        ]
-      },
-      {
-        "name": "libreoffice-darwin-arm64",
-        "capability": "libreoffice",
-        "version": "26.2.6",
-        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6/mac/aarch64/LibreOffice_26.2.6_MacOS_aarch64.dmg",
-        "sha256": "94bb3248df074c225490a8a6d1d9dc87c7d6783dbb7a8e9f0d0c3d94348552af",
-        "license": "MPL-2.0 OR LGPL-3.0-or-later",
-        "platforms": [
+          "darwin-x64",
           "darwin-arm64"
         ]
       },

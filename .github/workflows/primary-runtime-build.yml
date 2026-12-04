@@ -92,12 +92,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Run fast contracts, P1a/P3b calibration, budget review extraction, or a budget-bound final rebuild.
+        description: Run contracts, native smoke, calibration, budget review, or a budget-bound final rebuild.
         required: true
         default: calibrate
         type: choice
         options:
           - fast
+          - native-smoke
           - calibrate
           - review
           - final
@@ -152,18 +153,22 @@ jobs:
           cache-dependency-path: desktop-app/package-lock.json
 
       - name: Install desktop contract test dependencies
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
         run: npm --prefix desktop-app ci --ignore-scripts
 
       - name: Verify Runtime producer contracts
         run: npm --prefix primary-runtime test
 
       - name: Verify Runtime feed contracts
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
         run: npm --prefix services/primary-runtime-feed test
 
       - name: Verify desktop release/workflow contracts
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
         run: npm --prefix desktop-app run test:release-contract
 
       - name: Verify desktop Codex/App Tools verifiers
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
         run: npm --prefix desktop-app run test:codex-verifiers
 
       - name: Require authorized immutable Runtime sources
@@ -180,7 +185,7 @@ jobs:
 
   prepare-final-calibration:
     name: Verify independently reviewed P3b evidence before final rebuild
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'native-smoke' || inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule' }}
     needs: source-and-contract
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -270,12 +275,12 @@ jobs:
 
   build-target:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} native Runtime ${{ matrix.target }}
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'native-smoke' || inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule' }}
     needs:
       - source-and-contract
       - prepare-final-calibration
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 240
+    timeout-minutes: 360
     env:
       PRIMARY_RUNTIME_ZIP_COMPRESSION_LEVEL: "6"
     strategy:
@@ -344,6 +349,14 @@ jobs:
             --receipt "$RUNNER_TEMP/source-fetch.json" \
             --timeout-ms 900000
 
+      - name: Prepare pinned macOS LibreOffice build tools
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/libreoffice-bootstrap"
+          bash primary-runtime/scripts/bootstrap-libreoffice-macos.sh "${{ matrix.target }}" "$root"
+          printf '%s\n' "$root/install/bin" >> "$GITHUB_PATH"
+
       - name: Configure locked Windows MSVC builder environment
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
@@ -391,6 +404,19 @@ jobs:
         with:
           path: ${{ runner.temp }}/runtime-inputs/win32-x64
           key: primary-runtime-windows-inputs-v1-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/verify-runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/officecli-*.mjs', 'primary-runtime/scripts/support/officecli-*', 'primary-runtime/skills/**', 'primary-runtime/patches/**') }}
+
+      - name: Build and verify native smoke candidate
+        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run build -- \
+            --target=${{ matrix.target }} \
+            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
+            --input-validation "$RUNNER_TEMP/component-smoke.json" \
+            --output-root "$RUNNER_TEMP/runtime-dist" \
+            --version "${GITHUB_SHA}-${{ matrix.target }}-smoke"
+          npm --prefix primary-runtime run verify -- \
+            --target=${{ matrix.target }} --output-root "$RUNNER_TEMP/runtime-dist"
 
       - name: Produce five P1a build and unpack measurements
         if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
@@ -497,6 +523,10 @@ jobs:
           cp "$target_root/platform-validation.json" "$staging_root/"
           cp "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/runtime-inputs.manifest.json" "$staging_root/"
           cp "$RUNNER_TEMP/source-fetch.json" "$staging_root/"
+          report="$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/provenance/libreoffice-source-build.json"
+          if [ -f "$report" ]; then
+            cp "$report" "$staging_root/"
+          fi
           if [ -d "$RUNNER_TEMP/p1a-measurements" ]; then
             mkdir -p "$staging_root/measurements"
             cp "$RUNNER_TEMP/p1a-measurements/"*.json "$staging_root/measurements/"
@@ -511,7 +541,7 @@ jobs:
 
   validate-target:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} P3 validation ${{ matrix.target }}
-    if: ${{ !cancelled() && needs.build-target.result != 'skipped' && (github.event_name == 'workflow_dispatch' && inputs.mode != 'fast' || github.event_name == 'schedule') }}
+    if: ${{ !cancelled() && needs.build-target.result != 'skipped' && (github.event_name == 'workflow_dispatch' && (inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule') }}
     needs: build-target
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180

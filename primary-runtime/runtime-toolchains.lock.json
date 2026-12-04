@@ -90,13 +90,12 @@
       "nativeRecipes": [
         {
           "name": "libreoffice",
-          "materialization": "prebuilt",
-          "sourceComponent": "libreoffice-darwin-x64",
-          "sourceArchiveFormat": "dmg",
+          "materialization": "libreoffice-source-build",
+          "sourceComponent": "libreoffice-macos-source",
+          "sourceArchiveFormat": "tar.gz",
           "sourceDirectory": "LibreOffice.app",
           "toolchain": {
-            "distribution": "TheDocumentFoundation-26.2.6-DMG",
-            "extraction": "hdiutil-readonly"
+            "lock": "libreoffice-build.lock.json"
           },
           "environment": {},
           "commands": [],
@@ -464,13 +463,12 @@
       "nativeRecipes": [
         {
           "name": "libreoffice",
-          "materialization": "prebuilt",
-          "sourceComponent": "libreoffice-darwin-arm64",
-          "sourceArchiveFormat": "dmg",
+          "materialization": "libreoffice-source-build",
+          "sourceComponent": "libreoffice-macos-source",
+          "sourceArchiveFormat": "tar.gz",
           "sourceDirectory": "LibreOffice.app",
           "toolchain": {
-            "distribution": "TheDocumentFoundation-26.2.6-DMG",
-            "extraction": "hdiutil-readonly"
+            "lock": "libreoffice-build.lock.json"
           },
           "environment": {},
           "commands": [],

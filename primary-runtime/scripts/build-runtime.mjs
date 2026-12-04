@@ -267,6 +267,9 @@ function buildRuntimeManifest({
     fonts,
     bundledSkills: bundledSkillFileManifest(bundledSkillEntries),
     sourceDigests: [
+      ...inputEntries
+        .filter((entry) => entry.path === "provenance/libreoffice-source-build.json")
+        .map(({ path, sha256 }) => ({ path, sha256 })),
       {
         path: "provenance/source-lock.json",
         sha256: sha256(sourceLockBytes),
@@ -329,7 +332,8 @@ async function collectInputEntries(inputRoot) {
   return entries.filter(
     (entry) =>
       entry.path.startsWith("dependencies/") ||
-      entry.path.startsWith("fonts/"),
+      entry.path.startsWith("fonts/") ||
+      entry.path === "provenance/libreoffice-source-build.json",
   );
 }
 

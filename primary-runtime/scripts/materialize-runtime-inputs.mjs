@@ -52,6 +52,7 @@ async function run(file, args, options = {}) {
   const {
     label = `${file} ${args.join(" ")}`,
     timeoutMs = defaultCommandTimeoutMs,
+    streamOutput = false,
     ...spawnOptions
   } = options;
   const startedAt = Date.now();
@@ -85,9 +86,11 @@ async function run(file, args, options = {}) {
     timer.unref();
     child.stdout.on("data", (chunk) => {
       stdout = capture(stdout, chunk);
+      if (streamOutput) process.stderr.write(chunk);
     });
     child.stderr.on("data", (chunk) => {
       stderr = capture(stderr, chunk);
+      if (streamOutput) process.stderr.write(chunk);
     });
     child.once("error", (error) => {
       finish(() => rejectPromise(error));
@@ -505,7 +508,21 @@ async function materializeNativeRecipes({
       );
     }
     const sourceRoot = join(workRoot, "native", recipe.name);
-    await extractLockedArtifact({ artifact, output: sourceRoot, cacheRoot });
+    if (recipe.materialization === "libreoffice-source-build") {
+      const archive = await assertCachedArtifact(cacheRoot, artifact);
+      await run(process.execPath, [
+        fileURLToPath(new URL("./build-libreoffice-headless.mjs", import.meta.url)),
+        "--target", target,
+        "--source-archive", archive,
+        "--output", sourceRoot,
+        "--jobs", "3",
+      ], { label: "locked macOS LibreOffice build", timeoutMs: 300 * 60 * 1000, streamOutput: true });
+      const report = join(outputRoot, "provenance", "libreoffice-source-build.json");
+      await mkdir(dirname(report), { recursive: true });
+      await copyFile(join(sourceRoot, "source-build-report.json"), report);
+    } else {
+      await extractLockedArtifact({ artifact, output: sourceRoot, cacheRoot });
+    }
     const buildRoot =
       recipe.sourceDirectory === "."
         ? sourceRoot

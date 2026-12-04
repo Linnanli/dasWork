@@ -48,7 +48,7 @@ const recipeKeys = new Set([
 const recipeOutputKeys = new Set(["kind", "source", "destination", "mode"]);
 const recipeClosureKeys = new Set(["mode", "entrypoints"]);
 const allowedArchiveFormats = new Set(["tar.gz", "tar.xz", "zip", "dmg", "msi", "binary"]);
-const nativeMaterializations = new Set(["source-build", "prebuilt", "prebuilt-binary"]);
+const nativeMaterializations = new Set(["source-build", "prebuilt", "prebuilt-binary", "libreoffice-source-build"]);
 const executableModes = new Set(["0755", "100755"]);
 
 /**
@@ -358,7 +358,9 @@ export async function assertSafeOutputPath(root, candidate) {
 }
 
 export function archiveFormatForUrl(url) {
-  if (url.endsWith(".tar.gz") || url.endsWith(".tgz")) return "tar.gz";
+  const source = new URL(url);
+  if (source.pathname.endsWith(".tar.gz") || source.pathname.endsWith(".tgz") ||
+      (source.hostname === "codeload.github.com" && /^\/[^/]+\/[^/]+\/tar\.gz\/refs\/tags\/[^/]+$/u.test(source.pathname))) return "tar.gz";
   if (url.endsWith(".tar.xz")) return "tar.xz";
   if (url.endsWith(".zip")) return "zip";
   if (url.endsWith(".dmg")) return "dmg";

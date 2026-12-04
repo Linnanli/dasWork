@@ -101,7 +101,7 @@ await run(make.command, ["test-install", `-j${args.jobs ?? 2}`], { cwd: source, 
 const app = join(source, "test-install", "LibreOffice.app");
 const soffice = join(app, "Contents", "MacOS", "soffice");
 if (!(await stat(soffice)).isFile()) throw new Error(`Missing built soffice: ${soffice}`);
-await cp(app, join(output, "LibreOffice.app"), { recursive: true });
+await cp(app, join(output, "LibreOffice.app"), { recursive: true, verbatimSymlinks: true });
 const builtSoffice = join(output, "LibreOffice.app", "Contents", "MacOS", "soffice");
 const report = {
   schemaVersion: "daswork-libreoffice-source-build.v1",

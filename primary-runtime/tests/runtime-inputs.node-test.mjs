@@ -233,13 +233,18 @@ test("toolchain lock rejects mutable, incomplete target recipes", async () => {
   );
 });
 
-test("LibreOffice recipes use locked target-native binary materialization", async () => {
+test("LibreOffice recipes use locked target-native materialization", async () => {
   const lock = await readRuntimeToolchainsLock(toolchainsLockPath);
   for (const [target, toolchain] of Object.entries(lock.targets)) {
     const recipe = toolchain.nativeRecipes.find(
       (candidate) => candidate.name === "libreoffice",
     );
-    assert.equal(recipe?.materialization, "prebuilt", target);
+    assert.equal(recipe?.materialization, target.startsWith("darwin") ? "libreoffice-source-build" : "prebuilt", target);
+    if (target.startsWith("darwin")) {
+      assert.equal(recipe?.sourceComponent, "libreoffice-macos-source");
+      assert.equal(recipe?.sourceArchiveFormat, "tar.gz");
+      assert.equal(recipe?.toolchain.lock, "libreoffice-build.lock.json");
+    }
     assert.deepEqual(recipe?.commands, []);
     assert.deepEqual(recipe?.environment, {});
     if (target === "linux-x64") {
