@@ -87,6 +87,7 @@ const configureArgs = [
   "--without-help",
   "--without-myspell-dicts",
   "--disable-odk",
+  "--without-dotnet",
   "--disable-online-update",
   "--disable-breakpad",
   "--without-junit",
