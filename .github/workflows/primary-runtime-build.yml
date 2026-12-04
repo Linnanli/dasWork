@@ -5,16 +5,16 @@ on:
     inputs:
       mode:
         type: choice
-        options: [calibrate]
+        options: [native-smoke]
         required: true
-        default: calibrate
+        default: native-smoke
 
 permissions:
   contents: read
   actions: read
 
 env:
-  PRIMARY_RUNTIME_MODE: calibrate
+  PRIMARY_RUNTIME_MODE: native-smoke
 
 jobs:
   replay-linux:

@@ -18,8 +18,10 @@ export function releaseArtifactName(version, kind, arch) {
   const suffix = suffixByKind[kind]
   if (!suffix) throw new Error(`Unsupported release artifact kind: ${kind}`)
 
+  const linuxX64ArtifactArch = { appimage: 'x86_64', deb: 'amd64', snap: 'amd64' }
+  const artifactArch = arch === 'x64' ? (linuxX64ArtifactArch[kind] ?? arch) : arch
   const setupSuffix = kind === 'nsis' ? '-setup' : ''
-  return `${productName}-${version}-${arch}${setupSuffix}.${suffix}`
+  return `${productName}-${version}-${artifactArch}${setupSuffix}.${suffix}`
 }
 
 export function expectedReleaseAssetNames(version) {
