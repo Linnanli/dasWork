@@ -2,6 +2,7 @@ import { createHash, createPublicKey, sign, verify } from "node:crypto";
 import {
   copyFile,
   cp,
+  link,
   lstat,
   mkdir,
   readdir,
@@ -15,7 +16,6 @@ import {
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 export const FEED_ROOT = "/v1/runtime";
-export const CONFIG_PATH = `${FEED_ROOT}/config.json`;
 export const ARCHIVE_INDEX_PATH = "archive-index.json";
 const maxMetadataBytes = 1024 * 1024;
 const requiredTargets = [
@@ -25,17 +25,6 @@ const requiredTargets = [
   "linux-x64",
 ];
 const provenanceSchema = "daswork-primary-runtime-provenance.v1";
-const configKeys = [
-  "schemaVersion",
-  "sequence",
-  "channel",
-  "manifestUrl",
-  "pollIntervalMs",
-  "issuedAt",
-  "expiresAt",
-  "keyId",
-  "signature",
-];
 const manifestKeys = [
   "schemaVersion",
   "sequence",
@@ -157,14 +146,10 @@ export function parseFeedPublicKeyring(value, label) {
 }
 
 export function runtimeFeedPathForRequest(pathname) {
-  if (pathname === CONFIG_PATH) return "config.json";
-  const manifest =
-    /^\/v1\/runtime\/channels\/([a-z0-9][a-z0-9._-]{0,63})\/manifest\.json$/u.exec(
-      pathname,
-    );
-  if (manifest) return `channels/${manifest[1]}/manifest.json`;
+  const manifest = /^\/v1\/runtime\/([a-z0-9][a-z0-9._-]{0,63})\/LATEST\.json$/u.exec(pathname);
+  if (manifest) return `${manifest[1]}/LATEST.json`;
   const archive =
-    /^\/v1\/runtime\/archives\/([A-Za-z0-9._-]+)\/([a-z0-9]+)-(x64|arm64)\/primary-runtime\.zip$/u.exec(
+    /^\/v1\/runtime\/archives\/([A-Za-z0-9._+-]+)\/([a-z0-9]+)-(x64|arm64)\/primary-runtime\.zip$/u.exec(
       pathname,
     );
   if (archive)
@@ -213,11 +198,10 @@ export async function readPublishedRuntimeFeedAsset(repositoryRoot, pathname) {
   };
 }
 
-/** Copies a fully validated static release tree and atomically swaps a current symlink. */
+/** Verify and stage immutable archives before atomically publishing LATEST.json. */
 export async function publishRepository({
   repositoryRoot,
   stagedRoot,
-  configPublicKeys,
   manifestPublicKeys,
   allowSyntheticTestOnly = false,
   allowCalibrationCandidate = false,
@@ -229,136 +213,91 @@ export async function publishRepository({
       "Runtime feed staging directory must live beneath its repository root.",
     );
   }
-  await validateReleaseTree(staging, {
-    configPublicKeys,
+  const manifest = await validateReleaseTree(staging, {
     manifestPublicKeys,
     allowSyntheticTestOnly,
     allowCalibrationCandidate,
   });
-  await validatePublishedArchiveImmutability(root, staging);
-  const releases = resolve(root, "releases");
-  const next = resolve(
-    releases,
-    `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-  );
-  const current = resolve(root, "current");
-  const nextLink = resolve(
-    root,
-    `.current-next-${Math.random().toString(16).slice(2)}`,
-  );
-  await mkdir(root, { recursive: true });
-  await mkdir(releases, { recursive: true });
-  await cp(staging, next, {
-    recursive: true,
-    errorOnExist: true,
-    force: false,
+  return withPublicationLock(root, async () => {
+    await assertPublicationSequence(root, manifest);
+    const currentIndex = await readCurrentDevelopmentArchiveIndex(root);
+    const stagedArchives = await releaseArchiveAssetRecords(staging, manifest);
+    const archiveIndex = mergeArchiveIndex(currentIndex, stagedArchives);
+    await copyMissingArchives(root, stagedArchives);
+    return publishSnapshot(root, manifest, archiveIndex);
   });
-  await symlink(relative(root, next), nextLink);
-  await rename(nextLink, current);
 }
 
-/**
- * Publishes a development feed snapshot whose metadata is switchable while
- * archives live in a repository-wide immutable store.
- */
-export async function publishDevelopmentRepositorySnapshot({
-  repositoryRoot,
-  stagedRoot,
-  configPublicKeys,
-  manifestPublicKeys,
-  allowSyntheticTestOnly = false,
-  allowCalibrationCandidate = false,
-}) {
-  const root = resolve(repositoryRoot);
-  const staging = resolve(stagedRoot);
-  if (!isInside(root, staging) || root === staging) {
-    throw new Error(
-      "Runtime feed staging directory must live beneath its repository root.",
-    );
-  }
-  await validateReleaseTree(staging, {
-    configPublicKeys,
-    manifestPublicKeys,
-    allowSyntheticTestOnly,
-    allowCalibrationCandidate,
-  });
-  const currentIndex = await readCurrentDevelopmentArchiveIndex(root);
-  const stagedArchives = await releaseArchiveAssetRecords(staging);
-  const nextIndex = mergeArchiveIndex(currentIndex, stagedArchives);
-
-  await mkdir(root, { recursive: true });
-  await copyMissingDevelopmentArchives(root, staging, stagedArchives);
-
-  const snapshots = resolve(root, "metadata-snapshots");
-  const next = resolve(
-    snapshots,
-    `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-  );
-  const current = resolve(root, "current");
-  const nextLink = resolve(
-    root,
-    `.current-next-${Math.random().toString(16).slice(2)}`,
-  );
-  await mkdir(resolve(next, "channels"), { recursive: true });
-  await cp(resolve(staging, "config.json"), resolve(next, "config.json"), {
-    errorOnExist: true,
-    force: false,
-  });
-  const config = JSON.parse(
-    await readRegularFile(resolve(staging, "config.json"), "config"),
-  );
-  await mkdir(resolve(next, "channels", config.channel), { recursive: true });
-  await cp(
-    resolve(staging, "channels", config.channel, "manifest.json"),
-    resolve(next, "channels", config.channel, "manifest.json"),
-    { errorOnExist: true, force: false },
-  );
-  await writeJsonFile(resolve(next, ARCHIVE_INDEX_PATH), nextIndex);
-  await validateDevelopmentSnapshot(root, next);
-  await symlink(relative(root, next), nextLink);
-  await rename(nextLink, current);
-}
+export const publishDevelopmentRepositorySnapshot = publishRepository;
 
 export async function publishDevelopmentMetadataSnapshot({
   repositoryRoot,
-  config,
   manifest,
   archiveIndex,
-  configPublicKeys,
   manifestPublicKeys,
 }) {
   const root = resolve(repositoryRoot);
-  await mkdir(root, { recursive: true });
-  const snapshotRoot = await writeDevelopmentMetadataSnapshot({
-    repositoryRoot: root,
-    config,
-    manifest,
-    archiveIndex,
-    configPublicKeys,
-    manifestPublicKeys,
+  validateManifest(manifest, { manifestPublicKeys });
+  return withPublicationLock(root, async () => {
+    await assertPublicationSequence(root, manifest);
+    const currentIndex = await readCurrentDevelopmentArchiveIndex(root);
+    if (canonicalJson(currentIndex.archives) !== canonicalJson(archiveIndex.archives)) {
+      throw new Error("Runtime feed metadata refresh must preserve the published archive index.");
+    }
+    return publishSnapshot(root, manifest, currentIndex);
   });
-  const current = resolve(root, "current");
-  const nextLink = resolve(
-    root,
-    `.current-next-${Math.random().toString(16).slice(2)}`,
-  );
-  await symlink(relative(root, snapshotRoot), nextLink);
-  await rename(nextLink, current);
-  return snapshotRoot;
+}
+
+async function withPublicationLock(root, publish) {
+  await mkdir(root, { recursive: true });
+  const lock = resolve(root, ".publishing");
+  await mkdir(lock).catch((error) => {
+    if (error?.code === "EEXIST") {
+      throw new Error("Runtime feed repository is locked by another publication.");
+    }
+    throw error;
+  });
+  try {
+    return await publish();
+  } finally {
+    await rm(lock, { recursive: true, force: true });
+  }
+}
+
+async function publishSnapshot(root, manifest, archiveIndex) {
+  const next = resolve(root, "metadata-snapshots", `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const nextLink = resolve(root, `.current-next-${process.pid}`);
+  try {
+    await mkdir(resolve(next, manifest.channel), { recursive: true });
+    await writeJsonFile(resolve(next, manifest.channel, "LATEST.json"), manifest);
+    await writeJsonFile(resolve(next, ARCHIVE_INDEX_PATH), {
+      schemaVersion: archiveIndex.schemaVersion,
+      generatedAt: archiveIndex.generatedAt,
+      archives: archiveIndex.archives,
+    });
+    await validateDevelopmentArchiveIndex(root, {
+      archives: archiveIndex.archives,
+      manifest,
+    });
+    await symlink(relative(root, next), nextLink);
+    await rename(nextLink, resolve(root, "current"));
+  } catch (error) {
+    await rm(nextLink, { force: true }).catch(() => {});
+    await rm(next, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
+  return next;
 }
 
 export async function loadPublishedRuntimeFeedSnapshot({
   repositoryRoot,
-  configPublicKeys,
   manifestPublicKeys,
   previousSnapshot,
 }) {
   const root = await resolveRepositoryRoot(repositoryRoot);
   const snapshotRoot = await resolvePublishedRoot(root);
-  const { config, manifest } = await validateReleaseMetadataPair(snapshotRoot, {
-    configPublicKeys,
-    manifestPublicKeys,
-  });
+  const manifest = await validateReleaseManifest(snapshotRoot, { manifestPublicKeys });
+  if (previousSnapshot) assertPublicationOrder(previousSnapshot.manifest, manifest);
   const archiveIndex = await readDevelopmentArchiveIndex(snapshotRoot);
   if (!archiveIndex) {
     throw new Error("Runtime feed development snapshot misses index.");
@@ -372,8 +311,7 @@ export async function loadPublishedRuntimeFeedSnapshot({
     id: snapshotRoot,
     repositoryRoot: root,
     snapshotRoot,
-    config,
-    manifest,
+      manifest,
     archiveIndex: Object.freeze({
       schemaVersion: archiveIndex.schemaVersion,
       generatedAt: archiveIndex.generatedAt,
@@ -421,19 +359,17 @@ export async function readPublishedRuntimeFeedSnapshotAsset(snapshot, pathname) 
   };
 }
 
-async function validatePublishedArchiveImmutability(repositoryRoot, stagedRoot) {
-  const [publishedReleases, stagedReleases] = await Promise.all([
-    publishedArchiveRecords(repositoryRoot),
-    releaseArchiveRecords(stagedRoot),
-  ]);
-  for (const [key, staged] of stagedReleases) {
-    const published = publishedReleases.get(key);
-    if (!published) continue;
-    if (published.archiveSha256 !== staged.archiveSha256) {
-      throw new Error(
-        `Runtime feed immutable archive ${key} is already published with a different SHA256.`,
-      );
-    }
+async function assertPublicationSequence(root, manifest) {
+  const published = await resolvePublishedRoot(root);
+  if (published === await resolveRepositoryRoot(root)) return;
+  const current = await readReleaseManifest(published);
+  assertPublicationOrder(current, manifest);
+}
+
+function assertPublicationOrder(current, next) {
+  if (current.channel !== next.channel || next.sequence < current.sequence ||
+      (next.sequence === current.sequence && canonicalJson(current) !== canonicalJson(next))) {
+    throw new Error("Runtime feed must publish a higher sequence when the signed manifest changes.");
   }
 }
 
@@ -462,14 +398,10 @@ async function resolveIndexedArchiveAsset({
   if (details.size !== archive.sizeBytes) {
     throw new Error("Runtime feed indexed archive size does not match.");
   }
-  const sha256 = await sha256File(path);
-  if (sha256 !== archive.sha256) {
-    throw new Error("Runtime feed indexed archive SHA256 does not match.");
-  }
   return {
     path,
     size: details.size,
-    etag: `"${sha256}"`,
+    etag: `"${archive.sha256}"`,
     cacheControl: "public, max-age=31536000, immutable",
     contentType: "application/zip",
   };
@@ -622,63 +554,6 @@ async function validateDevelopmentArchiveIndex(
   return archiveRecords;
 }
 
-async function validateDevelopmentSnapshot(repositoryRoot, snapshotRoot) {
-  const { manifest } = await validateReleaseMetadataPair(snapshotRoot);
-  const index = await readDevelopmentArchiveIndex(snapshotRoot);
-  if (!index) throw new Error("Runtime feed development snapshot misses index.");
-  await validateDevelopmentArchiveIndex(repositoryRoot, {
-    archives: index.archives,
-    manifest,
-  });
-}
-
-async function writeDevelopmentMetadataSnapshot({
-  repositoryRoot,
-  config,
-  manifest,
-  archiveIndex,
-  configPublicKeys,
-  manifestPublicKeys,
-}) {
-  const root = resolve(repositoryRoot);
-  const snapshots = resolve(root, "metadata-snapshots");
-  const temporary = resolve(
-    snapshots,
-    `.snapshot-${process.pid}-${Date.now()}-${Math.random()
-      .toString(16)
-      .slice(2)}`,
-  );
-  const final = resolve(
-    snapshots,
-    `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-  );
-  await mkdir(resolve(temporary, "channels", manifest.channel), {
-    recursive: true,
-  });
-  try {
-    await writeJsonFile(resolve(temporary, "config.json"), config);
-    await writeJsonFile(
-      resolve(temporary, "channels", manifest.channel, "manifest.json"),
-      manifest,
-    );
-    await writeJsonFile(resolve(temporary, ARCHIVE_INDEX_PATH), archiveIndex);
-    await validateReleaseMetadataPair(temporary, {
-      configPublicKeys,
-      manifestPublicKeys,
-    });
-    const index = await readDevelopmentArchiveIndex(temporary);
-    await validateDevelopmentArchiveIndex(root, {
-      archives: index.archives,
-      manifest,
-    });
-    await rename(temporary, final);
-  } catch (error) {
-    await rm(temporary, { recursive: true, force: true }).catch(() => {});
-    throw error;
-  }
-  return final;
-}
-
 function mergeArchiveIndex(currentIndex, stagedArchives) {
   const records = new Map();
   for (const archive of currentIndex.archives) {
@@ -702,11 +577,7 @@ function mergeArchiveIndex(currentIndex, stagedArchives) {
   };
 }
 
-async function copyMissingDevelopmentArchives(
-  repositoryRoot,
-  stagedRoot,
-  archives,
-) {
+async function copyMissingArchives(repositoryRoot, archives) {
   for (const archive of archives.values()) {
     const destination = resolve(repositoryRoot, archive.relativePath);
     if (!isInside(resolve(repositoryRoot), destination)) {
@@ -748,10 +619,13 @@ async function copyMissingDevelopmentArchives(
           `Runtime feed archive ${archive.version}/${archive.target} changed while copying.`,
         );
       }
-      await rename(temporary, destination);
-    } catch (error) {
+      try {
+        await link(temporary, destination);
+      } catch (error) {
+        if (error?.code !== "EEXIST" || (await sha256File(destination)) !== archive.sha256) throw error;
+      }
+    } finally {
       await rm(temporary, { force: true }).catch(() => {});
-      throw error;
     }
     await copyMissingDevelopmentEvidence({
       sourceRoot: dirname(archive.sourcePath),
@@ -814,22 +688,21 @@ async function copyMissingDevelopmentEvidenceFile(source, destination) {
   await copyFile(source, destination);
 }
 
-async function releaseArchiveAssetRecords(root) {
+async function releaseArchiveAssetRecords(root, manifest) {
   const records = new Map();
-  const releaseRecords = await releaseArchiveRecords(root);
-  for (const [key, record] of releaseRecords) {
-    const [version, target] = key.split("/");
+  for (const release of manifest.releases) {
+    const { version, archiveSha256 } = release;
+    const target = `${release.platform}-${release.arch}`;
     const relativePath = `archives/${version}/${target}/primary-runtime.zip`;
     const sourcePath = resolve(root, relativePath);
     const details = await lstat(sourcePath);
     records.set(relativePath, {
-      ...record,
       relativePath,
       version,
       target,
       sourcePath,
       sizeBytes: details.size,
-      sha256: record.archiveSha256,
+      sha256: archiveSha256,
     });
   }
   return records;
@@ -849,74 +722,22 @@ async function writeJsonFile(path, value) {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-async function publishedArchiveRecords(repositoryRoot) {
-  const records = new Map();
-  const releasesRoot = resolve(repositoryRoot, "releases");
-  let entries;
-  try {
-    entries = await readdir(releasesRoot, { withFileTypes: true });
-  } catch (error) {
-    if (error?.code === "ENOENT") return records;
-    throw error;
-  }
-  for (const entry of entries) {
-    const releaseRoot = resolve(releasesRoot, entry.name);
-    if (!isInside(releasesRoot, releaseRoot)) {
-      throw new Error("Runtime feed release history path escapes repository.");
-    }
-    const details = await lstat(releaseRoot);
-    if (details.isSymbolicLink()) {
-      throw new Error("Runtime feed release history refuses symlinks.");
-    }
-    if (!details.isDirectory()) continue;
-    const releaseRecords = await releaseArchiveRecords(releaseRoot).catch(
-      (error) => {
-        if (error?.code === "ENOENT") return new Map();
-        throw error;
-      },
-    );
-    for (const [key, record] of releaseRecords) {
-      const existing = records.get(key);
-      if (existing && existing.archiveSha256 !== record.archiveSha256) {
-        throw new Error(
-          `Runtime feed immutable archive ${key} has conflicting published history.`,
-        );
-      }
-      records.set(key, record);
-    }
-  }
-  return records;
-}
-
-async function releaseArchiveRecords(root) {
-  const config = JSON.parse(
-    await readRegularFile(resolve(root, "config.json"), "config"),
-  );
-  const manifestPath = resolve(
-    root,
-    "channels",
-    config.channel,
-    "manifest.json",
-  );
-  const manifest = JSON.parse(
-    await readRegularFile(manifestPath, "channel manifest"),
-  );
-  const records = new Map();
-  if (!Array.isArray(manifest.releases)) return records;
-  for (const release of manifest.releases) {
-    if (
-      typeof release?.version !== "string" ||
-      typeof release.platform !== "string" ||
-      typeof release.arch !== "string" ||
-      typeof release.archiveSha256 !== "string"
-    ) {
-      continue;
-    }
-    records.set(`${release.version}/${release.platform}-${release.arch}`, {
-      archiveSha256: release.archiveSha256,
+export async function readReleaseManifest(root) {
+  const manifests = [];
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !isChannel(entry.name)) continue;
+    const path = resolve(root, entry.name, "LATEST.json");
+    const source = await readRegularFile(path, "channel manifest", maxMetadataBytes).catch((error) => {
+      if (error?.code === "ENOENT") return undefined;
+      throw error;
     });
+    if (!source) continue;
+    const manifest = JSON.parse(source);
+    if (manifest?.channel !== entry.name) throw new Error("Runtime feed manifest channel differs from its path.");
+    manifests.push(manifest);
   }
-  return records;
+  if (manifests.length !== 1) throw new Error("Runtime feed requires one signed channel manifest.");
+  return manifests[0];
 }
 
 async function resolvePublishedRoot(repositoryRoot) {
@@ -945,77 +766,27 @@ async function resolveRepositoryRoot(repositoryRoot) {
   });
 }
 
-async function validateReleaseMetadataPair(
-  root,
-  { configPublicKeys, manifestPublicKeys } = {},
-) {
-  if (Boolean(configPublicKeys) !== Boolean(manifestPublicKeys)) {
-    throw new Error(
-      "Runtime feed requires both config and manifest public keyrings.",
-    );
-  }
-  const config = JSON.parse(
-    await readRegularFile(resolve(root, "config.json"), "config"),
-  );
-  const configPayload = canonicalSignedPayload(config);
-  if (
-    !hasExactlyKeys(config, configKeys) ||
-    config.schemaVersion !== 1 ||
-    !isPositiveInteger(config.sequence) ||
-    !isChannel(config.channel) ||
-    !isPollInterval(config.pollIntervalMs) ||
-    !isValidMetadataWindow(config) ||
-    !isKeyId(config.keyId) ||
-    !isBase64(config.signature) ||
-    Buffer.byteLength(configPayload, "utf8") > maxMetadataBytes
-  ) {
-    throw new Error("Runtime feed config is invalid or oversized.");
-  }
-  const manifestUrl = new URL(config.manifestUrl);
-  if (
-    manifestUrl.protocol !== "https:" ||
-    manifestUrl.username ||
-    manifestUrl.password ||
-    manifestUrl.hash ||
-    manifestUrl.search ||
-    manifestUrl.pathname !==
-      `${FEED_ROOT}/channels/${config.channel}/manifest.json`
-  ) {
-    throw new Error(
-      "Runtime feed config does not select its channel manifest.",
-    );
-  }
-  const manifestPath = resolve(
-    root,
-    "channels",
-    config.channel,
-    "manifest.json",
-  );
-  if (!isInside(resolve(root), manifestPath))
-    throw new Error("Runtime feed manifest escapes repository.");
-  const manifest = JSON.parse(
-    await readRegularFile(manifestPath, "channel manifest"),
-  );
+async function validateReleaseManifest(root, options) {
+  return validateManifest(await readReleaseManifest(root), options);
+}
+
+function validateManifest(manifest, { manifestPublicKeys, allowCalibrationCandidate = false } = {}) {
   if (
     !hasExactlyKeys(manifest, manifestKeys) ||
     manifest.schemaVersion !== 1 ||
+    !isChannel(manifest.channel) ||
     !isPositiveInteger(manifest.sequence) ||
-    manifest.sequence !== config.sequence ||
-    manifest.channel !== config.channel ||
     !isValidMetadataWindow(manifest) ||
     !isKeyId(manifest.keyId) ||
     !isBase64(manifest.signature) ||
     !Array.isArray(manifest.releases) ||
-    manifest.releases.length !== requiredTargets.length
+    manifest.releases.length !== (allowCalibrationCandidate ? 1 : requiredTargets.length)
   ) {
     throw new Error(
       "Runtime feed manifest is invalid or does not contain the complete matrix.",
     );
   }
-  if (configPublicKeys) {
-    verifyFeedMetadataSignature(config, configPublicKeys, "config");
-    verifyFeedMetadataSignature(manifest, manifestPublicKeys, "manifest");
-  }
+  if (manifestPublicKeys) verifyFeedMetadataSignature(manifest, manifestPublicKeys, "manifest");
   const seenTargets = new Set();
   for (const release of manifest.releases) {
     if (
@@ -1025,14 +796,15 @@ async function validateReleaseMetadataPair(
       typeof release.platform !== "string" ||
       typeof release.arch !== "string" ||
       typeof release.version !== "string" ||
-      release.version.length === 0 ||
+      !/^[A-Za-z0-9][A-Za-z0-9._+-]*$/u.test(release.version) ||
       release.archiveFormat !== "zip" ||
-      !release.archiveUrl ||
+      typeof release.archiveUrl !== "string" ||
       !release.archiveSha256 ||
       !/^[a-f0-9]{64}$/u.test(release.archiveSha256) ||
       !Number.isSafeInteger(release.archiveSizeBytes) ||
       release.archiveSizeBytes <= 0 ||
-      !isReleaseBudget(release.budget)
+      !isReleaseBudget(release.budget) ||
+      release.archiveSizeBytes > release.budget.maxArchiveBytes
     ) {
       throw new Error("Runtime feed manifest has an invalid release.");
     }
@@ -1042,142 +814,13 @@ async function validateReleaseMetadataPair(
         "Runtime feed manifest has a duplicate or unsupported target.",
       );
     }
+    validateImmutableArchiveUrl(release, target);
     seenTargets.add(target);
   }
-  return { config, manifest };
+  return manifest;
 }
 
-export async function validateReleaseTree(
-  root,
-  {
-    configPublicKeys,
-    manifestPublicKeys,
-    allowSyntheticTestOnly = false,
-    allowCalibrationCandidate = false,
-  } = {},
-) {
-  if (Boolean(configPublicKeys) !== Boolean(manifestPublicKeys)) {
-    throw new Error(
-      "Runtime feed requires both config and manifest public keyrings.",
-    );
-  }
-  const config = JSON.parse(
-    await readRegularFile(resolve(root, "config.json"), "config"),
-  );
-  const configPayload = canonicalSignedPayload(config);
-  if (
-    !hasExactlyKeys(config, configKeys) ||
-    config.schemaVersion !== 1 ||
-    !isPositiveInteger(config.sequence) ||
-    !isChannel(config.channel) ||
-    !isPollInterval(config.pollIntervalMs) ||
-    !isValidMetadataWindow(config) ||
-    !isKeyId(config.keyId) ||
-    !isBase64(config.signature) ||
-    Buffer.byteLength(configPayload, "utf8") > maxMetadataBytes
-  ) {
-    throw new Error("Runtime feed config is invalid or oversized.");
-  }
-  const manifestUrl = new URL(config.manifestUrl);
-  if (
-    manifestUrl.protocol !== "https:" ||
-    manifestUrl.username ||
-    manifestUrl.password ||
-    manifestUrl.hash ||
-    manifestUrl.search ||
-    manifestUrl.pathname !==
-      `${FEED_ROOT}/channels/${config.channel}/manifest.json`
-  ) {
-    throw new Error(
-      "Runtime feed config does not select its channel manifest.",
-    );
-  }
-  const manifestPath = resolve(
-    root,
-    "channels",
-    config.channel,
-    "manifest.json",
-  );
-  if (!isInside(resolve(root), manifestPath))
-    throw new Error("Runtime feed manifest escapes repository.");
-  const manifest = JSON.parse(
-    await readRegularFile(manifestPath, "channel manifest"),
-  );
-  if (
-    !hasExactlyKeys(manifest, manifestKeys) ||
-    manifest.schemaVersion !== 1 ||
-    !isPositiveInteger(manifest.sequence) ||
-    manifest.sequence !== config.sequence ||
-    manifest.channel !== config.channel ||
-    !isValidMetadataWindow(manifest) ||
-    !isKeyId(manifest.keyId) ||
-    !isBase64(manifest.signature) ||
-    !Array.isArray(manifest.releases) ||
-    manifest.releases.length !==
-      (allowCalibrationCandidate ? 1 : requiredTargets.length)
-  ) {
-    throw new Error(
-      "Runtime feed manifest is invalid or does not contain the complete matrix.",
-    );
-  }
-  if (configPublicKeys) {
-    verifyFeedMetadataSignature(config, configPublicKeys, "config");
-    verifyFeedMetadataSignature(manifest, manifestPublicKeys, "manifest");
-  }
-  const seenTargets = new Set();
-  for (const release of manifest.releases) {
-    if (
-      !release ||
-      typeof release !== "object" ||
-      !hasExactlyKeys(release, manifestReleaseKeys) ||
-      typeof release.platform !== "string" ||
-      typeof release.arch !== "string" ||
-      typeof release.version !== "string" ||
-      release.version.length === 0 ||
-      release.archiveFormat !== "zip" ||
-      !release.archiveUrl ||
-      !release.archiveSha256 ||
-      !/^[a-f0-9]{64}$/u.test(release.archiveSha256) ||
-      !Number.isSafeInteger(release.archiveSizeBytes) ||
-      release.archiveSizeBytes <= 0 ||
-      !isReleaseBudget(release.budget)
-    ) {
-      throw new Error("Runtime feed manifest has an invalid release.");
-    }
-    const target = `${release.platform}-${release.arch}`;
-    if (!requiredTargets.includes(target) || seenTargets.has(target)) {
-      throw new Error(
-        "Runtime feed manifest has a duplicate or unsupported target.",
-      );
-    }
-    seenTargets.add(target);
-    await validateReleaseArchiveAndProvenance({
-      root,
-      config,
-      manifest,
-      release,
-      target,
-      allowSyntheticTestOnly,
-      allowCalibrationCandidate,
-    });
-  }
-  if (
-    !allowCalibrationCandidate &&
-    seenTargets.size !== requiredTargets.length
-  ) {
-    throw new Error("Runtime feed manifest is missing a required target.");
-  }
-}
-
-async function validateReleaseArchiveAndProvenance({
-  root,
-  config,
-  manifest,
-  release,
-  target,
-  allowSyntheticTestOnly,
-  allowCalibrationCandidate,
-}) {
+function validateImmutableArchiveUrl(release, target) {
   const archiveUrl = new URL(release.archiveUrl);
   const expectedPath = `${FEED_ROOT}/archives/${release.version}/${target}/primary-runtime.zip`;
   if (
@@ -1185,12 +828,42 @@ async function validateReleaseArchiveAndProvenance({
     archiveUrl.username ||
     archiveUrl.password ||
     archiveUrl.hash ||
+    archiveUrl.search ||
     archiveUrl.pathname !== expectedPath
   ) {
     throw new Error(
       `Runtime feed release ${target} has an invalid immutable archive URL.`,
     );
   }
+}
+
+export async function validateReleaseTree(
+  root,
+  { manifestPublicKeys, allowSyntheticTestOnly = false, allowCalibrationCandidate = false } = {},
+) {
+  const manifest = await validateReleaseManifest(root, { manifestPublicKeys, allowCalibrationCandidate });
+  for (const release of manifest.releases) {
+    const target = `${release.platform}-${release.arch}`;
+    await validateReleaseArchiveAndProvenance({
+      root,
+      manifest,
+      release,
+      target,
+      allowSyntheticTestOnly,
+      allowCalibrationCandidate,
+    });
+  }
+  return manifest;
+}
+
+async function validateReleaseArchiveAndProvenance({
+  root,
+  manifest,
+  release,
+  target,
+  allowSyntheticTestOnly,
+  allowCalibrationCandidate,
+}) {
   const archivePath = resolve(
     root,
     "archives",
@@ -1321,11 +994,12 @@ async function sha256File(path) {
     .digest("hex");
 }
 
-async function readRegularFile(path, label) {
+async function readRegularFile(path, label, maxBytes = maxMetadataBytes) {
   const details = await lstat(path);
   if (!details.isFile()) {
     throw new Error(`Runtime feed ${label} must be a regular file.`);
   }
+  if (details.size > maxBytes) throw new Error(`Runtime feed ${label} is oversized.`);
   return readFile(path, "utf8");
 }
 
@@ -1380,14 +1054,6 @@ function isArchivePath(value) {
 function isChannel(value) {
   return (
     typeof value === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/u.test(value)
-  );
-}
-
-function isPollInterval(value) {
-  return (
-    Number.isSafeInteger(value) &&
-    value >= 30_000 &&
-    value <= 7 * 24 * 60 * 60 * 1000
   );
 }
 

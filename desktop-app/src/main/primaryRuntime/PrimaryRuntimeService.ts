@@ -7,15 +7,9 @@ import {
 } from './PrimaryRuntimeInstaller'
 import { PrimaryRuntimeDiagnostics } from './PrimaryRuntimeDiagnostics'
 import { PrimaryRuntimePostInstallError } from './PrimaryRuntimePostInstallError'
-import {
-  PrimaryRuntimeActivationTransaction,
-  type PrimaryRuntimeActivationProgress,
-  type PrimaryRuntimeActivationResult
-} from './PrimaryRuntimeActivationTransaction'
 import type { PrimaryRuntimeReleaseProvider } from './PrimaryRuntimeReleaseProvider'
-import { formatWorkspaceDependencies } from './workspaceDependencyInstructions'
+import { formatWorkspaceDependencies, nodeModulesRootFrom } from './workspaceDependencyInstructions'
 import { createHash, randomUUID } from 'node:crypto'
-import { dirname, join, sep } from 'node:path'
 
 import type {
   PrimaryRuntimeDependencies,
@@ -37,9 +31,8 @@ export type PrimaryRuntimeServiceInput = {
     availableDiskBytes?: (path: string) => Promise<number>
     releaseBudget?: PrimaryRuntimeInstallBudget
   }
-  activationTransaction?: Pick<PrimaryRuntimeActivationTransaction, 'activate' | 'recover'>
   /** Runs after Runtime publication to synchronize its app-server-owned plugins and skills. */
-  postActivation?: (result: PrimaryRuntimeActivationResult | null) => Promise<void>
+  postActivation?: (result: PrimaryRuntimeInstallResult) => Promise<void>
   /**
    * Main-owned telemetry sink. It receives only correlation-safe metadata and
    * an irreversible fingerprint for sensitive failure detail.
@@ -98,16 +91,11 @@ export type PrimaryRuntimeUpdateCheck = {
 export class PrimaryRuntimeService {
   private readonly diagnostics: PrimaryRuntimeDiagnostics
   private readonly installer: PrimaryRuntimeInstaller | null
-  private readonly activationTransaction: Pick<
-    PrimaryRuntimeActivationTransaction,
-    'activate' | 'recover'
-  > | null
-  private recoveringActivation = false
   private inFlightInstall: {
     version: string | null
     versionPromise: Promise<string>
     controller: AbortController
-    promise: Promise<PrimaryRuntimeActivationResult>
+    promise: Promise<PrimaryRuntimeInstallResult>
     state: Extract<
       PrimaryRuntimeUserState,
       | 'resolving'
@@ -142,9 +130,8 @@ export class PrimaryRuntimeService {
   private updateAvailable = false
   private checkedActiveVersion: string | undefined
   private updateCheckPromise: Promise<PrimaryRuntimeUpdateCheck> | null = null
-  private postActivation:
-    | ((result: PrimaryRuntimeActivationResult | null) => Promise<void>)
-    | undefined
+  private postActivation: ((result: PrimaryRuntimeInstallResult) => Promise<void>) | undefined
+  private isSkillReady: ((diagnostic: PrimaryRuntimeDiagnostic) => boolean) | undefined
   private readonly statusListeners = new Set<() => void>()
 
   constructor(private readonly input: PrimaryRuntimeServiceInput) {
@@ -163,42 +150,19 @@ export class PrimaryRuntimeService {
         })
       : null
     this.postActivation = input.postActivation
-    this.activationTransaction =
-      this.installer && input.cacheRoot
-        ? (input.activationTransaction ??
-          new PrimaryRuntimeActivationTransaction({
-            cacheRoot: input.cacheRoot,
-            installer: this.installer,
-            diagnostics: this.diagnostics,
-            onProgress: (progress) => this.setInstallProgress(progress)
-          }))
-        : null
   }
 
-  /** Plugin/skill sync may change only between installations. */
+  /** Catalog reconciliation runs only after file activation and readback. */
   setPostActivationHook(
-    hook: ((result: PrimaryRuntimeActivationResult | null) => Promise<void>) | undefined
+    hook: (result: PrimaryRuntimeInstallResult) => Promise<void>,
+    isSkillReady: (diagnostic: PrimaryRuntimeDiagnostic) => boolean
   ): void {
-    if (this.inFlightInstall) {
-      throw new Error('Primary Runtime post-activation hook cannot change during an installation.')
-    }
     this.postActivation = hook
+    this.isSkillReady = isSkillReady
   }
 
-  async diagnoseDependencies({
-    recoverActivation = true
-  }: { recoverActivation?: boolean } = {}): Promise<PrimaryRuntimeDiagnostic> {
-    if (recoverActivation && !this.inFlightInstall && !this.recoveringActivation) {
-      this.recoveringActivation = true
-      try {
-        if (this.postActivation) {
-          await this.activationTransaction?.recover((result) => this.runPostActivationHook(result))
-        }
-      } finally {
-        this.recoveringActivation = false
-      }
-      await this.installer?.recoverActivation()
-    }
+  async diagnoseDependencies(): Promise<PrimaryRuntimeDiagnostic> {
+    await this.installer?.recoverActivation()
     const candidate = await this.input.locator.locate()
     if (!candidate) {
       return {
@@ -207,13 +171,36 @@ export class PrimaryRuntimeService {
       }
     }
 
-    return this.diagnostics.diagnose(candidate.path)
+    if (candidate.unavailable) return invalidActiveRuntime()
+    const diagnostic = await this.diagnostics.diagnose(candidate.path)
+    const identity = candidate.selection
+    if (diagnostic.status === 'ready' && identity) {
+      if (diagnostic.manifestSha256 !== identity.manifestSha256 ||
+          diagnostic.manifest?.bundleVersion !== identity.version) return invalidActiveRuntime()
+      return { ...diagnostic, archiveSha256: identity.archiveSha256 }
+    }
+    return diagnostic
+  }
+
+  async isCurrentDiagnostic(diagnostic: PrimaryRuntimeDiagnostic): Promise<boolean> {
+    const current = await this.input.locator.locate()
+    if (diagnostic.status !== 'ready') return !current || diagnostic.root === current.path
+    return !current?.unavailable &&
+      diagnostic.root === current?.path &&
+      diagnostic.archiveSha256 === current?.selection?.archiveSha256 &&
+      (!current?.selection ||
+        (diagnostic.manifestSha256 === current.selection.manifestSha256 &&
+          diagnostic.manifest?.bundleVersion === current.selection.version))
+  }
+
+  notifySkillStatusChanged(): void {
+    this.notifyStatusListeners()
   }
 
   async loadDependencies(): Promise<WorkspaceDependencyLoadResult> {
     const diagnostic = await this.diagnoseDependencies()
     if (diagnostic.status !== 'ready' || !diagnostic.dependencies) {
-      throw new PrimaryRuntimeUnavailableError(diagnostic)
+      throw new PrimaryRuntimeUnavailableError(diagnostic, this.inFlightInstall?.operationId)
     }
 
     return workspaceDependencyResultFrom(diagnostic.dependencies)
@@ -360,12 +347,17 @@ export class PrimaryRuntimeService {
           ...(this.nextUpdateCheckAt ? { nextCheckAt: this.nextUpdateCheckAt } : {})
         }
       }
+      const skillReady = this.isSkillReady?.(diagnostic) ?? true
       return {
         state: 'ready',
         ...(currentVersion ? { currentVersion } : {}),
         ...(targetVersion ? { targetVersion } : {}),
-        message: 'Primary Runtime 已就绪。',
-        recovery: '新建任务即可使用与此 Runtime 同代的技能和工作区依赖。',
+        runtimeActive: true,
+        pluginReady: skillReady,
+        message: skillReady ? 'Primary Runtime 已就绪。' : 'Primary Runtime 已启用，受管 Skill 待同步。',
+        recovery: skillReady
+          ? '新建任务即可使用与此 Runtime 同代的技能和工作区依赖。'
+          : '可在插件中心重试同步当前版本的 Skill。',
         canInstallOrRepair: true,
         canRunUpdate: true,
         canCancel: false,
@@ -458,7 +450,7 @@ export class PrimaryRuntimeService {
       throw new Error('Primary Runtime release provider is not configured.')
     }
     if (this.inFlightInstall) return this.joinInFlightInstall(this.inFlightInstall)
-    if (!descriptor && this.updateCheckPromise) {
+    if (!descriptor && this.updateCheckPromise && trigger !== 'repair') {
       return this.updateCheckPromise.then(() =>
         this.installOnce(this.lastReleaseDescriptor, trigger)
       )
@@ -469,7 +461,7 @@ export class PrimaryRuntimeService {
       version: string | null
       versionPromise: Promise<string>
       controller: AbortController
-      promise: Promise<PrimaryRuntimeActivationResult>
+      promise: Promise<PrimaryRuntimeInstallResult>
       state: Extract<
         PrimaryRuntimeUserState,
         | 'resolving'
@@ -501,44 +493,59 @@ export class PrimaryRuntimeService {
       callId: randomUUID(),
       operationId: randomUUID(),
       trigger,
-      promise: Promise.resolve(null as unknown as PrimaryRuntimeActivationResult)
+      promise: Promise.resolve(null as unknown as PrimaryRuntimeInstallResult)
     }
 
-    const descriptorPromise = (
-      descriptor ? Promise.resolve(descriptor) : this.getReleaseDescriptor()
-    ).then((resolvedDescriptor) => {
-      inFlight.version = resolvedDescriptor.version
+    const installer = this.installer
+    const selection = Promise.resolve().then(async () => {
+      if (trigger === 'repair' && this.postActivation) {
+        const current = await this.diagnoseDependencies()
+        if (current.status === 'ready' && current.root && current.manifest &&
+            current.manifestSha256 && current.archiveSha256 && current.dependencies &&
+            (this.isSkillReady?.(current) === false ||
+              this.lastFailure?.error instanceof PrimaryRuntimePostInstallError)) {
+          inFlight.version = current.manifest.bundleVersion
+          return {
+            status: 'installed' as const,
+            version: current.manifest.bundleVersion,
+            activeRoot: current.root,
+            archiveSha256: current.archiveSha256,
+            diagnostic: {
+              ...current,
+              status: 'ready' as const,
+              root: current.root,
+              manifest: current.manifest,
+              manifestSha256: current.manifestSha256,
+              dependencies: current.dependencies
+            }
+          }
+        }
+      }
+      const release = descriptor ?? await this.getReleaseDescriptor()
+      inFlight.version = release.version
+      inFlight.manifestSequence = release.manifestSequence
       inFlight.state = 'checking'
       this.notifyStatusListeners()
-      return resolvedDescriptor
+      return release
     })
-    // Status reads may await this value while metadata retrieval fails. Keep
-    // the failure on the installation promise so it is handled once, instead
-    // of creating an unrelated unhandled rejection in the UI status path.
-    inFlight.versionPromise = descriptorPromise.then(
-      (resolvedDescriptor) => resolvedDescriptor.version,
-      () => 'pending'
-    )
+    inFlight.versionPromise = selection.then((chosen) => chosen.version, () => 'pending')
 
-    const promise = descriptorPromise
-      .then((descriptor) => {
-        if (!this.activationTransaction) {
-          throw new Error('Primary Runtime activation transaction is not configured.')
+    const promise = selection
+      .then(async (chosen) => {
+        if (controller.signal.aborted) {
+          throw new DOMException('Primary Runtime installation was cancelled.', 'AbortError')
         }
-        return this.activationTransaction.activate(
-          controller.signal,
-          descriptor,
-          inFlight.operationId,
-          async (result) => {
-            inFlight.state = 'configuring'
-            inFlight.runtimeActive = true
-            inFlight.pluginReady = false
-            this.notifyStatusListeners()
-            await this.runPostActivationHook(result)
-            inFlight.pluginReady = true
-            this.notifyStatusListeners()
-          }
-        )
+        const result = 'diagnostic' in chosen ? chosen : await installer.install(controller.signal, chosen)
+        inFlight.activeVersion = result.version
+        inFlight.runtimeActive = true
+        if (this.postActivation) {
+          inFlight.state = 'configuring'
+          inFlight.pluginReady = false
+          this.notifyStatusListeners()
+          await this.runPostActivationHook(result)
+          inFlight.pluginReady = true
+        }
+        return result
       })
       .then((result) => {
         this.lastFailure = null
@@ -546,14 +553,8 @@ export class PrimaryRuntimeService {
         this.updateAvailable = false
         return result
       })
-      .catch(async (error) => {
+      .catch((error) => {
         const normalized = error instanceof Error ? error : new Error(String(error))
-        if (
-          inFlight.state === 'configuring' ||
-          normalized instanceof PrimaryRuntimePostInstallError
-        ) {
-          await this.refreshInFlightActiveState(inFlight)
-        }
         const failure = classifyRuntimeFailure(normalized, inFlight)
         this.lastFailure = failure
         this.emitTelemetry({
@@ -638,16 +639,6 @@ export class PrimaryRuntimeService {
     }
   }
 
-  private setInstallProgress(input: PrimaryRuntimeActivationProgress): void {
-    const current = this.inFlightInstall
-    if (!current) return
-    current.operationId = input.operationId
-    current.state = activationPhaseToUserState(input.phase)
-    current.activeVersion = input.activeVersion
-    current.manifestSequence = input.manifestSequence
-    this.notifyStatusListeners()
-  }
-
   private setInstallerProgress(progress: PrimaryRuntimeInstallerProgress): void {
     const current = this.inFlightInstall
     if (!current) return
@@ -681,12 +672,10 @@ export class PrimaryRuntimeService {
         const diagnostic = await this.diagnoseDependencies()
         const activeVersion =
           diagnostic.status === 'ready' ? diagnostic.manifest?.bundleVersion : undefined
-        // A legacy v2 decoder is read-only compatibility, never a desired
-        // Runtime capability. It stays usable if an upgrade fails, but a
-        // product release replaces it even when a version label was reused.
         const available =
           diagnostic.status !== 'unsupported' &&
-          (activeVersion !== descriptor.version)
+          (activeVersion !== descriptor.version ||
+            (diagnostic.archiveSha256 !== undefined && diagnostic.archiveSha256 !== descriptor.archiveSha256))
         this.checkedActiveVersion = activeVersion
         this.updateAvailable = available
         this.lastUpdateCheckFailure = null
@@ -720,31 +709,26 @@ export class PrimaryRuntimeService {
     return diagnostic.status === 'ready' ? diagnostic.manifest?.bundleVersion : undefined
   }
 
-  private async refreshInFlightActiveState(
-    inFlight: NonNullable<PrimaryRuntimeService['inFlightInstall']>
-  ): Promise<void> {
-    try {
-      const diagnostic = await this.diagnoseDependencies()
-      inFlight.activeVersion =
-        diagnostic.status === 'ready' ? diagnostic.manifest?.bundleVersion : undefined
-      inFlight.runtimeActive = diagnostic.status === 'ready'
-    } catch {
-      inFlight.activeVersion = undefined
-      inFlight.runtimeActive = false
-    }
-    inFlight.pluginReady = false
-  }
-
   private async runPostActivationHook(
-    result: PrimaryRuntimeActivationResult | null
+    result: PrimaryRuntimeInstallResult
   ): Promise<void> {
     try {
       await this.postActivation?.(result)
     } catch (error) {
       if (error instanceof PrimaryRuntimePostInstallError) throw error
       const message = error instanceof Error ? error.message : String(error)
-      throw new PrimaryRuntimePostInstallError('sync_plugins', message)
+      throw new PrimaryRuntimePostInstallError('sync_plugins', message, { cause: error })
     }
+  }
+}
+
+function invalidActiveRuntime(): PrimaryRuntimeDiagnostic {
+  return {
+    status: 'broken',
+    issues: [{
+      code: 'invalid-manifest',
+      message: 'Primary Runtime active version failed verification. Repair it from Plugin Center.'
+    }]
   }
 }
 
@@ -860,9 +844,6 @@ function updateCheckErrorCode(
   const code = 'code' in error && typeof error.code === 'string' ? error.code : ''
   if (/tls|ssl|certificate|unable to verify/u.test(`${message} ${code}`)) {
     return 'primary_runtime_tls_validation_failed'
-  }
-  if (/config.*(signature|key|valid)|product config/u.test(message)) {
-    return 'primary_runtime_config_validation_failed'
   }
   if (/manifest.*(signature|key|valid)|sequence/u.test(message)) {
     return 'primary_runtime_manifest_validation_failed'
@@ -996,21 +977,6 @@ function httpStatusFromMessage(message: string): number | undefined {
   return match ? Number(match[1]) : undefined
 }
 
-function activationPhaseToUserState(
-  phase: PrimaryRuntimeActivationProgress['phase']
-): PrimaryRuntimeInFlight['state'] {
-  switch (phase) {
-    case 'downloading':
-      return 'downloading'
-    case 'verifying':
-      return 'validating'
-    case 'committing':
-      return 'activating'
-    case 'rolling-back':
-      return 'rolling-back'
-  }
-}
-
 function installerPhaseToUserState(
   phase: PrimaryRuntimeInstallerProgress['phase']
 ): PrimaryRuntimeInFlight['state'] {
@@ -1021,6 +987,8 @@ function installerPhaseToUserState(
       return 'extracting'
     case 'verifying':
       return 'validating'
+    case 'activating':
+      return 'activating'
   }
 }
 
@@ -1072,34 +1040,16 @@ function userFailureCopy(
 
 function metadataFailureCopy(error: Error): { message: string; recovery: string } | undefined {
   const message = error.message.toLowerCase()
-  if (/snapshot pair sequence mismatch|config and manifest snapshot pair/u.test(message)) {
-    return {
-      message: 'Primary Runtime 的 product-config 与 manifest 不是同一批发布元数据。',
-      recovery: '请等待发布服务完成同一序列的元数据刷新后重试；这次不会写入新的信任状态。'
-    }
-  }
   if (/equivocation|rolled back|sequence has rolled back|trust metadata/u.test(message)) {
     return {
       message: 'Primary Runtime 发布元数据与本机已接受的信任记录冲突。',
       recovery: '请联系管理员检查发布源和签名记录；应用会保留当前已启用的 Runtime。'
     }
   }
-  if (/config.*expired|product config.*expired/u.test(message)) {
-    return {
-      message: 'Primary Runtime product-config 已过期。',
-      recovery: '请等待发布服务刷新 product-config 后重试；不会安装未成对验证的 Runtime。'
-    }
-  }
   if (/manifest.*expired/u.test(message)) {
     return {
       message: 'Primary Runtime manifest 已过期。',
       recovery: '请等待发布服务刷新 manifest 后重试；当前已启用的 Runtime 不受影响。'
-    }
-  }
-  if (/config.*signature|config uses unknown key|config keyring/u.test(message)) {
-    return {
-      message: 'Primary Runtime product-config 签名无法验证。',
-      recovery: '请联系管理员检查 config 签名密钥和发布配置；应用不会信任这份元数据。'
     }
   }
   if (/manifest.*signature|manifest uses unknown key|manifest keyring/u.test(message)) {
@@ -1175,13 +1125,15 @@ function progressRecovery(
 }
 
 export class PrimaryRuntimeUnavailableError extends Error {
-  readonly status: Exclude<PrimaryRuntimeDiagnostic['status'], 'ready'>
+  readonly status: Exclude<PrimaryRuntimeDiagnostic['status'], 'ready'> | 'installing'
   readonly issues: PrimaryRuntimeDiagnosticIssue[]
 
-  constructor(readonly diagnostic: PrimaryRuntimeDiagnostic) {
+  constructor(readonly diagnostic: PrimaryRuntimeDiagnostic, readonly operationId?: string) {
     super(reasonForDiagnostic(diagnostic))
     this.name = 'PrimaryRuntimeUnavailableError'
-    this.status = diagnostic.status === 'ready' ? 'broken' : diagnostic.status
+    this.status = operationId && diagnostic.status !== 'unsupported'
+      ? 'installing'
+      : diagnostic.status === 'ready' ? 'broken' : diagnostic.status
     this.issues = diagnostic.issues
   }
 }
@@ -1195,9 +1147,7 @@ function workspaceDependencyResultFrom(
   const fonts = Object.fromEntries(
     dependencies.fonts.map((entry) => [entry.name, entry.path] as const)
   )
-  const nodeModules =
-    nodeModulesRootFrom(dependencies.nodePackages[0]?.path) ??
-    (dependencies.node ? join(dependencies.root, 'node_modules') : null)
+  const nodeModules = nodeModulesRootFrom(dependencies.nodePackages[0]?.path)
 
   return {
     bundleVersion: dependencies.bundleVersion,
@@ -1211,14 +1161,6 @@ function workspaceDependencyResultFrom(
     fonts,
     text: formatWorkspaceDependencies(dependencies)
   }
-}
-
-function nodeModulesRootFrom(path: string | undefined): string | null {
-  if (!path) return null
-  const segments = path.split(sep)
-  const nodeModulesIndex = segments.lastIndexOf('node_modules')
-  if (nodeModulesIndex < 0) return dirname(path)
-  return segments.slice(0, nodeModulesIndex + 1).join(sep) || sep
 }
 
 function reasonForDiagnostic(diagnostic: PrimaryRuntimeDiagnostic): string {
