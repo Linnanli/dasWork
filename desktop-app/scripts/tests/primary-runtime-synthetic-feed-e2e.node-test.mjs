@@ -34,12 +34,10 @@ test('synthetic Feed fixture has a signed complete matrix and uses no real packa
     const fixture = await createSyntheticFeedFixture(root, { host: '127.0.0.1', port: 9444 })
     const control = JSON.parse(await readFile(fixture.controlPath, 'utf8'))
     assert.equal(control.repositoryRoot, fixture.repositoryRoot)
-    assert.match(control.bundleVersions.v1, /^0\.0\.0-synthetic\.1\+/u)
-    assert.match(control.bundleVersions.v2, /^0\.0\.0-synthetic\.2\+/u)
+    assert.equal(control.versions.v1, '0.0.0-synthetic.1')
+    assert.equal(control.versions.v2, '0.0.0-synthetic.2')
     assert.match(control.archiveUrls.v1, /\/v1\/runtime\/archives\/0\.0\.0-synthetic\.1\//u)
-    assert.equal(control.metadataSnapshots.v2Refresh.config.sequence, 3)
     assert.equal(control.metadataSnapshots.v2Refresh.manifest.sequence, 3)
-    assert.equal(control.metadataSnapshots.v1Return.config.sequence, 4)
     assert.equal(control.metadataSnapshots.v1Return.manifest.sequence, 4)
     assert.equal(
       control.metadataSnapshots.v2Refresh.manifest.releases[0].version,
@@ -52,7 +50,6 @@ test('synthetic Feed fixture has a signed complete matrix and uses no real packa
     for (const stagedRoot of [control.staged.v1, control.staged.v2]) {
       await assert.doesNotReject(() =>
         validateReleaseTree(stagedRoot, {
-          configPublicKeys: JSON.parse(fixture.configPublicKeys),
           manifestPublicKeys: JSON.parse(fixture.manifestPublicKeys),
           allowSyntheticTestOnly: true
         })
@@ -60,7 +57,6 @@ test('synthetic Feed fixture has a signed complete matrix and uses no real packa
     }
     await assert.rejects(
       validateReleaseTree(fixture.stagedRoot, {
-        configPublicKeys: JSON.parse(fixture.configPublicKeys),
         manifestPublicKeys: JSON.parse(fixture.manifestPublicKeys)
       }),
       /synthetic and cannot enter engineering staging/u
@@ -92,7 +88,7 @@ test('synthetic Feed E2E stays in a separate test-only runner and cannot use dir
   assert.match(runnerSource, /createDevelopmentPrimaryRuntimeFeedServer/u)
   assert.match(runnerSource, /primaryRuntimeFeedChildEnvironment/u)
   assert.match(runnerSource, /DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH/u)
-  assert.match(runnerSource, /DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH/u)
+  assert.match(runnerSource, /DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH/u)
   assert.doesNotMatch(runnerSource, /DASWORK_PRIMARY_RUNTIME_ROOT/u)
   assert.doesNotMatch(runnerSource, /DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL/u)
   assert.match(e2eSource, /AT-E2E-SYNTHETIC-01/u)

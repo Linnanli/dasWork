@@ -8,7 +8,7 @@ export const PACKAGED_PRODUCT_CONFIG_FILE = resolve(
   import.meta.dirname,
   '../resources/runtime/primary-runtime-product-config.json'
 )
-export const PACKAGED_PRODUCT_CONFIG_SCHEMA = 'daswork-primary-runtime-product-config.v1'
+export const PACKAGED_PRODUCT_CONFIG_SCHEMA = 'daswork-primary-runtime-product-config.v2'
 
 /**
  * Turns the release pipeline's public trust configuration into the signed app
@@ -16,46 +16,36 @@ export const PACKAGED_PRODUCT_CONFIG_SCHEMA = 'daswork-primary-runtime-product-c
  * development CA, credentials, direct archives, or a private signing key.
  */
 export function packagedProductConfigFromEnvironment(env = process.env) {
-  if (env.DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH?.trim()) {
+  if (env.DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH?.trim()) {
     throw new Error('A packaged Primary Runtime product config cannot contain a local test CA.')
   }
 
-  const configUrl = httpsUrl(
-    requiredEnvironmentValue(env, 'DASWORK_PRIMARY_RUNTIME_CONFIG_URL'),
-    'DASWORK_PRIMARY_RUNTIME_CONFIG_URL'
+  const manifestUrl = httpsUrl(
+    requiredEnvironmentValue(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_URL'),
+    'DASWORK_PRIMARY_RUNTIME_MANIFEST_URL'
   )
-  const allowedConfigOrigins = httpsOrigins(env, 'DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS')
-  if (!allowedConfigOrigins.includes(new URL(configUrl).origin)) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_URL must be in its allowed origin list.')
+  const allowedOrigins = httpsOrigins(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS')
+  if (!allowedOrigins.includes(new URL(manifestUrl).origin)) {
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_URL must be in its allowed origin list.')
   }
-  const allowedManifestOrigins = httpsOrigins(
-    env,
-    'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS'
-  )
-  const channel = requiredEnvironmentValue(env, 'DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL')
+  const channel = requiredEnvironmentValue(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL')
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(channel)) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL is invalid.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL is invalid.')
   }
-  const configPublicKeys = jsonEnvironmentRecord(
+  const publicKeys = jsonEnvironmentRecord(
     env,
-    'DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON'
+    'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'
   )
-  const manifestPublicKeys = jsonEnvironmentRecord(
-    env,
-    'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON'
-  )
-  const pollInterval = env.DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS?.trim()
+  const pollInterval = env.DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS?.trim()
   const pollIntervalMs = pollInterval ? positivePollInterval(pollInterval) : undefined
 
   return {
     schemaVersion: PACKAGED_PRODUCT_CONFIG_SCHEMA,
     enabled: true,
-    configUrl,
-    allowedConfigOrigins,
-    allowedManifestOrigins,
+    manifestUrl,
+    allowedOrigins,
     channel,
-    configPublicKeys,
-    manifestPublicKeys,
+    publicKeys,
     ...(pollIntervalMs === undefined ? {} : { pollIntervalMs })
   }
 }
@@ -113,11 +103,11 @@ function httpsUrl(value, name) {
 
 function positivePollInterval(value) {
   if (!/^\d+$/u.test(value)) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS must be an integer.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS must be an integer.')
   }
   const interval = Number(value)
   if (!Number.isSafeInteger(interval) || interval < 30_000) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS must be at least 30000.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS must be at least 30000.')
   }
   return interval
 }

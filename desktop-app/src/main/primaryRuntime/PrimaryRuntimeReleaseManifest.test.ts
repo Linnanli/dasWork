@@ -1,24 +1,15 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   canonicalPrimaryRuntimeReleaseManifestPayload,
   fetchPrimaryRuntimeReleaseManifest,
-  FilePrimaryRuntimeManifestSequenceStore,
   parseAndVerifyPrimaryRuntimeReleaseManifest
 } from './PrimaryRuntimeReleaseManifest'
 
-const directories: string[] = []
 const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 const now = new Date('2026-09-07T00:00:00.000Z')
-
-afterEach(async () => {
-  await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true })))
-})
 
 describe('Primary Runtime signed release manifest', () => {
   it('accepts one signed, current, platform-specific release', () => {
@@ -110,7 +101,7 @@ describe('Primary Runtime signed release manifest', () => {
     ).toThrow('rolled back')
   })
 
-  it('rejects oversized manifest responses and persists only monotonic sequences', async () => {
+  it('rejects oversized manifest responses', async () => {
     await expect(
       fetchPrimaryRuntimeReleaseManifest({
         manifestUrl: 'https://releases.example.test/manifest.json',
@@ -121,12 +112,6 @@ describe('Primary Runtime signed release manifest', () => {
       })
     ).rejects.toThrow('permitted size')
 
-    const root = await mkdtemp(join(tmpdir(), 'primary-runtime-manifest-sequence-'))
-    directories.push(root)
-    const store = new FilePrimaryRuntimeManifestSequenceStore(join(root, 'sequence.json'))
-    await store.persistHighestSequence(42)
-    await store.persistHighestSequence(41)
-    expect(await store.readHighestSequence()).toBe(42)
   })
 })
 

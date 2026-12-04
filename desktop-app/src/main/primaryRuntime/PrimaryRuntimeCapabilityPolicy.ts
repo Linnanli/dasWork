@@ -45,8 +45,13 @@ export class PrimaryRuntimeCapabilityPolicy {
   async snapshot(
     input: { hostId?: 'local' | 'remote' } = {}
   ): Promise<PrimaryRuntimeCapabilityState> {
-    const loaderFeatureEnabled = await this.loaderFeatureEnabled(input.hostId ?? 'local')
-    return withLoaderEligibility(this.committed, loaderFeatureEnabled)
+    const loaderPublished = await this.loaderEligible(input.hostId ?? 'local')
+    return {
+      ...this.committed,
+      loaderPublished,
+      workspaceInstructionsEnabled: loaderPublished && this.committed.runtimeStatus === 'ready' &&
+        this.committed.runtimePluginsSynchronized
+    }
   }
 
   update(input: {
@@ -75,62 +80,37 @@ export class PrimaryRuntimeCapabilityPolicy {
     this.invalidateLoaderFeatureCache()
   }
 
+  invalidateSkillReadiness(): void {
+    this.revision += 1
+    this.committed = {
+      ...this.committed,
+      revision: `primary-runtime-capabilities-${this.revision}`,
+      runtimePluginsSynchronized: false,
+      workspaceInstructionsEnabled: false
+    }
+  }
+
+  async loaderEligible(hostId: 'local' | 'remote'): Promise<boolean> {
+    if (hostId !== 'local' || !this.productFeatureEnabled) return false
+    return this.loaderFeatureGate ? this.loaderFeatureGate.isEnabled({ hostId }) : true
+  }
+
   private makeState(
     diagnostic: PrimaryRuntimeDiagnostic,
     runtimePluginsSynchronized: boolean
   ): PrimaryRuntimeCapabilityState {
-    // `snapshot()` is authoritative whenever an app-server feature gate is
-    // installed. Keeping this optimistic value only preserves the synchronous
-    // update API used by Runtime/plugin state changes.
-    const loaderFeatureEnabled = this.productFeatureEnabled && !this.loaderFeatureGate
     const runtimeReady = diagnostic.status === 'ready'
-    const runtimeFormatVersion = diagnostic.manifest?.bundleFormatVersion
-    const loaderPublished = canPublishLoader(
-      {
-        runtimeStatus: diagnostic.status,
-        ...(runtimeFormatVersion ? { runtimeFormatVersion } : {}),
-        runtimePluginsSynchronized
-      },
-      loaderFeatureEnabled
-    )
+    const loaderPublished = this.productFeatureEnabled && !this.loaderFeatureGate
     return {
       revision: `primary-runtime-capabilities-${this.revision}`,
       runtimeStatus: diagnostic.status,
-      ...(diagnostic.manifest ? { bundleVersion: diagnostic.manifest.bundleVersion } : {}),
-      ...(runtimeFormatVersion ? { runtimeFormatVersion } : {}),
+      ...(diagnostic.manifest
+        ? { bundleVersion: diagnostic.manifest.bundleVersion, runtimeFormatVersion: diagnostic.manifest.bundleFormatVersion }
+        : {}),
       runtimePluginsSynchronized,
       loaderPublished,
-      workspaceInstructionsEnabled: loaderPublished && runtimeReady,
-      presentationsEligible: runtimeReady && runtimePluginsSynchronized
+      workspaceInstructionsEnabled: loaderPublished && runtimeReady && runtimePluginsSynchronized,
+      presentationsEligible: runtimeReady
     }
   }
-
-  private async loaderFeatureEnabled(hostId: 'local' | 'remote'): Promise<boolean> {
-    if (hostId !== 'local' || !this.productFeatureEnabled) return false
-    return this.loaderFeatureGate ? this.loaderFeatureGate.isEnabled({ hostId }) : true
-  }
-}
-
-function withLoaderEligibility(
-  state: PrimaryRuntimeCapabilityState,
-  loaderFeatureEnabled: boolean
-): PrimaryRuntimeCapabilityState {
-  const loaderPublished = canPublishLoader(state, loaderFeatureEnabled)
-  return {
-    ...state,
-    loaderPublished,
-    workspaceInstructionsEnabled: loaderPublished && state.runtimeStatus === 'ready'
-  }
-}
-
-function canPublishLoader(
-  state: Pick<
-    PrimaryRuntimeCapabilityState,
-    'runtimeStatus' | 'runtimeFormatVersion' | 'runtimePluginsSynchronized'
-  >,
-  loaderFeatureEnabled: boolean
-): boolean {
-  if (!loaderFeatureEnabled) return false
-  if (state.runtimeFormatVersion !== 3) return true
-  return state.runtimeStatus === 'ready' && state.runtimePluginsSynchronized
 }

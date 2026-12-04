@@ -11,8 +11,7 @@ import {
 } from './PrimaryRuntimePackagedProductConfig'
 
 const directories: string[] = []
-const configPublicKeys = { config: '-----BEGIN PUBLIC KEY-----\nconfig\n-----END PUBLIC KEY-----' }
-const manifestPublicKeys = {
+const publicKeys = {
   manifest: '-----BEGIN PUBLIC KEY-----\nmanifest\n-----END PUBLIC KEY-----'
 }
 
@@ -26,21 +25,18 @@ describe('packaged Primary Runtime product config', () => {
     await writeConfig(resourcesPath, {
       schemaVersion: PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA,
       enabled: true,
-      configUrl: 'https://feed.example.test/v1/runtime/config.json',
-      allowedConfigOrigins: ['https://feed.example.test'],
-      allowedManifestOrigins: ['https://feed.example.test'],
+      manifestUrl: 'https://feed.example.test/v1/runtime/stable/LATEST.json',
+      allowedOrigins: ['https://feed.example.test'],
       channel: 'stable',
-      configPublicKeys,
-      manifestPublicKeys,
+      publicKeys,
       pollIntervalMs: 30_000
     })
 
     await expect(readPackagedPrimaryRuntimeProductConfig(resourcesPath)).resolves.toMatchObject({
-      primaryRuntimeProductConfig: {
-        configUrl: 'https://feed.example.test/v1/runtime/config.json',
+      primaryRuntimeManifest: {
+        manifestUrl: 'https://feed.example.test/v1/runtime/stable/LATEST.json',
         channel: 'stable',
-        configPublicKeys,
-        manifestPublicKeys,
+        publicKeys,
         pollIntervalMs: 30_000
       }
     })
@@ -61,12 +57,10 @@ describe('packaged Primary Runtime product config', () => {
     await writeConfig(resourcesPath, {
       schemaVersion: PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA,
       enabled: true,
-      configUrl: 'https://feed.example.test/v1/runtime/config.json',
-      allowedConfigOrigins: ['https://feed.example.test'],
-      allowedManifestOrigins: ['https://feed.example.test'],
+      manifestUrl: 'https://feed.example.test/v1/runtime/stable/LATEST.json',
+      allowedOrigins: ['https://feed.example.test'],
       channel: 'stable',
-      configPublicKeys,
-      manifestPublicKeys,
+      publicKeys,
       workspaceDependenciesEnabled: false
     })
 
@@ -80,12 +74,10 @@ describe('packaged Primary Runtime product config', () => {
     await writeConfig(resourcesPath, {
       schemaVersion: PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA,
       enabled: true,
-      configUrl: 'https://127.0.0.1:9443/v1/runtime/config.json',
-      allowedConfigOrigins: ['https://127.0.0.1:9443'],
-      allowedManifestOrigins: ['https://127.0.0.1:9443'],
+      manifestUrl: 'https://127.0.0.1:9443/v1/runtime/engineering-test/LATEST.json',
+      allowedOrigins: ['https://127.0.0.1:9443'],
       channel: 'engineering-test',
-      configPublicKeys,
-      manifestPublicKeys,
+      publicKeys,
       engineeringTestLocalCaPath: '/private/tmp/engineering-test-ca.pem'
     })
 

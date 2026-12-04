@@ -43,7 +43,7 @@ describe('Primary Runtime bundle contract', () => {
       }
       const archive = metadata.targets.find((entry) => entry.target === target)!
       const descriptor = {
-        version: version + '+' + target,
+        version,
         archiveFormat: 'zip' as const,
         archiveSizeBytes: archive.archiveSizeBytes,
         archiveSha256: archive.archiveSha256

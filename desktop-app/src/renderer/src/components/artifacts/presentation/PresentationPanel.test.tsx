@@ -24,7 +24,7 @@ describe('PresentationPanel', () => {
     container.remove()
   })
 
-  it('uses rendered pages for the stage and thumbnails without redrawing extracted shapes', async () => {
+  it('keeps page navigation and annotation targets for extracted shapes', async () => {
     const document: PresentationDocument = {
       width: 16,
       height: 9,
@@ -47,29 +47,16 @@ describe('PresentationPanel', () => {
         { id: 'slide-2', number: 2, name: '第二页', elements: [] }
       ]
     }
-    const renderedSlides = ['data:image/png;base64,cGFnZTE=', 'data:image/png;base64,cGFnZTI=']
+    await act(async () => root.render(<PresentationPanel document={document} />))
 
-    await act(async () =>
-      root.render(<PresentationPanel document={document} renderedSlides={renderedSlides} />)
-    )
-
-    expect(container.querySelector('.presentation-stage-image')?.getAttribute('src')).toBe(
-      renderedSlides[0]
-    )
-    expect(
-      Array.from(container.querySelectorAll('.presentation-thumbnail-canvas img')).map((image) =>
-        image.getAttribute('src')
-      )
-    ).toEqual(renderedSlides)
+    expect(container.querySelector('[aria-label="第 1 页"]')?.getAttribute('aria-current')).toBe('page')
     expect(container.textContent).not.toContain('解析器不完整的文字')
     expect(container.querySelector('.presentation-element')?.textContent).toBe('')
 
     await act(async () => {
       container.querySelector<HTMLButtonElement>('button[aria-label="下一页"]')?.click()
     })
-    expect(container.querySelector('.presentation-stage-image')?.getAttribute('src')).toBe(
-      renderedSlides[1]
-    )
+    expect(container.querySelector('[aria-label="第 2 页"]')?.getAttribute('aria-current')).toBe('page')
     expect(container.textContent).toContain('2 / 2')
   })
 })
