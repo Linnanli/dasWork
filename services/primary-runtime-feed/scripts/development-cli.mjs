@@ -131,9 +131,6 @@ export function profilePaths(profileRoot) {
     profileStatePath: join(root, "profile.json"),
     clientProfilePath: join(root, "client-profile.json"),
     signingRoot: join(root, "signing-key"),
-    configSigningPrivateKeyPath: join(root, "signing-key", "config-private-key.pem"),
-    configSigningPublicKeyPath: join(root, "signing-key", "config-public-key.pem"),
-    configPublicKeyringPath: join(root, "signing-key", "config-public-keyring.json"),
     manifestSigningPrivateKeyPath: join(root, "signing-key", "manifest-private-key.pem"),
     manifestSigningPublicKeyPath: join(root, "signing-key", "manifest-public-key.pem"),
     manifestPublicKeyringPath: join(root, "signing-key", "manifest-public-keyring.json"),
@@ -379,12 +376,8 @@ export async function refreshDevelopmentRuntimeFeed(options) {
     const paths = profilePaths(options.profileRoot);
     const current = await readCurrentSnapshot(paths);
     const signing = await readDevelopmentSigning(paths);
-    const config = await readJson(join(current.root, "config.json"));
-    const manifest = await readJson(
-      join(current.root, "channels", config.channel, "manifest.json"),
-    );
+    const manifest = await readJson(join(current.root, developmentChannel, "LATEST.json"));
     const archiveIndex = await readArchiveIndex(current.root);
-    verifyFeedMetadataSignature(config, signing.configPublicKeys, "config");
     verifyFeedMetadataSignature(manifest, signing.manifestPublicKeys, "manifest");
     await verifyArchiveIndexFiles(paths, archiveIndex, {
       checkSha256: true,
@@ -392,36 +385,24 @@ export async function refreshDevelopmentRuntimeFeed(options) {
     });
     const sequence = await reserveMetadataSequence(paths);
     const issuedAt = new Date();
-    const unsignedConfig = withoutSignature(config);
-    const unsignedManifest = withoutSignature(manifest);
-    const signedConfig = signFeedMetadata(
+    const signedManifest = signFeedMetadata(
       {
-        ...unsignedConfig,
+        ...withoutSignature(manifest),
         sequence,
         issuedAt: issuedAt.toISOString(),
         expiresAt: new Date(issuedAt.getTime() + metadataLifetimeMs).toISOString(),
       },
-      await readFile(paths.configSigningPrivateKeyPath, "utf8"),
-    );
-    const signedManifest = signFeedMetadata(
-      {
-        ...unsignedManifest,
-        sequence,
-        issuedAt: signedConfig.issuedAt,
-        expiresAt: signedConfig.expiresAt,
-      },
       await readFile(paths.manifestSigningPrivateKeyPath, "utf8"),
     );
-    const snapshotRoot = await publishRefreshSnapshot({
-      paths,
-      config: signedConfig,
+    const snapshotRoot = await publishDevelopmentMetadataSnapshot({
+      repositoryRoot: paths.repositoryRoot,
+      manifestPublicKeys: signing.manifestPublicKeys,
       manifest: signedManifest,
       archiveIndex,
-      signing,
     });
     await writeClientProfile({
       paths,
-      origin: new URL(config.manifestUrl).origin,
+      origin: new URL(manifest.releases[0].archiveUrl).origin,
       signing,
     });
     return Object.freeze({
@@ -444,7 +425,7 @@ export async function serveDevelopmentRuntimeFeed(options) {
     repositoryRoot: paths.repositoryRoot,
     tls: { keyPath: paths.tlsKeyPath, certPath: paths.tlsCertPath },
     allowedHosts: [`${loopbackHost}:${options.port}`],
-    configPublicKeys: profile.configPublicKeys,
+
     manifestPublicKeys: profile.manifestPublicKeys,
   });
   await new Promise((resolveServer, reject) => {
@@ -470,8 +451,8 @@ export async function readClientProfile(path) {
   const origin = new URL(profile.origin);
   const keys = Object.keys(profile).sort();
   if (
-    keys.length !== 5 ||
-    keys.join(",") !== "caPath,channel,configPublicKeys,manifestPublicKeys,origin" ||
+    keys.length !== 4 ||
+    keys.join(",") !== "caPath,channel,manifestPublicKeys,origin" ||
     origin.protocol !== "https:" ||
     origin.hostname !== loopbackHost ||
     origin.username ||
@@ -481,7 +462,7 @@ export async function readClientProfile(path) {
     origin.hash ||
     profile.channel !== developmentChannel ||
     !isAbsolute(profile.caPath) ||
-    typeof profile.configPublicKeys !== "object" ||
+
     typeof profile.manifestPublicKeys !== "object"
   ) {
     throw new Error("Primary Runtime feed client profile is invalid.");
@@ -508,73 +489,34 @@ async function ensureDevelopmentProfile(paths, port) {
 }
 
 async function ensureDevelopmentSigning(paths, { allowCreate }) {
-  if (
-    (await exists(paths.configSigningPrivateKeyPath)) &&
-    (await exists(paths.manifestSigningPrivateKeyPath))
-  ) {
-    return;
-  }
+  if (await exists(paths.manifestSigningPrivateKeyPath)) return;
   if (!allowCreate) {
-    throw new Error("Primary Runtime development signing keys are missing from an existing profile.");
+    throw new Error("Primary Runtime development manifest key is missing from an existing profile.");
   }
-  await generateDevelopmentSigningRole({
-    paths,
-    role: "config",
-    keyId: "engineering-config-v1",
-    privateKeyPath: paths.configSigningPrivateKeyPath,
-    publicKeyPath: paths.configSigningPublicKeyPath,
-    keyringPath: paths.configPublicKeyringPath,
-  });
-  await generateDevelopmentSigningRole({
-    paths,
-    role: "manifest",
-    keyId: "engineering-manifest-v1",
-    privateKeyPath: paths.manifestSigningPrivateKeyPath,
-    publicKeyPath: paths.manifestSigningPublicKeyPath,
-    keyringPath: paths.manifestPublicKeyringPath,
-  });
-}
-
-async function generateDevelopmentSigningRole({
-  paths,
-  role,
-  keyId,
-  privateKeyPath,
-  publicKeyPath,
-  keyringPath,
-}) {
   await mkdir(paths.signingRoot, { recursive: true, mode: 0o700 });
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const publicKeyPem = publicKey.export({ type: "spki", format: "pem" }).toString();
   await writeFile(
-    privateKeyPath,
+    paths.manifestSigningPrivateKeyPath,
     privateKey.export({ type: "pkcs8", format: "pem" }),
     { mode: 0o600 },
   );
-  await writeFile(publicKeyPath, publicKeyPem, { mode: 0o644 });
-  await writeJson(keyringPath, { [keyId]: publicKeyPem }, { mode: 0o644 });
-  console.info(`Generated Primary Runtime development ${role} signing key.`);
+  await writeFile(paths.manifestSigningPublicKeyPath, publicKeyPem, { mode: 0o644 });
+  await writeJson(paths.manifestPublicKeyringPath, { "engineering-manifest-v1": publicKeyPem }, { mode: 0o644 });
 }
 
 async function readDevelopmentSigning(paths) {
-  const [configPrivateKey, manifestPrivateKey, configKeyring, manifestKeyring] = await Promise.all([
-    lstat(paths.configSigningPrivateKeyPath),
+  const [key, keyring] = await Promise.all([
     lstat(paths.manifestSigningPrivateKeyPath),
-    readFile(paths.configPublicKeyringPath, "utf8"),
     readFile(paths.manifestPublicKeyringPath, "utf8"),
   ]);
-  if (!configPrivateKey.isFile() || !manifestPrivateKey.isFile()) {
-    throw new Error("Primary Runtime development signing private keys are not files.");
+  if (!key.isFile()) {
+    throw new Error("Primary Runtime development signing private key is not a file.");
   }
-  const configPublicKeys = parseFeedPublicKeyring(configKeyring, "config");
-  const manifestPublicKeys = parseFeedPublicKeyring(manifestKeyring, "manifest");
   return Object.freeze({
-    configPrivateKeyPath: paths.configSigningPrivateKeyPath,
     manifestPrivateKeyPath: paths.manifestSigningPrivateKeyPath,
-    configPublicKeyring: configKeyring.trim(),
-    manifestPublicKeyring: manifestKeyring.trim(),
-    configPublicKeys,
-    manifestPublicKeys,
+    manifestPublicKeyring: keyring.trim(),
+    manifestPublicKeys: parseFeedPublicKeyring(keyring, "manifest"),
   });
 }
 
@@ -687,8 +629,8 @@ async function readMetadataSequence(paths) {
 async function readCurrentPublishedSequence(paths) {
   try {
     const current = await readCurrentSnapshot(paths);
-    const config = await readJson(join(current.root, "config.json"));
-    return Number.isSafeInteger(config.sequence) ? config.sequence : 0;
+    const manifest = await readJson(join(current.root, developmentChannel, "LATEST.json"));
+    return Number.isSafeInteger(manifest.sequence) ? manifest.sequence : 0;
   } catch (error) {
     if (error?.code === "ENOENT") return 0;
     throw error;
@@ -914,22 +856,13 @@ async function createSignedSnapshot({ paths, targetRoots, sequence, origin, sign
       metadataRoot,
       ...targetArguments,
     ]);
-    await mkdir(join(metadataRoot, "channels", developmentChannel), { recursive: true });
-    await run(process.execPath, [
-      join(feedScriptsRoot, "sign-config.mjs"),
-      "--input",
-      join(metadataRoot, "config.unsigned.json"),
-      "--output",
-      join(metadataRoot, "config.json"),
-      "--key",
-      signing.configPrivateKeyPath,
-    ]);
+    await mkdir(join(metadataRoot, developmentChannel), { recursive: true });
     await run(process.execPath, [
       join(feedScriptsRoot, "sign-manifest.mjs"),
       "--input",
       join(metadataRoot, "manifest.unsigned.json"),
       "--output",
-      join(metadataRoot, "channels", developmentChannel, "manifest.json"),
+      join(metadataRoot, developmentChannel, "LATEST.json"),
       "--key",
       signing.manifestPrivateKeyPath,
     ]);
@@ -942,7 +875,7 @@ async function createSignedSnapshot({ paths, targetRoots, sequence, origin, sign
     await publishDevelopmentRepositorySnapshot({
       repositoryRoot: paths.repositoryRoot,
       stagedRoot: stagingRoot,
-      configPublicKeys: signing.configPublicKeys,
+
       manifestPublicKeys: signing.manifestPublicKeys,
     });
     return realpath(paths.currentPath);
@@ -974,37 +907,18 @@ async function assembleReleaseStaging({ stagingRoot, metadataRoot, targetRoots, 
     {
       env: {
         ...process.env,
-        DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON:
-          signing.configPublicKeyring,
-        DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON:
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON:
           signing.manifestPublicKeyring,
       },
     },
   );
 }
 
-async function publishRefreshSnapshot({
-  paths,
-  config,
-  manifest,
-  archiveIndex,
-  signing,
-}) {
-  return publishDevelopmentMetadataSnapshot({
-    repositoryRoot: paths.repositoryRoot,
-    config,
-    manifest,
-    archiveIndex,
-    configPublicKeys: signing.configPublicKeys,
-    manifestPublicKeys: signing.manifestPublicKeys,
-  });
-}
-
 async function writeClientProfile({ paths, origin, signing }) {
   await writeJson(paths.clientProfilePath, {
     origin,
     channel: developmentChannel,
-    configPublicKeys: signing.configPublicKeys,
+
     manifestPublicKeys: signing.manifestPublicKeys,
     caPath: paths.tlsCaPath,
   });

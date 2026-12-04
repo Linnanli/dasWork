@@ -11,6 +11,7 @@ import {
   closeApp,
   collectRendererLogs,
   launchApp,
+  repoRoot,
   serializeDiagnosticData
 } from './support/app'
 import { createLocalProject, sendComposerMessage } from './support/chatActions'
@@ -35,7 +36,7 @@ import {
   functionCallOutputCount,
   functionCallOutputText,
   providerResponseBodies,
-  shellCommandResponse,
+  execCommandResponse,
   startMockBackend,
   type MockRequest,
   type ResponsesStep
@@ -48,6 +49,7 @@ const p3bSampleOutput = process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT']
 const p3bSampleIndex = Number(process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX'] ?? '0')
 const appToolsLiveTraceReportPath = process.env['DASWORK_APP_TOOLS_LIVE_TRACE_REPORT']?.trim()
 const r07VisualArtifactDirectory = process.env['DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY']?.trim()
+const libreOfficeReportDirectory = process.env.DASWORK_RUNTIME_LIBREOFFICE_REPORT_DIRECTORY
 const primaryRuntimeE2eTimeoutMs = 600_000
 const primaryRuntimeReadinessTimeoutMs = 300_000
 
@@ -93,6 +95,166 @@ type RuntimeActivationTrace = {
 }
 
 const runtimeOfficeSkillSuffix = '/skills/daswork-primary-runtime/officecli/SKILL.md'
+
+if (libreOfficeReportDirectory) {
+  test('AT-RT-LIBREOFFICE-SANDBOX converts DOCX, XLSX and PPTX using a real restricted macOS turn', async ({
+    browserName
+  }, testInfo) => {
+    test.setTimeout(primaryRuntimeE2eTimeoutMs)
+    expect(browserName).toBe('chromium')
+    expect(process.platform).toBe('darwin')
+
+    const archiveSha256 = process.env.DASWORK_RUNTIME_LIBREOFFICE_ARCHIVE_SHA256
+    const sourceReportPath = process.env.DASWORK_RUNTIME_LIBREOFFICE_SOURCE_REPORT
+    if (!archiveSha256 || !/^[a-f0-9]{64}$/u.test(archiveSha256) || !sourceReportPath) {
+      throw new Error('Expected the archive SHA-256 and source build report.')
+    }
+    const target = `darwin-${process.arch}`
+    const sourceReportBytes = await readFile(sourceReportPath)
+    const sourceReport = JSON.parse(sourceReportBytes.toString('utf8')) as {
+      target: string
+      sofficeSha256: string
+      configuration: { arguments: string[] }
+    }
+    expect(sourceReport.target).toBe(target)
+    expect(sourceReport.sofficeSha256).toMatch(/^[a-f0-9]{64}$/u)
+    expect(sourceReport.configuration.arguments).toContain('--without-dotnet')
+
+    const inputs = [
+      ['docx', 'primary-runtime/fixtures/officecli/complex-existing.docx', '既有DOCX中文段落'],
+      ['xlsx', 'primary-runtime/fixtures/officecli/complex-existing.xlsx', '25'],
+      ['pptx', 'desktop-app/tests/e2e/fixtures/artifact-presentation.pptx', 'Artifact PPTX']
+    ] as const
+    const reportRoot = join(libreOfficeReportDirectory, target, archiveSha256)
+    await mkdir(reportRoot, { recursive: true })
+
+    await withR07PresentationWorkspace(async ({ root }) => {
+      const convert = 'call-runtime-libreoffice'
+      const loader = 'call-runtime-libreoffice-loader'
+      const verifierPath = join(root, 'verify-libreoffice-sandbox.mjs')
+      const verifier = join(repoRoot, 'primary-runtime/scripts/verify-libreoffice-sandbox.mjs')
+      const workspaceReports = join(root, 'reports')
+      await Promise.all([
+        copyFile(verifier, verifierPath),
+        ...inputs.map(([format, path]) => copyFile(join(repoRoot, path), join(root, `input.${format}`)))
+      ])
+      const backend = await startMockBackend({
+        responses: [
+          dynamicFunctionCallResponse('response-lo-loader', loader, 'load_workspace_dependencies', {}, {
+            namespace: 'daswork_app'
+          }),
+          (request) => {
+            const output = functionCallOutputText(JSON.parse(request.body) as unknown, loader) ?? ''
+            const verifiedPath = (label: string, hasVersion = false): string => {
+              const path = readInstructionPath(output, label, hasVersion)
+              if (!path || !isAbsolute(path) || !path.includes(`/versions/${archiveSha256}/`)) {
+                throw new Error(`Loader did not return the installed path for ${label}.`)
+              }
+              return path
+            }
+            const node = verifiedPath('Runtime Node', true)
+            const soffice = verifiedPath('- soffice')
+            const pdfinfo = verifiedPath('- pdfinfo')
+            const pdftoppm = verifiedPath('- pdftoppm')
+            const pdftotext = join(dirname(pdfinfo), 'pdftotext')
+            const commands = inputs.map(([format, , token]) =>
+              [
+                node, verifierPath, '--binary', soffice, '--input', join(root, `input.${format}`),
+                '--report-dir', workspaceReports, '--label', format,
+                '--mode', 'enabled', '--environment-class', 'app-server-restricted',
+                '--expected-pages', '1', '--expected-text', token, '--pdfinfo', pdfinfo,
+                '--pdftotext', pdftotext, '--pdftoppm', pdftoppm, '--expect-success'
+              ].map(shellQuote).join(' ') + ' || status=1'
+            )
+            return execCommandResponse('response-lo-convert', convert, {
+              cmd: ['status=0', ...commands, 'exit "$status"'].join('\n'),
+              workdir: root,
+              yield_time_ms: 30_000
+            })
+          },
+          assistantMessageResponse('response-lo-final', 'message-lo-final', 'LibreOffice conversions ran.')
+        ]
+      })
+      const logs: string[] = []
+      let app: ElectronApplication | undefined
+      const reportPathFor = async (format: string): Promise<string | undefined> => {
+        const entries = await readdir(workspaceReports).catch(() => [])
+        const directory = entries.find((name) => name.startsWith(`${format}-`))
+        if (!directory) return undefined
+        const path = join(workspaceReports, directory, 'report.json')
+        return access(path).then(() => path, () => undefined)
+      }
+
+      try {
+        app = await launchApp(backend, logs, {
+          cwd: root,
+          launchTimeoutMs: 90_000,
+          ...(packagedExecutable ? { executablePath: packagedExecutable, args: [] } : { args: [appRoot] }),
+          environment: { CODEX_APP_SERVER_BIN: undefined }
+        })
+        const page = await app.firstWindow()
+        collectRendererLogs(page, logs)
+        await createLocalProject(page, 'LibreOffice PDF conversion', root)
+        await expectPrimaryRuntimeReady(page, logs)
+        await sendComposerMessage(page, 'Convert the three workspace documents to PDF in the sandbox.')
+        await expect(page.locator('[data-role="assistant"]').last()).toContainText(
+          'LibreOffice conversions ran.', { timeout: 120_000 }
+        )
+        for (const [format] of inputs) {
+          await expect.poll(() => reportPathFor(format), { timeout: 210_000 }).toBeTruthy()
+          const receipt = JSON.parse(await readFile((await reportPathFor(format))!, 'utf8')) as unknown
+          expect(receipt).toMatchObject({
+            host: { platform: 'darwin', architecture: process.arch },
+            sandbox: { unixSocketBindDenied: true, elevated: false },
+            binary: { sha256: sourceReport.sofficeSha256 },
+            conversion: { exitCode: 0, timedOut: false },
+            pdf: { pages: 1, textFound: true, renderedPages: 1 },
+            passed: true
+          })
+        }
+        const body = providerResponseBodies(backend)
+        expect(functionCallOutputCount(body, loader)).toBeGreaterThan(0)
+        expect(functionCallOutputCount(body, convert)).toBeGreaterThan(0)
+        expect(logs.some((line) =>
+          codexPacketFromLog(line)?.message.method === 'item/commandExecution/requestApproval'
+        )).toBe(false)
+      } finally {
+        for (const [format, input] of inputs) {
+          const path = await reportPathFor(format)
+          if (!path) continue
+          const evidence = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>
+          const output = join(reportRoot, `${format}.json`)
+          await writeFile(output, JSON.stringify({
+            ...evidence,
+            archiveSha256,
+            target,
+            sourceReport,
+            sourceReportSha256: createHash('sha256').update(sourceReportBytes).digest('hex'),
+            verifierSha256: await sha256File(verifier),
+            fixture: input,
+            appServerExecutable: 'desktop pinned Codex CLI',
+            workflowRunId: process.env.GITHUB_RUN_ID,
+            desktopCommit: process.env.GITHUB_SHA
+          }, null, 2) + '\n')
+          for (const name of await readdir(dirname(path))) {
+            if (/^page-\d+\.png$/u.test(name)) {
+              await copyFile(join(dirname(path), name), join(reportRoot, `${format}-${name}`))
+            }
+          }
+          const pdf = join(dirname(path), 'output', 'input.pdf')
+          // The verifier always derives the PDF name from the Office fixture.
+          if (await access(pdf).then(() => true, () => false)) {
+            await copyFile(pdf, join(reportRoot, `${format}.pdf`))
+          }
+          await testInfo.attach(`libreoffice-${format}.json`, { path: output, contentType: 'application/json' })
+        }
+        await attachDiagnostics(testInfo, logs, backend, app)
+        await closeApp(app)
+        await backend.close()
+      }
+    })
+  })
+}
 
 if (p3bSampleOutput) {
   test('AT-P3B-MAIN-OVERLAP records normal chat and Main event-loop evidence during a cold Runtime install', async ({
@@ -747,12 +909,10 @@ function runtimeOfficeCommandResponse(
   const dependencies = parseWorkspaceDependencies(loaderOutput)
   const command = runtimeOfficeCommandSource(dependencies, workspace, skillContract)
 
-  return shellCommandResponse('response-runtime-command', runtimeCommandCallId, {
-    command,
-    // OfficeCLI creates the deck and emits per-slide SVG render evidence.
-    // Hosted runners can exceed the app-server command default on cold start;
-    // P3b still measures and enforces the cold-install performance budget.
-    timeout_ms: 120_000,
+  return execCommandResponse('response-runtime-command', runtimeCommandCallId, {
+    cmd: command,
+    workdir: workspace.root,
+    yield_time_ms: 10_000,
     sandbox_permissions: 'require_escalated',
     justification:
       'The signed Primary Runtime presentation command needs its one-time approved execution path.'

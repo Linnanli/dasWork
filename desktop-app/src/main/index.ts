@@ -118,15 +118,11 @@ import type { DesktopRuntimeConfig } from './runtimeConfig'
 import { loadPrimaryRuntimeStartupConfig } from './primaryRuntime/PrimaryRuntimeStartupConfig'
 import { resolvePrimaryRuntimeCacheRoot } from './primaryRuntime/primaryRuntimeCacheRoot'
 import {
-  FilePrimaryRuntimeManifestSequenceStore,
   FilePrimaryRuntimeTrustStateStore,
   FilePrimaryRuntimeUpdateJitterStore,
-  PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS,
   PrimaryRuntimeCapabilityPolicy,
   PrimaryRuntimeHttpClient,
   PrimaryRuntimeLocator,
-  PrimaryRuntimeProductConfigClient,
-  PrimaryRuntimeProductReleaseProvider,
   PrimaryRuntimePostInstallError,
   PrimaryRuntimeService,
   PrimaryRuntimeTlsPolicy,
@@ -283,28 +279,20 @@ async function createCodexRuntime(
   const primaryRuntimeCapabilities = new PrimaryRuntimeCapabilityPolicy(
     runtimeConfig.workspaceDependenciesFeatureEnabled ?? true
   )
-  const primaryRuntimeReleaseProvider = runtimeConfig.primaryRuntimeProductConfig
-    ? await createPrimaryRuntimeProductReleaseProvider(
-        runtimeConfig.primaryRuntimeProductConfig,
+  const primaryRuntimeReleaseProvider = runtimeConfig.primaryRuntimeManifest
+    ? await createPrimaryRuntimeManifestProvider(
+        runtimeConfig.primaryRuntimeManifest,
         primaryRuntimeCacheRoot
-      )
+      ).catch((error: unknown) => {
+        console.error('[primary-runtime] release configuration failed', error)
+        return undefined
+      })
     : runtimeConfig.primaryRuntimeRelease
       ? new TrustedPrimaryRuntimeReleaseProvider({
           ...runtimeConfig.primaryRuntimeRelease,
           archiveFormat: 'zip'
         })
-      : runtimeConfig.primaryRuntimeManifest
-        ? new SignedPrimaryRuntimeReleaseProvider({
-            ...runtimeConfig.primaryRuntimeManifest,
-            publicKeys: PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS,
-            sequenceStore: new FilePrimaryRuntimeManifestSequenceStore(
-              join(primaryRuntimeCacheRoot, 'release-sequence.json')
-            ),
-            trustState: new FilePrimaryRuntimeTrustStateStore(
-              join(primaryRuntimeCacheRoot, 'trust-state.json')
-            )
-          })
-        : undefined
+      : undefined
   const primaryRuntime = new PrimaryRuntimeService({
     locator: new PrimaryRuntimeLocator({
       env: process.env,
@@ -336,39 +324,64 @@ async function createCodexRuntime(
   const launch = await workbenchMetadataLaunch(accountRoot, process.env)
   const codexHome = resolveCodexHome(launch.env)
   let bundledPluginDescriptors = uniqueBundledPluginDescriptors([...desktopToolBridge.descriptors])
+  let skillBinding: {
+    root: string
+    manifestSha256: string
+    archiveSha256?: string
+    generation: number
+  } | undefined
+  const isSkillReady = (diagnostic: PrimaryRuntimeDiagnostic): boolean =>
+    Boolean(skillBinding &&
+      diagnostic.status === 'ready' &&
+      skillBinding.root === diagnostic.root &&
+      skillBinding.manifestSha256 === diagnostic.manifestSha256 &&
+      skillBinding.archiveSha256 === diagnostic.archiveSha256 &&
+      hostConnection.diagnostics()?.physicalConnectionActive &&
+      skillBinding.generation === hostConnection.diagnostics()?.generation)
+
   const reconcileBundledPluginCatalog = async ({
-    cleanupRuntimeSkills = false
+    diagnostic: selected
   }: {
-    cleanupRuntimeSkills?: boolean
-  } = {}): Promise<void> => {
-    const previousPrimaryRuntimeDescriptors = bundledPluginDescriptors.filter(
-      (descriptor) => descriptor.sourceKind === 'primary-runtime'
-    )
-    const diagnostic = await primaryRuntime.diagnoseDependencies({ recoverActivation: false })
-    const active = await reconcileBundledPlugins({
-      catalogClient: requireComposerContextClient(),
-      appDescriptors: desktopToolBridge.descriptors,
-      primaryRuntime,
-      hostCapabilities,
-      retiredPrimaryRuntimeDescriptors: previousPrimaryRuntimeDescriptors,
-      primaryRuntimeDiagnostic: diagnostic,
-      primaryRuntimeCacheRoot,
-      codexHome,
-      cleanupRuntimeSkills
-    })
-    // Each reconcile is a replacement of the committed desired set. Retaining
-    // historical Runtime descriptors makes a new bundle look healthy while its
-    // old skill remains enabled.
-    bundledPluginDescriptors = uniqueBundledPluginDescriptors(active.descriptors)
-    hostCapabilities.updatePrimaryRuntimeState({
-      diagnostic,
-      runtimePluginsSynchronized: diagnostic.status === 'ready' && active.status === 'ready'
-    })
-    if (active.status !== 'ready') {
-      throw new PrimaryRuntimePostInstallError(
-        active.failureStage ?? 'sync_plugins',
-        'Runtime-owned skills and bundled plugins did not reconcile successfully.'
-      )
+    diagnostic?: PrimaryRuntimeDiagnostic
+  }): Promise<void> => {
+    const diagnostic = selected ?? await primaryRuntime.diagnoseDependencies()
+    const lease = await hostConnection.acquireLease()
+    try {
+      const generation = hostConnection.diagnostics()?.generation
+      const active = await reconcileBundledPlugins({
+        catalogClient,
+        appDescriptors: desktopToolBridge.descriptors,
+        hostCapabilities,
+        retiredPrimaryRuntimeDescriptors: bundledPluginDescriptors.filter(
+          (descriptor) => descriptor.sourceKind === 'primary-runtime'
+        ),
+        diagnostic,
+        primaryRuntimeCacheRoot,
+        codexHome
+      })
+      bundledPluginDescriptors = uniqueBundledPluginDescriptors(active.descriptors)
+      if (!(await primaryRuntime.isCurrentDiagnostic(diagnostic))) return
+      if (active.status !== 'ready' || generation === undefined ||
+          generation !== hostConnection.diagnostics()?.generation ||
+          !hostConnection.diagnostics()?.physicalConnectionActive) {
+        skillBinding = undefined
+        hostCapabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: false })
+        primaryRuntime.notifySkillStatusChanged()
+        throw new PrimaryRuntimePostInstallError(
+          active.failureStage ?? 'reload_skills',
+          'Runtime-owned skills and bundled plugins did not reconcile successfully.'
+        )
+      }
+      skillBinding = diagnostic.status === 'ready' && diagnostic.root && diagnostic.manifestSha256
+        ? { root: diagnostic.root, manifestSha256: diagnostic.manifestSha256, archiveSha256: diagnostic.archiveSha256, generation }
+        : undefined
+      hostCapabilities.updatePrimaryRuntimeState({
+        diagnostic,
+        runtimePluginsSynchronized: isSkillReady(diagnostic)
+      })
+      primaryRuntime.notifySkillStatusChanged()
+    } finally {
+      await lease.release()
     }
   }
   const connection = createCodexNativeSharedConnection(launch)
@@ -418,7 +431,7 @@ async function createCodexRuntime(
     projectService: projectRuntimeServices.projectService,
     warn: (message) => console.warn(`[agent-role-catalog] ${message}`)
   })
-  composerContextClient = createCodexContextCatalogClient({
+  const catalogClient = createCodexContextCatalogClient({
     clientInfo: createCodexClientInfo(
       'daswork_desktop_composer_context',
       'DasWork Desktop Composer Context'
@@ -427,6 +440,7 @@ async function createCodexRuntime(
     connectionLifecycle: 'per-operation',
     acquireClient: (context) => hostConnection.acquireLease(context)
   })
+  composerContextClient = catalogClient
   mcpServerStatus = new McpServerStatusService({
     provider: composerContextClient
   })
@@ -508,21 +522,28 @@ async function createCodexRuntime(
   })
 
   primaryRuntime.setPostActivationHook(async (result) => {
+    skillBinding = undefined
+    hostCapabilities.updatePrimaryRuntimeState({
+      diagnostic: result.diagnostic,
+      runtimePluginsSynchronized: false
+    })
     await bundledPluginReconciler.run('primary-runtime-install', {
       propagateFailure: true,
-      cleanupRuntimeSkills: result === null
+      diagnostic: result.diagnostic
     })
+  }, isSkillReady)
+  hostConnection.setReconnectListener(() => {
+    skillBinding = undefined
+    primaryRuntimeCapabilities.invalidateLoaderFeatureCache()
+    hostCapabilities.invalidateRuntimeSkillReadiness()
+    primaryRuntime.notifySkillStatusChanged()
+    void bundledPluginReconciler.run('app-server-reconnected')
   })
 
   const primaryRuntimeUpdates = primaryRuntimeReleaseProvider
     ? new PrimaryRuntimeUpdateCoordinator({
         runtime: primaryRuntime,
-        pollIntervalMs: () =>
-          primaryRuntimeReleaseProvider instanceof PrimaryRuntimeProductReleaseProvider
-            ? primaryRuntimeReleaseProvider.pollIntervalMs(
-                runtimeConfig.primaryRuntimeProductConfig?.pollIntervalMs ?? 60 * 60 * 1000
-              )
-            : 60 * 60 * 1000,
+        pollIntervalMs: () => runtimeConfig.primaryRuntimeManifest?.pollIntervalMs ?? 60 * 60 * 1000,
         onUpdated: () => hostCapabilities.refresh(),
         onFailure: (error) => {
           console.warn('[primary-runtime] scheduled update check failed', error)
@@ -539,13 +560,7 @@ async function createCodexRuntime(
   // independent, Main-owned background work. Do not make a cold Runtime
   // install wait for marketplace synchronization: post-activation still uses
   // the same serial reconciler, so plugin/skill ordering remains intact.
-  void primaryRuntime
-    .diagnoseDependencies()
-    .then(() => bundledPluginReconciler.run('startup'))
-    .catch((error) => {
-      hostCapabilities.setBundledPluginsStatus('degraded')
-      console.warn('[primary-runtime] startup activation recovery failed', error)
-    })
+  void bundledPluginReconciler.run('startup')
   if (primaryRuntimeReleaseProvider) void primaryRuntimeUpdates?.start()
 
   const readNativeCapabilities = workbenchCapabilitiesReader(codexHome, composerContextClient)
@@ -629,52 +644,35 @@ async function startDesktopToolBridge(
   }
 }
 
-async function createPrimaryRuntimeProductReleaseProvider(
-  config: NonNullable<DesktopRuntimeConfig['primaryRuntimeProductConfig']>,
+async function createPrimaryRuntimeManifestProvider(
+  config: NonNullable<DesktopRuntimeConfig['primaryRuntimeManifest']>,
   cacheRoot: string
-): Promise<PrimaryRuntimeProductReleaseProvider> {
-  const trustState = new FilePrimaryRuntimeTrustStateStore(join(cacheRoot, 'trust-state.json'))
-  const manifestSequenceStore = new FilePrimaryRuntimeManifestSequenceStore(
-    join(cacheRoot, 'release-sequence.json')
-  )
+): Promise<SignedPrimaryRuntimeReleaseProvider> {
   const packagedLoopbackTestCaPath = resolvePackagedLoopbackTestCaPath(config)
   const localTestCaPath = app.isPackaged ? packagedLoopbackTestCaPath : config.localTestCaPath
   const tlsPolicy = await PrimaryRuntimeTlsPolicy.create({
     production: app.isPackaged,
     allowPackagedLoopbackTestCa: packagedLoopbackTestCaPath !== undefined,
     localTestCaPath,
-    allowedOrigins: [...config.allowedConfigOrigins, ...config.allowedManifestOrigins]
+    allowedOrigins: config.allowedOrigins
   })
   const httpClient = new PrimaryRuntimeHttpClient({
-    allowedOrigins: [...config.allowedConfigOrigins, ...config.allowedManifestOrigins],
+    allowedOrigins: config.allowedOrigins,
     production: app.isPackaged,
     ...(tlsPolicy ? { fetchImpl: tlsPolicy.fetchImpl } : {})
   })
-  return new PrimaryRuntimeProductReleaseProvider({
-    configClient: new PrimaryRuntimeProductConfigClient({
-      configUrl: config.configUrl,
-      channel: config.channel,
-      configPublicKeys: config.configPublicKeys,
-      allowedConfigOrigins: config.allowedConfigOrigins,
-      allowedManifestOrigins: config.allowedManifestOrigins,
-      httpClient
-    }),
-    trustState,
-    createManifestProvider: (verifiedConfig) =>
-      new SignedPrimaryRuntimeReleaseProvider({
-        manifestUrl: verifiedConfig.manifestUrl,
-        allowedOrigins: config.allowedManifestOrigins,
-        channel: config.channel,
-        publicKeys: config.manifestPublicKeys,
-        sequenceStore: manifestSequenceStore,
-        httpClient,
-        trustState
-      })
+  return new SignedPrimaryRuntimeReleaseProvider({
+    manifestUrl: config.manifestUrl,
+    allowedOrigins: config.allowedOrigins,
+    channel: config.channel,
+    publicKeys: config.publicKeys,
+    trustState: new FilePrimaryRuntimeTrustStateStore(join(cacheRoot, 'trust-state.json')),
+    httpClient
   })
 }
 
 function resolvePackagedLoopbackTestCaPath(
-  config: NonNullable<DesktopRuntimeConfig['primaryRuntimeProductConfig']>
+  config: NonNullable<DesktopRuntimeConfig['primaryRuntimeManifest']>
 ): string | undefined {
   if (!app.isPackaged) return undefined
 
@@ -684,7 +682,7 @@ function resolvePackagedLoopbackTestCaPath(
     throw new Error('Packaged Primary Runtime test CA requires the feed E2E opt-in.')
   }
   if (
-    ![config.configUrl, ...config.allowedConfigOrigins, ...config.allowedManifestOrigins].every(
+    ![config.manifestUrl, ...config.allowedOrigins].every(
       isLoopbackHttpsUrl
     )
   ) {
@@ -711,40 +709,22 @@ function isLoopbackHttpsUrl(value: string): boolean {
 async function reconcileBundledPlugins(input: {
   catalogClient: NonNullable<typeof composerContextClient>
   appDescriptors: readonly BundledPluginDescriptor[]
-  primaryRuntime: PrimaryRuntimeService
   hostCapabilities: DesktopHostCapabilityRuntime
   retiredPrimaryRuntimeDescriptors: readonly BundledPluginDescriptor[]
-  primaryRuntimeDiagnostic?: PrimaryRuntimeDiagnostic
-  primaryRuntimeDescriptors?: readonly BundledPluginDescriptor[]
+  diagnostic: PrimaryRuntimeDiagnostic
   primaryRuntimeCacheRoot?: string
   codexHome: string
-  cleanupRuntimeSkills?: boolean
-  requireReady?: boolean
 }): Promise<{
   descriptors: BundledPluginDescriptor[]
   status: 'ready' | 'degraded' | 'unavailable'
   failureStage?: 'sync_plugins' | 'sync_skills' | 'reload_skills'
 }> {
-  const diagnostic =
-    input.primaryRuntimeDiagnostic ?? (await input.primaryRuntime.diagnoseDependencies())
-  const primaryDescriptors =
-    input.primaryRuntimeDescriptors ??
-    (await readPrimaryRuntimeBundledPluginDescriptors(diagnostic).catch((error) => {
-      console.warn('[bundled-plugins] failed to read primary runtime descriptors', error)
-      return []
-    }))
+  const { diagnostic } = input
+  const primaryDescriptors = await readPrimaryRuntimeBundledPluginDescriptors(diagnostic)
   const descriptors = uniqueBundledPluginDescriptors([
     ...input.appDescriptors,
     ...primaryDescriptors
   ])
-  const hasRuntimeSkills =
-    diagnostic.status === 'ready' && Boolean(diagnostic.manifest?.bundledSkills?.length)
-  if (descriptors.length === 0 && !hasRuntimeSkills && !input.cleanupRuntimeSkills) {
-    input.hostCapabilities.setBundledPluginsStatus('unavailable')
-    if (input.requireReady) throw new Error('Bundled plugin desired set is empty.')
-    return { descriptors: [], status: 'unavailable', failureStage: 'sync_plugins' }
-  }
-
   const retiredDescriptors = await retiredPrimaryRuntimeDescriptorsForReconcile({
     catalogClient: input.catalogClient,
     cacheRoot: input.primaryRuntimeCacheRoot,
@@ -759,23 +739,11 @@ async function reconcileBundledPlugins(input: {
     retiredPluginIds: ['codex-app-tools@dascowork-bundled'],
     invalidateCaches: () => input.hostCapabilities.refresh(),
     syncRuntimeSkills: async () => {
-      if (input.cleanupRuntimeSkills) {
-        const transaction = await new RuntimeOwnedSkillManager({
-          codexHome: input.codexHome,
-          runtimeRoot: input.codexHome,
-          bundleVersion: 'recovery-without-active-runtime',
-          manifest: { bundledSkills: [] }
-        }).reconcileWithRollback()
-        return transaction.rollback
-      }
-      if (diagnostic.status !== 'ready' || !diagnostic.root || !diagnostic.manifest) return
-      const transaction = await new RuntimeOwnedSkillManager({
-        codexHome: input.codexHome,
-        runtimeRoot: diagnostic.root,
-        bundleVersion: diagnostic.manifest.bundleVersion,
-        manifest: diagnostic.manifest
-      }).reconcileWithRollback()
-      return transaction.rollback
+      const runtime = diagnostic.status === 'ready' && diagnostic.root && diagnostic.manifest
+        ? { runtimeRoot: diagnostic.root, bundleVersion: diagnostic.manifest.bundleVersion, manifest: diagnostic.manifest }
+        : { runtimeRoot: input.codexHome, bundleVersion: 'unavailable', manifest: { bundledSkills: [] } }
+      const result = await new RuntimeOwnedSkillManager({ codexHome: input.codexHome, ...runtime }).reconcile()
+      return result.skillPaths
     }
   }).reconcile()
   input.hostCapabilities.setBundledPluginsStatus(
@@ -783,9 +751,6 @@ async function reconcileBundledPlugins(input: {
   )
   if (result.status !== 'ready') {
     console.warn('[bundled-plugins] reconcile degraded', result.failures)
-  }
-  if (input.requireReady && result.status !== 'ready') {
-    throw new Error('Runtime-owned bundled plugins did not reconcile successfully.')
   }
   return {
     descriptors,
