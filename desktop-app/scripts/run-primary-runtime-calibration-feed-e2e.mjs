@@ -106,7 +106,8 @@ try {
       }
       if (e2eStatus !== 0) process.exitCode = e2eStatus
       else {
-        const r07Status = await run(
+        await writeReceipt(options.output, fixture, samplePaths)
+        process.exitCode = await run(
           process.execPath,
           [
             'node_modules/@playwright/test/cli.js',
@@ -118,8 +119,6 @@ try {
           ],
           environment
         )
-        if (r07Status !== 0) process.exitCode = r07Status
-        else await writeReceipt(options.output, fixture, samplePaths)
       }
     }
   }
