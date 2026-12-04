@@ -36,6 +36,7 @@
 - 当前 TypeScript Native Pipe/MCP bridge 只算工程兼容实现；在 OS 级 peer identity、generation/ancestry 校验和 bundle provenance 独立审查完成前，它仍受 `AT-PIPE-*`、`AT-BUNDLE-01` 公开发布门禁约束。不得把路径权限或随机端点名当成完整认证。
 - 涉及 `thread/start`、`thread/resume`、`turn/start`、approval、sandbox、cwd、MCP、dynamic tools、elicitation 或 recovery 的改动，优先确认应落在 AI-free client、Main runtime、Main appTools/primaryRuntime 还是 Renderer；由于本仓库禁止修改 app-server，若协议不支持所需能力，应先暴露并讨论边界，而不是在桌面端伪造语义。
 - 工具或 Runtime 降级不得拖垮普通聊天。`codex-chat:attach` 只重连现有 run 并重放 journal，不创建新 turn。
+- **内置 Skill 跟随定义其工具用法的组件发布。** 面向桌面功能的 Skill 放在 `desktop-app/resources/bundled-plugins/` 下的所属插件中。需要与 Primary Runtime 工具版本同步的 Skill 放在 `primary-runtime/skills/`，随工具一起升级和回退，例如 `officecli`。
 - 原生 `dynamicTools` 在创建 thread 时按工具快照发布，恢复时不重新发布；已发布工具的实际可用性和 Runtime 依赖仍在调用时检查。MCP/Pipe 列表由同一注册表按查询上下文生成。`item/tool/call` 属于宿主工具调用，不进入审批分支。
 
 ## 按需查阅
