@@ -185,7 +185,9 @@ async function smokeDocumentDependencies() {
     ];
     const soffice = await runCommand("libreoffice-version", binaries.soffice, [...profileAndFlags, "--version"], undefined, { captureOutput: true });
     const component = sourceLock.components.native.find((entry) => entry.capability === "libreoffice" && entry.platforms.includes(target));
-    if (!soffice.output.toString().includes(`LibreOffice ${component.version}`)) {
+    const [productName, version] = soffice.output.toString("utf8").trim().split(/\s+/u);
+    const expectedProductName = sourceReport ? "LibreOfficeDev" : "LibreOffice";
+    if (productName !== expectedProductName || version !== component.version) {
       throw new Error("AT-RT-INPUT-01 blocked: bundled LibreOffice version differs from lock.");
     }
     smokeCommands.push(stripCommandOutput(soffice));
