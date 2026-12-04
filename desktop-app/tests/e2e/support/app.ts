@@ -78,13 +78,16 @@ export async function launchApp(
     const session = backend.openSession ? await backend.openSession(userDataDir) : undefined
     const executablePath: unknown = options.executablePath ?? electronExecutable
     if (typeof executablePath !== 'string') throw new Error('Real Electron executable unavailable')
+    const inherited = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'PATH')
+    )
     app = await electron.launch({
       executablePath,
       args: options.args ?? ['.'],
       cwd: options.cwd ?? appRoot,
       env: Object.fromEntries(
         Object.entries({
-          ...process.env,
+          ...inherited,
           CODEX_ASP_DEBUG_PACKETS: '1',
           CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1',
           CODEX_HOME: codexHomeDir,
@@ -95,6 +98,7 @@ export async function launchApp(
           TMP: e2eTempRoot(),
           DASWORK_ENTERPRISE_API_BASE_URL: session?.baseUrl ?? backend.baseUrl,
           CODEX_APP_SERVER_BIN: session?.nativeLauncher,
+          NODE_EXTRA_CA_CERTS: session?.caPath ?? process.env.NODE_EXTRA_CA_CERTS,
           ...options.environment,
           PATH:
             (session ? session.nativeCommandPath + delimiter : '') +
@@ -109,6 +113,9 @@ export async function launchApp(
     const page = await app.firstWindow()
     await page.waitForFunction(() => Boolean(window.desktopApp?.enterprise))
     const state = await page.evaluate(() => window.desktopApp.enterprise.getState())
+    if (state.state.status === 'unavailable') {
+      throw new Error(`Enterprise test session unavailable (${state.state.errorCode})`)
+    }
     if (state.state.status !== 'authenticated') {
       await page.getByLabel('账号', { exact: true }).fill(options.enterprise?.login ?? 'e2e.member')
       await page

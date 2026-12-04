@@ -22,6 +22,7 @@ import {
 } from './support/app'
 import { createLocalProject, sendComposerMessage } from './support/chatActions'
 import {
+  measureR07RenderedSlide,
   openR07PresentationInWorkspace,
   renderedSlideMetrics,
   verifyR07RenderedSlides,
@@ -262,6 +263,7 @@ if (libreOfficeReportDirectory) {
             sandbox: { unixSocketBindDenied: true, elevated: false },
             binary: { sha256: sourceReport.sofficeSha256 },
             conversion: { exitCode: 0, timedOut: false },
+            directories: { profileCleanup: 'removed' },
             pdf: { pages: 1, textFound: true, renderedPages: 1 },
             passed: true
           })
@@ -275,54 +277,72 @@ if (libreOfficeReportDirectory) {
               codexPacketFromLog(line)?.message.method === 'item/commandExecution/requestApproval'
           )
         ).toBe(false)
+        expect(recordSandboxSettings(logs)).not.toBe('unavailable')
       } finally {
-        for (const [format, input] of inputs) {
-          const path = await reportPathFor(format)
-          if (!path) continue
-          const evidence = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>
-          const output = join(reportRoot, `${format}.json`)
-          await writeFile(
-            output,
-            JSON.stringify(
-              {
-                ...evidence,
-                archiveSha256,
-                target,
-                sourceReport,
-                sourceReportSha256: createHash('sha256').update(sourceReportBytes).digest('hex'),
-                verifierSha256: await sha256File(verifier),
-                fixture: input,
-                appServerExecutable: 'desktop pinned Codex CLI',
-                workflowRunId: process.env.GITHUB_RUN_ID,
-                desktopCommit: process.env.GITHUB_SHA
-              },
-              null,
-              2
-            ) + '\n'
-          )
-          for (const name of await readdir(dirname(path))) {
-            if (/^page-\d+\.png$/u.test(name)) {
-              await copyFile(join(dirname(path), name), join(reportRoot, `${format}-${name}`))
+        try {
+          const appServerSandbox = recordSandboxSettings(logs)
+          const sourceReportSha256 = createHash('sha256').update(sourceReportBytes).digest('hex')
+          const verifierSha256 = await sha256File(verifier)
+          for (const [format, input] of inputs) {
+            const path = await reportPathFor(format)
+            const evidence = path
+              ? (JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>)
+              : {
+                  passed: false,
+                  conversion: 'not tested',
+                  failureStage: 'conversion-report-missing'
+                }
+            const visuals = []
+            if (path) {
+              for (const name of await readdir(dirname(path))) {
+                if (!/^page-\d+\.png$/u.test(name)) continue
+                const source = join(dirname(path), name)
+                const metrics = await measureR07RenderedSlide(source)
+                visuals.push({ name, ...metrics, nonblank: metrics.nonWhiteRatio > 0 })
+                await copyFile(source, join(reportRoot, `${format}-${name}`))
+              }
+              const pdf = join(dirname(path), 'output', 'input.pdf')
+              if (
+                await access(pdf).then(
+                  () => true,
+                  () => false
+                )
+              ) {
+                await copyFile(pdf, join(reportRoot, `${format}.pdf`))
+              }
             }
-          }
-          const pdf = join(dirname(path), 'output', 'input.pdf')
-          // The verifier always derives the PDF name from the Office fixture.
-          if (
-            await access(pdf).then(
-              () => true,
-              () => false
+            const output = join(reportRoot, `${format}.json`)
+            await writeFile(
+              output,
+              JSON.stringify(
+                {
+                  ...evidence,
+                  archiveSha256,
+                  target,
+                  sourceReport,
+                  sourceReportSha256,
+                  verifierSha256,
+                  fixture: input,
+                  appServerExecutable: 'desktop pinned Codex CLI',
+                  appServerSandbox,
+                  visualChecks: visuals.length ? visuals : 'not tested',
+                  workflowRunId: process.env.GITHUB_RUN_ID,
+                  desktopCommit: process.env.GITHUB_SHA
+                },
+                null,
+                2
+              ) + '\n'
             )
-          ) {
-            await copyFile(pdf, join(reportRoot, `${format}.pdf`))
+            await testInfo.attach(`libreoffice-${format}.json`, {
+              path: output,
+              contentType: 'application/json'
+            })
           }
-          await testInfo.attach(`libreoffice-${format}.json`, {
-            path: output,
-            contentType: 'application/json'
-          })
+        } finally {
+          await attachDiagnostics(testInfo, logs, backend, app)
+          await closeApp(app)
+          await backend.close()
         }
-        await attachDiagnostics(testInfo, logs, backend, app)
-        await closeApp(app)
-        await backend.close()
       }
     })
   })
@@ -1883,6 +1903,18 @@ async function writeR07LiveTraceReport(input: {
   }
   await mkdir(dirname(input.path), { recursive: true })
   await writeFile(input.path, `${JSON.stringify(report, null, 2)}\n`, { mode: 0o600 })
+}
+
+function recordSandboxSettings(logs: readonly string[]): object | 'unavailable' {
+  for (const line of [...logs].reverse()) {
+    const packet = codexPacketFromLog(line)
+    if (packet?.direction !== 'outbound') continue
+    const { method, params } = packet.message
+    if ((method !== 'turn/start' && method !== 'thread/start') || !isRecord(params)) continue
+    const sandbox = params.sandboxPolicy ?? params.sandbox
+    if (sandbox) return { method, sandbox, approvalPolicy: params.approvalPolicy ?? 'unavailable' }
+  }
+  return 'unavailable'
 }
 
 function parseR07AppServerTrace(logs: readonly string[]): {

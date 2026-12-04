@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, mkdtemp, readdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { arch, platform, release } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -13,6 +13,7 @@ const options = parseArgs(process.argv.slice(2));
 await mkdir(options.reportDir, { recursive: true });
 const runDir = await mkdtemp(join(options.reportDir, `${options.label}-`));
 const outputDir = join(runDir, "output");
+const profileDir = join(runDir, "profile");
 await mkdir(outputDir);
 const originalDirectory = process.cwd();
 process.chdir(runDir);
@@ -23,7 +24,7 @@ const args = [
   ...(options.mode === "default" ? [] : ["-env:DASWORK_HEADLESS_NO_IPC=1"]),
   ...(options.mode === "switch-only" ? [] : ["--headless"]),
   "--nologo", "--norestore",
-  `-env:UserInstallation=${pathToFileURL(join(runDir, "profile")).href}`,
+  `-env:UserInstallation=${pathToFileURL(profileDir).href}`,
   "--convert-to", "pdf", "--outdir", outputDir, input,
 ];
 const startedAt = new Date().toISOString();
@@ -64,6 +65,10 @@ const passed = probe.denied && conversion.exitCode === 0 && !conversion.timedOut
   && pdf?.pages === options.expectedPages && pdf.textFound
   && pdf.pdfinfoExitCode === 0 && pdf.pdftotextExitCode === 0
   && pdf.renderExitCode === 0 && pdf.renderedPages === options.expectedPages;
+const profileCleanup = await rm(profileDir, { recursive: true, force: true }).then(
+  () => "removed",
+  (error) => ({ errorCode: error.code ?? "unavailable" }),
+);
 const report = {
   schemaVersion: "daswork-libreoffice-sandbox.v1",
   label: options.label, environmentClass: options.environmentClass,
@@ -72,6 +77,12 @@ const report = {
   binary: { path: binary, sha256: await sha256(binary) },
   input: { path: input, sha256: await sha256(input) },
   command: { executable: binary, args, timeoutMs: options.timeoutMs },
+  environment: {
+    LANG: process.env.LANG ?? null,
+    TMPDIR: process.env.TMPDIR ?? null,
+    XDG_CACHE_HOME: process.env.XDG_CACHE_HOME ?? null,
+  },
+  directories: { profileDir, outputDir, profileCleanup },
   startedAt, completedAt: new Date().toISOString(), durationMs: Math.round(performance.now() - start),
   conversion, pdf, passed,
 };
@@ -132,5 +143,15 @@ async function run(command, args, timeoutMs) {
     child.once("close", (exitCode, signal) => finish({ exitCode, signal, error: null }));
   });
   clearTimeout(timer);
-  return { ...result, timedOut, stdout, stderr };
+  return { ...result, timedOut, stdout, stderr, processGroupAfterExit: processGroupState(child.pid) };
+}
+
+function processGroupState(pid) {
+  if (!pid) return "unavailable";
+  try {
+    process.kill(-pid, 0);
+    return "present";
+  } catch (error) {
+    return error.code === "ESRCH" ? "empty" : "unavailable";
+  }
 }
