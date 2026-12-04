@@ -49,6 +49,103 @@ jobs:
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
 
+      - name: Prove the isolated launcher has live Codex stdio
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync, spawn } from 'node:child_process'
+          import { createHash } from 'node:crypto'
+          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+          import { join } from 'node:path'
+          import { createInterface } from 'node:readline'
+          import { pathToFileURL } from 'node:url'
+
+          const fixture = process.env.RUNNER_TEMP
+          const desktop = join(process.env.GITHUB_WORKSPACE, 'desktop-app')
+          const locked = JSON.parse(readFileSync(join(desktop, 'package-lock.json'), 'utf8'))
+            .packages['node_modules/@openai/codex-win32-x64']
+          const binaryBundle = await fetch(locked.resolved)
+          if (!binaryBundle.ok) throw new Error('Locked native test CLI download failed')
+          const bytes = Buffer.from(await binaryBundle.arrayBuffer())
+          const sri = 'sha512-' + createHash('sha512').update(bytes).digest('base64')
+          if (sri !== locked.integrity) throw new Error('Locked native test CLI integrity check failed')
+          const nativeRoot = join(fixture, 'daswork-native-cli-probe')
+          mkdirSync(nativeRoot)
+          const archive = join(nativeRoot, 'codex.tgz')
+          writeFileSync(archive, bytes)
+          execFileSync(join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xzf', archive, '-C', nativeRoot])
+          const native = join(nativeRoot, 'package', 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe')
+          const { createPrimaryRuntimeLocalTls } = await import(
+            pathToFileURL(join(desktop, 'scripts', 'lib', 'primary-runtime-local-tls.mjs')).href
+          )
+          const { caPath } = await createPrimaryRuntimeLocalTls(fixture)
+          writeFileSync(join(fixture, 'native-cli-path.txt'), native)
+
+          function probe(label, command, extraEnvironment) {
+            return new Promise((resolve, reject) => {
+              const home = join(fixture, 'daswork-' + label.toLowerCase())
+              mkdirSync(home)
+              const processHandle = spawn(command, ['app-server', '--listen', 'stdio://'], {
+                cwd: desktop,
+                env: { ...process.env, CODEX_HOME: home, ...extraEnvironment },
+                windowsHide: true,
+                stdio: ['pipe', 'pipe', 'pipe']
+              })
+              const request = (packet) => processHandle.stdin.write(JSON.stringify(packet) + '\n')
+              const stages = new Set()
+              let output = ''
+              processHandle.stderr.setEncoding('utf8').on('data', (chunk) => {
+                if (output.length < 8192) output += chunk
+              })
+              const packets = createInterface({ input: processHandle.stdout })
+              const timeout = setTimeout(() => {
+                stages.add('RPC_TIMEOUT')
+                processHandle.kill()
+              }, 20000)
+              const exceptions = {
+                'COMMAND_ARGUMENTS': /unexpected argument|unrecognized subcommand|invalid value/i,
+                'CA_FILE': /ca certificate|ca bundle|custom.ca|cert.*\.pem/i,
+                'WINDOWS_HANDLE': /handle is invalid|invalid handle/i,
+                'NATIVE_PROCESS': /Win32Exception|CreateProcess/i,
+                'WINDOWS_LAUNCHER_IO': /FileNotFoundException|DirectoryNotFoundException|IOException/i,
+                'WINDOWS_LAUNCHER_TASK': /AggregateException|StandardError has not been redirected/i,
+                'RUST_PANIC': /panicked at/i
+              }
+              packets.on('line', (line) => {
+                let response
+                try { response = JSON.parse(line) } catch { stages.add('NON_JSON_STDOUT'); return }
+                if (response.error && [1, 2].includes(response.id)) stages.add('RPC_ERROR')
+                if (response.id === 1 && response.result) {
+                  stages.add('INITIALIZE_RECEIVED')
+                  request({ method: 'initialized' })
+                  request({ id: 2, method: 'model/list', params: { includeHidden: false } })
+                }
+                if (response.id === 2 && Array.isArray(response.result?.data)) {
+                  stages.add('MODEL_CATALOG_RECEIVED')
+                  processHandle.stdin.end()
+                }
+              })
+              processHandle.on('error', () => stages.add('SPAWN_ERROR'))
+              processHandle.stdin.on('error', () => stages.add('STDIN_ERROR'))
+              processHandle.on('close', (code) => {
+                clearTimeout(timeout)
+                for (const [stage, pattern] of Object.entries(exceptions)) {
+                  if (pattern.test(output)) stages.add(stage)
+                }
+                if (output.length && ![...Object.values(exceptions)].some((p) => p.test(output))) {
+                  stages.add('UNCLASSIFIED_STDERR')
+                }
+                console.log(label, 'exit', code, ...stages)
+                if (code === 0 && stages.has('MODEL_CATALOG_RECEIVED')) resolve()
+                else reject(new Error(label + ' failed bounded interactive RPC check'))
+              })
+              request({ id: 1, method: 'initialize', params: { clientInfo: { name: 'daswork-e2e', version: '0.1.0' } } })
+            })
+          }
+          await probe('PINNED_BINARY', native, { CODEX_CA_CERTIFICATE: caPath })
+          await probe('WINDOWS_FIXTURE', join(fixture, 'daswork-codex-launcher-check.exe'), {})
+          NODE
+
       - name: Verify the checkout bytes of the packaged credential helper
         shell: bash
         run: |
@@ -65,60 +162,6 @@ jobs:
         run: |
           echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
           node desktop-app/scripts/verify-pinned-codex-cli.mjs
-
-      - name: Prove the compiled Windows fixture forwards real Codex RPC
-        shell: bash
-        run: |
-          node --input-type=module <<'NODE'
-          import { spawn } from 'node:child_process'
-          import { writeFileSync } from 'node:fs'
-          import { createRequire } from 'node:module'
-          import { dirname, join } from 'node:path'
-          import { createInterface } from 'node:readline'
-
-          const fixture = process.env.RUNNER_TEMP
-          const desktop = join(process.env.GITHUB_WORKSPACE, 'desktop-app')
-          const requireDesktop = createRequire(join(desktop, 'package.json'))
-          const requireCodex = createRequire(requireDesktop.resolve('@openai/codex/package.json'))
-          const nativeRoot = dirname(requireCodex.resolve('@openai/codex-win32-x64/package.json'))
-          const native = join(nativeRoot, 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe')
-          writeFileSync(join(fixture, 'native-cli-path.txt'), native)
-          const launcher = spawn(join(fixture, 'daswork-codex-launcher-check.exe'), ['app-server', '--listen', 'stdio://'], {
-            cwd: desktop,
-            env: { ...process.env, CODEX_HOME: join(fixture, 'daswork-codex-launcher-probe') },
-            windowsHide: true,
-            stdio: ['pipe', 'pipe', 'ignore']
-          })
-          const request = (packet) => launcher.stdin.write(JSON.stringify(packet) + '\n')
-          let modelCatalogReceived = false
-          const packets = createInterface({ input: launcher.stdout })
-          const timeout = setTimeout(() => {
-            launcher.kill()
-            console.error('Windows launcher RPC probe timed out')
-            process.exitCode = 1
-          }, 20000)
-          packets.on('line', (line) => {
-            const response = JSON.parse(line)
-            if (response.id === 1 && response.result) {
-              console.log('launcher: INITIALIZE_RECEIVED')
-              request({ method: 'initialized' })
-              request({ id: 2, method: 'model/list', params: { includeHidden: false } })
-            }
-            if (response.id === 2 && Array.isArray(response.result?.data)) {
-              console.log('launcher: MODEL_CATALOG_RECEIVED')
-              modelCatalogReceived = true
-              launcher.stdin.end()
-            }
-          })
-          launcher.on('close', (code) => {
-            clearTimeout(timeout)
-            if (code !== 0 || !modelCatalogReceived) {
-              console.error('Windows launcher did not complete the Codex RPC probe')
-              process.exitCode = 1
-            }
-          })
-          request({ id: 1, method: 'initialize', params: { clientInfo: { name: 'daswork-e2e', version: '0.1.0' } } })
-          NODE
 
       - name: Download the same-run target-native build artifact for P3 validation
         uses: actions/download-artifact@v8

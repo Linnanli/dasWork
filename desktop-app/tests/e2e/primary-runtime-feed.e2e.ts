@@ -136,7 +136,7 @@ if (libreOfficeReportDirectory) {
     expect(sourceReport.configuration.arguments).toContain('--without-dotnet')
 
     const inputs = [
-      ['docx', 'primary-runtime/fixtures/officecli/complex-existing.docx', '既有DOCX中文段落'],
+      ['docx', 'primary-runtime/fixtures/officecli/complex-existing.docx', '中文段落'],
       ['xlsx', 'primary-runtime/fixtures/officecli/complex-existing.xlsx', '25'],
       ['pptx', 'desktop-app/tests/e2e/fixtures/artifact-presentation.pptx', 'Artifact PPTX']
     ] as const
