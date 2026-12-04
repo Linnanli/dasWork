@@ -1,17 +1,58 @@
 # macOS LibreOffice sandbox verification
 
-> Current note, 2026-09-27: this page preserves v1/v2 LibreOffice rollback
-> evidence. The current Office runtime release path is OfficeCLI-based; smoke
-> and release gates should use `smoke:office-runtime` and the signed Primary
-> Runtime feed instead of LibreOffice rendering.
+## Current status
 
-Date: 2026-09-27. This record belongs to the execution of
-`.omx/plans/2026-09-27-libreoffice-macos-sandbox.md`. A conversion outside a
-sandbox, a Codex tool sandbox, and a real app-server restricted turn are three
-different test environments. Results below must not be transferred between
-them.
+As of 2026-12-04, the first candidate for the Primary Runtime redesign is
+a project-built macOS `soffice` with the existing opt-in headless patch.
+The patch applies to the pinned LibreOffice source. A separate Codex Runtime
+build converted DOCX, XLSX, and PPTX in the Intel Mac Codex tool sandbox.
+Native builds and conversions in real dasCowork app-server sandbox turns
+remain pending on both Intel and Apple Silicon.
+[Primary Runtime implementation plan](<../需求文档/Primary Runtime 改造/Primary Runtime 改造执行计划.md>)
 
-## Baseline
+## Codex Runtime reference
+
+On 2026-12-04, the default Codex tool sandbox on Intel macOS (Darwin 25.5.0,
+x86_64) denied the AF_UNIX bind probe with `EPERM`. The installed Codex
+Runtime wrapper at
+`~/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override/soffice`
+ran all three conversions in that environment. Each run had a fresh
+LibreOffice user profile and output directory.
+
+| Repository fixture | Result |
+| --- | --- |
+| [DOCX](../../primary-runtime/fixtures/officecli/complex-existing.docx) | Exit 0, one PDF page, representative text extracted. |
+| [XLSX](../../primary-runtime/fixtures/officecli/complex-existing.xlsx) | Exit 0, one PDF page, representative text extracted. |
+| [PPTX](../../desktop-app/tests/e2e/fixtures/artifact-presentation.pptx) | Exit 0, one PDF page, `Artifact PPTX` extracted, one PNG rendered by Poppler. |
+
+The PPTX check used the comparison driver's `default` mode. DOCX and XLSX
+also used separate writable `XDG_CACHE_HOME` directories. Page rendering
+was checked on the PPTX output. The local component manifest
+`dependencies/native/libreoffice-headless/manifest.json` records a source
+reference and a patch digest. The contents of the Codex patch are unavailable.
+
+## Upstream precedents
+
+- Collabora's macOS LibreOfficeKit config enables `--enable-macosx-sandbox`.
+  The LibreOffice request handler keeps processing requests while omitting
+  `SingleOfficeIPC`. The build flag also brings app-bundle signing
+  requirements. The project patch applies the IPC behavior to opted-in
+  headless invocations.
+  [Collabora build change](https://www.mail-archive.com/libreoffice%40lists.freedesktop.org/msg359633.html) ·
+  [LibreOffice request handler](https://github.com/LibreOffice/core/blob/cf55f45554a356e77e7977c6a28679069017157f/desktop/source/app/officeipcthread.cxx#L664-L678) ·
+  [Configure option](https://github.com/LibreOffice/core/blob/cf55f45554a356e77e7977c6a28679069017157f/configure.ac#L2190-L2195)
+- SlimLO runs a separate LibreOfficeKit worker and communicates over standard
+  input and output. LibreOfficeKit calls `RequestHandler::Enable(false)`.
+  SlimLO's conversion implementation currently accepts DOCX. Supporting XLSX
+  and PPTX through this route would require a custom worker and build.
+  [SlimLO design](https://github.com/mapo80/libreoffice-to-pdf#how-it-works) ·
+  [SlimLO format check](https://github.com/mapo80/libreoffice-to-pdf/blob/main/slimlo-api/src/slimlo.cxx#L329-L346) ·
+  [LibreOfficeKit initialization](https://github.com/LibreOffice/core/blob/cf55f45554a356e77e7977c6a28679069017157f/desktop/source/lib/init.cxx#L8368-L8380)
+
+## Historical baseline (2026-09-27)
+
+The original experiment was tracked in
+`.omx/plans/2026-09-27-libreoffice-macos-sandbox.md`.
 
 The working tree had pre-existing edits at the start of this task. The initial
 `git status --short` was saved outside the repository at
@@ -66,14 +107,13 @@ Store one JSON report per conversion, including failures:
 An unrun field must say `not tested`; an unavailable signal must say
 `unavailable`. Exit zero or a nonempty PDF alone is insufficient.
 
-## Current acceptance status
+## Project patch
 
-The baseline above is established. The proposed patch is recorded in
-`primary-runtime/patches/libreoffice-macos-headless-no-ipc.patch`, bound by
-`primary-runtime/libreoffice-build.lock.json` to the immutable upstream tag
-commit `cf55f45554a356e77e7977c6a28679069017157f` and source archive
-SHA-256 `10cf530dcbf171ff40c34c9c2a32d43d0bd8a7fa00150b99667ac820b40e9aa5`.
-The archive was downloaded to `/private/tmp/dascowork-lo-source-26.8.0.3/`.
+The [project patch](../../primary-runtime/patches/libreoffice-macos-headless-no-ipc.patch)
+is bound by the [build lock](../../primary-runtime/libreoffice-build.lock.json)
+to LibreOffice 26.8.0.3 commit `cf55f45554a356e77e7977c6a28679069017157f`
+and source archive SHA-256
+`10cf530dcbf171ff40c34c9c2a32d43d0bd8a7fa00150b99667ac820b40e9aa5`.
 
 Source inspection at that tag found the following control flow:
 
@@ -88,23 +128,26 @@ Source inspection at that tag found the following control flow:
    using `pGlobal`. This is the same branch upstream uses for its
    `HAVE_FEATURE_MACOSX_SANDBOX` build, without enabling that global feature.
 
-The patch reads the confirmed `rtl::Bootstrap::get` API and only passes
-`Enable(false)` on macOS when both `--headless` and
-`-env:DASCOWORK_HEADLESS_NO_IPC=1` are present. On an unmodified source tree,
-`git apply --check primary-runtime/patches/libreoffice-macos-headless-no-ipc.patch`
-passed. The source-level branch review covers the three intended cases:
+The patch passes `Enable(false)` on macOS when `IsHeadless()` is true
+and `rtl::Bootstrap::get` resolves `DASWORK_HEADLESS_NO_IPC` to `1`.
+The build lock's patch digest matched and `git apply --check` passed
+against `app.cxx` at the pinned commit.
 
-| Arguments | IPC argument on macOS | Runtime result |
+| Invocation | Expected IPC argument on macOS | Project build result |
 | --- | --- | --- |
-| No opt-in | `true` | Not tested |
-| Opt-in and `--headless` | `false` | Not tested |
-| Opt-in without `--headless` | `true` | Not tested |
+| Headless conversion using the default setting | `true` | Pending |
+| Headless conversion with `-env:DASWORK_HEADLESS_NO_IPC=1` | `false` | Pending |
+| `--convert-to pdf` with the opt-in and without an explicit `--headless` | `false` | Pending |
+| Non-headless invocation with the opt-in | `true` | Pending |
 
-This patch is project-owned, not an inferred Codex patch. It has **not** been
-successfully compiled or behaviorally tested. Both architecture artifacts, strict
-conversions, app-server E2E, and Runtime integration remain **not tested**. No
-new Runtime source lock is published. The previous official macOS package
-remains the locked source and retains its known sandbox failure.
+Use the [comparison driver](../../primary-runtime/scripts/verify-libreoffice-sandbox.mjs)
+in `default` and `enabled` modes to exercise the same conversion before
+and after adding the opt-in. Use a fresh profile, output directory and
+writable font cache for each run. The existing `switch-only` mode is another
+opted-in headless conversion because `--convert-to` calls `setHeadless()`.
+A check of the non-headless branch requires a non-conversion invocation
+whose effective mode is non-headless.
+[LibreOffice command-line parsing](https://github.com/LibreOffice/core/blob/cf55f45554a356e77e7977c6a28679069017157f/desktop/source/app/cmdlineargs.cxx#L556-L565)
 
 ## P2 experiment handoff
 
@@ -159,8 +202,18 @@ experiment without publishing any user document or replacing a Runtime lock:
 | [36303378766](https://github.com/Linnanli/dasWork/actions/runs/36303378766) | Failed | The unused developer kit was disabled. Configuration then required a privacy-policy URL because upstream's macOS distribution enables online update; the conversion build now disables online update and Breakpad instead of inventing a policy URL. |
 | [36303937942](https://github.com/Linnanli/dasWork/actions/runs/36303937942) | Failed | Configuration accepted disabled update/crash reporting, then required absent JUnit 4 for Java tests; the build now uses upstream `--without-junit`. |
 | [36304729543](https://github.com/Linnanli/dasWork/actions/runs/36304729543) | Failed | Configuration and `make fetch` completed. Our external-source audit rejected the empty `external/tarballs/cargo` directory that upstream `Makefile.fetch` creates unconditionally. The audit now accepts only an empty Cargo directory; populated Cargo caches still fail until separately checksum-verified. |
+| [36307424852](https://github.com/Linnanli/dasWork/actions/runs/36307424852/job/108586684586) | Failed | The Intel job reached DMG packaging, which could not find `libnet_bootstrap.dylib` and the `net_*.filelist` files. The artifact upload was skipped. |
 
-No build artifact or restricted candidate conversion has been recorded yet.
+In the recorded Intel job, configure found `dotnet` with `--disable-odk`
+set. Upstream produced the .NET components only when the developer kit was
+enabled, while the installer selected the files whenever .NET was enabled.
+Add upstream's `--without-dotnet` to the
+[build script](../../primary-runtime/scripts/build-libreoffice-headless.mjs)
+and rerun the build to verify packaging. The source lock describes both
+macOS targets, and the experiment workflow currently runs Intel. Build
+`darwin-arm64` natively as well. Exercise the installed artifacts in
+actual dasCowork app-server restricted turns with the three Office fixtures.
+[LibreOffice .NET configure option](https://github.com/LibreOffice/core/blob/cf55f45554a356e77e7977c6a28679069017157f/configure.ac#L3099-L3103)
 
 The repeatable strict comparison driver is
 `primary-runtime/scripts/verify-libreoffice-sandbox.mjs`. It first confirms an
@@ -170,4 +223,4 @@ and stdout/stderr in `report.json`. A local control run of the official 26.8
 binary with the repository fixture produced
 `/private/tmp/dascowork-lo-p2-comparison/official-26.8-default-5PMt8d/report.json`:
 the probe was denied with `EPERM`, conversion exited 1, and no PDF appeared.
-This is a Codex tool restricted result, not app-server restricted evidence.
+This control ran in the Codex tool sandbox.
