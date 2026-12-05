@@ -1,68 +1,605 @@
-name: Replay Windows Runtime timing and development loader
+name: Primary Runtime engineering build
 
 on:
+  pull_request:
+    paths:
+      - "primary-runtime/**"
+      - "services/primary-runtime-feed/**"
+      - "desktop-app/src/main/appTools/**"
+      - "desktop-app/src/main/primaryRuntime/**"
+      - "desktop-app/src/main/artifacts/**"
+      - "desktop-app/src/main/index.ts"
+      - "desktop-app/src/main/runtimeConfig.ts"
+      - "desktop-app/src/renderer/src/components/artifacts/useArtifactSource.ts"
+      - "desktop-app/src/renderer/src/components/artifacts/ArtifactTabContent.test.tsx"
+      - "desktop-app/scripts/run-primary-runtime-performance.mjs"
+      - "desktop-app/scripts/run-primary-runtime-calibration-feed-e2e.mjs"
+      - "desktop-app/scripts/run-linux-runtime-desktop-e2e.sh"
+      - "desktop-app/scripts/lib/primary-runtime-local-tls.mjs"
+      - "desktop-app/scripts/lib/desktop-installer.mjs"
+      - "desktop-app/scripts/run-primary-runtime-packaged-feed-e2e.mjs"
+      - "desktop-app/scripts/run-primary-runtime-real-smoke.mjs"
+      - "desktop-app/scripts/packaged-app-assets.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-calibration-feed-e2e.node-test.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-performance.node-test.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-feed-e2e.node-test.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-real-smoke.node-test.mjs"
+      - "desktop-app/scripts/tests/verify-app-tools-release-gates.node-test.mjs"
+      - "desktop-app/scripts/tests/write-primary-runtime-product-config.node-test.mjs"
+      - "desktop-app/scripts/verify-app-tools-release-gates.mjs"
+      - "desktop-app/scripts/write-app-tools-release-evidence.mjs"
+      - "desktop-app/scripts/write-primary-runtime-product-config.mjs"
+      - "desktop-app/scripts/tests/release-workflow.node-test.mjs"
+      - "desktop-app/tests/app-tools-release-gates.json"
+      - "desktop-app/tests/e2e/primary-runtime-feed.e2e.ts"
+      - "desktop-app/tests/e2e/r07-preview-capture.e2e.ts"
+      - "desktop-app/tests/fixtures/presentations/**"
+      - "desktop-app/tests/e2e/support/r07Presentation.ts"
+      - "desktop-app/tests/e2e/support/app.ts"
+      - "desktop-app/tests/e2e/support/mockSession.ts"
+      - "desktop-app/tests/e2e/support/windows-codex-launcher.cs"
+      - "desktop-app/tests/e2e/support/app.test.ts"
+      - "desktop-app/tests/e2e/support/r07PreviewCapture.ts"
+      - "desktop-app/tests/e2e/support/r07RenderMetrics*"
+      - ".github/workflows/primary-runtime-build.yml"
+      - ".github/workflows/primary-runtime-calibration-review.yml"
+      - ".github/workflows/primary-runtime-publish.yml"
+  push:
+    paths:
+      - "primary-runtime/**"
+      - "services/primary-runtime-feed/**"
+      - "desktop-app/src/main/appTools/**"
+      - "desktop-app/src/main/primaryRuntime/**"
+      - "desktop-app/src/main/artifacts/**"
+      - "desktop-app/src/main/index.ts"
+      - "desktop-app/src/main/runtimeConfig.ts"
+      - "desktop-app/src/renderer/src/components/artifacts/useArtifactSource.ts"
+      - "desktop-app/src/renderer/src/components/artifacts/ArtifactTabContent.test.tsx"
+      - "desktop-app/scripts/run-primary-runtime-performance.mjs"
+      - "desktop-app/scripts/run-primary-runtime-calibration-feed-e2e.mjs"
+      - "desktop-app/scripts/run-linux-runtime-desktop-e2e.sh"
+      - "desktop-app/scripts/lib/primary-runtime-local-tls.mjs"
+      - "desktop-app/scripts/lib/desktop-installer.mjs"
+      - "desktop-app/scripts/run-primary-runtime-packaged-feed-e2e.mjs"
+      - "desktop-app/scripts/run-primary-runtime-real-smoke.mjs"
+      - "desktop-app/scripts/packaged-app-assets.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-calibration-feed-e2e.node-test.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-performance.node-test.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-feed-e2e.node-test.mjs"
+      - "desktop-app/scripts/tests/primary-runtime-real-smoke.node-test.mjs"
+      - "desktop-app/scripts/tests/verify-app-tools-release-gates.node-test.mjs"
+      - "desktop-app/scripts/tests/write-primary-runtime-product-config.node-test.mjs"
+      - "desktop-app/scripts/verify-app-tools-release-gates.mjs"
+      - "desktop-app/scripts/write-app-tools-release-evidence.mjs"
+      - "desktop-app/scripts/write-primary-runtime-product-config.mjs"
+      - "desktop-app/scripts/tests/release-workflow.node-test.mjs"
+      - "desktop-app/tests/app-tools-release-gates.json"
+      - "desktop-app/tests/e2e/primary-runtime-feed.e2e.ts"
+      - "desktop-app/tests/e2e/r07-preview-capture.e2e.ts"
+      - "desktop-app/tests/fixtures/presentations/**"
+      - "desktop-app/tests/e2e/support/r07Presentation.ts"
+      - "desktop-app/tests/e2e/support/app.ts"
+      - "desktop-app/tests/e2e/support/mockSession.ts"
+      - "desktop-app/tests/e2e/support/windows-codex-launcher.cs"
+      - "desktop-app/tests/e2e/support/app.test.ts"
+      - "desktop-app/tests/e2e/support/r07PreviewCapture.ts"
+      - "desktop-app/tests/e2e/support/r07RenderMetrics*"
+      - ".github/workflows/primary-runtime-build.yml"
+      - ".github/workflows/primary-runtime-calibration-review.yml"
+      - ".github/workflows/primary-runtime-publish.yml"
+  schedule:
+    - cron: "17 18 * * *"
   workflow_dispatch:
     inputs:
       mode:
-        type: choice
-        options: [native-smoke, calibrate]
-        default: calibrate
-      target:
-        type: choice
+        description: Run contracts, native smoke, calibration, budget review, or a budget-bound final rebuild.
         required: true
-        options: [win32-x64]
-      package_check:
-        description: Run the signed Desktop media and upgrade checks.
-        type: boolean
-        default: true
+        default: calibrate
+        type: choice
+        options:
+          - fast
+          - native-smoke
+          - calibrate
+          - review
+          - final
+      calibration_run_id:
+        description: Required by review/final mode; successful P3b calibration run (independently reviewed before final).
+        required: false
+        type: string
 
 permissions:
   contents: read
   actions: read
 
+concurrency:
+  # PR/push fast lanes may supersede an earlier fast lane. Scheduled and
+  # manually requested four-target calibrations stay queued instead, so a
+  # new commit cannot discard hours of target-native evidence.
+  group: primary-runtime-engineering-build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.ref || github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+
 env:
-  PRIMARY_RUNTIME_MODE: ${{ inputs.mode }}
+  PRIMARY_RUNTIME_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }}
 
 jobs:
-  select-target:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
-    steps:
-      - id: select
-        env:
-          REQUESTED_TARGET: ${{ inputs.target }}
-        run: |
-          node - <<'NODE'
-          const { appendFileSync } = require('node:fs')
-          const runners = {
-            'darwin-arm64': 'macos-15',
-            'darwin-x64': 'macos-15-intel',
-            'linux-x64': 'ubuntu-24.04',
-            'win32-x64': 'windows-2022'
-          }
-          const requested = process.env.REQUESTED_TARGET
-          const include = Object.entries(runners)
-            .filter(([target]) => requested === 'all' || target === requested)
-            .map(([target, runner]) => ({ target, runner }))
-          if (!include.length) throw new Error('The selected Runtime target is invalid')
-          appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include }) + '\n')
-          NODE
+  review-calibration:
+    name: Extract small P3b budget review evidence
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'review' }}
+    uses: ./.github/workflows/primary-runtime-calibration-review.yml
+    with:
+      calibration_run_id: ${{ inputs.calibration_run_id }}
 
-  validate-target:
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} P3 validation ${{ matrix.target }}
-    needs: select-target
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.select-target.outputs.matrix) }}
+  source-and-contract:
+    name: Validate source authority and stage order
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.mode != 'review' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 89b9b9792436efaf406ea201eb6693cfe02eacd4
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Install desktop contract test dependencies
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
+        run: npm --prefix desktop-app ci --ignore-scripts
+
+      - name: Verify Runtime producer contracts
+        run: npm --prefix primary-runtime test
+
+      - name: Verify Runtime feed contracts
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
+        run: npm --prefix services/primary-runtime-feed test
+
+      - name: Verify desktop release/workflow contracts
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
+        run: npm --prefix desktop-app run test:release-contract
+
+      - name: Verify desktop Codex/App Tools verifiers
+        if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
+        run: npm --prefix desktop-app run test:codex-verifiers
+
+      - name: Require authorized immutable Runtime sources
+        run: npm --prefix primary-runtime run create-provenance
+
+      - name: Verify immutable P1a hard limits
+        run: npm --prefix primary-runtime run verify:hard-limits
+
+      - name: Reject final mode without a prior calibration run
+        if: env.PRIMARY_RUNTIME_MODE == 'final' && inputs.calibration_run_id == ''
+        run: |
+          echo "final mode requires a reviewed calibration_run_id" >&2
+          exit 1
+
+  prepare-final-calibration:
+    name: Verify independently reviewed P3b evidence before final rebuild
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'native-smoke' || inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule' }}
+    needs: source-and-contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Skip reviewed-calibration download outside final mode
+        if: env.PRIMARY_RUNTIME_MODE != 'final'
+        run: echo "calibration mode intentionally cannot consume a reviewed budget"
+
+      - name: Download fixed darwin-x64 calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-darwin-x64-candidate-staging
+          path: ${{ runner.temp }}/calibration/darwin-x64
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.calibration_run_id }}
+
+      - name: Download fixed darwin-arm64 calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-darwin-arm64-candidate-staging
+          path: ${{ runner.temp }}/calibration/darwin-arm64
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.calibration_run_id }}
+
+      - name: Download fixed win32-x64 calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-win32-x64-candidate-staging
+          path: ${{ runner.temp }}/calibration/win32-x64
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.calibration_run_id }}
+
+      - name: Download fixed linux-x64 calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-linux-x64-candidate-staging
+          path: ${{ runner.temp }}/calibration/linux-x64
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.calibration_run_id }}
+
+      - name: Assemble and verify reviewed P3b calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/reviewed-calibration/performance-report.json"
+          mkdir -p "$RUNNER_TEMP/reviewed-calibration"
+          npm --prefix primary-runtime run assemble:performance -- \
+            --output "$report" \
+            --report "darwin-x64=$RUNNER_TEMP/calibration/darwin-x64/performance-target-report.json" \
+            --report "darwin-arm64=$RUNNER_TEMP/calibration/darwin-arm64/performance-target-report.json" \
+            --report "win32-x64=$RUNNER_TEMP/calibration/win32-x64/performance-target-report.json" \
+            --report "linux-x64=$RUNNER_TEMP/calibration/linux-x64/performance-target-report.json"
+          npm --prefix primary-runtime run verify:budgets -- \
+            --budget runtime-budgets.json \
+            --measurements "$report" \
+            --hard-limits runtime-hard-limits.json \
+            --source-lock runtime-sources.lock.json \
+            --toolchains-lock runtime-toolchains.lock.json
+          cp primary-runtime/runtime-budgets.json "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json"
+
+      - name: Upload reviewed calibration for target-native final rebuilds
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-reviewed-calibration
+          if-no-files-found: error
+          path: ${{ runner.temp }}/reviewed-calibration
+
+  build-target:
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} native Runtime ${{ matrix.target }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'native-smoke' || inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule' }}
+    needs:
+      - source-and-contract
+      - prepare-final-calibration
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    env:
+      PRIMARY_RUNTIME_ZIP_COMPRESSION_LEVEL: "6"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-x64
+            runner: macos-15-intel
+          - target: darwin-arm64
+            runner: macos-15
+          - target: win32-x64
+            runner: windows-2022
+          - target: linux-x64
+            runner: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Capture observed GitHub-hosted builder image identity
+        id: builder-image
+        shell: bash
+        run: |
+          # Keep the real image revision in provenance and cache keys; runs-on
+          # cannot select a fixed GitHub-hosted image revision.
+          if [[ "${RUNNER_ENVIRONMENT:-}" != "github-hosted" ]]; then
+            echo "Runtime builds require a GitHub-hosted runner" >&2
+            exit 1
+          fi
+          : "${ImageVersion:?GitHub-hosted runner image version is required}"
+          if [[ ! "$ImageVersion" =~ ^[0-9]{8}\.[0-9]+\.[0-9]+$ ]]; then
+            echo "GitHub-hosted runner image version is malformed" >&2
+            exit 1
+          fi
+          printf 'image_version=%s\n' "$ImageVersion" >> "$GITHUB_OUTPUT"
+          printf 'DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:${{ matrix.runner }}:%s\n' "$ImageVersion" >> "$GITHUB_ENV"
+
+      - name: Download independently reviewed P3b calibration
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-reviewed-calibration
+          path: ${{ runner.temp }}/reviewed-calibration
+
+      - name: Restore immutable Runtime source object cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/primary-runtime-source-cache
+          key: primary-runtime-source-cache-${{ matrix.target }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json') }}
+          restore-keys: |
+            primary-runtime-source-cache-${{ matrix.target }}-
+
+      - name: Fetch only immutable Runtime source objects
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run fetch:sources -- \
+            --target=${{ matrix.target }} \
+            --cache "$RUNNER_TEMP/primary-runtime-source-cache" \
+            --receipt "$RUNNER_TEMP/source-fetch.json" \
+            --timeout-ms 900000
+
+      - name: Prepare pinned macOS LibreOffice build tools
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/libreoffice-bootstrap"
+          bash primary-runtime/scripts/bootstrap-libreoffice-macos.sh "${{ matrix.target }}" "$root"
+          printf '%s\n' "$root/install/bin" >> "$GITHUB_PATH"
+
+      - name: Configure locked Windows MSVC builder environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+          vsversion: '2022'
+          toolset: '14.44'
+
+      - name: Restore verified Windows and macOS Runtime inputs
+        if: runner.os != 'Linux'
+        id: native-runtime-inputs-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
+          key: primary-runtime-native-inputs-v1-${{ matrix.target }}-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/verify-runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/officecli-*.mjs', 'primary-runtime/scripts/build-libreoffice-headless.mjs', 'primary-runtime/scripts/bootstrap-libreoffice-macos.sh', 'primary-runtime/libreoffice-build.lock.json', 'primary-runtime/scripts/support/officecli-*', 'primary-runtime/skills/**', 'primary-runtime/patches/**') }}
+
+      - name: Materialize target-native offline Runtime inputs
+        if: steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run materialize:inputs -- \
+            --target=${{ matrix.target }} \
+            --source-cache "$RUNNER_TEMP/primary-runtime-source-cache" \
+            --output "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
+            --allow-source-build
+
+      - name: Require native Linux executable tracing
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          test -x /usr/bin/strace
+          /usr/bin/strace --version
+
+      - name: Verify input manifest and native component closure
+        shell: bash
+        env:
+          RUNNER_IMAGE: ${{ matrix.runner }}
+        run: |
+          npm --prefix primary-runtime run verify:inputs -- \
+            --target=${{ matrix.target }} \
+            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
+            --receipt "$RUNNER_TEMP/component-smoke.json"
+
+      - name: Save verified Windows and macOS Runtime inputs
+        if: runner.os != 'Linux' && steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
+          key: ${{ steps.native-runtime-inputs-cache.outputs.cache-primary-key }}
+
+      - name: Build and verify native smoke candidate
+        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run build -- \
+            --target=${{ matrix.target }} \
+            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
+            --input-validation "$RUNNER_TEMP/component-smoke.json" \
+            --output-root "$RUNNER_TEMP/runtime-dist" \
+            --version "${GITHUB_SHA}-${{ matrix.target }}-smoke"
+          npm --prefix primary-runtime run verify -- \
+            --target=${{ matrix.target }} --output-root "$RUNNER_TEMP/runtime-dist"
+
+      - name: Produce five P1a build and unpack measurements
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/p1a-measurements"
+          for attempt in 1 2 3 4 5; do
+            npm --prefix primary-runtime run build -- \
+              --target=${{ matrix.target }} \
+              --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
+              --input-validation "$RUNNER_TEMP/component-smoke.json" \
+              --output-root "$RUNNER_TEMP/runtime-dist" \
+              --version "${GITHUB_SHA}-${{ matrix.target }}-p1a-${attempt}"
+            npm --prefix primary-runtime run measure:unpack -- \
+              --target=${{ matrix.target }} \
+              --archive "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/primary-runtime.zip" \
+              --provenance "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/provenance.json" \
+              --output "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/build-unpack-measurement.json"
+            cp "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/build-unpack-measurement.json" \
+              "$RUNNER_TEMP/p1a-measurements/build-unpack-${attempt}.json"
+          done
+
+      - name: Rebuild final candidate from reviewed calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run build -- \
+            --target=${{ matrix.target }} \
+            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
+            --input-validation "$RUNNER_TEMP/component-smoke.json" \
+            --output-root "$RUNNER_TEMP/runtime-dist" \
+            --version "${GITHUB_SHA}-${{ matrix.target }}-final" \
+            --release-budget "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" \
+            --performance-report "$RUNNER_TEMP/reviewed-calibration/performance-report.json"
+
+      - name: Verify P1a candidate archive and component smoke
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run verify -- \
+            --target=${{ matrix.target }} \
+            --output-root "$RUNNER_TEMP/runtime-dist"
+
+      - name: Verify final archive binds reviewed calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run verify -- \
+            --target=${{ matrix.target }} \
+            --output-root "$RUNNER_TEMP/runtime-dist" \
+            --release-budget "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" \
+            --performance-report "$RUNNER_TEMP/reviewed-calibration/performance-report.json"
+          npm --prefix desktop-app run test:primary-runtime:performance -- \
+            --measurements "$RUNNER_TEMP/reviewed-calibration/performance-report.json" \
+            --budget "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json"
+
+      - name: Preserve the macOS LibreOffice source and DMG build report
+        if: always() && !cancelled() && startsWith(matrix.target, 'darwin-')
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-libreoffice-source
+          path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}/provenance/libreoffice-source-build.json
+          if-no-files-found: warn
+
+      - name: Verify target-native Runtime archive execution and rendering
+        id: verify-native-archive
+        shell: bash
+        env:
+          RUNNER_IMAGE: ${{ matrix.runner }}
+        run: |
+          npm --prefix primary-runtime run verify:platform -- \
+            --target=${{ matrix.target }} \
+            --archive "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/primary-runtime.zip" \
+            --output "$RUNNER_TEMP/runtime-dist/${{ matrix.target }}/platform-validation.json"
+
+      - name: Preserve macOS candidate for platform verification replay
+        if: failure() && steps.verify-native-archive.outcome == 'failure' && startsWith(matrix.target, 'darwin-') && env.PRIMARY_RUNTIME_MODE != 'final'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-platform-replay
+          retention-days: 14
+          if-no-files-found: warn
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/
+            ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}/runtime-inputs.manifest.json
+            ${{ runner.temp }}/p1a-measurements/
+            ${{ runner.temp }}/source-fetch.json
+
+      - name: Bind target staging provenance to platform validation
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          npm --prefix primary-runtime run bind:provenance -- \
+            --target=${{ matrix.target }} \
+            --provenance "$target_root/provenance.json" \
+            --platform-validation "$target_root/platform-validation.json" \
+            --archive "$target_root/primary-runtime.zip" \
+            --source-lock runtime-sources.lock.json \
+            --toolchains-lock runtime-toolchains.lock.json \
+            --input-manifest "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/runtime-inputs.manifest.json" \
+            --canonical-file-manifest "$target_root/canonical-file-manifest.txt" \
+            --runtime-manifest "$target_root/runtime.json" \
+            --sbom "$target_root/SBOM.json" \
+            --notices "$target_root/THIRD_PARTY_NOTICES.txt" \
+            --component-smoke "$target_root/component-smoke.json" \
+            --desktop-commit "$GITHUB_SHA" \
+            --runtime-commit "$GITHUB_SHA" \
+            --workflow-run-id "$GITHUB_RUN_ID" \
+            --workflow-repository "$GITHUB_REPOSITORY" \
+            --workflow-run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Build a second same-format native release for upgrade and rollback
+        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        shell: bash
+        run: |
+          npm --prefix primary-runtime run build -- \
+            --target=${{ matrix.target }} \
+            --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
+            --input-validation "$RUNNER_TEMP/component-smoke.json" \
+            --output-root "$RUNNER_TEMP/runtime-upgrade" \
+            --version "${GITHUB_SHA}-${{ matrix.target }}-smoke-b"
+          npm --prefix primary-runtime run verify -- \
+            --target=${{ matrix.target }} --output-root "$RUNNER_TEMP/runtime-upgrade"
+
+      - name: Stage restartable target-native build artifacts
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          staging_root="$RUNNER_TEMP/primary-runtime-${{ matrix.target }}-build-artifacts"
+          mkdir -p "$staging_root"
+          cp "$target_root/primary-runtime.zip" "$staging_root/"
+          cp "$target_root/runtime.json" "$staging_root/"
+          cp "$target_root/provenance.json" "$staging_root/"
+          cp "$target_root/canonical-file-manifest.txt" "$staging_root/"
+          cp "$target_root/THIRD_PARTY_NOTICES.txt" "$staging_root/"
+          cp "$target_root/SBOM.json" "$staging_root/"
+          cp "$target_root/component-smoke.json" "$staging_root/"
+          cp "$target_root/build-unpack-measurement.json" "$staging_root/"
+          cp "$target_root/platform-validation.json" "$staging_root/"
+          cp "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/runtime-inputs.manifest.json" "$staging_root/"
+          cp "$RUNNER_TEMP/source-fetch.json" "$staging_root/"
+          upgrade="$RUNNER_TEMP/runtime-upgrade/${{ matrix.target }}"
+          if [ -d "$upgrade" ]; then
+            mkdir -p "$staging_root/upgrade"
+            cp "$upgrade/primary-runtime.zip" "$upgrade/provenance.json" \
+              "$upgrade/build-unpack-measurement.json" "$staging_root/upgrade/"
+          fi
+          report="$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}/provenance/libreoffice-source-build.json"
+          if [ -f "$report" ]; then
+            cp "$report" "$staging_root/"
+          fi
+          if [ -d "$RUNNER_TEMP/p1a-measurements" ]; then
+            mkdir -p "$staging_root/measurements"
+            cp "$RUNNER_TEMP/p1a-measurements/"*.json "$staging_root/measurements/"
+          fi
+
+      - name: Upload restartable target-native build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-build-artifacts
+          if-no-files-found: error
+          path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-build-artifacts
+          compression-level: 0
+
+  validate-target:
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }} P3 validation ${{ matrix.target }}
+    if: ${{ !cancelled() && needs.build-target.result != 'skipped' && (github.event_name == 'workflow_dispatch' && (inputs.mode == 'native-smoke' || inputs.mode == 'calibrate' || inputs.mode == 'final') || github.event_name == 'schedule') }}
+    needs: build-target
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-x64
+            runner: macos-15-intel
+          - target: darwin-arm64
+            runner: macos-15
+          - target: win32-x64
+            runner: windows-2022
+          - target: linux-x64
+            runner: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
           persist-credentials: false
           submodules: true
 
@@ -72,35 +609,45 @@ jobs:
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
 
-      - name: Download verified target-native build archive for P3 validation
+      - name: Download the same-run target-native build artifact for P3 validation
         uses: actions/download-artifact@v8
         with:
           name: primary-runtime-${{ matrix.target }}-build-artifacts
-          run-id: 47411319696
-          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
+
+      - name: Download independently reviewed calibration for final staging
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-reviewed-calibration
+          path: ${{ runner.temp }}/reviewed-calibration
 
       - name: Install desktop dependencies for P3a/P3b installer gates
         run: npm --prefix desktop-app ci
 
       - name: Use locked Codex CLI for real app-server validation
+        if: env.PRIMARY_RUNTIME_MODE != 'final'
         shell: bash
         run: |
           echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
           node desktop-app/scripts/verify-pinned-codex-cli.mjs
 
       - name: Build desktop test host once for app-server validation
-        id: desktop-build
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
         run: npm --prefix desktop-app run build
 
+      - name: Build AI-free Codex app-server client for installer gates without the desktop host build
+        if: env.PRIMARY_RUNTIME_MODE != 'calibrate'
+        run: npm --prefix desktop-app run build:codex-app-server-client
+
       - name: Select OpenSSL 3 for the ephemeral native Feed certificate
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.PRIMARY_RUNTIME_MODE != 'final'
         shell: bash
         run: |
           printf 'DASWORK_TEST_OPENSSL_BIN=%s/bin/openssl\n' "$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
 
       - name: Install the Linux Desktop session keyring
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && (env.PRIMARY_RUNTIME_MODE == 'calibrate' || env.PRIMARY_RUNTIME_MODE == 'native-smoke')
         shell: bash
         run: |
           if ! command -v gnome-keyring-daemon >/dev/null; then
@@ -108,90 +655,7 @@ jobs:
             sudo apt-get install -y gnome-keyring
           fi
 
-      - name: Add bounded development loader diagnostics
-        id: prepare-probe
-        shell: bash
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from 'node:fs'
-          import assert from 'node:assert/strict'
-
-          const calibrationPath = 'desktop-app/scripts/run-primary-runtime-calibration-feed-e2e.mjs'
-          let calibration = readFileSync(calibrationPath, 'utf8').replace(/\r\n/gu, '\n')
-          const sampleBranch = '    } else {\n      const samplePaths = []\n'
-          const beforeR07 = '        await writeReceipt(options.output, fixture, samplePaths)\n'
-          const r07Start = calibration.indexOf(beforeR07) + beforeR07.length
-          const r07End = calibration.indexOf('\n      }\n    }\n', r07Start)
-          const r07 = calibration.slice(r07Start, r07End)
-          assert(calibration.includes(sampleBranch) && calibration.includes(beforeR07))
-          assert(r07.startsWith('        process.exitCode = await run('))
-          assert(r07.includes('AT-E2E-01/OFFICECLI-RUNTIME'))
-          calibration = calibration.replace(r07, [
-            "        if (environment.DASWORK_ENGINEERING_MEASUREMENT_ONLY !== '1') {",
-            ...r07.split('\n').map(line => '  ' + line),
-            '        }'
-          ].join('\n'))
-          calibration = calibration.replace(sampleBranch, [
-            "    } else if (environment.DASWORK_ENGINEERING_R07_ONLY === '1') {",
-            ...r07.split('\n').map(line => line.slice(2)),
-            sampleBranch
-          ].join('\n'))
-          writeFileSync(calibrationPath, calibration)
-
-          const specPath = 'desktop-app/tests/e2e/primary-runtime-feed.e2e.ts'
-          const spec = readFileSync(specPath, 'utf8').replace(/\r\n/gu, '\n')
-          const probePoint = [
-            '  const dependencies = parseWorkspaceDependencies(loaderOutput)',
-            '  const command = runtimeOfficeCommandSource(dependencies, workspace, skillContract, loaderOutput)'
-          ].join('\n')
-          assert(spec.split(probePoint).length === 2)
-          const probe = [
-            "  if (!readInstructionPath(loaderOutput, 'OfficeCLI', false)) {",
-            '    const tools = isRecord(body) && Array.isArray(body.tools) ? body.tools : []',
-            '    const nested = tools.some((tool) =>',
-            '      isRecord(tool) && tool.name === "daswork_app" && Array.isArray(tool.tools) &&',
-            '      tool.tools.some((item) => isRecord(item) && item.name === "load_workspace_dependencies")',
-            '    )',
-            '    const direct = tools.some((tool) => isRecord(tool) && tool.name === "load_workspace_dependencies")',
-            '    const mounted = tools.some((tool) => isRecord(tool) && Array.isArray(tool.tools) &&',
-            '      tool.tools.some((item) => isRecord(item) && item.name === "load_workspace_dependencies"))',
-            '    const knownPhrases = {',
-            '      cancelled: /cancell?ed|abort/i,',
-            '      requestFailed: /dynamic tool request failed|dynamic tool response was invalid/i,',
-            '      localOnly: /only available on the local host/i,',
-            '      badArguments: /does not accept parameters|arguments must be an object|invalid argument/i,',
-            '      missingHandler: /no dynamic tool handler|missing the tool name|namespace is unavailable/i,',
-            '      unavailable: /unavailable|not enabled|unrecognized|unknown tool/i,',
-            '      unsupportedCall: /unsupported call|unsupported custom|unsupported payload/i,',
-            '      blocked: /blocked|denied|approval|policy/i,',
-            '      noOutput: /no (output|result|text)|empty (output|result)/i,',
-            '      instruction: /verified Primary Runtime paths|OfficeCLI\\s*:/i,',
-            '      runtimeStatus: /"status"\\s*:\\s*"(missing|installing|broken|failed|unsupported)"/i,',
-            '      timeout: /timed out|timeout|elapsed/i,',
-            '      droppedClient: /client|closed|disconnect|channel/i,',
-            '      redacted: /redacted/i,',
-            '      generalError: /error|failed|not |missing|invalid/i',
-            '    }',
-            '    const hints = Object.keys(knownPhrases).filter((key) =>',
-            '      knownPhrases[key as keyof typeof knownPhrases].test(loaderOutput)',
-            '    )',
-            '    const structure = /^[{\\[]/u.test(loaderOutput.trimStart()) ? "json-prefixed" :',
-            '      loaderOutput.includes("\\n") ? "multiline" : "single-line"',
-            '    console.error("R07 loader probe " + JSON.stringify({',
-            '      advertised: nested ? "expected-namespace" : direct ? "direct" : mounted ? "different-namespace" : "absent",',
-            '      structure,',
-            '      length: Math.min(loaderOutput.length, 2000),',
-            '      hints',
-            '    }))',
-            '  }',
-            probePoint
-          ].join('\n')
-          writeFileSync(specPath, spec.replace(probePoint, probe))
-          NODE
-
-      - name: Verify development R07 independently against the exact signed archive
-        if: ${{ !cancelled() && steps.desktop-build.outcome == 'success' && steps.prepare-probe.outcome == 'success' }}
-        id: dev
+      - name: P3a install the downloaded archive through the real desktop installer
         shell: bash
         run: |
           target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
@@ -199,33 +663,90 @@ jobs:
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
           sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
-          export DASWORK_ENGINEERING_R07_ONLY=1
-          export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
-          export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
-          if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
+          npm --prefix desktop-app run test:primary-runtime-real -- \
+            --archive "$archive" \
+            --version "$version" \
+            --sha256 "$sha256"
+
+      - name: P3a stress-install the downloaded archive without archive-sized heap allocation
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          runtime_json="$target_root/runtime.json"
+          version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
+          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE="$archive" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_VERSION="$version" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_SHA256="$sha256" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="$target_root/install-stress-memory.json" \
+          npm --prefix desktop-app run test:primary-runtime:stress
+
+      - name: Verify LibreOffice in a real restricted macOS app-server turn
+        if: startsWith(matrix.target, 'darwin-') && env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        env:
+          DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY: "1"
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          archive="$target_root/primary-runtime.zip"
+          version="$(node -p 'require(process.argv[1]).bundleVersion' "$target_root/runtime.json")"
+          sha256="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
+          npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+            --target "${{ matrix.target }}" --archive "$archive" --version "$version" --sha256 "$sha256" \
+            --provenance "$target_root/provenance.json" \
+            --p1a-receipt "$target_root/build-unpack-measurement.json" \
+            --libreoffice-only true --libreoffice-source-report "$target_root/libreoffice-source-build.json" \
+            --output "$target_root/libreoffice-sandbox"
+
+      - name: Upload archive-bound macOS sandbox evidence
+        if: always() && !cancelled() && startsWith(matrix.target, 'darwin-') && env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-libreoffice-sandbox
+          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/libreoffice-sandbox
+          if-no-files-found: warn
+
+      - name: Cold install the native ZIP from a signed Feed in packaged Desktop
+        if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        shell: bash
+        run: |
+          target="${{ matrix.target }}"
+          root="$RUNNER_TEMP/runtime-dist/$target"
+          version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
+          args=(
+            --target "$target"
+            --archive "$root/primary-runtime.zip"
+            --version "$version"
+            --sha256 "$sha256"
+            --provenance "$root/provenance.json"
+            --p1a-receipt "$root/build-unpack-measurement.json"
+            --packaged true --output "$root/native-desktop"
+          )
+          if [[ -d "$root/upgrade" ]]; then
+            args+=(--upgrade-root "$root/upgrade")
+          fi
+          if [[ "$target" == darwin-* ]]; then
+            args+=(--libreoffice-source-report "$root/libreoffice-source-build.json")
+          fi
+          if [[ "$target" == linux-x64 ]]; then
             bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
-              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
-              --target "${{ matrix.target }}" \
-              --archive "$archive" \
-              --version "$version" \
-              --sha256 "$sha256" \
-              --provenance "$target_root/provenance.json" \
-              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
-              --output "$target_root/main-overlap-performance.json"
+              xvfb-run -a -s "-screen 0 1600x1200x24" npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
           else
-            npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
-              --target "${{ matrix.target }}" \
-              --archive "$archive" \
-              --version "$version" \
-              --sha256 "$sha256" \
-              --provenance "$target_root/provenance.json" \
-              --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
-              --output "$target_root/main-overlap-performance.json"
+            npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- "${args[@]}"
           fi
 
-      - name: P3b collect ten Main overlap samples against the exact signed archive
-        if: ${{ !cancelled() && steps.desktop-build.outcome == 'success' && steps.prepare-probe.outcome == 'success' }}
-        id: overlap
+      - name: Upload archive-bound signed installation and tool evidence
+        if: always() && !cancelled() && env.PRIMARY_RUNTIME_MODE == 'native-smoke'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-native-desktop
+          path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/native-desktop
+          if-no-files-found: warn
+
+      - name: P3b collect Main overlap performance and dev R07 through the signed local calibration feed
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
         shell: bash
         run: |
           target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
@@ -233,7 +754,6 @@ jobs:
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
           sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
-          export DASWORK_ENGINEERING_MEASUREMENT_ONLY=1
           export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
           export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
           if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
@@ -258,7 +778,7 @@ jobs:
           fi
 
       - name: P3b measure ten cold installs and Main event-loop delay
-        if: ${{ !cancelled() && steps.overlap.outcome != 'skipped' }}
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
         shell: bash
         run: |
           target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
@@ -274,21 +794,321 @@ jobs:
             --p1a-receipt "$target_root/measurements/build-unpack-5.json" \
             --p1a-measurement-directory "$target_root/measurements" \
             --main-overlap-receipt "$target_root/main-overlap-performance.json" \
-            --source-run-id 47411319696 \
-            --source-commit f5386b057180a6c3c567031dbbf1aa85cb5dfb29 \
+            --source-run-id "${GITHUB_RUN_ID}" \
+            --source-commit "${GITHUB_SHA}" \
             --installer-commit "${GITHUB_SHA}" \
             --runner "${{ matrix.runner }}" \
             --output "$target_root/performance-target-report.json"
 
-      - name: Upload archive-bound P1a and P3 measurements
-        if: always() && !cancelled()
+      - name: Stage declared P1a calibration evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'calibrate'
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          staging_root="$RUNNER_TEMP/primary-runtime-${{ matrix.target }}-candidate-staging"
+          mkdir -p "$staging_root/measurements"
+          cp "$target_root/primary-runtime.zip" "$staging_root/"
+          cp "$target_root/runtime.json" "$staging_root/"
+          cp "$target_root/provenance.json" "$staging_root/"
+          cp "$target_root/canonical-file-manifest.txt" "$staging_root/"
+          cp "$target_root/THIRD_PARTY_NOTICES.txt" "$staging_root/"
+          cp "$target_root/SBOM.json" "$staging_root/"
+          cp "$target_root/component-smoke.json" "$staging_root/"
+          cp "$target_root/build-unpack-measurement.json" "$staging_root/"
+          cp "$target_root/install-stress-memory.json" "$staging_root/"
+          cp -R "$target_root/r07-visual" "$staging_root/"
+          cp "$target_root/main-overlap-performance.json" "$staging_root/"
+          cp "$target_root/performance-target-report.json" "$staging_root/"
+          cp "$target_root/platform-validation.json" "$staging_root/"
+          cp "$target_root/runtime-inputs.manifest.json" "$staging_root/"
+          cp "$target_root/source-fetch.json" "$staging_root/"
+          cp "$target_root/measurements/"*.json "$staging_root/measurements/"
+
+      - name: Stage declared final engineering evidence
+        if: env.PRIMARY_RUNTIME_MODE == 'final'
+        shell: bash
+        run: |
+          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
+          staging_root="$RUNNER_TEMP/primary-runtime-${{ matrix.target }}-staging"
+          mkdir -p "$staging_root"
+          cp "$target_root/primary-runtime.zip" "$staging_root/"
+          cp "$target_root/runtime.json" "$staging_root/"
+          cp "$target_root/provenance.json" "$staging_root/"
+          cp "$target_root/canonical-file-manifest.txt" "$staging_root/"
+          cp "$target_root/THIRD_PARTY_NOTICES.txt" "$staging_root/"
+          cp "$target_root/SBOM.json" "$staging_root/"
+          cp "$target_root/component-smoke.json" "$staging_root/"
+          cp "$target_root/build-unpack-measurement.json" "$staging_root/"
+          cp "$target_root/install-stress-memory.json" "$staging_root/"
+          cp "$target_root/platform-validation.json" "$staging_root/"
+          cp "$target_root/runtime-inputs.manifest.json" "$staging_root/"
+          cp "$target_root/source-fetch.json" "$staging_root/"
+          cp "$RUNNER_TEMP/reviewed-calibration/performance-report.json" "$staging_root/"
+          cp "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" "$staging_root/"
+
+      - name: Upload target-native calibration staging
+        if: success() && env.PRIMARY_RUNTIME_MODE == 'calibrate'
         uses: actions/upload-artifact@v7
         with:
-          name: primary-runtime-${{ matrix.target }}-engineering-measurements
-          path: |
-            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/build-unpack-measurement.json
-            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/install-stress-memory.json
-            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/performance-target-report.json
-            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/main-overlap-performance.json
-          if-no-files-found: warn
+          name: primary-runtime-${{ matrix.target }}-candidate-staging
+          if-no-files-found: error
+          path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-candidate-staging
 
+      - name: Upload target-native final staging
+        if: success() && env.PRIMARY_RUNTIME_MODE == 'final'
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-staging
+          if-no-files-found: error
+          path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-staging
+
+      - name: Retain the completed measurements and generated R07 preview evidence after a failed gate
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-${{ matrix.target }}-desktop-diagnostics
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/main-overlap-performance.json
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/r07-visual
+
+  aggregate-engineering-feed:
+    name: Aggregate one final run into an engineering-only feed artifact
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'final' }}
+    needs: validate-target
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Download fixed darwin-x64 final staging from this run
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-darwin-x64-staging
+          path: ${{ runner.temp }}/targets/darwin-x64
+
+      - name: Download fixed darwin-arm64 final staging from this run
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-darwin-arm64-staging
+          path: ${{ runner.temp }}/targets/darwin-arm64
+
+      - name: Download fixed win32-x64 final staging from this run
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-win32-x64-staging
+          path: ${{ runner.temp }}/targets/win32-x64
+
+      - name: Download fixed linux-x64 final staging from this run
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-linux-x64-staging
+          path: ${{ runner.temp }}/targets/linux-x64
+
+      - name: Revalidate final target evidence before metadata assembly
+        shell: bash
+        run: |
+          for target in darwin-x64 darwin-arm64 win32-x64 linux-x64; do
+            root="$RUNNER_TEMP/targets/$target"
+            npm --prefix primary-runtime run verify -- \
+              --allow-cross-target \
+              --target="$target" \
+              --archive "$root/primary-runtime.zip" \
+              --provenance "$root/provenance.json" \
+              --release-budget "$root/runtime-budgets.json" \
+              --performance-report "$root/performance-report.json"
+          done
+
+      - name: Generate ephemeral engineering metadata keys
+        shell: bash
+        run: npm --prefix services/primary-runtime-feed run generate:engineering-key -- --output "$RUNNER_TEMP/engineering-key"
+
+      - name: Reserve one loopback origin for this engineering-only feed test
+        shell: bash
+        run: |
+          port="$(node -e "const {createServer}=require('node:net'); const server=createServer(); server.listen(0, '127.0.0.1', () => { const {port}=server.address(); server.close(() => process.stdout.write(String(port))); });")"
+          echo "ENGINEERING_FEED_ORIGIN=https://127.0.0.1:${port}" >> "$GITHUB_ENV"
+
+      - name: Create and sign only engineering feed metadata
+        shell: bash
+        run: |
+          metadata="$RUNNER_TEMP/metadata"
+          key="$RUNNER_TEMP/engineering-key/private-key.pem"
+          npm --prefix services/primary-runtime-feed run create:metadata -- \
+            --release-class engineering \
+            --origin "$ENGINEERING_FEED_ORIGIN" \
+            --output "$metadata" \
+            --target "darwin-x64=$RUNNER_TEMP/targets/darwin-x64" \
+            --target "darwin-arm64=$RUNNER_TEMP/targets/darwin-arm64" \
+            --target "win32-x64=$RUNNER_TEMP/targets/win32-x64" \
+            --target "linux-x64=$RUNNER_TEMP/targets/linux-x64"
+          mkdir -p "$metadata/engineering"
+          npm --prefix services/primary-runtime-feed run sign:manifest -- --key "$key" --input "$metadata/manifest.unsigned.json" --output "$metadata/engineering/LATEST.json"
+          cp "$RUNNER_TEMP/engineering-key/public-keyring.json" "$metadata/public-keyring.json"
+          rm -f "$key"
+
+      - name: Assemble one engineering-only feed repository and summary
+        shell: bash
+        run: |
+          keyring="$(cat "$RUNNER_TEMP/metadata/public-keyring.json")"
+          export DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
+          npm --prefix services/primary-runtime-feed run assemble-release-staging -- \
+            --output "$RUNNER_TEMP/feed-staging" \
+            --metadata "$RUNNER_TEMP/metadata" \
+            --target "darwin-x64=$RUNNER_TEMP/targets/darwin-x64" \
+            --target "darwin-arm64=$RUNNER_TEMP/targets/darwin-arm64" \
+            --target "win32-x64=$RUNNER_TEMP/targets/win32-x64" \
+            --target "linux-x64=$RUNNER_TEMP/targets/linux-x64"
+          mkdir -p "$RUNNER_TEMP/feed-repository/staged"
+          cp -R "$RUNNER_TEMP/feed-staging/." "$RUNNER_TEMP/feed-repository/staged/"
+          npm --prefix services/primary-runtime-feed run publish-release -- \
+            --repository-root "$RUNNER_TEMP/feed-repository" \
+            --staged-root "$RUNNER_TEMP/feed-repository/staged"
+          node -e "const fs=require('node:fs'); const path=process.argv[1]; const targets=['darwin-x64','darwin-arm64','win32-x64','linux-x64']; fs.writeFileSync(path, JSON.stringify({schemaVersion:'daswork-primary-runtime-four-target-summary.v1', engineeringOnly:true, productionTrust:false, publiclyDeployable:false, sourceRunId:process.env.GITHUB_RUN_ID, sourceCommit:process.env.GITHUB_SHA, targets}, null, 2)+'\\n')" "$RUNNER_TEMP/feed-repository/four-target-summary.json"
+
+      - name: Install deterministic packaged R07 gate dependencies
+        run: npm --prefix desktop-app ci
+
+      - name: Build the AI-free client for deterministic packaged R07
+        run: npm --prefix desktop-app run build:codex-app-server-client
+
+      - name: Create an ephemeral loopback CA for the packaged engineering feed
+        shell: bash
+        run: |
+          tls="$RUNNER_TEMP/packaged-r07-tls"
+          mkdir -p "$tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$tls/ca-key.pem" \
+            -out "$tls/ca-cert.pem" \
+            -subj '/CN=DasWork packaged R07 engineering test CA' \
+            -addext 'basicConstraints=critical,CA:TRUE' \
+            -addext 'keyUsage=critical,keyCertSign,cRLSign'
+          openssl req -newkey rsa:2048 -nodes \
+            -keyout "$tls/server-key.pem" \
+            -out "$tls/server.csr" \
+            -subj '/CN=127.0.0.1'
+          openssl x509 -req -days 1 \
+            -in "$tls/server.csr" \
+            -CA "$tls/ca-cert.pem" \
+            -CAkey "$tls/ca-key.pem" \
+            -CAcreateserial \
+            -out "$tls/server-cert.pem" \
+            -extfile <(printf 'subjectAltName=IP:127.0.0.1\\nkeyUsage=digitalSignature,keyEncipherment\\nextendedKeyUsage=serverAuth\\n')
+          rm -f "$tls/ca-key.pem" "$tls/server.csr" "$tls/ca-cert.srl"
+
+      - name: Run dev R07 from the same-run engineering feed and record live evidence
+        shell: bash
+        run: |
+          tls="$RUNNER_TEMP/packaged-r07-tls"
+          keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
+          DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
+          DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_HOST=127.0.0.1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_PORT="${ENGINEERING_FEED_ORIGIN##*:}" \
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=engineering \
+          DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-dev-live-trace.json" \
+          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-dev" \
+          xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed
+
+      - name: Run packaged R07 from the same-run engineering feed and an empty cache
+        shell: bash
+        run: |
+          tls="$RUNNER_TEMP/packaged-r07-tls"
+          keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
+          DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
+          DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
+          DASWORK_PRIMARY_RUNTIME_FEED_HOST=127.0.0.1 \
+          DASWORK_PRIMARY_RUNTIME_FEED_PORT="${ENGINEERING_FEED_ORIGIN##*:}" \
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=engineering \
+          DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-packaged-live-trace.json" \
+          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-packaged" \
+          DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT="$RUNNER_TEMP/feed-repository/evidence/app-tools-release/reports/packaged-app-assets.json" \
+          xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged
+
+      - name: Produce and verify App Tools R07 release-gate evidence
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/feed-repository/evidence/app-tools-release"
+          asset_sha="$(node -e "const fs=require('node:fs'); const receipt=JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); const positive=(value)=>Number.isSafeInteger(value)&&value>0; if (receipt.schemaVersion !== 'daswork-packaged-app-assets.v1' || !/^[a-f0-9]{64}$/.test(receipt.assetSha256) || !positive(receipt.entryCount) || !positive(receipt.fileCount) || receipt.entryCount < receipt.fileCount || !positive(receipt.totalBytes)) process.exit(1); process.stdout.write(receipt.assetSha256)" "$evidence/reports/packaged-app-assets.json")"
+          node desktop-app/scripts/write-app-tools-release-evidence.mjs \
+            --gateId AT-E2E-01 \
+            --producer primary-runtime-feed-e2e \
+            --commit "$GITHUB_SHA" \
+            --target linux-x64 \
+            --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
+            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --channel engineering \
+            --liveReport "$RUNNER_TEMP/r07-dev-live-trace.json" \
+            --outputDir "$evidence"
+          node desktop-app/scripts/write-app-tools-release-evidence.mjs \
+            --gateId AT-LIVE-01 \
+            --producer live-office-runtime-dev \
+            --commit "$GITHUB_SHA" \
+            --target linux-x64 \
+            --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
+            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --channel engineering \
+            --liveReport "$RUNNER_TEMP/r07-dev-live-trace.json" \
+            --outputDir "$evidence"
+          node desktop-app/scripts/write-app-tools-release-evidence.mjs \
+            --gateId AT-LIVE-PKG-01 \
+            --producer live-office-runtime-packaged \
+            --commit "$GITHUB_SHA" \
+            --target linux-x64 \
+            --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
+            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --channel engineering \
+            --liveReport "$RUNNER_TEMP/r07-packaged-live-trace.json" \
+            --assetSha256 "$asset_sha" \
+            --outputDir "$evidence"
+          npm --prefix desktop-app run verify:app-tools-release-gates -- \
+            --evidence-dir "$evidence" \
+            --commit "$GITHUB_SHA" \
+            --asset-sha256 "$asset_sha" \
+            --ids AT-E2E-01,AT-LIVE-01,AT-LIVE-PKG-01
+
+      - name: Preserve R07 traces when the final evidence gate fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-r07-failure-traces
+          if-no-files-found: ignore
+          retention-days: 1
+          path: |
+            ${{ runner.temp }}/r07-dev-live-trace.json
+            ${{ runner.temp }}/r07-packaged-live-trace.json
+
+      - name: Verify no private key entered the artifact
+        shell: bash
+        run: |
+          if rg -n --hidden --glob '!*.zip' 'BEGIN (?:[A-Z ]+ )?PRIVATE KEY|private-key\.pem' "$RUNNER_TEMP/feed-repository"; then
+            echo "engineering feed artifact contains private signing material" >&2
+            exit 1
+          fi
+
+      - name: Upload same-run engineering feed aggregate
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-engineering-feed
+          if-no-files-found: error
+          path: ${{ runner.temp }}/feed-repository
