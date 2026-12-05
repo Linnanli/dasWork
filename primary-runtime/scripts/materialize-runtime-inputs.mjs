@@ -54,6 +54,7 @@ async function run(file, args, options = {}) {
     label = `${file} ${args.join(" ")}`,
     timeoutMs = defaultCommandTimeoutMs,
     streamOutput = false,
+    detached = false,
     ...spawnOptions
   } = options;
   const startedAt = Date.now();
@@ -63,6 +64,7 @@ async function run(file, args, options = {}) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(file, args, {
       ...spawnOptions,
+      detached,
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
@@ -79,6 +81,15 @@ async function run(file, args, options = {}) {
     };
     const timer = setTimeout(() => {
       timedOut = true;
+      if (detached && child.pid !== undefined) {
+        // The compiler, package builder, and their inherited pipes share this group.
+        try {
+          process.kill(-child.pid, "SIGKILL");
+        } catch (error) {
+          if (error.code !== "ESRCH") finish(() => rejectPromise(error));
+        }
+        return;
+      }
       child.kill("SIGTERM");
       setTimeout(() => {
         if (!settled) child.kill("SIGKILL");
@@ -96,7 +107,7 @@ async function run(file, args, options = {}) {
     child.once("error", (error) => {
       finish(() => rejectPromise(error));
     });
-    child.once("exit", (code, signal) => {
+    child.once(detached ? "close" : "exit", (code, signal) => {
       finish(() => {
         const elapsedMs = Date.now() - startedAt;
         if (code === 0 && !timedOut) {
@@ -517,7 +528,13 @@ async function materializeNativeRecipes({
         "--source-archive", archive,
         "--output", sourceRoot,
         "--jobs", "3",
-      ], { label: "locked macOS LibreOffice build", timeoutMs: 300 * 60 * 1000, streamOutput: true });
+      ], {
+        label: "locked macOS LibreOffice build",
+        // The Intel runner completed DMG packaging after 321 minutes in native CI.
+        timeoutMs: (target === "darwin-x64" ? 345 : 300) * 60 * 1000,
+        streamOutput: true,
+        detached: true,
+      });
       const report = join(outputRoot, libreOfficeSourceReportPath);
       await mkdir(dirname(report), { recursive: true });
       await copyFile(join(sourceRoot, "source-build-report.json"), report);
