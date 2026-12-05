@@ -14,6 +14,7 @@ import {
   libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
   validateRuntimeToolchainsLock,
+  verifyLibreOfficeSourceReport,
   writeRuntimeInputsManifest,
 } from "../scripts/runtime-inputs.mjs";
 import { currentRuntimeTarget } from "../scripts/runtime-target.mjs";
@@ -563,6 +564,40 @@ test("platform validation restores each archived input mode from its manifest", 
   assert.match(source, /await chmod\(path, mode\)/u);
   assert.match(source, /archive input \$\{entry\.path\} is not bound/u);
   assert.doesNotMatch(source, /function isExecutableEntry/u);
+});
+
+test("both macOS source reports return a bound relative path and payload digest", async () => {
+  const sourceLock = await readRuntimeSourcesLock(sourceLockPath);
+  const component = sourceLock.components.native.find((entry) => entry.name === "libreoffice-macos-source");
+  assert.ok(component);
+  const fixture = await createInputFixture();
+  const path = join(fixture.inputRoot, libreOfficeSourceReportPath);
+  const sofficeSha256 = sha256(Buffer.from("bundled executable fixture"));
+  try {
+    await mkdir(join(fixture.inputRoot, "provenance"), { recursive: true });
+    for (const target of ["darwin-arm64", "darwin-x64"]) {
+      const report = Buffer.from(JSON.stringify({
+        schemaVersion: "daswork-libreoffice-source-build.v1",
+        target,
+        source: { url: component.source, sha256: component.sha256 },
+        configuration: { arguments: ["--without-dotnet"] },
+        sofficeSha256,
+      }));
+      await writeFile(path, report);
+      const options = { inputRoot: fixture.inputRoot, target, sourceLock, sofficeSha256 };
+      assert.deepEqual(await verifyLibreOfficeSourceReport(options), {
+        path: libreOfficeSourceReportPath,
+        sha256: sha256(report),
+        sofficeSha256,
+      });
+      await assert.rejects(
+        () => verifyLibreOfficeSourceReport({ ...options, sofficeSha256: "0".repeat(64) }),
+        /source build report differs from the payload or lock/u,
+      );
+    }
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
 });
 
 test("locked-source fetch streams Web response chunks without buffering an archive", async () => {

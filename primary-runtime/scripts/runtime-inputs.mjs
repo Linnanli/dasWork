@@ -351,6 +351,26 @@ export async function assertRuntimeInputsManifest({
   return { manifest, manifestPath, files };
 }
 
+export async function verifyLibreOfficeSourceReport({ inputRoot, target, sourceLock, sofficeSha256 }) {
+  const report = await readFile(join(inputRoot, libreOfficeSourceReportPath));
+  const receipt = JSON.parse(report);
+  const component = sourceLock.components.native.find((entry) => entry.name === "libreoffice-macos-source");
+  if (
+    !component ||
+    !isSha256(sofficeSha256) ||
+    receipt?.schemaVersion !== "daswork-libreoffice-source-build.v1" ||
+    receipt.target !== target ||
+    receipt.source?.url !== component.source ||
+    receipt.source.sha256 !== component.sha256 ||
+    !Array.isArray(receipt.configuration?.arguments) ||
+    !receipt.configuration.arguments.includes("--without-dotnet") ||
+    receipt.sofficeSha256 !== sofficeSha256
+  ) {
+    throw new Error("AT-RT-INPUT-01 blocked: LibreOffice source build report differs from the payload or lock.");
+  }
+  return { path: libreOfficeSourceReportPath, sha256: sha256(report), sofficeSha256 };
+}
+
 export async function assertSafeOutputPath(root, candidate) {
   const resolvedRoot = resolve(root);
   const resolvedCandidate = resolve(candidate);

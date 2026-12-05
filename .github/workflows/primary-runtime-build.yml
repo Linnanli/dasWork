@@ -359,13 +359,13 @@ jobs:
           vsversion: '2022'
           toolset: '14.44'
 
-      - name: Restore verified Windows and macOS Runtime inputs
+      - name: Restore materialized Windows and macOS Runtime inputs
         if: runner.os != 'Linux'
         id: native-runtime-inputs-cache
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
-          key: primary-runtime-native-inputs-v1-${{ matrix.target }}-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/verify-runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/officecli-*.mjs', 'primary-runtime/scripts/build-libreoffice-headless.mjs', 'primary-runtime/scripts/bootstrap-libreoffice-macos.sh', 'primary-runtime/libreoffice-build.lock.json', 'primary-runtime/scripts/support/officecli-*', 'primary-runtime/skills/**', 'primary-runtime/patches/**') }}
+          key: primary-runtime-native-inputs-v2-${{ matrix.target }}-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/zip-writer.mjs', 'primary-runtime/scripts/build-libreoffice-headless.mjs', 'primary-runtime/scripts/bootstrap-libreoffice-macos.sh', 'primary-runtime/libreoffice-build.lock.json', 'primary-runtime/patches/**') }}
 
       - name: Materialize target-native offline Runtime inputs
         if: steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
@@ -376,6 +376,15 @@ jobs:
             --source-cache "$RUNNER_TEMP/primary-runtime-source-cache" \
             --output "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
             --allow-source-build
+
+      # Later smoke or packaging failures can be retried from materialized inputs.
+      # Fresh and restored inputs both pass the native verification step below.
+      - name: Save materialized Windows and macOS Runtime inputs
+        if: runner.os != 'Linux' && steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
+          key: ${{ steps.native-runtime-inputs-cache.outputs.cache-primary-key }}
 
       - name: Require native Linux executable tracing
         if: runner.os == 'Linux'
@@ -393,13 +402,6 @@ jobs:
             --target=${{ matrix.target }} \
             --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
             --receipt "$RUNNER_TEMP/component-smoke.json"
-
-      - name: Save verified Windows and macOS Runtime inputs
-        if: runner.os != 'Linux' && steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
-          key: ${{ steps.native-runtime-inputs-cache.outputs.cache-primary-key }}
 
       - name: Build and verify native smoke candidate
         if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'

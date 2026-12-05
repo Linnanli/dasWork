@@ -10,9 +10,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   assertRuntimeInputsManifest,
-  libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
   runtimePayloadPaths,
+  verifyLibreOfficeSourceReport,
 } from "./runtime-inputs.mjs";
 import { readRuntimeSourcesLock, runtimeFontPathForComponent, sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
@@ -151,7 +151,14 @@ async function smokeDocumentDependencies() {
   const docx = join(officeCliFixtureRoot, "complex-existing.docx");
   const smokeCommands = [];
   try {
-    const sourceReport = target.startsWith("darwin") ? await verifyLibreOfficeSourceReport() : undefined;
+    const sourceReport = target.startsWith("darwin")
+      ? await verifyLibreOfficeSourceReport({
+          inputRoot: options.inputRoot,
+          target,
+          sourceLock,
+          sofficeSha256: manifest.files.find((file) => file.path === payload.binaries.soffice)?.sha256,
+        })
+      : undefined;
     const node = await runCommand("node-version", binaries.node, ["--version"], undefined, { captureOutput: true });
     if (node.output.toString().trim() !== `v${toolchains.targets[target].node.version}`) {
       throw new Error("AT-RT-INPUT-01 blocked: bundled Node.js version differs from lock.");
@@ -217,21 +224,6 @@ async function smokeDocumentDependencies() {
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-}
-
-async function verifyLibreOfficeSourceReport() {
-  const report = await readFile(join(options.inputRoot, libreOfficeSourceReportPath));
-  const receipt = JSON.parse(report);
-  const component = sourceLock.components.native.find((entry) => entry.name === "libreoffice-macos-source");
-  if (receipt.schemaVersion !== "daswork-libreoffice-source-build.v1" ||
-      receipt.target !== target ||
-      receipt.source.url !== component?.source ||
-      receipt.source.sha256 !== component.sha256 ||
-      !receipt.configuration.arguments.includes("--without-dotnet") ||
-      receipt.sofficeSha256 !== sha256(await readFile(binaries.soffice))) {
-    throw new Error("AT-RT-INPUT-01 blocked: LibreOffice source build report differs from the payload or lock.");
-  }
-  return { path, sha256: sha256(report), sofficeSha256: receipt.sofficeSha256 };
 }
 
 async function assertTargetExecutable(path, target, label) {

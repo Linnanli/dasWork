@@ -252,14 +252,19 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /RUNNER_ENVIRONMENT:-/u)
   assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:/u)
   assert.match(buildWorkflow, /"\$GITHUB_ENV"/u)
-  assert.match(buildWorkflow, /Restore verified Windows and macOS Runtime inputs/u)
-  assert.match(buildWorkflow, /Save verified Windows and macOS Runtime inputs/u)
-  assert.match(buildWorkflow, /primary-runtime-native-inputs-v1-/u)
+  assert.match(buildWorkflow, /Restore materialized Windows and macOS Runtime inputs/u)
+  assert.match(buildWorkflow, /primary-runtime-native-inputs-v2-/u)
   const nativeInputCacheStep = buildWorkflow
-    .split('Restore verified Windows and macOS Runtime inputs')[1]
+    .split('Restore materialized Windows and macOS Runtime inputs')[1]
     ?.split('Materialize target-native offline Runtime inputs')[0]
   assert.doesNotMatch(nativeInputCacheStep ?? '', /restore-keys:/u)
   assert.match(nativeInputCacheStep ?? '', /libreoffice-build\.lock\.json/u)
+  assert.match(nativeInputCacheStep ?? '', /scripts\/zip-writer\.mjs/u)
+  assert.doesNotMatch(nativeInputCacheStep ?? '', /verify-runtime-inputs\.mjs/u)
+  assert.match(
+    buildWorkflow,
+    /Materialize target-native offline Runtime inputs[\s\S]*?Save materialized Windows and macOS Runtime inputs[\s\S]*?Verify input manifest and native component closure\s+shell: bash[\s\S]*?run verify:inputs[\s\S]*?Build and verify native smoke candidate/u
+  )
   assert.match(
     buildWorkflow,
     /key: \$\{\{ steps\.native-runtime-inputs-cache\.outputs\.cache-primary-key \}\}/u
