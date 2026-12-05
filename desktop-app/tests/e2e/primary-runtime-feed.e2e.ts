@@ -156,7 +156,13 @@ if (libreOfficeReportDirectory) {
 
     await withR07PresentationWorkspace(async ({ root }) => {
       const convert = 'call-runtime-libreoffice'
+      const conversionCallIds = [
+        convert,
+        ...Array.from({ length: 6 }, (_, index) => `${convert}-poll-${index + 1}`)
+      ]
       const loader = 'call-runtime-libreoffice-loader'
+      const setupChat = 'Ordinary chat is available during LibreOffice setup.'
+      const completion = 'LibreOffice conversions ran.'
       const verifierPath = join(root, 'verify-libreoffice-sandbox.mjs')
       const verifier = join(repoRoot, 'primary-runtime/scripts/verify-libreoffice-sandbox.mjs')
       const workspaceReports = join(root, 'reports')
@@ -168,6 +174,7 @@ if (libreOfficeReportDirectory) {
       ])
       const backend = await startMockBackend({
         responses: [
+          assistantMessageResponse('response-lo-setup', 'message-lo-setup', setupChat),
           dynamicFunctionCallResponse(
             'response-lo-loader',
             loader,
@@ -181,8 +188,14 @@ if (libreOfficeReportDirectory) {
             const output = functionCallOutputText(JSON.parse(request.body) as unknown, loader) ?? ''
             const verifiedPath = (label: string, hasVersion = false): string => {
               const path = readInstructionPath(output, label, hasVersion)
-              if (!path || !isAbsolute(path) || !path.includes(`/versions/${archiveSha256}/`)) {
-                throw new Error(`Loader did not return the installed path for ${label}.`)
+              if (!path) {
+                const status = /"status"\s*:\s*"(missing|installing|failed|unsupported)"/u.exec(
+                  output
+                )?.[1]
+                throw new Error(`Loader did not declare ${label} (${status ?? 'no-path'}).`)
+              }
+              if (!isAbsolute(path) || !path.includes(`/versions/${archiveSha256}/`)) {
+                throw new Error(`Loader did not bind ${label} to the installed archive.`)
               }
               return path
             }
@@ -229,10 +242,10 @@ if (libreOfficeReportDirectory) {
               yield_time_ms: 30_000
             })
           },
-          assistantMessageResponse(
-            'response-lo-final',
-            'message-lo-final',
-            'LibreOffice conversions ran.'
+          ...conversionCallIds.map(
+            (callId, index) => (request: MockRequest) =>
+              nativeCommandContinuation(request, callId, conversionCallIds[index + 1]) ??
+              assistantMessageResponse('response-lo-final', 'message-lo-final', completion)
           )
         ]
       })
@@ -260,16 +273,26 @@ if (libreOfficeReportDirectory) {
         })
         const page = await app.firstWindow()
         collectRendererLogs(page, logs)
-        await createLocalProject(page, 'LibreOffice PDF conversion', root)
+        const projectName = 'LibreOffice PDF conversion'
+        await createLocalProject(page, projectName, root)
+        await sendComposerMessage(page, 'Confirm ordinary chat is available during setup.')
+        await expect(page.locator('[data-role="assistant"]').last()).toContainText(setupChat)
         await expectPrimaryRuntimeReady(page, logs)
+        await expectRuntimeOfficeSkill(page)
+        const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
+        const cacheRoot = resolvePrimaryRuntimeCacheRoot({
+          userDataPath,
+          isPackaged: Boolean(packagedExecutable)
+        })
+        expect((await readNativeRuntimeSelection(cacheRoot)).archiveSha256).toBe(archiveSha256)
+        await openRuntimeToolConversation(page, projectName)
         await sendComposerMessage(
           page,
           'Convert the three workspace documents to PDF in the sandbox.'
         )
-        await expect(page.locator('[data-role="assistant"]').last()).toContainText(
-          'LibreOffice conversions ran.',
-          { timeout: 120_000 }
-        )
+        await expect(page.locator('[data-role="assistant"]').last()).toContainText(completion, {
+          timeout: 240_000
+        })
         for (const { mode, label } of conversions) {
           await expect.poll(() => reportPathFor(label), { timeout: 210_000 }).toBeTruthy()
           const path = (await reportPathFor(label))!
@@ -297,14 +320,24 @@ if (libreOfficeReportDirectory) {
         }
         const body = providerResponseBodies(backend)
         expect(functionCallOutputCount(body, loader)).toBeGreaterThan(0)
-        expect(functionCallOutputCount(body, convert)).toBeGreaterThan(0)
+        const commandOutput = conversionCallIds
+          .map((callId) =>
+            body.map((request) => functionCallOutputText(request, callId)).find(Boolean)
+          )
+          .filter((output) => output !== undefined)
+          .at(-1)
+        expect(commandOutput).toBeTruthy()
+        expect(commandOutput).not.toMatch(runningCommandSession)
         expect(
           logs.some(
             (line) =>
               codexPacketFromLog(line)?.message.method === 'item/commandExecution/requestApproval'
           )
         ).toBe(false)
-        expect(recordSandboxSettings(logs)).not.toBe('unavailable')
+        expect(recordSandboxSettings(logs)).toMatchObject({
+          sandbox: { type: 'workspaceWrite', networkAccess: false },
+          approvalPolicy: 'on-request'
+        })
       } finally {
         try {
           const appServerSandbox = recordSandboxSettings(logs)
@@ -585,11 +618,7 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         )
       }
       runtimeOfficeSkillContract = await expectRuntimeOfficeSkill(page)
-      // Start the document task in the same project after activation, when app-server
-      // snapshots the current tool and skill availability for the new thread.
-      await page.getByRole('button', { name: `Select ${projectName}`, exact: true }).hover()
-      await page.getByRole('button', { name: `在 ${projectName} 中新对话`, exact: true }).click()
-      await expect(page.locator('[data-role="assistant"]')).toHaveCount(0)
+      await openRuntimeToolConversation(page, projectName)
       const priorResponses = providerResponseBodies(backend).length
       const presentationPrompt =
         'Read the workspace HTML, load the verified Runtime dependencies, then create and QA the six-page presentation.'
@@ -1111,6 +1140,13 @@ function safePrimaryRuntimeDiagnosticLogs(logs: readonly string[]): string {
   }
 }
 
+async function openRuntimeToolConversation(page: Page, projectName: string): Promise<void> {
+  // The native thread snapshots the tools and skills when it starts.
+  await page.getByRole('button', { name: `Select ${projectName}`, exact: true }).hover()
+  await page.getByRole('button', { name: `在 ${projectName} 中新对话`, exact: true }).click()
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(0)
+}
+
 async function expectRuntimeOfficeSkill(page: Page): Promise<RuntimeOfficeSkillContract> {
   let runtimeSkill: RuntimeOfficeSkillSnapshot | null = null
   await expect
@@ -1212,6 +1248,21 @@ function runtimeOfficeCommandResultResponse(
   callId: string,
   nextCallId?: string
 ): ResponsesStep {
+  return (
+    nativeCommandContinuation(request, callId, nextCallId) ??
+    assistantMessageResponse(
+      'response-runtime-final',
+      'message-runtime-final',
+      'The signed Primary Runtime created, rendered, checked, and previewed the six-page presentation through the native desktop command path.'
+    )
+  )
+}
+
+function nativeCommandContinuation(
+  request: MockRequest,
+  callId: string,
+  nextCallId?: string
+): ResponsesStep | undefined {
   const body = JSON.parse(request.body) as unknown
   const output = functionCallOutputText(body, callId)
   const sessionId = output?.match(runningCommandSession)?.[1]
@@ -1223,11 +1274,7 @@ function runtimeOfficeCommandResultResponse(
       yield_time_ms: 30_000
     })
   }
-  return assistantMessageResponse(
-    'response-runtime-final',
-    'message-runtime-final',
-    'The signed Primary Runtime created, rendered, checked, and previewed the six-page presentation through the native desktop command path.'
-  )
+  return undefined
 }
 
 function runtimeOfficeCommandSource(

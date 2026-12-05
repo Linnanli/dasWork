@@ -181,7 +181,17 @@ test('signed Feed E2E stays outside fixture tests and runs only through its dedi
   assert.doesNotMatch(e2eSource, /PPTX_RUNTIME_SOFFICE_USER_INSTALLATION/u)
   assert.match(e2eSource, /-env:UserInstallation=/u)
   assert.match(e2eSource, /runtimeDocumentSmokeCommands/u)
-  assert.match(e2eSource, /AT-RT-LIBREOFFICE-SANDBOX/u)
+  const sandboxStart = e2eSource.indexOf("test('AT-RT-LIBREOFFICE-SANDBOX")
+  const sandboxEnd = e2eSource.indexOf('if (p3bSampleOutput)')
+  assert.ok(sandboxStart >= 0 && sandboxEnd > sandboxStart)
+  const sandboxSource = e2eSource.slice(sandboxStart, sandboxEnd)
+  assert.match(
+    sandboxSource,
+    /expectPrimaryRuntimeReady\(page, logs\)[\s\S]*readNativeRuntimeSelection\(cacheRoot\)[\s\S]*openRuntimeToolConversation\(page, projectName\)[\s\S]*Convert the three workspace documents/u
+  )
+  assert.match(sandboxSource, /nativeCommandContinuation/u)
+  assert.match(sandboxSource, /type: 'workspaceWrite', networkAccess: false/u)
+  assert.doesNotMatch(sandboxSource, /sandbox_permissions|require_escalated/u)
   assert.match(e2eSource, /officecli:created:6/u)
   assert.match(e2eSource, /officecli-svg/u)
   assert.match(officeSmokeSource, /run-primary-runtime-feed-e2e\.mjs/u)
