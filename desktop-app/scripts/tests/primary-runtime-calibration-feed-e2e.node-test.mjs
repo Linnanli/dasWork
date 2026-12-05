@@ -69,12 +69,12 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   assert.match(runnerSource, /'AT-P3B-MAIN-OVERLAP'/u)
   assert.match(runnerSource, /'AT-E2E-01\/OFFICECLI-RUNTIME'/u)
   assert.ok(
-    runnerSource.indexOf("'AT-P3B-MAIN-OVERLAP'") <
-      runnerSource.indexOf("'AT-E2E-01/OFFICECLI-RUNTIME'")
+    runnerSource.indexOf("'AT-E2E-01/OFFICECLI-RUNTIME'") <
+      runnerSource.indexOf("'AT-P3B-MAIN-OVERLAP'")
   )
   assert.match(
     runnerSource,
-    /await writeReceipt\(options\.output, fixture, samplePaths\)[\s\S]*'AT-E2E-01\/OFFICECLI-RUNTIME'/u
+    /if \(overlapStatus === 0\) await writeReceipt\(options\.output, fixture, samplePaths\)\s+process\.exitCode = previewStatus \|\| overlapStatus/u
   )
   assert.match(e2eSource, /AT-P3B-MAIN-OVERLAP/u)
   assert.match(e2eSource, /startMainDiskProbe/u)

@@ -81,12 +81,25 @@ try {
     else if (options.libreOfficeSourceReport) {
       process.exitCode = await runLibreOfficeSandbox(options, fixture, environment)
     } else {
+      // Run R07 in its own Playwright process before the ten cold-install launches.
+      const previewStatus = await run(
+        process.execPath,
+        [
+          'node_modules/@playwright/test/cli.js',
+          'test',
+          'tests/e2e/primary-runtime-feed.e2e.ts',
+          '--grep',
+          'AT-E2E-01/OFFICECLI-RUNTIME',
+          '--reporter=line'
+        ],
+        environment
+      )
       const samplePaths = []
-      let e2eStatus = 0
+      let overlapStatus = 0
       for (let sampleIndex = 1; sampleIndex <= 10; sampleIndex += 1) {
         const samplePath = join(root, `p3b-main-overlap-sample-${sampleIndex}.json`)
         samplePaths.push(samplePath)
-        e2eStatus = await run(
+        overlapStatus = await run(
           process.execPath,
           [
             'node_modules/@playwright/test/cli.js',
@@ -102,24 +115,10 @@ try {
             DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT: samplePath
           }
         )
-        if (e2eStatus !== 0) break
+        if (overlapStatus !== 0) break
       }
-      if (e2eStatus !== 0) process.exitCode = e2eStatus
-      else {
-        await writeReceipt(options.output, fixture, samplePaths)
-        process.exitCode = await run(
-          process.execPath,
-          [
-            'node_modules/@playwright/test/cli.js',
-            'test',
-            'tests/e2e/primary-runtime-feed.e2e.ts',
-            '--grep',
-            'AT-E2E-01/OFFICECLI-RUNTIME',
-            '--reporter=line'
-          ],
-          environment
-        )
-      }
+      if (overlapStatus === 0) await writeReceipt(options.output, fixture, samplePaths)
+      process.exitCode = previewStatus || overlapStatus
     }
   }
 } finally {
