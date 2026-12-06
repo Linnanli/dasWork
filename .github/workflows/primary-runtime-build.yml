@@ -871,6 +871,7 @@ jobs:
           retention-days: 1
           name: primary-runtime-${{ matrix.target }}-staging
           if-no-files-found: error
+          compression-level: 0
           path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-staging
 
       - name: Retain the completed measurements and generated R07 preview evidence after a failed gate
@@ -991,6 +992,7 @@ jobs:
           npm --prefix services/primary-runtime-feed run publish-release -- \
             --repository-root "$RUNNER_TEMP/feed-repository" \
             --staged-root "$RUNNER_TEMP/feed-repository/staged"
+          cp "$RUNNER_TEMP/metadata/public-keyring.json" "$RUNNER_TEMP/feed-repository/public-keyring.json"
           node -e "const fs=require('node:fs'); const path=process.argv[1]; const targets=['darwin-x64','darwin-arm64','win32-x64','linux-x64']; fs.writeFileSync(path, JSON.stringify({schemaVersion:'daswork-primary-runtime-four-target-summary.v1', engineeringOnly:true, productionTrust:false, publiclyDeployable:false, sourceRunId:process.env.GITHUB_RUN_ID, sourceCommit:process.env.GITHUB_SHA, targets}, null, 2)+'\\n')" "$RUNNER_TEMP/feed-repository/four-target-summary.json"
 
       - name: Install deterministic packaged R07 gate dependencies
@@ -1135,4 +1137,5 @@ jobs:
           retention-days: 1
           name: primary-runtime-engineering-feed
           if-no-files-found: error
+          compression-level: 0
           path: ${{ runner.temp }}/feed-repository
