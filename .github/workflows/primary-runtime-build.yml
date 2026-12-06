@@ -186,6 +186,7 @@ jobs:
         shell: bash
         env:
           DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY: "1"
+          DASWORK_RUNTIME_WINDOWS_REPLAY_DEBUG: "1"
         run: |
           root="$RUNNER_TEMP/runtime-dist/win32-x64"
           export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$root/r07-visual"
@@ -197,44 +198,6 @@ jobs:
             --provenance "$root/provenance.json" \
             --p1a-receipt "$root/measurements/build-unpack-5.json" \
             --r07-only true --output "$root/replay-report"
-
-      - name: Classify the rejected Windows tool request
-        if: failure()
-        shell: bash
-        run: |
-          node --input-type=module - <<'NODE'
-          import { readdir, readFile } from 'node:fs/promises';
-          import { join } from 'node:path';
-
-          const root = 'desktop-app/test-results';
-          const entries = await readdir(root, { recursive: true }).catch(() => []);
-          for (const name of entries.filter(name => name.endsWith('desktop-chat-diagnostics.json'))) {
-            const { logs } = JSON.parse(await readFile(join(root, name), 'utf8'));
-            const packets = logs.flatMap(line => {
-              const marker = '[codex packet] ';
-              const start = line.indexOf(marker);
-              if (start < 0) return [];
-              try { return [JSON.parse(line.slice(start + marker.length))]; } catch { return []; }
-            });
-            for (const [position, packet] of packets.entries()) {
-              if (packet.direction !== 'inbound' || packet.message?.method !== 'item/tool/call') continue;
-              const replied = packets.find((p, index) => index > position && p.direction === 'outbound' &&
-                p.message?.id === packet.message.id && (p.message.error || p.message.result));
-              const reply = replied?.message;
-              const knownError = /foreign_server_request|session_stopped|timed out|[Nn]o active logical channel|Method not found|native_[a-z_]+|connection[a-z_ ]*(?:changed|closed|unavailable)|stale[a-z_ ]*/u;
-              console.log(JSON.stringify({
-                requestIndex: position,
-                response: reply?.result ? 'result' : reply?.error ? 'error' : 'missing',
-                errorCode: reply?.error?.code,
-                errorClass: reply?.error ? String(reply.error.message).match(knownError)?.[0] ?? 'unclassified' : undefined,
-                turnsBeforeCall: packets.slice(0, position).filter(p => p.message?.method === 'turn/started').map(p => ({
-                  sameThread: p.message?.params?.threadId === packet.message?.params?.threadId,
-                  sameTurn: p.message?.params?.turn?.id === packet.message?.params?.turnId
-                }))
-              }));
-            }
-          }
-          NODE
 
   review-calibration:
     name: Extract small P3b budget review evidence

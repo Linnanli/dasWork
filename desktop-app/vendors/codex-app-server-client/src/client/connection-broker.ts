@@ -467,6 +467,14 @@ export class CodexAppServerConnectionBroker {
         ? this.turnOwners.get(turnOwnerKey(target.threadId, target.turnId))
         : undefined
     const channel = owner ?? (target.threadId ? this.threadOwners.get(target.threadId) : undefined)
+    if (request.method === 'item/tool/call' && process.env.DASWORK_RUNTIME_WINDOWS_REPLAY_DEBUG === '1') {
+      console.debug('[runtime replay broker]', JSON.stringify({
+        hasThread: Boolean(target.threadId),
+        hasTurn: Boolean(target.turnId),
+        hasTurnOwner: Boolean(owner),
+        routed: Boolean(channel && this.channels.has(channel))
+      }))
+    }
     if (channel && this.channels.has(channel)) {
       channel.receiveMessage(request)
       return
