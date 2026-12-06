@@ -134,24 +134,13 @@ if (libreOfficeReportDirectory) {
     const target = `darwin-${process.arch}`
     const sourceReportBytes = await readFile(sourceReportPath)
     const sourceReport = JSON.parse(sourceReportBytes.toString('utf8')) as {
-      schemaVersion: string
       target: string
       sofficeSha256: string
-      configuration?: { arguments: string[] }
-      engineeringTestOnly?: boolean
-      publisherArchive?: { bundleVersion: string; sha256: string }
+      configuration: { arguments: string[] }
     }
     expect(sourceReport.target).toBe(target)
     expect(sourceReport.sofficeSha256).toMatch(/^[a-f0-9]{64}$/u)
-    if (process.env.DASWORK_TEST_CODEX_LIBREOFFICE === '1') {
-      expect(sourceReport).toMatchObject({
-        schemaVersion: 'daswork-codex-libreoffice-engineering-input.v1',
-        engineeringTestOnly: true,
-        publisherArchive: { bundleVersion: '26.1205.10035', sha256: /^[a-f0-9]{64}$/u }
-      })
-    } else {
-      expect(sourceReport.configuration?.arguments).toContain('--without-dotnet')
-    }
+    expect(sourceReport.configuration.arguments).toContain('--without-dotnet')
 
     const inputs = [
       ['docx', 'primary-runtime/fixtures/officecli/complex-existing.docx', '中文段落'],
