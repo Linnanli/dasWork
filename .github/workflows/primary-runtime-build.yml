@@ -998,6 +998,14 @@ jobs:
       - name: Install deterministic packaged R07 gate dependencies
         run: npm --prefix desktop-app ci
 
+      - name: Install the Linux Desktop session keyring for R07
+        shell: bash
+        run: |
+          if ! command -v gnome-keyring-daemon >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y gnome-keyring
+          fi
+
       - name: Build the AI-free client for deterministic packaged R07
         run: npm --prefix desktop-app run build:codex-app-server-client
 
@@ -1042,7 +1050,8 @@ jobs:
           DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=engineering \
           DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-dev-live-trace.json" \
           DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-dev" \
-          xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
+            xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed
 
       - name: Run packaged R07 from the same-run engineering feed and an empty cache
         shell: bash
@@ -1062,7 +1071,8 @@ jobs:
           DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-packaged-live-trace.json" \
           DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-packaged" \
           DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT="$RUNNER_TEMP/feed-repository/evidence/app-tools-release/reports/packaged-app-assets.json" \
-          xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
+            xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged
 
       - name: Produce and verify App Tools R07 release-gate evidence
         shell: bash
