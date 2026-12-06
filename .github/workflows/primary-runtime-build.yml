@@ -115,7 +115,7 @@ concurrency:
   # PR/push fast lanes may supersede an earlier fast lane. Scheduled and
   # manually requested four-target calibrations stay queued instead, so a
   # new commit cannot discard hours of target-native evidence.
-  group: primary-runtime-engineering-build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.ref || github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name }}
+  group: primary-runtime-engineering-build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.ref || github.event_name == 'workflow_dispatch' && format('{0}-{1}', github.ref, inputs.mode) || github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 env:
