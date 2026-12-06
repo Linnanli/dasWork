@@ -173,6 +173,47 @@ describe('CodexAppServerConnection', () => {
     await connection.shutdown()
   })
 
+  it('keeps a live turn request with its chat channel during and after a history lease', async () => {
+    const physical = new MemoryTransport()
+    const connection = new CodexAppServerConnection({ transportFactory: () => physical })
+    const chat = connection.createTransport()
+    const history = connection.createTransport({ threadId: 'thread-owned' })
+    const chatRequests: JsonRpcMessage[] = []
+    const historyRequests: JsonRpcMessage[] = []
+    await chat.connect()
+    chat.on('message', (message) => {
+      if ('method' in message && message.method === 'item/tool/call') chatRequests.push(message)
+    })
+    try {
+      await chat.sendMessage({ id: 'start-thread', method: 'thread/start' })
+      const threadStart = await waitForSentRequest(physical, 'thread/start')
+      physical.emit({ id: threadStart.id, result: { thread: { id: 'thread-owned' } } })
+      await chat.sendMessage({
+        id: 'start-turn',
+        method: 'turn/start',
+        params: { threadId: 'thread-owned' }
+      })
+      await history.connect()
+      history.on('message', (message) => historyRequests.push(message))
+      const request = {
+        method: 'item/tool/call',
+        params: { threadId: 'thread-owned', turnId: 'turn-pending' }
+      }
+      physical.emit({ id: 'while-reading', ...request })
+      await history.disconnect()
+      physical.emit({ id: 'after-reading', ...request })
+
+      expect(chatRequests).toEqual([
+        { id: 'while-reading', ...request },
+        { id: 'after-reading', ...request }
+      ])
+      expect(historyRequests).toEqual([])
+    } finally {
+      await Promise.all([chat.disconnect(), history.disconnect()])
+      await connection.shutdown()
+    }
+  })
+
   it('rejects registered host requests for inactive thread ids without invoking the handler', async () => {
     const physical = new MemoryTransport()
     const connection = new CodexAppServerConnection({
