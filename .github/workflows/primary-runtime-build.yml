@@ -1012,31 +1012,15 @@ jobs:
       - name: Create an ephemeral loopback CA for the packaged engineering feed
         shell: bash
         run: |
-          tls="$RUNNER_TEMP/packaged-r07-tls"
-          mkdir -p "$tls"
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
-            -keyout "$tls/ca-key.pem" \
-            -out "$tls/ca-cert.pem" \
-            -subj '/CN=DasWork packaged R07 engineering test CA' \
-            -addext 'basicConstraints=critical,CA:TRUE' \
-            -addext 'keyUsage=critical,keyCertSign,cRLSign'
-          openssl req -newkey rsa:2048 -nodes \
-            -keyout "$tls/server-key.pem" \
-            -out "$tls/server.csr" \
-            -subj '/CN=127.0.0.1'
-          openssl x509 -req -days 1 \
-            -in "$tls/server.csr" \
-            -CA "$tls/ca-cert.pem" \
-            -CAkey "$tls/ca-key.pem" \
-            -CAcreateserial \
-            -out "$tls/server-cert.pem" \
-            -extfile <(printf 'subjectAltName=IP:127.0.0.1\\nkeyUsage=digitalSignature,keyEncipherment\\nextendedKeyUsage=serverAuth\\n')
-          rm -f "$tls/ca-key.pem" "$tls/server.csr" "$tls/ca-cert.srl"
+          node --input-type=module - "$RUNNER_TEMP/packaged-r07" <<'NODE'
+          import { createPrimaryRuntimeLocalTls } from './desktop-app/scripts/lib/primary-runtime-local-tls.mjs';
+          await createPrimaryRuntimeLocalTls(process.argv[2]);
+          NODE
 
       - name: Run dev R07 from the same-run engineering feed and record live evidence
         shell: bash
         run: |
-          tls="$RUNNER_TEMP/packaged-r07-tls"
+          tls="$RUNNER_TEMP/packaged-r07/tls"
           keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
           DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
           DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
@@ -1056,7 +1040,7 @@ jobs:
       - name: Run packaged R07 from the same-run engineering feed and an empty cache
         shell: bash
         run: |
-          tls="$RUNNER_TEMP/packaged-r07-tls"
+          tls="$RUNNER_TEMP/packaged-r07/tls"
           keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
           DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
           DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \

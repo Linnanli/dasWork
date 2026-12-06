@@ -327,6 +327,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   const engineeringAggregate = buildWorkflow.split('  aggregate-engineering-feed:')[1]
   assert.ok(engineeringAggregate)
   assert.match(engineeringAggregate, /Install the Linux Desktop session keyring for R07/u)
+  assert.match(engineeringAggregate, /await createPrimaryRuntimeLocalTls\(process\.argv\[2\]\)/u)
   const r07Commands = engineeringAggregate.matchAll(
     /run-linux-runtime-desktop-e2e\.sh[\s\\]+xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed(:packaged)?/gu
   )

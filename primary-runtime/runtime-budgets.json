@@ -1,53 +1,53 @@
 {
   "schemaVersion": "daswork-primary-runtime-budgets.v1",
   "evidence": {
-    "sourceRunId": "36512308682",
-    "sourceCommit": "48e1a5ed1095a536e4c8b492065536dfcc5af47e",
-    "installerCommit": "48e1a5ed1095a536e4c8b492065536dfcc5af47e",
-    "hardLimitsSha256": "9310bf4a71cd04996dfe7a8b3ef464f44baf601b4f8caf69919ea0518bdb3d69",
-    "sourceLockSha256": "5fd22c6ac0a33ad47d98b5cd8a748afbd33dd1c9e3cc93df9bba21a18bd0601d",
-    "toolchainsLockSha256": "f3545e5994eb38c0bf652ff6e6076e459793a9082b28b18cc243f31d884813b6",
-    "measurementsFingerprint": "1508f62ca733546ace4656588ff75ea3a858ea24b32c1560f965bbb4dadd21fc",
+    "sourceRunId": "47671779315",
+    "sourceCommit": "a3d27048ae040f37cb2b703ea114daa69c595077",
+    "installerCommit": "a3d27048ae040f37cb2b703ea114daa69c595077",
+    "hardLimitsSha256": "9f1c438165b87a4b0d6190bbbdb512cdab97fce0b963d9ef60a7c3f06c22114c",
+    "sourceLockSha256": "f58233de692639e5f8dc62619f8cc3aeee1c7de068a02d72d2621c52604e13a9",
+    "toolchainsLockSha256": "6a402c3ed53495d35a57c18bc6d32f89263f58b15e112218d0d7e6070d2bf0f7",
+    "measurementsFingerprint": "a1d78cf1d73b3375093e44cd7f6628a195634917f742530dcbb2043365090ff7",
     "reviewed": true,
     "candidateArchiveSha256": {
-      "darwin-x64": "0840ce3eb836cb75fd89a37ced8e7a7efaf139a4b1810a252f126baefc2be49e",
-      "darwin-arm64": "1d710784b7fd62e4cd107a808bceb104bc6778d1615963b486fd1083d7b1f681",
-      "win32-x64": "b89fd2c8ba4d05606d27ebba1335ef4684a0856cb855b90f72c9e7092ee9de09",
-      "linux-x64": "70a978f4e3e4c0435df80f9d014e9d5cd0f4d8a6488f9ec29039c553298aa499"
+      "darwin-x64": "51ff25dbf555adfc97416d5ecd959b9db43d5436e8ba4230ffa2a198aabdf640",
+      "darwin-arm64": "ed75c10476c0ba731def86b1a450d53ddc8e4a958cb4c46baf3dd35b4f6bd1e0",
+      "win32-x64": "343b5e083e8302ae4736b636c23febba70a022a5525d3cff7891201dad206361",
+      "linux-x64": "9397788a1839e11b4f4211f78b1fd8c0e1a63989b002274b1a13390e2937f21c"
     }
   },
   "targets": {
     "darwin-x64": {
-      "maxArchiveBytes": 133760444,
-      "maxUnpackedBytes": 200867655,
-      "minimumFreeDiskBytes": 615820118,
-      "maxColdInstallMs": 62679,
-      "maxMainEventLoopDelayP99Ms": 17,
-      "maxMainEventLoopDelayMaxMs": 1848
+      "maxArchiveBytes": 545156148,
+      "maxUnpackedBytes": 1428738630,
+      "minimumFreeDiskBytes": 3913028420,
+      "maxColdInstallMs": 146757,
+      "maxMainEventLoopDelayP99Ms": 10,
+      "maxMainEventLoopDelayMaxMs": 678
     },
     "darwin-arm64": {
-      "maxArchiveBytes": 132684150,
-      "maxUnpackedBytes": 199670093,
-      "minimumFreeDiskBytes": 611827987,
-      "maxColdInstallMs": 16593,
-      "maxMainEventLoopDelayP99Ms": 23,
-      "maxMainEventLoopDelayMaxMs": 585
+      "maxArchiveBytes": 532922473,
+      "maxUnpackedBytes": 1420949748,
+      "minimumFreeDiskBytes": 3881045265,
+      "maxColdInstallMs": 53798,
+      "maxMainEventLoopDelayP99Ms": 10,
+      "maxMainEventLoopDelayMaxMs": 140
     },
     "win32-x64": {
-      "maxArchiveBytes": 129689769,
-      "maxUnpackedBytes": 187341215,
-      "minimumFreeDiskBytes": 580028029,
-      "maxColdInstallMs": 12635,
-      "maxMainEventLoopDelayP99Ms": 9,
-      "maxMainEventLoopDelayMaxMs": 74
+      "maxArchiveBytes": 875520341,
+      "maxUnpackedBytes": 2437589257,
+      "minimumFreeDiskBytes": 6613303684,
+      "maxColdInstallMs": 98420,
+      "maxMainEventLoopDelayP99Ms": 5,
+      "maxMainEventLoopDelayMaxMs": 40
     },
     "linux-x64": {
-      "maxArchiveBytes": 206794121,
-      "maxUnpackedBytes": 403671845,
-      "minimumFreeDiskBytes": 1166258483,
-      "maxColdInstallMs": 15482,
-      "maxMainEventLoopDelayP99Ms": 5,
-      "maxMainEventLoopDelayMaxMs": 32
+      "maxArchiveBytes": 820378213,
+      "maxUnpackedBytes": 2284590771,
+      "minimumFreeDiskBytes": 6197993719,
+      "maxColdInstallMs": 58774,
+      "maxMainEventLoopDelayP99Ms": 4,
+      "maxMainEventLoopDelayMaxMs": 50
     }
   }
 }
