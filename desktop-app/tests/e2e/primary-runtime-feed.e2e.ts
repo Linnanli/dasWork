@@ -143,8 +143,7 @@ if (libreOfficeReportDirectory) {
     const sofficeSha256 = codexLibreOffice?.sofficeSha256 ?? sourceReport.sofficeSha256
     expect(sourceReport.target).toBe(target)
     expect(sofficeSha256).toMatch(/^[a-f0-9]{64}$/u)
-    if (!codexLibreOffice)
-      expect(sourceReport.configuration?.arguments).toContain('--without-dotnet')
+    if (!codexLibreOffice) expect(sourceReport.configuration?.arguments).toContain('--without-dotnet')
 
     const inputs = [
       ['docx', 'primary-runtime/fixtures/officecli/complex-existing.docx', '中文段落'],
@@ -156,14 +155,7 @@ if (libreOfficeReportDirectory) {
         ? [{ format, input, token, mode: 'default', label: format, expectSuccess: true }]
         : [
             { format, input, token, mode: 'enabled', label: format, expectSuccess: true },
-            {
-              format,
-              input,
-              token,
-              mode: 'default',
-              label: `${format}-without-switch`,
-              expectSuccess: false
-            }
+            { format, input, token, mode: 'default', label: `${format}-without-switch`, expectSuccess: false }
           ]
     )
     const reportRoot = join(libreOfficeReportDirectory, target, archiveSha256)
@@ -551,15 +543,11 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
           { namespace: 'daswork_app' }
         ),
         (request) => {
-          let response: ReturnType<typeof runtimeOfficeCommandResponse>
-          try {
-            response = runtimeOfficeCommandResponse(request, workspace, runtimeOfficeSkillContract)
-          } catch (error) {
-            if (process.env.DASWORK_RUNTIME_WINDOWS_REPLAY_DEBUG === '1') {
-              console.log('[runtime replay]', JSON.stringify(classifyRuntimeReplayPackets(logs)))
-            }
-            throw error
-          }
+          const response = runtimeOfficeCommandResponse(
+            request,
+            workspace,
+            runtimeOfficeSkillContract
+          )
           evidenceRecorder.observe('loader')
           return response
         },
@@ -1268,54 +1256,6 @@ function runtimeOfficeCommandResponse(
   throw new Error('The pinned app-server did not offer a native command tool for R07.')
 }
 
-function classifyRuntimeReplayPackets(logs: readonly string[]): unknown {
-  const broker = logs.filter((line) => line.includes('[runtime replay broker]')).slice(-4)
-  const marker = '[codex packet] '
-  const packets = logs.flatMap((line) => {
-    const start = line.indexOf(marker)
-    if (start < 0) return []
-    try {
-      return [JSON.parse(line.slice(start + marker.length))]
-    } catch {
-      return []
-    }
-  })
-  const call = packets.findLast(
-    (packet) => packet.direction === 'inbound' && packet.message?.method === 'item/tool/call'
-  )
-  const reply = call
-    ? packets.findLast(
-        (packet) =>
-          packet.direction === 'outbound' &&
-          packet.message?.id === call.message.id &&
-          (packet.message?.error || packet.message?.result)
-      )
-    : undefined
-  const error = reply?.message?.error
-  const classification =
-    /foreign_server_request|session_stopped|timed out|[Nn]o active logical channel|Method not found|native_[a-z_]+|connection[a-z_ ]*(?:changed|closed|unavailable)|stale[a-z_ ]*/u
-  return {
-    logCount: logs.length,
-    packetCount: packets.length,
-    broker,
-    callObserved: Boolean(call),
-    resultObserved: Boolean(reply?.message?.result),
-    errorCode: error?.code,
-    errorClass: error
-      ? (String(error.message).match(classification)?.[0] ?? 'unclassified')
-      : undefined,
-    turn:
-      call &&
-      packets
-        .filter((packet) => packet.message?.method === 'turn/started')
-        .map((packet) => ({
-          precedesCall: packets.indexOf(packet) < packets.indexOf(call),
-          sameThread: packet.message?.params?.threadId === call.message?.params?.threadId,
-          sameTurn: packet.message?.params?.turn?.id === call.message?.params?.turnId
-        }))
-  }
-}
-
 function runtimeOfficeCommandResultResponse(
   request: MockRequest,
   callId: string,
@@ -1830,8 +1770,7 @@ function parseWorkspaceDependencies(value: string): WorkspaceDependencies {
   const officecli = readInstructionPath(value, 'OfficeCLI', false)
   if (!officecli) {
     throw new Error(
-      'load_workspace_dependencies did not return the required verified OfficeCLI path. ' +
-        serializeDiagnosticData({ loaderOutput: value }).slice(0, 1000)
+      'load_workspace_dependencies did not return the required verified OfficeCLI path.'
     )
   }
   return { officecli }
