@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
-import { isRuntimeInputPath, libreOfficeSourceReportPath } from "./runtime-inputs.mjs";
+import { isRuntimeInputPath } from "./runtime-inputs.mjs";
 import { sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
 import { readStoredZipArchive } from "./zip-writer.mjs";
@@ -25,7 +25,6 @@ const inputManifest = JSON.parse(
 );
 const inputFileModes = inputFileModesFromManifest(inputManifest, target);
 const [platform, arch] = target.split("-");
-if (platform === "darwin") requireEntry(entryMap, libreOfficeSourceReportPath);
 if (
   runtimeManifest.bundleFormatVersion !== runtimeBundleFormatVersion ||
   runtimeManifest.target?.platform !== platform ||
@@ -88,6 +87,7 @@ try {
     inputValidationSha256: sha256(await readFile(inputReceipt)),
     commands: inputValidation.commands,
     render: inputValidation.render,
+    documentDependencies: inputValidation.documentDependencies,
     productionTrust: false,
   };
   await mkdir(dirname(options.outputPath), { recursive: true });

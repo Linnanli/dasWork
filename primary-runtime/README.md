@@ -12,9 +12,16 @@ Source objects and build tools are pinned in `runtime-sources.lock.json`,
 `runtime-toolchains.lock.json`, and `libreoffice-build.lock.json`. Run source
 fetching first, then materialize and verify the inputs on a matching target
 builder. The materializer uses the pinned wheels and npm dependency tree
-offline. It extracts the upstream LibreOffice packages on Windows and Linux.
-macOS builds the patched LibreOffice source, using `--disable-odk --without-dotnet`,
-and preserves a source build report with the output.
+offline. Windows extracts the locked upstream LibreOffice MSI. The Linux x64
+and both macOS recipes extract only the LibreOffice component from the pinned
+Codex Runtime `26.1205.10035` archives. Linux uses `26.8.0.0.alpha0-codex.1`
+and both Mac architectures use `25.2-headless-codex.1`. The ZIP keeps the
+publisher manifest and license notices, and input validation binds the
+manifest, native build identifier and executable digest to the target.
+
+The Codex archive URLs identify the binary inputs. Public redistribution of
+those binaries requires access to their corresponding source code, including
+the Codex modifications. See [MPL-2.0 section 3.2](https://www.mozilla.org/en-US/MPL/2.0/#distribution-of-executable-form).
 
 ## Checks and evidence
 
@@ -27,7 +34,7 @@ and preserves a source build report with the output.
   native smoke and installer results. Calibration and independent review supply
   budgets for final engineering staging.
 - On macOS, the actual restricted app-server conversion checks DOCX, XLSX and
-  PPTX separately. Keep the source build receipt, results, and render evidence
+  PPTX separately. Keep the component provenance, results, and render evidence
   together under the tested target and ZIP digest. See the
   [macOS verification record](../docs/verification/libreoffice-macos-sandbox.md).
 - The synthetic generator produces small v4 A/B bundles for the explicitly
