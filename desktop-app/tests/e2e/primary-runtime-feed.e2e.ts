@@ -129,28 +129,35 @@ if (libreOfficeReportDirectory) {
     const archiveSha256 = process.env.DASWORK_RUNTIME_LIBREOFFICE_ARCHIVE_SHA256
     const sourceReportPath = process.env.DASWORK_RUNTIME_LIBREOFFICE_SOURCE_REPORT
     if (!archiveSha256 || !/^[a-f0-9]{64}$/u.test(archiveSha256) || !sourceReportPath) {
-      throw new Error('Expected the archive SHA-256 and source build report.')
+      throw new Error('Expected the archive SHA-256 and LibreOffice provenance.')
     }
     const target = `darwin-${process.arch}`
     const sourceReportBytes = await readFile(sourceReportPath)
     const sourceReport = JSON.parse(sourceReportBytes.toString('utf8')) as {
       target: string
-      sofficeSha256: string
-      configuration: { arguments: string[] }
+      sofficeSha256?: string
+      configuration?: { arguments: string[] }
+      documentDependencies?: { codexLibreOffice?: { sofficeSha256: string } }
     }
+    const codexLibreOffice = sourceReport.documentDependencies?.codexLibreOffice
+    const sofficeSha256 = codexLibreOffice?.sofficeSha256 ?? sourceReport.sofficeSha256
     expect(sourceReport.target).toBe(target)
-    expect(sourceReport.sofficeSha256).toMatch(/^[a-f0-9]{64}$/u)
-    expect(sourceReport.configuration.arguments).toContain('--without-dotnet')
+    expect(sofficeSha256).toMatch(/^[a-f0-9]{64}$/u)
+    if (!codexLibreOffice) expect(sourceReport.configuration?.arguments).toContain('--without-dotnet')
 
     const inputs = [
       ['docx', 'primary-runtime/fixtures/officecli/complex-existing.docx', '中文段落'],
       ['xlsx', 'primary-runtime/fixtures/officecli/complex-existing.xlsx', '25'],
       ['pptx', 'desktop-app/tests/e2e/fixtures/artifact-presentation.pptx', 'Artifact PPTX']
     ] as const
-    const conversions = inputs.flatMap(([format, input, token]) => [
-      { format, input, token, mode: 'enabled', label: format },
-      { format, input, token, mode: 'default', label: `${format}-without-switch` }
-    ])
+    const conversions = inputs.flatMap(([format, input, token]) =>
+      codexLibreOffice
+        ? [{ format, input, token, mode: 'default', label: format, expectSuccess: true }]
+        : [
+            { format, input, token, mode: 'enabled', label: format, expectSuccess: true },
+            { format, input, token, mode: 'default', label: `${format}-without-switch`, expectSuccess: false }
+          ]
+    )
     const reportRoot = join(libreOfficeReportDirectory, target, archiveSha256)
     await mkdir(reportRoot, { recursive: true })
 
@@ -205,7 +212,7 @@ if (libreOfficeReportDirectory) {
             const pdftoppm = verifiedPath('- pdftoppm')
             const pdftotext = join(dirname(pdfinfo), 'pdftotext')
             const commands = conversions.map(
-              ({ format, token, mode, label }) =>
+              ({ format, token, mode, label, expectSuccess }) =>
                 [
                   node,
                   verifierPath,
@@ -231,7 +238,7 @@ if (libreOfficeReportDirectory) {
                   pdftotext,
                   '--pdftoppm',
                   pdftoppm,
-                  ...(mode === 'enabled' ? ['--expect-success'] : ['--timeout-ms', '15000'])
+                  ...(expectSuccess ? ['--expect-success'] : ['--timeout-ms', '15000'])
                 ]
                   .map(shellQuote)
                   .join(' ') + ' || status=1'
@@ -285,6 +292,12 @@ if (libreOfficeReportDirectory) {
           isPackaged: Boolean(packagedExecutable)
         })
         expect((await readNativeRuntimeSelection(cacheRoot)).archiveSha256).toBe(archiveSha256)
+        if (codexLibreOffice) {
+          const installedReceipt = await readFile(
+            join(cacheRoot, 'versions', archiveSha256, 'provenance/component-smoke.json')
+          )
+          expect(installedReceipt.equals(sourceReportBytes)).toBe(true)
+        }
         await openRuntimeToolConversation(page, projectName)
         await sendComposerMessage(
           page,
@@ -293,7 +306,7 @@ if (libreOfficeReportDirectory) {
         await expect(page.locator('[data-role="assistant"]').last()).toContainText(completion, {
           timeout: 240_000
         })
-        for (const { mode, label } of conversions) {
+        for (const { mode, label, expectSuccess } of conversions) {
           await expect.poll(() => reportPathFor(label), { timeout: 210_000 }).toBeTruthy()
           const path = (await reportPathFor(label))!
           const receipt = JSON.parse(await readFile(path, 'utf8')) as unknown
@@ -301,11 +314,11 @@ if (libreOfficeReportDirectory) {
             mode,
             host: { platform: 'darwin', architecture: process.arch },
             sandbox: { unixSocketBindDenied: true, elevated: false },
-            binary: { sha256: sourceReport.sofficeSha256 },
+            binary: { sha256: sofficeSha256 },
             conversion: { processGroupAfterExit: 'empty' },
             directories: { profileCleanup: 'removed' }
           })
-          if (mode === 'default') continue
+          if (!expectSuccess) continue
           expect(receipt).toMatchObject({
             conversion: { exitCode: 0, timedOut: false },
             pdf: { pages: 1, textFound: true, renderedPages: 1 },
