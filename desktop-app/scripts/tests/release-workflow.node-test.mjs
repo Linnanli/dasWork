@@ -327,12 +327,11 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   const engineeringAggregate = buildWorkflow.split('  aggregate-engineering-feed:')[1]
   assert.ok(engineeringAggregate)
   assert.match(engineeringAggregate, /Install the Linux Desktop session keyring for R07/u)
-  assert.deepEqual(
-    [...engineeringAggregate.matchAll(
-      /run-linux-runtime-desktop-e2e\.sh[\s\\]+xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed(:packaged)?/gu
-    )].map((match) => Boolean(match[1])),
-    [false, true]
+  const r07Commands = engineeringAggregate.matchAll(
+    /run-linux-runtime-desktop-e2e\.sh[\s\\]+xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed(:packaged)?/gu
   )
+  const packagedCommands = Array.from(r07Commands, (match) => Boolean(match[1]))
+  assert.deepEqual(packagedCommands, [false, true])
   assert.match(buildWorkflow, /test:e2e:primary-runtime-feed:packaged/u)
   assert.match(buildWorkflow, /DASWORK_APP_TOOLS_LIVE_TRACE_REPORT/u)
   assert.match(buildWorkflow, /r07-dev-live-trace\.json/u)

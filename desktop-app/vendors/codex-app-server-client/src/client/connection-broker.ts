@@ -128,7 +128,9 @@ export class CodexAppServerConnectionBroker {
       this.channelThreadIds.set(channel, threadId)
       // A thread-scoped history lease receives notifications without taking
       // ownership of an existing conversation's app-server requests.
-      if (!this.threadOwners.has(threadId)) this.threadOwners.set(threadId, channel)
+      if (!this.threadOwners.has(threadId)) {
+        this.threadOwners.set(threadId, channel)
+      }
     }
 
     try {

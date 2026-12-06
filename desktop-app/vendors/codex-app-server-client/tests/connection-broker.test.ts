@@ -182,7 +182,9 @@ describe('CodexAppServerConnection', () => {
     const historyRequests: JsonRpcMessage[] = []
     await chat.connect()
     chat.on('message', (message) => {
-      if ('method' in message && message.method === 'item/tool/call') chatRequests.push(message)
+      if ('method' in message && message.method === 'item/tool/call') {
+        chatRequests.push(message)
+      }
     })
     try {
       await chat.sendMessage({ id: 'start-thread', method: 'thread/start' })
