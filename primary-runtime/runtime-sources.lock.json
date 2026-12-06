@@ -441,23 +441,33 @@
       {
         "name": "libreoffice-linux-x64",
         "capability": "libreoffice",
-        "version": "26.2.6.3",
-        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6.3/deb/x86_64/LibreOffice_26.2.6.3_Linux_x86-64_deb.tar.gz",
-        "sha256": "fd0e8f8f2408dd2e5b90286e60f3f97cf566ba441cd48cfc5bcc68067303e0bc",
+        "version": "26.8.0.0.alpha0-codex.1",
+        "source": "https://persistent.oaistatic.com/codex-primary-runtime/26.1205.10035/codex-primary-runtime-linux-x64-26.1205.10035.tar.xz",
+        "sha256": "479f93d99f00e0ab37cc9ef8c3146a4a7366c5914778a8fcde8affd59467288a",
         "license": "MPL-2.0 OR LGPL-3.0-or-later",
         "platforms": [
           "linux-x64"
         ]
       },
       {
-        "name": "libreoffice-macos-source",
+        "name": "libreoffice-darwin-x64",
         "capability": "libreoffice",
-        "version": "26.8.0.3",
-        "source": "https://codeload.github.com/LibreOffice/core/tar.gz/refs/tags/libreoffice-26.8.0.3",
-        "sha256": "10cf530dcbf171ff40c34c9c2a32d43d0bd8a7fa00150b99667ac820b40e9aa5",
+        "version": "25.2-headless-codex.1",
+        "source": "https://persistent.oaistatic.com/codex-primary-runtime/26.1205.10035/codex-primary-runtime-darwin-x64-26.1205.10035.tar.xz",
+        "sha256": "95ad2b2ad424371451cd29c357bae391dd153598f265ad3f60e6a3e4c79edc10",
         "license": "MPL-2.0 OR LGPL-3.0-or-later",
         "platforms": [
-          "darwin-x64",
+          "darwin-x64"
+        ]
+      },
+      {
+        "name": "libreoffice-darwin-arm64",
+        "capability": "libreoffice",
+        "version": "25.2-headless-codex.1",
+        "source": "https://persistent.oaistatic.com/codex-primary-runtime/26.1205.10035/codex-primary-runtime-darwin-arm64-26.1205.10035.tar.xz",
+        "sha256": "0d82d6c8a021879b17fbfafafa230da8d5a375012b35e5278b0c2fc14fa645e7",
+        "license": "MPL-2.0 OR LGPL-3.0-or-later",
+        "platforms": [
           "darwin-arm64"
         ]
       },

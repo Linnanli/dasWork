@@ -13,6 +13,8 @@ export const runtimeInputsManifestSchema =
   "daswork-primary-runtime-inputs.v1";
 export const libreOfficeSourceReportPath = "provenance/libreoffice-source-build.json";
 
+export const libreOfficePublisherManifestPath = "dependencies/native/libreoffice/manifest.json";
+
 export function isRuntimeInputPath(path, target) {
   return (
     isRelativePath(path) &&
@@ -369,6 +371,33 @@ export async function verifyLibreOfficeSourceReport({ inputRoot, target, sourceL
     throw new Error("AT-RT-INPUT-01 blocked: LibreOffice source build report differs from the payload or lock.");
   }
   return { path: libreOfficeSourceReportPath, sha256: sha256(report), sofficeSha256 };
+}
+
+export async function verifyCodexLibreOfficeManifest({ inputRoot, target, version, sofficeSha256 }) {
+  const manifest = await readFile(join(inputRoot, libreOfficePublisherManifestPath));
+  const component = JSON.parse(manifest);
+  const [platform, arch] = target.split("-");
+  const sourceRef = component?.sourceRef;
+  if (
+    component?.name !== "libreoffice-headless" ||
+    component.version !== version ||
+    component.targetPlatform !== platform ||
+    component.targetArch !== arch ||
+    typeof sourceRef !== "string" ||
+    !/^[a-f0-9]{40}$/u.test(sourceRef) ||
+    !isSha256(component.patchSha256) ||
+    !isSha256(sofficeSha256)
+  ) {
+    throw new Error("AT-RT-INPUT-01 blocked: Codex LibreOffice manifest differs from the target or source lock.");
+  }
+  return {
+    path: libreOfficePublisherManifestPath,
+    sha256: sha256(manifest),
+    version,
+    sourceRef,
+    patchSha256: component.patchSha256,
+    sofficeSha256,
+  };
 }
 
 export async function assertSafeOutputPath(root, candidate) {
