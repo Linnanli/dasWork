@@ -295,7 +295,7 @@ try {
   await rm(workRoot, { recursive: true, force: true });
 }
 
-async function extractLockedArtifact({ artifact, output, cacheRoot, python }) {
+async function extractLockedArtifact({ artifact, output, cacheRoot, python, tarMember }) {
   if (!artifact)
     throw new Error("AT-RT-INPUT-01 blocked: locked artifact is missing.");
   await mkdir(output, { recursive: true });
@@ -306,6 +306,7 @@ async function extractLockedArtifact({ artifact, output, cacheRoot, python }) {
     stripComponents: artifact.stripComponents,
     archiveFormat: artifact.archiveFormat,
     python,
+    tarMember,
   });
 }
 
@@ -539,7 +540,14 @@ async function materializeNativeRecipes({
       await mkdir(dirname(report), { recursive: true });
       await copyFile(join(sourceRoot, "source-build-report.json"), report);
     } else {
-      await extractLockedArtifact({ artifact, output: sourceRoot, cacheRoot });
+      // A prebuilt distribution can contain other products outside its locked subtree.
+      const tarMember =
+        recipe.materialization === "prebuilt" &&
+        recipe.sourceArchiveFormat === "tar.xz" &&
+        recipe.sourceDirectory !== "."
+          ? recipe.sourceDirectory
+          : undefined;
+      await extractLockedArtifact({ artifact, output: sourceRoot, cacheRoot, tarMember });
     }
     const buildRoot =
       recipe.sourceDirectory === "."
@@ -583,8 +591,6 @@ async function materializeNativeRecipes({
           },
         });
       }
-    } else {
-      await materializePrebuiltNativeRecipe({ target, recipe, buildRoot });
     }
     for (const output of recipe.outputs) {
       const source =
@@ -658,37 +664,6 @@ function addLockedNativeDependencyPrefixes({ file, args, dependencyPrefixes }) {
   ];
 }
 
-async function materializePrebuiltNativeRecipe({ target, recipe, buildRoot }) {
-  if (recipe.toolchain.extraction !== "dpkg-deb-readonly") return;
-  if (target !== "linux-x64") {
-    throw new Error(
-      "AT-RT-INPUT-01 blocked: dpkg Runtime extraction is only valid on linux-x64.",
-    );
-  }
-  const packages = (await readdir(buildRoot, { withFileTypes: true }))
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".deb"))
-    .map((entry) => entry.name)
-    .sort((left, right) => left.localeCompare(right));
-  if (packages.length === 0) {
-    throw new Error(
-      "AT-RT-INPUT-01 blocked: locked LibreOffice DEB payload is empty.",
-    );
-  }
-  const runtimeRoot = join(buildRoot, "runtime-root");
-  await mkdir(runtimeRoot, { recursive: true });
-  for (const packageName of packages) {
-    await run(
-      resolveLockedBuilderCommand("dpkg-deb"),
-      ["--extract", join(buildRoot, packageName), runtimeRoot],
-      {
-        label: `native recipe ${recipe.name}: extract ${packageName}`,
-        cwd: buildRoot,
-        env: process.env,
-      },
-    );
-  }
-}
-
 async function assertRecipeClosure({ recipe, outputRoot }) {
   for (const entrypoint of recipe.closure.entrypoints) {
     const path = await safeChild(outputRoot, entrypoint);
@@ -702,6 +677,7 @@ async function extractArchive({
   stripComponents = 0,
   archiveFormat,
   python,
+  tarMember,
 }) {
   if (archiveFormat === "binary") {
     await mkdir(dirname(output), { recursive: true });
@@ -734,7 +710,7 @@ async function extractArchive({
     });
     return;
   }
-  await extractWithLockedTar({ archive, output, stripComponents });
+  await extractWithLockedTar({ archive, output, stripComponents, tarMember });
 }
 
 /**
@@ -827,7 +803,7 @@ async function clearMacosQuarantine(application) {
   });
 }
 
-async function extractWithLockedTar({ archive, output, stripComponents }) {
+async function extractWithLockedTar({ archive, output, stripComponents, tarMember }) {
   await mkdir(output, { recursive: true });
   // Both the MSYS and inbox Windows tar implementations treat an absolute
   // drive-qualified path as a remote archive specifier.  Extract from the
@@ -839,6 +815,7 @@ async function extractWithLockedTar({ archive, output, stripComponents }) {
   const args = ["-xf", archiveArgument];
   if (target !== "win32-x64") args.push("-C", output);
   if (stripComponents > 0) args.push(`--strip-components=${stripComponents}`);
+  if (tarMember) args.push("--", tarMember);
   await run(resolveLockedBuilderCommand("tar"), args, {
     label: `extract ${basename(archive)} with locked tar`,
     cwd: output,

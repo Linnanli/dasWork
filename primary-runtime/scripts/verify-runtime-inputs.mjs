@@ -12,6 +12,7 @@ import {
   assertRuntimeInputsManifest,
   readRuntimeToolchainsLock,
   runtimePayloadPaths,
+  verifyCodexLibreOfficeManifest,
   verifyLibreOfficeSourceReport,
 } from "./runtime-inputs.mjs";
 import { readRuntimeSourcesLock, runtimeFontPathForComponent, sha256 } from "./source-lock.mjs";
@@ -151,12 +152,22 @@ async function smokeDocumentDependencies() {
   const docx = join(officeCliFixtureRoot, "complex-existing.docx");
   const smokeCommands = [];
   try {
-    const sourceReport = target.startsWith("darwin")
+    const component = sourceLock.components.native.find((entry) => entry.capability === "libreoffice" && entry.platforms.includes(target));
+    const sofficeSha256 = manifest.files.find((file) => file.path === payload.binaries.soffice)?.sha256;
+    const publisherManifest = /-codex\.[0-9]+$/u.test(component.version)
+      ? await verifyCodexLibreOfficeManifest({
+          inputRoot: options.inputRoot,
+          target,
+          version: component.version,
+          sofficeSha256,
+        })
+      : undefined;
+    const sourceReport = !publisherManifest && target.startsWith("darwin")
       ? await verifyLibreOfficeSourceReport({
           inputRoot: options.inputRoot,
           target,
           sourceLock,
-          sofficeSha256: manifest.files.find((file) => file.path === payload.binaries.soffice)?.sha256,
+          sofficeSha256,
         })
       : undefined;
     const node = await runCommand("node-version", binaries.node, ["--version"], undefined, { captureOutput: true });
@@ -196,10 +207,11 @@ async function smokeDocumentDependencies() {
       "--headless", "--nologo", "--norestore",
     ];
     const soffice = await runCommand("libreoffice-version", binaries.soffice, [...profileAndFlags, "--version"], undefined, { captureOutput: true });
-    const component = sourceLock.components.native.find((entry) => entry.capability === "libreoffice" && entry.platforms.includes(target));
-    const [productName, version] = soffice.output.toString("utf8").trim().split(/\s+/u);
-    const expectedProductName = sourceReport ? "LibreOfficeDev" : "LibreOffice";
-    if (productName !== expectedProductName || version !== component.version) {
+    const [productName, version, buildId] = soffice.output.toString("utf8").trim().split(/\s+/u);
+    const expectedProductName = publisherManifest || sourceReport ? "LibreOfficeDev" : "LibreOffice";
+    // The publisher labels its patched distribution separately from the native build banner.
+    const matchesLock = publisherManifest ? buildId === publisherManifest.sourceRef : version === component.version;
+    if (productName !== expectedProductName || !matchesLock) {
       throw new Error("AT-RT-INPUT-01 blocked: bundled LibreOffice version differs from lock.");
     }
     smokeCommands.push(stripCommandOutput(soffice));
@@ -220,7 +232,14 @@ async function smokeDocumentDependencies() {
       smokeCommands.push(await runCommand(`libreoffice-pdfinfo-${extension}`, binaries.pdfinfo, [output]));
       formats[extension] = { inputSha256: sha256(await readFile(path)), pdfSha256: sha256(bytes) };
     }
-    return { evidence: { formats, ...(sourceReport ? { libreOfficeSourceBuild: sourceReport } : {}) }, commands: smokeCommands };
+    return {
+      evidence: {
+        formats,
+        ...(sourceReport ? { libreOfficeSourceBuild: sourceReport } : {}),
+        ...(publisherManifest ? { codexLibreOffice: { ...publisherManifest, nativeVersion: version } } : {}),
+      },
+      commands: smokeCommands,
+    };
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

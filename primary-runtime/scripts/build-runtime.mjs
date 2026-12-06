@@ -24,6 +24,7 @@ import {
 import {
   assertRuntimeInputsManifest,
   isRuntimeInputPath,
+  libreOfficePublisherManifestPath,
   libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
   runtimePayloadPaths,
@@ -270,7 +271,7 @@ function buildRuntimeManifest({
     bundledSkills: bundledSkillFileManifest(bundledSkillEntries),
     sourceDigests: [
       ...inputEntries
-        .filter((entry) => entry.path === libreOfficeSourceReportPath)
+        .filter((entry) => entry.path === libreOfficeSourceReportPath || entry.path === libreOfficePublisherManifestPath)
         .map(({ path, sha256 }) => ({ path, sha256 })),
       {
         path: "provenance/source-lock.json",
