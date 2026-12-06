@@ -327,6 +327,7 @@ jobs:
           path: ${{ runner.temp }}/reviewed-calibration
 
       - name: Restore immutable Runtime source object cache
+        if: github.event.repository.private
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/primary-runtime-source-cache
@@ -352,7 +353,7 @@ jobs:
           toolset: '14.44'
 
       - name: Restore materialized Windows and macOS Runtime inputs
-        if: runner.os != 'Linux'
+        if: github.event.repository.private && runner.os != 'Linux'
         id: native-runtime-inputs-cache
         uses: actions/cache/restore@v4
         with:
@@ -369,10 +370,10 @@ jobs:
             --output "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
             --allow-source-build
 
-      # Later smoke or packaging failures can be retried from materialized inputs.
-      # Fresh and restored inputs both pass the native verification step below.
+      # Private runs can retry from materialized inputs after downstream failures.
+      # Public runs keep raw Runtime binaries on the build runner.
       - name: Save materialized Windows and macOS Runtime inputs
-        if: runner.os != 'Linux' && steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
+        if: github.event.repository.private && runner.os != 'Linux' && steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
