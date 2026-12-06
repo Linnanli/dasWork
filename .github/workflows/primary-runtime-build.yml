@@ -144,7 +144,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: primary-runtime-win32-x64-build-artifacts
-          path: ${{ runner.temp }}/windows-replay
+          path: ${{ runner.temp }}/runtime-dist/win32-x64
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ inputs.calibration_run_id }}
@@ -153,21 +153,42 @@ jobs:
         shell: bash
         env:
           DASWORK_ENGINEERING_ARTIFACT_KEY: ${{ secrets.DASWORK_PROTECTED_RUNTIME_KEY_AOBCMQ }}
-        run: node primary-runtime/scripts/secure-engineering-archives.mjs decrypt "$RUNNER_TEMP/windows-replay"
+        run: node primary-runtime/scripts/secure-engineering-archives.mjs decrypt "$RUNNER_TEMP/runtime-dist/win32-x64"
 
-      - name: Install and build the desktop test host
+      - name: Install desktop dependencies for installer gates
+        run: npm --prefix desktop-app ci
+
+      - name: Put the pinned Codex CLI on the runner path
         shell: bash
         run: |
-          npm --prefix desktop-app ci
+          echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
           node desktop-app/scripts/verify-pinned-codex-cli.mjs
-          npm --prefix desktop-app run build
+
+      - name: Build the replay desktop host
+        run: npm --prefix desktop-app run build
+
+      - name: Run both calibration preflight install checks before the replay
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/runtime-dist/win32-x64"
+          archive="$root/primary-runtime.zip"
+          version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
+          npm --prefix desktop-app run test:primary-runtime-real -- \
+            --archive "$archive" --version "$version" --sha256 "$sha256"
+          DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE="$archive" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_VERSION="$version" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_SHA256="$sha256" \
+          DASWORK_PRIMARY_RUNTIME_STRESS_REPORT="$root/install-stress-memory.json" \
+          npm --prefix desktop-app run test:primary-runtime:stress
 
       - name: Replay the signed-feed R07 tool call
         shell: bash
         env:
           DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY: "1"
         run: |
-          root="$RUNNER_TEMP/windows-replay"
+          root="$RUNNER_TEMP/runtime-dist/win32-x64"
+          export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$root/r07-visual"
           version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
           sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
           npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
