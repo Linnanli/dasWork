@@ -258,7 +258,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
     .split('Restore materialized Windows and macOS Runtime inputs')[1]
     ?.split('Materialize target-native offline Runtime inputs')[0]
   assert.doesNotMatch(nativeInputCacheStep ?? '', /restore-keys:/u)
-  assert.match(nativeInputCacheStep ?? '', /libreoffice-build\.lock\.json/u)
+  assert.match(nativeInputCacheStep ?? '', /runtime-sources\.lock\.json/u)
   assert.match(nativeInputCacheStep ?? '', /scripts\/zip-writer\.mjs/u)
   assert.doesNotMatch(nativeInputCacheStep ?? '', /verify-runtime-inputs\.mjs/u)
   assert.match(
