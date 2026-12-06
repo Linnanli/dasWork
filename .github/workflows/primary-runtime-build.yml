@@ -100,6 +100,7 @@ on:
           - fast
           - native-smoke
           - calibrate
+          - windows-replay
           - review
           - final
       calibration_run_id:
@@ -122,6 +123,60 @@ env:
   PRIMARY_RUNTIME_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'calibrate' || 'fast' }}
 
 jobs:
+  replay-windows-runtime:
+    name: Replay Windows R07 against the same calibration archive
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'windows-replay' }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Download the existing encrypted Windows build
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-win32-x64-build-artifacts
+          path: ${{ runner.temp }}/windows-replay
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.calibration_run_id }}
+
+      - name: Decrypt the archive on the Windows runner
+        shell: bash
+        env:
+          DASWORK_ENGINEERING_ARTIFACT_KEY: ${{ secrets.DASWORK_PROTECTED_RUNTIME_KEY_AOBCMQ }}
+        run: node primary-runtime/scripts/secure-engineering-archives.mjs decrypt "$RUNNER_TEMP/windows-replay"
+
+      - name: Install and build the desktop test host
+        shell: bash
+        run: |
+          npm --prefix desktop-app ci
+          node desktop-app/scripts/verify-pinned-codex-cli.mjs
+          npm --prefix desktop-app run build
+
+      - name: Replay the signed-feed R07 tool call
+        shell: bash
+        env:
+          DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY: "1"
+        run: |
+          root="$RUNNER_TEMP/windows-replay"
+          version="$(node -p 'require(process.argv[1]).bundleVersion' "$root/runtime.json")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$root/provenance.json")"
+          npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed -- \
+            --target win32-x64 --archive "$root/primary-runtime.zip" \
+            --version "$version" --sha256 "$sha256" \
+            --provenance "$root/provenance.json" \
+            --p1a-receipt "$root/measurements/build-unpack-5.json" \
+            --r07-only true --output "$root/replay-report"
+
   review-calibration:
     name: Extract small P3b budget review evidence
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'review' }}

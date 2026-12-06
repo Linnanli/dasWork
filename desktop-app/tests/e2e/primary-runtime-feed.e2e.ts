@@ -1770,7 +1770,8 @@ function parseWorkspaceDependencies(value: string): WorkspaceDependencies {
   const officecli = readInstructionPath(value, 'OfficeCLI', false)
   if (!officecli) {
     throw new Error(
-      'load_workspace_dependencies did not return the required verified OfficeCLI path.'
+      'load_workspace_dependencies did not return the required verified OfficeCLI path. ' +
+        serializeDiagnosticData({ loaderOutput: value }).slice(0, 1000)
     )
   }
   return { officecli }

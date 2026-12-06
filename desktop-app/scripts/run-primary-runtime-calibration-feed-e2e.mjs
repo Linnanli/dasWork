@@ -94,31 +94,35 @@ try {
         ],
         environment
       )
-      const samplePaths = []
-      let overlapStatus = 0
-      for (let sampleIndex = 1; sampleIndex <= 10; sampleIndex += 1) {
-        const samplePath = join(root, `p3b-main-overlap-sample-${sampleIndex}.json`)
-        samplePaths.push(samplePath)
-        overlapStatus = await run(
-          process.execPath,
-          [
-            'node_modules/@playwright/test/cli.js',
-            'test',
-            'tests/e2e/primary-runtime-feed.e2e.ts',
-            '--grep',
-            'AT-P3B-MAIN-OVERLAP',
-            '--reporter=line'
-          ],
-          {
-            ...environment,
-            DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX: String(sampleIndex),
-            DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT: samplePath
-          }
-        )
-        if (overlapStatus !== 0) break
+      if (options.r07Only) {
+        process.exitCode = previewStatus
+      } else {
+        const samplePaths = []
+        let overlapStatus = 0
+        for (let sampleIndex = 1; sampleIndex <= 10; sampleIndex += 1) {
+          const samplePath = join(root, `p3b-main-overlap-sample-${sampleIndex}.json`)
+          samplePaths.push(samplePath)
+          overlapStatus = await run(
+            process.execPath,
+            [
+              'node_modules/@playwright/test/cli.js',
+              'test',
+              'tests/e2e/primary-runtime-feed.e2e.ts',
+              '--grep',
+              'AT-P3B-MAIN-OVERLAP',
+              '--reporter=line'
+            ],
+            {
+              ...environment,
+              DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX: String(sampleIndex),
+              DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT: samplePath
+            }
+          )
+          if (overlapStatus !== 0) break
+        }
+        if (overlapStatus === 0) await writeReceipt(options.output, fixture, samplePaths)
+        process.exitCode = previewStatus || overlapStatus
       }
-      if (overlapStatus === 0) await writeReceipt(options.output, fixture, samplePaths)
-      process.exitCode = previewStatus || overlapStatus
     }
   }
 } finally {
@@ -386,6 +390,7 @@ function parseOptions(argv) {
   return {
     target,
     packaged,
+    r07Only: values.get('--r07-only') === 'true',
     ...(upgradeRoot ? { upgradeRoot: resolve(upgradeRoot) } : {}),
     ...(verifyLibreOffice
       ? { libreOfficeSourceReport: resolve(required('--libreoffice-source-report')) }
