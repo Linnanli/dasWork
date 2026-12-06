@@ -1068,6 +1068,11 @@ jobs:
         shell: bash
         run: |
           evidence="$RUNNER_TEMP/feed-repository/evidence/app-tools-release"
+          feed_root="$(node --input-type=module - "$RUNNER_TEMP/feed-repository" <<'NODE'
+          import { resolvePublishedRuntimeFeedRoot } from './services/primary-runtime-feed/src/repository.mjs';
+          console.log(await resolvePublishedRuntimeFeedRoot(process.argv[2]));
+          NODE
+          )"
           asset_sha="$(node -e "const fs=require('node:fs'); const receipt=JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); const positive=(value)=>Number.isSafeInteger(value)&&value>0; if (receipt.schemaVersion !== 'daswork-packaged-app-assets.v1' || !/^[a-f0-9]{64}$/.test(receipt.assetSha256) || !positive(receipt.entryCount) || !positive(receipt.fileCount) || receipt.entryCount < receipt.fileCount || !positive(receipt.totalBytes)) process.exit(1); process.stdout.write(receipt.assetSha256)" "$evidence/reports/packaged-app-assets.json")"
           node desktop-app/scripts/write-app-tools-release-evidence.mjs \
             --gateId AT-E2E-01 \
@@ -1075,7 +1080,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --target linux-x64 \
             --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
-            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --feedRoot "$feed_root" \
             --channel engineering \
             --liveReport "$RUNNER_TEMP/r07-dev-live-trace.json" \
             --outputDir "$evidence"
@@ -1085,7 +1090,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --target linux-x64 \
             --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
-            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --feedRoot "$feed_root" \
             --channel engineering \
             --liveReport "$RUNNER_TEMP/r07-dev-live-trace.json" \
             --outputDir "$evidence"
@@ -1095,7 +1100,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --target linux-x64 \
             --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
-            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --feedRoot "$feed_root" \
             --channel engineering \
             --liveReport "$RUNNER_TEMP/r07-packaged-live-trace.json" \
             --assetSha256 "$asset_sha" \
