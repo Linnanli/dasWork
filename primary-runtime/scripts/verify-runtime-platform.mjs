@@ -7,6 +7,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
+import { isRuntimeInputPath } from "./runtime-inputs.mjs";
 import { sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
 import { readStoredZipArchive } from "./zip-writer.mjs";
@@ -21,10 +23,10 @@ const runtimeManifest = JSON.parse(requireEntry(entryMap, "runtime.json").toStri
 const inputManifest = JSON.parse(
   requireEntry(entryMap, "provenance/runtime-inputs.manifest.json").toString("utf8"),
 );
-const inputFileModes = inputFileModesFromManifest(inputManifest);
+const inputFileModes = inputFileModesFromManifest(inputManifest, target);
 const [platform, arch] = target.split("-");
 if (
-  runtimeManifest.bundleFormatVersion !== 3 ||
+  runtimeManifest.bundleFormatVersion !== runtimeBundleFormatVersion ||
   runtimeManifest.target?.platform !== platform ||
   runtimeManifest.target?.arch !== arch
 ) {
@@ -35,7 +37,7 @@ const directory = await mkdtemp(join(tmpdir(), "primary-runtime-platform-"));
 try {
   const inputRoot = join(directory, "runtime-inputs");
   for (const entry of entries) {
-    if (!/^(?:dependencies|fonts)\//u.test(entry.path)) continue;
+    if (!isRuntimeInputPath(entry.path, target)) continue;
     const path = join(inputRoot, ...entry.path.split("/"));
     const mode = inputFileModes.get(entry.path);
     if (mode === undefined) {
@@ -85,6 +87,7 @@ try {
     inputValidationSha256: sha256(await readFile(inputReceipt)),
     commands: inputValidation.commands,
     render: inputValidation.render,
+    documentDependencies: inputValidation.documentDependencies,
     productionTrust: false,
   };
   await mkdir(dirname(options.outputPath), { recursive: true });
@@ -100,7 +103,7 @@ function requireEntry(entryMap, path) {
   return entry;
 }
 
-function inputFileModesFromManifest(manifest) {
+function inputFileModesFromManifest(manifest, target) {
   if (!Array.isArray(manifest?.files)) {
     throw new Error(
       "AT-RT-PLATFORM-01 blocked: archive input manifest does not contain files.",
@@ -108,13 +111,10 @@ function inputFileModesFromManifest(manifest) {
   }
   const modes = new Map();
   for (const file of manifest.files) {
-    if (
-      !file ||
-      typeof file.path !== "string" ||
-      !/^(?:dependencies|fonts)\//u.test(file.path) ||
-      typeof file.mode !== "string" ||
-      !/^10[067][0-7]{3}$/u.test(file.mode)
-    ) {
+    if (!file || !isRuntimeInputPath(file.path, target)) {
+      throw new Error("AT-RT-PLATFORM-01 blocked: archive input manifest contains an unexpected file path.");
+    }
+    if (typeof file.mode !== "string" || !/^10[067][0-7]{3}$/u.test(file.mode)) {
       throw new Error(
         "AT-RT-PLATFORM-01 blocked: archive input manifest contains an invalid file mode.",
       );

@@ -8,13 +8,8 @@ import { expect, type Page } from '@playwright/test'
 import JSZip from 'jszip'
 
 import { appRoot, e2eTempRoot } from './app'
-import {
-  assertR07ChartLabelMetrics,
-  measureR07RenderedSlide,
-  type R07ChartLabelRatios,
-  type R07RenderMetricOptions,
-  type R07SlideMetrics
-} from './r07RenderMetrics'
+import { type R07CapturedSlide } from './r07PreviewCapture'
+import { assertR07ChartLabelMetrics, type R07ChartLabelRatios } from './r07RenderMetrics'
 
 const execFile = promisify(execFileCallback)
 const r07AssertionTimeoutMs = 120_000
@@ -87,6 +82,8 @@ export async function withR07PresentationWorkspace(
     renderedSlidesDirectory: 'r07-rendered-slides',
     contactSheetFile: 'r07-contact-sheet.png'
   }
+  const removeWorkspace = (): Promise<void> =>
+    rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   try {
     await Promise.all([
       writeFile(join(root, fixture.inputFile), fixture.html, 'utf8'),
@@ -95,9 +92,13 @@ export async function withR07PresentationWorkspace(
       writeFile(join(root, imageFile), controlFlowPng())
     ])
     await run(workspace)
-  } finally {
-    await rm(root, { recursive: true, force: true })
+  } catch (error) {
+    await removeWorkspace().catch((cleanupError: NodeJS.ErrnoException) => {
+      console.error('[r07] Workspace cleanup also failed', cleanupError.code ?? 'unknown')
+    })
+    throw error
   }
+  await removeWorkspace()
 }
 
 export async function readR07PresentationFixture(): Promise<R07PresentationFixture> {
@@ -190,7 +191,8 @@ export async function verifyR07Presentation(path: string): Promise<void> {
 }
 
 export async function verifyR07RenderedSlides(
-  workspace: R07PresentationWorkspace
+  workspace: R07PresentationWorkspace,
+  metrics: R07CapturedSlide[]
 ): Promise<R07RenderQaReceipt> {
   const renderedRoot = join(workspace.root, workspace.renderedSlidesDirectory)
   const slideFiles = (await readdir(renderedRoot))
@@ -200,12 +202,7 @@ export async function verifyR07RenderedSlides(
     Array.from({ length: 6 }, (_, index) => `slide-${String(index + 1).padStart(2, '0')}.png`)
   )
 
-  const metrics = await Promise.all(
-    slideFiles.map(async (file) => ({
-      file,
-      ...(await renderedSlideMetrics(join(renderedRoot, file)))
-    }))
-  )
+  expect(metrics.map((metric) => metric.file)).toEqual(slideFiles)
   for (const [index, metric] of metrics.entries()) {
     expect(metric, `slide-${index + 1} render should not be a blank placeholder`).toMatchObject({
       width: expect.any(Number),
@@ -223,15 +220,6 @@ export async function verifyR07RenderedSlides(
     schemaVersion: 'daswork-r07-render-qa.v1',
     slides: metrics
   }
-}
-
-export async function renderedSlideMetrics(
-  path: string,
-  options: R07RenderMetricOptions = {}
-): Promise<R07SlideMetrics> {
-  return measureR07RenderedSlide(path, {
-    includeChartLabelRatios: options.includeChartLabelRatios ?? basename(path) === 'slide-05.png'
-  })
 }
 
 async function readPptxRelationshipDiagnostics(path: string): Promise<{

@@ -41,6 +41,13 @@ export function formatWorkspaceDependencies(dependencies: PrimaryRuntimeDependen
     for (const entry of dependencies.binaries) lines.push(`- ${entry.name}: ${entry.path}`)
   }
 
+  if (dependencies.binaries.some((entry) => entry.name === 'soffice')) {
+    const macFlags = process.platform === 'darwin' ? '-env:DASWORK_HEADLESS_NO_IPC=1 ' : ''
+    lines.push(
+      `For DOCX, XLSX, or PPTX to PDF, run the listed soffice path with ${macFlags}--headless --nologo --norestore, -env:UserInstallation=<unique writable profile as a file URI>, and --convert-to pdf --outdir <writable output directory> <input file>.`
+    )
+  }
+
   if (dependencies.fonts.length > 0) {
     lines.push('Runtime fonts:')
     for (const entry of dependencies.fonts) lines.push(`- ${entry.name}: ${entry.path}`)
@@ -53,7 +60,7 @@ function formatPathWithVersion(path: string, version?: string): string {
   return version ? `${path} (${version})` : path
 }
 
-function nodeModulesRootFrom(path: string | undefined): string | null {
+export function nodeModulesRootFrom(path: string | undefined): string | null {
   if (!path) return null
   const segments = path.split(sep)
   const nodeModulesIndex = segments.lastIndexOf('node_modules')

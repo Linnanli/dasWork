@@ -11,6 +11,18 @@ export const runtimeToolchainsSchema =
   "daswork-primary-runtime-toolchains.v2";
 export const runtimeInputsManifestSchema =
   "daswork-primary-runtime-inputs.v1";
+export const libreOfficeSourceReportPath = "provenance/libreoffice-source-build.json";
+
+export const libreOfficePublisherManifestPath = "dependencies/native/libreoffice/manifest.json";
+
+export function isRuntimeInputPath(path, target) {
+  return (
+    isRelativePath(path) &&
+    (path.startsWith("dependencies/") ||
+      path.startsWith("fonts/") ||
+      (target.startsWith("darwin-") && path === libreOfficeSourceReportPath))
+  );
+}
 
 const targetSet = new Set(supportedRuntimeTargets);
 const targetKeys = new Set([
@@ -39,6 +51,7 @@ const recipeKeys = new Set([
   "nativeDependencies",
   "sourceArchiveFormat",
   "sourceDirectory",
+  "sourcePatch",
   "toolchain",
   "environment",
   "commands",
@@ -48,7 +61,7 @@ const recipeKeys = new Set([
 const recipeOutputKeys = new Set(["kind", "source", "destination", "mode"]);
 const recipeClosureKeys = new Set(["mode", "entrypoints"]);
 const allowedArchiveFormats = new Set(["tar.gz", "tar.xz", "zip", "dmg", "msi", "binary"]);
-const nativeMaterializations = new Set(["source-build", "prebuilt", "prebuilt-binary"]);
+const nativeMaterializations = new Set(["source-build", "prebuilt", "prebuilt-binary", "libreoffice-source-build"]);
 const executableModes = new Set(["0755", "100755"]);
 
 /**
@@ -340,6 +353,53 @@ export async function assertRuntimeInputsManifest({
   return { manifest, manifestPath, files };
 }
 
+export async function verifyLibreOfficeSourceReport({ inputRoot, target, sourceLock, sofficeSha256 }) {
+  const report = await readFile(join(inputRoot, libreOfficeSourceReportPath));
+  const receipt = JSON.parse(report);
+  const component = sourceLock.components.native.find((entry) => entry.name === "libreoffice-macos-source");
+  if (
+    !component ||
+    !isSha256(sofficeSha256) ||
+    receipt?.schemaVersion !== "daswork-libreoffice-source-build.v1" ||
+    receipt.target !== target ||
+    receipt.source?.url !== component.source ||
+    receipt.source.sha256 !== component.sha256 ||
+    !Array.isArray(receipt.configuration?.arguments) ||
+    !receipt.configuration.arguments.includes("--without-dotnet") ||
+    receipt.sofficeSha256 !== sofficeSha256
+  ) {
+    throw new Error("AT-RT-INPUT-01 blocked: LibreOffice source build report differs from the payload or lock.");
+  }
+  return { path: libreOfficeSourceReportPath, sha256: sha256(report), sofficeSha256 };
+}
+
+export async function verifyCodexLibreOfficeManifest({ inputRoot, target, version, sofficeSha256 }) {
+  const manifest = await readFile(join(inputRoot, libreOfficePublisherManifestPath));
+  const component = JSON.parse(manifest);
+  const [platform, arch] = target.split("-");
+  const sourceRef = component?.sourceRef;
+  if (
+    component?.name !== "libreoffice-headless" ||
+    component.version !== version ||
+    component.targetPlatform !== platform ||
+    component.targetArch !== arch ||
+    typeof sourceRef !== "string" ||
+    !/^[a-f0-9]{40}$/u.test(sourceRef) ||
+    !isSha256(component.patchSha256) ||
+    !isSha256(sofficeSha256)
+  ) {
+    throw new Error("AT-RT-INPUT-01 blocked: Codex LibreOffice manifest differs from the target or source lock.");
+  }
+  return {
+    path: libreOfficePublisherManifestPath,
+    sha256: sha256(manifest),
+    version,
+    sourceRef,
+    patchSha256: component.patchSha256,
+    sofficeSha256,
+  };
+}
+
 export async function assertSafeOutputPath(root, candidate) {
   const resolvedRoot = resolve(root);
   const resolvedCandidate = resolve(candidate);
@@ -358,7 +418,9 @@ export async function assertSafeOutputPath(root, candidate) {
 }
 
 export function archiveFormatForUrl(url) {
-  if (url.endsWith(".tar.gz") || url.endsWith(".tgz")) return "tar.gz";
+  const source = new URL(url);
+  if (source.pathname.endsWith(".tar.gz") || source.pathname.endsWith(".tgz") ||
+      (source.hostname === "codeload.github.com" && /^\/[^/]+\/[^/]+\/tar\.gz\/refs\/tags\/[^/]+$/u.test(source.pathname))) return "tar.gz";
   if (url.endsWith(".tar.xz")) return "tar.xz";
   if (url.endsWith(".zip")) return "zip";
   if (url.endsWith(".dmg")) return "dmg";
@@ -470,6 +532,12 @@ function isNativeRecipe(value) {
     isNativeDependencies(value.nativeDependencies) &&
     allowedArchiveFormats.has(value.sourceArchiveFormat) &&
     isRelativePathOrRoot(value.sourceDirectory) &&
+    (value.sourcePatch === undefined ||
+      (value.materialization === "source-build" &&
+        isPlainObject(value.sourcePatch) &&
+        !hasUnexpectedKeys(value.sourcePatch, new Set(["path", "sha256"])) &&
+        isRelativePath(value.sourcePatch.path) &&
+        isSha256(value.sourcePatch.sha256))) &&
     isPlainObject(value.toolchain) &&
     Object.values(value.toolchain).every(isNonEmptyString) &&
     isRecipeEnvironment(value.environment, value.materialization) &&
@@ -652,4 +720,20 @@ function isHttpsUrl(value) {
   } catch {
     return false;
   }
+}
+
+export function runtimePayloadPaths(target, toolchain) {
+  const windows = target === "win32-x64";
+  const binaryPaths = (recipe) => {
+    const closure = toolchain.nativeRecipes.find((item) => item.name === recipe)?.closure;
+    if (!closure) throw new Error(`Primary Runtime toolchain lacks the ${recipe} recipe for ${target}.`);
+    return closure.entrypoints;
+  };
+  const [pdfinfo, pdftoppm] = binaryPaths("poppler");
+  return {
+    node: windows ? "dependencies/node/node.exe" : "dependencies/node/bin/node",
+    python: windows ? "dependencies/python/python.exe" : "dependencies/python/bin/python",
+    pythonPackages: "dependencies/python/packages",
+    binaries: { pdfinfo, pdftoppm, officecli: binaryPaths("officecli")[0], soffice: binaryPaths("libreoffice")[0] },
+  };
 }

@@ -13,6 +13,8 @@ import {
 } from "./runtime-target.mjs";
 import { readStoredZipArchive } from "./zip-writer.mjs";
 
+import { assertRuntimeBundleFiles, assertRuntimeBundleManifest } from "../bundle-manifest.mjs";
+
 const argumentsValue = parseArgs(process.argv.slice(2));
 const target = argumentsValue.allowCrossTarget
   ? assertSupportedRuntimeTarget(argumentsValue.target)
@@ -30,7 +32,7 @@ const [sourceLockBytes, toolchainsLockBytes, hardLimitsBytes] = await Promise.al
 await readRuntimeHardLimits(argumentsValue.hardLimitsPath);
 const entries = readStoredZipArchive(archive);
 const entryMap = new Map(entries.map((entry) => [entry.path, entry.data]));
-const manifest = readJsonEntry(entryMap, "runtime.json");
+const manifest = assertRuntimeBundleManifest(readJsonEntry(entryMap, "runtime.json"));
 
 verifyProvenance({
   provenance,
@@ -49,7 +51,6 @@ verifyProvenance({
 });
 verifyManifest({ manifest, entryMap, target });
 verifyCandidateEvidence({ provenance, entryMap, target });
-verifyBundledPlugin({ entryMap, manifest });
 verifyBundledSkills({ entryMap, manifest });
 verifySourceDigests({ entryMap, manifest });
 
@@ -142,83 +143,22 @@ function verifyCandidateEvidence({ provenance, entryMap, target }) {
 
 function verifyManifest({ manifest, entryMap, target }) {
   const [platform, arch] = target.split("-");
-  if (
-    manifest.bundleFormatVersion !== 3 ||
-    manifest.artifactToolVersion !== undefined ||
-    manifest.target?.platform !== platform ||
-    manifest.target?.arch !== arch ||
-    manifest.node !== undefined ||
-    manifest.python !== undefined ||
-    manifest.nodePackages !== undefined
-  ) {
-    throw new Error("AT-RT-BUILD-01 blocked: Runtime manifest is not generic v3.");
+  if (manifest.target.platform !== platform || manifest.target.arch !== arch) {
+    throw new Error("AT-RT-BUILD-01 blocked: Runtime manifest targets a different platform.");
   }
-  if (!Array.isArray(manifest.binaries) || manifest.binaries.length === 0) {
-    throw new Error("AT-RT-BUILD-01 blocked: Runtime manifest lacks v3 binaries.");
-  }
-  const binaryNames = new Set(manifest.binaries.map((binary) => binary.name));
-  for (const required of ["officecli", "pdfinfo", "pdftoppm"]) {
-    if (!binaryNames.has(required)) {
-      throw new Error(`AT-RT-BUILD-01 blocked: Runtime manifest lacks ${required}.`);
-    }
-  }
-  if (binaryNames.has("soffice")) {
-    throw new Error("AT-RT-BUILD-01 blocked: v3 Runtime must not bundle LibreOffice as an Office dependency.");
-  }
-  for (const binary of manifest.binaries) requireEntry(entryMap, binary.path);
-  if (!Array.isArray(manifest.skillsToRemove) || manifest.skillsToRemove.length !== 0) {
-    throw new Error("AT-RT-BUILD-01 blocked: v3 Runtime must not remove user-installed skills by name.");
-  }
-}
-
-function verifyBundledPlugin({ entryMap, manifest }) {
-  for (const plugin of manifest.bundledPlugins ?? []) {
-    requireEntry(entryMap, `${plugin.path}/.agents/plugins/marketplace.json`);
-    const lock = readJsonEntry(entryMap, `${plugin.path}/bundle-lock.json`);
-    if (lock.bundleFormatVersion !== 2 || lock.marketplace?.name !== plugin.marketplace) {
-      throw new Error("AT-RT-BUILD-01 blocked: bundled plugin lock is invalid.");
-    }
-    for (const item of lock.plugins ?? []) {
-      const pluginManifest = readJsonEntry(
-        entryMap,
-        `${plugin.path}/plugins/${item.name}/.codex-plugin/plugin.json`,
-      );
-      if (pluginManifest?.name !== item.name || pluginManifest?.version !== item.version) {
-        throw new Error(
-          `AT-RT-BUILD-01 blocked: bundled plugin manifest does not match lock for ${item.name}.`,
-        );
-      }
-      for (const file of item.files ?? []) {
-        const pluginFilePath = `${plugin.path}/plugins/${item.name}/${file.path}`;
-        const data = requireEntry(entryMap, pluginFilePath);
-        if (sha256(data) !== file.sha256) {
-          throw new Error(
-            `AT-RT-BUILD-01 blocked: bundled plugin file digest mismatch for ${pluginFilePath}.`,
-          );
-        }
-      }
+  assertRuntimeBundleFiles(manifest, entryMap);
+  for (const declared of manifest.nodePackages) {
+    const actual = readJsonEntry(entryMap, `${declared.path}/package.json`);
+    if (actual.name !== declared.name || actual.version !== declared.version) {
+      throw new Error(`AT-RT-BUILD-01 blocked: invalid Node package metadata for ${declared.name}.`);
     }
   }
 }
 
 function verifyBundledSkills({ entryMap, manifest }) {
-  if (!Array.isArray(manifest.bundledSkills) || manifest.bundledSkills.length === 0) {
-    throw new Error("AT-RT-BUILD-01 blocked: v3 Runtime must bundle at least one managed skill.");
-  }
-  if (!manifest.bundledSkills.some((skill) => skill.path === "skills/officecli/SKILL.md")) {
-    throw new Error("AT-RT-BUILD-01 blocked: v3 Runtime lacks the managed officecli skill.");
-  }
   for (const skill of manifest.bundledSkills) {
-    if (
-      !skill ||
-      typeof skill.path !== "string" ||
-      !/^skills\/[A-Za-z0-9._-]+\/SKILL\.md$/u.test(skill.path) ||
-      !/^[a-f0-9]{64}$/u.test(skill.sha256 ?? "")
-    ) {
-      throw new Error("AT-RT-BUILD-01 blocked: bundled skill manifest is invalid.");
-    }
     const data = requireEntry(entryMap, skill.path);
-    if (sha256(data) !== skill.sha256) {
+    if (data.byteLength !== skill.sizeBytes || sha256(data) !== skill.sha256) {
       throw new Error(
         `AT-RT-BUILD-01 blocked: bundled skill file digest mismatch for ${skill.path}.`,
       );

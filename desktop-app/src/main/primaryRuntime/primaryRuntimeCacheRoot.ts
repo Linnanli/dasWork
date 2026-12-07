@@ -16,7 +16,10 @@ export function resolvePrimaryRuntimeCacheRoot({
     throw new Error('Development Primary Runtime cache override is not allowed in packaged builds.')
   }
   if (!override) {
-    return join(userDataPath, useLocalFeedCache ? 'primary-runtime-local-feed' : 'primary-runtime')
+    return join(
+      userDataPath,
+      useLocalFeedCache ? 'primary-runtime-bundle4-local-feed' : 'primary-runtime-bundle4'
+    )
   }
   if (!isAbsolute(override)) {
     throw new Error('Development Primary Runtime cache path must be absolute.')

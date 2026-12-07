@@ -403,7 +403,6 @@ test("development client profile contains only public connection material", asyn
       `${JSON.stringify({
         origin: "https://127.0.0.1:9443",
         channel: "development",
-        configPublicKeys: { "engineering-config-v1": "public-key" },
         manifestPublicKeys: { "engineering-manifest-v1": "public-key" },
         caPath: paths.tlsCaPath,
       })}\n`,
@@ -412,7 +411,6 @@ test("development client profile contains only public connection material", asyn
     assert.deepEqual(Object.keys(profile).sort(), [
       "caPath",
       "channel",
-      "configPublicKeys",
       "manifestPublicKeys",
       "origin",
     ]);

@@ -8,8 +8,7 @@ import type {
 } from './primaryRuntimeTypes'
 import {
   parseAndVerifyPrimaryRuntimeReleaseManifest,
-  type PrimaryRuntimeManifestPublicKey,
-  type PrimaryRuntimeManifestSequenceStore
+  type PrimaryRuntimeManifestPublicKey
 } from './PrimaryRuntimeReleaseManifest'
 import { PrimaryRuntimeHttpClient } from './PrimaryRuntimeHttpClient'
 import type {
@@ -162,7 +161,6 @@ export type SignedPrimaryRuntimeReleaseProviderInput = {
   allowedOrigins: readonly string[]
   channel: string
   publicKeys: Readonly<Record<string, PrimaryRuntimeManifestPublicKey>>
-  sequenceStore: PrimaryRuntimeManifestSequenceStore
   platform?: NodeJS.Platform
   arch?: NodeJS.Architecture
   now?: () => Date
@@ -170,16 +168,6 @@ export type SignedPrimaryRuntimeReleaseProviderInput = {
   httpClient?: PrimaryRuntimeHttpClient
   /** Persists the exact accepted metadata so equal-sequence equivocation fails closed. */
   trustState: PrimaryRuntimeTrustStateStore
-}
-
-export type PrimaryRuntimeVerifiedSignedRelease = {
-  descriptor: PrimaryRuntimeReleaseDescriptor
-  archiveUrl: string
-  allowedOrigins: readonly string[]
-  issuedAt: string
-  expiresAt: string
-  trustRecord: PrimaryRuntimeTrustRecord
-  persistHighestSequence(): Promise<void>
 }
 
 /**
@@ -191,10 +179,10 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
   private readonly platform: NodeJS.Platform
   private readonly arch: NodeJS.Architecture
   private readonly now: () => Date
-  private readonly fetchImpl: typeof fetch
   private readonly httpClient: PrimaryRuntimeHttpClient
   private archiveProvider: TrustedPrimaryRuntimeReleaseProvider | undefined
   private descriptor: PrimaryRuntimeReleaseDescriptor | undefined
+  private acceptanceTail: Promise<unknown> = Promise.resolve()
 
   constructor(private readonly input: SignedPrimaryRuntimeReleaseProviderInput) {
     if (Object.keys(input.publicKeys).length === 0) {
@@ -203,30 +191,25 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
     this.platform = input.platform ?? process.platform
     this.arch = input.arch ?? process.arch
     this.now = input.now ?? (() => new Date())
-    this.fetchImpl = input.fetchImpl ?? fetch
     this.httpClient =
       input.httpClient ??
       new PrimaryRuntimeHttpClient({
         allowedOrigins: input.allowedOrigins,
-        fetchImpl: this.fetchImpl
+        fetchImpl: input.fetchImpl
       })
   }
 
-  async getRelease(): Promise<PrimaryRuntimeReleaseDescriptor> {
-    const verifiedRelease = await this.getVerifiedRelease({ acceptTrust: true })
-    return { ...verifiedRelease.descriptor }
+  getRelease(): Promise<PrimaryRuntimeReleaseDescriptor> {
+    const acceptance = this.acceptanceTail.then(() => this.acceptRelease())
+    this.acceptanceTail = acceptance.catch(() => undefined)
+    return acceptance
   }
 
-  async getVerifiedRelease(
-    input: {
-      acceptTrust?: boolean
-      acceptedAt?: Date
-    } = {}
-  ): Promise<PrimaryRuntimeVerifiedSignedRelease> {
-    const acceptedAt = input.acceptedAt ?? this.now()
-    const manifest = await this.httpClient.getJson(this.input.manifestUrl)
-    const existingTrust = await this.input.trustState.read('manifest')
-    const highestSequence = await this.input.sequenceStore.readHighestSequence()
+  private async acceptRelease(): Promise<PrimaryRuntimeReleaseDescriptor> {
+    const manifest = await this.httpClient.getJson(this.input.manifestUrl, {
+      maxBytes: 1024 * 1024
+    })
+    const acceptedAt = this.now()
     const verified = parseAndVerifyPrimaryRuntimeReleaseManifest({
       manifest,
       publicKeys: this.input.publicKeys,
@@ -234,17 +217,16 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
       channel: this.input.channel,
       platform: this.platform,
       arch: this.arch,
-      now: acceptedAt,
-      highestAcceptedSequence: Math.max(existingTrust?.sequence ?? 0, highestSequence ?? 0)
+      now: acceptedAt
     })
     const trustRecord: PrimaryRuntimeTrustRecord = {
       sequence: verified.sequence,
       payloadHash: verified.payloadHash,
       keyId: verified.keyId,
+      keySha256: verified.keySha256,
       acceptedAt: acceptedAt.toISOString(),
       origin: new URL(this.input.manifestUrl).origin,
-      channel: verified.channel,
-      role: 'manifest'
+      channel: verified.channel
     }
 
     if (!verified.budget) {
@@ -267,8 +249,7 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
       budget,
       manifestSequence: verified.sequence
     }
-    this.descriptor = descriptor
-    this.archiveProvider = new TrustedPrimaryRuntimeReleaseProvider(
+    const archiveProvider = new TrustedPrimaryRuntimeReleaseProvider(
       {
         ...descriptor,
         archiveUrl: verified.archiveUrl,
@@ -276,19 +257,10 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
       },
       this.httpClient
     )
-    if (input.acceptTrust !== false) {
-      await this.input.trustState.accept(trustRecord)
-      await this.persistHighestSequence(verified.sequence)
-    }
-    return {
-      descriptor: { ...descriptor },
-      archiveUrl: verified.archiveUrl,
-      allowedOrigins: verified.allowedOrigins,
-      issuedAt: verified.issuedAt,
-      expiresAt: verified.expiresAt,
-      trustRecord,
-      persistHighestSequence: () => this.persistHighestSequence(verified.sequence)
-    }
+    await this.input.trustState.accept(trustRecord)
+    this.descriptor = descriptor
+    this.archiveProvider = archiveProvider
+    return { ...descriptor, budget: { ...budget } }
   }
 
   async downloadArchive(
@@ -301,10 +273,6 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
       throw new Error('Primary Runtime release descriptor does not match the verified manifest.')
     }
     return this.archiveProvider.downloadArchive(descriptor, destinationPath, signal, onProgress)
-  }
-
-  private async persistHighestSequence(sequence: number): Promise<void> {
-    await this.input.sequenceStore.persistHighestSequence(sequence)
   }
 }
 

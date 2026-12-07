@@ -42,7 +42,6 @@ export function requirePrimaryRuntimeSyntheticFeedE2eEnvironment(env = process.e
 }
 
 export async function createSyntheticFeedFixture(root, { host, port }) {
-  const configKey = generateFeedKey()
   const manifestKey = generateFeedKey()
   const repositoryRoot = join(root, 'repository')
   const origin = `https://${host}:${port}`
@@ -50,7 +49,6 @@ export async function createSyntheticFeedFixture(root, { host, port }) {
     root,
     repositoryRoot,
     origin,
-    configKey,
     manifestKey,
     version: '0.0.0-synthetic.1',
     sequence: 1,
@@ -60,27 +58,21 @@ export async function createSyntheticFeedFixture(root, { host, port }) {
     root,
     repositoryRoot,
     origin,
-    configKey,
     manifestKey,
     version: '0.0.0-synthetic.2',
     sequence: 2,
     name: 'v2'
   })
   const secondRefresh = signedSyntheticMetadataSnapshot({
-    origin,
-    configKey,
     manifestKey,
     sequence: 3,
     releases: second.releases
   })
   const returnToFirst = signedSyntheticMetadataSnapshot({
-    origin,
-    configKey,
     manifestKey,
     sequence: 4,
     releases: first.releases
   })
-  const configPublicKeys = JSON.stringify({ 'synthetic-config-v1': configKey.publicKey })
   const manifestPublicKeys = JSON.stringify({ 'synthetic-manifest-v1': manifestKey.publicKey })
   const tls = await createLocalTls(root)
   const controlPath = join(root, 'synthetic-feed-control.json')
@@ -98,17 +90,12 @@ export async function createSyntheticFeedFixture(root, { host, port }) {
       v1: first.build.version,
       v2: second.build.version
     },
-    bundleVersions: {
-      v1: bundleVersionForCurrentTarget(first.build.version),
-      v2: bundleVersionForCurrentTarget(second.build.version)
-    },
     archiveUrls: {
       v1: archiveUrlForCurrentTarget(first.releases)
     },
     tls: {
       caPath: tls.caPath
     },
-    configPublicKeys,
     manifestPublicKeys
   })
 
@@ -117,7 +104,6 @@ export async function createSyntheticFeedFixture(root, { host, port }) {
     stagedRoot: first.stagedRoot,
     tls,
     controlPath,
-    configPublicKeys,
     manifestPublicKeys,
     sourceLockPath: first.build.sourceLockPath,
     metadata: first.build
@@ -128,7 +114,6 @@ async function stageSyntheticRelease({
   root,
   repositoryRoot,
   origin,
-  configKey,
   manifestKey,
   version,
   sequence,
@@ -140,16 +125,13 @@ async function stageSyntheticRelease({
   })
   const releases = releasesForBuild(origin, build)
   const stagedRoot = join(repositoryRoot, `staged-${name}`)
-  const { config, manifest } = signedSyntheticMetadataSnapshot({
-    origin,
-    configKey,
+  const { manifest } = signedSyntheticMetadataSnapshot({
     manifestKey,
     sequence,
     releases
   })
 
-  await writeJson(join(stagedRoot, 'config.json'), config)
-  await writeJson(join(stagedRoot, 'channels', syntheticChannel, 'manifest.json'), manifest)
+  await writeJson(join(stagedRoot, syntheticChannel, 'LATEST.json'), manifest)
   for (const target of build.targets) {
     const destination = join(stagedRoot, 'archives', build.version, target.target)
     await mkdir(destination, { recursive: true })
@@ -160,7 +142,6 @@ async function stageSyntheticRelease({
       // The Feed validator binds provenance to signed metadata. This value is
       // explicitly a deterministic synthetic identifier, never a source commit.
       commit: syntheticCommitFor(target.target),
-      configSequence: config.sequence,
       manifestSequence: manifest.sequence
     })
   }
@@ -168,7 +149,7 @@ async function stageSyntheticRelease({
   return { build, releases, stagedRoot }
 }
 
-function signedSyntheticMetadataSnapshot({ origin, configKey, manifestKey, sequence, releases }) {
+function signedSyntheticMetadataSnapshot({ manifestKey, sequence, releases }) {
   const issuedAt = new Date().toISOString()
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
   const manifest = signFeedMetadata(
@@ -183,21 +164,8 @@ function signedSyntheticMetadataSnapshot({ origin, configKey, manifestKey, seque
     },
     manifestKey.privateKey
   )
-  const config = signFeedMetadata(
-    {
-      schemaVersion: 1,
-      sequence,
-      channel: syntheticChannel,
-      manifestUrl: `${origin}/v1/runtime/channels/${syntheticChannel}/manifest.json`,
-      pollIntervalMs: 30_000,
-      issuedAt,
-      expiresAt,
-      keyId: 'synthetic-config-v1'
-    },
-    configKey.privateKey
-  )
 
-  return { config, manifest }
+  return { manifest }
 }
 
 function releasesForBuild(origin, build) {
@@ -244,16 +212,14 @@ async function main() {
       DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: fixture.tls.keyPath,
       DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: fixture.tls.certPath,
       DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA: fixture.tls.caPath,
-      DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: fixture.configPublicKeys,
-      DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
-      DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: syntheticChannel,
+      DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: fixture.manifestPublicKeys,
+      DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: syntheticChannel,
       DASWORK_PRIMARY_RUNTIME_FEED_HOST: host,
       DASWORK_PRIMARY_RUNTIME_FEED_PORT: String(port)
     })
     await publishDevelopmentRepositorySnapshot({
       repositoryRoot: configuration.repositoryRoot,
       stagedRoot: configuration.stagedRoot,
-      configPublicKeys: parseFeedPublicKeyring(configuration.configPublicKeys, 'config'),
       manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
       allowSyntheticTestOnly: true
     })
@@ -261,8 +227,8 @@ async function main() {
       repositoryRoot: configuration.repositoryRoot,
       tls: { keyPath: configuration.tlsKeyPath, certPath: configuration.tlsCertPath },
       allowedHosts: [runtimeFeedRequestHost(configuration.host, configuration.port)],
-      configPublicKeys: parseFeedPublicKeyring(configuration.configPublicKeys, 'config'),
-      manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest')
+      manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
+      allowSyntheticTestOnly: true
     })
     await new Promise((resolveServer, reject) => {
       server.once('error', reject)
@@ -277,7 +243,7 @@ async function main() {
       DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E: '1',
       DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_CONTROL_PATH: fixture.controlPath,
       DASWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME: '1',
-      DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: fixture.tls.caPath,
+      DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH: fixture.tls.caPath,
       DASWORK_SYNTHETIC_RUNTIME_HOST_NODE: process.execPath
     })
     const buildStatus = await run('npm', ['run', 'build'], environment)
@@ -308,10 +274,6 @@ function syntheticCommitFor(target) {
   return createHash('sha256').update(`synthetic-feed-e2e:${target}\n`).digest('hex').slice(0, 40)
 }
 
-function bundleVersionForCurrentTarget(version) {
-  return `${version}+${process.platform}-${process.arch}`
-}
-
 function archiveUrlForCurrentTarget(releases) {
   const release = releases.find(
     (candidate) => candidate.platform === process.platform && candidate.arch === process.arch
@@ -323,7 +285,7 @@ function archiveUrlForCurrentTarget(releases) {
 }
 
 async function assertSyntheticFeedReachable(configuration, ca) {
-  const url = `https://${configuration.host}:${configuration.port}/v1/runtime/config.json`
+  const url = `https://${configuration.host}:${configuration.port}/v1/runtime/${syntheticChannel}/LATEST.json`
   const body = await new Promise((resolveBody, reject) => {
     const request = httpsRequest(url, { ca, rejectUnauthorized: true }, (response) => {
       const chunks = []
@@ -345,8 +307,8 @@ async function assertSyntheticFeedReachable(configuration, ca) {
     request.once('error', reject)
     request.end()
   })
-  const config = JSON.parse(body)
-  if (config.channel !== syntheticChannel)
+  const manifest = JSON.parse(body)
+  if (manifest.channel !== syntheticChannel)
     throw new Error('Synthetic Feed probe returned the wrong channel.')
 }
 

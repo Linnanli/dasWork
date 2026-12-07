@@ -1,12 +1,12 @@
 # Primary Runtime 改造产品需求文档
 
-- **状态**　待实施
+- **状态**　W1–W5 工程验收完成（2026-12-07）
 - **日期**　2026-12-04
 - **关联文档**　[Primary Runtime 改造执行计划](<Primary Runtime 改造执行计划.md>)
 
 ## 1. 产品目标与成功标准
 
-当前 dasCowork 的 Primary Runtime 交付 OfficeCLI、Poppler、字体和配套 Skill。Node.js、Python 和 LibreOffice 未进入当前归档，标准工程安装包也关闭了远程发布入口。新环境无法通过标准安装包取得这套工具。现有发布流程要求两份签名元数据配对，Skill 同步失败会触发整个 Runtime 回退。 [当前构建说明](../../../primary-runtime/README.md) · [桌面安装包工作流](../../../.github/workflows/desktop-release.yml) · [当前激活事务](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeActivationTransaction.ts)
+改造前（2026-12-04），dasCowork 的 Primary Runtime 交付 OfficeCLI、Poppler、字体和配套 Skill。当时的归档缺少 Node.js、Python 和 LibreOffice，标准工程安装包关闭了远程发布入口。发布流程要求两份签名元数据配对，Skill 同步失败会触发整个 Runtime 回退。 [v4 工程验收](../../verification/primary-runtime-v4-acceptance.md)
 
 本期把 Primary Runtime 建成独立交付的工作区工具包。四个平台使用统一的 ZIP 和单份签名发布清单。桌面应用可离线安装和打开，Runtime 缺失时在后台联网获取。Main 验证候选包，切换后读回，文件激活成功后再同步受管 Skill。模型可以在符合条件的新线程里调用依赖加载工具，由调用时的检查决定能否取得路径。
 
@@ -92,7 +92,7 @@
 | 风险 | 验证和处理 |
 | --- | --- |
 | 新载荷变大，所需空间增加或安装变慢 | 按目标核对归档和解包大小上限，安装按剩余写入量预检磁盘。随签名冷装记录耗时，按执行计划对有风险的目标补做性能验证。 [验收口径](<Primary Runtime 改造执行计划.md#3-验收与交付证据>) |
-| macOS 沙箱限制 LibreOffice 的实例间通信 | 本机 Intel 的 Codex 工具沙箱已完成三种格式的对照转换。dasCowork 首先验证项目自有的 headless 补丁，按 RT-01 验收两种 macOS 架构的实际产物。 [本机对照与待验证项](../../verification/libreoffice-macos-sandbox.md#current-status) |
+| macOS 沙箱限制 LibreOffice 的实例间通信 | 本机 Intel 的 Codex 工具沙箱已完成三种格式的对照转换。dasCowork 两种 macOS 架构的工程 final 包也已按 RT-01 完成三种格式的实际转换。 [对照与验收记录](../../verification/libreoffice-macos-sandbox.md#current-status) |
 | Runtime 已切换，Skill 同步失败或发生迟到结果 | Skill 就绪与活跃版本及 app-server 实例绑定，按当前版本重新协调。故障用例覆盖安装后、重复修复和重启。 |
 
 本需求参考 `ccodex` 中 Codex `26.1007.30912` 的 REA 静态分析。采用普通归档「切换后读回、失败恢复旧版、文件激活后再同步 Skill」的行为（PR-04、PR-08），以及按本机资格发布工具、调用时校验可用性的边界（PR-09 至 PR-13）。dasCowork 使用单签名清单、原子活动记录和当前版本就地修复实现这些行为。 [REA 核验与实施落点](<Primary Runtime 改造执行计划.md#codex-参考实现与-rea-核验>) · [既有交付 ADR](../../adr/2026-09-09-primary-runtime-reference-delivery.md)

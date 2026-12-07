@@ -54,7 +54,6 @@ export function ArtifactTabContent({
   }>()
   const [renderState, setRenderState] = useState<{
     key: string
-    slides?: readonly string[]
     html?: string
     slideCount?: number
     error?: string
@@ -78,15 +77,11 @@ export function ArtifactTabContent({
   const activeParseState = parseState?.key === presentationKey ? parseState : undefined
   const parsed = activeParseState?.parsed
   const activeRenderState = renderState?.key === presentationKey ? renderState : undefined
-  const renderedSlides = activeRenderState?.slides
   const renderedHtml = activeRenderState?.html
-  const hasPreview = Boolean(renderedHtml || renderedSlides)
+  const hasPreview = Boolean(renderedHtml)
   const renderError = activeRenderState?.error
   const document = hasPreview
-    ? presentationDocumentForRender(
-        parsed?.document,
-        activeRenderState?.slideCount ?? renderedSlides?.length ?? 0
-      )
+    ? presentationDocumentForRender(parsed?.document, activeRenderState?.slideCount ?? 0)
     : undefined
 
   useEffect(() => {
@@ -140,15 +135,7 @@ export function ArtifactTabContent({
           setRenderState({ key: presentationKey, error: '文件已更新，请刷新演示文稿预览。' })
           return
         }
-        if ('html' in result) {
-          setRenderState({ key: presentationKey, html: result.html, slideCount: result.slideCount })
-          return
-        }
-        const slides = result.slides.map((slide, index) => {
-          if (slide.number !== index + 1) throw new Error('幻灯片预览页码不连续。')
-          return `data:image/png;base64,${slide.base64}`
-        })
-        setRenderState({ key: presentationKey, slides })
+        setRenderState({ key: presentationKey, html: result.html, slideCount: result.slideCount })
       })
       .catch((error: unknown) => {
         if (active)
@@ -355,7 +342,6 @@ export function ArtifactTabContent({
           <PresentationPanel
             key={`${presentationKey ?? 'presentation'}:${artifact.navigation?.requestId ?? ''}`}
             document={document}
-            renderedSlides={renderedSlides}
             html={renderedHtml}
             onPreviewError={(error) => setRenderState({ key: presentationKey!, error })}
             navigation={artifact.navigation}

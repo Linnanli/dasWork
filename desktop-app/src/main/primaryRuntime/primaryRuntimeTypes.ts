@@ -5,7 +5,7 @@ export type PrimaryRuntimeRelativePath = string
 
 export type PrimaryRuntimePackageManifest = {
   name: string
-  version?: string
+  version: string
   path: PrimaryRuntimeRelativePath
   entryRequired?: boolean
 }
@@ -13,7 +13,7 @@ export type PrimaryRuntimePackageManifest = {
 export type PrimaryRuntimeBinaryManifest = {
   name: string
   path: PrimaryRuntimeRelativePath
-  required?: boolean
+  required: true
 }
 
 /** A locked font file that a workspace command may use for deterministic rendering. */
@@ -28,24 +28,24 @@ export type PrimaryRuntimeSourceDigest = {
 }
 
 export type PrimaryRuntimeManifest = {
-  bundleFormatVersion: 1 | 2 | 3
+  bundleFormatVersion: 4
   bundleVersion: string
   target: {
     platform: PrimaryRuntimePlatform
     arch: PrimaryRuntimeArch
   }
-  node?: {
+  node: {
     path: PrimaryRuntimeRelativePath
-    version?: string
+    version: string
   }
-  nodePackages?: PrimaryRuntimePackageManifest[]
-  python?: {
+  nodePackages: PrimaryRuntimePackageManifest[]
+  python: {
     path: PrimaryRuntimeRelativePath
-    version?: string
-    packages?: PrimaryRuntimePackageManifest[]
+    version: string
+    packages: PrimaryRuntimePackageManifest[]
   }
-  binaries?: PrimaryRuntimeBinaryManifest[]
-  fonts?: PrimaryRuntimeFontManifest[]
+  binaries: PrimaryRuntimeBinaryManifest[]
+  fonts: PrimaryRuntimeFontManifest[]
   bundledPlugins?: Array<{
     marketplace: string
     path: PrimaryRuntimeRelativePath
@@ -55,16 +55,14 @@ export type PrimaryRuntimeManifest = {
    * verified Runtime; Main materializes them into its dedicated Codex skills
    * namespace only after the Runtime becomes active.
    */
-  bundledSkills?: Array<{
+  bundledSkills: Array<{
     path: PrimaryRuntimeRelativePath
     sha256: string
+    sizeBytes: number
   }>
   /** Legacy skill directories, relative to CODEX_HOME/skills, to retire safely. */
   skillsToRemove?: PrimaryRuntimeRelativePath[]
-  /** Source receipts declared by a generic v2 Runtime release. */
-  sourceDigests?: PrimaryRuntimeSourceDigest[]
-  /** Read-only decoder marker for pre-generic v2 cache entries. */
-  legacyV2?: true
+  sourceDigests: PrimaryRuntimeSourceDigest[]
   /**
    * Narrow marker for the repository-owned synthetic Runtime used exclusively
    * by the local signed-Feed test. It is deliberately not a general package
@@ -151,6 +149,8 @@ export type PrimaryRuntimeDiagnostic = {
   status: PrimaryRuntimeDiagnosticStatus
   root?: string
   manifest?: PrimaryRuntimeManifest
+  manifestSha256?: string
+  archiveSha256?: string
   dependencies?: PrimaryRuntimeDependencies
   issues: PrimaryRuntimeDiagnosticIssue[]
 }
@@ -159,6 +159,7 @@ export type PrimaryRuntimeReadyDiagnostic = PrimaryRuntimeDiagnostic & {
   status: 'ready'
   root: string
   manifest: PrimaryRuntimeManifest
+  manifestSha256: string
   dependencies: PrimaryRuntimeDependencies
 }
 

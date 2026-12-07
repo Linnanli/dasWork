@@ -496,13 +496,6 @@ describe('CodexChatRuntimeService', () => {
       workspaceDependencies: {
         diagnoseDependencies: async () => ({
           status: 'ready',
-          manifest: {
-            bundleFormatVersion: 2,
-            bundleVersion: 'v2',
-            target: { platform: process.platform, arch: process.arch },
-            node: { path: 'dependencies/node/bin/node' },
-            nodePackages: []
-          },
           issues: []
         }),
         loadDependencies: async () => ({ node: '/runtime/node' })
@@ -512,13 +505,6 @@ describe('CodexChatRuntimeService', () => {
     hostCapabilities.updatePrimaryRuntimeState({
       diagnostic: {
         status: 'ready',
-        manifest: {
-          bundleFormatVersion: 2,
-          bundleVersion: 'v2',
-          target: { platform: process.platform, arch: process.arch },
-          node: { path: 'dependencies/node/bin/node' },
-          nodePackages: []
-        },
         issues: []
       },
       runtimePluginsSynchronized: true

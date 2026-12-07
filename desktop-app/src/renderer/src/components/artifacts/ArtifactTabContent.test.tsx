@@ -42,7 +42,10 @@ describe('ArtifactTabContent source lifecycle', () => {
   let generation: number
   let sourceEvent: ((event: ArtifactPreviewSourceChangeEvent) => void) | undefined
   const sourceId = 'artifact-source-test'
-  const slides = Array.from({ length: 6 }, (_, index) => btoa(`page-${index + 1}`))
+  const slides = Array.from({ length: 6 })
+  const html = `<style>.slide{width:960px;height:540px}</style>
+      <div class="sidebar">${slides.map((_, index) => `<div class="thumb" data-slide="${index + 1}"><div class="thumb-inner"></div></div>`).join('')}</div>
+      <div class="main">${slides.map((_, index) => `<div class="slide-container" data-slide="${index + 1}"><div class="slide-wrapper"><div class="slide">页面 ${index + 1}</div></div></div>`).join('')}</div>`
   const metadata = vi.fn()
   const readBinary = vi.fn()
   const renderPresentation = vi.fn()
@@ -78,7 +81,8 @@ describe('ArtifactTabContent source lifecycle', () => {
         version: 1,
         sourceId,
         generation,
-        slides: slides.map((base64, index) => ({ number: index + 1, base64 }))
+        html,
+        slideCount: slides.length
       }))
     Object.defineProperty(window, 'desktopApp', {
       configurable: true,
@@ -164,26 +168,13 @@ describe('ArtifactTabContent source lifecycle', () => {
       '1'
     )
     expect(container.textContent).toContain('2 / 6')
-    expect(container.querySelector('.presentation-stage-image')?.getAttribute('src')).toBe(
-      `data:image/png;base64,${slides[1]}`
-    )
+    expect(container.querySelector('.presentation-html-frame')).not.toBeNull()
     expect(metadata).toHaveBeenCalledTimes(1)
     expect(readBinary).toHaveBeenCalledTimes(1)
     expect(renderPresentation).toHaveBeenCalledTimes(1)
   })
 
   it('uses the HTML preview without generating image pages and reloads changed generations', async () => {
-    const html = `<style>.slide{width:960px;height:540px}</style>
-      <div class="sidebar">${slides.map((_, index) => `<div class="thumb" data-slide="${index + 1}"><div class="thumb-inner"></div></div>`).join('')}</div>
-      <div class="main">${slides.map((_, index) => `<div class="slide-container" data-slide="${index + 1}"><div class="slide-wrapper"><div class="slide">页面 ${index + 1}</div></div></div>`).join('')}</div>`
-    renderPresentation.mockImplementation(async ({ sourceId }: { sourceId: string }) => ({
-      version: 1,
-      sourceId,
-      generation,
-      html,
-      slideCount: 6
-    }))
-
     await act(async () => root.render(<Harness />))
     const frame = container.querySelector<HTMLIFrameElement>('.presentation-html-frame')
     expect(frame).not.toBeNull()

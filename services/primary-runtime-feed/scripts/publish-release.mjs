@@ -9,12 +9,8 @@ const { repositoryRoot, stagedRoot } = parseArgs(process.argv.slice(2));
 await publishRepository({
   repositoryRoot: resolve(repositoryRoot),
   stagedRoot: resolve(stagedRoot),
-  configPublicKeys: requiredPublicKeyring(
-    "DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON",
-    "config",
-  ),
   manifestPublicKeys: requiredPublicKeyring(
-    "DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON",
+    "DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON",
     "manifest",
   ),
 });

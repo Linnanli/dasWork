@@ -1,3 +1,5 @@
+import { pythonPackageMetadataPath, runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
+import { runtimePayloadPaths } from "../scripts/runtime-inputs.mjs";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -360,7 +362,7 @@ test("builds four explicit synthetic test-only Runtime archives", async () => {
         metadata.packageName,
       );
       assert.equal(runtimeManifest.node.path, "dependencies/node/bin/node");
-      assert.equal(runtimeManifest.nodePackages[0].name, metadata.packageName);
+      assert.equal(runtimeManifest.nodePackages.find(({ name }) => name === metadata.packageName)?.name, metadata.packageName);
 
       const provenance = JSON.parse(
         await readFile(target.provenancePath, "utf8"),
@@ -428,7 +430,7 @@ test("writes readable Deflate ZIP archives with an explicit compression level", 
   }
 });
 
-test("builds and verifies a generic v3 Runtime archive from offline inputs", async () => {
+test("builds and verifies a complete Runtime archive from offline inputs", async () => {
   const directory = await mkdtemp(join(tmpdir(), "primary-runtime-build-"));
   const target = currentRuntimeTarget();
   const inputRoot = join(directory, "input");
@@ -468,18 +470,17 @@ test("builds and verifies a generic v3 Runtime archive from offline inputs", asy
     assert.ok(
       runtimeManifest.binaries.some((binary) => binary.name === "officecli"),
     );
-    assert.equal(runtimeManifest.bundleFormatVersion, 3);
-    assert.deepEqual(runtimeManifest.bundledPlugins, []);
-    assert.deepEqual(runtimeManifest.skillsToRemove, []);
+    assert.equal(runtimeManifest.bundleFormatVersion, runtimeBundleFormatVersion);
+    assert.equal(runtimeManifest.syntheticTestOnly, undefined);
     const officeCliSkill = runtimeManifest.bundledSkills.find(
       (skill) => skill.path === "skills/officecli/SKILL.md",
     );
     assert.ok(officeCliSkill);
     assert.match(officeCliSkill.sha256, /^[a-f0-9]{64}$/u);
-    assert.ok(!runtimeManifest.binaries.some((binary) => binary.name === "soffice"));
-    assert.equal(runtimeManifest.node, undefined);
-    assert.equal(runtimeManifest.python, undefined);
-    assert.equal(runtimeManifest.nodePackages, undefined);
+    assert.ok(runtimeManifest.binaries.some((binary) => binary.name === "soffice"));
+    assert.ok(runtimeManifest.node.path);
+    assert.ok(runtimeManifest.python.packages.some(({ name }) => name === "Pillow"));
+    assert.ok(runtimeManifest.nodePackages.some(({ name }) => name === "pptxgenjs"));
     const [notices, sbom] = await Promise.all([
       readFile(join(targetRoot, "THIRD_PARTY_NOTICES.txt")),
       readFile(join(targetRoot, "SBOM.json")),
@@ -694,17 +695,11 @@ function fontComponent(name, version) {
 }
 
 async function createOfflineRuntimeInputs({ inputRoot, target }) {
-  const [platform] = target.split("-");
-  const extension = platform === "win32" ? ".exe" : "";
-  for (const [name, path] of [
-    ["pdfinfo", "dependencies/native/poppler/bin/pdfinfo"],
-    ["pdftoppm", "dependencies/native/poppler/bin/pdftoppm"],
-    ["officecli", "dependencies/native/officecli/officecli"],
-  ]) {
-    await writeExecutable(
-      join(inputRoot, `${path}${extension}`),
-      "#!/bin/sh\nexit 0\n",
-    );
+  const toolchainsLock = JSON.parse(await readFile(toolchainsLockPath, "utf8"));
+  const targetToolchain = toolchainsLock.targets[target];
+  const paths = runtimePayloadPaths(target, targetToolchain);
+  for (const path of [paths.node, paths.python, ...Object.values(paths.binaries)]) {
+    await writeExecutable(join(inputRoot, path), "#!/bin/sh\nexit 0\n");
   }
 
   const lock = JSON.parse(
@@ -742,9 +737,7 @@ async function createOfflineRuntimeInputs({ inputRoot, target }) {
     await writeFileEnsured(
       join(
         inputRoot,
-        "dependencies/python/packages",
-        component.name,
-        "METADATA",
+        pythonPackageMetadataPath({ ...component, path: paths.pythonPackages }),
       ),
       `Name: ${component.name}\nVersion: ${component.version}\n`,
     );
@@ -760,8 +753,6 @@ async function createOfflineRuntimeInputs({ inputRoot, target }) {
       "OTTOfixture regular\n",
     ),
   ]);
-  const toolchainsLock = JSON.parse(await readFile(toolchainsLockPath, "utf8"));
-  const targetToolchain = toolchainsLock.targets[target];
   const observedImage = `${targetToolchain.builder.identity}:20260920.314.1`;
   await writeRuntimeInputsManifest({
     inputRoot,

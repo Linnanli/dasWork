@@ -11,7 +11,6 @@ import {
 } from '../../shared/artifactPreviewApi'
 import type { WorkspaceDependencyLoadResult } from '../primaryRuntime'
 import type { ArtifactPreviewSourceService } from './ArtifactPreviewSourceService'
-import { renderLegacyPresentation } from './renderLegacyPresentation'
 
 const PRESENTATION_RENDER_TIMEOUT_MS = 45_000
 const PRESENTATION_RENDER_TOTAL_TIMEOUT_MS = 120_000
@@ -67,20 +66,13 @@ export class PresentationArtifactPreviewService {
 
     const dependencies = await this.options.loadDependencies()
     const officecli = dependencies.binaries.officecli
-    const legacyBinaries =
-      !officecli && dependencies.binaries.soffice && dependencies.binaries.pdftoppm
-        ? {
-            soffice: dependencies.binaries.soffice,
-            pdftoppm: dependencies.binaries.pdftoppm
-          }
-        : undefined
-    if (!officecli && !legacyBinaries) {
+    if (!officecli) {
       throw new Error(
         'Primary Runtime is missing the required presentation preview binary: officecli.'
       )
     }
     const chineseFont = dependencies.fonts['noto-sans-cjk-sc']
-    if (officecli && !chineseFont) {
+    if (!chineseFont) {
       throw new Error(
         'Primary Runtime is missing the required presentation preview font: noto-sans-cjk-sc.'
       )
@@ -91,36 +83,19 @@ export class PresentationArtifactPreviewService {
     try {
       const inputPath = join(root, 'source.pptx')
       await writeFile(inputPath, Buffer.from(source.content.base64, 'base64'))
-      if (legacyBinaries) {
-        const slides = await renderLegacyPresentation(
-          inputPath,
-          root,
-          legacyBinaries,
-          (command, args, environment) =>
-            this.runProcess(command, args, processOptions(root, deadline, environment)),
-          { chineseFontPath: chineseFont }
-        )
-        return artifactPresentationRenderResultSchema.parse({
-          version: ARTIFACT_PREVIEW_API_VERSION,
-          sourceId,
-          generation: source.content.generation,
-          slides
-        })
-      }
-
       const stats = await this.runProcess(
-        officecli!,
+        officecli,
         ['view', inputPath, 'stats', '--json'],
         processOptions(root, deadline)
       )
       const slideCount = readSlideCount(stats.stdout)
       const htmlPath = join(root, 'preview.html')
       await this.runProcess(
-        officecli!,
+        officecli,
         ['view', inputPath, 'html', '--out', htmlPath],
         processOptions(root, deadline)
       )
-      const html = await readPresentationHtml(htmlPath, chineseFont!)
+      const html = await readPresentationHtml(htmlPath, chineseFont)
       remainingTime(deadline)
 
       return artifactPresentationRenderResultSchema.parse({
@@ -219,11 +194,7 @@ function remainingTime(deadline: number): number {
   return Math.min(remaining, PRESENTATION_RENDER_TIMEOUT_MS)
 }
 
-function processOptions(
-  root: string,
-  deadline: number,
-  environment: NodeJS.ProcessEnv = {}
-): Parameters<ProcessRunner>[2] {
+function processOptions(root: string, deadline: number): Parameters<ProcessRunner>[2] {
   return {
     cwd: root,
     env: {
@@ -236,8 +207,7 @@ function processOptions(
       TEMP: root,
       TMP: root,
       OFFICECLI_SKIP_UPDATE: '1',
-      OFFICECLI_NO_AUTO_RESIDENT: '1',
-      ...environment
+      OFFICECLI_NO_AUTO_RESIDENT: '1'
     },
     timeoutMs: remainingTime(deadline),
     maxOutputBytes: PRESENTATION_RENDER_MAX_OUTPUT_BYTES

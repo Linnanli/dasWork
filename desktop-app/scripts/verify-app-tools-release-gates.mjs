@@ -9,7 +9,7 @@ import { isAbsolute, relative, resolve } from 'node:path'
 const scriptDirectory = resolve(fileURLToPath(new URL('.', import.meta.url)))
 const appRoot = resolve(scriptDirectory, '..')
 const defaultSpecPath = resolve(appRoot, 'tests/app-tools-release-gates.json')
-const evidenceSchema = 'daswork-app-tools-evidence.v1'
+const evidenceSchema = 'daswork-app-tools-evidence.v2'
 const gateSchema = 'daswork-app-tools-release-gates.v1'
 const maxEvidenceAgeMs = 14 * 24 * 60 * 60 * 1000
 const tracedRuntimeGateIds = new Set(['AT-E2E-01', 'AT-LIVE-01', 'AT-LIVE-PKG-01'])
@@ -174,9 +174,7 @@ function parseRuntimeEvidence(value, filename) {
   if (
     !isRecord(value) ||
     !isSha256(value.bundleSha256) ||
-    !isRecord(value.config) ||
     !isRecord(value.manifest) ||
-    !isSequenceBinding(value.config) ||
     !isSequenceBinding(value.manifest) ||
     typeof value.target !== 'string' ||
     !/^(darwin|win32|linux)-(x64|arm64)$/u.test(value.target) ||
@@ -188,7 +186,6 @@ function parseRuntimeEvidence(value, filename) {
   }
   return {
     bundleSha256: value.bundleSha256,
-    config: value.config,
     manifest: value.manifest,
     target: value.target,
     officecli: value.officecli,

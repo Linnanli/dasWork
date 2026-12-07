@@ -11,7 +11,7 @@
 - `desktop-app/src/main/auth/`：账户登录、改密、退出及加密会话存储；`models/`：后台授权模型目录与选择校验；`taskExecution/`：企业执行准备、永久归属、受限凭据交付、私有连接资源与历史访问。原 `main/enterprise/` 已按这些职责拆分；现有存储路径和后台协议中的企业标识继续兼容。
 - 登录后的唯一入口为 `LoginGate → App`；工作台输入、文件与审批能力以当前任务和工作区上下文为准。`TaskService.prepareNativeRun` 准备 Main 内部 `NativeRunContext`，由 `NativeCodexRunDriver` 统一执行聊天、Goal 和 Git 临时生成；已删除 `WorkbenchTaskRunDriver` 及企业侧重复执行循环、流缓存。旧 V1/V2 记录保留原归属和读取规则；原生闭合证据不能解释为上游停止或费用结算。
 - `desktop-app/src/main/appTools/`：Main-owned 的宿主工具能力层。`DynamicAppToolRegistry` 是唯一工具真相源，分别投影为新 thread 的原生 `dynamicTools` 和 `daswork_app` MCP/Native Pipe 兼容入口；两条入口必须复用同一 handler。
-- `desktop-app/src/main/primaryRuntime/`：Primary Runtime 的发现、诊断、可信安装、更新/修复、原子激活和依赖路径输出。只有健康的本地 Runtime 才发布 `load_workspace_dependencies`。
+- `desktop-app/src/main/primaryRuntime/`：Primary Runtime 的发现、诊断、可信安装、更新/修复、原子激活和依赖路径输出。本机、产品和 app-server 开关决定 `load_workspace_dependencies` 的发布，工具调用时验证当前 Runtime。
 - `desktop-app/src/main/bundledPlugins/` 与 `desktop-app/resources/bundled-plugins/`：读取、校验并协调应用自带及 Primary Runtime 自带的 plugin marketplace；通过 app-server 的插件目录能力安装/升级/启用内部插件。
 - `desktop-app/vendors/codex-app-server-client/`：项目自有、AI-free 的 app-server transport、共享连接、协议类型、各业务 client、中性事件 normalizer 和 dynamic tool dispatcher；生成的 app-server TypeScript 协议只在这里维护。它不是 Codex CLI 附带的 JavaScript 库。
 - `codex/codex-rs/app-server/`：Codex 执行基座；负责 thread/turn 生命周期、cwd、sandbox、审批、MCP、工具调用、elicitation、模型 provider 配置和最终 LLM 请求。

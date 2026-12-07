@@ -1,3 +1,4 @@
+import { PrimaryRuntimeUnavailableError } from '../primaryRuntime'
 import { describe, expect, it, vi } from 'vitest'
 
 import { DynamicAppToolRegistry } from './DynamicAppToolRegistry'
@@ -78,14 +79,13 @@ describe('desktop tool definitions', () => {
     registry.register(
       createLoadWorkspaceDependenciesTool({
         loadDependencies: async () => {
-          throw new Error('runtime missing')
-        },
-        diagnoseDependencies: async () => ({
-          status: 'broken',
-          activeVersion: '1.2.3',
-          operationId: 'operation-1',
-          issues: [{ code: 'missing-package', message: 'pptxgenjs is missing.', path: '/private' }]
-        })
+          throw new PrimaryRuntimeUnavailableError({
+            status: 'broken',
+            issues: [
+              { code: 'missing-package', message: 'pptxgenjs is missing.', path: '/private' }
+            ]
+          })
+        }
       })
     )
 
@@ -108,11 +108,9 @@ describe('desktop tool definitions', () => {
           type: 'inputText',
           text: JSON.stringify({
             status: 'broken',
-            operationId: 'operation-1',
-            activeVersion: '1.2.3',
-            issues: [{ code: 'missing-package', message: 'pptxgenjs is missing.' }],
+            issues: [{ code: 'missing-package' }],
             recovery:
-              'Install or repair the Primary Runtime from Plugins & Skills, then create a new task.'
+              'Install or repair the Primary Runtime from Plugins & Skills, then call this tool again.'
           })
         }
       ]

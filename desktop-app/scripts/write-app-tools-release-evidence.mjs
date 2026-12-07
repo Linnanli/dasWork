@@ -21,7 +21,7 @@ const defaultToolchainsLock = resolve(
   'primary-runtime/runtime-toolchains.lock.json'
 )
 const defaultHardLimits = resolve(repositoryRoot, 'primary-runtime/runtime-hard-limits.json')
-const evidenceSchema = 'daswork-app-tools-evidence.v1'
+const evidenceSchema = 'daswork-app-tools-evidence.v2'
 const liveTraceSchema = 'daswork-primary-runtime-r07-live-trace.v2'
 
 export async function writeAppToolsReleaseEvidence(options) {
@@ -38,7 +38,6 @@ export async function writeAppToolsReleaseEvidence(options) {
     runtimeManifestSha256,
     budgetSha256,
     performanceReportSha256,
-    configMetadata,
     manifestMetadata
   ] = await Promise.all([
     readJson(input.liveReport),
@@ -52,8 +51,7 @@ export async function writeAppToolsReleaseEvidence(options) {
     sha256File(join(input.targetRoot, 'runtime.json')),
     sha256File(join(input.targetRoot, 'runtime-budgets.json')),
     sha256File(join(input.targetRoot, 'performance-report.json')),
-    readJson(join(input.feedRoot, 'config.json')),
-    readJson(join(input.feedRoot, 'channels', input.channel, 'manifest.json'))
+    readJson(join(input.feedRoot, input.channel, 'LATEST.json'))
   ])
   const sourceLock = JSON.parse(sourceLockBytes.toString('utf8'))
   const sourceLockSha256 = createHash('sha256').update(sourceLockBytes).digest('hex')
@@ -77,7 +75,6 @@ export async function writeAppToolsReleaseEvidence(options) {
     liveTrace
   })
 
-  const config = signedMetadataBinding(configMetadata, 'config')
   const manifest = signedMetadataBinding(manifestMetadata, 'manifest')
   const assetSha256 = input.assetSha256
   const reportRelativePath = `reports/${input.gateId.toLowerCase()}-${basename(input.liveReport)}`
@@ -95,7 +92,6 @@ export async function writeAppToolsReleaseEvidence(options) {
     ...(assetSha256 ? { assetSha256 } : {}),
     runtime: {
       bundleSha256: provenance.archiveSha256,
-      config,
       manifest,
       target: input.target,
       officecli: officecliSourceBinding(sourceLock, sourceLockSha256, input.target),

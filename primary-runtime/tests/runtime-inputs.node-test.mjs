@@ -10,8 +10,13 @@ import {
   artifactsForTarget,
   assertRuntimeInputsManifest,
   isObservedBuilderImageIdentity,
+  isRuntimeInputPath,
+  libreOfficePublisherManifestPath,
+  libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
   validateRuntimeToolchainsLock,
+  verifyCodexLibreOfficeManifest,
+  verifyLibreOfficeSourceReport,
   writeRuntimeInputsManifest,
 } from "../scripts/runtime-inputs.mjs";
 import { currentRuntimeTarget } from "../scripts/runtime-target.mjs";
@@ -233,65 +238,40 @@ test("toolchain lock rejects mutable, incomplete target recipes", async () => {
   );
 });
 
-test("LibreOffice recipes use locked target-native binary materialization", async () => {
-  const lock = await readRuntimeToolchainsLock(toolchainsLockPath);
-  for (const [target, toolchain] of Object.entries(lock.targets)) {
-    const recipe = toolchain.nativeRecipes.find(
-      (candidate) => candidate.name === "libreoffice",
-    );
-    assert.equal(recipe?.materialization, "prebuilt", target);
+test("LibreOffice recipes use locked target-native materialization", async () => {
+  const [toolchainsLock, sourceLock] = await Promise.all([
+    readRuntimeToolchainsLock(toolchainsLockPath),
+    readRuntimeSourcesLock(sourceLockPath),
+  ]);
+  for (const [target, toolchain] of Object.entries(toolchainsLock.targets)) {
+    const recipe = toolchain.nativeRecipes.find((candidate) => candidate.name === "libreoffice");
+    assert.equal(recipe?.materialization, "prebuilt");
     assert.deepEqual(recipe?.commands, []);
     assert.deepEqual(recipe?.environment, {});
-    if (target === "linux-x64") {
-      assert.equal(recipe?.sourceComponent, "libreoffice-linux-x64");
-      assert.equal(recipe?.sourceArchiveFormat, "tar.gz");
-      assert.equal(
-        recipe?.sourceDirectory,
-        "LibreOffice_26.2.6.3_Linux_x86-64_deb/DEBS",
-      );
-      assert.equal(recipe?.toolchain.extraction, "dpkg-deb-readonly");
-      assert.ok(toolchain.builder.tools.includes("dpkg-deb"));
-      assert.deepEqual(recipe?.outputs, [
-        {
-          kind: "directory",
-          source: "runtime-root/opt/libreoffice26.2",
-          destination: "dependencies/native/libreoffice",
-        },
-      ]);
-      continue;
-    }
+    const artifact = artifactsForTarget({ sourceLock, toolchainsLock, target })
+      .find((candidate) => candidate.name === recipe.sourceComponent);
     if (target === "win32-x64") {
-      assert.equal(recipe?.sourceComponent, "libreoffice-windows-x64");
-      assert.equal(recipe?.sourceArchiveFormat, "msi");
-      assert.equal(recipe?.sourceDirectory, ".");
+      assert.equal(recipe.sourceComponent, "libreoffice-windows-x64");
+      assert.equal(artifact.archiveFormat, "msi");
+      assert.equal(recipe.sourceDirectory, ".");
       assert.ok(toolchain.builder.tools.includes("msiexec"));
-      assert.deepEqual(recipe?.outputs, [
-        {
-          kind: "directory",
-          source: ".",
-          destination: "dependencies/native/libreoffice",
-        },
+      assert.deepEqual(recipe.outputs, [
+        { kind: "directory", source: ".", destination: "dependencies/native/libreoffice" },
       ]);
       continue;
     }
-    assert.equal(recipe?.sourceComponent, `libreoffice-${target}`);
-    assert.equal(recipe?.sourceArchiveFormat, "dmg");
-    assert.equal(recipe?.sourceDirectory, "LibreOffice.app");
-    assert.ok(toolchain.builder.tools.includes("hdiutil"));
-    assert.ok(toolchain.builder.tools.includes("xattr"));
-    assert.ok(!toolchain.builder.tools.includes("codesign"));
-    assert.ok(!toolchain.builder.tools.includes("file"));
-    assert.equal(recipe?.toolchain.codeSigning, undefined);
-    assert.deepEqual(recipe?.outputs, [
-      {
-        kind: "directory",
-        source: "Contents",
-        destination: "dependencies/native/libreoffice/LibreOffice.app/Contents",
-      },
+    assert.equal(recipe.sourceComponent, "libreoffice-" + target);
+    assert.equal(artifact.archiveFormat, "tar.xz");
+    assert.equal(artifact.version, target === "linux-x64" ? "26.8.0.0.alpha0-codex.1" : "25.2-headless-codex.1");
+    assert.equal(new URL(artifact.url).hostname, "persistent.oaistatic.com");
+    assert.equal(recipe.sourceDirectory, "codex-primary-runtime/dependencies/native/libreoffice-headless");
+    assert.deepEqual(recipe.outputs, [
+      { kind: "directory", source: "libreoffice", destination: "dependencies/native/libreoffice" },
+      { kind: "file", source: "manifest.json", destination: libreOfficePublisherManifestPath },
     ]);
-    assert.deepEqual(recipe?.closure.entrypoints, [
-      "dependencies/native/libreoffice/LibreOffice.app/Contents/MacOS/soffice",
-    ]);
+    assert.equal(recipe.closure.entrypoints[0], target === "linux-x64"
+      ? "dependencies/native/libreoffice/program/soffice"
+      : "dependencies/native/libreoffice/LibreOfficeDev.app/Contents/MacOS/soffice");
   }
 });
 
@@ -456,17 +436,6 @@ test("Windows MSI extraction is locked and does not restore the rejected MSYS so
   assert.doesNotMatch(source, /DASWORK_PRIMARY_RUNTIME_MSYS_ROOT|MSYSTEM/u);
 });
 
-test("Linux LibreOffice DEB extraction is offline and never installs into the runner", async () => {
-  const source = await readFile(materializeScript, "utf8");
-
-  assert.match(source, /recipe\.toolchain\.extraction !== "dpkg-deb-readonly"/u);
-  assert.match(
-    source,
-    /resolveLockedBuilderCommand\("dpkg-deb"\),\s*\["--extract", join\(buildRoot, packageName\), runtimeRoot\]/u,
-  );
-  assert.doesNotMatch(source, /dpkg\s+--install|dpkg\s+-i/u);
-});
-
 test("macOS DMG extraction is temporary and produces only the locked application payload", async () => {
   const source = await readFile(materializeScript, "utf8");
 
@@ -545,11 +514,81 @@ test("P1 complex Office fixtures are checked in for copy-edit preservation smoke
 test("platform validation restores each archived input mode from its manifest", async () => {
   const source = await readFile(verifyPlatformScript, "utf8");
 
-  assert.match(source, /const inputFileModes = inputFileModesFromManifest\(inputManifest\)/u);
+  assert.match(source, /const inputFileModes = inputFileModesFromManifest\(inputManifest, target\)/u);
+  assert.match(source, /if \(!isRuntimeInputPath\(entry\.path, target\)\) continue/u);
   assert.match(source, /const mode = inputFileModes\.get\(entry\.path\)/u);
+  for (const target of ["darwin-arm64", "darwin-x64"]) {
+    assert.ok(isRuntimeInputPath(libreOfficeSourceReportPath, target));
+    assert.ok(isRuntimeInputPath("dependencies/native/soffice", target));
+    assert.ok(isRuntimeInputPath("fonts/example/font.ttf", target));
+    assert.ok(!isRuntimeInputPath("provenance/extra.json", target));
+  }
+  assert.ok(!isRuntimeInputPath(libreOfficeSourceReportPath, "linux-x64"));
   assert.match(source, /await chmod\(path, mode\)/u);
   assert.match(source, /archive input \$\{entry\.path\} is not bound/u);
   assert.doesNotMatch(source, /function isExecutableEntry/u);
+});
+
+test("Codex LibreOffice provenance binds the locked target, distribution and executable", async () => {
+  const fixture = await createInputFixture();
+  const path = join(fixture.inputRoot, libreOfficePublisherManifestPath);
+  const version = "25.2-headless-codex.1";
+  const target = "darwin-arm64";
+  const sofficeSha256 = sha256(Buffer.from("soffice"));
+  const publisher = {
+    name: "libreoffice-headless", version, targetArch: "arm64", targetPlatform: "darwin",
+    sourceRef: "a".repeat(40), patchSha256: "b".repeat(64),
+  };
+  const options = { inputRoot: fixture.inputRoot, target, version, sofficeSha256 };
+  try {
+    await mkdir(resolve(path, ".."), { recursive: true });
+    const bytes = Buffer.from(JSON.stringify(publisher));
+    await writeFile(path, bytes);
+    assert.deepEqual(await verifyCodexLibreOfficeManifest(options), {
+      path: libreOfficePublisherManifestPath, sha256: sha256(bytes), version,
+      sourceRef: publisher.sourceRef, patchSha256: publisher.patchSha256, sofficeSha256,
+    });
+    await assert.rejects(() => verifyCodexLibreOfficeManifest({ ...options, target: "darwin-x64" }), /differs from/u);
+    await assert.rejects(() => verifyCodexLibreOfficeManifest({ ...options, version: "25.2-headless-codex.2" }), /differs from/u);
+    await writeFile(path, JSON.stringify({ ...publisher, patchSha256: "unknown" }));
+    await assert.rejects(() => verifyCodexLibreOfficeManifest(options), /differs from/u);
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("both macOS source reports return a bound relative path and payload digest", async () => {
+  const { source } = JSON.parse(await readFile(new URL("../libreoffice-build.lock.json", import.meta.url)));
+  const component = { name: "libreoffice-macos-source", source: source.url, sha256: source.sha256 };
+  const sourceLock = { components: { native: [component] } };
+  const fixture = await createInputFixture();
+  const path = join(fixture.inputRoot, libreOfficeSourceReportPath);
+  const sofficeSha256 = sha256(Buffer.from("bundled executable fixture"));
+  try {
+    await mkdir(join(fixture.inputRoot, "provenance"), { recursive: true });
+    for (const target of ["darwin-arm64", "darwin-x64"]) {
+      const report = Buffer.from(JSON.stringify({
+        schemaVersion: "daswork-libreoffice-source-build.v1",
+        target,
+        source: { url: component.source, sha256: component.sha256 },
+        configuration: { arguments: ["--without-dotnet"] },
+        sofficeSha256,
+      }));
+      await writeFile(path, report);
+      const options = { inputRoot: fixture.inputRoot, target, sourceLock, sofficeSha256 };
+      assert.deepEqual(await verifyLibreOfficeSourceReport(options), {
+        path: libreOfficeSourceReportPath,
+        sha256: sha256(report),
+        sofficeSha256,
+      });
+      await assert.rejects(
+        () => verifyLibreOfficeSourceReport({ ...options, sofficeSha256: "0".repeat(64) }),
+        /source build report differs from the payload or lock/u,
+      );
+    }
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
 });
 
 test("locked-source fetch streams Web response chunks without buffering an archive", async () => {
@@ -630,7 +669,7 @@ test("ZIP Runtime inputs without a strip rule extract without GNU tar", async ()
   );
   assert.match(
     materializerSource,
-    /async function extractWithLockedTar\(\{ archive, output, stripComponents \}\)/u,
+    /async function extractWithLockedTar\(\{ archive, output, stripComponents, tarMember \}\)/u,
   );
   assert.match(
     materializerSource,
@@ -787,40 +826,17 @@ test("P1 scripts resolve default lock paths through file URLs safely on Windows"
   }
 });
 
-test("v3 Runtime no longer requires a Node ZIP executable for Office capability", async () => {
-  const [verifier, builder] = await Promise.all([
-    readFile(verifyInputsScript, "utf8"),
-    readFile(resolve(import.meta.dirname, "../scripts/build-runtime.mjs"), "utf8"),
-  ]);
-
-  assert.doesNotMatch(verifier, /dependencies\/node\/node\.exe/u);
-  assert.doesNotMatch(builder, /dependencies\/node\/node\.exe/u);
-  assert.match(builder, /bundleFormatVersion: 3/u);
+test("Runtime resolves locked language and Office tool paths for all release targets", async () => {
+  const { runtimePayloadPaths } = await import("../scripts/runtime-inputs.mjs");
+  const { targets } = JSON.parse(await readFile(toolchainsLockPath, "utf8"));
+  for (const [target, toolchain] of Object.entries(targets)) {
+    const paths = runtimePayloadPaths(target, toolchain);
+    assert.ok(paths.node.startsWith("dependencies/node/"));
+    assert.ok(paths.python.startsWith("dependencies/python/"));
+    assert.match(paths.binaries.soffice, /soffice(?:\.com)?$/u);
+    assert.match(paths.binaries.officecli, /officecli(?:\.exe)?$/u);
+  }
 });
-
-
-test("v3 Runtime input verification uses OfficeCLI and does not require LibreOffice", async () => {
-  const verifier = await readFile(verifyInputsScript, "utf8");
-
-  assert.match(verifier, /DASWORK_PRIMARY_RUNTIME_VERIFY_COMMAND_TIMEOUT_MS/u);
-  assert.match(verifier, /primary-runtime:verify-inputs\] start/u);
-  assert.match(verifier, /officecli-version/u);
-  assert.match(verifier, /officecli-view-pptx-svg/u);
-  assert.match(verifier, /poppler-pdfinfo-version/u);
-  assert.doesNotMatch(verifier, /libreoffice-version/u);
-  assert.doesNotMatch(verifier, /PPTX_RUNTIME_SOFFICE_USER_INSTALLATION/u);
-  assert.doesNotMatch(verifier, /name === "soffice"/u);
-  assert.match(verifier, /timed out after \$\{defaultCommandTimeoutMs\}ms/u);
-  assert.doesNotMatch(verifier, /runRawCommand\("(?:ldd|otool)"/u);
-
-  const patch = await readFile(
-    resolve(import.meta.dirname, "../patches/presentation-skill-runtime-v0.8.0.patch"),
-    "utf8",
-  );
-  assert.match(patch, /PPTX_RUNTIME_SOFFICE_USER_INSTALLATION/u);
-  assert.match(patch, /Runtime LibreOffice conversion failed/u);
-});
-
 
 test("materialization keeps source-build intermediates outside the immutable input root", async () => {
   const source = await readFile(materializeScript, "utf8");
@@ -842,7 +858,7 @@ test("Runtime manifest exposes OfficeCLI as a native binary without bundling pre
   ]);
 
   assert.match(materializer, /materializeOfficeCli/u);
-  assert.match(verifier, /for \(const binary of manifest\.binaries/u);
+  assert.match(verifier, /assertRuntimeBundleFiles\(manifest, entryMap\)/u);
   assert.doesNotMatch(materializer, /writeRuntimePluginMarketplace/u);
 });
 

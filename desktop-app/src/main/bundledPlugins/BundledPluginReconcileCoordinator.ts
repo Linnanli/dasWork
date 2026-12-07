@@ -1,6 +1,8 @@
+import type { PrimaryRuntimeDiagnostic } from '../primaryRuntime'
+
 export type BundledPluginReconcileContext = {
   reason: string
-  cleanupRuntimeSkills?: boolean
+  diagnostic?: PrimaryRuntimeDiagnostic
 }
 
 export type BundledPluginReconcileCoordinatorInput = {
@@ -19,12 +21,12 @@ export class BundledPluginReconcileCoordinator {
     reason: string,
     {
       propagateFailure = false,
-      cleanupRuntimeSkills = false
-    }: { propagateFailure?: boolean; cleanupRuntimeSkills?: boolean } = {}
+      diagnostic
+    }: { propagateFailure?: boolean; diagnostic?: PrimaryRuntimeDiagnostic } = {}
   ): Promise<void> {
     const task = this.tail
       .catch(() => undefined)
-      .then(() => this.runOnce(reason, propagateFailure, cleanupRuntimeSkills))
+      .then(() => this.runOnce(reason, propagateFailure, diagnostic))
 
     this.tail = task
     return task
@@ -33,12 +35,12 @@ export class BundledPluginReconcileCoordinator {
   private async runOnce(
     reason: string,
     propagateFailure: boolean,
-    cleanupRuntimeSkills: boolean
+    diagnostic: PrimaryRuntimeDiagnostic | undefined
   ): Promise<void> {
     try {
       await this.input.reconcile({
         reason,
-        ...(cleanupRuntimeSkills ? { cleanupRuntimeSkills } : {})
+        ...(diagnostic ? { diagnostic } : {})
       })
     } catch (error) {
       this.input.onFailure(error)

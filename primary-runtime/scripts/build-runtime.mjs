@@ -23,7 +23,11 @@ import {
 } from "./source-lock.mjs";
 import {
   assertRuntimeInputsManifest,
+  isRuntimeInputPath,
+  libreOfficePublisherManifestPath,
+  libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
+  runtimePayloadPaths,
 } from "./runtime-inputs.mjs";
 import {
   assertBudgetWithinHardLimits,
@@ -35,6 +39,12 @@ import {
   parseRuntimeTargetOption,
 } from "./runtime-target.mjs";
 import { writeDeflatedZipArchive } from "./zip-writer.mjs";
+
+import {
+  assertRuntimeBundleFiles,
+  assertRuntimeBundleManifest,
+  runtimeBundleFormatVersion,
+} from "../bundle-manifest.mjs";
 
 const builderName = "@daswork/primary-runtime-builder";
 const outputArchiveName = "primary-runtime.zip";
@@ -99,14 +109,11 @@ await mkdir(outputRoot, { recursive: true });
 const bundleVersion =
   argumentsValue.version ?? `${lock.builderVersion}+${target}`;
 const inputEntries = await withEntryDigests(
-  await collectInputEntries(inputRoot),
+  await collectInputEntries(inputRoot, target),
 );
 const bundledSkillEntries = await withEntryDigests(
   await collectBundledSkillEntries(),
 );
-assertRequiredRuntimeInputs(inputEntries, target);
-assertRequiredBundledSkills(bundledSkillEntries);
-
 const runtimeManifest = buildRuntimeManifest({
   bundleVersion,
   platform,
@@ -118,7 +125,7 @@ const runtimeManifest = buildRuntimeManifest({
   sourceLockBytes,
   toolchainsLockBytes,
 });
-const notices = thirdPartyNotices(lock, toolchains);
+const notices = thirdPartyNotices(lock, toolchains, target);
 const sbomDocument = sbom({ lock, toolchains, target, bundleVersion });
 const generatedEntries = [
   ...bundledSkillEntries,
@@ -138,6 +145,8 @@ const canonicalManifest = canonicalFileManifest(
     sha256: entry.sha256,
   })),
 );
+assertRuntimeBundleManifest(runtimeManifest);
+assertRuntimeBundleFiles(runtimeManifest, new Set(entries.map((entry) => entry.path)));
 const archivePath = join(outputRoot, outputArchiveName);
 await writeDeflatedZipArchive(archivePath, entries, {
   compressionLevel: argumentsValue.zipCompressionLevel,
@@ -222,11 +231,9 @@ function buildRuntimeManifest({
   sourceLockBytes,
   toolchainsLockBytes,
 }) {
-  const executableExtension = platform === "win32" ? ".exe" : "";
-  const officeCliPath =
-    platform === "win32"
-      ? "dependencies/native/officecli/officecli.exe"
-      : "dependencies/native/officecli/officecli";
+  const target = `${platform}-${arch}`;
+  const toolchain = toolchains.targets[target];
+  const paths = runtimePayloadPaths(target, toolchain);
   const fonts = lock.components.fonts.map((component) => {
     const fontPath = runtimeFontPathForComponent(component);
     const font = inputEntries.find((entry) => entry.path === fontPath);
@@ -238,38 +245,41 @@ function buildRuntimeManifest({
     return { name: component.name, path: font.path };
   });
   return {
-    bundleFormatVersion: 3,
+    bundleFormatVersion: runtimeBundleFormatVersion,
     bundleVersion,
     target: { platform, arch },
-    binaries: [
-      {
-        name: "pdfinfo",
-        path: `dependencies/native/poppler/bin/pdfinfo${executableExtension}`,
-        required: true,
-      },
-      {
-        name: "pdftoppm",
-        path: `dependencies/native/poppler/bin/pdftoppm${executableExtension}`,
-        required: true,
-      },
-      {
-        name: "officecli",
-        path: officeCliPath,
-        required: true,
-      },
-    ],
+    node: { path: paths.node, version: toolchain.node.version },
+    nodePackages: lock.components.node
+      .filter((component) => component.platforms.includes(target))
+      .map(({ name, version, entryRequired }) => ({
+        name,
+        version,
+        path: `dependencies/node/node_modules/${name}`,
+        ...(entryRequired === false ? { entryRequired } : {}),
+      })),
+    python: {
+      path: paths.python,
+      version: toolchain.python.version,
+      packages: toolchain.pythonWheels.map(({ name, version }) => ({
+        name,
+        version,
+        path: paths.pythonPackages,
+      })),
+    },
+    binaries: Object.entries(paths.binaries).map(([name, path]) => ({ name, path, required: true })),
     fonts,
-    bundledPlugins: [],
     bundledSkills: bundledSkillFileManifest(bundledSkillEntries),
-    skillsToRemove: [],
     sourceDigests: [
+      ...inputEntries
+        .filter((entry) => entry.path === libreOfficeSourceReportPath || entry.path === libreOfficePublisherManifestPath)
+        .map(({ path, sha256 }) => ({ path, sha256 })),
       {
         path: "provenance/source-lock.json",
         sha256: sha256(sourceLockBytes),
       },
       {
         path: "provenance/THIRD_PARTY_NOTICES.txt",
-        sha256: sha256(thirdPartyNotices(lock, toolchains)),
+        sha256: sha256(thirdPartyNotices(lock, toolchains, target)),
       },
       {
         path: "provenance/toolchains-lock.json",
@@ -310,43 +320,6 @@ async function assertInputRoot(inputRoot) {
   }
 }
 
-function assertRequiredBundledSkills(entries) {
-  const paths = new Set(entries.map((entry) => entry.path));
-  if (!paths.has("skills/officecli/SKILL.md")) {
-    throw new Error("AT-RT-BUILD-01 blocked: missing Runtime-owned officecli skill.");
-  }
-}
-
-function assertRequiredRuntimeInputs(entries, target) {
-  const paths = new Set(entries.map((entry) => entry.path));
-  const extension = target.startsWith("win32") ? ".exe" : "";
-  for (const [binary, path] of [
-    ["pdfinfo", `dependencies/native/poppler/bin/pdfinfo${extension}`],
-    ["pdftoppm", `dependencies/native/poppler/bin/pdftoppm${extension}`],
-    [
-      "officecli",
-      target.startsWith("win32")
-        ? "dependencies/native/officecli/officecli.exe"
-        : "dependencies/native/officecli/officecli",
-    ],
-  ]) {
-    if (!paths.has(path)) {
-      throw new Error(
-        `AT-RT-BUILD-01 blocked: missing Runtime-owned ${binary} executable.`,
-      );
-    }
-  }
-  if (
-    ![...paths].some(
-      (path) => path.startsWith("fonts/") && /\.(?:ttf|otf)$/iu.test(path),
-    )
-  ) {
-    throw new Error(
-      "AT-RT-BUILD-01 blocked: missing locked Chinese font input.",
-    );
-  }
-}
-
 async function collectBundledSkillEntries() {
   const root = fileURLToPath(new URL("../skills", import.meta.url));
   const entries = [];
@@ -356,14 +329,10 @@ async function collectBundledSkillEntries() {
     .map((entry) => ({ ...entry, path: `skills/${entry.path}` }));
 }
 
-async function collectInputEntries(inputRoot) {
+async function collectInputEntries(inputRoot, target) {
   const entries = [];
   await collectDirectory({ root: inputRoot, directory: inputRoot, entries });
-  return entries.filter(
-    (entry) =>
-      entry.path.startsWith("dependencies/") ||
-      entry.path.startsWith("fonts/"),
-  );
+  return entries.filter((entry) => isRuntimeInputPath(entry.path, target));
 }
 
 async function collectDirectory({ root, directory, entries }) {
@@ -413,7 +382,8 @@ async function sha256File(path) {
   return digest.digest("hex");
 }
 
-function thirdPartyNotices(lock, toolchains = undefined) {
+function thirdPartyNotices(lock, toolchains, target) {
+  const toolchain = toolchains.targets[target];
   return [
     "DasWork Primary Runtime third-party notices",
     "",
@@ -425,12 +395,10 @@ function thirdPartyNotices(lock, toolchains = undefined) {
           `${group}: ${component.name}@${component.version} ${component.license} ${component.source} ${component.sha256}`,
       ),
     ),
-    ...(toolchains
-      ? Object.entries(toolchains.targets).flatMap(([target, toolchain]) => [
-          `toolchain:${target}: ${toolchain.node.name}@${toolchain.node.version} ${toolchain.node.license} ${toolchain.node.url} ${toolchain.node.sha256}`,
-          `toolchain:${target}: ${toolchain.python.name}@${toolchain.python.version} ${toolchain.python.license} ${toolchain.python.url} ${toolchain.python.sha256}`,
-        ])
-      : []),
+    ...[toolchain.node, toolchain.python, ...toolchain.pythonWheels].map(
+      ({ name, version, license, url, sha256 }) =>
+        `toolchain:${target}: ${name}@${version} ${license} ${url} ${sha256}`,
+    ),
     "",
   ].join("\n");
 }

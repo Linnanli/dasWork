@@ -1,279 +1,229 @@
 import { createHash } from 'node:crypto'
-import { mkdir, open, readFile, realpath, rename, rm, stat } from 'node:fs/promises'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { lstat, mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 
 import { z } from 'zod'
 
-import type { PrimaryRuntimeDiagnostics } from './PrimaryRuntimeDiagnostics'
+class InvalidSelectionDirectory extends Error {}
 
-const POINTER_FILENAME = 'active.json'
-const PENDING_POINTER_FILENAME = 'active.json.next'
-const VERSIONS_DIRECTORY = 'versions'
-const LEGACY_ACTIVE_DIRECTORY = 'active'
-
+const digest = z.string().regex(/^[a-f0-9]{64}$/u)
+const selectionFields = {
+  version: z.string().min(1),
+  archiveSha256: digest,
+  manifestSha256: digest,
+  directory: z.string()
+}
+const selection = z.object(selectionFields).strict()
 const pointerSchema = z
   .object({
     schemaVersion: z.literal(1),
     generation: z.number().int().positive(),
-    version: z.string().min(1),
-    archiveSha256: z
-      .string()
-      .regex(/^[a-f0-9]{64}$/u)
-      .nullable(),
-    manifestSha256: z.string().regex(/^[a-f0-9]{64}$/u),
-    directory: z.string().min(1)
+    ...selectionFields,
+    previous: selection.optional()
   })
   .strict()
+const storedPointerSchema = z.union([
+  pointerSchema,
+  pointerSchema.extend({ recoverTo: pointerSchema.nullable() })
+])
+type StoredPointer = z.infer<typeof storedPointerSchema>
 
+export type PrimaryRuntimeActiveSelection = z.infer<typeof selection>
 export type PrimaryRuntimeActivePointerRecord = z.infer<typeof pointerSchema>
 
-export type PrimaryRuntimeActivePointerInput = {
-  version: string
-  archiveSha256: string
-  manifestSha256: string
-  directory: string
-}
-
-/**
- * Resolves active Primary Runtime versions through a tiny, atomically-replaced
- * pointer file. Runtime directories are immutable once published: readers can
- * therefore observe only the complete previous generation or the complete next
- * generation, never a directory being moved into place.
- */
 export class PrimaryRuntimeActivePointer {
-  private resolvedVersionsRoot: Promise<string> | undefined
-  private readonly resolvedDirectories = new Map<string, Promise<string>>()
-  private pendingRead: Promise<PrimaryRuntimeActivePointerRecord | null> | undefined
-
   constructor(readonly cacheRoot: string) {}
 
   get pointerPath(): string {
-    return join(this.cacheRoot, POINTER_FILENAME)
+    return join(this.cacheRoot, 'active.json')
   }
 
   get pendingPointerPath(): string {
-    return join(this.cacheRoot, PENDING_POINTER_FILENAME)
+    return join(this.cacheRoot, 'active.json.next')
   }
 
   get versionsRoot(): string {
-    return join(this.cacheRoot, VERSIONS_DIRECTORY)
+    return join(this.cacheRoot, 'versions')
   }
 
   async read(): Promise<PrimaryRuntimeActivePointerRecord | null> {
-    if (this.pendingRead) return this.pendingRead
-
-    const read = this.readCurrentPointer()
-    this.pendingRead = read
-    try {
-      return await read
-    } finally {
-      if (this.pendingRead === read) this.pendingRead = undefined
-    }
+    const pointer = await this.readStoredPointer()
+    return pointer && 'recoverTo' in pointer ? pointer.recoverTo : pointer
   }
 
-  private async readCurrentPointer(): Promise<PrimaryRuntimeActivePointerRecord | null> {
-    let raw: string
+  private async readStoredPointer(): Promise<StoredPointer | null> {
     try {
-      raw = await readFile(this.pointerPath, 'utf8')
+      const pointer = storedPointerSchema.parse(
+        JSON.parse(await readFile(this.pointerPath, 'utf8'))
+      )
+      assertPointerDirectories(pointer)
+      if ('recoverTo' in pointer && pointer.recoverTo) assertPointerDirectories(pointer.recoverTo)
+      return pointer
     } catch (error) {
-      if (isMissing(error)) return null
+      if (
+        isMissing(error) ||
+        error instanceof SyntaxError ||
+        error instanceof z.ZodError ||
+        error instanceof InvalidSelectionDirectory
+      )
+        return null
       throw error
     }
-    return parsePrimaryRuntimeActivePointer(raw)
   }
 
   async resolveRoot(): Promise<string | null> {
-    const pointer = await this.read()
-    if (!pointer) return null
-    return this.resolveDirectory(pointer.directory)
-  }
-
-  async publish(
-    input: PrimaryRuntimeActivePointerInput
-  ): Promise<PrimaryRuntimeActivePointerRecord> {
-    const directory = normalizedVersionDirectory(input.directory)
-    // Publishing must observe the file after the preceding replacement. Reader
-    // coalescing is safe for resolution but could otherwise reuse a stale read
-    // and duplicate a generation during rapid successive publications.
-    const existing = await this.readCurrentPointer()
-    const pointer: PrimaryRuntimeActivePointerRecord = {
-      schemaVersion: 1,
-      generation: (existing?.generation ?? 0) + 1,
-      version: input.version,
-      archiveSha256: input.archiveSha256,
-      manifestSha256: input.manifestSha256,
-      directory
-    }
-    await this.writeAtomically(pointer)
-    return pointer
-  }
-
-  /**
-   * Repoints to an already validated version after a later activation phase
-   * fails. The pointer generation still advances, so readers never mistake a
-   * recovery for a stale file replay.
-   */
-  async restore(
-    record: PrimaryRuntimeActivePointerRecord
-  ): Promise<PrimaryRuntimeActivePointerRecord> {
-    const existing = await this.readCurrentPointer()
-    const restored: PrimaryRuntimeActivePointerRecord = {
-      ...record,
-      generation: (existing?.generation ?? 0) + 1
-    }
-    await this.writeAtomically(restored)
-    return restored
-  }
-
-  async clear(): Promise<void> {
-    await rm(this.pendingPointerPath, { force: true })
-    await rm(this.pointerPath, { force: true })
-  }
-
-  /** Removes an interrupted, not-yet-published pointer write. */
-  async recover(): Promise<void> {
-    await rm(this.pendingPointerPath, { force: true })
-  }
-
-  /**
-   * One-time migration for pre-pointer installations. The legacy directory has
-   * no archive digest, so its pointer states that fact explicitly rather than
-   * inventing provenance. It is first diagnosed and moved into the immutable
-   * version namespace, then (and only then) made active by the pointer.
-   */
-  async migrateLegacyActive(diagnostics: PrimaryRuntimeDiagnostics): Promise<void> {
-    if (await this.read()) return
-
-    const legacyRoot = join(this.cacheRoot, LEGACY_ACTIVE_DIRECTORY)
-    const diagnostic = await diagnostics.diagnose(legacyRoot)
-    if (diagnostic.status !== 'ready' || !diagnostic.manifest || !diagnostic.root) return
-
-    const manifestSha256 = await sha256File(join(diagnostic.root, 'runtime.json'))
-    const directory = `legacy-${manifestSha256}`
-    const destination = join(this.versionsRoot, directory)
-    await mkdir(this.versionsRoot, { recursive: true })
-    if (await pathExists(destination)) {
-      const existing = await diagnostics.diagnose(destination)
-      if (existing.status !== 'ready') {
-        throw new Error('Primary Runtime legacy migration target is not healthy.')
-      }
-      await rm(legacyRoot, { recursive: true, force: true })
-    } else {
-      await rename(legacyRoot, destination)
-    }
-
-    await this.writeAtomically({
-      schemaVersion: 1,
-      generation: 1,
-      version: diagnostic.manifest.bundleVersion,
-      archiveSha256: null,
-      manifestSha256,
-      directory: join(VERSIONS_DIRECTORY, directory)
-    })
+    const current = await this.read()
+    return current ? this.resolveDirectory(current.directory) : null
   }
 
   async resolveDirectory(directory: string): Promise<string> {
-    const normalized = normalizedVersionDirectory(directory)
-    const cached = this.resolvedDirectories.get(normalized)
-    if (cached) return cached
+    if (!/^versions\/[a-f0-9]{64}(?:\.[a-f0-9-]{36})?$/u.test(directory)) {
+      throw new Error('Primary Runtime active pointer contains an unsafe version directory.')
+    }
+    const root = await realpath(this.versionsRoot)
+    const path = join(root, basename(directory))
+    if (!(await lstat(path)).isDirectory() || (await realpath(path)) !== path) {
+      throw new Error(
+        'Primary Runtime active pointer does not reference an immutable version directory.'
+      )
+    }
+    return path
+  }
 
-    const resolution = this.resolveImmutableDirectory(normalized)
-    this.resolvedDirectories.set(normalized, resolution)
-    void resolution.catch(() => {
-      if (this.resolvedDirectories.get(normalized) === resolution) {
-        this.resolvedDirectories.delete(normalized)
-      }
+  /** Called by the serialized installer after the candidate has passed diagnostics. */
+  async activate(
+    current: PrimaryRuntimeActiveSelection,
+    expectedRoot: string,
+    previous?: PrimaryRuntimeActiveSelection
+  ): Promise<string> {
+    const before = await this.read()
+    const next = pointerSchema.parse({
+      schemaVersion: 1,
+      generation: (before?.generation ?? 0) + 1,
+      ...selectVersion(current),
+      ...(previous ? { previous: selection.parse(selectVersion(previous)) } : {})
     })
-    return resolution
-  }
+    assertPointerDirectories(next)
 
-  private async resolveImmutableDirectory(directory: string): Promise<string> {
-    const root = await this.canonicalVersionsRoot()
-    const candidate = await realpath(resolve(this.cacheRoot, directory))
-    if (!isPathInside(root, candidate)) {
-      throw new Error('Primary Runtime active pointer escapes the versions directory.')
-    }
-    const details = await stat(candidate)
-    if (!details.isDirectory()) {
-      throw new Error('Primary Runtime active pointer does not reference a directory.')
-    }
-    return candidate
-  }
-
-  private async canonicalVersionsRoot(): Promise<string> {
-    if (!this.resolvedVersionsRoot) {
-      this.resolvedVersionsRoot = realpath(this.versionsRoot)
-      void this.resolvedVersionsRoot.catch(() => {
-        this.resolvedVersionsRoot = undefined
-      })
-    }
-    return this.resolvedVersionsRoot
-  }
-
-  private async writeAtomically(pointer: PrimaryRuntimeActivePointerRecord): Promise<void> {
-    await mkdir(this.cacheRoot, { recursive: true })
-    const serialized = `${JSON.stringify(pointer)}\n`
-    const handle = await open(this.pendingPointerPath, 'w', 0o600)
+    // Readers see the committed selection until readback succeeds.
+    await this.writeAtomically({ ...next, recoverTo: before })
     try {
-      await handle.writeFile(serialized, 'utf8')
-    } finally {
-      await handle.close()
+      const readback = await this.readStoredPointer()
+      if (
+        !readback ||
+        !('recoverTo' in readback) ||
+        readback.generation !== next.generation ||
+        !sameSelection(readback, current) ||
+        !sameSelection(readback.previous, next.previous)
+      ) {
+        throw new Error(
+          'Primary Runtime active pointer readback disagrees with the selected version.'
+        )
+      }
+      const root = await this.resolveDirectory(readback.directory)
+      if (
+        root !== expectedRoot ||
+        (await sha256File(join(root, 'runtime.json'))) !== current.manifestSha256
+      ) {
+        throw new Error('Primary Runtime active pointer readback found a different manifest.')
+      }
+      await this.writeAtomically(next)
+      return root
+    } catch (error) {
+      try {
+        await this.restore(before)
+      } catch (restoreError) {
+        throw new Error('Primary Runtime active pointer could not restore the previous version.', {
+          cause: new AggregateError([error, restoreError])
+        })
+      }
+      throw error
     }
-    await rename(this.pendingPointerPath, this.pointerPath)
   }
+
+  async recover(): Promise<void> {
+    await rm(this.pendingPointerPath, { force: true })
+    const interrupted = await this.readStoredPointer()
+    if (interrupted && 'recoverTo' in interrupted) await this.restore(interrupted.recoverTo)
+  }
+
+  private async restore(previous: PrimaryRuntimeActivePointerRecord | null): Promise<void> {
+    if (previous) await this.writeAtomically(previous)
+    else await rm(this.pointerPath, { force: true })
+  }
+
+  private async writeAtomically(pointer: StoredPointer): Promise<void> {
+    await mkdir(this.cacheRoot, { recursive: true })
+    try {
+      const handle = await open(this.pendingPointerPath, 'wx', 0o600)
+      try {
+        await handle.writeFile(`${JSON.stringify(pointer)}\n`, 'utf8')
+        await handle.sync()
+      } finally {
+        await handle.close()
+      }
+      await rename(this.pendingPointerPath, this.pointerPath)
+    } catch (error) {
+      await rm(this.pendingPointerPath, { force: true }).catch(() => undefined)
+      throw error
+    }
+  }
+}
+
+export function selectVersion(
+  record: PrimaryRuntimeActiveSelection
+): PrimaryRuntimeActiveSelection {
+  const { version, directory, archiveSha256, manifestSha256 } = record
+  return { version, directory, archiveSha256, manifestSha256 }
 }
 
 export function parsePrimaryRuntimeActivePointer(input: string): PrimaryRuntimeActivePointerRecord {
   const pointer = pointerSchema.parse(JSON.parse(input))
-  normalizedVersionDirectory(pointer.directory)
+  assertPointerDirectories(pointer)
   return pointer
 }
 
+function assertPointerDirectories(pointer: PrimaryRuntimeActivePointerRecord): void {
+  assertSelectionDirectory(pointer)
+  if (pointer.previous) assertSelectionDirectory(pointer.previous)
+}
+
 export function versionDirectoryForArchive(archiveSha256: string): string {
-  if (!/^[a-f0-9]{64}$/u.test(archiveSha256)) {
-    throw new Error('Primary Runtime archive SHA256 must be lowercase hexadecimal.')
+  return `versions/${digest.parse(archiveSha256)}`
+}
+
+function assertSelectionDirectory(record: PrimaryRuntimeActiveSelection): void {
+  const base = versionDirectoryForArchive(record.archiveSha256)
+  if (
+    record.directory !== base &&
+    (!record.directory.startsWith(`${base}.`) ||
+      !/^[a-f0-9-]{36}$/u.test(record.directory.slice(base.length + 1)))
+  ) {
+    throw new InvalidSelectionDirectory(
+      'Primary Runtime active pointer directory does not match its archive digest.'
+    )
   }
-  return join(VERSIONS_DIRECTORY, archiveSha256)
+}
+
+function sameSelection(
+  left: PrimaryRuntimeActiveSelection | undefined,
+  right: PrimaryRuntimeActiveSelection | undefined
+): boolean {
+  if (!left || !right) return left === right
+  return (
+    left.version === right.version &&
+    left.directory === right.directory &&
+    left.archiveSha256 === right.archiveSha256 &&
+    left.manifestSha256 === right.manifestSha256
+  )
 }
 
 export async function sha256File(path: string): Promise<string> {
-  const contents = await readFile(path)
-  return createHash('sha256').update(contents).digest('hex')
+  return createHash('sha256')
+    .update(await readFile(path))
+    .digest('hex')
 }
 
-function normalizedVersionDirectory(directory: string): string {
-  // `path.join` uses the host separator, so a directory generated on Windows
-  // arrives here as \`versions\\<name>\`. Persist pointers in portable form.
-  const normalized = directory.replace(/\\/gu, '/')
-  if (
-    isAbsolute(directory) ||
-    normalized.split('/').includes('..') ||
-    !normalized.startsWith(`${VERSIONS_DIRECTORY}/`) ||
-    normalized === VERSIONS_DIRECTORY
-  ) {
-    throw new Error('Primary Runtime active pointer contains an unsafe version directory.')
-  }
-  if (!/^versions\/[A-Za-z0-9._-]+$/u.test(normalized)) {
-    throw new Error('Primary Runtime active pointer contains an invalid version directory.')
-  }
-  return normalized
-}
-
-function isPathInside(root: string, path: string): boolean {
-  const diff = relative(root, path)
-  return diff === '' || (!diff.startsWith('..') && !isAbsolute(diff))
-}
-
-function isMissing(error: unknown): error is NodeJS.ErrnoException {
+function isMissing(error: unknown): boolean {
   return Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')
-}
-
-async function pathExists(path: string): Promise<boolean> {
-  try {
-    await stat(path)
-    return true
-  } catch (error) {
-    if (isMissing(error)) return false
-    throw error
-  }
 }

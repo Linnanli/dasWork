@@ -28,6 +28,8 @@ for the same archive. The local retry ran the conversion commands through
 Bash after zsh rejected the fixture's `status` variable.
 [Final Mac validation run](https://github.com/Linnanli/dasWork/actions/runs/47730921212)
 
+[Primary Runtime v4 acceptance record](primary-runtime-v4-acceptance.md)
+
 [Primary Runtime implementation plan](<../需求文档/Primary Runtime 改造/Primary Runtime 改造执行计划.md>)
 
 ## Codex Runtime reference
@@ -73,6 +75,8 @@ reference and a patch digest. The contents of the Codex patch are unavailable.
 
 The original experiment was tracked in
 `.omx/plans/2026-09-27-libreoffice-macos-sandbox.md`.
+Unrestricted runs, Codex tool sandbox runs, and restricted dasCowork
+app-server turns are distinct test environments.
 
 The working tree had pre-existing edits at the start of this task. The initial
 `git status --short` was saved outside the repository at
@@ -153,7 +157,7 @@ and `rtl::Bootstrap::get` resolves `DASWORK_HEADLESS_NO_IPC` to `1`.
 The build lock's patch digest matched and `git apply --check` passed
 against `app.cxx` at the pinned commit.
 
-| Invocation | Expected IPC argument on macOS | Project build result |
+| Invocation | Expected IPC argument on macOS | Result during the September 2026 experiment |
 | --- | --- | --- |
 | Headless conversion using the default setting | `true` | Pending |
 | Headless conversion with `-env:DASWORK_HEADLESS_NO_IPC=1` | `false` | Pending |

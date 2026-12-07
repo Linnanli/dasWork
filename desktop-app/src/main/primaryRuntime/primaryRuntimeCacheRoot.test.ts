@@ -6,7 +6,7 @@ import { resolvePrimaryRuntimeCacheRoot } from './primaryRuntimeCacheRoot'
 
 describe('resolvePrimaryRuntimeCacheRoot', () => {
   const userDataPath = join(tmpdir(), 'app-data')
-  const localFeedCachePath = join(tmpdir(), 'local-feed', 'primary-runtime')
+  const localFeedCachePath = join(tmpdir(), 'local-feed', 'primary-runtime-bundle4')
 
   it('keeps ordinary Runtime data under the app user data directory', () => {
     expect(
@@ -14,7 +14,7 @@ describe('resolvePrimaryRuntimeCacheRoot', () => {
         userDataPath,
         isPackaged: false
       })
-    ).toBe(join(userDataPath, 'primary-runtime'))
+    ).toBe(join(userDataPath, 'primary-runtime-bundle4'))
   })
 
   it('keeps the local Feed installation outside the project checkout', () => {
@@ -24,7 +24,7 @@ describe('resolvePrimaryRuntimeCacheRoot', () => {
         useLocalFeedCache: true,
         isPackaged: false
       })
-    ).toBe(join(userDataPath, 'primary-runtime-local-feed'))
+    ).toBe(join(userDataPath, 'primary-runtime-bundle4-local-feed'))
   })
 
   it('allows an explicit local Feed Runtime cache path', () => {

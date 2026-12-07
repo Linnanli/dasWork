@@ -12,12 +12,11 @@ const configurationEnvironment = {
   DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY: '/private/tmp/runtime-feed/tls/key.pem',
   DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT: '/private/tmp/runtime-feed/tls/cert.pem',
   DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA: '/private/tmp/runtime-feed/tls/ca.pem',
-  DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: '{"config-1":"public-key"}',
-  DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest-1":"public-key"}',
-  DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'stable'
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest-1":"public-key"}',
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'stable'
 }
 
-test('development feed config requires local TLS and signed product-config inputs', () => {
+test('development feed config requires local TLS and signed manifest inputs', () => {
   const configuration = resolvePrimaryRuntimeFeedDevelopmentConfiguration(configurationEnvironment)
   assert.equal(configuration.host, '127.0.0.1')
   assert.equal(configuration.port, 9443)
@@ -39,7 +38,7 @@ test('development feed config requires local TLS and signed product-config input
   )
 })
 
-test('development feed child receives product config only and never direct Runtime overrides', () => {
+test('development feed child replaces inherited Runtime settings with the local signed manifest', () => {
   const configuration = resolvePrimaryRuntimeFeedDevelopmentConfiguration(configurationEnvironment)
   const environment = primaryRuntimeFeedChildEnvironment(configuration, {
     DASWORK_PRIMARY_RUNTIME_ROOT: '/private/tmp/forbidden-root',
@@ -49,13 +48,12 @@ test('development feed child receives product config only and never direct Runti
 
   assert.equal(environment.DASWORK_PRIMARY_RUNTIME_ROOT, undefined)
   assert.equal(environment.DASWORK_PRIMARY_RUNTIME_VERSION, undefined)
-  assert.equal(environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL, undefined)
   assert.equal(
-    environment.DASWORK_PRIMARY_RUNTIME_CONFIG_URL,
-    'https://127.0.0.1:9443/v1/runtime/config.json'
+    environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL,
+    'https://127.0.0.1:9443/v1/runtime/stable/LATEST.json'
   )
   assert.equal(
-    environment.DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH,
+    environment.DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH,
     configuration.tlsCaPath
   )
 })

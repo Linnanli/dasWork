@@ -19,10 +19,7 @@ const legacyReferences = [
   {
     label: '@oai/artifact-tool',
     pattern: /@oai\/artifact-tool/giu,
-    allowedPaths: new Set([
-      'desktop-app/src/main/primaryRuntime/PrimaryRuntimeManifest.ts',
-      'desktop-app/src/main/primaryRuntime/PrimaryRuntimeService.test.ts'
-    ])
+    allowedPaths: new Set(['desktop-app/src/main/primaryRuntime/PrimaryRuntimeService.test.ts'])
   },
   {
     label: 'openai-primary-runtime',
@@ -45,7 +42,7 @@ const legacyReferences = [
   }
 ]
 
-test('legacy Presentation identities are restricted to explicit migration compatibility', async () => {
+test('legacy Presentation identities are restricted to rejection tests', async () => {
   const violations = []
   for (const file of await collectAuditedFiles()) {
     const path = relative(repositoryRoot, file).split('\\').join('/')
@@ -59,11 +56,7 @@ test('legacy Presentation identities are restricted to explicit migration compat
       }
     }
   }
-  assert.deepEqual(
-    violations,
-    [],
-    'legacy packages may only remain in the v2 cache decoder or migration-specific tests'
-  )
+  assert.deepEqual(violations, [], 'legacy package names may only remain in tests that reject them')
 })
 
 /**

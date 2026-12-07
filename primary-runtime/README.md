@@ -1,46 +1,46 @@
 # Primary Runtime builder
 
-This package is deliberately fail-closed. It builds from the immutable source
-record in `runtime-sources.lock.json`, never from a reference extraction,
-developer-global Node/Python, user plugin cache, or a placeholder package.
+The builder packages the four native targets `darwin-x64`, `darwin-arm64`,
+`win32-x64`, and `linux-x64`. All use the shared [bundle manifest](bundle-manifest.schema.json)
+and decoder in `bundle-manifest.mjs`. The archive contains Node.js and
+its managed npm libraries, Python and its managed wheels, OfficeCLI, LibreOffice,
+Poppler, fonts, and the Runtime-owned `officecli` Skill. `runtime.json` identifies
+the target and bundle version and binds the declared files and paths to the
+canonical file manifest. The signed Feed binds the outer ZIP by size and SHA-256.
 
-## P0 source record
+The default source objects and build tools are pinned in
+`runtime-sources.lock.json` and `runtime-toolchains.lock.json`. Fetch the source
+objects first, then materialize and verify the inputs on a matching target
+builder. The materializer uses the pinned wheels and npm dependency tree
+offline. Windows extracts the locked upstream LibreOffice MSI. The Linux x64
+and both macOS recipes extract only the LibreOffice component from the pinned
+Codex Runtime `26.1205.10035` archives. Linux uses `26.8.0.0.alpha0-codex.1`
+and both Mac architectures use `25.2-headless-codex.1`. The ZIP keeps the
+publisher manifest and license notices, and input validation binds the
+manifest, native build identifier and executable digest to the target.
 
-The selected Office input is `iOfficeAI/OfficeCLI` `v1.0.152` at commit
-`ffa8a0a`. The lock records the Apache-2.0 release plus four exact native
-release assets for `darwin-x64`, `darwin-arm64`, `win32-x64`, and `linux-x64`,
-each bound by SHA-256. OfficeCLI is materialized as
-`dependencies/native/officecli/officecli(.exe)` and exposed as a Runtime binary,
-not as a bundled plugin.
+The Codex archive URLs identify the binary inputs. Public redistribution of
+those binaries requires access to their corresponding source code, including
+the Codex modifications. See [MPL-2.0 section 3.2](https://www.mozilla.org/en-US/MPL/2.0/#distribution-of-executable-form).
 
-The source lock also records Poppler, its native build dependencies, and fonts
-for the independent PDF path. The Node and Python component lists are empty.
-Every entry has an exact version,
-immutable HTTPS source, SHA-256, SPDX license, and target coverage. Runtime input
-smoke verifies OfficeCLI can create Office documents and emit PPTX SVG output;
-browser-backed screenshot preview is deliberately excluded from this Runtime
-bundle and handled by the host.
+## Checks and evidence
 
-Run `npm test` to prove the lock parser rejects a missing hash, short commit,
-floating version/ref, placeholder, credential-bearing URL, unknown field, or
-incomplete target coverage. `npm run create-provenance` emits a receipt bound to
-the exact source-lock bytes.
+- `npm --prefix primary-runtime test` runs contract and producer tests.
+- `verify:inputs` checks the native input tree, versions, managed imports, Office
+  file creation, and conversion. `verify` checks the ZIP and `verify:platform`
+  executes the archive on the target architecture.
+- The [build workflow](../.github/workflows/primary-runtime-build.yml) produces
+  target archives, input and file manifests, SBOM, third-party notices, SHA-256,
+  native smoke and installer results. Calibration and independent review supply
+  budgets for final engineering staging.
+- On macOS, the actual restricted app-server conversion checks DOCX, XLSX and
+  PPTX separately. Keep the component provenance, results, and render evidence
+  together under the tested target and ZIP digest. See the
+  [macOS verification record](../docs/verification/libreoffice-macos-sandbox.md).
+- The synthetic generator produces small v4 A/B bundles for the explicitly
+  enabled engineering test. The release publisher and ordinary Desktop
+  installer reject the synthetic marker.
 
-## Delivery and verification
-
-The builder creates v3 archives for all four targets containing OfficeCLI,
-Poppler, fonts, and the Runtime-owned `officecli` skill. The v3 archives do not
-bundle Node, Python, LibreOffice, or `presentation-skill`. Installation uses
-verified immutable archives and does not execute `npm`, `pip`, bootstrap code,
-or system dependency fallbacks.
-
-The GitHub workflow separates calibration, independent budget review, and final
-builds. It verifies component smoke, archive/platform integrity, unpacked size,
-reviewed budgets, real desktop installation, and sampled installation RSS. Each
-final target staging artifact preserves `install-stress-memory.json`. The final
-aggregate tests signed Feed installation and the desktop Office command/preview
-path in development and Linux packaged builds.
-
-The aggregate is engineering-only. Production trust and the existing desktop
-release gates still govern public delivery. Legacy v1/v2 manifest decoding and
-preview support remain in the desktop app for compatibility and rollback.
+The [engineering acceptance record](../docs/verification/primary-runtime-v4-acceptance.md)
+tracks target ZIP digests and signed Desktop results. The [Feed contract](../docs/specs/primary-runtime-feed-v1.md) documents the
+engineering publishing path and the public release trust boundary.

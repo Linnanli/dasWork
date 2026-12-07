@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest'
 
 import { loadDesktopRuntimeConfig } from './runtimeConfig'
 
+const manifestUrl = 'https://feed.example.test/v1/runtime/stable/LATEST.json'
+const publicKeys = {
+  'runtime-1': '-----BEGIN PUBLIC KEY-----\nmanifest\n-----END PUBLIC KEY-----'
+}
+const signedManifestEnv = {
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: manifestUrl,
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://feed.example.test',
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'stable',
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(publicKeys)
+}
+
 describe('loadDesktopRuntimeConfig', () => {
   it('ignores obsolete admin model environment variables', () => {
     expect(loadDesktopRuntimeConfig({})).toEqual({})
@@ -57,50 +68,19 @@ describe('loadDesktopRuntimeConfig', () => {
     })
   })
 
-  it('loads a signed primary runtime manifest descriptor without exposing signing keys', () => {
+  it('loads a signed Primary Runtime manifest descriptor and refresh interval for Main', () => {
     expect(
       loadDesktopRuntimeConfig({
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://releases.example.test/manifest.json',
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://releases.example.test',
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'stable'
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS: '30000'
       })
-    ).toMatchObject({
+    ).toEqual({
       primaryRuntimeManifest: {
-        manifestUrl: 'https://releases.example.test/manifest.json',
-        allowedOrigins: ['https://releases.example.test'],
-        channel: 'stable'
-      }
-    })
-  })
-
-  it('loads a role-separated signed Runtime product config for Main only', () => {
-    const keyring = JSON.stringify({
-      'runtime-config-1': '-----BEGIN PUBLIC KEY-----\nconfig\n-----END PUBLIC KEY-----'
-    })
-    const manifestKeyring = JSON.stringify({
-      'runtime-manifest-1': '-----BEGIN PUBLIC KEY-----\nmanifest\n-----END PUBLIC KEY-----'
-    })
-    expect(
-      loadDesktopRuntimeConfig({
-        DASWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://feed.example.test/v1/runtime/config.json',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: 'https://feed.example.test',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: 'https://feed.example.test',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'stable',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: keyring,
-        DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: manifestKeyring,
-        DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: '30000',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: '/private/tmp/runtime-feed-ca.pem'
-      })
-    ).toMatchObject({
-      primaryRuntimeProductConfig: {
-        configUrl: 'https://feed.example.test/v1/runtime/config.json',
-        allowedConfigOrigins: ['https://feed.example.test'],
-        allowedManifestOrigins: ['https://feed.example.test'],
+        manifestUrl,
+        allowedOrigins: ['https://feed.example.test'],
         channel: 'stable',
         pollIntervalMs: 30_000,
-        localTestCaPath: '/private/tmp/runtime-feed-ca.pem',
-        configPublicKeys: JSON.parse(keyring),
-        manifestPublicKeys: JSON.parse(manifestKeyring)
+        publicKeys
       }
     })
   })
@@ -131,52 +111,34 @@ describe('loadDesktopRuntimeConfig', () => {
 
   it('rejects incomplete, untrusted, and conflicting signed manifest configuration', () => {
     expect(() =>
-      loadDesktopRuntimeConfig({
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://releases.example.test/manifest.json'
-      })
+      loadDesktopRuntimeConfig({ DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: manifestUrl })
     ).toThrow('must provide')
     expect(() =>
       loadDesktopRuntimeConfig({
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'http://releases.example.test/manifest.json',
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://releases.example.test',
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'stable'
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: manifestUrl.replace('https:', 'http:')
       })
     ).toThrow('must be an HTTPS URL')
     expect(() =>
       loadDesktopRuntimeConfig({
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://mirror.example.test'
+      })
+    ).toThrow('not in the configured allowlist')
+    expect(() =>
+      loadDesktopRuntimeConfig({
+        ...signedManifestEnv,
         DASWORK_PRIMARY_RUNTIME_VERSION: '2026.09.06',
         DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://releases.example.test/runtime.zip',
         DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
         DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
-        DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://releases.example.test',
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://releases.example.test/manifest.json',
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://releases.example.test',
-        DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'stable'
+        DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://releases.example.test'
       })
     ).toThrow('cannot be used together')
     expect(() =>
       loadDesktopRuntimeConfig({
-        DASWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://feed.example.test/v1/runtime/config.json'
-      })
-    ).toThrow('must provide URL')
-    expect(() =>
-      loadDesktopRuntimeConfig({
-        DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: 'relative-ca.pem'
-      })
-    ).toThrow('requires signed product config')
-    expect(() =>
-      loadDesktopRuntimeConfig({
-        DASWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://feed.example.test/v1/runtime/config.json',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: 'https://feed.example.test',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: 'https://feed.example.test',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'stable',
-        DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: JSON.stringify({
-          config: '-----BEGIN PUBLIC KEY-----\nkey\n-----END PUBLIC KEY-----'
-        }),
-        DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify({
-          manifest: '-----BEGIN PUBLIC KEY-----\nkey\n-----END PUBLIC KEY-----'
-        }),
-        DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: 'relative-ca.pem'
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH: 'relative-ca.pem'
       })
     ).toThrow('must be absolute')
   })

@@ -43,7 +43,7 @@ export function validateLocalFeedClientProfile(profile) {
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     throw new Error('Primary Runtime local Feed client profile must be an object.')
   }
-  const allowedKeys = ['origin', 'channel', 'configPublicKeys', 'manifestPublicKeys', 'caPath']
+  const allowedKeys = ['origin', 'channel', 'manifestPublicKeys', 'caPath']
   const unknownKeys = Object.keys(profile).filter((key) => !allowedKeys.includes(key))
   if (unknownKeys.length > 0) {
     throw new Error(
@@ -77,7 +77,6 @@ export function validateLocalFeedClientProfile(profile) {
   return Object.freeze({
     origin: originUrl.origin,
     channel,
-    configPublicKeys: validatePublicKeyring(profile.configPublicKeys, 'configPublicKeys'),
     manifestPublicKeys: validatePublicKeyring(profile.manifestPublicKeys, 'manifestPublicKeys'),
     caPath
   })
@@ -135,15 +134,13 @@ export function localFeedChildEnvironment(profile, baseEnvironment = process.env
     ...environment,
     DASWORK_DEV_LOCAL_FEED: '1',
     ...(cachePath ? { [localFeedRuntimeCacheEnvironmentVariable]: cachePath } : {}),
-    DASWORK_PRIMARY_RUNTIME_CONFIG_URL: `${profile.origin}/v1/runtime/config.json`,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: profile.origin,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: profile.origin,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: profile.channel,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: JSON.stringify(profile.configPublicKeys),
-    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: `${profile.origin}/v1/runtime/${profile.channel}/LATEST.json`,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: profile.origin,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: profile.channel,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(
       profile.manifestPublicKeys
     ),
-    DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: profile.caPath
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH: profile.caPath
   }
 }
 
@@ -170,7 +167,7 @@ async function probeLocalFeed(profile) {
   const ca = await readFile(profile.caPath)
   await new Promise((resolveProbe, reject) => {
     const request = get(
-      `${profile.origin}/v1/runtime/config.json`,
+      `${profile.origin}/v1/runtime/${profile.channel}/LATEST.json`,
       { ca, timeout: 5_000 },
       (response) => {
         response.resume()
@@ -228,14 +225,6 @@ function isLoopbackHostname(hostname) {
 }
 
 const directRuntimeOverrides = [
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_URL',
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS',
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS',
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL',
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON',
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON',
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS',
-  'DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH',
   'DASWORK_PRIMARY_RUNTIME_ROOT',
   'DASWORK_PRIMARY_RUNTIME_VERSION',
   'DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL',
@@ -244,7 +233,10 @@ const directRuntimeOverrides = [
   'DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS',
   'DASWORK_PRIMARY_RUNTIME_MANIFEST_URL',
   'DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS',
-  'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL'
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH'
 ]
 
 if (resolve(process.argv[1] ?? '') === new URL(import.meta.url).pathname) {

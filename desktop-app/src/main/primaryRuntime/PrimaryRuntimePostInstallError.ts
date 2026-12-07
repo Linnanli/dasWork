@@ -7,9 +7,10 @@ export type PrimaryRuntimePostInstallStage = 'sync_plugins' | 'sync_skills' | 'r
 export class PrimaryRuntimePostInstallError extends Error {
   constructor(
     readonly stage: PrimaryRuntimePostInstallStage,
-    message: string
+    message: string,
+    options?: ErrorOptions
   ) {
-    super(message)
+    super(message, options)
     this.name = 'PrimaryRuntimePostInstallError'
   }
 }
