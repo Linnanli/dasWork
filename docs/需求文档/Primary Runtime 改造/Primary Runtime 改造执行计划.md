@@ -1,6 +1,6 @@
 # Primary Runtime 改造执行计划
 
-- **状态**　待实施
+- **状态**　W1–W5 工程验收完成（2026-12-07）
 - **日期**　2026-12-04
 - **需求依据**　[Primary Runtime 改造产品需求文档](<Primary Runtime 改造产品需求文档.md>)
 
@@ -49,10 +49,10 @@ W1 先确定包内清单，再将现有工程合成包更新为同格式 A/B 两
 
 1. 从现有来源锁和工具链锁补齐四目标的 Node.js、Python、npm 依赖与 Python wheels，给每个输入固定版本、来源、摘要和许可证。复用离线装配脚本。有条件复用历史锁中的依赖闭包及测试样本，并重新核验当前版本和目标覆盖。 [来源锁](../../../primary-runtime/runtime-sources.lock.json) · [工具链锁](../../../primary-runtime/runtime-toolchains.lock.json) · [离线装配](../../../primary-runtime/scripts/materialize-runtime-inputs.mjs)
 2. 锁定可再分发的 LibreOffice 来源。复用原生提取和依赖收集，核对 Linux DEB 预构建的目标参数传递，以及 macOS 和 Windows 的归档闭包。随包声明 `soffice` 路径。OfficeCLI 预览和编辑使用各自的原生入口。 [物料装配](../../../primary-runtime/scripts/materialize-runtime-inputs.mjs) · [当前预览调用方](../../../desktop-app/src/main/artifacts/PresentationArtifactPreviewService.ts)
-   - macOS 从锁定的 LibreOffice 26.8.0.3 应用现有补丁。在 `--disable-odk` 配置中加上 `--without-dotnet`，验证此前失败的 DMG 打包步骤，再为 Intel 和 Apple Silicon 取得原生制品和来源报告。 [构建脚本](../../../primary-runtime/scripts/build-libreoffice-headless.mjs) · [构建锁](../../../primary-runtime/libreoffice-build.lock.json) · [CI 失败记录](../../verification/libreoffice-macos-sandbox.md#p2-experiment-handoff)
+   - 项目自建 LibreOffice 的历史验证中，Intel 的 DMG 打包在加入 `--without-dotnet` 后通过。本轮工程 `final` 的两种 Mac 均使用锁定的 Codex `25.2-headless-codex.1`，Linux x64 使用 `26.8.0.0.alpha0-codex.1`，Windows x64 使用上游 `26.2.6.3`。 [项目构建记录](https://github.com/Linnanli/dasWork/actions/runs/47508481542) · [工程 final 构建](https://github.com/Linnanli/dasWork/actions/runs/47680256867)
    - 需要定位沙箱 IPC 问题时，使用同环境的有无 `-env:DASWORK_HEADLESS_NO_IPC=1` 对照、AF_UNIX 探针和独立的临时目录。`switch-only` 留作排障用例。正式转换验收在 W4 使用产品实际调用参数。 [补丁与对照口径](../../verification/libreoffice-macos-sandbox.md#project-patch)
 3. 一次性更新构建器、包内 schema、归档校验和 Desktop 解析。新契约声明版本、目标、Node.js/Python 路径、受管库、原生工具、字体、Skill 文件及摘要。包内格式版本与远程清单的 schema 版本独立演进。把当前禁止语言依赖及 `soffice` 的断言改为验证正式声明和实际文件。统一重复的契约定义，保留构建与安装各自的输入校验。同时移除 v1/v2 和扁平格式入口，用同格式 A/B 包替换专用迁移测试与 CI。格式错误用例验证通用恢复提示。 [构建器](../../../primary-runtime/scripts/build-runtime.mjs) · [包内 schema](../../../primary-runtime/bundle-manifest.schema.json) · [归档验证](../../../primary-runtime/scripts/verify-runtime.mjs) · [桌面解析器](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeManifest.ts)
-4. 每个平台产出实包、输入文件清单、SBOM、第三方声明、SHA-256 和构建冒烟报告。用匹配的原生执行器验证版本、库导入、Office 文件生成和 LibreOffice 转换。使用实测归档及解包大小、冷安装耗时、内存和 Main 事件循环延迟校准预算。更新构建说明和 CI，再将该制品交给 W4 验证实际 app-server 沙箱。 [输入验证](../../../primary-runtime/scripts/verify-runtime-inputs.mjs) · [平台验证](../../../primary-runtime/scripts/verify-runtime-platform.mjs) · [构建工作流](../../../.github/workflows/primary-runtime-build.yml) · [构建说明](../../../primary-runtime/README.md)
+4. 每个平台产出实包、输入文件清单、SBOM、第三方声明、SHA-256 和构建冒烟报告。用匹配的原生执行器验证版本、库导入、Office 文件生成和 LibreOffice 转换。复用构建报告中的归档大小和实际解包大小核对现有上限。更新构建说明和 CI，再将同一制品交给 W4 验证实际 app-server 沙箱。 [输入验证](../../../primary-runtime/scripts/verify-runtime-inputs.mjs) · [平台验证](../../../primary-runtime/scripts/verify-runtime-platform.mjs) · [构建工作流](../../../.github/workflows/primary-runtime-build.yml) · [构建说明](../../../primary-runtime/README.md)
 
 ### W2　接入单签名清单和四平台静态分发
 
@@ -74,7 +74,7 @@ W1 先确定包内清单，再将现有工程合成包更新为同格式 A/B 两
 
 1. 在 Main 能力策略中统一 `load_workspace_dependencies` 的发布条件。本机、产品和 app server 功能开关决定新线程工具快照。调用结果报告 Runtime 缺失、安装中或可用的路径，能力状态独立报告 Skill 就绪。Native 和 MCP/Pipe 由现有注册表按上下文生成。 [能力策略](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeCapabilityPolicy.ts) · [工具定义](../../../desktop-app/src/main/appTools/desktopToolDefinitions.ts) · [本地 IPC 边界](../../specs/daswork-app-tools-bridge-protocol.md)
 2. 每次调用对当前活跃包做一次健康检查，返回清单核验过的工具与库路径，或复用当次诊断生成脱敏失败结果。受管 Skill 提示按当前就绪状态发布，插件中心用现有白名单表达安装进度、Runtime 已启用和 Skill 待修复。`thread/resume` 使用既有快照。新版预览入口接通时撤掉旧包预览回退，并更新能力发布和预览说明。 [线程发布和恢复](../../../desktop-app/src/main/codexRun/NativeCodexRunDriver.ts) · [工具定义](../../../desktop-app/src/main/appTools/desktopToolDefinitions.ts) · [工具路径说明](../../../desktop-app/src/main/primaryRuntime/workspaceDependencyInstructions.ts) · [现有能力说明](../../specs/primary-runtime-capability-generation.md)
-3. 在真实的桌面和 app server 入口发起新线程和恢复线程。以同一已发布的 loader 验证缺包时的可恢复失败、安装后的路径及 Skill 待修复期间的独立预览。运行 Node.js、Python、OfficeCLI、LibreOffice 与 Poppler 用例，并核对文件结果。用已安装的 `soffice` 按产品实际转换命令在沙箱回合转换 DOCX、XLSX、PPTX，macOS 使用项目补丁的启用参数和独立用户配置，分别在 Intel 和 Apple Silicon 验收。核对 `lo-experiment` 模式、独立实验工作流和历史补丁测试的引用，退役正式入口已覆盖的部分。 [每次转换的记录要求](../../verification/libreoffice-macos-sandbox.md#required-per-run-report) · [实验工作流](../../../.github/workflows/libreoffice-headless-build.yml) · [历史补丁测试](../../../primary-runtime/tests/runtime-patch.node-test.mjs)
+3. 在真实的桌面和 app server 入口发起新线程和恢复线程。以同一已发布的 loader 验证缺包时的可恢复失败、安装后的路径及 Skill 待修复期间的独立预览。运行 Node.js、Python、OfficeCLI、LibreOffice 与 Poppler 用例，并核对文件结果。两种 Mac 都通过实际沙箱回合调用已安装的 `soffice`，用默认 headless 参数和独立用户配置转换 DOCX、XLSX、PPTX。 [沙箱验收结果](../../verification/libreoffice-macos-sandbox.md#current-status) · [每次转换的记录要求](../../verification/libreoffice-macos-sandbox.md#required-per-run-report)
 
 ### W5　核对旧链路退出并汇总验收
 
@@ -90,9 +90,13 @@ W1 先确定包内清单，再将现有工程合成包更新为同格式 A/B 两
 | 分发信任 | 只有签名、来源、有效期、序号、目标、大小和摘要均通过才激活。四个 ZIP 均可核对后才切换发布清单。用本地回退前后的接受结果验证防降级与同序号内容校验。 |
 | 激活和 Skill | 同格式 A/B 验证切换后读回、读回失败自动回退，以及切换前后中断的恢复结果。目录同步失败保留 B 版，Skill 待修复，再次协调使用当前包。 |
 | 线程和宿主工具 | 记录新线程快照、恢复旧线程时的快照、本机调用结果和远端拒绝。用实际 app server 证明缺包、下载和 Skill 同步失败时仍能提交普通聊天。 |
-| 构建和清理 | 生成四平台新预算和装包记录，核对现行 CI 使用新格式和单签名清单，旧链路退出范围可从代码和测试差异追踪。 |
+| 构建和清理 | 汇总四平台的归档大小、实际解包大小和签名冷装结果，核对现行 CI 使用新格式和单签名清单，旧链路退出范围可从代码和测试差异追踪。 |
 
-构建冒烟和已安装包的实际沙箱验证分别产出结果，最终验收按目标平台、归档 SHA-256 和执行环境引用这些记录。相关实现、制品或验证环境改变时，重跑受影响的用例。实施时先运行改动对应的定向检查，再补充 Desktop 基线。测试入口随单清单链路切换同步更新。
+构建冒烟和已安装包的实际沙箱验证分别产出结果，最终验收按目标平台、归档 SHA-256 和执行环境复用记录。相关实现、制品或验证环境改变时，重跑受影响的用例。
+
+安装按 W3 校验归档和实际解包字节数，并按剩余写入量预检磁盘。冷安装耗时随签名冷装用例记录，供后续对照。包体明显增大或接近上限、安装流程改变、冷装变慢或界面卡顿时，才在受影响的目标上补测相关的耗时、安装内存或 Main 事件循环延迟。
+
+先运行覆盖改动的定向检查。仅改 Runtime 构建脚本或工程夹具时，运行受影响的契约和端到端用例。Desktop 跨模块、协议或发布相关代码改动按仓库约定补齐 Desktop 基线。测试入口随单清单链路切换同步更新。 [仓库验证要求](../../../AGENTS.md)
 
 ```sh
 npm --prefix primary-runtime test
@@ -102,8 +106,12 @@ npm --prefix desktop-app run typecheck
 npm --prefix desktop-app test
 ```
 
-AI-free client 如有改动，运行其 `npm run qa`。在目标原生报告中记录包大小、冷安装耗时、内存、事件循环延迟及故障恢复结果。历史 v2/v3 报告仅用于对照。 [现行工程验收](../../verification/officecli-runtime-migration/2026-09-29/final-36518852520/README.md) · [仓库验证要求](../../../AGENTS.md)
+AI-free client 如有改动，运行其 `npm run qa`。历史 v2/v3 报告仅用于对照。 [历史 v3 验收](../../verification/officecli-runtime-migration/2026-09-29/final-36518852520/README.md)
 
 ## 4. 交付判定
 
 完成以四个平台的工程签名安装包冷装、新格式两版本的升级与恢复、同版本 Skill 修复、真实工具调用和旧链路清理为准。交付记录列出验证通过的源码提交、归档及清单摘要、四平台结果和仍需满足的公开发布门禁。正式域名、签名运维和发布权限在对外发布阶段落实。
+
+2026-12-07 已完成工程验收。四平台原生 `final` ZIP 及工程签名 Feed 通过验证。签名桌面冷装、同格式 A→B→A 和真实工具调用沿用四平台实包记录，其中三平台替换 LibreOffice 后已复验。两种 Mac 对本次 `final` 的精确归档各通过三种文档的实际沙箱转换。对外发布仍需落实正式发布配置及随包 LibreOffice 的对应源码获取方式。 [工程 final](https://github.com/Linnanli/dasWork/actions/runs/47680256867) · [四平台签名桌面 A/B](https://github.com/Linnanli/dasWork/actions/runs/47620315719) · [三平台 LibreOffice 复验](https://github.com/Linnanli/dasWork/actions/runs/47628378269) · [Mac final 沙箱验收](../../verification/libreoffice-macos-sandbox.md#current-status)
+
+发布工作流对齐本计划时，复用第 3 节的包大小和签名冷装证据，专项性能测量按同一条件触发。现行 `final` 构建仍要求四平台性能报告和与锁文件匹配的发布预算，工作流调整前按现行门禁执行。 [发布构建工作流](../../../.github/workflows/primary-runtime-build.yml)

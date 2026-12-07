@@ -2,12 +2,32 @@
 
 ## Current status
 
-As of 2026-12-04, the first candidate for the Primary Runtime redesign is
-a project-built macOS `soffice` with the existing opt-in headless patch.
-The patch applies to the pinned LibreOffice source. A separate Codex Runtime
-build converted DOCX, XLSX, and PPTX in the Intel Mac Codex tool sandbox.
-Native builds and conversions in real dasCowork app-server sandbox turns
-remain pending on both Intel and Apple Silicon.
+On 2026-12-07, both macOS v4 `final` ZIPs passed DOCX, XLSX, and PPTX
+conversion in real dasCowork app-server sandbox turns. The tests installed
+each ZIP from the signed engineering feed into a fresh Desktop profile
+and checked the active archive digest and the installed LibreOffice
+provenance. Desktop source commit `e7f4c4d234b852efe0e00f23937d2e00380deaac`
+and the signed manifest SHA-256 `554c824ea0d56337a563463fab5e5af20d1002a83cb15b1a87ffa3ef7e2ab4d7`
+identify the inputs.
+[Engineering final build](https://github.com/Linnanli/dasWork/actions/runs/47680256867)
+
+| Target and environment | Final ZIP SHA-256 | Result |
+| --- | --- | --- |
+| Intel, native macOS 15 runner (Darwin 24.6.0) | `f9fe85bb996965320416075ef8733bca6c50bad906365c66b5b0dd9dc1571bbe` | DOCX, XLSX, and PPTX passed. [Receipts and output](https://github.com/Linnanli/dasWork/actions/runs/47730921212/artifacts/16022601154) |
+| Apple Silicon, native macOS 15 runner (Darwin 24.6.0) | `12d517bc3b57af95c9adc82786a48f8fb06ff909bbb721bae7052a76f7b1c81c` | DOCX, XLSX, and PPTX passed. [Receipts and output](https://github.com/Linnanli/dasWork/actions/runs/47730921212/artifacts/16020964347) |
+
+Both CI jobs ran `AT-RT-LIBREOFFICE-SANDBOX` with the pinned Codex CLI
+`0.158.0-alpha.2.1` and bundled Codex LibreOffice `25.2-headless-codex.1`.
+The turn used `workspaceWrite` with network access disabled, and the
+AF_UNIX bind probe was denied.
+Each conversion used default headless arguments and an isolated LibreOffice
+profile, completed without elevation, produced one PDF page with the expected
+text, and rendered a nonblank page. The tests checked the process group and
+profile cleanup. A native macOS 26.5.2 Intel run (Darwin 25.5.0) also passed
+for the same archive. The local retry ran the conversion commands through
+Bash after zsh rejected the fixture's `status` variable.
+[Final Mac validation run](https://github.com/Linnanli/dasWork/actions/runs/47730921212)
+
 [Primary Runtime implementation plan](<../需求文档/Primary Runtime 改造/Primary Runtime 改造执行计划.md>)
 
 ## Codex Runtime reference
