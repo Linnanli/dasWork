@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process'
 import { access, chmod, lstat, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import type { Readable } from 'node:stream'
+import { promisify } from 'node:util'
 import {
   _electron as electron,
   expect,
@@ -36,6 +38,7 @@ export type LaunchAppOptions = {
   environment?: NodeJS.ProcessEnv
 }
 
+const exec = promisify(execFile)
 const appTempDirs = new WeakMap<ElectronApplication, string[]>()
 const e2eLaunchCooldownMs = 1_500
 let nextE2eLaunchAt = 0
@@ -78,13 +81,16 @@ export async function launchApp(
     const session = backend.openSession ? await backend.openSession(userDataDir) : undefined
     const executablePath: unknown = options.executablePath ?? electronExecutable
     if (typeof executablePath !== 'string') throw new Error('Real Electron executable unavailable')
+    const inherited = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'PATH')
+    )
     app = await electron.launch({
       executablePath,
       args: options.args ?? ['.'],
       cwd: options.cwd ?? appRoot,
       env: Object.fromEntries(
         Object.entries({
-          ...process.env,
+          ...inherited,
           CODEX_ASP_DEBUG_PACKETS: '1',
           CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1',
           CODEX_HOME: codexHomeDir,
@@ -95,6 +101,7 @@ export async function launchApp(
           TMP: e2eTempRoot(),
           DASWORK_ENTERPRISE_API_BASE_URL: session?.baseUrl ?? backend.baseUrl,
           CODEX_APP_SERVER_BIN: session?.nativeLauncher,
+          NODE_EXTRA_CA_CERTS: session?.caPath ?? process.env.NODE_EXTRA_CA_CERTS,
           ...options.environment,
           PATH:
             (session ? session.nativeCommandPath + delimiter : '') +
@@ -109,6 +116,9 @@ export async function launchApp(
     const page = await app.firstWindow()
     await page.waitForFunction(() => Boolean(window.desktopApp?.enterprise))
     const state = await page.evaluate(() => window.desktopApp.enterprise.getState())
+    if (state.state.status === 'unavailable') {
+      throw new Error(`Enterprise test session unavailable (${state.state.errorCode})`)
+    }
     if (state.state.status !== 'authenticated') {
       await page.getByLabel('账号', { exact: true }).fill(options.enterprise?.login ?? 'e2e.member')
       await page
@@ -342,15 +352,24 @@ async function killElectronProcessTree(
 ): Promise<void> {
   if (process.pid && !processClosed.hasClosed()) {
     try {
-      // Playwright launches Electron as a process-group leader on Unix. Killing
-      // the group also closes any Codex CLI descendants that otherwise retain
-      // the Electron stdout/stderr pipes after a crash.
-      globalThis.process.kill(
-        globalThis.process.platform === 'win32' ? process.pid : -process.pid,
-        'SIGKILL'
-      )
+      // Descendants can retain the Electron pipes and lock the workspace and
+      // installer files after the main process exits.
+      if (globalThis.process.platform === 'win32') {
+        await exec('taskkill.exe', ['/PID', String(process.pid), '/T', '/F'], {
+          timeout: 5_000,
+          windowsHide: true
+        })
+      } else {
+        // Playwright launches the Unix Electron process as a group leader.
+        globalThis.process.kill(-process.pid, 'SIGKILL')
+      }
     } catch (error) {
-      if (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH') throw error
+      if (
+        !processClosed.hasClosed() &&
+        (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH')
+      ) {
+        throw error
+      }
     }
   }
 
@@ -456,6 +475,7 @@ export async function attachDiagnostics(
       visibleState,
       renderedMessages,
       backendRequests: backend.requests,
+      gatewayStages: [...backend.gatewayStages],
       logs
     })
   )

@@ -37,8 +37,310 @@
   },
   "rejectedCandidates": [],
   "components": {
-    "node": [],
-    "python": [],
+    "node": [
+      {
+        "name": "pptxgenjs",
+        "version": "4.0.1",
+        "source": "https://registry.npmjs.org/pptxgenjs/-/pptxgenjs-4.0.1.tgz",
+        "sha256": "305e8870cc03c4402efb99d4a62cb73f611af64998b8988915d6c65b7fe7a5f0",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "jszip",
+        "version": "3.10.1",
+        "source": "https://registry.npmjs.org/jszip/-/jszip-3.10.1.tgz",
+        "sha256": "5117f4a2a645aeb307bf3b829c575ad58135cc97e75291e594532ab5b5b21b23",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "image-size",
+        "version": "1.2.1",
+        "source": "https://registry.npmjs.org/image-size/-/image-size-1.2.1.tgz",
+        "sha256": "8d49e2e64cb3a52fec74d0ef9434069facae41a03833a6caec51c2d0da1c873d",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "queue",
+        "version": "6.0.2",
+        "source": "https://registry.npmjs.org/queue/-/queue-6.0.2.tgz",
+        "sha256": "abcca1d492923f902c1c60ac59afaeb83ff065b60000ee1287e789dc30edba04",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "@types/node",
+        "version": "22.19.17",
+        "source": "https://registry.npmjs.org/@types/node/-/node-22.19.17.tgz",
+        "sha256": "4a370257b25f086131f818f435a83527303ceba524b30233a5eda8c9aafafbb0",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "undici-types",
+        "version": "6.21.0",
+        "source": "https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz",
+        "sha256": "cfa1a9a5e18988850e548f4f6b629c58da32dc32bebb116e58ea301e516fd16d",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "https",
+        "version": "1.0.0",
+        "source": "https://registry.npmjs.org/https/-/https-1.0.0.tgz",
+        "sha256": "7d6cc44a6471377a9299371e4d207cd2607bbaf7bcca1b220c8bd6831fbbe645",
+        "license": "ISC",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ],
+        "entryRequired": false
+      },
+      {
+        "name": "lie",
+        "version": "3.3.0",
+        "source": "https://registry.npmjs.org/lie/-/lie-3.3.0.tgz",
+        "sha256": "2db8461cd4a10e2fc3588c8c55da34d33465ff81cc19c72416bbcaec7ee6a36e",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pako",
+        "version": "1.0.11",
+        "source": "https://registry.npmjs.org/pako/-/pako-1.0.11.tgz",
+        "sha256": "0d4028dc0352a740c30cbfd772917f2744986d42bfa0b06ec7642bffe7ad3941",
+        "license": "MIT AND Zlib",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "readable-stream",
+        "version": "2.3.8",
+        "source": "https://registry.npmjs.org/readable-stream/-/readable-stream-2.3.8.tgz",
+        "sha256": "1648613948f68ac9cbbe8f72a3f93a67ecdb862ffb57946a2c0bbb5a1479a532",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "setimmediate",
+        "version": "1.0.5",
+        "source": "https://registry.npmjs.org/setimmediate/-/setimmediate-1.0.5.tgz",
+        "sha256": "5cb9fc22698364ed42c02d6aa3dc50ffeafa68452ae84699672e3dfd74922c9e",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "core-util-is",
+        "version": "1.0.3",
+        "source": "https://registry.npmjs.org/core-util-is/-/core-util-is-1.0.3.tgz",
+        "sha256": "4430fdc71f2cf3b5e297113b9a692da2d6cff96cf84da00f0ecef5e5a6e74d0c",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "inherits",
+        "version": "2.0.4",
+        "source": "https://registry.npmjs.org/inherits/-/inherits-2.0.4.tgz",
+        "sha256": "d94dbc6c1bb3c5ac0fb12a73ade187108fc60de273a1b754f55044eb5e24afaf",
+        "license": "ISC",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "isarray",
+        "version": "1.0.0",
+        "source": "https://registry.npmjs.org/isarray/-/isarray-1.0.0.tgz",
+        "sha256": "e23c76f14f5222e07e39d89858b61e8e33f96956de9e0df3659cbdf8db950c87",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "process-nextick-args",
+        "version": "2.0.1",
+        "source": "https://registry.npmjs.org/process-nextick-args/-/process-nextick-args-2.0.1.tgz",
+        "sha256": "425bf8c725d23bc5ac76bcedd10d9cdbbd6354c7273dd7def44417cfbca8889b",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "safe-buffer",
+        "version": "5.1.2",
+        "source": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.1.2.tgz",
+        "sha256": "e09206c60fccafb952c854af7629cbb031a98d6da2e143fb3aa3c8a48402aa22",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "string_decoder",
+        "version": "1.1.1",
+        "source": "https://registry.npmjs.org/string_decoder/-/string_decoder-1.1.1.tgz",
+        "sha256": "af8262434508fa8292407f7fef4690d19eabb73387ca230b41f2a1155216963a",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "util-deprecate",
+        "version": "1.0.2",
+        "source": "https://registry.npmjs.org/util-deprecate/-/util-deprecate-1.0.2.tgz",
+        "sha256": "79a1de983c1b393180c47456d6b73caab278a00ea6e37d5c6675f2dcdec2a3e5",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      }
+    ],
+    "python": [
+      {
+        "name": "python-pptx",
+        "version": "1.0.2",
+        "source": "https://files.pythonhosted.org/packages/52/a9/0c0db8d37b2b8a645666f7fd8accea4c6224e013c42b1d5c17c93590cd06/python_pptx-1.0.2.tar.gz",
+        "sha256": "479a8af0eaf0f0d76b6f00b0887732874ad2e3188230315290cd1f9dd9cc7095",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "Pillow",
+        "version": "11.3.0",
+        "source": "https://files.pythonhosted.org/packages/f3/0d/d0d6dea55cd152ce3d6767bb38a8fc10e33796ba4ba210cbab9354b6d238/pillow-11.3.0.tar.gz",
+        "sha256": "3828ee7586cd0b2091b6209e5ad53e20d0649bbe87164a459d0676e035e8f523",
+        "license": "MIT-CMU",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "lxml",
+        "version": "6.1.3",
+        "source": "https://files.pythonhosted.org/packages/23/ad/28ecd7cb894d172f3c9c80a075eeeb2017ac62e3632cee05a5f9493547eb/lxml-6.1.3.tar.gz",
+        "sha256": "45222d94ddd511536f3b2f7d9deae3b2339b4ce0f075f1ca25703b07cad9dd21",
+        "license": "BSD-3-Clause",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "XlsxWriter",
+        "version": "3.2.9",
+        "source": "https://files.pythonhosted.org/packages/46/2c/c06ef49dc36e7954e55b802a8b231770d286a9758b3d936bd1e04ce5ba88/xlsxwriter-3.2.9.tar.gz",
+        "sha256": "254b1c37a368c444eac6e2f867405cc9e461b0ed97a3233b2ac1e574efb4140c",
+        "license": "BSD-2-Clause",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "typing_extensions",
+        "version": "4.16.0",
+        "source": "https://files.pythonhosted.org/packages/f6/cc/6253133b5bb138fc3306cebfbda2c520f545d36b5be2c7255cc528bb45d6/typing_extensions-4.16.0.tar.gz",
+        "sha256": "dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5",
+        "license": "PSF-2.0",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      }
+    ],
     "native": [
       {
         "name": "officecli-darwin-arm64",
@@ -134,6 +436,50 @@
           "darwin-arm64",
           "win32-x64",
           "linux-x64"
+        ]
+      },
+      {
+        "name": "libreoffice-linux-x64",
+        "capability": "libreoffice",
+        "version": "26.8.0.0.alpha0-codex.1",
+        "source": "https://persistent.oaistatic.com/codex-primary-runtime/26.1205.10035/codex-primary-runtime-linux-x64-26.1205.10035.tar.xz",
+        "sha256": "479f93d99f00e0ab37cc9ef8c3146a4a7366c5914778a8fcde8affd59467288a",
+        "license": "MPL-2.0 OR LGPL-3.0-or-later",
+        "platforms": [
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "libreoffice-darwin-x64",
+        "capability": "libreoffice",
+        "version": "25.2-headless-codex.1",
+        "source": "https://persistent.oaistatic.com/codex-primary-runtime/26.1205.10035/codex-primary-runtime-darwin-x64-26.1205.10035.tar.xz",
+        "sha256": "95ad2b2ad424371451cd29c357bae391dd153598f265ad3f60e6a3e4c79edc10",
+        "license": "MPL-2.0 OR LGPL-3.0-or-later",
+        "platforms": [
+          "darwin-x64"
+        ]
+      },
+      {
+        "name": "libreoffice-darwin-arm64",
+        "capability": "libreoffice",
+        "version": "25.2-headless-codex.1",
+        "source": "https://persistent.oaistatic.com/codex-primary-runtime/26.1205.10035/codex-primary-runtime-darwin-arm64-26.1205.10035.tar.xz",
+        "sha256": "0d82d6c8a021879b17fbfafafa230da8d5a375012b35e5278b0c2fc14fa645e7",
+        "license": "MPL-2.0 OR LGPL-3.0-or-later",
+        "platforms": [
+          "darwin-arm64"
+        ]
+      },
+      {
+        "name": "libreoffice-windows-x64",
+        "capability": "libreoffice",
+        "version": "26.2.6.3",
+        "source": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.6.3/win/x86_64/LibreOffice_26.2.6.3_Win_x86-64.msi",
+        "sha256": "f9877032fd908beb9c0ddf06df4af5c2e85f419c42e14876c4cce5aae5fb2660",
+        "license": "MPL-2.0 OR LGPL-3.0-or-later",
+        "platforms": [
+          "win32-x64"
         ]
       }
     ],

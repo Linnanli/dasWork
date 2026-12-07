@@ -5,11 +5,20 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { describe, expect, it } from 'vitest'
 
 import { appRoot, e2eTempRoot } from './app'
-import { assertR07ChartLabelMetrics, measureR07RenderedSlide } from './r07RenderMetrics'
+import {
+  assertR07ChartLabelMetrics,
+  measureR07RenderedSlide,
+  type R07ChartLabelRegions
+} from './r07RenderMetrics'
 
 const fixtureDirectory = join(appRoot, 'tests', 'fixtures', 'presentations')
 const chartLabelsMissingPath = join(fixtureDirectory, 'r07-chart-labels-missing.png')
 const chartLabelsCompletePath = join(fixtureDirectory, 'r07-chart-labels-complete.png')
+const controlLabelRegions: R07ChartLabelRegions = {
+  category1: [0.15, 0.692, 0.36, 0.721],
+  category2: [0.45, 0.692, 0.63, 0.721],
+  legend: [0.36, 0.72, 0.43, 0.742]
+}
 
 describe('R07 render metrics', () => {
   it('measures a real PNG and lets the R07 blank-slide threshold reject all-white output', async () => {
@@ -40,9 +49,7 @@ describe('R07 render metrics', () => {
   })
 
   it('rejects a real chart preview with missing labels even though whole-slide render metrics pass', async () => {
-    const metrics = await measureR07RenderedSlide(chartLabelsMissingPath, {
-      includeChartLabelRatios: true
-    })
+    const metrics = await measureR07RenderedSlide(chartLabelsMissingPath, controlLabelRegions)
 
     expect(metrics.nonWhiteRatio).toBeGreaterThan(0.01)
     expect(metrics.colorBucketCount).toBeGreaterThan(12)
@@ -54,16 +61,15 @@ describe('R07 render metrics', () => {
   })
 
   it('accepts a real chart preview with labels at native and 2x DPI sizes', async () => {
-    const nativeMetrics = await measureR07RenderedSlide(chartLabelsCompletePath, {
-      includeChartLabelRatios: true
-    })
+    const nativeMetrics = await measureR07RenderedSlide(
+      chartLabelsCompletePath,
+      controlLabelRegions
+    )
     expect(() => assertR07ChartLabelMetrics(nativeMetrics)).not.toThrow()
 
     const scaledPath = join(e2eTempRoot(), `r07-chart-labels-2x-${process.pid}-${Date.now()}.png`)
     await writeFile(scaledPath, await scaledPng(chartLabelsCompletePath, 2))
-    const scaledMetrics = await measureR07RenderedSlide(scaledPath, {
-      includeChartLabelRatios: true
-    })
+    const scaledMetrics = await measureR07RenderedSlide(scaledPath, controlLabelRegions)
     expect(() => assertR07ChartLabelMetrics(scaledMetrics)).not.toThrow()
   })
 })

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- Local integration fixture returns certificate file paths. */
 import { execFile } from 'node:child_process'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
@@ -101,6 +101,7 @@ export async function createPrimaryRuntimeLocalTls(root) {
     '-extensions',
     'v3_leaf'
   ])
+  await rm(caKeyPath)
   await executeFile(openssl, [
     'verify',
     '-x509_strict',

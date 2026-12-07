@@ -188,8 +188,19 @@ jobs:
         run: npm run build:codex-app-server-client
         working-directory: desktop-app
 
-      - name: Disable Primary Runtime production configuration for engineering installer builds
-        run: node scripts/write-primary-runtime-product-config.mjs --disabled
+      - name: Set packaged Primary Runtime manifest trust
+        env:
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL }}
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL }}
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS }}
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON }}
+        shell: bash
+        run: |
+          if [[ -z "${DASWORK_PRIMARY_RUNTIME_MANIFEST_URL}${DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL}${DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS}${DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON}" ]]; then
+            node scripts/write-primary-runtime-product-config.mjs --disabled
+          else
+            node scripts/write-primary-runtime-product-config.mjs
+          fi
         working-directory: desktop-app
 
       - name: Build installer

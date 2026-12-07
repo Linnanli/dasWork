@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto'
+import { resolve } from 'node:path'
 
 import type { PluginInstalledResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/PluginInstalledResponse'
+import type { SkillMetadata } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/SkillMetadata'
 import type { PluginSummary } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/PluginSummary'
 
 import type { BundledPluginDescriptor } from './BundledPluginDescriptors'
 
 export type BundledPluginCatalogClient = {
   listInstalledPluginsForManagement(input?: { cwd?: string }): Promise<PluginInstalledResponse>
-  listSkillsForManagement(input: { cwd?: string; forceReload?: boolean }): Promise<unknown>
+  listSkillsForManagement(input: { cwd?: string; forceReload?: boolean }): Promise<SkillMetadata[]>
   installPlugin(input: {
     marketplacePath?: string | null
     remoteMarketplaceName?: string | null
@@ -77,7 +79,7 @@ export class BundledPluginManager {
       invalidateCaches?: () => Promise<void> | void
       installAttempts?: number
       /** Runtime-owned standalone skills must be reconciled after plugins and before reload. */
-      syncRuntimeSkills?: () => Promise<void | (() => Promise<void>)>
+      syncRuntimeSkills?: () => Promise<readonly string[]>
     }
   ) {
     this.descriptors = input.descriptors
@@ -103,7 +105,7 @@ export class BundledPluginManager {
     const reconciled: BundledPluginReconcileItem[] = []
     const failures: BundledPluginReconcileFailure[] = []
     let catalogReadFailures = 0
-    let rollbackRuntimeSkills: (() => Promise<void>) | undefined
+    let expectedSkillPaths: readonly string[] = []
     const retiredDuringReconcile: BundledPluginDescriptor[] = []
 
     for (const pluginId of this.input.retiredPluginIds ?? []) {
@@ -138,34 +140,6 @@ export class BundledPluginManager {
       }
     }
 
-    // Keep the reference ordering: marketplace reconcile, Runtime-owned skill
-    // sync/removal, then an app-server skill reload, then retirement of the
-    // obsolete Runtime-owned plugin. A failure at any stage prevents this active
-    // Runtime from being reported as ready.
-    if (failures.length === 0 && this.input.syncRuntimeSkills) {
-      try {
-        rollbackRuntimeSkills = (await this.input.syncRuntimeSkills()) ?? undefined
-      } catch (error) {
-        failures.push({
-          ...(this.descriptors[0] ? { descriptor: this.descriptors[0] } : {}),
-          stage: 'sync_skills',
-          message: messageFor(error)
-        })
-      }
-    }
-
-    if (failures.length === 0 && (this.descriptors.length > 0 || this.input.syncRuntimeSkills)) {
-      try {
-        await this.input.catalogClient.listSkillsForManagement({ forceReload: true })
-      } catch (error) {
-        failures.push({
-          ...(this.descriptors[0] ? { descriptor: this.descriptors[0] } : {}),
-          stage: 'reload_skills',
-          message: messageFor(error)
-        })
-      }
-    }
-
     if (failures.length === 0) {
       for (const descriptor of this.input.retiredDescriptors ?? []) {
         if (this.descriptors.some((current) => sameBundledPluginIdentity(current, descriptor)))
@@ -184,24 +158,24 @@ export class BundledPluginManager {
       }
     }
 
-    if (failures.length > 0 && rollbackRuntimeSkills) {
+    if (failures.length === 0 && this.input.syncRuntimeSkills) {
       try {
-        await rollbackRuntimeSkills()
+        expectedSkillPaths = await this.input.syncRuntimeSkills()
       } catch (error) {
-        failures.push({
-          ...(this.descriptors[0] ? { descriptor: this.descriptors[0] } : {}),
-          stage: 'sync_skills',
-          message: `Runtime-owned skill rollback failed: ${messageFor(error)}`
-        })
+        failures.push({ stage: 'sync_skills', message: messageFor(error) })
       }
+    }
+    if (failures.length === 0 && (this.descriptors.length > 0 || this.input.syncRuntimeSkills)) {
       try {
-        await this.input.catalogClient.listSkillsForManagement({ forceReload: true })
+        const discovered = await this.input.catalogClient.listSkillsForManagement({ forceReload: true })
+        if (expectedSkillPaths.length > 0) {
+          const enabledPaths = new Set(discovered.filter((skill) => skill.enabled).map((skill) => resolve(skill.path)))
+          if (expectedSkillPaths.some((path) => !enabledPaths.has(resolve(path)))) {
+            throw new Error('Codex app server did not discover the current Runtime-owned Skill.')
+          }
+        }
       } catch (error) {
-        failures.push({
-          ...(this.descriptors[0] ? { descriptor: this.descriptors[0] } : {}),
-          stage: 'reload_skills',
-          message: `Runtime-owned skill rollback reload failed: ${messageFor(error)}`
-        })
+        failures.push({ stage: 'reload_skills', message: messageFor(error) })
       }
     }
 

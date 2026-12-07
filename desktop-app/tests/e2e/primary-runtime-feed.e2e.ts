@@ -1,9 +1,17 @@
 import { createHash } from 'node:crypto'
 import { access, copyFile, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page, TestInfo } from '@playwright/test'
+
+import {
+  parseFeedPublicKeyring,
+  publishRepository
+} from '../../../services/primary-runtime-feed/src/repository.mjs'
+import { parsePrimaryRuntimeActivePointer } from '../../src/main/primaryRuntime/PrimaryRuntimeActivePointer'
+import { resolvePrimaryRuntimeCacheRoot } from '../../src/main/primaryRuntime/primaryRuntimeCacheRoot'
 
 import {
   attachDiagnostics,
@@ -11,30 +19,36 @@ import {
   closeApp,
   collectRendererLogs,
   launchApp,
+  repoRoot,
   serializeDiagnosticData
 } from './support/app'
 import { createLocalProject, sendComposerMessage } from './support/chatActions'
 import {
   openR07PresentationInWorkspace,
-  renderedSlideMetrics,
   verifyR07RenderedSlides,
   verifyR07Presentation,
   withR07PresentationWorkspace,
   type R07RenderQaReceipt,
   type R07PresentationWorkspace
 } from './support/r07Presentation'
+import { measureR07RenderedSlide } from './support/r07RenderMetrics'
 import {
   createR07EvidenceRecorder,
   requirePositiveDuration,
   type R07EvidenceObservations
 } from './support/primaryRuntimeEvidence'
-import { captureR07PreviewSlides, writeR07ContactSheet } from './support/r07PreviewCapture'
+import {
+  captureR07PreviewSlides,
+  writeR07ContactSheet,
+  type R07CapturedSlide
+} from './support/r07PreviewCapture'
 import {
   assistantMessageResponse,
   dynamicFunctionCallResponse,
   functionCallOutputCount,
   functionCallOutputText,
   providerResponseBodies,
+  execCommandResponse,
   shellCommandResponse,
   startMockBackend,
   type MockRequest,
@@ -43,11 +57,21 @@ import {
 
 const loaderCallId = 'call-primary-runtime-loader'
 const runtimeCommandCallId = 'call-primary-runtime-presentation-command'
+const runtimeCommandCallIds = [
+  runtimeCommandCallId,
+  `${runtimeCommandCallId}-poll-1`,
+  `${runtimeCommandCallId}-poll-2`
+]
+const runningCommandSession = /^Process running with session ID (-?\d+)\r?$/mu
 const packagedExecutable = process.env['DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE']?.trim()
 const p3bSampleOutput = process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_OUTPUT']?.trim()
 const p3bSampleIndex = Number(process.env['DASWORK_PRIMARY_RUNTIME_P3B_SAMPLE_INDEX'] ?? '0')
 const appToolsLiveTraceReportPath = process.env['DASWORK_APP_TOOLS_LIVE_TRACE_REPORT']?.trim()
 const r07VisualArtifactDirectory = process.env['DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY']?.trim()
+const libreOfficeReportDirectory = process.env.DASWORK_RUNTIME_LIBREOFFICE_REPORT_DIRECTORY
+const nativeUpgradeControl = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_CONTROL
+const nativeUpgradeReport = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_REPORT
+const nativeInstallReport = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_INSTALL_REPORT
 const primaryRuntimeE2eTimeoutMs = 600_000
 const primaryRuntimeReadinessTimeoutMs = 300_000
 
@@ -93,6 +117,318 @@ type RuntimeActivationTrace = {
 }
 
 const runtimeOfficeSkillSuffix = '/skills/daswork-primary-runtime/officecli/SKILL.md'
+
+if (libreOfficeReportDirectory) {
+  test('AT-RT-LIBREOFFICE-SANDBOX converts DOCX, XLSX and PPTX using a real restricted macOS turn', async ({
+    browserName
+  }, testInfo) => {
+    test.setTimeout(primaryRuntimeE2eTimeoutMs)
+    expect(browserName).toBe('chromium')
+    expect(process.platform).toBe('darwin')
+
+    const archiveSha256 = process.env.DASWORK_RUNTIME_LIBREOFFICE_ARCHIVE_SHA256
+    const sourceReportPath = process.env.DASWORK_RUNTIME_LIBREOFFICE_SOURCE_REPORT
+    if (!archiveSha256 || !/^[a-f0-9]{64}$/u.test(archiveSha256) || !sourceReportPath) {
+      throw new Error('Expected the archive SHA-256 and LibreOffice provenance.')
+    }
+    const target = `darwin-${process.arch}`
+    const sourceReportBytes = await readFile(sourceReportPath)
+    const sourceReport = JSON.parse(sourceReportBytes.toString('utf8')) as {
+      target: string
+      sofficeSha256?: string
+      configuration?: { arguments: string[] }
+      documentDependencies?: { codexLibreOffice?: { sofficeSha256: string } }
+    }
+    const codexLibreOffice = sourceReport.documentDependencies?.codexLibreOffice
+    const sofficeSha256 = codexLibreOffice?.sofficeSha256 ?? sourceReport.sofficeSha256
+    expect(sourceReport.target).toBe(target)
+    expect(sofficeSha256).toMatch(/^[a-f0-9]{64}$/u)
+    if (!codexLibreOffice)
+      expect(sourceReport.configuration?.arguments).toContain('--without-dotnet')
+
+    const inputs = [
+      ['docx', 'primary-runtime/fixtures/officecli/complex-existing.docx', '中文段落'],
+      ['xlsx', 'primary-runtime/fixtures/officecli/complex-existing.xlsx', '25'],
+      ['pptx', 'desktop-app/tests/e2e/fixtures/artifact-presentation.pptx', 'Artifact PPTX']
+    ] as const
+    const conversions = inputs.flatMap(([format, input, token]) =>
+      codexLibreOffice
+        ? [{ format, input, token, mode: 'default', label: format, expectSuccess: true }]
+        : [
+            { format, input, token, mode: 'enabled', label: format, expectSuccess: true },
+            {
+              format,
+              input,
+              token,
+              mode: 'default',
+              label: `${format}-without-switch`,
+              expectSuccess: false
+            }
+          ]
+    )
+    const reportRoot = join(libreOfficeReportDirectory, target, archiveSha256)
+    await mkdir(reportRoot, { recursive: true })
+
+    await withR07PresentationWorkspace(async ({ root }) => {
+      const convert = 'call-runtime-libreoffice'
+      const conversionCallIds = [
+        convert,
+        ...Array.from({ length: 6 }, (_, index) => `${convert}-poll-${index + 1}`)
+      ]
+      const loader = 'call-runtime-libreoffice-loader'
+      const setupChat = 'Ordinary chat is available during LibreOffice setup.'
+      const completion = 'LibreOffice conversions ran.'
+      const verifierPath = join(root, 'verify-libreoffice-sandbox.mjs')
+      const verifier = join(repoRoot, 'primary-runtime/scripts/verify-libreoffice-sandbox.mjs')
+      const workspaceReports = join(root, 'reports')
+      await Promise.all([
+        copyFile(verifier, verifierPath),
+        ...inputs.map(([format, path]) =>
+          copyFile(join(repoRoot, path), join(root, `input.${format}`))
+        )
+      ])
+      const backend = await startMockBackend({
+        responses: [
+          assistantMessageResponse('response-lo-setup', 'message-lo-setup', setupChat),
+          dynamicFunctionCallResponse(
+            'response-lo-loader',
+            loader,
+            'load_workspace_dependencies',
+            {},
+            {
+              namespace: 'daswork_app'
+            }
+          ),
+          (request) => {
+            const output = functionCallOutputText(JSON.parse(request.body) as unknown, loader) ?? ''
+            const verifiedPath = (label: string, hasVersion = false): string => {
+              const path = readInstructionPath(output, label, hasVersion)
+              if (!path) {
+                const status = /"status"\s*:\s*"(missing|installing|failed|unsupported)"/u.exec(
+                  output
+                )?.[1]
+                throw new Error(`Loader did not declare ${label} (${status ?? 'no-path'}).`)
+              }
+              if (!isAbsolute(path) || !path.includes(`/versions/${archiveSha256}/`)) {
+                throw new Error(`Loader did not bind ${label} to the installed archive.`)
+              }
+              return path
+            }
+            const node = verifiedPath('Runtime Node', true)
+            const soffice = verifiedPath('- soffice')
+            const pdfinfo = verifiedPath('- pdfinfo')
+            const pdftoppm = verifiedPath('- pdftoppm')
+            const pdftotext = join(dirname(pdfinfo), 'pdftotext')
+            const commands = conversions.map(
+              ({ format, token, mode, label, expectSuccess }) =>
+                [
+                  node,
+                  verifierPath,
+                  '--binary',
+                  soffice,
+                  '--input',
+                  join(root, `input.${format}`),
+                  '--report-dir',
+                  workspaceReports,
+                  '--label',
+                  label,
+                  '--mode',
+                  mode,
+                  '--environment-class',
+                  'app-server-restricted',
+                  '--expected-pages',
+                  '1',
+                  '--expected-text',
+                  token,
+                  '--pdfinfo',
+                  pdfinfo,
+                  '--pdftotext',
+                  pdftotext,
+                  '--pdftoppm',
+                  pdftoppm,
+                  ...(expectSuccess ? ['--expect-success'] : ['--timeout-ms', '15000'])
+                ]
+                  .map(shellQuote)
+                  .join(' ') + ' || status=1'
+            )
+            return execCommandResponse('response-lo-convert', convert, {
+              cmd: ['status=0', ...commands, 'exit "$status"'].join('\n'),
+              workdir: root,
+              yield_time_ms: 30_000
+            })
+          },
+          ...conversionCallIds.map(
+            (callId, index) => (request: MockRequest) =>
+              nativeCommandContinuation(request, callId, conversionCallIds[index + 1]) ??
+              assistantMessageResponse('response-lo-final', 'message-lo-final', completion)
+          )
+        ]
+      })
+      const logs: string[] = []
+      let app: ElectronApplication | undefined
+      const reportPathFor = async (label: string): Promise<string | undefined> => {
+        const entries = await readdir(workspaceReports).catch(() => [])
+        const directory = entries.find((name) => name.slice(0, name.lastIndexOf('-')) === label)
+        if (!directory) return undefined
+        const path = join(workspaceReports, directory, 'report.json')
+        return access(path).then(
+          () => path,
+          () => undefined
+        )
+      }
+
+      try {
+        app = await launchApp(backend, logs, {
+          cwd: root,
+          launchTimeoutMs: 90_000,
+          ...(packagedExecutable
+            ? { executablePath: packagedExecutable, args: [] }
+            : { args: [appRoot] }),
+          environment: { CODEX_APP_SERVER_BIN: undefined }
+        })
+        const page = await app.firstWindow()
+        collectRendererLogs(page, logs)
+        const projectName = 'LibreOffice PDF conversion'
+        await createLocalProject(page, projectName, root)
+        await sendComposerMessage(page, 'Confirm ordinary chat is available during setup.')
+        await expect(page.locator('[data-role="assistant"]').last()).toContainText(setupChat)
+        await expectPrimaryRuntimeReady(page, logs)
+        await expectRuntimeOfficeSkill(page)
+        const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
+        const cacheRoot = resolvePrimaryRuntimeCacheRoot({
+          userDataPath,
+          isPackaged: Boolean(packagedExecutable)
+        })
+        expect((await readNativeRuntimeSelection(cacheRoot)).archiveSha256).toBe(archiveSha256)
+        if (codexLibreOffice) {
+          const installedReceipt = await readFile(
+            join(cacheRoot, 'versions', archiveSha256, 'provenance/component-smoke.json')
+          )
+          expect(installedReceipt.equals(sourceReportBytes)).toBe(true)
+        }
+        await openRuntimeToolConversation(page, projectName)
+        await sendComposerMessage(
+          page,
+          'Convert the three workspace documents to PDF in the sandbox.'
+        )
+        await expect(page.locator('[data-role="assistant"]').last()).toContainText(completion, {
+          timeout: 240_000
+        })
+        for (const { mode, label, expectSuccess } of conversions) {
+          await expect.poll(() => reportPathFor(label), { timeout: 210_000 }).toBeTruthy()
+          const path = (await reportPathFor(label))!
+          const receipt = JSON.parse(await readFile(path, 'utf8')) as unknown
+          expect(receipt).toMatchObject({
+            mode,
+            host: { platform: 'darwin', architecture: process.arch },
+            sandbox: { unixSocketBindDenied: true, elevated: false },
+            binary: { sha256: sofficeSha256 },
+            conversion: { processGroupAfterExit: 'empty' },
+            directories: { profileCleanup: 'removed' }
+          })
+          if (!expectSuccess) continue
+          expect(receipt).toMatchObject({
+            conversion: { exitCode: 0, timedOut: false },
+            pdf: { pages: 1, textFound: true, renderedPages: 1 },
+            passed: true
+          })
+          const pages = (await readdir(dirname(path))).filter((name) =>
+            /^page-\d+\.png$/u.test(name)
+          )
+          expect(pages).toHaveLength(1)
+          const pageMetrics = await measureR07RenderedSlide(join(dirname(path), pages[0]))
+          expect(pageMetrics.nonWhiteRatio).toBeGreaterThan(0)
+        }
+        const body = providerResponseBodies(backend)
+        expect(functionCallOutputCount(body, loader)).toBeGreaterThan(0)
+        const commandOutput = conversionCallIds
+          .map((callId) =>
+            body.map((request) => functionCallOutputText(request, callId)).find(Boolean)
+          )
+          .filter((output) => output !== undefined)
+          .at(-1)
+        expect(commandOutput).toBeTruthy()
+        expect(commandOutput).not.toMatch(runningCommandSession)
+        expect(
+          logs.some(
+            (line) =>
+              codexPacketFromLog(line)?.message.method === 'item/commandExecution/requestApproval'
+          )
+        ).toBe(false)
+        expect(recordSandboxSettings(logs)).toMatchObject({
+          sandbox: { type: 'workspaceWrite', networkAccess: false },
+          approvalPolicy: 'on-request'
+        })
+      } finally {
+        try {
+          const appServerSandbox = recordSandboxSettings(logs)
+          const sourceReportSha256 = createHash('sha256').update(sourceReportBytes).digest('hex')
+          const verifierSha256 = await sha256File(verifier)
+          for (const { label, input, mode } of conversions) {
+            const path = await reportPathFor(label)
+            const evidence = path
+              ? (JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>)
+              : {
+                  passed: false,
+                  conversion: 'not tested',
+                  failureStage: 'conversion-report-missing'
+                }
+            const visuals = []
+            if (path) {
+              for (const name of await readdir(dirname(path))) {
+                if (!/^page-\d+\.png$/u.test(name)) continue
+                const source = join(dirname(path), name)
+                const metrics = await measureR07RenderedSlide(source)
+                visuals.push({ name, ...metrics, nonblank: metrics.nonWhiteRatio > 0 })
+                await copyFile(source, join(reportRoot, `${label}-${name}`))
+              }
+              const pdf = join(dirname(path), 'output', 'input.pdf')
+              if (
+                await access(pdf).then(
+                  () => true,
+                  () => false
+                )
+              ) {
+                await copyFile(pdf, join(reportRoot, `${label}.pdf`))
+              }
+            }
+            const output = join(reportRoot, `${label}.json`)
+            await writeFile(
+              output,
+              JSON.stringify(
+                {
+                  ...evidence,
+                  archiveSha256,
+                  target,
+                  mode,
+                  sourceReport,
+                  sourceReportSha256,
+                  verifierSha256,
+                  fixture: input,
+                  appServerExecutable: 'desktop pinned Codex CLI',
+                  appServerSandbox,
+                  visualChecks: visuals.length ? visuals : 'not tested',
+                  workflowRunId: process.env.GITHUB_RUN_ID,
+                  desktopCommit: process.env.GITHUB_SHA
+                },
+                null,
+                2
+              ) + '\n'
+            )
+            await testInfo.attach(`libreoffice-${label}.json`, {
+              path: output,
+              contentType: 'application/json'
+            })
+          }
+        } finally {
+          await attachDiagnostics(testInfo, logs, backend, app)
+          await closeApp(app)
+          await backend.close()
+        }
+      }
+    })
+  })
+}
 
 if (p3bSampleOutput) {
   test('AT-P3B-MAIN-OVERLAP records normal chat and Main event-loop evidence during a cold Runtime install', async ({
@@ -223,10 +559,9 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
           evidenceRecorder.observe('loader')
           return response
         },
-        assistantMessageResponse(
-          'response-runtime-final',
-          'message-runtime-final',
-          'The signed Primary Runtime created, rendered, checked, and previewed the six-page presentation through the native desktop command path.'
+        ...runtimeCommandCallIds.map(
+          (callId, index) => (request: MockRequest) =>
+            runtimeOfficeCommandResultResponse(request, callId, runtimeCommandCallIds[index + 1])
         )
       ]
     })
@@ -257,7 +592,8 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       await expect
         .poll(() => app!.evaluate(({ app: electronApp }) => electronApp.isPackaged))
         .toBe(Boolean(packagedExecutable))
-      await createLocalProject(page, 'Primary Runtime R07 project', workspace.root)
+      const projectName = 'Primary Runtime R07 project'
+      await createLocalProject(page, projectName, workspace.root)
 
       // A Runtime update is deliberately non-blocking for ordinary chat. This
       // response is asserted before waiting for Runtime readiness, so the test
@@ -269,12 +605,58 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       await expect(page.locator('[data-role="assistant"]')).toContainText(
         'The ordinary app-server chat stayed responsive while the Runtime installation ran.'
       )
-      const runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
+      let runtimeActivation = await expectPrimaryRuntimeReady(page, logs)
+      const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
+      const cacheRoot = resolvePrimaryRuntimeCacheRoot({ userDataPath, isPackaged: true })
+      if (nativeInstallReport) {
+        const selected = await readNativeRuntimeSelection(cacheRoot)
+        expect(selected.archiveSha256).toBe(
+          process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_EXPECTED_SHA256
+        )
+        expect(selected.generation).toBe(1)
+        await writeFile(
+          nativeInstallReport,
+          JSON.stringify(
+            {
+              schemaVersion: 'daswork-primary-runtime-native-install.v1',
+              target: `${process.platform}-${process.arch}`,
+              workflowRunId: process.env.GITHUB_RUN_ID,
+              desktopCommit: process.env.GITHUB_SHA,
+              selected
+            },
+            null,
+            2
+          ) + '\n'
+        )
+      }
+      if (nativeUpgradeControl && nativeUpgradeReport) {
+        expect(packagedExecutable).toBeTruthy()
+        runtimeActivation = await checkSignedNativeUpgrade(
+          page,
+          cacheRoot,
+          nativeUpgradeControl,
+          nativeUpgradeReport
+        )
+      }
       runtimeOfficeSkillContract = await expectRuntimeOfficeSkill(page)
-      await sendComposerMessage(
-        page,
+      await openRuntimeToolConversation(page, projectName)
+      const priorResponses = providerResponseBodies(backend).length
+      const presentationPrompt =
         'Read the workspace HTML, load the verified Runtime dependencies, then create and QA the six-page presentation.'
-      )
+      await sendComposerMessage(page, presentationPrompt)
+      await expect(page.locator('[data-role="user"]').last()).toContainText(presentationPrompt)
+      await expect
+        .poll(() => providerResponseBodies(backend).length, {
+          message: 'The new R07 thread sends its first model request.',
+          timeout: 90_000
+        })
+        .toBeGreaterThan(priorResponses)
+      await expect
+        .poll(() => functionCallOutputCount(providerResponseBodies(backend), loaderCallId), {
+          message: 'The new R07 thread returns the real Runtime loader result.',
+          timeout: 90_000
+        })
+        .toBeGreaterThan(0)
 
       const approvalPanel = page.locator('[data-slot="server-request-panel"]')
       // The P3b command is explicitly escalated and must pass through the
@@ -285,9 +667,7 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       await expect(approvalPanel).toContainText('是否允许执行以下命令？', {
         timeout: 20_000
       })
-      // The command payload is Base64-encoded to preserve Windows quoting, so
-      // assert the renderer-visible escalation reason rather than a source
-      // filename that is intentionally absent from the displayed shell text.
+      // Assert the renderer-visible reason for using the approved command path.
       await expect(approvalPanel).toContainText(
         'The signed Primary Runtime presentation command needs its one-time approved execution path.'
       )
@@ -309,11 +689,20 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         1
       )
 
-      const runtimeCommandOutput = providerBodies
-        .map((body) => functionCallOutputText(body, runtimeCommandCallId))
-        .find((output): output is string => Boolean(output))
+      const runtimeCommandChunks = runtimeCommandCallIds.flatMap((callId) => {
+        const output = providerBodies
+          .map((body) => functionCallOutputText(body, callId))
+          .find((output): output is string => Boolean(output))
+        return output ? [output] : []
+      })
+      const runtimeCommandOutput = runtimeCommandChunks.join('\n')
       expect(runtimeCommandOutput).toBeTruthy()
+      expect(runtimeCommandChunks.at(-1), 'The native Runtime command has exited.').not.toMatch(
+        runningCommandSession
+      )
       expect(serializeDiagnosticData({ runtimeCommandOutput })).toContain('officecli:created:6')
+      const convertedPdf = await readFile(join(workspace.root, 'runtime-dependencies.pdf'))
+      expect(convertedPdf.subarray(0, 5).toString('ascii')).toBe('%PDF-')
 
       const loaderRequest = providerBodies.find((body) =>
         Boolean(functionCallOutputText(body, loaderCallId))
@@ -380,6 +769,103 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
     }
   })
 })
+
+async function checkSignedNativeUpgrade(
+  page: Page,
+  cacheRoot: string,
+  controlPath: string,
+  reportPath: string
+): Promise<RuntimeActivationTrace> {
+  const control = JSON.parse(await readFile(controlPath, 'utf8')) as {
+    repositoryRoot: string
+    manifestPublicKeys: string
+    releases: Array<{ version: string; sha256: string; sequence: number; stagedRoot?: string }>
+  }
+  const [first, upgrade, rollback] = control.releases
+  const activeA = await readNativeRuntimeSelection(cacheRoot)
+  expect(activeA.archiveSha256).toBe(first.sha256)
+  expect(activeA.manifestSequence).toBe(first.sequence)
+  const manifestPublicKeys = parseFeedPublicKeyring(control.manifestPublicKeys, 'manifest')
+  const selected = [activeA]
+  let finalActivation: RuntimeActivationTrace = {}
+  for (const release of [upgrade, rollback]) {
+    if (!release.stagedRoot) throw new Error('Expected the staged native release.')
+    await publishRepository({
+      repositoryRoot: control.repositoryRoot,
+      stagedRoot: release.stagedRoot,
+      manifestPublicKeys,
+      allowCalibrationCandidate: true
+    })
+    const { status, operationId } = await page.evaluate(
+      async ({ version, sequence }) => {
+        const plugins = window.desktopApp.plugins
+        let operationId: string | undefined
+        const unsubscribe = plugins.subscribePrimaryRuntimeStatus((update) => {
+          if (update.targetVersion === version && update.manifestSequence === sequence) {
+            operationId = update.operationId ?? operationId
+          }
+        })
+        try {
+          const result = await plugins.runPrimaryRuntimeUpdate({ version: 1 })
+          return { status: result.runtime, operationId }
+        } finally {
+          unsubscribe()
+        }
+      },
+      { version: release.version, sequence: release.sequence }
+    )
+    expect(status).toMatchObject({
+      state: 'ready',
+      currentVersion: release.version,
+      pluginReady: true
+    })
+    expect(operationId, 'The signed selection has a matching activation operation.').toBeTruthy()
+    const pointer = await readNativeRuntimeSelection(cacheRoot)
+    expect(pointer.archiveSha256).toBe(release.sha256)
+    expect(pointer.manifestSequence).toBe(release.sequence)
+    expect(pointer.generation).toBeGreaterThan(selected.at(-1)!.generation)
+    selected.push(pointer)
+    finalActivation = {
+      operationId,
+      activeVersion: pointer.version,
+      manifestSequence: pointer.manifestSequence
+    }
+  }
+  expect(selected[1].directory).not.toBe(activeA.directory)
+  expect(selected[2].directory).toBe(activeA.directory)
+  await writeFile(
+    reportPath,
+    JSON.stringify(
+      {
+        schemaVersion: 'daswork-primary-runtime-native-upgrade.v1',
+        target: `${process.platform}-${process.arch}`,
+        selected
+      },
+      null,
+      2
+    ) + '\n'
+  )
+  return finalActivation
+}
+
+async function readNativeRuntimeSelection(cacheRoot: string): Promise<
+  ReturnType<typeof parsePrimaryRuntimeActivePointer> & {
+    manifestSequence: number
+    releaseManifestSha256: string
+  }
+> {
+  const [active, trustState] = await Promise.all([
+    readFile(join(cacheRoot, 'active.json'), 'utf8'),
+    readFile(join(cacheRoot, 'trust-state.json'), 'utf8')
+  ])
+  const trust = JSON.parse(trustState) as { manifest: { sequence: number; payloadHash: string } }
+  expect(trust.manifest.payloadHash).toMatch(/^[a-f0-9]{64}$/u)
+  return {
+    ...parsePrimaryRuntimeActivePointer(active),
+    manifestSequence: trust.manifest.sequence,
+    releaseManifestSha256: trust.manifest.payloadHash
+  }
+}
 
 async function expectPrimaryRuntimeReady(
   page: Page,
@@ -675,6 +1161,13 @@ function safePrimaryRuntimeDiagnosticLogs(logs: readonly string[]): string {
   }
 }
 
+async function openRuntimeToolConversation(page: Page, projectName: string): Promise<void> {
+  // The native thread snapshots the tools and skills when it starts.
+  await page.getByRole('button', { name: `Select ${projectName}`, exact: true }).hover()
+  await page.getByRole('button', { name: `在 ${projectName} 中新对话`, exact: true }).click()
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(0)
+}
+
 async function expectRuntimeOfficeSkill(page: Page): Promise<RuntimeOfficeSkillContract> {
   let runtimeSkill: RuntimeOfficeSkillSnapshot | null = null
   await expect
@@ -738,31 +1231,78 @@ function runtimeOfficeCommandResponse(
       'The Runtime OfficeCLI command was requested before skill contents were verified.'
     )
   }
-  const loaderOutput = functionCallOutputText(JSON.parse(request.body) as unknown, loaderCallId)
+  const body = JSON.parse(request.body) as unknown
+  const loaderOutput = functionCallOutputText(body, loaderCallId)
   if (!loaderOutput) {
     throw new Error(
       'The Runtime OfficeCLI command was requested before loader output was returned.'
     )
   }
   const dependencies = parseWorkspaceDependencies(loaderOutput)
-  const command = runtimeOfficeCommandSource(dependencies, workspace, skillContract)
-
-  return shellCommandResponse('response-runtime-command', runtimeCommandCallId, {
-    command,
-    // OfficeCLI creates the deck and emits per-slide SVG render evidence.
-    // Hosted runners can exceed the app-server command default on cold start;
-    // P3b still measures and enforces the cold-install performance budget.
-    timeout_ms: 120_000,
-    sandbox_permissions: 'require_escalated',
+  const command = runtimeOfficeCommandSource(dependencies, workspace, skillContract, loaderOutput)
+  const tools = isRecord(body) && Array.isArray(body.tools) ? body.tools : []
+  const execution = {
+    workdir: workspace.root,
+    sandbox_permissions: 'require_escalated' as const,
     justification:
       'The signed Primary Runtime presentation command needs its one-time approved execution path.'
-  })
+  }
+  if (tools.some((tool) => isRecord(tool) && tool.name === 'exec_command')) {
+    return execCommandResponse('response-runtime-command', runtimeCommandCallId, {
+      ...execution,
+      cmd: command,
+      yield_time_ms: 30_000
+    })
+  }
+  if (tools.some((tool) => isRecord(tool) && tool.name === 'shell_command')) {
+    return shellCommandResponse('response-runtime-command', runtimeCommandCallId, {
+      ...execution,
+      command,
+      timeout_ms: 120_000
+    })
+  }
+  throw new Error('The pinned app-server did not offer a native command tool for R07.')
+}
+
+function runtimeOfficeCommandResultResponse(
+  request: MockRequest,
+  callId: string,
+  nextCallId?: string
+): ResponsesStep {
+  return (
+    nativeCommandContinuation(request, callId, nextCallId) ??
+    assistantMessageResponse(
+      'response-runtime-final',
+      'message-runtime-final',
+      'The signed Primary Runtime created, rendered, checked, and previewed the six-page presentation through the native desktop command path.'
+    )
+  )
+}
+
+function nativeCommandContinuation(
+  request: MockRequest,
+  callId: string,
+  nextCallId?: string
+): ResponsesStep | undefined {
+  const body = JSON.parse(request.body) as unknown
+  const output = functionCallOutputText(body, callId)
+  const sessionId = output?.match(runningCommandSession)?.[1]
+  // Slow runners may return an output chunk before the native command exits.
+  if (sessionId && nextCallId) {
+    return dynamicFunctionCallResponse(`response-${nextCallId}`, nextCallId, 'write_stdin', {
+      session_id: Number(sessionId),
+      chars: '',
+      yield_time_ms: 30_000
+    })
+  }
+  return undefined
 }
 
 function runtimeOfficeCommandSource(
   dependencies: WorkspaceDependencies,
   workspace: R07PresentationWorkspace,
-  skillContract: RuntimeOfficeSkillContract
+  skillContract: RuntimeOfficeSkillContract,
+  loaderOutput: string
 ): string {
   const facts = workspace.facts.map((fact) => fact.value)
   const outputPath = join(workspace.root, workspace.outputFile)
@@ -1077,7 +1617,10 @@ function runtimeOfficeCommandSource(
       'size=20pt'
     ]
   ]
-  commandArgs.push([office, 'save', outputPath])
+  commandArgs.push(
+    [office, 'save', outputPath],
+    ...runtimeDocumentSmokeCommands(loaderOutput, workspace.root)
+  )
   const svgCommands = Array.from({ length: 6 }, (_, index) => ({
     args: [
       office,
@@ -1121,6 +1664,75 @@ function runtimeOfficeCommandSource(
     `printf '%s' ${shellQuote(JSON.stringify({ summary: { slide_count: 6 }, renderer: 'officecli-svg' }))} > ${shellQuote(layoutPath)}`,
     `printf '%s' ${shellQuote('officecli:created:6')}`
   ].join(' && ')
+}
+
+function runtimeDocumentSmokeCommands(loaderOutput: string, root: string): string[][] {
+  const requireVerifiedPath = (label: string, hasVersion = false): string => {
+    const path = readInstructionPath(loaderOutput, label, hasVersion)
+    if (!path || !isAbsolute(path)) throw new Error(`Loader did not provide ${label}.`)
+    return path
+  }
+  const pythonPaths = /^Runtime Python packages:\r?\n- ([^\r\n]+)/mu.exec(loaderOutput)
+  const pythonPackages = pythonPaths?.[1]
+  if (!pythonPackages || !isAbsolute(pythonPackages)) {
+    throw new Error('Loader did not provide the managed Python package path.')
+  }
+  const node = requireVerifiedPath('Runtime Node', true)
+  const modules = requireVerifiedPath('Runtime Node modules')
+  const python = requireVerifiedPath('Runtime Python', true)
+  const libreOffice = requireVerifiedPath('- soffice')
+  const pdfinfo = requireVerifiedPath('- pdfinfo')
+  const pdftoppm = requireVerifiedPath('- pdftoppm')
+  const sheet = join(root, 'runtime-dependencies.xlsx')
+  const pdf = join(root, 'runtime-dependencies.pdf')
+  return [
+    [node, '-e', 'require(process.argv[1])', join(modules, 'pptxgenjs')],
+    [
+      python,
+      '-I',
+      '-B',
+      '-c',
+      [
+        'import sys',
+        'sys.path.insert(0, sys.argv[1])',
+        'from PIL import Image',
+        'from lxml import etree',
+        'import pptx, xlsxwriter, typing_extensions',
+        "Image.new('RGB', (1, 1))",
+        "etree.fromstring(b'<runtime/>')",
+        'with xlsxwriter.Workbook(sys.argv[2]) as workbook:',
+        "    workbook.add_worksheet().write('A1', 'Primary Runtime dependency smoke')"
+      ].join('\n'),
+      pythonPackages,
+      sheet
+    ],
+    [
+      libreOffice,
+      ...(process.platform === 'darwin' ? ['-env:DASWORK_HEADLESS_NO_IPC=1'] : []),
+      `-env:UserInstallation=${pathToFileURL(join(root, 'runtime-libreoffice-profile')).href}`,
+      '--headless',
+      '--nologo',
+      '--norestore',
+      '--convert-to',
+      'pdf',
+      '--outdir',
+      root,
+      sheet
+    ],
+    [pdfinfo, pdf],
+    [
+      pdftoppm,
+      '-f',
+      '1',
+      '-l',
+      '1',
+      '-scale-to',
+      '320',
+      '-png',
+      pdf,
+      join(root, 'runtime-dependencies')
+    ]
+  ]
 }
 
 function runtimeOfficeSkillContractFromContents(
@@ -1189,8 +1801,9 @@ async function expectR07QaOutputs(workspace: R07PresentationWorkspace): Promise<
     readFile(join(workspace.root, 'officecli-validation.json'), 'utf8'),
     readdir(join(workspace.root, workspace.renderedSlidesDirectory))
   ])
-  const layout = JSON.parse(layoutSource) as { summary?: { slide_count?: number } }
-  const validation = JSON.parse(validationSource) as {
+  // Windows PowerShell can prefix UTF-8 files with a byte order mark.
+  const layout = JSON.parse(layoutSource.trimStart()) as { summary?: { slide_count?: number } }
+  const validation = JSON.parse(validationSource.trimStart()) as {
     success?: boolean
     warnings?: unknown[]
     data?: { count?: number; errors?: unknown[] }
@@ -1309,13 +1922,13 @@ async function openR07PresentationPreviewAndReadArtifact(
     generation: binary.content.generation,
     checksum: binary.content.checksum
   }
-  const renderedSlideHashes = await writeDisplayedR07PreviewSlides(page, workspace)
+  const capturedSlides = await writeDisplayedR07PreviewSlides(page, workspace)
   // Preserve the actual inputs and displayed pages even when pixel QA fails.
   await testInfo.attach('r07-presentation.pptx', {
     path: presentationPath,
     contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
   })
-  for (const file of renderedSlideHashes.keys()) {
+  for (const { file } of capturedSlides) {
     await testInfo.attach(`r07-preview-${file}`, {
       path: join(workspace.root, workspace.renderedSlidesDirectory, file),
       contentType: 'image/png'
@@ -1325,33 +1938,17 @@ async function openR07PresentationPreviewAndReadArtifact(
     path: join(workspace.root, workspace.contactSheetFile),
     contentType: 'image/png'
   })
-  const measuredReceipt = await verifyR07RenderedSlides(workspace)
-  const slides = await Promise.all(
-    measuredReceipt.slides.map(async (slide) => {
-      const sha256 = renderedSlideHashes.get(slide.file)
-      if (!sha256) throw new Error(`R07 preview did not capture ${slide.file}.`)
-      const metrics = await renderedSlideMetrics(
-        join(workspace.root, workspace.renderedSlidesDirectory, slide.file)
-      )
-      expect(metrics).toMatchObject({
-        width: slide.width,
-        height: slide.height,
-        nonWhiteRatio: slide.nonWhiteRatio,
-        colorBucketCount: slide.colorBucketCount
-      })
-      return {
-        ...slide,
-        sha256,
-        source: {
-          kind: 'electron-host-preview' as const,
-          artifactSourceId: trace.sourceId,
-          receiptId: trace.receiptId,
-          generation: trace.generation,
-          presentationSha256: trace.checksum
-        }
-      }
-    })
-  )
+  const measuredReceipt = await verifyR07RenderedSlides(workspace, capturedSlides)
+  const slides = measuredReceipt.slides.map((slide) => ({
+    ...slide,
+    source: {
+      kind: 'electron-host-preview' as const,
+      artifactSourceId: trace.sourceId,
+      receiptId: trace.receiptId,
+      generation: trace.generation,
+      presentationSha256: trace.checksum
+    }
+  }))
   return {
     trace,
     renderQaReceipt: {
@@ -1364,19 +1961,31 @@ async function openR07PresentationPreviewAndReadArtifact(
 async function writeDisplayedR07PreviewSlides(
   page: Page,
   workspace: R07PresentationWorkspace
-): Promise<Map<string, string>> {
+): Promise<R07CapturedSlide[]> {
+  await page.setViewportSize({ width: 1500, height: 1000 })
+  const maximize = page.getByRole('button', { name: '最大化工作区', exact: true })
+  await maximize.click()
+  await expect(page.getByRole('button', { name: '恢复工作区宽度', exact: true })).toBeVisible()
   const renderedRoot = join(workspace.root, workspace.renderedSlidesDirectory)
-  const slides = await captureR07PreviewSlides({ page, outputDirectory: renderedRoot })
+  const slides = await captureR07PreviewSlides({
+    page,
+    outputDirectory: renderedRoot,
+    chartLabels: {
+      category1: '市场规模（亿元）',
+      category2: '企业试点渗透率（%）',
+      legend: '市场指标'
+    }
+  })
   await writeR07ContactSheet({
     slides,
     outputDirectory: renderedRoot,
     outputPath: join(workspace.root, workspace.contactSheetFile)
   })
-  const contactSheetMetrics = await renderedSlideMetrics(
+  const contactSheetMetrics = await measureR07RenderedSlide(
     join(workspace.root, workspace.contactSheetFile)
   )
   expect(contactSheetMetrics).toMatchObject({ width: 1032, height: 456 })
-  return new Map(slides.map((slide) => [slide.file, slide.sha256]))
+  return slides
 }
 
 async function exportR07VisualArtifacts(input: {
@@ -1504,6 +2113,18 @@ async function writeR07LiveTraceReport(input: {
   }
   await mkdir(dirname(input.path), { recursive: true })
   await writeFile(input.path, `${JSON.stringify(report, null, 2)}\n`, { mode: 0o600 })
+}
+
+function recordSandboxSettings(logs: readonly string[]): object | 'unavailable' {
+  for (const line of [...logs].reverse()) {
+    const packet = codexPacketFromLog(line)
+    if (packet?.direction !== 'outbound') continue
+    const { method, params } = packet.message
+    if ((method !== 'turn/start' && method !== 'thread/start') || !isRecord(params)) continue
+    const sandbox = params.sandboxPolicy ?? params.sandbox
+    if (sandbox) return { method, sandbox, approvalPolicy: params.approvalPolicy ?? 'unavailable' }
+  }
+  return 'unavailable'
 }
 
 function parseR07AppServerTrace(logs: readonly string[]): {

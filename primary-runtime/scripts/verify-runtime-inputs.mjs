@@ -6,9 +6,15 @@ import { inflateRawSync } from "node:zlib";
 import { copyFile, lstat, mkdtemp, open, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { assertRuntimeInputsManifest } from "./runtime-inputs.mjs";
+import {
+  assertRuntimeInputsManifest,
+  readRuntimeToolchainsLock,
+  runtimePayloadPaths,
+  verifyCodexLibreOfficeManifest,
+  verifyLibreOfficeSourceReport,
+} from "./runtime-inputs.mjs";
 import { readRuntimeSourcesLock, runtimeFontPathForComponent, sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
 import {
@@ -39,22 +45,11 @@ const { manifest } = await assertRuntimeInputsManifest({
     process.env.DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE,
 });
 const commands = [];
-const nativeExecutableExtension = target.startsWith("win32") ? ".exe" : "";
+const toolchains = await readRuntimeToolchainsLock(options.toolchainsLock);
+const payload = runtimePayloadPaths(target, toolchains.targets[target]);
 const binaries = Object.fromEntries(
-  [
-    ["pdfinfo", "poppler/bin/pdfinfo"],
-    ["pdftoppm", "poppler/bin/pdftoppm"],
-    ["officecli", "officecli/officecli"],
-  ].map(([name, relativePath]) => {
-    const executableExtension =
-      name === "officecli" && target.startsWith("win32")
-        ? ".exe"
-        : nativeExecutableExtension;
-    return [
-      name,
-      join(options.inputRoot, "dependencies/native", `${relativePath}${executableExtension}`),
-    ];
-  }),
+  Object.entries({ ...payload.binaries, node: payload.node, python: payload.python })
+    .map(([name, path]) => [name, join(options.inputRoot, path)]),
 );
 const nativeClosureEntrypoints = [
   binaries.pdfinfo,
@@ -64,9 +59,6 @@ const nativeClosureEntrypoints = [
 
 for (const [label, path] of Object.entries(binaries)) {
   await assertTargetExecutable(path, target, label);
-}
-for (const path of nativeClosureEntrypoints) {
-  await assertTargetExecutable(path, target, "native-closure-entrypoint");
 }
 commands.push(
   await assertNativeDependencyClosure({
@@ -83,6 +75,8 @@ const font = fonts[0];
 
 commands.push(await runCommand("poppler-pdfinfo-version", binaries.pdfinfo, ["-v"]));
 commands.push(await runCommand("poppler-pdftoppm-version", binaries.pdftoppm, ["-v"]));
+const documents = await smokeDocumentDependencies();
+commands.push(...documents.commands);
 const officeCliIsolationContext = await createOfficeCliIsolationContext({
   target,
   officecliPath: binaries.officecli,
@@ -139,6 +133,7 @@ try {
       commands,
     }),
     render,
+    documentDependencies: documents.evidence,
     commands,
     productionTrust: false,
   };
@@ -148,6 +143,106 @@ try {
   process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
 } finally {
   await officeCliIsolationContext.cleanup();
+}
+
+async function smokeDocumentDependencies() {
+  const directory = await mkdtemp(join(tmpdir(), "primary-runtime-document-smoke-"));
+  const pptx = join(directory, "runtime-smoke.pptx");
+  const xlsx = join(directory, "runtime-smoke.xlsx");
+  const docx = join(officeCliFixtureRoot, "complex-existing.docx");
+  const smokeCommands = [];
+  try {
+    const component = sourceLock.components.native.find((entry) => entry.capability === "libreoffice" && entry.platforms.includes(target));
+    const sofficeSha256 = manifest.files.find((file) => file.path === payload.binaries.soffice)?.sha256;
+    const publisherManifest = /-codex\.[0-9]+$/u.test(component.version)
+      ? await verifyCodexLibreOfficeManifest({
+          inputRoot: options.inputRoot,
+          target,
+          version: component.version,
+          sofficeSha256,
+        })
+      : undefined;
+    const sourceReport = !publisherManifest && target.startsWith("darwin")
+      ? await verifyLibreOfficeSourceReport({
+          inputRoot: options.inputRoot,
+          target,
+          sourceLock,
+          sofficeSha256,
+        })
+      : undefined;
+    const node = await runCommand("node-version", binaries.node, ["--version"], undefined, { captureOutput: true });
+    if (node.output.toString().trim() !== `v${toolchains.targets[target].node.version}`) {
+      throw new Error("AT-RT-INPUT-01 blocked: bundled Node.js version differs from lock.");
+    }
+    smokeCommands.push(stripCommandOutput(node));
+    smokeCommands.push(await runCommand("node-pptxgenjs-create", binaries.node, [
+      "-e", [
+        "const PptxGenJS = require(process.argv[1]);",
+        "const deck = new PptxGenJS();",
+        "deck.addSlide().addText('Primary Runtime smoke', { x: 1, y: 1 });",
+        "deck.writeFile({ fileName: process.argv[2] }).catch(error => { console.error(error); process.exitCode = 1; });",
+      ].join("\n"), join(options.inputRoot, "dependencies/node/node_modules/pptxgenjs"), pptx,
+    ]));
+    const python = await runCommand("python-version", binaries.python, ["-I", "--version"], undefined, { captureOutput: true });
+    if (python.output.toString().trim() !== `Python ${toolchains.targets[target].python.version.split("+")[0]}`) {
+      throw new Error("AT-RT-INPUT-01 blocked: bundled Python version differs from lock.");
+    }
+    smokeCommands.push(stripCommandOutput(python));
+    smokeCommands.push(await runCommand("python-imports-and-create", binaries.python, [
+      "-I", "-B", "-c", [
+        "import sys",
+        "sys.path.insert(0, sys.argv[1])",
+        "from PIL import Image",
+        "from lxml import etree",
+        "import pptx, xlsxwriter, typing_extensions",
+        "Image.new('RGB', (1, 1))",
+        "etree.fromstring(b'<runtime/>')",
+        "with xlsxwriter.Workbook(sys.argv[2]) as workbook:",
+        "    workbook.add_worksheet().write('A1', 'Primary Runtime smoke')",
+      ].join("\n"), join(options.inputRoot, payload.pythonPackages), xlsx,
+    ]));
+    const profileAndFlags = [
+      ...(target.startsWith("darwin") ? ["-env:DASWORK_HEADLESS_NO_IPC=1"] : []),
+      `-env:UserInstallation=${pathToFileURL(join(directory, "profile")).href}`,
+      "--headless", "--nologo", "--norestore",
+    ];
+    const soffice = await runCommand("libreoffice-version", binaries.soffice, [...profileAndFlags, "--version"], undefined, { captureOutput: true });
+    const [productName, version, buildId] = soffice.output.toString("utf8").trim().split(/\s+/u);
+    const expectedProductName = publisherManifest || sourceReport ? "LibreOfficeDev" : "LibreOffice";
+    // The publisher labels its patched distribution separately from the native build banner.
+    const matchesLock = publisherManifest ? buildId === publisherManifest.sourceRef : version === component.version;
+    if (productName !== expectedProductName || !matchesLock) {
+      throw new Error("AT-RT-INPUT-01 blocked: bundled LibreOffice version differs from lock.");
+    }
+    smokeCommands.push(stripCommandOutput(soffice));
+
+    const formats = {};
+    for (const [extension, path] of Object.entries({ docx, xlsx, pptx })) {
+      const pdf = join(directory, `${basename(path, `.${extension}`)}.pdf`);
+      // Put the output in a separate directory per input (the XLSX and PPTX share a name).
+      const outputDirectory = await mkdtemp(join(directory, `${extension}-`));
+      const output = join(outputDirectory, basename(pdf));
+      smokeCommands.push(await runCommand(`libreoffice-convert-${extension}`, binaries.soffice, [
+        ...profileAndFlags, "--convert-to", "pdf", "--outdir", outputDirectory, path,
+      ]));
+      const bytes = await readFile(output);
+      if (bytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
+        throw new Error(`AT-RT-INPUT-01 blocked: LibreOffice did not produce a PDF from ${extension}.`);
+      }
+      smokeCommands.push(await runCommand(`libreoffice-pdfinfo-${extension}`, binaries.pdfinfo, [output]));
+      formats[extension] = { inputSha256: sha256(await readFile(path)), pdfSha256: sha256(bytes) };
+    }
+    return {
+      evidence: {
+        formats,
+        ...(sourceReport ? { libreOfficeSourceBuild: sourceReport } : {}),
+        ...(publisherManifest ? { codexLibreOffice: { ...publisherManifest, nativeVersion: version } } : {}),
+      },
+      commands: smokeCommands,
+    };
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
 async function assertTargetExecutable(path, target, label) {

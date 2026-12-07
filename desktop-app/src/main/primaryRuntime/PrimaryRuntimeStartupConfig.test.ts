@@ -14,12 +14,10 @@ const directories: string[] = []
 const packagedProductConfig = {
   schemaVersion: PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA,
   enabled: true,
-  configUrl: 'https://feed.example.test/v1/runtime/config.json',
-  allowedConfigOrigins: ['https://feed.example.test'],
-  allowedManifestOrigins: ['https://feed.example.test'],
+  manifestUrl: 'https://feed.example.test/v1/runtime/stable/LATEST.json',
+  allowedOrigins: ['https://feed.example.test'],
   channel: 'stable',
-  configPublicKeys: { config: '-----BEGIN PUBLIC KEY-----\nconfig\n-----END PUBLIC KEY-----' },
-  manifestPublicKeys: {
+  publicKeys: {
     manifest: '-----BEGIN PUBLIC KEY-----\nmanifest\n-----END PUBLIC KEY-----'
   },
   workspaceDependenciesEnabled: false
@@ -43,19 +41,16 @@ describe('Primary Runtime startup config', () => {
           DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
           DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
           DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://attacker.example.test',
-          DASWORK_PRIMARY_RUNTIME_CONFIG_URL: 'https://attacker.example.test/config.json',
-          DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: 'https://attacker.example.test',
-          DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS:
-            'https://attacker.example.test',
-          DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: 'attacker',
-          DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: '{"config":"attacker"}',
-          DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest":"attacker"}',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://attacker.example.test/config.json',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://attacker.example.test',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'attacker',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest":"attacker"}',
           DASWORK_WORKSPACE_DEPENDENCIES_ENABLED: 'true'
         }
       })
     ).resolves.toMatchObject({
-      primaryRuntimeProductConfig: {
-        configUrl: packagedProductConfig.configUrl,
+      primaryRuntimeManifest: {
+        manifestUrl: packagedProductConfig.manifestUrl,
         channel: packagedProductConfig.channel
       },
       workspaceDependenciesFeatureEnabled: false
@@ -72,7 +67,7 @@ describe('Primary Runtime startup config', () => {
         env: releaseOverrideEnvironment(),
         logError
       })
-    ).resolves.not.toHaveProperty('primaryRuntimeProductConfig')
+    ).resolves.not.toHaveProperty('primaryRuntimeManifest')
 
     await writeFile(join(resourcesPath, PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_FILE), '{broken')
     await expect(

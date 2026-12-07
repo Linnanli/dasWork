@@ -6,22 +6,20 @@ import { loadDesktopRuntimeConfig, type DesktopRuntimeConfig } from '../runtimeC
 export const PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_FILE =
   'primary-runtime-product-config.json' as const
 export const PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA =
-  'daswork-primary-runtime-product-config.v1' as const
+  'daswork-primary-runtime-product-config.v2' as const
 
 export type PackagedPrimaryRuntimeRuntimeConfig = Pick<
   DesktopRuntimeConfig,
-  'primaryRuntimeProductConfig' | 'workspaceDependenciesFeatureEnabled'
+  'primaryRuntimeManifest' | 'workspaceDependenciesFeatureEnabled'
 >
 
 type PackagedPrimaryRuntimeProductConfig = {
   schemaVersion: typeof PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA
   enabled: boolean
-  configUrl?: string
-  allowedConfigOrigins?: string[]
-  allowedManifestOrigins?: string[]
+  manifestUrl?: string
+  allowedOrigins?: string[]
   channel?: string
-  configPublicKeys?: Record<string, string>
-  manifestPublicKeys?: Record<string, string>
+  publicKeys?: Record<string, string>
   pollIntervalMs?: number
   workspaceDependenciesEnabled?: boolean
 }
@@ -63,15 +61,10 @@ export async function readPackagedPrimaryRuntimeProductConfig(
   if (!productConfig.enabled) return undefined
 
   const runtimeConfig = loadDesktopRuntimeConfig({
-    DASWORK_PRIMARY_RUNTIME_CONFIG_URL: productConfig.configUrl,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: productConfig.allowedConfigOrigins?.join(','),
-    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS:
-      productConfig.allowedManifestOrigins?.join(','),
-    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: productConfig.channel,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: JSON.stringify(productConfig.configPublicKeys),
-    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(
-      productConfig.manifestPublicKeys
-    ),
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: productConfig.manifestUrl,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: productConfig.allowedOrigins?.join(','),
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: productConfig.channel,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(productConfig.publicKeys),
     ...(productConfig.workspaceDependenciesEnabled === undefined
       ? {}
       : {
@@ -80,16 +73,16 @@ export async function readPackagedPrimaryRuntimeProductConfig(
     ...(productConfig.pollIntervalMs === undefined
       ? {}
       : {
-          DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS: String(productConfig.pollIntervalMs)
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS: String(productConfig.pollIntervalMs)
         })
   })
-  if (!runtimeConfig.primaryRuntimeProductConfig) {
+  if (!runtimeConfig.primaryRuntimeManifest) {
     throw new Error(
       'Packaged Primary Runtime config did not produce a product release configuration.'
     )
   }
   return {
-    primaryRuntimeProductConfig: runtimeConfig.primaryRuntimeProductConfig,
+    primaryRuntimeManifest: runtimeConfig.primaryRuntimeManifest,
     ...(runtimeConfig.workspaceDependenciesFeatureEnabled === undefined
       ? {}
       : { workspaceDependenciesFeatureEnabled: runtimeConfig.workspaceDependenciesFeatureEnabled })
@@ -112,12 +105,10 @@ function parsePackagedProductConfig(value: unknown): PackagedPrimaryRuntimeProdu
   const pollIntervalMs = value.pollIntervalMs
   if (
     value.enabled !== true ||
-    typeof value.configUrl !== 'string' ||
-    !isStringArray(value.allowedConfigOrigins) ||
-    !isStringArray(value.allowedManifestOrigins) ||
+    typeof value.manifestUrl !== 'string' ||
+    !isStringArray(value.allowedOrigins) ||
     typeof value.channel !== 'string' ||
-    !isStringRecord(value.configPublicKeys) ||
-    !isStringRecord(value.manifestPublicKeys) ||
+    !isStringRecord(value.publicKeys) ||
     (pollIntervalMs !== undefined &&
       (typeof pollIntervalMs !== 'number' ||
         !Number.isSafeInteger(pollIntervalMs) ||
@@ -130,12 +121,10 @@ function parsePackagedProductConfig(value: unknown): PackagedPrimaryRuntimeProdu
   return {
     schemaVersion: PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA,
     enabled: true,
-    configUrl: value.configUrl,
-    allowedConfigOrigins: value.allowedConfigOrigins,
-    allowedManifestOrigins: value.allowedManifestOrigins,
+    manifestUrl: value.manifestUrl,
+    allowedOrigins: value.allowedOrigins,
     channel: value.channel,
-    configPublicKeys: value.configPublicKeys,
-    manifestPublicKeys: value.manifestPublicKeys,
+    publicKeys: value.publicKeys,
     ...(value.workspaceDependenciesEnabled === undefined
       ? {}
       : { workspaceDependenciesEnabled: value.workspaceDependenciesEnabled }),
@@ -168,12 +157,10 @@ function isInside(root: string, path: string): boolean {
 const PACKAGED_PRODUCT_CONFIG_KEYS = new Set([
   'schemaVersion',
   'enabled',
-  'configUrl',
-  'allowedConfigOrigins',
-  'allowedManifestOrigins',
+  'manifestUrl',
+  'allowedOrigins',
   'channel',
-  'configPublicKeys',
-  'manifestPublicKeys',
+  'publicKeys',
   'pollIntervalMs',
   'workspaceDependenciesEnabled'
 ])

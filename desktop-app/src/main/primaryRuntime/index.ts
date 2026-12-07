@@ -19,16 +19,9 @@ export {
   type PrimaryRuntimeTelemetryEvent,
   type PrimaryRuntimeUpdateCheck
 } from './PrimaryRuntimeService'
-export { PrimaryRuntimeActivationTransaction } from './PrimaryRuntimeActivationTransaction'
 export { PrimaryRuntimeHttpClient, normalizeAllowedOrigins } from './PrimaryRuntimeHttpClient'
 export { PrimaryRuntimeTlsPolicy } from './PrimaryRuntimeTlsPolicy'
 export type { PrimaryRuntimeTlsPolicyInput } from './PrimaryRuntimeTlsPolicy'
-export {
-  parseAndVerifyPrimaryRuntimeProductConfig,
-  productConfigTrustRecord
-} from './PrimaryRuntimeProductConfig'
-export { PrimaryRuntimeProductConfigClient } from './PrimaryRuntimeProductConfigClient'
-export { PrimaryRuntimeProductReleaseProvider } from './PrimaryRuntimeProductReleaseProvider'
 export {
   PrimaryRuntimePostInstallError,
   type PrimaryRuntimePostInstallStage
@@ -61,19 +54,9 @@ export type {
   PrimaryRuntimeUpdateStatus,
   WorkspaceDependencyLoadResult
 } from './primaryRuntimeTypes'
-export type {
-  PrimaryRuntimeActivationResult,
-  PrimaryRuntimeActivationTransactionInput
-} from './PrimaryRuntimeActivationTransaction'
 export type { PrimaryRuntimeHttpClientInput } from './PrimaryRuntimeHttpClient'
 export type {
-  PrimaryRuntimeProductConfig,
-  PrimaryRuntimeProductConfigPublicKey,
-  PrimaryRuntimeVerifiedProductConfig
-} from './PrimaryRuntimeProductConfig'
-export type {
   PrimaryRuntimeTrustRecord,
-  PrimaryRuntimeTrustRole,
   PrimaryRuntimeTrustStateStore
 } from './PrimaryRuntimeTrustStateStore'
 export type { PrimaryRuntimeCapabilityState } from './PrimaryRuntimeCapabilityPolicy'
@@ -86,15 +69,12 @@ export type {
   WorkspaceDependenciesFeatureGateInput
 } from './WorkspaceDependenciesFeatureGate'
 export {
-  PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS,
-  FilePrimaryRuntimeManifestSequenceStore,
   canonicalPrimaryRuntimeReleaseManifestPayload,
   fetchPrimaryRuntimeReleaseManifest,
   parseAndVerifyPrimaryRuntimeReleaseManifest
 } from './PrimaryRuntimeReleaseManifest'
 export type {
   PrimaryRuntimeManifestPublicKey,
-  PrimaryRuntimeManifestSequenceStore,
   PrimaryRuntimeSignedReleaseManifest,
   PrimaryRuntimeVerifiedRelease
 } from './PrimaryRuntimeReleaseManifest'

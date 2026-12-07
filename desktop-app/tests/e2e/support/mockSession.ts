@@ -1,15 +1,26 @@
+import { execFile } from 'node:child_process'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
-import { createServer, type RequestListener, type Server } from 'node:http'
+import { type RequestListener, type Server } from 'node:http'
 import { createServer as createTlsServer } from 'node:https'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
+
+const exec = promisify(execFile)
+
+export type MockGatewayStage =
+  | 'TLS_NEGOTIATED'
+  | 'TLS_REJECTED'
+  | 'AUTH_REJECTED'
+  | 'REQUEST_FORWARDED'
 
 export type MockSession = {
   baseUrl: string
-  nativeLauncher: string
+  caPath: string
+  nativeLauncher?: string
   nativeCommandPath: string
   close(): Promise<void>
 }
@@ -18,39 +29,44 @@ export type MockSession = {
 export async function startMockSession(
   provider: RequestListener,
   capabilities: string[],
-  modelApiBasePath: string
+  modelApiBasePath: string,
+  gatewayStages: Set<MockGatewayStage>
 ): Promise<MockSession> {
-  if (process.platform === 'win32') throw new Error('Native session mock launcher requires POSIX')
   const root = await mkdtemp(join(tmpdir(), 'daswork-e2e-session-'))
   const servers: Server[] = []
   const close = async (): Promise<void> => {
-    for (const server of servers) {
-      server.closeAllConnections()
-      if (!server.listening) continue
-      await new Promise<void>((done, reject) =>
-        server.close((error) => (error ? reject(error) : done()))
-      )
+    try {
+      for (const server of servers) {
+        server.closeAllConnections()
+        if (!server.listening) continue
+        await new Promise<void>((done, reject) =>
+          server.close((error) => (error ? reject(error) : done()))
+        )
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true })
     }
-    await rm(root, { recursive: true, force: true })
   }
   try {
     const tlsModule = '../../../scripts/lib/primary-runtime-local-tls.mjs'
     const { createPrimaryRuntimeLocalTls } = await import(tlsModule)
     const tls = await createPrimaryRuntimeLocalTls(root)
+    const certificate = { key: await readFile(tls.keyPath), cert: await readFile(tls.certPath) }
     const key = 'sk-fixture-' + randomUUID()
-    const gateway = createTlsServer(
-      { key: await readFile(tls.keyPath), cert: await readFile(tls.certPath) },
-      (request, response) => {
-        if (request.headers.authorization !== 'Bearer ' + key) {
-          response.writeHead(401).end()
-          return
-        }
-        // Only this owned mock server handles Responses; no external model connection is made.
-        if (request.url?.startsWith('/v1/'))
-          request.url = modelApiBasePath + request.url.slice('/v1'.length)
-        provider(request, response)
+    const gateway = createTlsServer(certificate, (request, response) => {
+      if (request.headers.authorization !== 'Bearer ' + key) {
+        gatewayStages.add('AUTH_REJECTED')
+        response.writeHead(401).end()
+        return
       }
-    )
+      // Only this owned mock server handles Responses; no external model connection is made.
+      if (request.url?.startsWith('/v1/'))
+        request.url = modelApiBasePath + request.url.slice('/v1'.length)
+      gatewayStages.add('REQUEST_FORWARDED')
+      provider(request, response)
+    })
+    gateway.on('tlsClientError', () => gatewayStages.add('TLS_REJECTED'))
+    gateway.on('secureConnection', () => gatewayStages.add('TLS_NEGOTIATED'))
     servers.push(gateway)
     gateway.listen(0, '127.0.0.1')
     await once(gateway, 'listening')
@@ -77,8 +93,8 @@ export async function startMockSession(
       }
     }
     const configurationCommandId = randomUUID()
-    const authority = createServer((request, response) => {
-      const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+    const authority = createTlsServer(certificate, (request, response) => {
+      const url = new URL(request.url ?? '/', 'https://127.0.0.1')
       const reply = (data: unknown): void => {
         response.writeHead(200, { 'content-type': 'application/json' })
         response.end(JSON.stringify({ code: 200, msg: 'OK', data }))
@@ -171,7 +187,13 @@ export async function startMockSession(
     authority.listen(0, '127.0.0.1')
     await once(authority, 'listening')
     const requireNative = createRequire(require.resolve('@openai/codex/package.json'))
-    const target = process.platform === 'darwin' ? 'apple-darwin' : 'unknown-linux-musl'
+    const windows = process.platform === 'win32'
+    const target = {
+      darwin: 'apple-darwin',
+      linux: 'unknown-linux-musl',
+      win32: 'pc-windows-msvc'
+    }[process.platform as 'darwin' | 'linux' | 'win32']
+    if (!target) throw new Error(`The app-server fixture is unavailable on ${process.platform}`)
     const architecture = process.arch === 'arm64' ? 'aarch64' : 'x86_64'
     const native = await realpath(
       join(
@@ -180,9 +202,17 @@ export async function startMockSession(
         ),
         'vendor',
         `${architecture}-${target}`,
-        'bin/codex'
+        'bin',
+        windows ? 'codex.exe' : 'codex'
       )
     )
+    const baseUrl = 'https://127.0.0.1:' + (authority.address() as { port: number }).port
+    if (windows) {
+      // Enterprise creation adds argv and launches codex.exe directly. The
+      // fixture executable forwards stdio and supplies the CA to the pinned CLI.
+      await writeWindowsCodexLauncher(root, native)
+      return { baseUrl, caPath: tls.caPath, nativeCommandPath: root, close }
+    }
     const quote = (value: string): string => "'" + value.replaceAll("'", "'\\''") + "'"
     const nativeLauncher = join(root, 'native-app-server')
     await writeFile(
@@ -204,7 +234,8 @@ export async function startMockSession(
       { mode: 0o700 }
     )
     return {
-      baseUrl: 'http://127.0.0.1:' + (authority.address() as { port: number }).port,
+      baseUrl,
+      caPath: tls.caPath,
       nativeLauncher,
       nativeCommandPath: root,
       close
@@ -213,4 +244,31 @@ export async function startMockSession(
     await close()
     throw error
   }
+}
+
+async function writeWindowsCodexLauncher(root: string, native: string): Promise<void> {
+  const systemRoot = process.env.SystemRoot ?? process.env.WINDIR
+  if (!systemRoot) throw new Error('Windows E2E could not locate SystemRoot.')
+  await writeFile(join(root, 'native-cli-path.txt'), native)
+  await exec(
+    join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    [
+      '-NoLogo',
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      '$ErrorActionPreference = "Stop"; ' +
+        'Add-Type -TypeDefinition ([IO.File]::ReadAllText($env:DASWORK_E2E_CODEX_LAUNCHER_SOURCE)) ' +
+        '-Language CSharp -OutputAssembly $env:DASWORK_E2E_CODEX_LAUNCHER_EXE -OutputType ConsoleApplication'
+    ],
+    {
+      env: {
+        ...process.env,
+        DASWORK_E2E_CODEX_LAUNCHER_SOURCE: join(__dirname, 'windows-codex-launcher.cs'),
+        DASWORK_E2E_CODEX_LAUNCHER_EXE: join(root, 'codex.exe')
+      },
+      timeout: 30_000,
+      windowsHide: true
+    }
+  )
 }

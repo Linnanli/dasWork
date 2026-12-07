@@ -28,7 +28,6 @@ import { PresentationHtmlView } from './PresentationHtmlView'
 
 type Props = {
   document: PresentationDocument
-  renderedSlides?: readonly string[]
   html?: string
   onPreviewError?(message: string): void
   navigation?: ArtifactNavigationTarget
@@ -40,7 +39,6 @@ type Props = {
 
 export function PresentationPanel({
   document,
-  renderedSlides = [],
   html,
   onPreviewError,
   navigation,
@@ -125,7 +123,6 @@ export function PresentationPanel({
         >
           <SlideRail
             slides={document.slides}
-            renderedSlides={renderedSlides}
             selectedIndex={selectedSlideIndex}
             onSelect={selectSlide}
           />
@@ -242,7 +239,6 @@ export function PresentationPanel({
             <SlideCanvas
               key={slide.id}
               slide={slide}
-              imageSrc={renderedSlides[selectedSlideIndex]}
               aspectRatio={document.width / document.height}
               zoom={zoom}
               highlightedObjectId={highlightedObjectId}
@@ -275,7 +271,6 @@ export function PresentationPanel({
               <SlideCanvas
                 key={slide.id}
                 slide={slide}
-                imageSrc={undefined}
                 aspectRatio={document.width / document.height}
                 zoom={100}
                 overlayOnly
@@ -299,12 +294,10 @@ export function PresentationPanel({
 
 function SlideRail({
   slides,
-  renderedSlides,
   selectedIndex,
   onSelect
 }: {
   slides: readonly PresentationSlide[]
-  renderedSlides: readonly string[]
   selectedIndex: number
   onSelect(index: number): void
 }): React.JSX.Element {
@@ -319,9 +312,6 @@ function SlideRail({
           aria-current={index === selectedIndex ? 'page' : undefined}
           onClick={() => onSelect(index)}
         >
-          <span className="presentation-thumbnail-canvas" aria-hidden="true">
-            <img src={renderedSlides[index]} alt="" draggable={false} />
-          </span>
           <span>{slide.number}</span>
         </button>
       ))}
@@ -331,7 +321,6 @@ function SlideRail({
 
 function SlideCanvas({
   slide,
-  imageSrc,
   aspectRatio,
   zoom,
   highlightedObjectId,
@@ -344,7 +333,6 @@ function SlideCanvas({
   onRegionSelectionDone
 }: {
   slide: PresentationSlide
-  imageSrc: string | undefined
   aspectRatio: number
   zoom: number
   highlightedObjectId?: string
@@ -494,14 +482,6 @@ function SlideCanvas({
       }}
       onPointerUp={overlayOnly ? undefined : finishRegion}
     >
-      {imageSrc ? (
-        <img
-          className="presentation-stage-image"
-          src={imageSrc}
-          alt={`${slide.name}预览`}
-          draggable={false}
-        />
-      ) : null}
       {slide.elements.map((element) => {
         return (
           <button

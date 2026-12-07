@@ -1,9 +1,8 @@
 # macOS LibreOffice sandbox verification
 
-> Current note, 2026-09-27: this page preserves v1/v2 LibreOffice rollback
-> evidence. The current Office runtime release path is OfficeCLI-based; smoke
-> and release gates should use `smoke:office-runtime` and the signed Primary
-> Runtime feed instead of LibreOffice rendering.
+> This page records the September 2026 macOS LibreOffice experiment. The
+> [Primary Runtime v4 acceptance record](primary-runtime-v4-acceptance.md) tracks
+> the current two-architecture build and sandbox results.
 
 Date: 2026-09-27. This record belongs to the execution of
 `.omx/plans/2026-09-27-libreoffice-macos-sandbox.md`. A conversion outside a
@@ -66,7 +65,7 @@ Store one JSON report per conversion, including failures:
 An unrun field must say `not tested`; an unavailable signal must say
 `unavailable`. Exit zero or a nonempty PDF alone is insufficient.
 
-## Current acceptance status
+## September 2026 acceptance status
 
 The baseline above is established. The proposed patch is recorded in
 `primary-runtime/patches/libreoffice-macos-headless-no-ipc.patch`, bound by

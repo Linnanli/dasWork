@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { DesktopHostCapabilityRuntime } from './DesktopHostCapabilityRuntime'
-import { PrimaryRuntimeCapabilityPolicy } from '../primaryRuntime'
+import { PrimaryRuntimeCapabilityPolicy, PrimaryRuntimeUnavailableError } from '../primaryRuntime'
 
 describe('DesktopHostCapabilityRuntime', () => {
   it('publishes the workspace-dependency loader before the Runtime is ready', async () => {
@@ -15,7 +15,7 @@ describe('DesktopHostCapabilityRuntime', () => {
           return { status }
         },
         loadDependencies: async () => {
-          if (status !== 'ready') throw new Error('runtime missing')
+          if (status !== 'ready') throw new PrimaryRuntimeUnavailableError({ status, issues: [] })
           return { node: '/runtime/node' }
         }
       }
@@ -48,12 +48,12 @@ describe('DesktopHostCapabilityRuntime', () => {
       success: false,
       contentItems: [{ text: expect.stringContaining('"status":"missing"') }]
     })
-    expect(diagnoseCount).toBe(2)
+    expect(diagnoseCount).toBe(1)
 
     status = 'ready'
     runtime.refresh()
     const ready = await runtime.snapshot()
-    expect(diagnoseCount).toBe(3)
+    expect(diagnoseCount).toBe(2)
     expect(ready.revision).toBe('desktop-capabilities-1')
     expect(ready.primaryRuntime).toBe('ready')
     expect(ready.nativeTools).toBe('degraded')
@@ -113,13 +113,6 @@ describe('DesktopHostCapabilityRuntime', () => {
       workspaceDependencies: {
         diagnoseDependencies: async () => ({
           status: 'ready',
-          manifest: {
-            bundleFormatVersion: 2,
-            bundleVersion: 'v2',
-            target: { platform: process.platform, arch: process.arch },
-            node: { path: 'dependencies/node/bin/node' },
-            nodePackages: []
-          },
           issues: []
         }),
         loadDependencies: async () => ({ node: '/runtime/node' })
@@ -129,13 +122,6 @@ describe('DesktopHostCapabilityRuntime', () => {
     runtime.updatePrimaryRuntimeState({
       diagnostic: {
         status: 'ready',
-        manifest: {
-          bundleFormatVersion: 2,
-          bundleVersion: 'v2',
-          target: { platform: process.platform, arch: process.arch },
-          node: { path: 'dependencies/node/bin/node' },
-          nodePackages: []
-        },
         issues: []
       },
       runtimePluginsSynchronized: true
@@ -144,16 +130,9 @@ describe('DesktopHostCapabilityRuntime', () => {
     expect((await runtime.snapshot()).availableToolNames).toContain('load_workspace_dependencies')
   })
 
-  it('withholds the v3 OfficeCLI loader until Runtime-owned skills are synchronized', async () => {
+  it('publishes the loader and preview while Runtime-owned skills are being synchronized', async () => {
     const diagnostic = {
       status: 'ready' as const,
-      manifest: {
-        bundleFormatVersion: 3 as const,
-        bundleVersion: 'v3',
-        target: { platform: process.platform, arch: process.arch },
-        binaries: [{ name: 'officecli', path: 'bin/officecli', required: true }],
-        bundledSkills: [{ path: 'skills/officecli/SKILL.md', sha256: 'a'.repeat(64) }]
-      },
       issues: []
     }
     const runtime = new DesktopHostCapabilityRuntime({
@@ -169,10 +148,9 @@ describe('DesktopHostCapabilityRuntime', () => {
       runtimePluginsSynchronized: false
     })
     await expect(runtime.snapshot()).resolves.toMatchObject({
-      availableToolNames: [],
-      dynamicTools: [],
+      availableToolNames: ['load_workspace_dependencies'],
       workspaceInstructionsEnabled: false,
-      presentationsEligible: false
+      presentationsEligible: true
     })
 
     runtime.updatePrimaryRuntimeState({
@@ -208,13 +186,6 @@ describe('DesktopHostCapabilityRuntime', () => {
   it('keeps ordinary chat snapshots available when Runtime activation recovery fails', async () => {
     const diagnostic = {
       status: 'ready' as const,
-      manifest: {
-        bundleFormatVersion: 3 as const,
-        bundleVersion: 'v3',
-        target: { platform: process.platform, arch: process.arch },
-        binaries: [{ name: 'officecli', path: 'bin/officecli', required: true }],
-        bundledSkills: [{ path: 'skills/officecli/SKILL.md', sha256: 'a'.repeat(64) }]
-      },
       issues: []
     }
     let recoveryFails = false
@@ -236,7 +207,7 @@ describe('DesktopHostCapabilityRuntime', () => {
     await expect(runtime.snapshot()).resolves.toMatchObject({
       primaryRuntime: 'broken',
       degraded: true,
-      availableToolNames: ['read_thread_terminal'],
+      availableToolNames: ['read_thread_terminal', 'load_workspace_dependencies'],
       workspaceInstructionsEnabled: false,
       presentationsEligible: false
     })

@@ -16,15 +16,7 @@ export type DesktopRuntimeConfig = {
     manifestUrl: string
     allowedOrigins: string[]
     channel: string
-  }
-  /** Signed config/feed override used by development and managed deployments. */
-  primaryRuntimeProductConfig?: {
-    configUrl: string
-    allowedConfigOrigins: string[]
-    allowedManifestOrigins: string[]
-    channel: string
-    configPublicKeys: Readonly<Record<string, string>>
-    manifestPublicKeys: Readonly<Record<string, string>>
+    publicKeys: Readonly<Record<string, string>>
     pollIntervalMs?: number
     /** Main-only development input; packaged builds reject it before network use. */
     localTestCaPath?: string
@@ -40,13 +32,9 @@ export function loadDesktopRuntimeConfig(env: NodeJS.ProcessEnv): DesktopRuntime
   )
   const primaryRuntimeRelease = parsePrimaryRuntimeRelease(env)
   const primaryRuntimeManifest = parsePrimaryRuntimeManifest(env)
-  const primaryRuntimeProductConfig = parsePrimaryRuntimeProductConfig(env)
-  if (
-    [primaryRuntimeRelease, primaryRuntimeManifest, primaryRuntimeProductConfig].filter(Boolean)
-      .length > 1
-  ) {
+  if (primaryRuntimeRelease && primaryRuntimeManifest) {
     throw new Error(
-      'Primary Runtime direct release, signed manifest, and signed product config configuration cannot be used together.'
+      'Primary Runtime direct release and signed manifest settings cannot be used together.'
     )
   }
 
@@ -57,87 +45,7 @@ export function loadDesktopRuntimeConfig(env: NodeJS.ProcessEnv): DesktopRuntime
       ? {}
       : { workspaceDependenciesFeatureEnabled }),
     ...(primaryRuntimeRelease ? { primaryRuntimeRelease } : {}),
-    ...(primaryRuntimeManifest ? { primaryRuntimeManifest } : {}),
-    ...(primaryRuntimeProductConfig ? { primaryRuntimeProductConfig } : {})
-  }
-}
-
-function parsePrimaryRuntimeProductConfig(
-  env: NodeJS.ProcessEnv
-): DesktopRuntimeConfig['primaryRuntimeProductConfig'] {
-  const configUrl = env['DASWORK_PRIMARY_RUNTIME_CONFIG_URL']?.trim()
-  const allowedConfigOrigins = env['DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS']?.trim()
-  const allowedManifestOrigins =
-    env['DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS']?.trim()
-  const channel = env['DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL']?.trim()
-  const configPublicKeys = env['DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON']?.trim()
-  const manifestPublicKeys =
-    env['DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON']?.trim()
-  const localTestCaPath = env['DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH']?.trim()
-  const configured = [
-    configUrl,
-    allowedConfigOrigins,
-    allowedManifestOrigins,
-    channel,
-    configPublicKeys,
-    manifestPublicKeys
-  ].filter((value) => value !== undefined && value !== '').length
-  if (configured === 0) {
-    if (localTestCaPath) {
-      throw new Error('Primary Runtime local test CA requires signed product config settings.')
-    }
-    return undefined
-  }
-  if (
-    configured !== 6 ||
-    !configUrl ||
-    !allowedConfigOrigins ||
-    !allowedManifestOrigins ||
-    !channel ||
-    !configPublicKeys ||
-    !manifestPublicKeys
-  ) {
-    throw new Error(
-      'Primary Runtime signed product config must provide URL, config/manifest origins, channel, and both public keyrings together.'
-    )
-  }
-  if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(channel)) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL is invalid.')
-  }
-  const url = new URL(configUrl)
-  if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
-    throw new Error(
-      'DASWORK_PRIMARY_RUNTIME_CONFIG_URL must be an HTTPS URL without credentials or fragment.'
-    )
-  }
-  const configOrigins = parseAllowedHttpsOrigins(allowedConfigOrigins)
-  if (!configOrigins.includes(url.origin)) {
-    throw new Error('Primary Runtime config URL origin is not in the configured allowlist.')
-  }
-  const pollIntervalMs = parsePositiveInteger(
-    env['DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS']
-  )
-  if (pollIntervalMs !== undefined && pollIntervalMs < 30_000) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_POLL_INTERVAL_MS must be at least 30000.')
-  }
-  if (localTestCaPath && !isAbsolute(localTestCaPath)) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH must be absolute.')
-  }
-  return {
-    configUrl: url.toString(),
-    allowedConfigOrigins: configOrigins,
-    allowedManifestOrigins: parseAllowedHttpsOrigins(allowedManifestOrigins),
-    channel,
-    configPublicKeys: parseRuntimePublicKeyring(
-      configPublicKeys,
-      'DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON'
-    ),
-    manifestPublicKeys: parseRuntimePublicKeyring(
-      manifestPublicKeys,
-      'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON'
-    ),
-    ...(pollIntervalMs ? { pollIntervalMs } : {}),
-    ...(localTestCaPath ? { localTestCaPath } : {})
+    ...(primaryRuntimeManifest ? { primaryRuntimeManifest } : {})
   }
 }
 
@@ -176,13 +84,16 @@ function parsePrimaryRuntimeManifest(
   const manifestUrl = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_URL']?.trim()
   const allowedOriginsValue = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS']?.trim()
   const channel = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL']?.trim()
-  const configured = [manifestUrl, allowedOriginsValue, channel].filter(
+  const publicKeys = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON']?.trim()
+  const localTestCaPath = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH']?.trim()
+  const intervalValue = env['DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS']?.trim()
+  const configured = [manifestUrl, allowedOriginsValue, channel, publicKeys].filter(
     (value) => value !== undefined && value !== ''
   ).length
-  if (configured === 0) return undefined
-  if (configured !== 3 || !manifestUrl || !allowedOriginsValue || !channel) {
+  if (configured === 0 && !localTestCaPath && !intervalValue) return undefined
+  if (configured !== 4 || !manifestUrl || !allowedOriginsValue || !channel || !publicKeys) {
     throw new Error(
-      'Primary Runtime signed manifest must provide HTTPS URL, allowed HTTPS origins, and channel together.'
+      'Primary Runtime signed manifest must provide HTTPS URL, allowed HTTPS origins, channel and public keyring together.'
     )
   }
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(channel)) {
@@ -198,7 +109,24 @@ function parsePrimaryRuntimeManifest(
   if (!allowedOrigins.includes(url.origin)) {
     throw new Error('Primary Runtime manifest URL origin is not in the configured allowlist.')
   }
-  return { manifestUrl: url.toString(), allowedOrigins, channel }
+  const pollIntervalMs = parsePositiveInteger(intervalValue)
+  if (intervalValue && (!pollIntervalMs || pollIntervalMs < 30_000)) {
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS must be at least 30000.')
+  }
+  if (localTestCaPath && !isAbsolute(localTestCaPath)) {
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH must be absolute.')
+  }
+  return {
+    manifestUrl: url.toString(),
+    allowedOrigins,
+    channel,
+    publicKeys: parseRuntimePublicKeyring(
+      publicKeys,
+      'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'
+    ),
+    ...(pollIntervalMs ? { pollIntervalMs } : {}),
+    ...(localTestCaPath ? { localTestCaPath } : {})
+  }
 }
 
 function parsePositiveInteger(value: string | undefined): number | undefined {
@@ -286,9 +214,7 @@ function parseAllowedHttpsOrigins(value: string): string[] {
         url.search ||
         url.hash
       ) {
-        throw new Error(
-          'DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must contain HTTPS origins only.'
-        )
+        throw new Error('DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS must contain HTTPS origins only.')
       }
       return url.origin
     })

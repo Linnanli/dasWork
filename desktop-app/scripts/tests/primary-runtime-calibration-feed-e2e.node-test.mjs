@@ -69,8 +69,12 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   assert.match(runnerSource, /'AT-P3B-MAIN-OVERLAP'/u)
   assert.match(runnerSource, /'AT-E2E-01\/OFFICECLI-RUNTIME'/u)
   assert.ok(
-    runnerSource.indexOf("'AT-P3B-MAIN-OVERLAP'") <
-      runnerSource.indexOf("'AT-E2E-01/OFFICECLI-RUNTIME'")
+    runnerSource.indexOf("'AT-E2E-01/OFFICECLI-RUNTIME'") <
+      runnerSource.indexOf("'AT-P3B-MAIN-OVERLAP'")
+  )
+  assert.match(
+    runnerSource,
+    /if \(overlapStatus === 0\) await writeReceipt\(options\.output, fixture, samplePaths\)\s+process\.exitCode = previewStatus \|\| overlapStatus/u
   )
   assert.match(e2eSource, /AT-P3B-MAIN-OVERLAP/u)
   assert.match(e2eSource, /startMainDiskProbe/u)
@@ -95,9 +99,14 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   assert.match(e2eSource, /\^\(\?:ready\|failed\)\$/u)
   assert.match(e2eSource, /post-install plugin synchronization failed/u)
   assert.match(e2eSource, /sandbox_permissions: 'require_escalated'/u)
+  assert.match(e2eSource, /const execution = \{\s*workdir: workspace\.root/u)
   assert.match(
     e2eSource,
-    /shellCommandResponse\('response-runtime-command', runtimeCommandCallId, \{[\s\S]*?timeout_ms: 120_000/u
+    /execCommandResponse\('response-runtime-command', runtimeCommandCallId, \{\s*\.\.\.execution,\s*cmd: command/u
+  )
+  assert.match(
+    e2eSource,
+    /shellCommandResponse\('response-runtime-command', runtimeCommandCallId, \{\s*\.\.\.execution,\s*command,/u
   )
   assert.match(e2eSource, /runtimeOfficeCommandSource/u)
   assert.match(e2eSource, /OFFICECLI_SKIP_UPDATE/u)
@@ -122,6 +131,11 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   )
   assert.match(e2eSource, /runtimeCommandOutput/u)
   assert.match(e2eSource, /expect\(runtimeCommandOutput\)\.toBeTruthy\(\)/u)
+  assert.match(
+    e2eSource,
+    /dynamicFunctionCallResponse\(`response-\$\{nextCallId\}`, nextCallId, 'write_stdin', \{\s*session_id: Number\(sessionId\),\s*chars: ''/u
+  )
+  assert.match(e2eSource, /'The native Runtime command has exited\.'/u)
   assert.match(e2eSource, /officecli:created:6/u)
   assert.match(e2eSource, /runPrimaryRuntimeUpdate\(\{ version: 1 \}\)/u)
   assert.match(e2eSource, /serializeDiagnosticData/u)
@@ -131,7 +145,7 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   )
   assert.match(
     await readFile(resolve(appRoot, 'src/main/index.ts'), 'utf8'),
-    /void primaryRuntime\s*\.diagnoseDependencies\(\)\s*\.then\(\(\) => bundledPluginReconciler\.run\('startup'\)\)[\s\S]*void primaryRuntimeUpdates\?\.start\(\)/u
+    /void bundledPluginReconciler\.run\('startup'\)\s*if \(primaryRuntimeReleaseProvider\) void primaryRuntimeUpdates\?\.start\(\)/u
   )
   assert.match(tlsPolicySource, /ca: input\.ca/u)
   assert.match(tlsPolicySource, /rejectUnauthorized: true/u)

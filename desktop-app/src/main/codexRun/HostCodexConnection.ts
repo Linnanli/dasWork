@@ -27,6 +27,7 @@ export class HostCodexConnection {
   private hostHandlerConnection: CodexAppServerConnection | undefined
   private unregisterHostHandlers: (() => void) | undefined
   private closed = false
+  private reconnectListener: (() => void) | undefined
 
   constructor(
     private readonly launch: CodexAppServerLaunchOptions,
@@ -74,6 +75,10 @@ export class HostCodexConnection {
     return this.connection?.getDiagnostics()
   }
 
+  setReconnectListener(listener: () => void): void {
+    this.reconnectListener = listener
+  }
+
   /**
    * Reads the server's persisted terminal state after a transport interruption.
    * This stays on the host-owned connection so recovery cannot accidentally
@@ -99,6 +104,7 @@ export class HostCodexConnection {
 
   async shutdown(): Promise<void> {
     this.closed = true
+    this.reconnectListener = undefined
     this.unregisterHostHandlers?.()
     this.unregisterHostHandlers = undefined
     this.hostHandlerConnection = undefined
@@ -141,7 +147,11 @@ export class HostCodexConnection {
       })
       await client.notification('initialized')
       this.connection = connection
+      const previousGeneration = this.initializedGeneration
       this.initializedGeneration = connection.getDiagnostics().generation
+      if (previousGeneration !== undefined && previousGeneration !== this.initializedGeneration) {
+        queueMicrotask(() => this.reconnectListener?.())
+      }
     } catch (error) {
       await connection.shutdown()
       throw error

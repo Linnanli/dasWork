@@ -661,7 +661,7 @@ test('produces verifier-consumable AT-E2E evidence from a canonical R07 trace fi
       }),
       /Runtime target evidence does not bind/u
     )
-    const manifestPath = join(fixture.feedRoot, 'channels', 'engineering', 'manifest.json')
+    const manifestPath = join(fixture.feedRoot, 'engineering', 'LATEST.json')
     const manifestText = await readFile(manifestPath, 'utf8')
     const manifest = JSON.parse(manifestText)
     manifest.releases[0].budget.maxColdInstallMs += 1
@@ -873,7 +873,7 @@ async function writeEvidence(
   await writeFile(
     join(directory, filename),
     `${JSON.stringify({
-      schemaVersion: 'daswork-app-tools-evidence.v1',
+      schemaVersion: 'daswork-app-tools-evidence.v2',
       gateId,
       producer,
       commit,
@@ -913,7 +913,6 @@ function runtimeBinding(includeLive = false) {
   const presentationSha256 = 'a'.repeat(64)
   return {
     bundleSha256: 'e'.repeat(64),
-    config: { sequence: 1, payloadHash: 'f'.repeat(64), keyId: 'config-test' },
     manifest: { sequence: 2, payloadHash: 'c'.repeat(64), keyId: 'manifest-test' },
     target: 'darwin-arm64',
     officecli: {
@@ -1142,7 +1141,7 @@ async function writeAppToolsProducerFixture(directory) {
       renderReport
     })}\n`
   )
-  await mkdir(join(feedRoot, 'channels', 'engineering'), { recursive: true })
+  await mkdir(join(feedRoot, 'engineering'), { recursive: true })
   await mkdir(targetRoot, { recursive: true })
   await Promise.all([
     writeFile(
@@ -1165,21 +1164,7 @@ async function writeAppToolsProducerFixture(directory) {
     writeFile(join(targetRoot, 'runtime-budgets.json'), budgetText),
     writeFile(join(targetRoot, 'performance-report.json'), performanceText),
     writeFile(
-      join(feedRoot, 'config.json'),
-      `${JSON.stringify({
-        schemaVersion: 1,
-        sequence: 1,
-        channel: 'engineering',
-        manifestUrl: 'https://127.0.0.1/v1/runtime/channels/engineering/manifest.json',
-        pollIntervalMs: 3600000,
-        issuedAt: new Date(now).toISOString(),
-        expiresAt: new Date(now + 1000).toISOString(),
-        keyId: 'config-test',
-        signature: 'test-signature'
-      })}\n`
-    ),
-    writeFile(
-      join(feedRoot, 'channels', 'engineering', 'manifest.json'),
+      join(feedRoot, 'engineering', 'LATEST.json'),
       `${JSON.stringify({
         schemaVersion: 1,
         sequence: 1,

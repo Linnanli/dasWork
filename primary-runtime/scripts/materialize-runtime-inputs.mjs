@@ -29,6 +29,7 @@ import {
   assertCachedArtifact,
   contentAddressedCachePath,
   isObservedBuilderImageIdentity,
+  libreOfficeSourceReportPath,
   readRuntimeToolchainsLock,
   writeRuntimeInputsManifest,
 } from "./runtime-inputs.mjs";
@@ -52,6 +53,8 @@ async function run(file, args, options = {}) {
   const {
     label = `${file} ${args.join(" ")}`,
     timeoutMs = defaultCommandTimeoutMs,
+    streamOutput = false,
+    detached = false,
     ...spawnOptions
   } = options;
   const startedAt = Date.now();
@@ -61,6 +64,7 @@ async function run(file, args, options = {}) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(file, args, {
       ...spawnOptions,
+      detached,
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
@@ -77,6 +81,15 @@ async function run(file, args, options = {}) {
     };
     const timer = setTimeout(() => {
       timedOut = true;
+      if (detached && child.pid !== undefined) {
+        // The compiler, package builder, and their inherited pipes share this group.
+        try {
+          process.kill(-child.pid, "SIGKILL");
+        } catch (error) {
+          if (error.code !== "ESRCH") finish(() => rejectPromise(error));
+        }
+        return;
+      }
       child.kill("SIGTERM");
       setTimeout(() => {
         if (!settled) child.kill("SIGKILL");
@@ -85,14 +98,16 @@ async function run(file, args, options = {}) {
     timer.unref();
     child.stdout.on("data", (chunk) => {
       stdout = capture(stdout, chunk);
+      if (streamOutput) process.stderr.write(chunk);
     });
     child.stderr.on("data", (chunk) => {
       stderr = capture(stderr, chunk);
+      if (streamOutput) process.stderr.write(chunk);
     });
     child.once("error", (error) => {
       finish(() => rejectPromise(error));
     });
-    child.once("exit", (code, signal) => {
+    child.once(detached ? "close" : "exit", (code, signal) => {
       finish(() => {
         const elapsedMs = Date.now() - startedAt;
         if (code === 0 && !timedOut) {
@@ -229,6 +244,7 @@ try {
       : undefined,
   });
   await materializeNativeRecipes({
+    target,
     targetToolchain,
     componentsByName,
     artifactsByName,
@@ -279,7 +295,7 @@ try {
   await rm(workRoot, { recursive: true, force: true });
 }
 
-async function extractLockedArtifact({ artifact, output, cacheRoot, python }) {
+async function extractLockedArtifact({ artifact, output, cacheRoot, python, tarMember }) {
   if (!artifact)
     throw new Error("AT-RT-INPUT-01 blocked: locked artifact is missing.");
   await mkdir(output, { recursive: true });
@@ -290,6 +306,7 @@ async function extractLockedArtifact({ artifact, output, cacheRoot, python }) {
     stripComponents: artifact.stripComponents,
     archiveFormat: artifact.archiveFormat,
     python,
+    tarMember,
   });
 }
 
@@ -471,6 +488,7 @@ async function materializeFonts({
 }
 
 async function materializeNativeRecipes({
+  target,
   targetToolchain,
   componentsByName,
   artifactsByName,
@@ -503,7 +521,34 @@ async function materializeNativeRecipes({
       );
     }
     const sourceRoot = join(workRoot, "native", recipe.name);
-    await extractLockedArtifact({ artifact, output: sourceRoot, cacheRoot });
+    if (recipe.materialization === "libreoffice-source-build") {
+      const archive = await assertCachedArtifact(cacheRoot, artifact);
+      await run(process.execPath, [
+        fileURLToPath(new URL("./build-libreoffice-headless.mjs", import.meta.url)),
+        "--target", target,
+        "--source-archive", archive,
+        "--output", sourceRoot,
+        "--jobs", "3",
+      ], {
+        label: "locked macOS LibreOffice build",
+        // The Intel runner completed DMG packaging after 321 minutes in native CI.
+        timeoutMs: (target === "darwin-x64" ? 345 : 300) * 60 * 1000,
+        streamOutput: true,
+        detached: true,
+      });
+      const report = join(outputRoot, libreOfficeSourceReportPath);
+      await mkdir(dirname(report), { recursive: true });
+      await copyFile(join(sourceRoot, "source-build-report.json"), report);
+    } else {
+      // A prebuilt distribution can contain other products outside its locked subtree.
+      const tarMember =
+        recipe.materialization === "prebuilt" &&
+        recipe.sourceArchiveFormat === "tar.xz" &&
+        recipe.sourceDirectory !== "."
+          ? recipe.sourceDirectory
+          : undefined;
+      await extractLockedArtifact({ artifact, output: sourceRoot, cacheRoot, tarMember });
+    }
     const buildRoot =
       recipe.sourceDirectory === "."
         ? sourceRoot
@@ -513,6 +558,17 @@ async function materializeNativeRecipes({
       `${recipe.name} locked source directory`,
     );
     if (recipe.materialization === "source-build") {
+      if (recipe.sourcePatch) {
+        const patchRoot = fileURLToPath(new URL("../", import.meta.url));
+        const patch = await safeChild(patchRoot, recipe.sourcePatch.path);
+        if (sha256(await readFile(patch)) !== recipe.sourcePatch.sha256) {
+          throw new Error(`AT-RT-INPUT-01 blocked: ${recipe.name} source patch digest mismatch.`);
+        }
+        await run(resolveLockedBuilderCommand("git"), ["apply", patch], {
+          label: `native recipe ${recipe.name}: apply locked source patch`,
+          cwd: buildRoot,
+        });
+      }
       const dependencyPrefixes = await resolveNativeDependencyPrefixes({
         recipe,
         recipesByName,
@@ -535,8 +591,6 @@ async function materializeNativeRecipes({
           },
         });
       }
-    } else {
-      await materializePrebuiltNativeRecipe({ recipe, buildRoot });
     }
     for (const output of recipe.outputs) {
       const source =
@@ -610,37 +664,6 @@ function addLockedNativeDependencyPrefixes({ file, args, dependencyPrefixes }) {
   ];
 }
 
-async function materializePrebuiltNativeRecipe({ recipe, buildRoot }) {
-  if (recipe.toolchain.extraction !== "dpkg-deb-readonly") return;
-  if (target !== "linux-x64") {
-    throw new Error(
-      "AT-RT-INPUT-01 blocked: dpkg Runtime extraction is only valid on linux-x64.",
-    );
-  }
-  const packages = (await readdir(buildRoot, { withFileTypes: true }))
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".deb"))
-    .map((entry) => entry.name)
-    .sort((left, right) => left.localeCompare(right));
-  if (packages.length === 0) {
-    throw new Error(
-      "AT-RT-INPUT-01 blocked: locked LibreOffice DEB payload is empty.",
-    );
-  }
-  const runtimeRoot = join(buildRoot, "runtime-root");
-  await mkdir(runtimeRoot, { recursive: true });
-  for (const packageName of packages) {
-    await run(
-      resolveLockedBuilderCommand("dpkg-deb"),
-      ["--extract", join(buildRoot, packageName), runtimeRoot],
-      {
-        label: `native recipe ${recipe.name}: extract ${packageName}`,
-        cwd: buildRoot,
-        env: process.env,
-      },
-    );
-  }
-}
-
 async function assertRecipeClosure({ recipe, outputRoot }) {
   for (const entrypoint of recipe.closure.entrypoints) {
     const path = await safeChild(outputRoot, entrypoint);
@@ -654,6 +677,7 @@ async function extractArchive({
   stripComponents = 0,
   archiveFormat,
   python,
+  tarMember,
 }) {
   if (archiveFormat === "binary") {
     await mkdir(dirname(output), { recursive: true });
@@ -675,7 +699,18 @@ async function extractArchive({
     await extractMacosDmg({ archive, output, stripComponents });
     return;
   }
-  await extractWithLockedTar({ archive, output, stripComponents });
+  // The Windows inbox tar stalled on the locked libpng XZ input. CMake's
+  // bundled archive reader handles these unstripped source archives.
+  if (target === "win32-x64" && archiveFormat === "tar.xz" && stripComponents === 0) {
+    await mkdir(output, { recursive: true });
+    await run(resolveLockedBuilderCommand("cmake"), ["-E", "tar", "xf", archive], {
+      label: `extract ${basename(archive)} with locked CMake`,
+      cwd: output,
+      timeoutMs: 2 * 60 * 1000,
+    });
+    return;
+  }
+  await extractWithLockedTar({ archive, output, stripComponents, tarMember });
 }
 
 /**
@@ -768,7 +803,7 @@ async function clearMacosQuarantine(application) {
   });
 }
 
-async function extractWithLockedTar({ archive, output, stripComponents }) {
+async function extractWithLockedTar({ archive, output, stripComponents, tarMember }) {
   await mkdir(output, { recursive: true });
   // Both the MSYS and inbox Windows tar implementations treat an absolute
   // drive-qualified path as a remote archive specifier.  Extract from the
@@ -780,6 +815,7 @@ async function extractWithLockedTar({ archive, output, stripComponents }) {
   const args = ["-xf", archiveArgument];
   if (target !== "win32-x64") args.push("-C", output);
   if (stripComponents > 0) args.push(`--strip-components=${stripComponents}`);
+  if (tarMember) args.push("--", tarMember);
   await run(resolveLockedBuilderCommand("tar"), args, {
     label: `extract ${basename(archive)} with locked tar`,
     cwd: output,

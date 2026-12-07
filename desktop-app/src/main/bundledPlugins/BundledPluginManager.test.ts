@@ -283,7 +283,7 @@ describe('BundledPluginManager', () => {
       pluginId: 'obsolete-skill@obsolete-skill',
       enabled: false
     })
-    expect(order).toEqual(['reload', 'set-obsolete-skill@obsolete-skill-false'])
+    expect(order).toEqual(['set-obsolete-skill@obsolete-skill-false', 'reload'])
   })
 
   it('reports when a retired Runtime-owned plugin cannot be restored after retirement fails', async () => {
@@ -369,34 +369,6 @@ describe('BundledPluginManager', () => {
       pluginId: 'presentation-skill@presentation-skill',
       enabled: true
     })
-  })
-
-  it('reports when skill rollback reload fails after a reconcile failure', async () => {
-    const rollback = vi.fn(async () => undefined)
-    const client = catalogClient({
-      listSkillsForManagement: vi.fn(async () => {
-        throw new Error('reload still failed')
-      })
-    })
-
-    const result = await new BundledPluginManager({
-      catalogClient: client,
-      descriptors: [descriptor],
-      syncRuntimeSkills: async () => rollback
-    }).reconcile()
-
-    expect(result).toMatchObject({
-      status: 'degraded',
-      failures: [
-        { stage: 'reload_skills', message: 'reload still failed' },
-        {
-          stage: 'reload_skills',
-          message: 'Runtime-owned skill rollback reload failed: reload still failed'
-        }
-      ]
-    })
-    expect(rollback).toHaveBeenCalledOnce()
-    expect(client.listSkillsForManagement).toHaveBeenCalledTimes(2)
   })
 
   it('restores earlier retired Runtime-owned plugins when a later retirement fails', async () => {
@@ -590,7 +562,7 @@ describe('BundledPluginManager', () => {
 
     expect(result).toMatchObject({
       status: 'degraded',
-      failures: [{ descriptor, stage: 'reload_skills', message: 'skills reload failed' }]
+      failures: [{ stage: 'reload_skills', message: 'skills reload failed' }]
     })
   })
 
@@ -608,6 +580,7 @@ describe('BundledPluginManager', () => {
       descriptors: [descriptor],
       syncRuntimeSkills: async () => {
         order.push('sync-skills')
+        return []
       }
     }).reconcile()
 
@@ -622,13 +595,13 @@ describe('BundledPluginManager', () => {
       catalogClient: client,
       descriptors: [descriptor],
       syncRuntimeSkills: async () => {
-        throw new Error('legacy skill move failed')
+        throw new Error('managed Skill write failed')
       }
     }).reconcile()
 
     expect(result).toMatchObject({
       status: 'degraded',
-      failures: [{ stage: 'sync_skills', message: 'legacy skill move failed' }]
+      failures: [{ stage: 'sync_skills', message: 'managed Skill write failed' }]
     })
     expect(client.listSkillsForManagement).not.toHaveBeenCalled()
   })
@@ -647,6 +620,7 @@ describe('BundledPluginManager', () => {
       descriptors: [],
       syncRuntimeSkills: async () => {
         order.push('sync-skills')
+        return []
       }
     }).reconcile()
 
@@ -655,47 +629,20 @@ describe('BundledPluginManager', () => {
     expect(client.listInstalledPluginsForManagement).not.toHaveBeenCalled()
   })
 
-  it('rolls Runtime-owned skills back and keeps old plugins enabled when reload fails', async () => {
-    const retired: BundledPluginDescriptor = {
-      ...descriptor,
-      marketplaceName: 'presentation-skill',
-      marketplaceRoot: '/app/cache/primary-runtime/versions/old/plugins/presentation-skill',
-      marketplacePath:
-        '/app/cache/primary-runtime/versions/old/plugins/presentation-skill/.agents/plugins/marketplace.json',
-      pluginRoot:
-        '/app/cache/primary-runtime/versions/old/plugins/presentation-skill/plugins/presentation-skill',
-      pluginName: 'presentation-skill',
-      sourceKind: 'primary-runtime',
-      owner: 'primary-runtime:1'
-    }
-    const rollback = vi.fn(async () => undefined)
-    const client = catalogClient({
-      listSkillsForManagement: vi.fn(async () => {
-        throw new Error('reload failed')
-      })
-    })
-
+  it('requires the server to discover every exact, enabled Runtime-owned Skill', async () => {
+    const skill = '/app/codex/skills/daswork-primary-runtime/officecli/SKILL.md'
+    const client = catalogClient({ listSkillsForManagement: vi.fn(async () => []) })
     const result = await new BundledPluginManager({
       catalogClient: client,
-      descriptors: [descriptor],
-      retiredDescriptors: [retired],
-      syncRuntimeSkills: async () => rollback
+      descriptors: [],
+      syncRuntimeSkills: async () => [skill]
     }).reconcile()
-
     expect(result).toMatchObject({
       status: 'degraded',
-      failures: [
-        { stage: 'reload_skills', message: 'reload failed' },
-        {
-          stage: 'reload_skills',
-          message: 'Runtime-owned skill rollback reload failed: reload failed'
-        }
-      ]
+      failures: [expect.objectContaining({ stage: 'reload_skills' })]
     })
-    expect(rollback).toHaveBeenCalledOnce()
-    expect(client.listSkillsForManagement).toHaveBeenCalledTimes(2)
-    expect(client.setPluginEnabled).not.toHaveBeenCalledWith(
-      expect.objectContaining({ pluginId: 'presentation-skill@presentation-skill', enabled: false })
+    expect(client.listSkillsForManagement).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ forceReload: true })
     )
   })
 

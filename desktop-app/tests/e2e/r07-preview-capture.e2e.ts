@@ -10,7 +10,7 @@ import * as esbuild from 'esbuild'
 import electronExecutable from 'electron'
 
 import { e2eTempRoot } from './support/app'
-import { measureR07RenderedSlide } from './support/r07RenderMetrics'
+import { assertR07ChartLabelMetrics, measureR07RenderedSlide } from './support/r07RenderMetrics'
 import { captureR07PreviewSlides } from './support/r07PreviewCapture'
 
 type SlideFixture = {
@@ -52,13 +52,12 @@ test('captureR07PreviewSlides writes preview PNGs only after all six slides are 
     for (const [index, capture] of captures.entries()) {
       const expected = slides[index]
       expect(capture.file).toBe(expected.file)
-      expect(capture.sha256).toBe(expected.sha256)
       const path = join(outputDirectory, expected.file)
       expect(
         createHash('sha256')
           .update(await readFile(path))
           .digest('hex')
-      ).toBe(expected.sha256)
+      ).toBe(capture.sha256)
       expect(await measureR07RenderedSlide(path)).toMatchObject({
         width: 960,
         height: 540,
@@ -99,23 +98,27 @@ test('captureR07PreviewSlides keeps real artifact preview navigation stable acro
     const rightPanel = page.locator('[data-slot="right-workspace-shell"]')
     await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText('1 / 6')
     await expect(
-      rightPanel.locator('.presentation-stage-image[src^="data:image/png;base64,"]')
-    ).toBeVisible()
+      rightPanel.locator('iframe.presentation-html-frame').contentFrame().locator('body')
+    ).toHaveAttribute('data-preview-ready', 'true')
     const diagnosticsBeforeCapture = await page.evaluate(() => window.r07ArtifactPreviewDiagnostics)
 
-    const captures = await captureR07PreviewSlides({ page, outputDirectory })
+    const captures = await captureR07PreviewSlides({
+      page,
+      outputDirectory,
+      chartLabels: { category1: 'First category', category2: 'Second category', legend: 'Series A' }
+    })
 
     expect(captures).toHaveLength(6)
+    assertR07ChartLabelMetrics(captures[4])
     for (const [index, capture] of captures.entries()) {
       const expected = slides[index]
       expect(capture.file).toBe(expected.file)
-      expect(capture.sha256).toBe(expected.sha256)
       const path = join(outputDirectory, expected.file)
       expect(
         createHash('sha256')
           .update(await readFile(path))
           .digest('hex')
-      ).toBe(expected.sha256)
+      ).toBe(capture.sha256)
       expect(capture.nonWhiteRatio).toBeGreaterThan(0.05)
       expect(capture.colorBucketCount).toBeGreaterThan(8)
     }
@@ -196,7 +199,8 @@ function previewHtml(slides: SlideFixture[]): string {
       body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; }
       [data-slot="right-workspace-shell"] { padding: 24px; }
       [data-slot="presentation-panel"] { display: grid; gap: 16px; width: 960px; }
-      .presentation-stage-image { width: 960px; height: 540px; object-fit: contain; background: #fff; }
+      #counter { height: 24px; line-height: 24px; }
+      .presentation-html-frame { display: block; width: 960px; height: 540px; border: 0; }
       button { width: 96px; height: 36px; }
     </style>
   </head>
@@ -204,26 +208,31 @@ function previewHtml(slides: SlideFixture[]): string {
     <main data-slot="right-workspace-shell">
       <section data-slot="presentation-panel">
         <div id="counter"></div>
-        <img class="presentation-stage-image" alt="R07 slide preview" />
+        <iframe class="presentation-html-frame" title="R07 slide preview"></iframe>
         <button type="button" id="next">下一页</button>
       </section>
     </main>
     <script>
-      const slides = ${JSON.stringify(slides.map((slide) => slide.dataUrl))}
+      const slideCount = ${slides.length}
       let index = 0
       const counter = document.querySelector('#counter')
-      const image = document.querySelector('.presentation-stage-image')
+      const frame = document.querySelector('.presentation-html-frame')
       const next = document.querySelector('#next')
       function render() {
-        counter.textContent = String(index + 1) + ' / ' + String(slides.length)
-        image.src = slides[index]
+        counter.textContent = String(index + 1) + ' / ' + String(slideCount)
+        frame.contentDocument.querySelectorAll('.main .slide-container').forEach((slide, position) => {
+          slide.hidden = index !== position
+        })
       }
+      frame.addEventListener('load', render)
+      frame.srcdoc = ${JSON.stringify(slideFixtureHtml(slides))}
+
       next.addEventListener('click', async () => {
         const outputExists = await window.r07CaptureOutputExists()
         if (outputExists) {
           index = 0
         } else {
-          index = Math.min(index + 1, slides.length - 1)
+          index = Math.min(index + 1, slideCount - 1)
         }
         render()
       })
@@ -403,6 +412,32 @@ function resolveModulePath(pathWithoutExtension: string): string {
   return match
 }
 
+function slideFixtureHtml(slides: SlideFixture[]): string {
+  const thumbnails = slides.map(
+    (slide) =>
+      `<div class="thumb"><div class="thumb-inner"><img width="96" src="${slide.dataUrl}" alt="" /></div></div>`
+  )
+  const panels = slides.map(
+    (slide, index) =>
+      `<section class="slide-container"><div class="slide-wrapper">
+      <div class="slide" style="position:relative;width:960px;height:540px;overflow:hidden">
+        <img width="960" height="540" src="${slide.dataUrl}" alt="" />
+        ${
+          index === 4
+            ? `<svg style="position:absolute;left:50px;bottom:40px;background:white" width="380" height="36">
+          <text x="5" y="23">First category</text><text x="200" y="23">Second category</text>
+        </svg><span style="position:absolute;left:450px;bottom:40px;background:white">Series A</span>`
+            : ''
+        }
+      </div>
+    </div></section>`
+  )
+  return `<body style="margin:0" data-preview-ready="true">
+    <aside class="sidebar" hidden>${thumbnails.join('')}</aside>
+    <main class="main">${panels.join('')}</main>
+  </body>`
+}
+
 function realArtifactPreviewHtml({
   bundlePath,
   slides
@@ -410,10 +445,6 @@ function realArtifactPreviewHtml({
   bundlePath: string
   slides: SlideFixture[]
 }): string {
-  const renderedSlides = slides.map((slide, index) => ({
-    number: index + 1,
-    base64: slide.dataUrl.replace(/^data:image\/png;base64,/u, '')
-  }))
   const sourceId = 'r07-source-0001'
   const checksum = createHash('sha256')
     .update(slides.map((slide) => slide.sha256).join(':'))
@@ -431,7 +462,7 @@ function realArtifactPreviewHtml({
       .presentation-toolbar { display: flex; justify-content: space-between; padding: 8px; }
       .presentation-stage-scroll { padding: 12px; }
       .presentation-stage { position: relative; width: 960px; }
-      .presentation-stage-image { width: 960px; height: 540px; object-fit: contain; background: #fff; }
+      .presentation-html-frame { display: block; width: 1040px; height: 620px; border: 0; }
       .presentation-rail { display: grid; gap: 4px; }
       .presentation-thumbnail img { width: 96px; }
       button { min-width: 32px; min-height: 28px; }
@@ -464,7 +495,7 @@ function realArtifactPreviewHtml({
         checksum: ${JSON.stringify(checksum)},
         base64: btoa('pptx fixture bytes')
       }
-      const renderedSlides = ${JSON.stringify(renderedSlides)}
+      const presentationHtml = ${JSON.stringify(slideFixtureHtml(slides))}
       const listeners = { files: [], artifacts: [] }
       window.desktopApp = {
         codex: {
@@ -500,7 +531,7 @@ function realArtifactPreviewHtml({
             renderPresentation: async (request) => {
               if (request.sourceId !== sourceId) throw new Error('Unexpected render source.')
               window.r07ArtifactPreviewDiagnostics.renderPresentationCalls += 1
-              return { version: 1, sourceId, generation: 1, slides: renderedSlides }
+              return { version: 1, sourceId, generation: 1, html: presentationHtml, slideCount: ${slides.length} }
             },
             openWithSystem: async () => {
               window.r07ArtifactPreviewDiagnostics.openWithSystemCalls += 1

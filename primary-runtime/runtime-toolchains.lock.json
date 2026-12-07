@@ -8,8 +8,6 @@
         "identity": "github-hosted:macos-15-intel",
         "tools": [
           "tar",
-          "hdiutil",
-          "xattr",
           "cmake",
           "ninja",
           "clang"
@@ -92,25 +90,29 @@
           "name": "libreoffice",
           "materialization": "prebuilt",
           "sourceComponent": "libreoffice-darwin-x64",
-          "sourceArchiveFormat": "dmg",
-          "sourceDirectory": "LibreOffice.app",
+          "sourceArchiveFormat": "tar.xz",
+          "sourceDirectory": "codex-primary-runtime/dependencies/native/libreoffice-headless",
           "toolchain": {
-            "distribution": "TheDocumentFoundation-26.2.6-DMG",
-            "extraction": "hdiutil-readonly"
+            "distribution": "OpenAI Codex Primary Runtime 26.1205.10035"
           },
           "environment": {},
           "commands": [],
           "outputs": [
             {
               "kind": "directory",
-              "source": "Contents",
-              "destination": "dependencies/native/libreoffice/LibreOffice.app/Contents"
+              "source": "libreoffice",
+              "destination": "dependencies/native/libreoffice"
+            },
+            {
+              "kind": "file",
+              "source": "manifest.json",
+              "destination": "dependencies/native/libreoffice/manifest.json"
             }
           ],
           "closure": {
             "mode": "directory",
             "entrypoints": [
-              "dependencies/native/libreoffice/LibreOffice.app/Contents/MacOS/soffice"
+              "dependencies/native/libreoffice/LibreOfficeDev.app/Contents/MacOS/soffice"
             ]
           }
         },
@@ -382,8 +384,6 @@
         "identity": "github-hosted:macos-15",
         "tools": [
           "tar",
-          "hdiutil",
-          "xattr",
           "cmake",
           "ninja",
           "clang"
@@ -466,25 +466,29 @@
           "name": "libreoffice",
           "materialization": "prebuilt",
           "sourceComponent": "libreoffice-darwin-arm64",
-          "sourceArchiveFormat": "dmg",
-          "sourceDirectory": "LibreOffice.app",
+          "sourceArchiveFormat": "tar.xz",
+          "sourceDirectory": "codex-primary-runtime/dependencies/native/libreoffice-headless",
           "toolchain": {
-            "distribution": "TheDocumentFoundation-26.2.6-DMG",
-            "extraction": "hdiutil-readonly"
+            "distribution": "OpenAI Codex Primary Runtime 26.1205.10035"
           },
           "environment": {},
           "commands": [],
           "outputs": [
             {
               "kind": "directory",
-              "source": "Contents",
-              "destination": "dependencies/native/libreoffice/LibreOffice.app/Contents"
+              "source": "libreoffice",
+              "destination": "dependencies/native/libreoffice"
+            },
+            {
+              "kind": "file",
+              "source": "manifest.json",
+              "destination": "dependencies/native/libreoffice/manifest.json"
             }
           ],
           "closure": {
             "mode": "directory",
             "entrypoints": [
-              "dependencies/native/libreoffice/LibreOffice.app/Contents/MacOS/soffice"
+              "dependencies/native/libreoffice/LibreOfficeDev.app/Contents/MacOS/soffice"
             ]
           }
         },
@@ -751,9 +755,9 @@
       ]
     },
     "win32-x64": {
-      "runner": "windows-2025",
+      "runner": "windows-2022",
       "builder": {
-        "identity": "github-hosted:windows-2025",
+        "identity": "github-hosted:windows-2022",
         "tools": [
           "git",
           "tar",
@@ -1043,10 +1047,14 @@
           ],
           "sourceArchiveFormat": "tar.xz",
           "sourceDirectory": "poppler-26.09.0",
+          "sourcePatch": {
+            "path": "patches/poppler-msvc-complete-object-types.patch",
+            "sha256": "860fafd021bbab06d7d92c3d8e91dd9a77d98e2bfa49d3df028b4c284e76049e"
+          },
           "toolchain": {
             "compiler": "MSVC-17.14",
             "buildSystem": "cmake+ninja",
-            "flags": "-DENABLE_UTILS=ON -DENABLE_CPP=OFF -DFONT_CONFIGURATION=generic -DENABLE_NSS3=OFF -DENABLE_GPGME=OFF -DENABLE_LIBTIFF=OFF -DENABLE_BOOST=OFF -DENABLE_GLIB=OFF -DENABLE_GOBJECT_INTROSPECTION=OFF -DENABLE_QT5=OFF -DENABLE_QT6=OFF -DENABLE_LIBOPENJPEG=OFF -DENABLE_LIBJPEG=OFF -DENABLE_LIBPNG=ON -DENABLE_LCMS=OFF -DENABLE_LIBCURL=OFF -DENABLE_HARFBUZZ=OFF -DZLIB_USE_STATIC_LIBS=TRUE -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_INSTALL_PREFIX=runtime-install"
+            "flags": "-DBUILD_SHARED_LIBS=OFF -DENABLE_UTILS=ON -DENABLE_CPP=OFF -DFONT_CONFIGURATION=generic -DENABLE_NSS3=OFF -DENABLE_GPGME=OFF -DENABLE_LIBTIFF=OFF -DENABLE_BOOST=OFF -DENABLE_GLIB=OFF -DENABLE_GOBJECT_INTROSPECTION=OFF -DENABLE_QT5=OFF -DENABLE_QT6=OFF -DENABLE_LIBOPENJPEG=OFF -DENABLE_LIBJPEG=OFF -DENABLE_LIBPNG=ON -DENABLE_LCMS=OFF -DENABLE_LIBCURL=OFF -DENABLE_HARFBUZZ=OFF -DZLIB_USE_STATIC_LIBS=TRUE -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_INSTALL_PREFIX=runtime-install"
           },
           "environment": {
             "CC": "cl",
@@ -1061,6 +1069,7 @@
               "build",
               "-G",
               "Ninja",
+              "-DBUILD_SHARED_LIBS=OFF",
               "-DENABLE_UTILS=ON",
               "-DENABLE_CPP=OFF",
               "-DFONT_CONFIGURATION=generic",
@@ -1141,7 +1150,6 @@
         "identity": "github-hosted:ubuntu-24.04",
         "tools": [
           "tar",
-          "dpkg-deb",
           "cmake",
           "ninja",
           "gcc",
@@ -1225,25 +1233,30 @@
           "name": "libreoffice",
           "materialization": "prebuilt",
           "sourceComponent": "libreoffice-linux-x64",
-          "sourceArchiveFormat": "tar.gz",
-          "sourceDirectory": "LibreOffice_26.2.6.3_Linux_x86-64_deb/DEBS",
+          "sourceArchiveFormat": "tar.xz",
+          "sourceDirectory": "codex-primary-runtime/dependencies/native/libreoffice-headless",
           "toolchain": {
-            "distribution": "TheDocumentFoundation-26.2.6-DEB",
-            "extraction": "dpkg-deb-readonly"
+            "distribution": "OpenAI Codex Primary Runtime 26.1205.10035"
           },
           "environment": {},
           "commands": [],
           "outputs": [
             {
               "kind": "directory",
-              "source": "runtime-root/opt/libreoffice26.2",
+              "source": "libreoffice",
               "destination": "dependencies/native/libreoffice"
+            },
+            {
+              "kind": "file",
+              "source": "manifest.json",
+              "destination": "dependencies/native/libreoffice/manifest.json"
             }
           ],
           "closure": {
             "mode": "directory",
             "entrypoints": [
-              "dependencies/native/libreoffice/program/soffice"
+              "dependencies/native/libreoffice/program/soffice",
+              "dependencies/native/libreoffice/program/soffice.bin"
             ]
           }
         },

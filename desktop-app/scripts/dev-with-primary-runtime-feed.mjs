@@ -10,7 +10,7 @@ import { createPrimaryRuntimeFeedServer } from '../../services/primary-runtime-f
 
 /**
  * Starts an already-built, signed local feed and launches Electron with only
- * the product-config path enabled. Runtime construction stays in the release
+ * the signed manifest path enabled. Runtime construction stays in the release
  * builder; this command intentionally cannot point Electron at a local root
  * or a direct archive override.
  */
@@ -30,34 +30,31 @@ export function resolvePrimaryRuntimeFeedDevelopmentConfiguration(env = process.
     tlsKeyPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY'),
     tlsCertPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT'),
     tlsCaPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA'),
-    configPublicKeys: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON'),
     manifestPublicKeys: requiredValue(
       env,
-      'DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON'
+      'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'
     ),
-    channel: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL'),
+    channel: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL'),
     host,
     port
   }
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(configuration.channel)) {
-    throw new Error('DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL is invalid.')
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL is invalid.')
   }
   return Object.freeze(configuration)
 }
 
 export function primaryRuntimeFeedChildEnvironment(configuration, baseEnvironment = process.env) {
-  const origin = `https://${configuration.host}:${configuration.port}`
+  const origin = `https://${runtimeFeedRequestHost(configuration.host, configuration.port)}`
   const environment = { ...baseEnvironment }
   for (const key of directRuntimeOverrides) delete environment[key]
   return {
     ...environment,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_URL: `${origin}/v1/runtime/config.json`,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_ALLOWED_ORIGINS: origin,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_ALLOWED_ORIGINS: origin,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_CHANNEL: configuration.channel,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_PUBLIC_KEYS_JSON: configuration.configPublicKeys,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_MANIFEST_PUBLIC_KEYS_JSON: configuration.manifestPublicKeys,
-    DASWORK_PRIMARY_RUNTIME_CONFIG_LOCAL_TEST_CA_PATH: configuration.tlsCaPath
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: `${origin}/v1/runtime/${configuration.channel}/LATEST.json`,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: origin,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: configuration.channel,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: configuration.manifestPublicKeys,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH: configuration.tlsCaPath
   }
 }
 
@@ -68,7 +65,6 @@ export async function startPrimaryRuntimeFeed(
   await publishRepository({
     repositoryRoot: configuration.repositoryRoot,
     stagedRoot: configuration.stagedRoot,
-    configPublicKeys: parseFeedPublicKeyring(configuration.configPublicKeys, 'config'),
     manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
     allowSyntheticTestOnly,
     allowCalibrationCandidate

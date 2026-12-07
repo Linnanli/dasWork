@@ -1,18 +1,23 @@
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
+import { promisify } from 'node:util'
 
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
+import JSZip from 'jszip'
 
 import {
   attachDiagnostics,
   closeApp,
   cleanupTempDirs,
   collectRendererLogs,
-  launchApp
+  launchApp,
+  repoRoot
 } from './support/app'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
+import { outboundCodexRequestParams } from './support/codexPackets'
 import {
   assistantMessageResponse,
   dynamicFunctionCallResponse,
@@ -22,7 +27,7 @@ import {
   startMockBackend
 } from './support/mockBackend'
 
-test('APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop registry', async ({
+test('APP-TOOLS-PROTOCOL routes a real app-server dynamic tool call through the desktop registry', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
@@ -56,7 +61,8 @@ test('APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop r
         // implementation.
         CODEX_APP_SERVER_BIN: undefined,
         NODE_ENV: 'test',
-        DASWORK_PRIMARY_RUNTIME_ROOT: runtimeRoot
+        DASWORK_PRIMARY_RUNTIME_ROOT: runtimeRoot,
+        DASWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME: '1'
       }
     })
     const page = await app.firstWindow()
@@ -75,8 +81,12 @@ test('APP-TOOLS-PROTOCOL routes a real app-server MCP call through the desktop r
     const resultText = functionCallOutputText(providerBodies[1], callId)
     expect(resultText).toBeTruthy()
     expect(resultText).toContain('Use only the following verified Primary Runtime paths.')
-    expect(resultText).toContain(`Runtime Node: ${join(runtimeRoot, 'bin', 'node')}`)
-    expect(resultText).toContain(`Runtime Node modules: ${join(runtimeRoot, 'node_modules')}`)
+    expect(resultText).toContain(
+      `Runtime Node: ${join(runtimeRoot, 'dependencies', 'node', 'bin', 'node')}`
+    )
+    expect(resultText).toContain(
+      `Runtime Node modules: ${join(runtimeRoot, 'dependencies', 'node', 'node_modules')}`
+    )
     expect(resultText).not.toContain('Primary Runtime root:')
     expect(resultText).not.toContain('nodePackages')
 
@@ -148,7 +158,8 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
       environment: {
         CODEX_APP_SERVER_BIN: undefined,
         NODE_ENV: 'test',
-        DASWORK_PRIMARY_RUNTIME_ROOT: initialRuntimeRoot
+        DASWORK_PRIMARY_RUNTIME_ROOT: initialRuntimeRoot,
+        DASWORK_PRIMARY_RUNTIME_ALLOW_SYNTHETIC_TEST_RUNTIME: '1'
       }
     })
     let page = await app.firstWindow()
@@ -156,6 +167,8 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
     await sendMessage(page, 'Create the thread with the initial desktop capability snapshot.')
     await expect(page.locator('[data-role="assistant"]')).toContainText('Initial thread completed.')
 
+    const initialThread = outboundCodexRequestParams(logs, 'thread/start').at(-1)
+    expect(dynamicToolNames(initialThread)).toContain('load_workspace_dependencies')
     const originalThreadId = await conversationId(page)
     expect(originalThreadId).toBeTruthy()
 
@@ -180,7 +193,7 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
       page.locator('[data-role="assistant"]').filter({ hasText: 'Resumed thread completed.' })
     ).toHaveCount(1)
 
-    const resumeParams = outboundRequestParams(logs, 'thread/resume').at(-1)
+    const resumeParams = outboundCodexRequestParams(logs, 'thread/resume').at(-1)
     expect(resumeParams).toBeDefined()
     expect(resumeParams).not.toHaveProperty('dynamicTools')
     // Enterprise resume restores Main-owned instructions and reconnects its
@@ -198,7 +211,7 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
       page.locator('[data-role="assistant"]').filter({ hasText: 'New thread completed.' })
     ).toHaveCount(1)
 
-    const newThreadParams = outboundRequestParams(logs, 'thread/start').at(-1)
+    const newThreadParams = outboundCodexRequestParams(logs, 'thread/start').at(-1)
     expect(newThreadParams).toBeDefined()
     expect(dynamicToolNames(newThreadParams)).toContain('read_thread_terminal')
     expect(dynamicToolNames(newThreadParams)).toContain('load_workspace_dependencies')
@@ -211,36 +224,30 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
 })
 
 async function createRuntimeFixture(): Promise<string> {
-  // This intentionally minimal directory proves only the app-server-to-registry
-  // protocol. It is never evidence for AT-E2E-01, which requires a signed Feed
-  // and a provenance-verified Primary Runtime archive.
-  const root = await mkdtemp(join(tmpdir(), 'daswork-app-tools-runtime-'))
-  await mkdir(join(root, 'bin'), { recursive: true })
-  await mkdir(join(root, 'node_modules', 'pptxgenjs'), { recursive: true })
-  await writeFile(join(root, 'bin', 'node'), '#!/bin/sh\n')
-  await writeFile(join(root, 'node_modules', 'pptxgenjs', 'index.js'), 'export {}\n')
-  await writeFile(
-    join(root, 'node_modules', 'pptxgenjs', 'package.json'),
-    JSON.stringify({ name: 'pptxgenjs', version: '4.0.1', main: './index.js' })
-  )
-  await writeFile(
-    join(root, 'runtime.json'),
-    JSON.stringify({
-      bundleFormatVersion: 2,
-      bundleVersion: 'e2e-fixture',
-      target: { platform: process.platform, arch: process.arch },
-      node: { path: 'bin/node', version: '22.0.0' },
-      nodePackages: [
-        {
-          name: 'pptxgenjs',
-          version: '4.0.1',
-          path: 'node_modules/pptxgenjs'
-        }
-      ]
-    })
-  )
-  await chmod(join(root, 'bin', 'node'), 0o755)
-  return realpath(root)
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'daswork-app-tools-runtime-')))
+  const buildRoot = join(root, 'synthetic-build')
+  try {
+    await promisify(execFile)(process.execPath, [
+      join(repoRoot, 'primary-runtime', 'scripts', 'build-synthetic-runtime.mjs'),
+      '--output',
+      buildRoot
+    ])
+    const target = `${process.platform}-${process.arch}`
+    const archive = join(buildRoot, 'targets', target, 'primary-runtime.zip')
+    const zip = await JSZip.loadAsync(await readFile(archive))
+    for (const entry of Object.values(zip.files)) {
+      if (entry.dir) continue
+      const output = join(root, entry.name)
+      await mkdir(dirname(output), { recursive: true })
+      const mode = typeof entry.unixPermissions === 'number' ? entry.unixPermissions & 0o777 : 0o600
+      await writeFile(output, await entry.async('nodebuffer'), { mode })
+    }
+    await rm(buildRoot, { recursive: true, force: true })
+    return root
+  } catch (error) {
+    await rm(root, { recursive: true, force: true })
+    throw error
+  }
 }
 
 async function conversationId(
@@ -285,36 +292,6 @@ async function openPersistedConversation(
     .locator('[data-slot="codex-sidebar"]')
     .getByRole('button', { name: title!, exact: true })
     .click()
-}
-
-function outboundRequestParams(
-  logs: readonly string[],
-  method: string
-): Array<Record<string, unknown>> {
-  return logs.flatMap((line) => {
-    const marker = '[codex packet] '
-    const index = line.indexOf(marker)
-    if (index < 0) return []
-
-    try {
-      const packet = JSON.parse(line.slice(index + marker.length)) as {
-        direction?: unknown
-        message?: { method?: unknown; params?: unknown }
-      }
-      if (
-        packet.direction !== 'outbound' ||
-        packet.message?.method !== method ||
-        !packet.message.params ||
-        typeof packet.message.params !== 'object' ||
-        Array.isArray(packet.message.params)
-      ) {
-        return []
-      }
-      return [packet.message.params]
-    } catch {
-      return []
-    }
-  })
 }
 
 function dynamicToolNames(params: Record<string, unknown> | undefined): string[] {

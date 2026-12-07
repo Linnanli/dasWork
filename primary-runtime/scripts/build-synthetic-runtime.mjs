@@ -5,6 +5,12 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  assertRuntimeBundleFiles,
+  assertRuntimeBundleManifest,
+  pythonPackageMetadataPath,
+  runtimeBundleFormatVersion,
+} from "../bundle-manifest.mjs";
 import { canonicalFileManifest, sha256 } from "./source-lock.mjs";
 import { writeStoredZipArchive } from "./zip-writer.mjs";
 
@@ -118,9 +124,29 @@ export async function buildSyntheticRuntime(options) {
 
 function syntheticRuntimeEntries({ target, version }) {
   const [platform, arch] = target.split("-");
+  const skillPath = "skills/officecli/SKILL.md";
+  const skill = `---
+name: officecli
+description: Synthetic OfficeCLI marker.
+---
+
+Engineering fixture ${version}.
+`;
+  const sourcePath = "provenance/synthetic-source-lock.json";
+  const source = textEntry(sourcePath, syntheticSourceLock());
+  const pythonPackages = ["python-pptx", "Pillow", "XlsxWriter"].map((name) => ({
+    name,
+    version: "0.0.0",
+    path: "dependencies/python/packages",
+  }));
+  const binaries = ["officecli", "pdfinfo", "pdftoppm", "soffice"].map((name) => ({
+    name,
+    path: `dependencies/bin/${name}${platform === "win32" ? ".exe" : ""}`,
+    required: true,
+  }));
   const runtimeManifest = {
-    bundleFormatVersion: 1,
-    bundleVersion: `${version}+${target}`,
+    bundleFormatVersion: runtimeBundleFormatVersion,
+    bundleVersion: version,
     target: { platform, arch },
     node: {
       path: "dependencies/node/bin/node",
@@ -128,11 +154,25 @@ function syntheticRuntimeEntries({ target, version }) {
     },
     nodePackages: [
       {
+        name: "pptxgenjs",
+        version: packageVersion,
+        path: "dependencies/node/node_modules/pptxgenjs",
+      },
+      {
         name: packageName,
         version: packageVersion,
         path: "dependencies/node/node_modules/@daswork/test-artifact-tool",
       },
     ],
+    python: {
+      path: "dependencies/python/bin/python",
+      version: "0.0.0-synthetic",
+      packages: pythonPackages,
+    },
+    binaries,
+    fonts: [{ name: "noto-sans-cjk-sc", path: "fonts/synthetic.otf" }],
+    bundledSkills: [{ path: skillPath, sha256: sha256(skill), sizeBytes: Buffer.byteLength(skill) }],
+    sourceDigests: [{ path: sourcePath, sha256: sha256(source.data) }],
     bundledPlugins: [
       {
         marketplace: pluginBundleName,
@@ -197,8 +237,29 @@ function syntheticRuntimeEntries({ target, version }) {
     ],
   };
 
-  return [
+  const entries = [
     textEntry("runtime.json", runtimeManifest),
+    source,
+    { path: skillPath, data: skill },
+    { path: "fonts/synthetic.otf", data: "Synthetic font fixture\n" },
+    ...[runtimeManifest.python.path, ...binaries.map((binary) => binary.path)].map((path) => ({
+      path,
+      mode: 0o100755,
+      data: "#!/bin/sh\necho 'Synthetic Runtime does not provide a real document tool' >&2\nexit 90\n",
+    })),
+    ...pythonPackages.map((entry) => ({
+      path: pythonPackageMetadataPath(entry),
+      data: `Name: ${entry.name}
+Version: ${entry.version}
+`,
+    })),
+    textEntry("dependencies/node/node_modules/pptxgenjs/package.json", {
+      name: "pptxgenjs",
+      version: packageVersion,
+      main: "./index.js",
+    }),
+    { path: "dependencies/node/node_modules/pptxgenjs/index.js", data: "module.exports = {};\n" },
+
     {
       path: "dependencies/node/bin/node",
       mode: 0o100755,
@@ -253,6 +314,9 @@ function syntheticRuntimeEntries({ target, version }) {
       data: syntheticPluginSkill(),
     },
   ];
+  assertRuntimeBundleManifest(runtimeManifest, { allowSynthetic: true });
+  assertRuntimeBundleFiles(runtimeManifest, new Set(entries.map((entry) => entry.path)));
+  return entries;
 }
 
 function syntheticSourceLock() {

@@ -1,19 +1,10 @@
 import { createHash } from 'node:crypto'
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  realpath,
-  rm,
-  symlink,
-  writeFile
-} from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import JSZip from 'jszip'
+import { pythonPackageMetadataPath } from '../../../../primary-runtime/bundle-manifest.mjs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -30,11 +21,7 @@ import {
   type PrimaryRuntimeInstallCallError,
   type PrimaryRuntimeTelemetryEvent
 } from './PrimaryRuntimeService'
-import type {
-  PrimaryRuntimeDiagnostic,
-  PrimaryRuntimeManifest,
-  PrimaryRuntimeReleaseDescriptor
-} from './primaryRuntimeTypes'
+import type { PrimaryRuntimeManifest, PrimaryRuntimeReleaseDescriptor } from './primaryRuntimeTypes'
 
 const directories: string[] = []
 
@@ -58,122 +45,12 @@ describe('PrimaryRuntime manifest parsing', () => {
     ).toThrow()
   })
 
-  it('normalizes a legacy v2 manifest only for migration diagnostics', () => {
-    expect(
-      parsePrimaryRuntimeManifest({
-        artifactToolVersion: '2.8.59',
-        bundleFormatVersion: 2,
-        bundleVersion: '26.904.11930',
-        bundledPlugins: ['plugins/openai-primary-runtime'],
-        nativeDependencies: ['libreoffice-headless', 'poppler'],
-        nodeVersion: 'v24.19.0',
-        pythonVersion: '3.12.14',
-        targetArch: process.arch,
-        targetPlatform: process.platform
-      })
-    ).toMatchObject({
-      bundleFormatVersion: 2,
-      target: { platform: process.platform, arch: process.arch },
-      node: { path: 'dependencies/node/bin/node', version: 'v24.19.0' },
-      nodePackages: [
-        {
-          name: '@oai/artifact-tool',
-          version: '2.8.59',
-          path: 'dependencies/node/node_modules/@oai/artifact-tool'
-        }
-      ]
-    })
-  })
-
-  it('accepts the generic v2 release schema without a legacy package identity', () => {
-    const manifest = parsePrimaryRuntimeManifest({
-      bundleFormatVersion: 2,
-      bundleVersion: '2026.9.12-generic',
-      target: { platform: process.platform, arch: process.arch },
-      node: { path: 'dependencies/node/bin/node', version: '24.19.0' },
-      nodePackages: [
-        {
-          name: 'pptxgenjs',
-          version: '4.0.1',
-          path: 'dependencies/node/node_modules/pptxgenjs'
-        }
-      ],
-      bundledPlugins: [
-        {
-          marketplace: 'daswork-presentation-skill',
-          path: 'plugins/daswork-presentation-skill'
-        }
-      ],
-      sourceDigests: [
-        {
-          path: 'THIRD_PARTY_NOTICES.md',
-          sha256: 'a'.repeat(64)
-        }
-      ]
-    })
-    expect(manifest).toMatchObject({
-      bundleFormatVersion: 2,
-      bundleVersion: '2026.9.12-generic',
-      nodePackages: [{ name: 'pptxgenjs' }]
-    })
-    expect(manifest).not.toHaveProperty('legacyV2')
-  })
-
-  it('accepts a v3 OfficeCLI release schema without Node packages', () => {
-    const skill = '# OfficeCLI\n'
-    expect(
-      parsePrimaryRuntimeManifest({
-        bundleFormatVersion: 3,
-        bundleVersion: '2026.9.27-officecli',
-        target: { platform: process.platform, arch: process.arch },
-        binaries: [{ name: 'officecli', path: 'bin/officecli', required: true }],
-        bundledSkills: [
-          {
-            path: 'skills/officecli/SKILL.md',
-            sha256: createHash('sha256').update(skill).digest('hex')
-          }
-        ],
-        sourceDigests: [
-          {
-            path: 'THIRD_PARTY_NOTICES.md',
-            sha256: 'b'.repeat(64)
-          }
-        ]
-      })
-    ).toMatchObject({
-      bundleFormatVersion: 3,
-      binaries: [{ name: 'officecli', path: 'bin/officecli' }]
-    })
-
-    expect(() =>
-      parsePrimaryRuntimeManifest({
-        bundleFormatVersion: 3,
-        bundleVersion: '2026.9.27-officecli',
-        target: { platform: process.platform, arch: process.arch },
-        binaries: [{ name: 'soffice', path: 'bin/soffice' }],
-        bundledSkills: [
-          {
-            path: 'skills/officecli/SKILL.md',
-            sha256: createHash('sha256').update(skill).digest('hex')
-          }
-        ]
-      })
-    ).toThrow()
-    expect(() =>
-      parsePrimaryRuntimeManifest({
-        bundleFormatVersion: 3,
-        bundleVersion: '2026.9.27-officecli',
-        target: { platform: process.platform, arch: process.arch },
-        binaries: [{ name: 'officecli', path: 'bin/officecli', required: true }]
-      })
-    ).toThrow()
-  })
-
   it('only accepts the fixed repository-owned synthetic marker and package name', () => {
     expect(
       parsePrimaryRuntimeManifest({
         ...manifest(),
         nodePackages: [
+          ...manifest().nodePackages,
           {
             name: '@daswork/test-artifact-tool',
             version: '0.0.0-synthetic',
@@ -282,45 +159,6 @@ describe('PrimaryRuntimeService', () => {
     expect(JSON.stringify(status)).not.toContain(root)
   })
 
-  it('treats a readable legacy v2 Runtime as outdated even when the version label matches', async () => {
-    const diagnostics = new PrimaryRuntimeDiagnostics()
-    const root = await fixtureRuntime()
-    const legacyDiagnostic = {
-      status: 'ready',
-      root,
-      manifest: { ...manifest(), legacyV2: true },
-      dependencies: {
-        root,
-        bundleVersion: '2026.9.6-fixture',
-        node: { path: join(root, 'bin', 'node') },
-        nodePackages: [{ name: 'pptxgenjs', path: join(root, 'node_modules', 'pptxgenjs') }],
-        binaries: [],
-        fonts: []
-      },
-      issues: []
-    } satisfies PrimaryRuntimeDiagnostic
-    vi.spyOn(diagnostics, 'diagnose').mockResolvedValue(legacyDiagnostic)
-    const service = new PrimaryRuntimeService({
-      locator: { locate: async () => ({ kind: 'development', path: root }) },
-      diagnostics,
-      releaseProvider: {
-        getRelease: async () => ({
-          version: '2026.9.6-fixture',
-          archiveFormat: 'zip',
-          archiveSizeBytes: 1,
-          archiveSha256: '0'.repeat(64)
-        }),
-        downloadArchive: vi.fn()
-      }
-    })
-
-    await expect(service.checkForUpdate()).resolves.toEqual({
-      available: true,
-      version: '2026.9.6-fixture',
-      activeVersion: '2026.9.6-fixture'
-    })
-  })
-
   it('does not install on an unsupported target', async () => {
     const diagnostics = new PrimaryRuntimeDiagnostics()
     const root = await fixtureRuntime()
@@ -392,8 +230,8 @@ describe('PrimaryRuntimeService', () => {
     expect(result.node).toBe(join(root, 'bin', 'node'))
     expect(result.nodeModules).toBe(join(root, 'node_modules'))
     expect(result.python).toBe(join(root, 'bin', 'python'))
-    expect(result.pythonPackages).toEqual([join(root, 'python-packages', 'pptx-tools')])
-    expect(result.binaries).toMatchObject({ libreoffice: join(root, 'bin', 'libreoffice') })
+    expect(result.pythonPackages).toEqual([join(root, 'python-packages')])
+    expect(result.binaries).toMatchObject({ soffice: join(root, 'bin', 'soffice') })
     expect(result.fonts).toMatchObject({
       'noto-sans-cjk-sc': join(root, 'fonts', 'NotoSansCJKsc-Regular.otf')
     })
@@ -405,40 +243,8 @@ describe('PrimaryRuntimeService', () => {
     expect(result.text).not.toContain('Primary Runtime root:')
   })
 
-  it('loads OfficeCLI workspace dependencies from a healthy v3 runtime without inventing Node paths', async () => {
-    const root = await fixtureOfficeCliRuntime()
-    const service = new PrimaryRuntimeService({
-      locator: { locate: async () => ({ kind: 'development', path: root }) },
-      diagnostics: new PrimaryRuntimeDiagnostics()
-    })
-
-    const diagnostic = await service.diagnoseDependencies()
-    const result = await service.loadDependencies()
-
-    expect(diagnostic).toMatchObject({
-      status: 'ready',
-      manifest: { bundleFormatVersion: 3 },
-      dependencies: {
-        nodePackages: [],
-        binaries: [
-          expect.objectContaining({ name: 'officecli', path: join(root, 'bin', 'officecli') })
-        ]
-      }
-    })
-    expect(result).toMatchObject({
-      bundleVersion: '2026.9.27-officecli',
-      binaries: { officecli: join(root, 'bin', 'officecli') }
-    })
-    expect(result).not.toHaveProperty('node')
-    expect(result).not.toHaveProperty('nodeModules')
-    expect(result.text).toContain(`OfficeCLI: ${join(root, 'bin', 'officecli')}`)
-    expect(result.text).toContain('do not fall back to PATH lookup')
-    expect(result.text).not.toContain('Runtime Node:')
-    expect(result.text).not.toContain('Runtime Node modules:')
-  })
-
-  it('does not publish v3 workspace dependencies when the OfficeCLI binary is missing', async () => {
-    const root = await fixtureOfficeCliRuntime()
+  it('refuses workspace dependency paths when the OfficeCLI binary is missing', async () => {
+    const root = await fixtureRuntime()
     await rm(join(root, 'bin', 'officecli'), { force: true })
     const service = new PrimaryRuntimeService({
       locator: { locate: async () => ({ kind: 'development', path: root }) },
@@ -447,20 +253,17 @@ describe('PrimaryRuntimeService', () => {
 
     await expect(new PrimaryRuntimeDiagnostics().diagnose(root)).resolves.toMatchObject({
       status: 'broken',
-      issues: expect.arrayContaining([
-        expect.objectContaining({ code: 'missing-file' }),
-        expect.objectContaining({ code: 'missing-binary' })
-      ])
+      issues: expect.arrayContaining([expect.objectContaining({ code: 'missing-file' })])
     })
     await expect(service.loadDependencies()).rejects.toMatchObject({
       name: 'PrimaryRuntimeUnavailableError',
       status: 'broken',
-      issues: expect.arrayContaining([expect.objectContaining({ code: 'missing-binary' })])
+      issues: expect.arrayContaining([expect.objectContaining({ code: 'missing-file' })])
     })
   })
 
-  it('does not publish v3 workspace dependencies when the OfficeCLI skill is missing or altered', async () => {
-    const root = await fixtureOfficeCliRuntime()
+  it('refuses workspace dependency paths when the OfficeCLI skill is missing or altered', async () => {
+    const root = await fixtureRuntime()
     await rm(join(root, 'skills', 'officecli', 'SKILL.md'), { force: true })
     const service = new PrimaryRuntimeService({
       locator: { locate: async () => ({ kind: 'development', path: root }) },
@@ -473,7 +276,7 @@ describe('PrimaryRuntimeService', () => {
       issues: expect.arrayContaining([expect.objectContaining({ code: 'missing-file' })])
     })
 
-    const alteredRoot = await fixtureOfficeCliRuntime()
+    const alteredRoot = await fixtureRuntime()
     await writeFile(join(alteredRoot, 'skills', 'officecli', 'SKILL.md'), '# altered\n')
     const alteredService = new PrimaryRuntimeService({
       locator: { locate: async () => ({ kind: 'development', path: alteredRoot }) },
@@ -530,108 +333,11 @@ describe('PrimaryRuntimeService', () => {
     })
   })
 
-  it('validates each generic v2 plugin descriptor and source receipt before publishing paths', async () => {
-    const root = await fixtureRuntime()
-    const receipt = 'reference Runtime receipt\n'
-    const receiptSha256 = createHash('sha256').update(receipt).digest('hex')
-    await mkdir(join(root, 'plugins', 'presentation-skill'), { recursive: true })
-    await writeFile(join(root, 'THIRD_PARTY_NOTICES.md'), receipt)
-    await writeFile(
-      join(root, 'runtime.json'),
-      JSON.stringify(
-        manifest({
-          bundledPlugins: [
-            { marketplace: 'daswork-presentation-skill', path: 'plugins/presentation-skill' }
-          ],
-          sourceDigests: [{ path: 'THIRD_PARTY_NOTICES.md', sha256: 'a'.repeat(64) }]
-        }),
-        null,
-        2
-      )
-    )
-
-    await expect(new PrimaryRuntimeDiagnostics().diagnose(root)).resolves.toMatchObject({
-      status: 'broken',
-      issues: expect.arrayContaining([
-        expect.objectContaining({ code: 'missing-plugin-marketplace' }),
-        expect.objectContaining({ code: 'source-digest-mismatch' })
-      ])
-    })
-
-    await mkdir(join(root, 'plugins', 'presentation-skill', '.agents', 'plugins'), {
-      recursive: true
-    })
-    await writeFile(
-      join(root, 'plugins', 'presentation-skill', '.agents', 'plugins', 'marketplace.json'),
-      '{}\n'
-    )
-    await writeFile(
-      join(root, 'runtime.json'),
-      JSON.stringify(
-        manifest({
-          bundledPlugins: [
-            { marketplace: 'daswork-presentation-skill', path: 'plugins/presentation-skill' }
-          ],
-          sourceDigests: [{ path: 'THIRD_PARTY_NOTICES.md', sha256: receiptSha256 }]
-        }),
-        null,
-        2
-      )
-    )
-
-    await expect(new PrimaryRuntimeDiagnostics().diagnose(root)).resolves.toMatchObject({
-      status: 'ready'
-    })
-
-    const skill = '# Verified Runtime skill\n'
-    const skillPath = join(
-      root,
-      'plugins',
-      'presentation-skill',
-      'plugins',
-      'presentation-skill',
-      'skills',
-      'presentation-skill',
-      'SKILL.md'
-    )
-    await mkdir(dirname(skillPath), { recursive: true })
-    await writeFile(skillPath, skill)
-    await writeFile(
-      join(root, 'runtime.json'),
-      JSON.stringify(
-        manifest({
-          bundledPlugins: [
-            { marketplace: 'daswork-presentation-skill', path: 'plugins/presentation-skill' }
-          ],
-          bundledSkills: [
-            {
-              path: 'plugins/presentation-skill/plugins/presentation-skill/skills/presentation-skill/SKILL.md',
-              sha256: createHash('sha256').update(skill).digest('hex')
-            }
-          ],
-          sourceDigests: [{ path: 'THIRD_PARTY_NOTICES.md', sha256: receiptSha256 }]
-        }),
-        null,
-        2
-      )
-    )
-
-    await expect(new PrimaryRuntimeDiagnostics().diagnose(root)).resolves.toMatchObject({
-      status: 'ready'
-    })
-    await writeFile(skillPath, '# Altered Runtime skill\n')
-    await expect(new PrimaryRuntimeDiagnostics().diagnose(root)).resolves.toMatchObject({
-      status: 'broken',
-      issues: expect.arrayContaining([
-        expect.objectContaining({ code: 'bundled-skill-digest-mismatch' })
-      ])
-    })
-  })
-
   it('rejects synthetic Runtime manifests unless this explicit test lane is enabled', async () => {
     const root = await fixtureRuntime()
     const syntheticManifest = manifest({
       nodePackages: [
+        ...manifest().nodePackages,
         {
           name: '@daswork/test-artifact-tool',
           version: '0.0.0-synthetic',
@@ -643,7 +349,6 @@ describe('PrimaryRuntimeService', () => {
         requiredNodePackage: '@daswork/test-artifact-tool'
       }
     })
-    await rm(join(root, 'node_modules', 'pptxgenjs'), { recursive: true, force: true })
     await mkdir(join(root, 'node_modules', '@daswork', 'test-artifact-tool'), { recursive: true })
     await writeFile(
       join(root, 'node_modules', '@daswork', 'test-artifact-tool', 'package.json'),
@@ -760,8 +465,10 @@ describe('PrimaryRuntimeService', () => {
       bundleVersion: 'macos-bundle-executable',
       manifestOverrides: {
         binaries: [
+          ...manifest().binaries.filter((binary) => binary.name !== 'soffice'),
           {
             name: 'soffice',
+            required: true,
             path: 'dependencies/native/libreoffice/LibreOffice.app/Contents/MacOS/soffice'
           }
         ]
@@ -832,224 +539,42 @@ describe('PrimaryRuntimeService', () => {
     })
   })
 
-  it('restores the previous Runtime when post-install configuration fails', async () => {
-    const cacheRoot = await fixtureDirectory()
-    await publishFixtureRuntime(cacheRoot, 'old-healthy')
-    const archive = await releaseArchive({ bundleVersion: 'plugin-sync-failure' })
-    const postActivationVersions: Array<string | null> = []
-    const service = new PrimaryRuntimeService({
-      locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
-      cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics(),
-      releaseProvider: {
-        getRelease: async () => archive.descriptor,
-        downloadArchive: (descriptor, destinationPath) =>
-          writeFixtureArchive(descriptor, archive.bytes, destinationPath)
-      },
-      postActivation: async (result) => {
-        postActivationVersions.push(result?.version ?? null)
-        if (result?.version === 'plugin-sync-failure') {
-          throw new Error('Runtime plugin synchronization failed.')
-        }
-      }
-    })
-
-    await expect(service.installOrRepair()).rejects.toThrow('plugin synchronization failed')
-    await expect(service.loadDependencies()).resolves.toMatchObject({
-      bundleVersion: 'old-healthy'
-    })
-    expect(postActivationVersions).toEqual(['plugin-sync-failure', 'old-healthy'])
-    await expect(service.getUserStatus()).resolves.toMatchObject({
-      state: 'failed',
-      currentVersion: 'old-healthy',
-      targetVersion: 'plugin-sync-failure',
-      failureCategory: 'post_install_failed',
-      failureStage: 'sync_plugins',
-      failureDomain: 'post_install',
-      errorCode: 'primary_runtime_post_install_failed',
-      retryable: false,
-      runtimeActive: true,
-      pluginReady: false
-    })
-  })
-
-  it('leaves fresh installs unavailable when post-install configuration fails', async () => {
-    const cacheRoot = await fixtureDirectory()
-    const archive = await releaseArchive({ bundleVersion: 'fresh-plugin-sync-failure' })
-    const service = new PrimaryRuntimeService({
-      locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
-      cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics(),
-      releaseProvider: {
-        getRelease: async () => archive.descriptor,
-        downloadArchive: (descriptor, destinationPath) =>
-          writeFixtureArchive(descriptor, archive.bytes, destinationPath)
-      },
-      postActivation: async (result) => {
-        if (result?.version === 'fresh-plugin-sync-failure') {
-          throw new Error('Runtime plugin synchronization failed.')
-        }
-      }
-    })
-
-    await expect(service.installOrRepair()).rejects.toThrow('plugin synchronization failed')
-    await expect(service.loadDependencies()).rejects.toMatchObject({
-      name: 'PrimaryRuntimeUnavailableError'
-    })
-    await expect(service.getUserStatus()).resolves.toMatchObject({
-      state: 'failed',
-      targetVersion: 'fresh-plugin-sync-failure',
-      failureCategory: 'post_install_failed',
-      failureStage: 'sync_plugins',
-      failureDomain: 'post_install',
-      runtimeActive: false,
-      pluginReady: false
-    })
-  })
-
-  it('runs post-activation recovery before clearing an interrupted activation journal', async () => {
-    const cacheRoot = await fixtureDirectory()
-    await publishFixtureRuntime(cacheRoot, 'old-healthy')
-    const previousPointer = await new PrimaryRuntimeActivePointer(cacheRoot).read()
-    await publishFixtureRuntime(cacheRoot, 'interrupted-new-runtime')
-    const nextPointer = await new PrimaryRuntimeActivePointer(cacheRoot).read()
-    expect(previousPointer).not.toBeNull()
-    expect(nextPointer).not.toBeNull()
-    await writeFile(
-      join(cacheRoot, 'activation-journal.json'),
-      `${JSON.stringify({
-        schemaVersion: 1,
-        operationId: 'e9921a99-d8c3-4bb8-b7f2-6f5a19ef1ee2',
-        phase: 'readback',
-        prepared: {
-          version: nextPointer!.version,
-          archiveSha256: nextPointer!.archiveSha256,
-          versionDirectory: nextPointer!.directory,
-          manifestSha256: nextPointer!.manifestSha256
-        },
-        previousPointer
-      })}\n`,
-      'utf8'
-    )
-    const recoveredVersions: Array<string | null> = []
-    const service = new PrimaryRuntimeService({
-      locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
-      cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics(),
-      releaseProvider: {
-        getRelease: async () => {
-          throw new Error('not used')
-        },
-        downloadArchive: vi.fn()
-      },
-      postActivation: async (result) => {
-        recoveredVersions.push(result?.version ?? null)
-        await expect(service.diagnoseDependencies()).resolves.toMatchObject({
-          status: 'ready',
-          manifest: expect.objectContaining({ bundleVersion: 'old-healthy' })
-        })
-      }
-    })
-
-    await expect(service.diagnoseDependencies()).resolves.toMatchObject({
-      status: 'ready',
-      manifest: expect.objectContaining({ bundleVersion: 'old-healthy' })
-    })
-    expect(recoveredVersions).toEqual(['old-healthy'])
-    await expect(readFile(join(cacheRoot, 'activation-journal.json'))).rejects.toMatchObject({
-      code: 'ENOENT'
-    })
-  })
-
-  it('keeps an interrupted fresh activation journal until a recovery hook is registered', async () => {
-    const cacheRoot = await fixtureDirectory()
-    await publishFixtureRuntime(cacheRoot, 'interrupted-fresh-runtime')
-    const pointer = await new PrimaryRuntimeActivePointer(cacheRoot).read()
-    expect(pointer).not.toBeNull()
-    await writeFile(
-      join(cacheRoot, 'activation-journal.json'),
-      `${JSON.stringify({
-        schemaVersion: 1,
-        operationId: 'b513826c-fdd7-4028-9779-1cf99a7b711a',
-        phase: 'readback',
-        prepared: {
-          version: pointer!.version,
-          archiveSha256: pointer!.archiveSha256,
-          versionDirectory: pointer!.directory,
-          manifestSha256: pointer!.manifestSha256
-        },
-        previousPointer: null
-      })}\n`,
-      'utf8'
-    )
-    const service = new PrimaryRuntimeService({
-      locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
-      cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics(),
-      releaseProvider: {
-        getRelease: async () => {
-          throw new Error('not used')
-        },
-        downloadArchive: vi.fn()
-      }
-    })
-
-    await expect(service.diagnoseDependencies()).resolves.toMatchObject({
-      status: 'ready',
-      manifest: expect.objectContaining({ bundleVersion: 'interrupted-fresh-runtime' })
-    })
-    await expect(readFile(join(cacheRoot, 'activation-journal.json'), 'utf8')).resolves.toContain(
-      'b513826c-fdd7-4028-9779-1cf99a7b711a'
-    )
-
-    const recovered: Array<string | null> = []
-    service.setPostActivationHook(async (result) => {
-      recovered.push(result?.version ?? null)
-    })
-    await expect(service.diagnoseDependencies({ recoverActivation: false })).resolves.toMatchObject(
-      {
-        status: 'ready',
-        manifest: expect.objectContaining({ bundleVersion: 'interrupted-fresh-runtime' })
-      }
-    )
-    expect(recovered).toEqual([])
-    await expect(readFile(join(cacheRoot, 'activation-journal.json'), 'utf8')).resolves.toContain(
-      'b513826c-fdd7-4028-9779-1cf99a7b711a'
-    )
-
-    await expect(service.diagnoseDependencies()).resolves.toMatchObject({
-      status: 'missing'
-    })
-    expect(recovered).toEqual([null])
-    await expect(readFile(join(cacheRoot, 'activation-journal.json'))).rejects.toMatchObject({
-      code: 'ENOENT'
-    })
-  })
-
   it('preserves the precise safe stage when skill catalog reload fails', async () => {
     const cacheRoot = await fixtureDirectory()
     await publishFixtureRuntime(cacheRoot, 'old-healthy')
     const archive = await releaseArchive({ bundleVersion: 'skill-reload-failure' })
+    const diagnostics = new PrimaryRuntimeDiagnostics()
+    const diagnose = vi.spyOn(diagnostics, 'diagnose')
+    const getRelease = vi.fn(async () => archive.descriptor)
+    const postActivation = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new PrimaryRuntimePostInstallError('reload_skills', 'Skills catalog reload failed.')
+      )
     const service = new PrimaryRuntimeService({
       locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
       cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics(),
+      diagnostics,
       releaseProvider: {
-        getRelease: async () => archive.descriptor,
+        getRelease,
         downloadArchive: (descriptor, destinationPath) =>
           writeFixtureArchive(descriptor, archive.bytes, destinationPath)
       },
-      postActivation: async (result) => {
-        if (result?.version === 'skill-reload-failure') {
-          throw new PrimaryRuntimePostInstallError('reload_skills', 'Skills catalog reload failed.')
-        }
-      }
+      postActivation
     })
 
     await expect(service.install()).rejects.toThrow('Skills catalog reload failed')
+    const activeRoot = releaseRoot(cacheRoot, archive.descriptor)
+    expect(diagnose.mock.calls.filter(([path]) => path === activeRoot)).toHaveLength(1)
+    const pointer = new PrimaryRuntimeActivePointer(cacheRoot)
+    const selected = await pointer.read()
+    expect(selected).toMatchObject({
+      archiveSha256: archive.descriptor.archiveSha256,
+      previous: { version: 'old-healthy' }
+    })
     await expect(service.getUserStatus()).resolves.toMatchObject({
       state: 'failed',
-      currentVersion: 'old-healthy',
+      currentVersion: 'skill-reload-failure',
       targetVersion: 'skill-reload-failure',
       failureCategory: 'post_install_failed',
       failureStage: 'reload_skills',
@@ -1057,6 +582,51 @@ describe('PrimaryRuntimeService', () => {
       runtimeActive: true,
       pluginReady: false
     })
+
+    getRelease.mockRejectedValue(new Error('feed offline'))
+    await expect(service.repair()).resolves.toMatchObject({
+      activeRoot,
+      archiveSha256: archive.descriptor.archiveSha256
+    })
+    expect(getRelease).toHaveBeenCalledTimes(1)
+    expect(postActivation).toHaveBeenLastCalledWith(
+      expect.objectContaining({ activeRoot, version: 'skill-reload-failure' })
+    )
+    expect(await pointer.read()).toEqual(selected)
+    await expect(service.getUserStatus()).resolves.toMatchObject({
+      state: 'ready',
+      currentVersion: 'skill-reload-failure',
+      pluginReady: true
+    })
+  })
+
+  it('clears the Skill failure when reconnect reconciles the current Runtime', async () => {
+    const cacheRoot = await fixtureDirectory()
+    const archive = await releaseArchive({ bundleVersion: 'skill-reconnect-repair' })
+    const service = runtimeServiceWithRelease(cacheRoot, archive)
+    const reconcile = vi.fn(async () => {
+      throw new PrimaryRuntimePostInstallError('reload_skills', 'Connection lost during reload.')
+    })
+    const isSkillReady = vi.fn(() => false)
+    service.setPostActivationHook(reconcile, isSkillReady)
+    await expect(service.install()).rejects.toThrow('Connection lost during reload')
+    const diagnostic = await service.diagnoseDependencies()
+
+    service.notifySkillStatusChanged(diagnostic)
+    await expect(service.getUserStatus()).resolves.toMatchObject({
+      state: 'failed',
+      failureStage: 'reload_skills',
+      pluginReady: false
+    })
+
+    isSkillReady.mockReturnValue(true)
+    service.notifySkillStatusChanged(diagnostic)
+    await expect(service.getUserStatus()).resolves.toMatchObject({
+      state: 'ready',
+      currentVersion: 'skill-reconnect-repair',
+      pluginReady: true
+    })
+    await expect(service.getUpdateStatus()).resolves.toMatchObject({ status: 'idle' })
   })
 
   it('maps missing authorization or provenance to a non-bypassable recovery path', async () => {
@@ -1119,10 +689,10 @@ describe('PrimaryRuntimeService', () => {
 
   it.each([
     [
-      'expired config',
-      'Primary Runtime config has expired.',
-      'Primary Runtime product-config 已过期。',
-      '请等待发布服务刷新 product-config 后重试；不会安装未成对验证的 Runtime。'
+      'expired manifest',
+      'Primary Runtime manifest has expired.',
+      'Primary Runtime manifest 已过期。',
+      '请等待发布服务刷新 manifest 后重试；当前已启用的 Runtime 不受影响。'
     ],
     [
       'invalid manifest signature',
@@ -1135,12 +705,6 @@ describe('PrimaryRuntimeService', () => {
       'Primary Runtime manifest metadata equivocation was detected.',
       'Primary Runtime 发布元数据与本机已接受的信任记录冲突。',
       '请联系管理员检查发布源和签名记录；应用会保留当前已启用的 Runtime。'
-    ],
-    [
-      'snapshot pair mismatch',
-      'Primary Runtime snapshot pair sequence mismatch: config 10, manifest 9.',
-      'Primary Runtime 的 product-config 与 manifest 不是同一批发布元数据。',
-      '请等待发布服务完成同一序列的元数据刷新后重试；这次不会写入新的信任状态。'
     ]
   ])(
     'surfaces %s feed failures with actionable plugin-center status',
@@ -1251,23 +815,6 @@ describe('PrimaryRuntimeService', () => {
     })
   })
 
-  it('migrates a healthy legacy active directory before it is next read', async () => {
-    const cacheRoot = await fixtureDirectory()
-    await fixtureRuntime(join(cacheRoot, 'active'), { bundleVersion: 'legacy-healthy' })
-    const service = new PrimaryRuntimeService({
-      locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
-      cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics()
-    })
-
-    await expect(service.loadDependencies()).resolves.toMatchObject({
-      bundleVersion: 'legacy-healthy'
-    })
-    const pointer = await new PrimaryRuntimeActivePointer(cacheRoot).read()
-    expect(pointer).toMatchObject({ version: 'legacy-healthy', archiveSha256: null })
-    expect((await readdir(cacheRoot)).includes('active')).toBe(false)
-  })
-
   it('does not install a descriptor above the configured size limit', async () => {
     const cacheRoot = await fixtureDirectory()
     const downloadArchive = vi.fn()
@@ -1307,6 +854,59 @@ describe('PrimaryRuntimeService', () => {
 
     await expect(service.install()).rejects.toThrow('enough free disk space')
     expect(downloadArchive).not.toHaveBeenCalled()
+  })
+
+  it('preflights only extraction when retrying with an already verified archive', async () => {
+    const cacheRoot = await fixtureDirectory()
+    const archive = await releaseArchive({
+      bundleVersion: 'cached-archive',
+      extraFiles: [{ path: 'resource.bin', content: 'x'.repeat(128 * 1024) }]
+    })
+    const availableDiskBytes = vi
+      .fn(async () => Number.MAX_SAFE_INTEGER)
+      .mockResolvedValueOnce(Number.MAX_SAFE_INTEGER)
+      .mockResolvedValueOnce(0)
+    const downloadArchive = vi.fn((descriptor, destinationPath) =>
+      writeFixtureArchive(descriptor, archive.bytes, destinationPath)
+    )
+    const service = new PrimaryRuntimeService({
+      locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
+      cacheRoot,
+      diagnostics: new PrimaryRuntimeDiagnostics(),
+      installerOptions: { availableDiskBytes },
+      releaseProvider: { getRelease: async () => archive.descriptor, downloadArchive }
+    })
+
+    await expect(service.install()).rejects.toThrow('enough free disk space')
+    expect(availableDiskBytes).toHaveBeenCalledTimes(2)
+    await expect(service.repair()).resolves.toMatchObject({ version: 'cached-archive' })
+    expect(availableDiskBytes).toHaveBeenCalledTimes(3)
+    expect(downloadArchive).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves the previous Runtime and discards the partial download after ENOSPC', async () => {
+    const cacheRoot = await fixtureDirectory()
+    await publishFixtureRuntime(cacheRoot, 'old-healthy')
+    const archive = await releaseArchive({ bundleVersion: 'disk-full-during-write' })
+    const service = new PrimaryRuntimeService({
+      locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
+      cacheRoot,
+      diagnostics: new PrimaryRuntimeDiagnostics(),
+      releaseProvider: {
+        getRelease: async () => archive.descriptor,
+        downloadArchive: async (_descriptor, destinationPath) => {
+          await mkdir(dirname(destinationPath), { recursive: true })
+          await writeFile(destinationPath, archive.bytes.slice(0, 16))
+          throw Object.assign(new Error('Disk full during download'), { code: 'ENOSPC' })
+        }
+      }
+    })
+
+    await expect(service.install()).rejects.toThrow('Disk full during download')
+    await expect(readdir(join(cacheRoot, 'downloads'))).resolves.toEqual([])
+    await expect(service.loadDependencies()).resolves.toMatchObject({
+      bundleVersion: 'old-healthy'
+    })
   })
 
   it('rejects unsafe archive paths and preserves the active pointer', async () => {
@@ -1398,6 +998,8 @@ describe('PrimaryRuntimeService', () => {
     const releaseActivation = deferred()
     const innerFailure = new Error('candidate sync failed')
     const rootCause = new Error('rollback restore failed')
+    const diagnostics = new PrimaryRuntimeDiagnostics()
+    const diagnose = vi.spyOn(diagnostics, 'diagnose')
     const aggregate = new AggregateError([innerFailure], 'post activation failed')
     Object.defineProperty(aggregate, 'cause', {
       value: rootCause,
@@ -1407,31 +1009,36 @@ describe('PrimaryRuntimeService', () => {
     const service = new PrimaryRuntimeService({
       locator: new PrimaryRuntimeLocator({ appCacheRoot: cacheRoot }),
       cacheRoot,
-      diagnostics: new PrimaryRuntimeDiagnostics(),
-      activationTransaction: {
-        activate: vi.fn(async () => {
-          activationEntered.resolve()
-          await releaseActivation.promise
-          throw aggregate
-        }),
-        recover: vi.fn()
+      diagnostics,
+      postActivation: async () => {
+        activationEntered.resolve()
+        await releaseActivation.promise
+        throw aggregate
       },
       releaseProvider: {
         getRelease: async () => archive.descriptor,
-        downloadArchive: vi.fn()
+        downloadArchive: (descriptor, destination) =>
+          writeFixtureArchive(descriptor, archive.bytes, destination)
       }
     })
 
     const first = service.install().catch((error: unknown) => error)
     await activationEntered.promise
+    expect(diagnose).toHaveBeenCalledTimes(1)
+    const status = { state: 'configuring', canCancel: false, runtimeActive: true }
+    await expect(service.getUserStatus()).resolves.toMatchObject(status)
+    await service.cancelInstall()
+    await expect(service.getUserStatus()).resolves.toMatchObject(status)
     const second = service.install().catch((error: unknown) => error)
     releaseActivation.resolve()
     const errors = await Promise.all([first, second])
 
     for (const error of errors) {
-      expect(error).toBeInstanceOf(AggregateError)
-      expect((error as AggregateError).errors).toEqual([innerFailure])
-      expect((error as Error & { cause?: unknown }).cause).toBe(rootCause)
+      expect(error).toBeInstanceOf(PrimaryRuntimePostInstallError)
+      const { cause } = error as PrimaryRuntimePostInstallError
+      expect(cause).toBeInstanceOf(AggregateError)
+      expect((cause as AggregateError).errors).toEqual([innerFailure])
+      expect((cause as AggregateError).cause).toBe(rootCause)
       expect(error).toMatchObject({
         callId: expect.stringMatching(/^[0-9a-f-]{36}$/u),
         operationId: expect.stringMatching(/^[0-9a-f-]{36}$/u)
@@ -1480,7 +1087,7 @@ describe('PrimaryRuntimeService', () => {
       status: 'failed',
       cleanedStagingCount: 0
     })
-    expect((await readdir(cacheRoot)).filter((entry) => entry.includes('.part-'))).toEqual([])
+    expect(await readdir(join(cacheRoot, 'downloads')).catch(() => [])).toEqual([])
   })
 })
 
@@ -1527,62 +1134,21 @@ async function fixtureRuntime(
   const root = targetRoot ?? (await fixtureDirectory())
   if (targetRoot) await mkdir(root, { recursive: true })
 
-  await mkdir(join(root, 'bin'), { recursive: true })
-  await mkdir(join(root, 'node_modules', 'pptxgenjs'), { recursive: true })
-  await mkdir(join(root, 'python-packages', 'pptx-tools'), { recursive: true })
-  await mkdir(join(root, 'fonts'), { recursive: true })
-  await writeFile(join(root, 'bin', 'node'), '#!/bin/sh\n')
-  await writeFile(join(root, 'bin', 'python'), '#!/bin/sh\n')
-  await writeFile(join(root, 'bin', 'libreoffice'), '#!/bin/sh\n')
-  await writeFile(
-    join(root, 'node_modules', 'pptxgenjs', 'package.json'),
-    JSON.stringify({ name: 'pptxgenjs', version: '4.0.1', main: './index.js' })
-  )
-  await writeFile(join(root, 'node_modules', 'pptxgenjs', 'index.js'), 'export {}\n')
-  await writeFile(join(root, 'fonts', 'NotoSansCJKsc-Regular.otf'), 'font-fixture\n')
-  await chmod(join(root, 'bin', 'node'), 0o755)
-  await chmod(join(root, 'bin', 'python'), 0o755)
-  await chmod(join(root, 'bin', 'libreoffice'), 0o755)
+  for (const file of fixtureRuntimeFiles()) {
+    const path = join(root, file.path)
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, file.content, { mode: file.mode })
+  }
   await writeFile(join(root, 'runtime.json'), JSON.stringify(manifest(overrides), null, 2))
   return root
 }
 
-async function fixtureOfficeCliRuntime(targetRoot?: string): Promise<string> {
-  const root = targetRoot ?? (await fixtureDirectory())
-  if (targetRoot) await mkdir(root, { recursive: true })
-
-  await mkdir(join(root, 'bin'), { recursive: true })
-  await mkdir(join(root, 'skills', 'officecli'), { recursive: true })
-  const skill = '# OfficeCLI\n'
-  await writeFile(join(root, 'bin', 'officecli'), '#!/bin/sh\n')
-  await writeFile(join(root, 'skills', 'officecli', 'SKILL.md'), skill)
-  await chmod(join(root, 'bin', 'officecli'), 0o755)
-  await writeFile(
-    join(root, 'runtime.json'),
-    JSON.stringify(
-      {
-        bundleFormatVersion: 3,
-        bundleVersion: '2026.9.27-officecli',
-        target: { platform: process.platform, arch: process.arch },
-        binaries: [{ name: 'officecli', path: 'bin/officecli', required: true }],
-        bundledSkills: [
-          {
-            path: 'skills/officecli/SKILL.md',
-            sha256: createHash('sha256').update(skill).digest('hex')
-          }
-        ],
-        fonts: []
-      } satisfies PrimaryRuntimeManifest,
-      null,
-      2
-    )
-  )
-  return root
-}
+const fixtureSkill = '# Runtime-owned OfficeCLI skill\n'
+const fixtureSource = 'runtime source lock\n'
 
 function manifest(overrides: Partial<PrimaryRuntimeManifest> = {}): PrimaryRuntimeManifest {
   return {
-    bundleFormatVersion: 2,
+    bundleFormatVersion: 4,
     bundleVersion: '2026.9.6-fixture',
     target: { platform: process.platform, arch: process.arch },
     node: { path: 'bin/node', version: '22.0.0' },
@@ -1590,24 +1156,71 @@ function manifest(overrides: Partial<PrimaryRuntimeManifest> = {}): PrimaryRunti
     python: {
       path: 'bin/python',
       version: '3.12.0',
-      packages: [{ name: 'pptx-tools', path: 'python-packages/pptx-tools' }]
+      packages: ['python-pptx', 'Pillow', 'XlsxWriter'].map((name) => ({
+        name,
+        version: '1.0.0',
+        path: 'python-packages'
+      }))
     },
-    binaries: [{ name: 'libreoffice', path: 'bin/libreoffice' }],
+    binaries: ['officecli', 'soffice', 'pdfinfo', 'pdftoppm'].map((name) => ({
+      name,
+      path: `bin/${name}`,
+      required: true
+    })),
     fonts: [{ name: 'noto-sans-cjk-sc', path: 'fonts/NotoSansCJKsc-Regular.otf' }],
+    bundledSkills: [
+      {
+        path: 'skills/officecli/SKILL.md',
+        sha256: createHash('sha256').update(fixtureSkill).digest('hex'),
+        sizeBytes: Buffer.byteLength(fixtureSkill)
+      }
+    ],
+    sourceDigests: [
+      {
+        path: 'sources.json',
+        sha256: createHash('sha256').update(fixtureSource).digest('hex')
+      }
+    ],
     ...overrides
   }
+}
+
+function fixtureRuntimeFiles(): Array<{ path: string; content: string; mode?: number }> {
+  const fixture = manifest()
+  return [
+    ...[fixture.node, fixture.python, ...fixture.binaries].map(({ path }) => ({
+      path,
+      content: '#!/bin/sh\n',
+      mode: 0o755
+    })),
+    {
+      path: 'node_modules/pptxgenjs/package.json',
+      content: JSON.stringify({ name: 'pptxgenjs', version: '4.0.1', main: './index.js' })
+    },
+    { path: 'node_modules/pptxgenjs/index.js', content: 'export {}\n' },
+    ...fixture.python.packages.map((entry) => ({
+      path: pythonPackageMetadataPath(entry),
+      content: `Name: ${entry.name}\nVersion: ${entry.version}\n`
+    })),
+    { path: fixture.fonts[0].path, content: 'font-fixture\n' },
+    { path: fixture.bundledSkills[0].path, content: fixtureSkill },
+    { path: fixture.sourceDigests[0].path, content: fixtureSource }
+  ]
 }
 
 async function publishFixtureRuntime(cacheRoot: string, bundleVersion: string): Promise<string> {
   const archiveSha256 = createHash('sha256').update(bundleVersion).digest('hex')
   const directory = versionDirectoryForArchive(archiveSha256)
   const root = await fixtureRuntime(join(cacheRoot, directory), { bundleVersion })
-  await new PrimaryRuntimeActivePointer(cacheRoot).publish({
-    version: bundleVersion,
-    archiveSha256,
-    manifestSha256: await sha256File(join(root, 'runtime.json')),
-    directory
-  })
+  await new PrimaryRuntimeActivePointer(cacheRoot).activate(
+    {
+      version: bundleVersion,
+      archiveSha256,
+      manifestSha256: await sha256File(join(root, 'runtime.json')),
+      directory
+    },
+    root
+  )
   return root
 }
 
@@ -1657,17 +1270,7 @@ async function releaseArchive({
   const zip = new JSZip()
   const runtimeManifest = manifest({ bundleVersion, ...manifestOverrides })
   zip.file('runtime.json', JSON.stringify(runtimeManifest))
-  zip.file('bin/node', '#!/bin/sh\n', { unixPermissions: 0o755 })
-  zip.file('bin/python', '#!/bin/sh\n', { unixPermissions: 0o755 })
-  zip.file('bin/libreoffice', '#!/bin/sh\n', { unixPermissions: 0o755 })
-  zip.file(
-    'node_modules/pptxgenjs/package.json',
-    JSON.stringify({ name: 'pptxgenjs', version: '4.0.1', main: './index.js' })
-  )
-  zip.file('node_modules/pptxgenjs/index.js', 'export {}\n')
-  zip.file('python-packages/pptx-tools/package.json', '{}\n')
-  zip.file('fonts/NotoSansCJKsc-Regular.otf', 'font-fixture\n')
-  for (const extraFile of extraFiles) {
+  for (const extraFile of [...fixtureRuntimeFiles(), ...extraFiles]) {
     zip.file(extraFile.path, extraFile.content, { unixPermissions: extraFile.mode })
   }
   const bytes = await zip.generateAsync({ type: 'uint8array', platform: 'UNIX' })

@@ -9,7 +9,7 @@
   },
   "patch": {
     "path": "patches/libreoffice-macos-headless-no-ipc.patch",
-    "sha256": "fb814edada604cab14654bfd9ad53335b36ce22f9880f3b77e5daf83dbcca414"
+    "sha256": "485bc71becf8ddddcc2dbeec7cb6e01b8a46207cb7df34fc2104c5fc0b4a4671"
   },
   "externalSources": {
     "manifest": "download.lst",

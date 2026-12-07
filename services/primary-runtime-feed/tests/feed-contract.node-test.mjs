@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { createHash, generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
 import { request as httpsRequest } from "node:https";
 import {
   copyFile,
@@ -8,24 +8,24 @@ import {
   mkdtemp,
   mkdir,
   readFile,
-  realpath,
   rename,
   rm,
   symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
 import {
-  CONFIG_PATH,
   canonicalSignedPayload,
+  loadPublishedRuntimeFeedSnapshot,
   publishDevelopmentMetadataSnapshot,
   publishDevelopmentRepositorySnapshot,
   readPublishedRuntimeFeedAsset,
+  resolvePublishedRuntimeFeedRoot,
   publishRepository,
   runtimeFeedPathForRequest,
   signFeedMetadata,
@@ -40,16 +40,17 @@ import {
   runtimeFeedInternalErrorBody,
 } from "../src/server.mjs";
 
+const MANIFEST_PATH = "/v1/runtime/stable/LATEST.json";
 const execFileAsync = promisify(execFile);
 const packageRoot = dirname(
   fileURLToPath(new URL("../package.json", import.meta.url)),
 );
 
-test("maps only the versioned config, manifest, and immutable archive layout", () => {
-  assert.equal(runtimeFeedPathForRequest(CONFIG_PATH), "config.json");
+test("maps only LATEST.json and immutable archives", () => {
+  assert.equal(runtimeFeedPathForRequest("/v1/runtime/config.json"), null);
   assert.equal(
-    runtimeFeedPathForRequest("/v1/runtime/channels/stable/manifest.json"),
-    "channels/stable/manifest.json",
+    runtimeFeedPathForRequest("/v1/runtime/stable/LATEST.json"),
+    "stable/LATEST.json",
   );
   assert.equal(
     runtimeFeedPathForRequest(
@@ -76,7 +77,8 @@ test("serves metadata and archives with exact size, ETag, and immutable archive 
     await mkdir(join(root, "archives", "2026.09.10", "darwin-arm64"), {
       recursive: true,
     });
-    await writeFile(join(root, "config.json"), '{"signature":"x"}\n');
+    await mkdir(join(root, "stable"));
+    await writeFile(join(root, "stable", "LATEST.json"), '{"signature":"x"}\n');
     await writeFile(
       join(
         root,
@@ -87,7 +89,7 @@ test("serves metadata and archives with exact size, ETag, and immutable archive 
       ),
       "zip",
     );
-    const metadata = await readPublishedRuntimeFeedAsset(root, CONFIG_PATH);
+    const metadata = await readPublishedRuntimeFeedAsset(root, MANIFEST_PATH);
     const archive = await readPublishedRuntimeFeedAsset(
       root,
       "/v1/runtime/archives/2026.09.10/darwin-arm64/primary-runtime.zip",
@@ -105,7 +107,7 @@ test("returns missing for valid feed routes whose asset is not published", async
   const root = await mkdtemp(join(tmpdir(), "primary-runtime-feed-missing-"));
   try {
     await assert.doesNotReject(async () => {
-      assert.equal(await readPublishedRuntimeFeedAsset(root, CONFIG_PATH), null);
+      assert.equal(await readPublishedRuntimeFeedAsset(root, MANIFEST_PATH), null);
     });
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -115,7 +117,7 @@ test("returns missing for valid feed routes whose asset is not published", async
 test("does not expose internal feed errors in the HTTP 500 body", () => {
   assert.equal(
     runtimeFeedInternalErrorBody(
-      new Error("/private/tmp/feed/current/config.json cannot be read"),
+      new Error("/private/tmp/feed/current/stable/LATEST.json cannot be read"),
     ),
     "Runtime feed error",
   );
@@ -126,13 +128,13 @@ test("refuses non-regular published assets before serving or validating them", a
     join(tmpdir(), "primary-runtime-feed-nonregular-"),
   );
   try {
-    await mkdir(join(root, "config.json"));
+    await mkdir(join(root, "stable", "LATEST.json"), { recursive: true });
     await assert.rejects(
-      readPublishedRuntimeFeedAsset(root, CONFIG_PATH),
+      readPublishedRuntimeFeedAsset(root, MANIFEST_PATH),
       /non-regular/u,
     );
 
-    await rm(join(root, "config.json"), { recursive: true, force: true });
+    await rm(join(root, "stable", "LATEST.json"), { recursive: true, force: true });
     const verification = await writeReleaseTree(root);
     const archivePath = join(
       root,
@@ -164,10 +166,6 @@ test("P7 feed signing CLI package scripts are registered and callable", async ()
     await readFile(join(packageRoot, "package.json"), "utf8"),
   );
   assert.equal(
-    packageJson.scripts["sign:config"],
-    "node scripts/sign-config.mjs",
-  );
-  assert.equal(
     packageJson.scripts["sign:manifest"],
     "node scripts/sign-manifest.mjs",
   );
@@ -182,44 +180,41 @@ test("P7 feed signing CLI package scripts are registered and callable", async ()
       { mode: 0o600 },
     );
 
-    for (const [script, label] of [
-      ["sign:config", "config"],
-      ["sign:manifest", "manifest"],
-    ]) {
-      const input = join(root, `${label}.unsigned.json`);
-      const output = join(root, `${label}.json`);
-      await writeFile(
+    const script = "sign:manifest";
+    const label = "manifest";
+    const input = join(root, `${label}.unsigned.json`);
+    const output = join(root, `${label}.json`);
+    await writeFile(
+      input,
+      `${JSON.stringify({
+        schemaVersion: 1,
+        sequence: 1,
+        keyId: `${label}-test`,
+      })}\n`,
+    );
+    await execFileAsync(
+      process.platform === "win32" ? "npm.cmd" : "npm",
+      [
+        "run",
+        script,
+        "--",
+        "--key",
+        keyPath,
+        "--input",
         input,
-        `${JSON.stringify({
-          schemaVersion: 1,
-          sequence: 1,
-          keyId: `${label}-test`,
-        })}\n`,
-      );
-      await execFileAsync(
-        process.platform === "win32" ? "npm.cmd" : "npm",
-        [
-          "run",
-          script,
-          "--",
-          "--key",
-          keyPath,
-          "--input",
-          input,
-          "--output",
-          output,
-        ],
-        { cwd: packageRoot, timeout: 10_000 },
-      );
-      const signed = JSON.parse(await readFile(output, "utf8"));
-      assert.equal(signed.keyId, `${label}-test`);
-      assert.match(signed.signature, /^[A-Za-z0-9+/]+={0,2}$/u);
-      assert.equal(
-        signed.signature.length > 40,
-        true,
-        `${script} should write a real signature`,
-      );
-    }
+        "--output",
+        output,
+      ],
+      { cwd: packageRoot, timeout: 10_000 },
+    );
+    const signed = JSON.parse(await readFile(output, "utf8"));
+    assert.equal(signed.keyId, `${label}-test`);
+    assert.match(signed.signature, /^[A-Za-z0-9+/]+={0,2}$/u);
+    assert.equal(
+      signed.signature.length > 40,
+      true,
+      `${script} should write a real signature`,
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -264,7 +259,7 @@ test("publishing rejects an incomplete matrix or archive/provenance mismatch", a
     );
 
     verification = await writeReleaseTree(root);
-    const manifestPath = join(root, "channels", "stable", "manifest.json");
+    const manifestPath = join(root, "stable", "LATEST.json");
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     manifest.releases.pop();
     await writeFile(manifestPath, JSON.stringify(manifest));
@@ -317,7 +312,7 @@ test("P1a calibration candidates require the explicit local calibration-only all
   }
 });
 
-test("publishing serves its current pointer after realpath normalization", async () => {
+test("publishing replaces a regular pointer and can adopt an existing development snapshot", async () => {
   const root = await mkdtemp(join(tmpdir(), "primary-runtime-feed-published-"));
   const staged = join(root, "staged");
   try {
@@ -327,13 +322,30 @@ test("publishing serves its current pointer after realpath normalization", async
       stagedRoot: staged,
       ...verification,
     });
-    const config = await readPublishedRuntimeFeedAsset(root, CONFIG_PATH);
-    assert.equal(config.contentType, "application/json; charset=utf-8");
+    const pointer = join(root, "current.json");
+    assert.ok((await lstat(pointer)).isFile());
+    const previous = await resolvePublishedRuntimeFeedRoot(root);
+    await rename(previous, join(root, "current"));
+    await rm(pointer);
+    const legacy = await readPublishedRuntimeFeedAsset(root, MANIFEST_PATH);
+    assert.match(legacy.path, /[\\/]current[\\/]/u);
+    await publishRepository({ repositoryRoot: root, stagedRoot: staged, ...verification });
+    const firstPointer = await readFile(pointer, "utf8");
+    const nextStaged = join(root, "next");
+    await writeReleaseTree(nextStaged, { signing: verification.signing, version: "2026.09.11", sequence: 4 });
+    await publishRepository({ repositoryRoot: root, stagedRoot: nextStaged, ...verification });
+    assert.ok((await lstat(pointer)).isFile());
+    assert.notEqual(await readFile(pointer, "utf8"), firstPointer);
+
+    const manifest = await readPublishedRuntimeFeedAsset(root, MANIFEST_PATH);
+    assert.equal(manifest.contentType, "application/json; charset=utf-8");
     const archive = await readPublishedRuntimeFeedAsset(
       root,
       "/v1/runtime/archives/2026.09.10/darwin-arm64/primary-runtime.zip",
     );
     assert.equal(archive.size, Buffer.byteLength("archive:darwin-arm64"));
+    await writeFile(pointer, JSON.stringify({ snapshot: "../current" }));
+    await assert.rejects(resolvePublishedRuntimeFeedRoot(root), /invalid snapshot ID/u);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -357,15 +369,15 @@ test("publishing rejects a different archive digest for any historically publish
     await writeReleaseTree(second, {
       signing: verification.signing,
       version: "2026.09.11",
+      sequence: 4,
     });
     await publishRepository({
       repositoryRoot: root,
       stagedRoot: second,
       ...verification,
     });
-    await writeFile(join(root, "releases", "ignored.txt"), "not a release");
 
-    await writeReleaseTree(third, { signing: verification.signing });
+    await writeReleaseTree(third, { signing: verification.signing, sequence: 5 });
     const archivePath = join(
       third,
       "archives",
@@ -377,7 +389,7 @@ test("publishing rejects a different archive digest for any historically publish
     const archiveSha256 = createHash("sha256")
       .update("replacement")
       .digest("hex");
-    const manifestPath = join(third, "channels", "stable", "manifest.json");
+    const manifestPath = join(third, "stable", "LATEST.json");
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     const release = manifest.releases.find(
       (candidate) =>
@@ -416,31 +428,18 @@ test("publishing rejects a different archive digest for any historically publish
   }
 });
 
-test("publishing refuses symlinks in release history before immutable archive comparison", async () => {
-  const root = await mkdtemp(
-    join(tmpdir(), "primary-runtime-feed-history-link-"),
-  );
+test("publication refuses to overwrite an indexed archive that became a symlink", async () => {
+  const root = await mkdtemp(join(tmpdir(), "primary-runtime-feed-archive-link-"));
   const first = join(root, "first");
-  const second = join(root, "second");
   try {
     const verification = await writeReleaseTree(first);
-    await publishRepository({
-      repositoryRoot: root,
-      stagedRoot: first,
-      ...verification,
-    });
-    await symlink(first, join(root, "releases", "linked-release"));
-    await writeReleaseTree(second, {
-      signing: verification.signing,
-      version: "2026.09.11",
-    });
+    await publishRepository({ repositoryRoot: root, stagedRoot: first, ...verification });
+    const archive = "archives/2026.09.10/darwin-arm64/primary-runtime.zip";
+    await rm(join(root, archive));
+    await symlink(join(first, archive), join(root, archive));
     await assert.rejects(
-      publishRepository({
-        repositoryRoot: root,
-        stagedRoot: second,
-        ...verification,
-      }),
-      /release history refuses symlinks/u,
+      publishRepository({ repositoryRoot: root, stagedRoot: first, ...verification }),
+      /indexed archive size/u,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -499,13 +498,12 @@ test("development publishing hot-serves current metadata and only indexed immuta
       repositoryRoot: root,
       tls: tlsPaths,
       allowedHosts: ["feed.example.test"],
-      configPublicKeys: verification.configPublicKeys,
       manifestPublicKeys: verification.manifestPublicKeys,
     });
     await listen(server);
 
     const firstManifest = await getJson(server, {
-      path: "/v1/runtime/channels/stable/manifest.json",
+      path: "/v1/runtime/stable/LATEST.json",
     });
     assert.equal(firstManifest.releases[0].version, "2026.09.10");
     assert.equal(
@@ -528,6 +526,7 @@ test("development publishing hot-serves current metadata and only indexed immuta
     await writeReleaseTree(second, {
       signing: verification.signing,
       version: "2026.09.11",
+      sequence: 4,
     });
     await publishDevelopmentRepositorySnapshot({
       repositoryRoot: root,
@@ -536,13 +535,13 @@ test("development publishing hot-serves current metadata and only indexed immuta
     });
 
     const secondManifest = await getJson(server, {
-      path: "/v1/runtime/channels/stable/manifest.json",
+      path: "/v1/runtime/stable/LATEST.json",
     });
     assert.equal(secondManifest.releases[0].version, "2026.09.11");
     const concurrentManifests = await Promise.all(
       Array.from({ length: 8 }, () =>
         getJson(server, {
-          path: "/v1/runtime/channels/stable/manifest.json",
+          path: "/v1/runtime/stable/LATEST.json",
         }),
       ),
     );
@@ -564,7 +563,6 @@ test("development publishing hot-serves current metadata and only indexed immuta
       repositoryRoot: root,
       tls: tlsPaths,
       allowedHosts: ["feed.example.test"],
-      configPublicKeys: verification.configPublicKeys,
       manifestPublicKeys: verification.manifestPublicKeys,
     });
     await listen(server);
@@ -587,32 +585,28 @@ test("development publishing hot-serves current metadata and only indexed immuta
       repositoryRoot: root,
       tls: tlsPaths,
       allowedHosts: ["feed.example.test"],
-      configPublicKeys: verification.configPublicKeys,
       manifestPublicKeys: verification.manifestPublicKeys,
     });
     await listen(server);
     const restartAfterHistoricalTamper = await getJson(server, {
-      path: "/v1/runtime/channels/stable/manifest.json",
+      path: "/v1/runtime/stable/LATEST.json",
     });
     assert.equal(
       restartAfterHistoricalTamper.releases[0].version,
       "2026.09.11",
     );
 
-    await writeInvalidSnapshotAndSwitchCurrent(root, {
-      kind: "sequence-mismatch",
-      signing: verification.signing,
-    });
+    await writeInvalidSnapshotAndSwitchCurrent(root);
     const refreshErrors = [];
     const originalConsoleError = console.error;
     console.error = (message) => refreshErrors.push(String(message));
     try {
       const lastGoodManifest = await getJson(server, {
-        path: "/v1/runtime/channels/stable/manifest.json",
+        path: "/v1/runtime/stable/LATEST.json",
       });
       assert.equal(lastGoodManifest.releases[0].version, "2026.09.11");
       const repeatedLastGoodManifest = await getJson(server, {
-        path: "/v1/runtime/channels/stable/manifest.json",
+        path: "/v1/runtime/stable/LATEST.json",
       });
       assert.equal(repeatedLastGoodManifest.releases[0].version, "2026.09.11");
     } finally {
@@ -628,7 +622,6 @@ test("development publishing hot-serves current metadata and only indexed immuta
         repositoryRoot: root,
         tls: tlsPaths,
         allowedHosts: ["feed.example.test"],
-        configPublicKeys: verification.configPublicKeys,
         manifestPublicKeys: verification.manifestPublicKeys,
       }),
       /manifest|sequence/u,
@@ -670,13 +663,10 @@ test("development publishing keeps last-good current on failure and re-signs met
     );
     const publishedProvenance = await readFile(publishedProvenancePath, "utf8");
 
-    await writeReleaseTree(refresh, { signing: verification.signing });
-    const refreshConfig = JSON.parse(
-      await readFile(join(refresh, "config.json"), "utf8"),
-    );
+    await writeReleaseTree(refresh, { signing: verification.signing, sequence: 4 });
     const refreshManifest = JSON.parse(
       await readFile(
-        join(refresh, "channels", "stable", "manifest.json"),
+        join(refresh, "stable", "LATEST.json"),
         "utf8",
       ),
     );
@@ -686,24 +676,29 @@ test("development publishing keeps last-good current on failure and re-signs met
     await rm(join(refresh, "archives"), { recursive: true, force: true });
     await publishDevelopmentMetadataSnapshot({
       repositoryRoot: root,
-      config: refreshConfig,
       manifest: refreshManifest,
       archiveIndex,
-      configPublicKeys: verification.configPublicKeys,
       manifestPublicKeys: verification.manifestPublicKeys,
     });
+    const refreshed = await loadPublishedRuntimeFeedSnapshot({
+      repositoryRoot: root,
+      manifestPublicKeys: verification.manifestPublicKeys,
+    });
+    assert.equal(refreshed.manifest.sequence, 4);
+    assert.deepEqual(refreshed.archiveIndex, archiveIndex);
     const afterRefresh = await lstat(archivePath);
     assert.equal(afterRefresh.ino, beforeRefresh.ino);
     assert.equal(afterRefresh.mtimeMs, beforeRefresh.mtimeMs);
     assert.equal(await readFile(publishedProvenancePath, "utf8"), publishedProvenance);
 
-    const currentConfig = await readFile(
-      await resolveCurrent(root, "config.json"),
+    const currentManifest = await readFile(
+      await resolveCurrent(root, "stable/LATEST.json"),
       { encoding: "utf8" },
     );
     await writeReleaseTree(bad, {
       signing: verification.signing,
       version: "2026.09.11",
+      sequence: 4,
     });
     await writeFile(
       join(
@@ -724,8 +719,8 @@ test("development publishing keeps last-good current on failure and re-signs met
       /(?:size|SHA256)/u,
     );
     assert.equal(
-      await readFile(await resolveCurrent(root, "config.json"), "utf8"),
-      currentConfig,
+      await readFile(await resolveCurrent(root, "stable/LATEST.json"), "utf8"),
+      currentManifest,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -806,17 +801,17 @@ test("assembles final Runtime releases without a repository patch", async () => 
   }
 });
 
-test("rejects structurally valid metadata when the matching role key cannot verify it", async () => {
+test("rejects a structurally valid manifest with an invalid signature", async () => {
   const root = await mkdtemp(join(tmpdir(), "primary-runtime-feed-signature-"));
   try {
     const verification = await writeReleaseTree(root);
-    const configPath = join(root, "config.json");
-    const config = JSON.parse(await readFile(configPath, "utf8"));
-    config.signature = "c2lnbmF0dXJlLXRhbXBlcmVk";
-    await writeFile(configPath, `${JSON.stringify(config)}\n`);
+    const manifestPath = join(root, "stable", "LATEST.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.signature = "c2lnbmF0dXJlLXRhbXBlcmVk";
+    await writeFile(manifestPath, `${JSON.stringify(manifest)}\n`);
     await assert.rejects(
       validateReleaseTree(root, verification),
-      /config signature is invalid/u,
+      /manifest signature is invalid/u,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -897,53 +892,33 @@ async function getBytes(server, { path }) {
 }
 
 async function resolveCurrent(root, path) {
-  return join(await realpath(join(root, "current")), path);
+  return join(await resolvePublishedRuntimeFeedRoot(root), path);
 }
 
-async function writeInvalidSnapshotAndSwitchCurrent(root, { kind, signing }) {
-  const source = await realpath(join(root, "current"));
-  const invalid = join(root, "metadata-snapshots", `invalid-${kind}`);
-  await mkdir(join(invalid, "channels", "stable"), { recursive: true });
-  await copyFile(join(source, "config.json"), join(invalid, "config.json"));
-  await copyFile(
-    join(source, "channels", "stable", "manifest.json"),
-    join(invalid, "channels", "stable", "manifest.json"),
-  );
-  if (kind === "sequence-mismatch") {
-    const manifestPath = join(invalid, "channels", "stable", "manifest.json");
-    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-    await writeFile(
-      manifestPath,
-      JSON.stringify(
-        signFeedMetadata(
-          {
-            ...manifest,
-            sequence: manifest.sequence + 1,
-            signature: undefined,
-          },
-          signing.manifest.privateKey,
-        ),
-      ),
-    );
-  }
+async function writeInvalidSnapshotAndSwitchCurrent(root) {
+  const source = await resolvePublishedRuntimeFeedRoot(root);
+  const snapshot = randomUUID();
+  const invalid = join(root, "metadata-snapshots", snapshot);
+  await mkdir(join(invalid, "stable"), { recursive: true });
+  const manifest = JSON.parse(await readFile(join(source, "stable", "LATEST.json"), "utf8"));
+  manifest.signature = "c2lnbmF0dXJlLXRhbXBlcmVk";
+  await writeFile(join(invalid, "stable", "LATEST.json"), JSON.stringify(manifest));
   await writeFile(
     join(invalid, "archive-index.json"),
     await readFile(join(source, "archive-index.json"), "utf8"),
   );
-  const nextLink = join(root, `.current-invalid-${process.pid}-${Date.now()}`);
-  await symlink(relative(root, invalid), nextLink);
-  await rm(join(root, "current"), { force: true });
-  await rename(nextLink, join(root, "current"));
+  const nextPointer = join(root, `current-${snapshot}.json`);
+  await writeFile(nextPointer, JSON.stringify({ snapshot }));
+  await rename(nextPointer, join(root, "current.json"));
 }
 
 async function writeReleaseTree(
   root,
-  { calibrationCandidateTarget, signing, version = "2026.09.10" } = {},
+  { calibrationCandidateTarget, signing, version = "2026.09.10", sequence = 3 } = {},
 ) {
   const now = new Date();
   const issuedAt = new Date(now.getTime() - 60_000).toISOString();
   const expiresAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
-  const configSigning = signing?.config ?? generateKeyPairSync("ed25519");
   const manifestSigning = signing?.manifest ?? generateKeyPairSync("ed25519");
   const targets = calibrationCandidateTarget
     ? [calibrationCandidateTarget]
@@ -1008,33 +983,14 @@ async function writeReleaseTree(
       budget: releaseBudget(),
     });
   }
-  await mkdir(join(root, "channels", "stable"), { recursive: true });
+  await mkdir(join(root, "stable"), { recursive: true });
   await writeFile(
-    join(root, "config.json"),
+    join(root, "stable", "LATEST.json"),
     JSON.stringify(
       signFeedMetadata(
         {
           schemaVersion: 1,
-          sequence: 3,
-          channel: "stable",
-          manifestUrl:
-            "https://feed.example.test/v1/runtime/channels/stable/manifest.json",
-          pollIntervalMs: 30_000,
-          issuedAt,
-          expiresAt,
-          keyId: "config-test",
-        },
-        configSigning.privateKey,
-      ),
-    ),
-  );
-  await writeFile(
-    join(root, "channels", "stable", "manifest.json"),
-    JSON.stringify(
-      signFeedMetadata(
-        {
-          schemaVersion: 1,
-          sequence: 3,
+          sequence,
           channel: "stable",
           issuedAt,
           expiresAt,
@@ -1047,14 +1003,7 @@ async function writeReleaseTree(
   );
   return {
     signing: {
-      config: configSigning,
       manifest: manifestSigning,
-    },
-    configPublicKeys: {
-      "config-test": configSigning.publicKey.export({
-        type: "spki",
-        format: "pem",
-      }),
     },
     manifestPublicKeys: {
       "manifest-test": manifestSigning.publicKey.export({
@@ -1078,11 +1027,10 @@ function releaseBudget() {
 
 async function copyMetadata(source, root) {
   const metadata = join(root, "metadata");
-  await mkdir(join(metadata, "channels", "stable"), { recursive: true });
-  await copyFile(join(source, "config.json"), join(metadata, "config.json"));
+  await mkdir(join(metadata, "stable"), { recursive: true });
   await copyFile(
-    join(source, "channels", "stable", "manifest.json"),
-    join(metadata, "channels", "stable", "manifest.json"),
+    join(source, "stable", "LATEST.json"),
+    join(metadata, "stable", "LATEST.json"),
   );
   return metadata;
 }

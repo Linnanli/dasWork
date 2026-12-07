@@ -477,7 +477,6 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
       rightPanel.locator('[role="tab"][data-workspace-tab-id="artifact:workspace:deck.pptx"]')
     ).toBeVisible()
     await expect(rightPanel.locator('[data-slot="artifact-tab-content"]')).toBeVisible()
-    const slideImage = rightPanel.locator('.presentation-stage-image')
     const htmlFrame = rightPanel.locator('iframe.presentation-html-frame')
     const runtimeUnavailable = rightPanel.getByText('Primary Runtime is not installed.')
     if (process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
@@ -505,7 +504,6 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
       })
       await expect(frame.locator('.sidebar > .thumb')).toHaveCount(expectedSlideCount)
       await expect(frame.locator('.main > .slide-container:visible')).toHaveCount(1)
-      await expect(slideImage).toHaveCount(0)
       if (htmlPresentationFixture) {
         await expect(frame.locator('.main')).toContainText(/\p{Script=Han}/u)
         const expectedTitles = ['封面', '议程', '摘要', '数据表', '数据图', '图片']
@@ -531,7 +529,7 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
         }
       }
     } else {
-      await expect(htmlFrame.or(slideImage).or(runtimeUnavailable)).toBeVisible()
+      await expect(htmlFrame.or(runtimeUnavailable)).toBeVisible()
       if (await runtimeUnavailable.isVisible()) {
         await expect(
           rightPanel.getByRole('button', { name: '使用系统应用打开' }).last()
@@ -540,15 +538,10 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
         await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
           `1 / ${expectedSlideCount}`
         )
-        if (await htmlFrame.count()) {
-          await expect(htmlFrame.contentFrame().locator('body')).toHaveAttribute(
-            'data-preview-ready',
-            'true'
-          )
-          await expect(slideImage).toHaveCount(0)
-        } else {
-          await expect(slideImage).toHaveAttribute('src', /^data:image\/png;base64,/u)
-        }
+        await expect(htmlFrame.contentFrame().locator('body')).toHaveAttribute(
+          'data-preview-ready',
+          'true'
+        )
       }
     }
 
@@ -593,7 +586,6 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
         'data-artifact-preview-generation',
         String(binary.content.generation)
       )
-      await expect(slideImage).toHaveCount(0)
     }
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)

@@ -141,21 +141,23 @@ test('Linux desktop gates provision and preflight the supported Codex sandbox', 
 })
 
 test('internal build workflow smoke-tests built installers without publishing them', async () => {
-  const [releaseWorkflow, installerSmoke] = await Promise.all([
+  const [releaseWorkflow, installerSmoke, installerMedia] = await Promise.all([
     readFile(releaseWorkflowPath, 'utf8'),
-    readFile(installerSmokePath, 'utf8')
+    readFile(installerSmokePath, 'utf8'),
+    readFile(resolve(repositoryRoot, 'desktop-app/scripts/lib/desktop-installer.mjs'), 'utf8')
   ])
 
   assert.match(releaseWorkflow, /run-installer-local-media-smoke\.mjs/u)
-  assert.match(
-    releaseWorkflow,
-    /Disable Primary Runtime production configuration for engineering installer builds/u
-  )
+  assert.match(releaseWorkflow, /Set packaged Primary Runtime manifest trust/u)
   assert.match(releaseWorkflow, /write-primary-runtime-product-config\.mjs --disabled/u)
-  assert.doesNotMatch(releaseWorkflow, /write-primary-runtime-product-config\.mjs\n/u)
+  assert.match(releaseWorkflow, /DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON/u)
   assert.match(releaseWorkflow, /for kind in appimage deb snap/u)
+  assert.match(
+    installerSmoke,
+    /openDesktopInstaller\(artifactPath, temporaryRoot, options\.kind\)/u
+  )
   for (const kind of ['dmg', 'nsis', 'appimage', 'deb', 'snap']) {
-    assert.match(installerSmoke, new RegExp(`kind === '${kind}'`, 'u'))
+    assert.match(installerMedia, new RegExp(`kind === '${kind}'`, 'u'))
   }
   assert.match(releaseWorkflow, /Upload installer artifact/u)
   assert.doesNotMatch(releaseWorkflow, /Create or update GitHub prerelease/u)
@@ -215,7 +217,9 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /npm --prefix primary-runtime run fetch:sources/u)
   assert.match(buildWorkflow, /--timeout-ms 900000/u)
   assert.match(buildWorkflow, /npm --prefix primary-runtime run materialize:inputs/u)
-  assert.doesNotMatch(buildWorkflow, /brew install|apt-get install/u)
+  const nativeBuildSteps = buildWorkflow.split('  build-target:')[1]?.split('  validate-target:')[0]
+  assert.ok(nativeBuildSteps)
+  assert.doesNotMatch(nativeBuildSteps, /brew install|apt-get install/u)
   // LibreOffice for Windows is a locked upstream MSI materialized into the
   // staged Runtime; MSYS cannot build LibreOffice on Windows and must not be
   // reintroduced as an unreviewed alternate path.
@@ -248,13 +252,25 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /RUNNER_ENVIRONMENT:-/u)
   assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_BUILDER_IMAGE=github-hosted:/u)
   assert.match(buildWorkflow, /"\$GITHUB_ENV"/u)
-  assert.match(buildWorkflow, /Restore verified Windows Runtime inputs/u)
-  assert.match(buildWorkflow, /Save verified Windows Runtime inputs/u)
-  assert.match(buildWorkflow, /primary-runtime-windows-inputs-v1-/u)
-  const windowsInputCacheStep = buildWorkflow
-    .split('Restore verified Windows Runtime inputs')[1]
+  assert.match(buildWorkflow, /Restore materialized Windows and macOS Runtime inputs/u)
+  assert.match(buildWorkflow, /primary-runtime-native-inputs-v2-/u)
+  const nativeInputCacheStep = buildWorkflow
+    .split('Restore materialized Windows and macOS Runtime inputs')[1]
     ?.split('Materialize target-native offline Runtime inputs')[0]
-  assert.doesNotMatch(windowsInputCacheStep ?? '', /restore-keys:/u)
+  assert.doesNotMatch(nativeInputCacheStep ?? '', /restore-keys:/u)
+  assert.match(nativeInputCacheStep ?? '', /runtime-sources\.lock\.json/u)
+  assert.match(nativeInputCacheStep ?? '', /scripts\/zip-writer\.mjs/u)
+  assert.doesNotMatch(nativeInputCacheStep ?? '', /verify-runtime-inputs\.mjs/u)
+  assert.match(
+    buildWorkflow,
+    /Materialize target-native offline Runtime inputs[\s\S]*?Save materialized Windows and macOS Runtime inputs[\s\S]*?Verify input manifest and native component closure\s+shell: bash[\s\S]*?run verify:inputs[\s\S]*?Build and verify native smoke candidate/u
+  )
+  assert.match(
+    buildWorkflow,
+    /key: \$\{\{ steps\.native-runtime-inputs-cache\.outputs\.cache-primary-key \}\}/u
+  )
+  assert.match(buildWorkflow, /steps\.verify-native-archive\.outcome == 'failure'/u)
+  assert.match(buildWorkflow, /primary-runtime-\$\{\{ matrix\.target \}\}-platform-replay/u)
   assert.match(buildWorkflow, /actions\/cache\/restore@v4/u)
   assert.match(buildWorkflow, /actions\/cache\/save@v4/u)
   assert.match(buildWorkflow, /Stage restartable target-native build artifacts/u)
@@ -286,7 +302,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /matrix\.target \}\}" == "linux-x64"/u)
   assert.match(
     buildWorkflow,
-    /xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed/u
+    /xvfb-run -a[^\n]* npm --prefix desktop-app run test:e2e:primary-runtime-calibration-feed/u
   )
   assert.match(buildWorkflow, /--main-overlap-receipt/u)
   assert.match(buildWorkflow, /npm --prefix desktop-app run test:primary-runtime:performance/u)
@@ -351,7 +367,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   }
   assert.match(buildWorkflow, /macos-15-intel/u)
   assert.match(buildWorkflow, /macos-15/u)
-  assert.match(buildWorkflow, /windows-2025/u)
+  assert.match(buildWorkflow, /windows-2022/u)
   assert.match(buildWorkflow, /ubuntu-24\.04/u)
   assert.match(buildWorkflow, /needs: source-and-contract/u)
   assert.match(buildWorkflow, /Install desktop contract test dependencies/u)
@@ -365,16 +381,16 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
     buildWorkflow,
     /Install desktop dependencies for P3a\/P3b installer gates\n {8}run: npm --prefix desktop-app ci$/mu
   )
-  assert.match(buildWorkflow, /Use locked Codex CLI for P3b Main-overlap validation/u)
+  assert.match(buildWorkflow, /Use locked Codex CLI for real app-server validation/u)
   assert.match(
     buildWorkflow,
     /echo "\$GITHUB_WORKSPACE\/desktop-app\/node_modules\/\.bin" >> "\$GITHUB_PATH"/u
   )
   assert.match(buildWorkflow, /node desktop-app\/scripts\/verify-pinned-codex-cli\.mjs/u)
-  assert.match(buildWorkflow, /Build desktop test host once for P3b/u)
+  assert.match(buildWorkflow, /Build desktop test host once for app-server validation/u)
   assert.match(
     buildWorkflow,
-    /Build AI-free Codex app-server client for final P3a installer gates/u
+    /Build AI-free Codex app-server client for installer gates without the desktop host build/u
   )
   assert.match(buildWorkflow, /npm --prefix desktop-app run build:codex-app-server-client/u)
   assert.match(
@@ -403,14 +419,14 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   )
   assert.ok(
     buildWorkflow.indexOf('Install desktop dependencies for P3a/P3b installer gates') <
-      buildWorkflow.indexOf('Use locked Codex CLI for P3b Main-overlap validation')
+      buildWorkflow.indexOf('Use locked Codex CLI for real app-server validation')
   )
   assert.ok(
-    buildWorkflow.indexOf('Use locked Codex CLI for P3b Main-overlap validation') <
-      buildWorkflow.indexOf('Build desktop test host once for P3b')
+    buildWorkflow.indexOf('Use locked Codex CLI for real app-server validation') <
+      buildWorkflow.indexOf('Build desktop test host once for app-server validation')
   )
   assert.ok(
-    buildWorkflow.indexOf('Build desktop test host once for P3b') <
+    buildWorkflow.indexOf('Build desktop test host once for app-server validation') <
       buildWorkflow.indexOf('P3a install the downloaded archive through the real desktop installer')
   )
   assert.ok(
@@ -473,7 +489,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(publishWorkflow, /github-token: \$\{\{ github\.token \}\}/u)
   assert.match(publishWorkflow, /generate:engineering-key/u)
   assert.match(publishWorkflow, /create:metadata/u)
-  assert.match(publishWorkflow, /sign:config/u)
+  assert.match(publishWorkflow, /engineering\/LATEST\.json/u)
   assert.match(publishWorkflow, /sign:manifest/u)
   assert.match(publishWorkflow, /assemble-release-staging/u)
   assert.match(publishWorkflow, /npm --prefix services\/primary-runtime-feed run publish-release/u)
