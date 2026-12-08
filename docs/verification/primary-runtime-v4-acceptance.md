@@ -1,16 +1,18 @@
 # Primary Runtime v4 工程验收
 
-## 工程验收状态（2026-12-07）
+新版 W2 静态分发的进度与验收入口见 [改造执行计划](../需求文档/Primary%20Runtime%20改造/Primary%20Runtime%20改造执行计划.md)。
+
+## 历史工程验收（2026-12-07）
 
 W1–W5 工程验收完成。工程分支已生成四平台 v4 `final` ZIP 和签名 Feed，并通过目标原生工具验证与实际安装器检查。四平台工程签名桌面冷装、同格式 A→B→A 与真实工具调用使用已验证的工程 A/B 包，三平台采用锁定的 Codex LibreOffice 后另有复验。对外发布仍需落实正式发布配置和 LibreOffice 对应源码获取方式。[四平台工程 A/B](https://github.com/Linnanli/dasWork/actions/runs/47620315719) · [采用 Codex LibreOffice 的三平台复验](https://github.com/Linnanli/dasWork/actions/runs/47628378269)
 
-| 项目 | 当前证据 |
+| 项目 | 当时的验收证据 |
 | --- | --- |
 | W1 包内契约 | 构建器、ZIP 校验、Desktop 解析器和两个工程合成包均使用 v4。正式归档检查要求声明 Node.js、Python、OfficeCLI、LibreOffice、Poppler、字体和 Runtime Skill。Desktop 对未知包内版本返回可修复错误。 |
 | W2 发布信任 | Feed 先校验各目标的版本化 ZIP，再原子切换签名 `LATEST.json`。Desktop 在单份信任状态中接受清单序号、摘要和密钥。测试覆盖签名、有效期、允许来源、同序号换内容、旧序号和错误归档。 |
 | W3 激活与恢复 | 安装器用同格式 A/B 验证磁盘预检、`ENOSPC`、原子指针回读、失败回退及切换后进程中断恢复。真实 app-server 工程测试使 B 的 Skill 同步失败并保持 B 活动，再确认工程 Feed 的清单和归档均返回 HTTP 404，用已安装的 B 修复 Skill 后签名回退到 A。 |
 | W4 工具 | 工程测试通过真实 app-server 在缺包、安装和 Skill 待修复时使用同一 loader 和普通聊天。Linux、Windows 和 Apple Silicon 的已安装 Runtime 已由真实 app-server 加载 Skill，通过一次性审批执行命令，生成六页 PPTX 并完成 LibreOffice PDF 转换及桌面预览。macOS 限制回合单独验收。 |
-| W5 收口 | 旧包格式、迁移入口、多份签名配置、旧激活日志、PNG 预览切换和 LibreOffice 专用构建工作流已退出。现行构建和发布流程使用相同 ZIP 与单签名清单。 |
+| W5 收口 | 旧包格式、迁移入口、多份签名配置、旧激活日志、PNG 预览切换和 LibreOffice 专用构建工作流已退出。当时的构建和发布流程使用相同 ZIP 与单签名清单。 |
 
 ## 工程 final 制品与补充验收（2026-12-07）
 
@@ -25,7 +27,7 @@ W1–W5 工程验收完成。工程分支已生成四平台 v4 `final` ZIP 和�
 
 Mac 验收从该次签名 Feed 冷安装，核对活动归档及包内来源凭据。Intel 和 Apple Silicon 在 macOS 15 原生运行器均通过真实受限 app-server 转换。Intel 同一归档还在本机 macOS 26.5.2 复验通过。DOCX、XLSX、PPTX 均产生一页 PDF，含预期文字且渲染非空白。六次转换均确认 AF_UNIX 绑定被拒、未提权，LibreOffice 进程和独立用户配置已清理。[Mac 验收运行](https://github.com/Linnanli/dasWork/actions/runs/47730921212) · [Intel 原始凭据](https://github.com/Linnanli/dasWork/actions/runs/47730921212/artifacts/16022601154) · [Apple Silicon 原始凭据](https://github.com/Linnanli/dasWork/actions/runs/47730921212/artifacts/16020964347)
 
-## 本地验证
+## 分发链路切换前的本地验证
 
 | 范围 | 结果 |
 | --- | --- |
@@ -92,7 +94,7 @@ Windows 同归档完整验收的 Desktop 提交为 `0e123df952f69ed8e5b6bba74c9a
 
 Windows 排查固定了打包后凭据 helper 的 LF 字节和测试进程清理。回环证书导入 runner 信任存储超时，工程启动器改为仅给锁定 CLI 子进程传入该次回环证书。首版启动器停在 `initialize`，调整标准输入输出继承后，独立探针已验证直接启动和经工程启动器都能互通。[helper 核对](https://github.com/Linnanli/dasWork/actions/runs/47416987719/job/145335222692) · [证书导入超时](https://github.com/Linnanli/dasWork/actions/runs/47421547966/job/145351099959) · [真实 RPC 探针](https://github.com/Linnanli/dasWork/actions/runs/47430667411/job/145382806790)
 
-Windows 复验在切换到 B 时捕获工程 Feed 目录链接替换的 `EPERM`。工程 Feed 现通过普通文件 `current.json` 原子选择快照，保留对旧开发配置的读取。同一 A/B 归档已在复验中通过升级和回退。该轮 R07 超时前仅观察到普通聊天的模型请求，未取得 loader 或命令调用凭据。[旧快照指针失败](https://github.com/Linnanli/dasWork/actions/runs/47433524480/job/145392710827) · [同归档复验](https://github.com/Linnanli/dasWork/actions/runs/47436307604/job/145402239497)
+Windows 复验在切换到 B 时捕获工程 Feed 目录链接替换的 `EPERM`。随后的一轮工程复验通过普通文件 `current.json` 原子选择快照，同一 A/B 归档通过升级和回退。该轮 R07 超时前仅观察到普通聊天的模型请求，未取得 loader 或命令调用凭据。 [旧快照指针失败](https://github.com/Linnanli/dasWork/actions/runs/47433524480/job/145392710827) · [同归档复验](https://github.com/Linnanli/dasWork/actions/runs/47436307604/job/145402239497)
 
 Windows 新线程复验确认真实 loader、一次性审批和 `exec_command` 都在正常桌面路径运行。OfficeCLI 生成六页 PPTX，LibreOffice 与 Poppler 生成并读取一页 PDF，十次冷装重叠用例也分别通过。R07 夹具在第一个 30 秒输出区间返回进程会话时提前检查结束标记，已用真实 `write_stdin` 读取同一会话至完成。[实际命令输出及测量日志](https://github.com/Linnanli/dasWork/actions/runs/47439455399/job/145413099033) · [同归档复验](https://github.com/Linnanli/dasWork/actions/runs/47444231800)
 

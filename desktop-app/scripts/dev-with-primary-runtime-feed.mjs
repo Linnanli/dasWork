@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- E2E helper configuration is covered by Node contract tests. */
 
-import { isAbsolute, resolve } from 'node:path'
+import { access } from 'node:fs/promises'
+import { isAbsolute, join, resolve } from 'node:path'
 
 import {
   parseFeedPublicKeyring,
-  publishRepository
+  publishStagedRuntimeFixture
 } from '../../services/primary-runtime-feed/src/repository.mjs'
 import { createPrimaryRuntimeFeedServer } from '../../services/primary-runtime-feed/src/server.mjs'
 
@@ -26,14 +27,13 @@ export function resolvePrimaryRuntimeFeedDevelopmentConfiguration(env = process.
 
   const configuration = {
     repositoryRoot: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT'),
-    stagedRoot: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT'),
+    stagedRoot: env.DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT
+      ? requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT')
+      : undefined,
     tlsKeyPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY'),
     tlsCertPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT'),
     tlsCaPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA'),
-    manifestPublicKeys: requiredValue(
-      env,
-      'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'
-    ),
+    manifestPublicKeys: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'),
     channel: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL'),
     host,
     port
@@ -62,13 +62,16 @@ export async function startPrimaryRuntimeFeed(
   configuration,
   { allowSyntheticTestOnly = false, allowCalibrationCandidate = false } = {}
 ) {
-  await publishRepository({
-    repositoryRoot: configuration.repositoryRoot,
-    stagedRoot: configuration.stagedRoot,
-    manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
-    allowSyntheticTestOnly,
-    allowCalibrationCandidate
-  })
+  if (configuration.stagedRoot) {
+    await publishStagedRuntimeFixture({
+      repositoryRoot: configuration.repositoryRoot,
+      stagedRoot: configuration.stagedRoot,
+      manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
+      allowSyntheticTestOnly,
+      allowCalibrationCandidate
+    })
+  }
+  await access(join(configuration.repositoryRoot, configuration.channel, 'LATEST.json'))
   const server = await createPrimaryRuntimeFeedServer({
     repositoryRoot: configuration.repositoryRoot,
     tls: { keyPath: configuration.tlsKeyPath, certPath: configuration.tlsCertPath },

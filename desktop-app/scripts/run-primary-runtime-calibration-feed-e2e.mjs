@@ -268,15 +268,12 @@ async function readCalibrationCandidate(input) {
 }
 
 async function stageCalibrationCandidate(stagedRoot, sequence, input, { origin, manifestKey }) {
-  const now = Date.now()
   const [platform, arch] = input.target.split('-')
   const manifest = signFeedMetadata(
     {
       schemaVersion: 1,
       sequence,
       channel,
-      issuedAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + 60 * 60 * 1000).toISOString(),
       keyId: 'p3b-calibration-manifest-v1',
       releases: [
         {

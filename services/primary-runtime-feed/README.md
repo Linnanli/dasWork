@@ -1,17 +1,18 @@
 # Primary Runtime feed
 
-The read-only HTTPS server serves a signed `/v1/runtime/<channel>/LATEST.json`
-and versioned ZIPs. The publisher verifies staged ZIPs and evidence before
-advancing the current snapshot. Archive URLs are immutable across snapshot
-changes. TLS and an exact HTTP `Host` allowlist protect the serving entry point.
-The serving process holds no signing keys.
+This package implements the `daswork publish-runtime` importer and the loopback
+HTTPS feed used for development and CI. Both use a flat directory containing
+one signed `LATEST.json` per configured feed and immutable versioned ZIPs.
+Production Nginx reads the same layout from a persistent host directory.
 
 ## Local development
 
-The development publisher atomically replaces the regular file `current.json` to select a verified metadata snapshot.
-
-Run from the repository root with a validated engineering build available to
-the importer.
+`dev:import` selects a successful `final` run for the checked-out commit,
+reads its release receipt, imports the original ZIPs, and writes a signed
+`development/LATEST.json`. Run from the repository root with Node.js 22.5 or
+later, authenticated `gh`, OpenSSL, and a `final` run produced by the current
+build workflow. Pass `-- --source-run <id>` to select a specific run of that
+commit.
 
 ```sh
 npm --prefix services/primary-runtime-feed run dev:import
@@ -19,27 +20,30 @@ npm --prefix services/primary-runtime-feed run dev:serve
 npm --prefix desktop-app run dev:local-feed
 ```
 
-The import creates `var/development/client-profile.json` containing the loopback
-HTTPS origin, channel, manifest public keys, and CA certificate path. The
-launcher verifies reachability and passes the signed Feed settings to Main. It
-clears inherited root and archive overrides and isolates the Runtime cache in
-`primary-runtime-local-feed/` under the app user data directory.
+The import creates `var/development/client-profile.json` with the loopback HTTPS
+origin, channel, manifest public keys, and CA path. The launcher verifies
+reachability and opens Desktop with this profile and an isolated
+`primary-runtime-local-feed/` cache. The development signing key remains in the
+profile directory outside the served files.
 `DASWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR` can override that development cache.
 
-Run `npm --prefix services/primary-runtime-feed run dev:refresh` to sign fresh
-metadata while the server remains running. A refresh reuses the indexed ZIPs
-and increases the sequence. Signing keys stay with the local development
-publisher.
+## Release publishing
 
-## Engineering publishing
+CI publishes one `*-build-artifacts` per target with its original ZIP and
+small `*-final-evidence` artifacts with native acceptance reports. The Linux
+R07 job uses the same-run `linux-x64` ZIP with a temporary signed HTTPS feed and
+uploads its reports as `primary-runtime-r07-evidence`. After the platform and
+R07 gates pass, CI uploads `primary-runtime-final-release` with one
+`release.json` linking the repository, run ID and commit to the four versions,
+sizes, ZIP SHA-256 digests and reviewed install budgets.
 
-The engineering workflow receives an exact source run ID. It downloads four
-target artifacts and the signed manifest, verifies staging with
-`assemble-release-staging`, and publishes with `publish-release`. Staging binds
-each ZIP to provenance, component smoke, native platform results and reviewed
-install budgets. The aggregate carries engineering evidence and a public key.
-The production origin and key custody are release configuration.
+`daswork publish-runtime --source-run-id <id>` validates the selected run and
+its release receipt, reuses matching ZIPs in the persistent directory, and downloads
+missing ones. The publisher checks size and SHA-256 at import. It switches
+`stable/LATEST.json` atomically after all four archive URLs pass HTTPS `HEAD`.
+Repeat publication of the active batch keeps its sequence. Rollback republishes
+a previous batch with a higher sequence.
 
-The standalone server uses `PRIMARY_RUNTIME_FEED_ALLOWED_HOSTS` for exact
-comma-separated host or host:port entries. For route definitions and the
-sequence policy, see the [Feed contract](../../docs/specs/primary-runtime-feed-v1.md).
+Use the [deployment configuration](../../deployments/daswork/README.md#发布-primary-runtime)
+to run the publisher. See the [Feed contract](../../docs/specs/primary-runtime-feed-v1.md)
+for routes, caching, and sequence handling.

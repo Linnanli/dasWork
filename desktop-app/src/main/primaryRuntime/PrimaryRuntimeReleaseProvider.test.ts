@@ -136,14 +136,12 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
     ).rejects.toThrow('Content-Length')
   })
 
-  it('downloads only an archive selected by a verified signed manifest', async () => {
+  it('verifies and downloads the same signed release on cold install and after the former expiry window', async () => {
     const { privateKey, publicKey } = generateKeyPairSync('ed25519')
     const unsigned = {
       schemaVersion: 1,
       sequence: 7,
       channel: 'stable',
-      issuedAt: '2026-09-06T00:00:00.000Z',
-      expiresAt: '2026-09-08T00:00:00.000Z',
       keyId: 'release-key',
       releases: [
         {
@@ -169,17 +167,20 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
     const trustState = new FilePrimaryRuntimeTrustStateStore(
       join(await fixtureDirectory(), 'trust.json')
     )
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify(manifest)))
-      .mockResolvedValueOnce(new Response(archiveBytes))
+    const fetchImpl = vi.fn<typeof fetch>(
+      async (url) =>
+        new Response(
+          String(url).endsWith('/manifest.json') ? JSON.stringify(manifest) : archiveBytes
+        )
+    )
+    let now = new Date('2026-09-07T00:00:00.000Z')
     const provider = new SignedPrimaryRuntimeReleaseProvider({
       manifestUrl: 'https://releases.example.test/manifest.json',
       allowedOrigins: ['https://releases.example.test'],
       channel: 'stable',
       publicKeys: { 'release-key': publicKey },
       trustState,
-      now: () => new Date('2026-09-07T00:00:00.000Z'),
+      now: () => now,
       fetchImpl
     })
 
@@ -193,6 +194,16 @@ describe('TrustedPrimaryRuntimeReleaseProvider', () => {
       new URL('https://releases.example.test/manifest.json'),
       expect.objectContaining({ redirect: 'error' })
     )
+    now = new Date('2026-10-07T00:00:00.000Z')
+    const laterDescriptor = await provider.getRelease()
+    expect(laterDescriptor).toEqual(descriptor)
+    await expect(
+      provider.downloadArchive(
+        laterDescriptor,
+        await fixtureArchivePath(),
+        new AbortController().signal
+      )
+    ).resolves.toMatchObject({ sha256: release.archiveSha256 })
   })
 
   it('rejects same-sequence manifest equivocation after the first accepted manifest', async () => {
@@ -238,8 +249,6 @@ function signedManifest(input: {
     schemaVersion: 1,
     sequence: 7,
     channel: 'stable',
-    issuedAt: '2026-09-06T00:00:00.000Z',
-    expiresAt: '2026-09-08T00:00:00.000Z',
     keyId: 'release-key',
     releases: [
       {

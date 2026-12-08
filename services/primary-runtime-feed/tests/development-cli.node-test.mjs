@@ -11,26 +11,21 @@ import {
 } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, relative } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
 import {
   assertTlsCertificateFresh,
-  assertUsableRuntimeRun,
-  createDevelopmentImportWorkRoot,
-  developmentArtifactZipPath,
-  downloadDevelopmentArtifactZip,
-  extractSafeArtifactZip,
-  parseGitHubRepository,
   profilePaths,
   readClientProfile,
-  requiredStagingArtifactNames,
-  retryPrimaryRuntimeArtifactDownload,
-  selectRequiredStagingArtifacts,
-  selectSuccessfulRuntimeRun,
-  validateCachedTargetProvenance,
 } from "../scripts/development-cli.mjs";
+import {
+  downloadGitHubArtifactZip,
+  extractSafeArtifactZip,
+  parseGitHubRepository,
+  retryPrimaryRuntimeArtifactDownload,
+} from "../scripts/github-artifacts.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -49,99 +44,11 @@ test("development import resolves only a GitHub origin", () => {
   );
 });
 
-test("development import selects the newest successful run for the current commit", () => {
-  const selected = selectSuccessfulRuntimeRun(
-    [
-      {
-        databaseId: 2,
-        conclusion: "success",
-        headSha: "current",
-        createdAt: "2026-09-18T01:00:00Z",
-      },
-      {
-        databaseId: 1,
-        conclusion: "success",
-        headSha: "current",
-        createdAt: "2026-09-17T01:00:00Z",
-      },
-      {
-        databaseId: 3,
-        conclusion: "failure",
-        headSha: "current",
-        createdAt: "2026-09-18T02:00:00Z",
-      },
-    ],
-    "current",
-  );
-  assert.equal(selected.databaseId, 2);
-  assert.throws(() => selectSuccessfulRuntimeRun([], "current"), /No successful/u);
-});
-
-test("development import checks workflow ID by path instead of workflow display name", async () => {
-  const calls = [];
-  await assertUsableRuntimeRun({
-    githubRepository: "example/DasWork",
-    commit: "current",
-    run: {
-      databaseId: 123,
-      workflowDatabaseId: 456,
-      conclusion: "success",
-      headSha: "current",
-    },
-    githubJsonForTest: async (args) => {
-      calls.push(args);
-      return { path: ".github/workflows/primary-runtime-build.yml" };
-    },
-  });
-  assert.deepEqual(calls[0], [
-    "api",
-    "repos/example/DasWork/actions/workflows/456",
-  ]);
-
-  await assert.rejects(
-    assertUsableRuntimeRun({
-      githubRepository: "example/DasWork",
-      commit: "current",
-      run: {
-        databaseId: 123,
-        workflowDatabaseId: 999,
-        conclusion: "success",
-        headSha: "current",
-      },
-      githubJsonForTest: async () => ({ path: ".github/workflows/other.yml" }),
-    }),
-    /final workflow path/u,
-  );
-});
-
-test("development import requires every unexpired target staging artifact", () => {
-  const expected = requiredStagingArtifactNames();
-  const artifacts = Object.values(expected).map((name) => ({
-    name,
-    expired: false,
-  }));
-  assert.deepEqual(
-    Object.keys(selectRequiredStagingArtifacts(artifacts)).sort(),
-    Object.keys(expected).sort(),
-  );
-  assert.throws(
-    () =>
-      selectRequiredStagingArtifacts(
-        artifacts.map((artifact) =>
-          artifact.name === expected["linux-x64"]
-            ? { ...artifact, expired: true }
-            : artifact,
-        ),
-      ),
-    /linux-x64/u,
-  );
-});
-
 test("development import retries interrupted artifact downloads with bounded backoff", async () => {
   let calls = 0;
   const delays = [];
   const result = await retryPrimaryRuntimeArtifactDownload({
-    artifactName: "primary-runtime-darwin-arm64-staging",
+    artifactName: "primary-runtime-darwin-arm64-build-artifacts",
     operation: async () => {
       calls += 1;
       if (calls < 3) throw new Error("unexpected EOF");
@@ -162,16 +69,15 @@ test("development import resumes an interrupted artifact ZIP download", async ()
     interruptFirstResponseAt: 13,
   });
   try {
-    const paths = profilePaths(root);
-    const zipPath = developmentArtifactZipPath(paths, 123, "darwin-arm64");
+    const zipPath = join(root, "artifact.zip");
     const artifact = {
       id: 456,
-      name: "primary-runtime-darwin-arm64-staging",
+      name: "primary-runtime-darwin-arm64-build-artifacts",
       size_in_bytes: body.length,
       digest: `sha256:${sha256(body)}`,
     };
     await assert.rejects(
-      downloadDevelopmentArtifactZip({
+      downloadGitHubArtifactZip({
         githubRepository: "example/DasWork",
         artifact,
         zipPath,
@@ -181,7 +87,7 @@ test("development import resumes an interrupted artifact ZIP download", async ()
     );
     assert.equal((await readFile(zipPath)).length, 13);
 
-    await downloadDevelopmentArtifactZip({
+    await downloadGitHubArtifactZip({
       githubRepository: "example/DasWork",
       artifact,
       zipPath,
@@ -206,14 +112,13 @@ test("development import rejects an artifact ZIP with a mismatched GitHub digest
   const body = Buffer.from("downloadable artifact zip fixture");
   const fixture = await createArtifactDownloadFixture(body);
   try {
-    const paths = profilePaths(root);
-    const zipPath = developmentArtifactZipPath(paths, 123, "linux-x64");
+    const zipPath = join(root, "artifact.zip");
     await assert.rejects(
-      downloadDevelopmentArtifactZip({
+      downloadGitHubArtifactZip({
         githubRepository: "example/DasWork",
         artifact: {
           id: 789,
-          name: "primary-runtime-linux-x64-staging",
+          name: "primary-runtime-linux-x64-build-artifacts",
           size_in_bytes: body.length,
           digest: `sha256:${sha256("same length, different bytes")}`,
         },
@@ -237,13 +142,12 @@ test("development import follows bounded same-origin GitHub API redirects before
     canonicalApiRedirect: true,
   });
   try {
-    const paths = profilePaths(root);
-    const zipPath = developmentArtifactZipPath(paths, 123, "darwin-x64");
-    await downloadDevelopmentArtifactZip({
+    const zipPath = join(root, "artifact.zip");
+    await downloadGitHubArtifactZip({
       githubRepository: "example/DasWork",
       artifact: {
         id: 789,
-        name: "primary-runtime-darwin-x64-staging",
+        name: "primary-runtime-darwin-x64-build-artifacts",
         size_in_bytes: body.length,
         digest: `sha256:${sha256(body)}`,
       },
@@ -270,14 +174,13 @@ test("development import follows bounded same-origin GitHub API redirects before
 test("development import rejects insecure GitHub artifact redirect URLs", async () => {
   const root = await mkdtemp(join(tmpdir(), "primary-runtime-insecure-"));
   try {
-    const paths = profilePaths(root);
-    const zipPath = developmentArtifactZipPath(paths, 123, "linux-x64");
+    const zipPath = join(root, "artifact.zip");
     await assert.rejects(
-      downloadDevelopmentArtifactZip({
+      downloadGitHubArtifactZip({
         githubRepository: "example/DasWork",
         artifact: {
           id: 789,
-          name: "primary-runtime-linux-x64-staging",
+          name: "primary-runtime-linux-x64-build-artifacts",
           size_in_bytes: 1,
           digest: `sha256:${sha256("x")}`,
         },
@@ -348,44 +251,6 @@ test("development import rejects unsafe artifact ZIP paths before extraction", a
     await assert.rejects(
       extractSafeArtifactZip(zipPath, join(root, "out")),
       /symlink/u,
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
-test("development import stages beneath the repository root for atomic publishing", async () => {
-  const root = await mkdtemp(join(tmpdir(), "primary-runtime-import-root-"));
-  try {
-    const paths = profilePaths(root);
-    const workRoot = await createDevelopmentImportWorkRoot(paths);
-    const diff = relative(paths.repositoryRoot, workRoot);
-    assert.equal(diff.startsWith(".."), false);
-    assert.equal(isAbsolute(diff), false);
-    assert.match(diff, /^\.import-/u);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
-test("development import rejects a tampered cached archive before reuse", async () => {
-  const root = await mkdtemp(join(tmpdir(), "primary-runtime-cache-"));
-  try {
-    const archivePath = join(root, "primary-runtime.zip");
-    await writeFile(archivePath, "zip");
-    await writeFile(
-      join(root, "provenance.json"),
-      `${JSON.stringify({
-        target: "darwin-arm64",
-        archiveSizeBytes: 3,
-        archiveSha256: sha256("zip"),
-      })}\n`,
-    );
-    await validateCachedTargetProvenance("darwin-arm64", root);
-    await writeFile(archivePath, "tampered");
-    await assert.rejects(
-      validateCachedTargetProvenance("darwin-arm64", root),
-      /no longer matches/u,
     );
   } finally {
     await rm(root, { recursive: true, force: true });

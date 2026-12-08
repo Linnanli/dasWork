@@ -6,10 +6,9 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 
 import {
-  loadPublishedRuntimeFeedSnapshot,
   parseFeedPublicKeyring,
-  publishDevelopmentMetadataSnapshot,
-  publishDevelopmentRepositorySnapshot
+  publishSignedRuntimeFixture,
+  publishStagedRuntimeFixture
 } from '../../../services/primary-runtime-feed/src/repository.mjs'
 import { attachDiagnostics, closeApp, collectRendererLogs, launchApp } from './support/app'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
@@ -451,7 +450,7 @@ async function publishSyntheticSnapshot(
   control: SyntheticFeedControl,
   stagedRoot: string
 ): Promise<void> {
-  await publishDevelopmentRepositorySnapshot({
+  await publishStagedRuntimeFixture({
     repositoryRoot: control.repositoryRoot,
     stagedRoot,
     manifestPublicKeys: parseFeedPublicKeyring(control.manifestPublicKeys, 'manifest'),
@@ -463,16 +462,11 @@ async function publishSyntheticMetadataSnapshot(
   control: SyntheticFeedControl,
   metadata: SignedSyntheticFeedMetadata
 ): Promise<void> {
-  const keyring = feedKeyring(control)
-  const snapshot = await loadPublishedRuntimeFeedSnapshot({
-    repositoryRoot: control.repositoryRoot,
-    ...keyring
-  })
-  await publishDevelopmentMetadataSnapshot({
+  await publishSignedRuntimeFixture({
     repositoryRoot: control.repositoryRoot,
     manifest: metadata.manifest,
-    archiveIndex: snapshot.archiveIndex,
-    ...keyring
+    allowSyntheticTestOnly: true,
+    ...feedKeyring(control)
   })
 }
 

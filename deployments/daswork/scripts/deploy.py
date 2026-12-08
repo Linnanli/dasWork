@@ -56,6 +56,9 @@ def load_config():
         require("\x00" not in value, "部署配置包含无效字符。")
         values[key] = value
     values["DASWORK_SOURCE_ROOT"] = str(REPOSITORY)
+    runtime_root = Path(values.get("DASWORK_RUNTIME_FEED_ROOT") or ENV_FILE.parent / "runtime-feed")
+    require(runtime_root.is_absolute(), "DASWORK_RUNTIME_FEED_ROOT 必须是宿主机绝对路径。")
+    values["DASWORK_RUNTIME_FEED_ROOT"] = str(runtime_root)
     project = values.get("DASWORK_PROJECT", "daswork")
     require(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", project), "无效的 Compose 项目名。")
     require(project not in {"dascowork-management", "dascowork-enterprise", "daswork-management", "daswork-enterprise"},
@@ -496,9 +499,35 @@ def verify_deployment_image(values, runtime, release=False):
         require(built == runtime.image_id, "开发镜像与本地构建记录不一致，请运行 build litellm 或填写验收镜像 ID。")
 
 
+def prepare_runtime_feed_root(values):
+    path = Path(values["DASWORK_RUNTIME_FEED_ROOT"])
+    try:
+        path.mkdir(parents=True)
+    except FileExistsError:
+        require(path.is_dir(), "Runtime 分发路径必须是目录。")
+    else:
+        path.chmod(0o755)
+
+
+def publish_runtime(values, args):
+    require(len(args) == 2 and args[0] == "--source-run-id" and re.fullmatch(r"[1-9][0-9]*", args[1]),
+            "用法：./daswork publish-runtime --source-run-id <id>")
+    for key in ("ORIGIN", "KEY_ID", "SIGNING_KEY_PATH"):
+        require(values.get("DASWORK_RUNTIME_FEED_" + key), "发布 Runtime 需要配置 DASWORK_RUNTIME_FEED_" + key + "。")
+    require(Path(values["DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH"]).is_absolute(),
+            "DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH 必须是绝对路径。")
+    node = shutil.which("node")
+    require(node, "发布 Runtime 需要 Node.js 22.5 或更高版本。")
+    script = REPOSITORY / "services/primary-runtime-feed/scripts/publish-runtime.mjs"
+    require(script.is_file(), "发布 Runtime 需要随部署目录交付 services/primary-runtime-feed/。")
+    prepare_runtime_feed_root(values)
+    settings = {key: value for key, value in values.items() if key.startswith("DASWORK_RUNTIME_FEED_")}
+    run([node, script, *args], env=environment(settings), timeout=None)
+
+
 def main():
     args = sys.argv[1:]
-    require(args, "用法：./daswork init|build|up|down|status|logs|migrate|smoke|compose|recover-admin")
+    require(args, "用法：./daswork init|build|up|down|status|logs|migrate|smoke|compose|recover-admin|publish-runtime")
     operation, *rest = args
     if operation == "init":
         require(not rest, "init 不接受额外参数。")
@@ -508,6 +537,8 @@ def main():
     values = load_config()
     if operation == "build":
         build_images(values, rest)
+    elif operation == "publish-runtime":
+        publish_runtime(values, rest)
     elif operation == "up":
         require(rest in ([], ["--release"], ["--prepare"]), "up 仅支持 --release 或 --prepare。")
         probe = preflight(values, prepare=rest == ["--prepare"])
@@ -515,6 +546,7 @@ def main():
         verify_deployment_image(values, runtime, release=rest == ["--release"])
         # Use the inspected ID for container creation even if the configured tag moves during startup.
         values = {**values, "DASWORK_NATIVE_IMAGE": runtime.image_id}
+        prepare_runtime_feed_root(values)
         compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
         check_native_database(values)
         compose(values, ["up", "-d", "--wait", "--wait-timeout", "180", "--no-build", "--pull", "never"], timeout=210)
@@ -563,7 +595,8 @@ if __name__ == "__main__":
             message = str(error)
         elif isinstance(error, subprocess.SubprocessError):
             operation = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in {
-                "init", "build", "up", "down", "status", "logs", "migrate", "smoke", "compose", "recover-admin"} else "入口校验"
+                "init", "build", "up", "down", "status", "logs", "migrate", "smoke", "compose", "recover-admin",
+                "publish-runtime"} else "入口校验"
             code = "退出码 " + str(error.returncode) if isinstance(error, subprocess.CalledProcessError) else "超时"
             message = "部署操作 " + operation + " 的子命令失败（" + code + "）；请检查相关服务日志。"
         else:

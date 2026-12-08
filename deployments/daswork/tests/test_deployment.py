@@ -59,6 +59,29 @@ class ConfigurationTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 deployment.load_config()
 
+    def test_publish_runtime_uses_the_selected_host_directory_and_only_runtime_settings(self):
+        key_path = self.root / 'signing.pem'
+        self.write('DASWORK_PROJECT=owned\n'
+                   'ENTERPRISE_POSTGRES_PASSWORD=example-db-password\n'
+                   'DASWORK_RUNTIME_FEED_ORIGIN=https://runtime.example.test\n'
+                   'DASWORK_RUNTIME_FEED_KEY_ID=release-key\n'
+                   f'DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH={key_path}\n')
+        with (patch('sys.argv', ['daswork', 'publish-runtime', '--source-run-id', '123']),
+              patch.object(deployment.shutil, 'which', return_value='/example/bin/node'),
+              patch.object(deployment, 'run') as run):
+            deployment.main()
+        root = self.root / 'runtime-feed'
+        self.assertTrue(root.is_dir())
+        run.assert_called_once()
+        arguments, = run.call_args.args
+        self.assertEqual(arguments, ['/example/bin/node',
+                         deployment.REPOSITORY / 'services/primary-runtime-feed/scripts/publish-runtime.mjs',
+                         '--source-run-id', '123'])
+        environment = run.call_args.kwargs['env']
+        self.assertEqual(environment['DASWORK_RUNTIME_FEED_ROOT'], str(root))
+        self.assertEqual(environment['DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH'], str(key_path))
+        self.assertNotIn('ENTERPRISE_POSTGRES_PASSWORD', environment)
+
     def test_host_settings_do_not_replace_deployment_secrets(self):
         with patch.dict(os.environ, {'COMPOSE_FILE': '/wrong', 'ENTERPRISE_JWT_SECRET': 'wrong', 'DASWORK_PROJECT': 'wrong'}):
             env = deployment.environment({'DASWORK_PROJECT': 'owned', 'ENTERPRISE_JWT_SECRET': 'selected'})
@@ -163,9 +186,15 @@ class ConfigurationTest(unittest.TestCase):
             check.assert_called_once_with(values)
             self.assertEqual(compose.call_count, 1)
             smoke.assert_not_called()
+            feed_manifest = Path(values['DASWORK_RUNTIME_FEED_ROOT']) / 'stable' / 'LATEST.json'
+            feed_manifest.parent.mkdir()
+            feed_manifest.write_bytes(b'fixture publication')
             check.side_effect = None
             compose.reset_mock()
-            deployment.main()
+            with patch.object(deployment, 'publish_runtime') as publish:
+                deployment.main()
+            publish.assert_not_called()
+            self.assertEqual(feed_manifest.read_bytes(), b'fixture publication')
             self.assertEqual(compose.call_count, 2)
             self.assertTrue(all(call.args[0] == values for call in compose.call_args_list))
             smoke.assert_called_once()
@@ -551,6 +580,10 @@ class ComposeTest(unittest.TestCase):
         frontend = config['services']['frontend']
         self.assertEqual({(p['published'], p['target']) for p in frontend['ports']}, {('8002', 80), ('4000', 443)})
         self.assertIn('/etc/nginx/conf.d/inference.conf', {v['target'] for v in frontend['volumes']})
+        runtime = next(v for v in frontend['volumes'] if v['target'] == '/srv/daswork-runtime/v1/runtime')
+        self.assertEqual(runtime['type'], 'bind')
+        self.assertTrue(runtime['read_only'])
+        self.assertEqual(runtime['source'], str(deployment.DEPLOYMENT / '.local/runtime-feed'))
         self.assertEqual(frontend['depends_on']['backend']['condition'], 'service_healthy')
         self.assertEqual(frontend['healthcheck']['test'], ['CMD', 'wget', '--quiet', '--spider', 'http://127.0.0.1/'])
         native = config['services']['litellm']

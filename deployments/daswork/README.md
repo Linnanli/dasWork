@@ -4,7 +4,7 @@
 
 | 服务 | 职责 | 持久化／宿主端口 |
 | --- | --- | --- |
-| frontend | 管理页面、`/api` 与推理入口 | `127.0.0.1:8002`、`127.0.0.1:4000` |
+| frontend | 管理页面、`/api`、推理入口和 Runtime 静态分发 | `127.0.0.1:8002`、`127.0.0.1:4000`，Runtime 宿主目录只读挂载 |
 | backend | 企业账号、组织授权、管理 API、会话 Key 同步与清理 | 无宿主端口；数据库保存业务状态 |
 | postgres | 管理数据库及版本迁移历史 | 当前项目独立卷 |
 | redis | 管理会话、缓存及 LiteLLM 原生预算协调 | 当前项目独立卷；管理库 0、原生协调库 2 |
@@ -98,6 +98,41 @@ cd ../..
 
 配置使用每行 `KEY=value`，不加 shell 引号，不执行 shell 文本；不要 `source` 此文件。`DASWORK_ENV_FILE=/绝对路径/deployment.env` 可选择另一个私有配置。项目名由该文件的 `DASWORK_PROJECT` 决定，存储和网络自动使用其命名空间；拒绝四个旧 management/enterprise 项目名。宿主 `COMPOSE_*`、`ENTERPRISE_*` 等变量不会覆盖所选配置。密钥、salt 或数据库密码不能在已有数据上随意重新生成。
 
+## 发布 Primary Runtime
+
+测试镜像可按服务构建，例如 `daswork build frontend`，再执行 `daswork up`。只要部署继续使用同一个 `DASWORK_RUNTIME_FEED_ROOT`，重建的 Nginx 容器就会从该目录提供原有清单和 ZIP。首次发布、更新或回退 Runtime 时，维护者单独执行 `daswork publish-runtime --source-run-id <id>`。
+
+在所选 `deployment.env` 中配置以下字段。
+
+| 字段 | 用途 |
+| --- | --- |
+| `DASWORK_RUNTIME_FEED_ROOT` | 宿主机绝对目录，默认是私有配置文件同级的 `runtime-feed/`。测试和正式环境各用自己的目录，同一环境重建时沿用原路径。 |
+| `DASWORK_RUNTIME_FEED_ORIGIN` | 桌面和发布机均可访问的 HTTPS 来源，例如 `https://runtime.example.com`。 |
+| `DASWORK_RUNTIME_FEED_KEY_ID` | 桌面公钥表中的签名密钥 ID。 |
+| `DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH` | Ed25519 私钥 PEM 的绝对路径，放在分发目录外，权限为 `0600` 或 `0400`。 |
+| `DASWORK_RUNTIME_FEED_PUBLIC_KEYS_PATH` | 可选。签名轮换时提供此前签名所用的公钥表，供发布器验证原清单和历史发布记录。 |
+| `DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY` | 可选。制品所在的 `owner/repo`，默认使用当前 checkout 的 GitHub `origin`。 |
+
+1. 运行 `daswork up`，让管理前端 Nginx 挂载目录。外层 HTTPS 代理把 `/v1/runtime/` 转发到管理前端的 HTTP 端口。
+2. 在部署机用 Node.js 22.5 或更新版本及有仓库读取权限的 GitHub CLI，执行 `./deployments/daswork/daswork publish-runtime --source-run-id <id>`。`<id>` 是新版工作流成功运行的 `final` ID，其中的 `primary-runtime-final-release` 凭据关联该运行、提交和四个平台的原 ZIP。发布器按凭据校验 ZIP、复用已匹配的文件，待四个归档从 HTTPS 可达后切换签名清单。
+3. 打包桌面应用时设置 `DASWORK_PRIMARY_RUNTIME_MANIFEST_URL` 为该来源下的 `/v1/runtime/stable/LATEST.json`，设置 `DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=stable`。将允许来源和公钥分别写入 `DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS` 和 `DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON`。
+
+重试同一批次可复用已落盘的 ZIP。回退时传入先前已发布的 run ID，签发更高序号的清单。保留该批次的发布记录和 ZIP 可在 GitHub 制品保留期结束后继续回退。 [Feed 协议](../../docs/specs/primary-runtime-feed-v1.md) · [桌面打包变量](../../.github/workflows/desktop-release.yml#L191)
+
+若发布提交期间进程被强制终止并留下 `.publish-lock`，先确认该分发目录的发布进程都已退出，再用 `rmdir` 移除空锁目录，重新执行相同的发布命令。
+
+### 安装器冷装验收
+
+在四个平台的原生测试机上使用上述测试 HTTPS 和桌面公钥配置。首次准备测试工作树时，运行 `npm --prefix desktop-app ci` 安装该提交锁定的依赖。设置 `DASWORK_PRIMARY_RUNTIME_FEED_E2E=1`，将 `DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT` 设为本次验收目录中的 `packaged-app-assets.json` 绝对路径。命令的参数取该平台 `*-final-evidence` 制品中的 `provenance.json`。
+
+```bash
+npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- --deployed "/绝对路径/provenance.json"
+```
+
+脚本构建并打开本机的 DMG、AppImage 或 NSIS，使用隔离测试账户进入工作台。测试机需要可用的系统安全存储。无图形会话的 Linux 测试机可用 `bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh xvfb-run -a` 包裹上述命令。 [Linux 测试会话](../../desktop-app/scripts/run-linux-runtime-desktop-e2e.sh)
+
+工作台从空缓存连接已部署的 HTTPS，按 CI 报告核对桌面主进程验过的 ZIP 摘要。同目录的 `desktop-installer.json` 记录安装器摘要，`cold-install.json` 记录 Runtime run ID、归档摘要和清单序号。保留分发侧的清单与 ZIP 请求记录，另核对不存在的 Runtime 文件返回 `404`。
+
 ## 运维
 
 在 `deployments/daswork` 下执行，或使用仓库根目录的完整入口路径：
@@ -116,6 +151,8 @@ cd ../..
 ## 单机服务器
 
 服务定义可原样部署到一台服务器：交付仓库中的部署目录、管理数据库迁移及应用镜像，在目标机独立执行 `init`，设置实际镜像引用后运行 `up`；启动不要求服务器安装 Maven/pnpm。可通过镜像仓库的固定 digest 或 `docker save/load` 交付本机已构建的镜像，保留构建记录。
+
+在部署机执行 Runtime 发布时，一并交付 `services/primary-runtime-feed/`，相对于部署目录保留仓库布局。交付包没有 Git 元数据时，在 `deployment.env` 中显式设置 `DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY`。 [发布配置](#发布-primary-runtime)
 
 默认只监听回环地址。现有 frontend Nginx 在推理端口终止 TLS，仅转发 `POST /responses` 和 `POST /v1/responses`。Java 管理 API 走容器内部。跨机器访问时，将 `ENTERPRISE_NATIVE_INFERENCE_BASE_URL` 设为 Desktop 和部署机均可访问的 HTTPS 地址，例如 `https://inference.example.com/v1`，并配置相应监听地址、完整证书链及 Desktop 信任。Nginx 使用入口目录中的 `ca.crt` 独立验证内部 LiteLLM 证书，内部证书须覆盖 `litellm`。若升级时更新了内部证书，同步更新 Java 管理连接的证书指纹和信任配置。管理页 HTTPS 由部署侧入口反向代理负责。
 

@@ -41,8 +41,6 @@ const manifestSchema = z
     schemaVersion: z.literal(1),
     sequence: z.number().int().positive(),
     channel: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,63}$/u),
-    issuedAt: z.string().datetime({ offset: true }),
-    expiresAt: z.string().datetime({ offset: true }),
     keyId: z.string().min(1),
     releases: z.array(manifestReleaseSchema).min(1),
     signature: z.string().min(1)
@@ -56,8 +54,6 @@ export type PrimaryRuntimeVerifiedRelease = PrimaryRuntimeReleaseDescriptor & {
   archiveUrl: string
   allowedOrigins: readonly string[]
   sequence: number
-  issuedAt: string
-  expiresAt: string
   payloadHash: string
   keyId: string
   keySha256: string
@@ -71,7 +67,6 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
   channel: string
   platform: PrimaryRuntimePlatform
   arch: PrimaryRuntimeArch
-  now: Date
   highestAcceptedSequence?: number
 }): PrimaryRuntimeVerifiedRelease {
   const manifest = manifestSchema.parse(input.manifest)
@@ -79,14 +74,6 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
     throw new Error('Primary Runtime manifest channel does not match the configured channel.')
   }
 
-  const issuedAt = Date.parse(manifest.issuedAt)
-  const expiresAt = Date.parse(manifest.expiresAt)
-  if (!Number.isFinite(issuedAt) || !Number.isFinite(expiresAt) || expiresAt <= issuedAt) {
-    throw new Error('Primary Runtime manifest has an invalid validity window.')
-  }
-  const now = input.now.getTime()
-  if (issuedAt > now) throw new Error('Primary Runtime manifest is not valid yet.')
-  if (expiresAt <= now) throw new Error('Primary Runtime manifest has expired.')
   if (
     input.highestAcceptedSequence !== undefined &&
     manifest.sequence < input.highestAcceptedSequence
@@ -130,8 +117,6 @@ export function parseAndVerifyPrimaryRuntimeReleaseManifest(input: {
     archiveUrl: archiveUrl.toString(),
     allowedOrigins: normalizedAllowedOrigins(input.allowedOrigins),
     sequence: manifest.sequence,
-    issuedAt: manifest.issuedAt,
-    expiresAt: manifest.expiresAt,
     payloadHash: createHash('sha256').update(canonical).digest('hex'),
     keyId: manifest.keyId,
     keySha256: createHash('sha256')

@@ -34,6 +34,35 @@ if (pathToFileURL(resolve(process.argv[1] ?? '')).href === import.meta.url) {
 async function main() {
   requirePrimaryRuntimeFeedE2eEnvironment()
 
+  const args = process.argv.slice(2)
+  const assetReceiptPath = process.env.DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT?.trim()
+  if (args.length > 0) {
+    if (args.length !== 2 || args[0] !== '--deployed') {
+      throw new Error(
+        'Usage: test:e2e:primary-runtime-feed:packaged [--deployed <provenance.json>]'
+      )
+    }
+    const provenance = JSON.parse(await readFile(resolve(args[1]), 'utf8'))
+    const target = `${process.platform}-${process.arch}`
+    if (
+      provenance?.schemaVersion !== 'daswork-primary-runtime-provenance.v1' ||
+      provenance.releaseClass !== 'engineering-final-candidate' ||
+      provenance.target !== target ||
+      !/^[a-f0-9]{64}$/u.test(provenance.archiveSha256) ||
+      !/^[1-9][0-9]*$/u.test(provenance.workflowRun?.id)
+    ) {
+      throw new Error(`Expected final CI provenance for ${target}.`)
+    }
+    return await runPackagedPrimaryRuntimeFeedE2e(
+      {},
+      {
+        ...process.env,
+        DASWORK_PRIMARY_RUNTIME_NATIVE_EXPECTED_SHA256: provenance.archiveSha256
+      },
+      { assetReceiptPath, useInstallerMedia: true, deployedRunId: provenance.workflowRun.id }
+    )
+  }
+
   const configuration = resolvePrimaryRuntimeFeedDevelopmentConfiguration()
   const environment = primaryRuntimeFeedChildEnvironment(configuration, {
     ...process.env,
@@ -41,9 +70,7 @@ async function main() {
   })
   const server = await startPrimaryRuntimeFeed(configuration)
   try {
-    return await runPackagedPrimaryRuntimeFeedE2e(configuration, environment, {
-      assetReceiptPath: process.env.DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT?.trim()
-    })
+    return await runPackagedPrimaryRuntimeFeedE2e(configuration, environment, { assetReceiptPath })
   } finally {
     if (server.listening) {
       server.close()
@@ -55,7 +82,7 @@ async function main() {
 export async function runPackagedPrimaryRuntimeFeedE2e(
   configuration,
   environment,
-  { assetReceiptPath, useInstallerMedia = false } = {}
+  { assetReceiptPath, useInstallerMedia = false, deployedRunId } = {}
 ) {
   if (!assetReceiptPath) {
     throw new Error('Packaged Primary Runtime E2E requires an independent asset receipt path.')
@@ -128,12 +155,17 @@ export async function runPackagedPrimaryRuntimeFeedE2e(
         'node_modules/@playwright/test/cli.js',
         'test',
         'tests/e2e/primary-runtime-feed.e2e.ts',
-        '--reporter=line'
+        '--reporter=line',
+        ...(deployedRunId ? ['--grep', 'from the deployed HTTPS Feed'] : [])
       ],
       {
         ...environment,
         DASWORK_PRIMARY_RUNTIME_PACKAGED_E2E_LOCAL_CA_PATH: configuration.tlsCaPath,
-        DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE: packagedApplication.executable
+        DASWORK_PRIMARY_RUNTIME_PACKAGED_APP_EXECUTABLE: packagedApplication.executable,
+        DASWORK_PRIMARY_RUNTIME_DEPLOYED_RUN_ID: deployedRunId,
+        DASWORK_PRIMARY_RUNTIME_NATIVE_INSTALL_REPORT: deployedRunId
+          ? join(dirname(assetReceiptPath), 'cold-install.json')
+          : environment.DASWORK_PRIMARY_RUNTIME_NATIVE_INSTALL_REPORT
       }
     )
   } finally {

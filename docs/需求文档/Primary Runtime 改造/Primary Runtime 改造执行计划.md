@@ -1,17 +1,17 @@
 # Primary Runtime 改造执行计划
 
-- **状态**　W1–W5 工程验收完成（2026-12-07）
+- **状态**　W2 发布凭据、导入和静态分发已在工作树接通，待新版 `final` 与四平台测试 HTTPS 验收（2026-12-08）
 - **日期**　2026-12-04
 - **需求依据**　[Primary Runtime 改造产品需求文档](<Primary Runtime 改造产品需求文档.md>)
 
 ## 1. 目标架构与实施决定
 
-`primary-runtime/` 从锁定来源构建并验证四平台 ZIP。发布流程把归档及一份签名的 `stable/LATEST.json` 放到静态 HTTPS 来源。打包的 Main 持有 URL、渠道和公钥，负责下载、校验、原子切换 `active.json` 及读回。文件激活成功后，现有插件目录协调器同步当前版本的 Skill。注册表通过本机工具将调用时验证过的路径提供给模型。
+`primary-runtime/` 的 JS 在 CI 从锁定来源构建并验证四平台 ZIP。部署侧复用 `services/primary-runtime-feed/` 的 JS，从指定 GitHub Actions 运行下载已验收的原包，校验并签发清单。自有 HTTPS 由 Nginx 提供静态清单和 ZIP。管理后端的打包产物是 Java JAR 和镜像。打包的 Main 持有 URL、渠道和公钥，负责下载、校验、原子切换 `active.json` 及读回。文件激活成功后，现有插件目录协调器同步当前版本的 Skill。注册表通过本机工具将调用时验证过的路径提供给模型。 [部署边界](../../../deployments/daswork/README.md#构建与配置)
 
 | 决定 | 实施口径 |
 | --- | --- |
 | 载荷 | 一套新 Runtime 格式，包含 Node.js、Python、文档库、OfficeCLI、LibreOffice、Poppler、字体和受管 Skill。独立的 Office 转 PDF 路径使用 `soffice`，macOS 优先验证现有 headless 补丁。 |
-| 平台与首次获取 | Windows 桌面 NSIS，四个平台的 Runtime 均用 ZIP。桌面安装与启动可离线。冷机第一次取得 Runtime 需要连通已配置信任的发布源。 |
+| 平台与首次获取 | Windows 桌面 NSIS，四个平台的 Runtime 均用 ZIP。桌面安装和打开登录界面可离线。工作台首次获取 Runtime 需要连通已配置信任的发布源。 |
 | 激活与同步 | 按 Codex 普通归档的顺序切换、读回，失败自动回退。文件激活后再同步 Skill，同步失败保留健康的新包并用当前包重试。 |
 | 工具发布 | 按本机和功能开关发布 loader。Runtime 健康与 Skill 就绪分别用于路径查询和 Skill 能力判断。 |
 | 旧工程包 | 新建 Runtime 缓存命名空间，开发环境从空缓存安装。现行构建与安装代码收敛到新格式。 |
@@ -38,7 +38,7 @@
 | 阶段 | 对应需求 | 完成条件 |
 | --- | --- | --- |
 | W1　载荷与单一清单 | RT-01、RT-06 | 各原生目标可重复打包并验证完整依赖，Desktop 可以解析新包。 |
-| W2　签名发布与首次获取 | RT-02 | 工程安装包从静态 HTTPS 发布源完成冷安装和更新。 |
+| W2　签名发布与首次获取 | RT-02 | 从一次新版 GitHub `final` 运行发布四个平台的原 ZIP 到自有 HTTPS，四平台桌面安装包按平台冷装。用 A/B 合成包验证签名清单触发更新，更新后的激活、读回和本地回退复用 W3 验收。按第 3 节验证发布中断、重试、服务端回退和镜像重建。 |
 | W3　激活与目录修复 | RT-03、RT-04 | 切换或读回失败自动回退，重启按活动记录恢复，Skill 可独立重试。 |
 | W4　宿主工具与业务验收 | RT-05 | 从真实 app server 的正常入口验证工具快照、调用、文档输出和聊天降级。 |
 | W5　旧链路与四平台收口 | RT-01 至 RT-06 | 核对旧入口及专用 CI 已退出，并汇总新格式和四平台实包的验收结果。 |
@@ -56,10 +56,38 @@ W1 先确定包内清单，再将现有工程合成包更新为同格式 A/B 两
 
 ### W2　接入单签名清单和四平台静态分发
 
-1. 调整打包配置，让 Main 从桌面安装包的可信资源读取渠道、清单 URL、允许来源和清单公钥。复用 `SignedPrimaryRuntimeReleaseProvider` 的清单验签、有效期与序号校验，把序号、内容摘要和签名密钥统一写入 `trustState.manifest`。串行接受清单并删除独立的 `sequenceStore`。沿用生产 HTTPS 策略，通过现有工程入口注入测试签名和发布源。 [打包配置读取](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimePackagedProductConfig.ts) · [直接清单 Provider](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeReleaseProvider.ts) · [信任状态](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeTrustStateStore.ts)
-2. 复用发布暂存、逐目标摘要和制品来源验证。发布端先上传并核对四个不可变 ZIP，再更新一份签名 `stable/LATEST.json`。清单使用可重新验证的缓存策略，版本化 ZIP 使用不可变缓存。拒绝复用既有 URL 发布不同字节。需要通过发布修正时，使用更高序号的签名清单。本地回退只切换安装指针，已接受的发布序号继续沿用。 [现有签名与发布脚本](../../../services/primary-runtime-feed/package.json) · [工程发布工作流](../../../.github/workflows/primary-runtime-publish.yml)
-3. 复用现有安装、更新、修复状态及 Main 后台调度，用工程合成包覆盖冷安装、离线重试、源不可达、清单或归档校验失败、已有健康缓存。按第 3 节用真实桌面安装包及原生 ZIP 完成冷装验收，在插件中心观察状态。工程签名与正式环境隔离，公开发布前确定正式域名和签名密钥归属。 [桌面发布工作流](../../../.github/workflows/desktop-release.yml) · [后台调度](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeUpdateCoordinator.ts)
-4. 静态分发路径通过工程联调后，同批删除远程 `config.json` 请求、两份元数据配对、config 签名角色及专用装配代码。工程自测和 CI 切换到单签名清单，退役只服务旧协议的程序与步骤，并更新 Feed 规范。 [单清单发布入口](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeReleaseProvider.ts) · [Feed 协议](../../specs/primary-runtime-feed-v1.md)
+#### 目标交付流程
+
+```mermaid
+flowchart LR
+    Build["GitHub Actions · primary-runtime/<br/>四个平台各构建一份 ZIP"] --> Check["四平台原生验收 + Linux R07"]
+    Check --> Receipt["CI 发布凭据<br/>关联 run ID、提交与四个原 ZIP"]
+    Receipt --> Download["部署机 · daswork publish-runtime<br/>按 final run ID 从 GitHub 下载缺失的原 ZIP"]
+    Download --> Archives["宿主机持久目录 · 四个原 ZIP"]
+    Archives --> Serve["自有 HTTPS · Nginx 静态分发"]
+    Archives -->|四条 HTTPS ZIP 路由就绪| Manifest["原子切换签名 LATEST.json"]
+    Manifest --> Serve
+    Serve --> Desktop["Electron Main<br/>按平台下载一份 ZIP"]
+    Images["构建管理端镜像"] --> Recreate["重建容器 · 复用宿主机目录"]
+    Recreate -.-> Serve
+```
+
+1. **CI 构建与验收。** 每个平台以 `*-build-artifacts` 上传一份原 ZIP，附构建凭据、SBOM 和第三方声明。CI 负责包内完整校验与原生验收。现有 `linux-r07` 作业用同次运行的 `linux-x64` 原 ZIP，在临时签名 HTTPS 下运行开发版和打包版。两者的报告记录 ZIP 和实际供包清单的摘要。四平台验收和 R07 通过后，CI 从已有构建凭据和已审查的安装预算汇总一份小型发布凭据，记录仓库、run ID、提交和四个目标的版本、大小、SHA-256 及安装预算。平台和 R07 报告继续随运行留存。 [构建工作流](../../../.github/workflows/primary-runtime-build.yml)
+2. **部署机导入与发布。** 维护者显式执行 `daswork publish-runtime --source-run-id <id>`。首次导入时，发布器确认指定仓库和工作流的运行成功，读取该次 `final` 的发布凭据，核对 run ID、提交和四个平台。按凭据校验 ZIP 大小和 SHA-256，复用宿主持久目录中已匹配的 ZIP，只从 GitHub 下载缺失包。四个 ZIP 就绪后，通过 HTTPS `HEAD` 核对可达性和大小。用一把短锁核对当前清单并原子切换 `stable/LATEST.json`。并发切换到不同内容时，本次发布退出，由维护者重新选择批次。私有发布记录关联运行 ID、提交、归档和清单摘要，供重试及回退使用。 [部署说明](../../../deployments/daswork/README.md#发布-primary-runtime) · [发布实现](../../../services/primary-runtime-feed/scripts/final-release.mjs) · [清单提交](../../../services/primary-runtime-feed/src/repository.mjs)
+3. **Nginx 静态分发。** 从 `DASWORK_RUNTIME_FEED_ROOT` 的只读挂载提供 `stable/LATEST.json` 和 `archives/<version>/<platform>-<arch>/primary-runtime.zip`。外层 HTTPS 代理转发 `/v1/runtime/`，缺失文件返回 `404`。版本 URL 保留原字节并允许长缓存，清单使用 `Cache-Control: no-store`。签名私钥保存在分发目录外。 [静态路由](../../../management/frontend/nginx.conf) · [Feed 协议](../../specs/primary-runtime-feed-v1.md)
+4. **桌面按平台取包。** 桌面安装包提供自有 HTTPS 清单 URL、允许来源、`stable` 和公钥。企业工作台初始化后，Main 在后台校验 HTTPS 来源、签名和序号。需要安装或更新时，按本机平台和架构下载一份 ZIP，再校验大小和 SHA-256。`stable/LATEST.json` 无有效期，作为唯一生效清单使用至下一次发布。 [桌面打包](../../../.github/workflows/desktop-release.yml#L191) · [主进程校验](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeReleaseProvider.ts)
+
+| 运维场景 | 操作 |
+| --- | --- |
+| 只更新 Java 或前端镜像 | 执行 `daswork build backend` 或 `daswork build frontend`，再执行 `daswork up`。Nginx 继续挂载同一个宿主机目录，提供原有清单和 ZIP。 |
+| 首次发布或升级 Runtime | 指定已验收的 `final` run ID，执行 `daswork publish-runtime --source-run-id <id>`。 |
+| 重试或回退 Runtime | 重试使用同一 run ID，复用已匹配的 ZIP，已上线的相同清单沿用原序号。回退选择先前发布的 run ID，复用已保留的发布记录及归档，并以更高序号切换清单。 |
+
+#### 收口顺序
+
+1. 接通 CI 发布凭据与部署导入，沿用单签名清单和持久目录。对照发布职责删除部署侧对具体平台测试、校准及 R07 报告结构的依赖，复用现有下载、校验和发布入口。
+2. 在仓库的正常入口验证改动，复用适用的镜像重建、发布恢复和 A/B 证据。发现缺陷时先修复对应实现，再用原有产品入口验证。Linux R07 结果由新 `final` 的现有作业产出。
+3. 将同一次新版 `final` 的原 ZIP 由部署机发布到测试 HTTPS，完成第 3 节的四平台冷装。依赖旧签名格式的客户端先完成升级，再切换相应环境的分发入口。 [部署配置](../../../deployments/daswork/README.md#发布-primary-runtime)
 
 ### W3　拆开文件激活和受管 Skill 同步
 
@@ -86,8 +114,12 @@ W1 先确定包内清单，再将现有工程合成包更新为同格式 A/B 两
 | --- | --- |
 | 四平台原生载荷 | 归档、锁、SBOM、组件版本及四平台结果可对应。在各目标的干净执行环境中从已安装包调用所有正式工具，OfficeCLI 预览及 LibreOffice PDF 转换均通过。 |
 | macOS LibreOffice | 两种原生产物均有来源和构建报告，实际 app server 沙箱中的三种转换均通过页数、文本和渲染检查。本机 Codex 工具沙箱实测作为对照记录。 [当前验证状态](../../verification/libreoffice-macos-sandbox.md#current-status) |
-| 冷安装与已有健康缓存 | 空缓存离线可打开应用，联网后自动或手动取得 Runtime。回到离线状态仍能使用已安装的工具。已有缓存用户能看到下载或清单错误而继续使用活动版本。 |
-| 分发信任 | 只有签名、来源、有效期、序号、目标、大小和摘要均通过才激活。四个 ZIP 均可核对后才切换发布清单。用本地回退前后的接受结果验证防降级与同序号内容校验。 |
+| 冷安装与已有健康缓存 | 空缓存离线可打开应用。联网进入工作台后自动或手动取得 Runtime。工作台离线时继续使用已安装的工具。已有缓存用户能看到下载或清单错误而继续使用活动版本。 |
+| 分发信任与更新触发 | 验证 Main 按 HTTPS 来源、签名、序号、目标、大小和摘要接受制品。用可控时钟跨过原 24 小时窗口，验证同一签名清单仍可用于冷装和更新。用同格式 A/B 合成包验证新清单触发更新，并核对防降级与同序号内容校验。激活、读回和本地回退结果复用 W3 的 A/B 验收。 |
+| 制品交接与冷装 | 从空分发目录导入一次新版成功的 `final`，确认四平台各一份原 ZIP，且四条 HTTPS ZIP 路由先就绪、清单随后切换。用四平台桌面安装包经该 HTTPS 入口冷装，将请求记录及 Main 实收 ZIP 的 SHA-256 与清单和 CI 发布凭据核对。同次检查缺失文件返回 `404`。 [冷装命令](../../../deployments/daswork/README.md#安装器冷装验收) |
+| 发布异常与回退 | 用小型夹具覆盖凭据与运行不符、缺平台、下载中断、摘要不符、不可变路径冲突、并发提交、提交中断遗留锁和同批次重试。核对失败时沿用原清单，清理遗留锁后重试复用已落盘的 ZIP，重复发布沿用现有序号，服务端回退使用新序号，旧 URL 返回原字节。 [故障恢复](../../../deployments/daswork/README.md#发布-primary-runtime) |
+| 测试镜像重建 | 执行 `daswork build frontend` 和 `daswork up`，确认前端容器已替换并继续挂载同一宿主机目录。有当前源码的本机产物时可用 `daswork build --artifacts frontend`。对比重建前后的 HTTPS 清单摘要，对四个 ZIP URL 用 `HEAD` 核对可达性与大小。构建和启动时的 Runtime 发布调用及 GitHub Runtime 制品下载均为零。 |
+| Linux R07 | 新版 `final` 的现有作业用同一份 `linux-x64` 原 ZIP 运行签名 HTTPS 的开发版和打包版 R07，报告记录实际供包清单和 ZIP 的摘要，两项结果通过后本次运行才可发布。 |
 | 激活和 Skill | 同格式 A/B 验证切换后读回、读回失败自动回退，以及切换前后中断的恢复结果。目录同步失败保留 B 版，Skill 待修复，再次协调使用当前包。 |
 | 线程和宿主工具 | 记录新线程快照、恢复旧线程时的快照、本机调用结果和远端拒绝。用实际 app server 证明缺包、下载和 Skill 同步失败时仍能提交普通聊天。 |
 | 构建和清理 | 汇总四平台的归档大小、实际解包大小和签名冷装结果，核对现行 CI 使用新格式和单签名清单，旧链路退出范围可从代码和测试差异追踪。 |
@@ -110,8 +142,15 @@ AI-free client 如有改动，运行其 `npm run qa`。历史 v2/v3 报告仅用
 
 ## 4. 交付判定
 
-完成以四个平台的工程签名安装包冷装、新格式两版本的升级与恢复、同版本 Skill 修复、真实工具调用和旧链路清理为准。交付记录列出验证通过的源码提交、归档及清单摘要、四平台结果和仍需满足的公开发布门禁。正式域名、签名运维和发布权限在对外发布阶段落实。
+工程交付以四个平台的签名安装包冷装、新格式两版本的升级与恢复、同版本 Skill 修复、真实工具调用和旧链路清理为准。W2 使用一次新版成功的 `final` 运行及其发布凭据，将同批四个原 ZIP 发布到测试 HTTPS，再取得四平台冷装、更新触发、镜像复用和发布恢复结果。已通过的用例按第 3 节的口径复用证据。发布记录包含 run ID、源码提交、归档和清单摘要、四平台结果及公开发布门禁。首次公开发布使用正式域名、持久目录和签名密钥，履行现有门禁及随包 LibreOffice 的对应源码要求。
 
-2026-12-07 已完成工程验收。四平台原生 `final` ZIP 及工程签名 Feed 通过验证。签名桌面冷装、同格式 A→B→A 和真实工具调用沿用四平台实包记录，其中三平台替换 LibreOffice 后已复验。两种 Mac 对本次 `final` 的精确归档各通过三种文档的实际沙箱转换。对外发布仍需落实正式发布配置及随包 LibreOffice 的对应源码获取方式。 [工程 final](https://github.com/Linnanli/dasWork/actions/runs/47680256867) · [四平台签名桌面 A/B](https://github.com/Linnanli/dasWork/actions/runs/47620315719) · [三平台 LibreOffice 复验](https://github.com/Linnanli/dasWork/actions/runs/47628378269) · [Mac final 沙箱验收](../../verification/libreoffice-macos-sandbox.md#current-status)
+### 验证记录
 
-发布工作流对齐本计划时，复用第 3 节的包大小和签名冷装证据，专项性能测量按同一条件触发。现行 `final` 构建仍要求四平台性能报告和与锁文件匹配的发布预算，工作流调整前按现行门禁执行。 [发布构建工作流](../../../.github/workflows/primary-runtime-build.yml)
+- **2026-12-07 工程验收。** 四平台原 ZIP 和带时间窗口的工程签名 Feed 通过验证。四平台签名桌面冷装、同格式 A→B→A 和真实工具调用已有实包记录，其中三平台替换 LibreOffice 后已复验。两种 Mac 对该次 `final` 原包分别通过三种文档的实际沙箱转换。 [工程 final](https://github.com/Linnanli/dasWork/actions/runs/47680256867) · [四平台签名桌面 A/B](https://github.com/Linnanli/dasWork/actions/runs/47620315719) · [三平台 LibreOffice 复验](https://github.com/Linnanli/dasWork/actions/runs/47628378269) · [Mac final 沙箱验收](../../verification/libreoffice-macos-sandbox.md#current-status)
+- **2026-12-08 W2 工作树联调。** 四个测试 ZIP 验证了发布顺序、缓存、Nginx 容器重建及同批重试和回退。清单提交中断后旧清单仍可读，清理遗留锁并重试时复用了四个 ZIP。最小部署副本用已保留的测试 ZIP 和签名批次记录完成重试及回退，GitHub 请求为零。 [单机交付说明](../../../deployments/daswork/README.md#单机服务器)
+- **2026-12-08 W2 镜像重建实测。** 在独立 Docker Compose 项目中，用当前源码的管理前端产物执行 `daswork build --artifacts frontend` 和 `daswork up`。前端镜像和容器均已替换，继续只读挂载同一宿主机目录。回环 HTTPS 的清单摘要保持一致，四个测试 ZIP 的 `HEAD` 均返回 `200` 且大小一致，缺失文件返回 `404`。构建与启动期间的发布调用及 GitHub Runtime 制品下载均为零，同批重试沿用原序号。 [发布部署说明](../../../deployments/daswork/README.md#发布-primary-runtime)
+- **2026-12-08 桌面与历史原包联调。** macOS x64 桌面端用合成包通过冷装、升级和回退。发布器从 GitHub 下载一份历史 macOS Intel 原 ZIP，大小和 SHA-256 与 CI 凭据一致。本机临时签名 DMG 已打开，测试会话因系统安全存储不可用停在登录。 [历史制品](https://github.com/Linnanli/dasWork/actions/runs/47508481542/artifacts/15928347146)
+- **2026-12-08 Linux x64 AppImage 冷装。** 将历史校准运行的 Linux 原 ZIP 导入本地 Nginx HTTPS，在隔离 Ubuntu 中用真实 AppImage 冷装。客户端只请求 Linux ZIP，完整收到 843,233,794 字节。Main 记录的 ZIP SHA-256 与历史 CI 凭据和发布记录一致，清单摘要与发布记录一致，清单序号和激活代数均为 1。AppImage 使用 Linux 编译的 Main 和 preload，以及同一工作树已有的渲染构建产物。 [历史制品](https://github.com/Linnanli/dasWork/actions/runs/47508481542/artifacts/15928595545) · [冷装用例](../../../desktop-app/tests/e2e/primary-runtime-feed.e2e.ts)
+- **2026-12-08 W2 四平台原包静态分发与 Intel Mac 冷装。** 从空目录导入同一历史 `final` 批次留存的四个原 ZIP，四条 Nginx HTTPS 路由就绪后切换签名清单。逐个通过 HTTPS 读取完整 ZIP，SHA-256 与 CI 凭据一致，缺失路由返回 `404`。同批重试复用四个 ZIP 并保持清单序号。用 W2 候选提交构建的 Intel Mac 测试 DMG 完成冷装，只请求对应平台的 ZIP，完整收到 474,049,234 字节。Main 记录的 ZIP 和清单摘要与发布记录一致，激活代数为 1。 [历史 final](https://github.com/Linnanli/dasWork/actions/runs/47680256867) · [冷装用例](../../../desktop-app/tests/e2e/primary-runtime-feed.e2e.ts)
+- **2026-12-08 `final` 构建准备。** 四平台校准报告已复核并通过当前锁的发布预算检查。新版 `final` 使用 `calibration_run_id=47671779315`，按现有门禁校验四平台性能报告。专项性能测量沿用第 3 节的触发条件。 [校准运行](https://github.com/Linnanli/dasWork/actions/runs/47671779315) · [发布预算](../../../primary-runtime/runtime-budgets.json) · [发布构建工作流](../../../.github/workflows/primary-runtime-build.yml)
+- **2026-12-08 W2 发布凭据联调。** 发布器按一份 CI 凭据选择四个原 ZIP。发布契约覆盖拒绝批次不匹配、缺平台、归档导入中断、同批重试和服务端回退。用历史 `final` 的原始平台凭据在本机运行新生成器，得到的四个大小和 SHA-256 与前述 HTTPS 下载记录一致。新版 CI 和测试 HTTPS 的验收按本节交付条件执行。 [凭据生成入口](../../../services/primary-runtime-feed/scripts/final-release-receipt.mjs) · [发布契约](../../../services/primary-runtime-feed/tests/final-release.node-test.mjs)

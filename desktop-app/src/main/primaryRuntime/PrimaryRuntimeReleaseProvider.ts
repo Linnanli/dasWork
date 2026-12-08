@@ -216,8 +216,7 @@ export class SignedPrimaryRuntimeReleaseProvider implements PrimaryRuntimeReleas
       allowedOrigins: this.input.allowedOrigins,
       channel: this.input.channel,
       platform: this.platform,
-      arch: this.arch,
-      now: acceptedAt
+      arch: this.arch
     })
     const trustRecord: PrimaryRuntimeTrustRecord = {
       sequence: verified.sequence,

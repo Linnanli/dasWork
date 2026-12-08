@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -43,6 +44,39 @@ test('Feed E2E commands inherit the host PATH and reject an app-server stand-in'
     }),
     0
   )
+})
+
+test('deployed installer E2E takes the target ZIP from final CI provenance', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'daswork-deployed-runtime-evidence-'))
+  try {
+    const path = join(root, 'provenance.json')
+    const evidence = {
+      schemaVersion: 'daswork-primary-runtime-provenance.v1',
+      releaseClass: 'engineering-final-candidate',
+      target: `${process.platform}-${process.arch}`,
+      archiveSha256: 'a'.repeat(64),
+      workflowRun: { id: '1234' }
+    }
+    const options = {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        DASWORK_PRIMARY_RUNTIME_FEED_E2E: '1',
+        DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT: ''
+      }
+    }
+    await writeFile(path, JSON.stringify({ ...evidence, target: 'other-target' }))
+    const mismatch = spawnSync(process.execPath, [packagedRunnerPath, '--deployed', path], options)
+    assert.equal(mismatch.status, 1)
+    assert.match(mismatch.stderr, /Expected final CI provenance/u)
+
+    await writeFile(path, JSON.stringify(evidence))
+    const accepted = spawnSync(process.execPath, [packagedRunnerPath, '--deployed', path], options)
+    assert.equal(accepted.status, 1)
+    assert.match(accepted.stderr, /requires an independent asset receipt path/u)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })
 
 test('signed Feed E2E stays outside fixture tests and runs only through its dedicated runner', async () => {

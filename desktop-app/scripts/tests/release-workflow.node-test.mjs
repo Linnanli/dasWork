@@ -163,20 +163,20 @@ test('internal build workflow smoke-tests built installers without publishing th
   assert.doesNotMatch(releaseWorkflow, /Create or update GitHub prerelease/u)
 })
 
-test('Primary Runtime CI has only the reviewed engineering artifact path', async () => {
-  const [buildWorkflow, reviewWorkflow, publishWorkflow, testPlanWorkflow] = await Promise.all([
+test('Primary Runtime CI retains the final archives once and publishes separate acceptance evidence', async () => {
+  const [buildWorkflow, reviewWorkflow, testPlanWorkflow] = await Promise.all([
     readFile(primaryRuntimeBuildWorkflowPath, 'utf8'),
     readFile(primaryRuntimeCalibrationReviewWorkflowPath, 'utf8'),
-    readFile(primaryRuntimePublishWorkflowPath, 'utf8'),
     readFile(testPlanWorkflowPath, 'utf8')
   ])
+  await assert.rejects(readFile(primaryRuntimePublishWorkflowPath), { code: 'ENOENT' })
 
   assert.match(testPlanWorkflow, /- "\.github\/workflows\/primary-runtime-build\.yml"/u)
   assert.match(
     testPlanWorkflow,
     /- "\.github\/workflows\/primary-runtime-calibration-review\.yml"/u
   )
-  assert.match(testPlanWorkflow, /- "\.github\/workflows\/primary-runtime-publish\.yml"/u)
+  assert.doesNotMatch(testPlanWorkflow, /primary-runtime-publish\.yml/u)
   assert.match(
     buildWorkflow,
     /review-calibration:[\s\S]*?inputs\.mode == 'review'[\s\S]*?uses: \.\/\.github\/workflows\/primary-runtime-calibration-review\.yml/u
@@ -285,7 +285,10 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
     buildWorkflow,
     /validate-target:[\s\S]*?if: \$\{\{ !cancelled\(\) && needs\.build-target\.result != 'skipped'[\s\S]*?needs: build-target[\s\S]*?Download the same-run target-native build artifact for P3 validation[\s\S]*?name: primary-runtime-\$\{\{ matrix\.target \}\}-build-artifacts/u
   )
-  assert.match(buildWorkflow, /aggregate-engineering-feed:[\s\S]*?needs: validate-target/u)
+  assert.match(
+    buildWorkflow,
+    /linux-r07:[\s\S]*?inputs\.mode == 'final'[\s\S]*?needs: validate-target/u
+  )
   assert.doesNotMatch(buildWorkflow, /^ {2}PRIMARY_RUNTIME_ZIP_COMPRESSION_LEVEL:/mu)
   assert.match(
     buildWorkflow,
@@ -313,9 +316,34 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /--source-lock runtime-sources\.lock\.json/u)
   assert.match(buildWorkflow, /--toolchains-lock runtime-toolchains\.lock\.json/u)
   assert.match(buildWorkflow, /Rebuild final candidate from reviewed calibration evidence/u)
-  assert.match(buildWorkflow, /aggregate-engineering-feed/u)
-  assert.match(buildWorkflow, /primary-runtime-engineering-feed/u)
-  assert.match(buildWorkflow, /four-target-summary\.json/u)
+  assert.doesNotMatch(buildWorkflow, /aggregate-engineering-feed|primary-runtime-engineering-feed/u)
+  assert.match(
+    buildWorkflow,
+    /Upload target-native final evidence[\s\S]*?name: primary-runtime-\$\{\{ matrix\.target \}\}-final-evidence[\s\S]*?path: \|\n(?:[^\n]*\.json\n){3}/u
+  )
+  const linuxR07 = buildWorkflow.split('\n  linux-r07:\n')[1]
+  assert.deepEqual(
+    [...linuxR07.matchAll(/name: (primary-runtime-[a-z0-9-]+-build-artifacts)/gu)].map(
+      (match) => match[1]
+    ),
+    ['primary-runtime-linux-x64-build-artifacts']
+  )
+  assert.deepEqual(
+    [
+      ...linuxR07.matchAll(
+        /bash desktop-app\/scripts\/run-linux-runtime-desktop-e2e\.sh \\\n\s+xvfb-run -a npm --prefix desktop-app run (test:e2e:primary-runtime-feed(?::packaged)?)/gu
+      )
+    ].map((match) => match[1]),
+    ['test:e2e:primary-runtime-feed', 'test:e2e:primary-runtime-feed:packaged']
+  )
+  assert.match(
+    linuxR07,
+    /name: primary-runtime-r07-evidence[\s\S]*?path: \$\{\{ runner\.temp \}\}\/feed-evidence/u
+  )
+  assert.match(
+    linuxR07,
+    /--ids AT-E2E-01,AT-LIVE-01,AT-LIVE-PKG-01[\s\S]*?pattern: primary-runtime-\*-final-evidence[\s\S]*?final-release-receipt\.mjs[\s\S]*?name: primary-runtime-final-release[\s\S]*?path: \$\{\{ runner\.temp \}\}\/release\.json/u
+  )
   assert.match(
     buildWorkflow,
     /Run packaged R07 from the same-run engineering feed and an empty cache/u
@@ -329,9 +357,10 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /r07-dev-live-trace\.json/u)
   assert.match(buildWorkflow, /r07-packaged-live-trace\.json/u)
   assert.match(buildWorkflow, /Produce and verify App Tools R07 release-gate evidence/u)
-  assert.match(buildWorkflow, /feed-repository\/evidence\/app-tools-release/u)
+  assert.match(linuxR07, /feed-evidence\/app-tools-release/u)
   assert.match(buildWorkflow, /write-app-tools-release-evidence\.mjs/u)
-  assert.match(buildWorkflow, /--feedRoot "\$RUNNER_TEMP\/feed-repository\/current"/u)
+  assert.match(linuxR07, /--feedRoot "\$RUNNER_TEMP\/feed-repository"/u)
+  assert.doesNotMatch(linuxR07, /feed-repository\/current|metadata-snapshots/u)
   assert.match(buildWorkflow, /verify:app-tools-release-gates/u)
   assert.match(buildWorkflow, /--gateId AT-E2E-01/u)
   assert.match(buildWorkflow, /--gateId AT-LIVE-01/u)
@@ -340,7 +369,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT/u)
   assert.match(
     buildWorkflow,
-    /feed-repository\/evidence\/app-tools-release\/reports\/packaged-app-assets\.json/u
+    /feed-evidence\/app-tools-release\/reports\/packaged-app-assets\.json/u
   )
   assert.match(buildWorkflow, /desktop-app\/scripts\/packaged-app-assets\.mjs/u)
   assert.doesNotMatch(buildWorkflow, /asset_sha=.*at-live-pkg-01\.json/u)
@@ -359,7 +388,7 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
   assert.match(buildWorkflow, /Create an ephemeral loopback CA for the packaged engineering feed/u)
   assert.match(buildWorkflow, /ENGINEERING_FEED_ORIGIN/u)
   assert.match(buildWorkflow, /primary-runtime-darwin-x64-candidate-staging/u)
-  assert.match(buildWorkflow, /primary-runtime-darwin-x64-staging/u)
+  assert.doesNotMatch(buildWorkflow, /name: primary-runtime-\$\{\{ matrix\.target \}\}-staging/u)
   assert.match(buildWorkflow, /cp "\$target_root\/THIRD_PARTY_NOTICES\.txt"/u)
   assert.match(buildWorkflow, /cp "\$target_root\/SBOM\.json"/u)
   for (const target of ['darwin-x64', 'darwin-arm64', 'win32-x64', 'linux-x64']) {
@@ -471,30 +500,6 @@ test('Primary Runtime CI has only the reviewed engineering artifact path', async
     buildWorkflow,
     /production_ready|contents: write|NODE_TLS_REJECT_UNAUTHORIZED/u
   )
-
-  assert.match(publishWorkflow, /^on:\n {2}workflow_dispatch:/mu)
-  assert.match(publishWorkflow, /^permissions:\n {2}actions: read\n {2}contents: read$/mu)
-  assert.doesNotMatch(publishWorkflow, /contents: write/u)
-  assert.doesNotMatch(publishWorkflow, /NODE_TLS_REJECT_UNAUTHORIZED/u)
-  assert.match(publishWorkflow, /source_run_id/u)
-  assert.doesNotMatch(publishWorkflow, /metadata_artifact|_artifact:/u)
-  for (const target of ['darwin-x64', 'darwin-arm64', 'win32-x64', 'linux-x64']) {
-    assert.match(publishWorkflow, new RegExp(`primary-runtime-${target}-staging`, 'u'))
-  }
-  assert.equal((publishWorkflow.match(/actions\/download-artifact@v8/g) ?? []).length, 4)
-  assert.equal(
-    (publishWorkflow.match(/run-id: \$\{\{ inputs\.source_run_id \}\}/g) ?? []).length,
-    4
-  )
-  assert.match(publishWorkflow, /github-token: \$\{\{ github\.token \}\}/u)
-  assert.match(publishWorkflow, /generate:engineering-key/u)
-  assert.match(publishWorkflow, /create:metadata/u)
-  assert.match(publishWorkflow, /engineering\/LATEST\.json/u)
-  assert.match(publishWorkflow, /sign:manifest/u)
-  assert.match(publishWorkflow, /assemble-release-staging/u)
-  assert.match(publishWorkflow, /npm --prefix services\/primary-runtime-feed run publish-release/u)
-  assert.match(publishWorkflow, /primary-runtime-engineering-feed-revalidated/u)
-  assert.doesNotMatch(publishWorkflow, /secrets\.|production_ready|deploy|cdn|contents: write/u)
 })
 
 test('optional real-model smoke stays independent from deterministic Runtime presentation gates', async () => {

@@ -9,7 +9,6 @@ import {
 } from './PrimaryRuntimeReleaseManifest'
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519')
-const now = new Date('2026-09-07T00:00:00.000Z')
 
 describe('Primary Runtime signed release manifest', () => {
   it('accepts one signed, current, platform-specific release', () => {
@@ -23,7 +22,6 @@ describe('Primary Runtime signed release manifest', () => {
         channel: 'stable',
         platform: process.platform,
         arch: process.arch,
-        now,
         highestAcceptedSequence: 41
       })
     ).toMatchObject({
@@ -35,7 +33,7 @@ describe('Primary Runtime signed release manifest', () => {
     })
   })
 
-  it('rejects modified, expired, unknown-key, and replayed manifests', () => {
+  it('rejects modified, unknown-key, and replayed manifests', () => {
     const manifest = signedManifest()
 
     expect(() =>
@@ -45,8 +43,7 @@ describe('Primary Runtime signed release manifest', () => {
         allowedOrigins: ['https://releases.example.test'],
         channel: 'stable',
         platform: process.platform,
-        arch: process.arch,
-        now
+        arch: process.arch
       })
     ).toThrow('channel')
     expect(() =>
@@ -61,21 +58,9 @@ describe('Primary Runtime signed release manifest', () => {
         allowedOrigins: ['https://releases.example.test'],
         channel: 'stable',
         platform: process.platform,
-        arch: process.arch,
-        now
+        arch: process.arch
       })
     ).toThrow('signature is invalid')
-    expect(() =>
-      parseAndVerifyPrimaryRuntimeReleaseManifest({
-        manifest: { ...manifest, expiresAt: '2026-09-06T12:00:00.000Z' },
-        publicKeys: { 'release-2026-01': publicKey },
-        allowedOrigins: ['https://releases.example.test'],
-        channel: 'stable',
-        platform: process.platform,
-        arch: process.arch,
-        now
-      })
-    ).toThrow('expired')
     expect(() =>
       parseAndVerifyPrimaryRuntimeReleaseManifest({
         manifest: { ...manifest, keyId: 'unknown' },
@@ -83,8 +68,7 @@ describe('Primary Runtime signed release manifest', () => {
         allowedOrigins: ['https://releases.example.test'],
         channel: 'stable',
         platform: process.platform,
-        arch: process.arch,
-        now
+        arch: process.arch
       })
     ).toThrow('unknown key ID')
     expect(() =>
@@ -95,7 +79,6 @@ describe('Primary Runtime signed release manifest', () => {
         channel: 'stable',
         platform: process.platform,
         arch: process.arch,
-        now,
         highestAcceptedSequence: 43
       })
     ).toThrow('rolled back')
@@ -119,8 +102,6 @@ function signedManifest(): Record<string, unknown> {
     schemaVersion: 1,
     sequence: 42,
     channel: 'stable',
-    issuedAt: '2026-09-06T00:00:00.000Z',
-    expiresAt: '2026-09-08T00:00:00.000Z',
     keyId: 'release-2026-01',
     releases: [
       {

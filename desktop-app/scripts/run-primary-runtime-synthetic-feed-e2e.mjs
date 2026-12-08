@@ -12,16 +12,12 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import { buildSyntheticRuntime } from '../../primary-runtime/scripts/build-synthetic-runtime.mjs'
-import {
-  parseFeedPublicKeyring,
-  publishDevelopmentRepositorySnapshot,
-  signFeedMetadata
-} from '../../services/primary-runtime-feed/src/repository.mjs'
-import { createDevelopmentPrimaryRuntimeFeedServer } from '../../services/primary-runtime-feed/src/server.mjs'
+import { signFeedMetadata } from '../../services/primary-runtime-feed/src/repository.mjs'
 
 import {
   primaryRuntimeFeedChildEnvironment,
-  resolvePrimaryRuntimeFeedDevelopmentConfiguration
+  resolvePrimaryRuntimeFeedDevelopmentConfiguration,
+  startPrimaryRuntimeFeed
 } from './dev-with-primary-runtime-feed.mjs'
 
 const executeFile = promisify(execFile)
@@ -150,15 +146,11 @@ async function stageSyntheticRelease({
 }
 
 function signedSyntheticMetadataSnapshot({ manifestKey, sequence, releases }) {
-  const issuedAt = new Date().toISOString()
-  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
   const manifest = signFeedMetadata(
     {
       schemaVersion: 1,
       sequence,
       channel: syntheticChannel,
-      issuedAt,
-      expiresAt,
       keyId: 'synthetic-manifest-v1',
       releases
     },
@@ -217,26 +209,7 @@ async function main() {
       DASWORK_PRIMARY_RUNTIME_FEED_HOST: host,
       DASWORK_PRIMARY_RUNTIME_FEED_PORT: String(port)
     })
-    await publishDevelopmentRepositorySnapshot({
-      repositoryRoot: configuration.repositoryRoot,
-      stagedRoot: configuration.stagedRoot,
-      manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
-      allowSyntheticTestOnly: true
-    })
-    server = await createDevelopmentPrimaryRuntimeFeedServer({
-      repositoryRoot: configuration.repositoryRoot,
-      tls: { keyPath: configuration.tlsKeyPath, certPath: configuration.tlsCertPath },
-      allowedHosts: [runtimeFeedRequestHost(configuration.host, configuration.port)],
-      manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
-      allowSyntheticTestOnly: true
-    })
-    await new Promise((resolveServer, reject) => {
-      server.once('error', reject)
-      server.listen(configuration.port, configuration.host, () => {
-        server.off('error', reject)
-        resolveServer(undefined)
-      })
-    })
+    server = await startPrimaryRuntimeFeed(configuration, { allowSyntheticTestOnly: true })
     await assertSyntheticFeedReachable(configuration, await readFile(fixture.tls.caPath, 'utf8'))
     const environment = primaryRuntimeFeedChildEnvironment(configuration, {
       ...process.env,
@@ -393,11 +366,6 @@ async function reserveLoopbackPort(host) {
   await once(server, 'close')
   if (!address || typeof address === 'string') throw new Error('Could not reserve a loopback port.')
   return address.port
-}
-
-function runtimeFeedRequestHost(host, port) {
-  const formattedHost = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
-  return `${formattedHost}:${port}`
 }
 
 async function writeJson(path, value) {

@@ -8,7 +8,7 @@ import type { ElectronApplication, Page, TestInfo } from '@playwright/test'
 
 import {
   parseFeedPublicKeyring,
-  publishRepository
+  publishStagedRuntimeFixture
 } from '../../../services/primary-runtime-feed/src/repository.mjs'
 import { parsePrimaryRuntimeActivePointer } from '../../src/main/primaryRuntime/PrimaryRuntimeActivePointer'
 import { resolvePrimaryRuntimeCacheRoot } from '../../src/main/primaryRuntime/primaryRuntimeCacheRoot'
@@ -72,6 +72,7 @@ const libreOfficeReportDirectory = process.env.DASWORK_RUNTIME_LIBREOFFICE_REPOR
 const nativeUpgradeControl = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_CONTROL
 const nativeUpgradeReport = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_UPGRADE_REPORT
 const nativeInstallReport = process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_INSTALL_REPORT
+const deployedRunId = process.env.DASWORK_PRIMARY_RUNTIME_DEPLOYED_RUN_ID
 const primaryRuntimeE2eTimeoutMs = 600_000
 const primaryRuntimeReadinessTimeoutMs = 300_000
 
@@ -523,6 +524,44 @@ if (p3bSampleOutput) {
   })
 }
 
+if (deployedRunId) {
+  test('installs Primary Runtime from the deployed HTTPS Feed', async ({
+    browserName
+  }, testInfo) => {
+    test.setTimeout(primaryRuntimeE2eTimeoutMs)
+    expect(browserName).toBe('chromium')
+    if (!packagedExecutable || !nativeInstallReport) {
+      throw new Error('The deployed Feed test requires a packaged executable and install receipt.')
+    }
+    const backend = await startMockBackend({ responses: [] })
+    const logs: string[] = []
+    let app: ElectronApplication | undefined
+    try {
+      app = await launchApp(backend, logs, {
+        executablePath: packagedExecutable,
+        args: [],
+        launchTimeoutMs: 90_000,
+        waitFor: 'workbench',
+        environment: { CODEX_APP_SERVER_BIN: undefined }
+      })
+      expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true)
+      const page = await app.firstWindow()
+      collectRendererLogs(page, logs)
+      await expectPrimaryRuntimeReady(page, logs)
+      const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
+      const cacheRoot = resolvePrimaryRuntimeCacheRoot({ userDataPath, isPackaged: true })
+      await writeNativeRuntimeInstallReport(cacheRoot, nativeInstallReport, deployedRunId)
+    } finally {
+      try {
+        await attachDiagnostics(testInfo, logs, backend, app)
+      } finally {
+        await closeApp(app)
+        await backend.close()
+      }
+    }
+  })
+}
+
 test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an R07 presentation through a normal command', async ({
   browserName
 }, testInfo) => {
@@ -609,25 +648,7 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       const userDataPath = await app.evaluate(({ app }) => app.getPath('userData'))
       const cacheRoot = resolvePrimaryRuntimeCacheRoot({ userDataPath, isPackaged: true })
       if (nativeInstallReport) {
-        const selected = await readNativeRuntimeSelection(cacheRoot)
-        expect(selected.archiveSha256).toBe(
-          process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_EXPECTED_SHA256
-        )
-        expect(selected.generation).toBe(1)
-        await writeFile(
-          nativeInstallReport,
-          JSON.stringify(
-            {
-              schemaVersion: 'daswork-primary-runtime-native-install.v1',
-              target: `${process.platform}-${process.arch}`,
-              workflowRunId: process.env.GITHUB_RUN_ID,
-              desktopCommit: process.env.GITHUB_SHA,
-              selected
-            },
-            null,
-            2
-          ) + '\n'
-        )
+        await writeNativeRuntimeInstallReport(cacheRoot, nativeInstallReport)
       }
       if (nativeUpgradeControl && nativeUpgradeReport) {
         expect(packagedExecutable).toBeTruthy()
@@ -790,7 +811,7 @@ async function checkSignedNativeUpgrade(
   let finalActivation: RuntimeActivationTrace = {}
   for (const release of [upgrade, rollback]) {
     if (!release.stagedRoot) throw new Error('Expected the staged native release.')
-    await publishRepository({
+    await publishStagedRuntimeFixture({
       repositoryRoot: control.repositoryRoot,
       stagedRoot: release.stagedRoot,
       manifestPublicKeys,
@@ -846,6 +867,31 @@ async function checkSignedNativeUpgrade(
     ) + '\n'
   )
   return finalActivation
+}
+
+async function writeNativeRuntimeInstallReport(
+  cacheRoot: string,
+  reportPath: string,
+  runtimeSourceRunId?: string
+): Promise<void> {
+  const selected = await readNativeRuntimeSelection(cacheRoot)
+  expect(selected.archiveSha256).toBe(process.env.DASWORK_PRIMARY_RUNTIME_NATIVE_EXPECTED_SHA256)
+  expect(selected.generation).toBe(1)
+  await writeFile(
+    reportPath,
+    JSON.stringify(
+      {
+        schemaVersion: 'daswork-primary-runtime-native-install.v1',
+        target: `${process.platform}-${process.arch}`,
+        workflowRunId: process.env.GITHUB_RUN_ID,
+        desktopCommit: process.env.GITHUB_SHA,
+        runtimeSourceRunId,
+        selected
+      },
+      null,
+      2
+    ) + '\n'
+  )
 }
 
 async function readNativeRuntimeSelection(cacheRoot: string): Promise<

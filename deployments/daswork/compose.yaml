@@ -140,6 +140,12 @@ services:
       bind:
         create_host_path: false
     - type: bind
+      source: ${DASWORK_RUNTIME_FEED_ROOT:-./.local/runtime-feed}
+      target: /srv/daswork-runtime/v1/runtime
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
       source: ${NATIVE_INGRESS_TLS_ROOT:-./.local/tls/inference}
       target: /run/daswork-inference
       read_only: true

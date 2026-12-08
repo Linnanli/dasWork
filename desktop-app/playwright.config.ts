@@ -4,9 +4,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.e2e.ts',
   // The signed Feed test is intentionally invoked only by its dedicated
-  // runner, which starts a real local HTTPS Feed from an already verified
-  // Runtime archive. Generic mock E2E must never turn that gate into a
-  // fixture-based success.
+  // runner, which uses a signed HTTPS Feed and a verified Runtime archive.
+  // Generic mock E2E runs the synthetic Runtime suite separately.
   testIgnore: [
     ...(process.env.DASWORK_WORKBENCH_AUTHORITY_REAL_E2E === '1'
       ? []

@@ -43,7 +43,6 @@ on:
       - "desktop-app/tests/e2e/support/r07RenderMetrics*"
       - ".github/workflows/primary-runtime-build.yml"
       - ".github/workflows/primary-runtime-calibration-review.yml"
-      - ".github/workflows/primary-runtime-publish.yml"
   push:
     paths:
       - "primary-runtime/**"
@@ -86,7 +85,6 @@ on:
       - "desktop-app/tests/e2e/support/r07RenderMetrics*"
       - ".github/workflows/primary-runtime-build.yml"
       - ".github/workflows/primary-runtime-calibration-review.yml"
-      - ".github/workflows/primary-runtime-publish.yml"
   schedule:
     - cron: "17 18 * * *"
   workflow_dispatch:
@@ -438,7 +436,7 @@ jobs:
             --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
             --input-validation "$RUNNER_TEMP/component-smoke.json" \
             --output-root "$RUNNER_TEMP/runtime-dist" \
-            --version "${GITHUB_SHA}-${{ matrix.target }}-final" \
+            --version "${GITHUB_SHA}-${{ matrix.target }}-final-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --release-budget "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" \
             --performance-report "$RUNNER_TEMP/reviewed-calibration/performance-report.json"
 
@@ -597,13 +595,6 @@ jobs:
           name: primary-runtime-${{ matrix.target }}-build-artifacts
           path: ${{ runner.temp }}/runtime-dist/${{ matrix.target }}
 
-      - name: Download independently reviewed calibration for final staging
-        if: env.PRIMARY_RUNTIME_MODE == 'final'
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-reviewed-calibration
-          path: ${{ runner.temp }}/reviewed-calibration
-
       - name: Install desktop dependencies for P3a/P3b installer gates
         run: npm --prefix desktop-app ci
 
@@ -644,7 +635,7 @@ jobs:
           archive="$target_root/primary-runtime.zip"
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
-          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$target_root/provenance.json")"
           npm --prefix desktop-app run test:primary-runtime-real -- \
             --archive "$archive" \
             --version "$version" \
@@ -657,7 +648,7 @@ jobs:
           archive="$target_root/primary-runtime.zip"
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
-          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$target_root/provenance.json")"
           DASWORK_PRIMARY_RUNTIME_STRESS_ARCHIVE="$archive" \
           DASWORK_PRIMARY_RUNTIME_STRESS_VERSION="$version" \
           DASWORK_PRIMARY_RUNTIME_STRESS_SHA256="$sha256" \
@@ -735,7 +726,7 @@ jobs:
           archive="$target_root/primary-runtime.zip"
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
-          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$target_root/provenance.json")"
           export DASWORK_PRIMARY_RUNTIME_E2E_BUILD_READY=1
           export DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$target_root/r07-visual"
           if [[ "${{ matrix.target }}" == "linux-x64" ]]; then
@@ -767,7 +758,7 @@ jobs:
           archive="$target_root/primary-runtime.zip"
           runtime_json="$target_root/runtime.json"
           version="$(node -e "process.stdout.write(require(process.argv[1]).bundleVersion)" "$runtime_json")"
-          sha256="$(node -e "const { createHash } = require('node:crypto'); const { readFileSync } = require('node:fs'); process.stdout.write(createHash('sha256').update(readFileSync(process.argv[1])).digest('hex'))" "$archive")"
+          sha256="$(node -p 'require(process.argv[1]).archiveSha256' "$target_root/provenance.json")"
           npm --prefix desktop-app run test:primary-runtime:performance -- \
             --target "${{ matrix.target }}" \
             --archive "$archive" \
@@ -806,28 +797,6 @@ jobs:
           cp "$target_root/source-fetch.json" "$staging_root/"
           cp "$target_root/measurements/"*.json "$staging_root/measurements/"
 
-      - name: Stage declared final engineering evidence
-        if: env.PRIMARY_RUNTIME_MODE == 'final'
-        shell: bash
-        run: |
-          target_root="$RUNNER_TEMP/runtime-dist/${{ matrix.target }}"
-          staging_root="$RUNNER_TEMP/primary-runtime-${{ matrix.target }}-staging"
-          mkdir -p "$staging_root"
-          cp "$target_root/primary-runtime.zip" "$staging_root/"
-          cp "$target_root/runtime.json" "$staging_root/"
-          cp "$target_root/provenance.json" "$staging_root/"
-          cp "$target_root/canonical-file-manifest.txt" "$staging_root/"
-          cp "$target_root/THIRD_PARTY_NOTICES.txt" "$staging_root/"
-          cp "$target_root/SBOM.json" "$staging_root/"
-          cp "$target_root/component-smoke.json" "$staging_root/"
-          cp "$target_root/build-unpack-measurement.json" "$staging_root/"
-          cp "$target_root/install-stress-memory.json" "$staging_root/"
-          cp "$target_root/platform-validation.json" "$staging_root/"
-          cp "$target_root/runtime-inputs.manifest.json" "$staging_root/"
-          cp "$target_root/source-fetch.json" "$staging_root/"
-          cp "$RUNNER_TEMP/reviewed-calibration/performance-report.json" "$staging_root/"
-          cp "$RUNNER_TEMP/reviewed-calibration/runtime-budgets.json" "$staging_root/"
-
       - name: Upload target-native calibration staging
         if: success() && env.PRIMARY_RUNTIME_MODE == 'calibrate'
         uses: actions/upload-artifact@v7
@@ -836,13 +805,16 @@ jobs:
           if-no-files-found: error
           path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-candidate-staging
 
-      - name: Upload target-native final staging
+      - name: Upload target-native final evidence
         if: success() && env.PRIMARY_RUNTIME_MODE == 'final'
         uses: actions/upload-artifact@v7
         with:
-          name: primary-runtime-${{ matrix.target }}-staging
+          name: primary-runtime-${{ matrix.target }}-final-evidence
           if-no-files-found: error
-          path: ${{ runner.temp }}/primary-runtime-${{ matrix.target }}-staging
+          path: |
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/provenance.json
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/platform-validation.json
+            ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/install-stress-memory.json
 
       - name: Retain the completed measurements and generated R07 preview evidence after a failed gate
         if: failure()
@@ -854,8 +826,8 @@ jobs:
             ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/main-overlap-performance.json
             ${{ runner.temp }}/runtime-dist/${{ matrix.target }}/r07-visual
 
-  aggregate-engineering-feed:
-    name: Aggregate one final run into an engineering-only feed artifact
+  linux-r07:
+    name: Validate development and packaged R07 against the final Linux archive
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'final' }}
     needs: validate-target
     runs-on: ubuntu-24.04
@@ -873,43 +845,17 @@ jobs:
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
 
-      - name: Download fixed darwin-x64 final staging from this run
+      - name: Download the same-run Linux build artifact for R07
         uses: actions/download-artifact@v8
         with:
-          name: primary-runtime-darwin-x64-staging
-          path: ${{ runner.temp }}/targets/darwin-x64
-
-      - name: Download fixed darwin-arm64 final staging from this run
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-darwin-arm64-staging
-          path: ${{ runner.temp }}/targets/darwin-arm64
-
-      - name: Download fixed win32-x64 final staging from this run
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-win32-x64-staging
-          path: ${{ runner.temp }}/targets/win32-x64
-
-      - name: Download fixed linux-x64 final staging from this run
-        uses: actions/download-artifact@v8
-        with:
-          name: primary-runtime-linux-x64-staging
+          name: primary-runtime-linux-x64-build-artifacts
           path: ${{ runner.temp }}/targets/linux-x64
 
-      - name: Revalidate final target evidence before metadata assembly
-        shell: bash
-        run: |
-          for target in darwin-x64 darwin-arm64 win32-x64 linux-x64; do
-            root="$RUNNER_TEMP/targets/$target"
-            npm --prefix primary-runtime run verify -- \
-              --allow-cross-target \
-              --target="$target" \
-              --archive "$root/primary-runtime.zip" \
-              --provenance "$root/provenance.json" \
-              --release-budget "$root/runtime-budgets.json" \
-              --performance-report "$root/performance-report.json"
-          done
+      - name: Download the same-run reviewed calibration for R07
+        uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-reviewed-calibration
+          path: ${{ runner.temp }}/targets/linux-x64
 
       - name: Generate ephemeral engineering metadata keys
         shell: bash
@@ -921,48 +867,27 @@ jobs:
           port="$(node -e "const {createServer}=require('node:net'); const server=createServer(); server.listen(0, '127.0.0.1', () => { const {port}=server.address(); server.close(() => process.stdout.write(String(port))); });")"
           echo "ENGINEERING_FEED_ORIGIN=https://127.0.0.1:${port}" >> "$GITHUB_ENV"
 
-      - name: Create and sign only engineering feed metadata
+      - name: Prepare the temporary signed Linux Feed
         shell: bash
         run: |
-          metadata="$RUNNER_TEMP/metadata"
-          key="$RUNNER_TEMP/engineering-key/private-key.pem"
-          npm --prefix services/primary-runtime-feed run create:metadata -- \
-            --release-class engineering \
-            --origin "$ENGINEERING_FEED_ORIGIN" \
-            --output "$metadata" \
-            --target "darwin-x64=$RUNNER_TEMP/targets/darwin-x64" \
-            --target "darwin-arm64=$RUNNER_TEMP/targets/darwin-arm64" \
-            --target "win32-x64=$RUNNER_TEMP/targets/win32-x64" \
-            --target "linux-x64=$RUNNER_TEMP/targets/linux-x64"
-          mkdir -p "$metadata/engineering"
-          npm --prefix services/primary-runtime-feed run sign:manifest -- --key "$key" --input "$metadata/manifest.unsigned.json" --output "$metadata/engineering/LATEST.json"
-          cp "$RUNNER_TEMP/engineering-key/public-keyring.json" "$metadata/public-keyring.json"
-          rm -f "$key"
-
-      - name: Assemble one engineering-only feed repository and summary
-        shell: bash
-        run: |
-          keyring="$(cat "$RUNNER_TEMP/metadata/public-keyring.json")"
-          export DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$keyring"
-          npm --prefix services/primary-runtime-feed run assemble-release-staging -- \
-            --output "$RUNNER_TEMP/feed-staging" \
-            --metadata "$RUNNER_TEMP/metadata" \
-            --target "darwin-x64=$RUNNER_TEMP/targets/darwin-x64" \
-            --target "darwin-arm64=$RUNNER_TEMP/targets/darwin-arm64" \
-            --target "win32-x64=$RUNNER_TEMP/targets/win32-x64" \
-            --target "linux-x64=$RUNNER_TEMP/targets/linux-x64"
-          mkdir -p "$RUNNER_TEMP/feed-repository/staged"
-          cp -R "$RUNNER_TEMP/feed-staging/." "$RUNNER_TEMP/feed-repository/staged/"
-          npm --prefix services/primary-runtime-feed run publish-release -- \
-            --repository-root "$RUNNER_TEMP/feed-repository" \
-            --staged-root "$RUNNER_TEMP/feed-repository/staged"
-          node -e "const fs=require('node:fs'); const path=process.argv[1]; const targets=['darwin-x64','darwin-arm64','win32-x64','linux-x64']; fs.writeFileSync(path, JSON.stringify({schemaVersion:'daswork-primary-runtime-four-target-summary.v1', engineeringOnly:true, productionTrust:false, publiclyDeployable:false, sourceRunId:process.env.GITHUB_RUN_ID, sourceCommit:process.env.GITHUB_SHA, targets}, null, 2)+'\\n')" "$RUNNER_TEMP/feed-repository/four-target-summary.json"
+          node services/primary-runtime-feed/scripts/create-release-metadata.mjs \
+            "$RUNNER_TEMP/feed-repository" "$RUNNER_TEMP/targets/linux-x64" \
+            "$RUNNER_TEMP/engineering-key" "$ENGINEERING_FEED_ORIGIN"
+          rm -f "$RUNNER_TEMP/engineering-key/private-key.pem"
 
       - name: Install deterministic packaged R07 gate dependencies
         run: npm --prefix desktop-app ci
 
       - name: Build the AI-free client for deterministic packaged R07
         run: npm --prefix desktop-app run build:codex-app-server-client
+
+      - name: Install the Linux Desktop session keyring for R07
+        shell: bash
+        run: |
+          if ! command -v gnome-keyring-daemon >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y gnome-keyring
+          fi
 
       - name: Create an ephemeral loopback CA for the packaged engineering feed
         shell: bash
@@ -985,7 +910,8 @@ jobs:
             -CAkey "$tls/ca-key.pem" \
             -CAcreateserial \
             -out "$tls/server-cert.pem" \
-            -extfile <(printf 'subjectAltName=IP:127.0.0.1\\nkeyUsage=digitalSignature,keyEncipherment\\nextendedKeyUsage=serverAuth\\n')
+            -extfile <(printf '%s\n' 'subjectAltName=IP:127.0.0.1' \
+              'keyUsage=digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth')
           rm -f "$tls/ca-key.pem" "$tls/server.csr" "$tls/ca-cert.srl"
 
       - name: Run dev R07 from the same-run engineering feed and record live evidence
@@ -995,7 +921,6 @@ jobs:
           keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
           DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
           DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
-          DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
           DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
           DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
           DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
@@ -1004,8 +929,9 @@ jobs:
           DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
           DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=engineering \
           DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-dev-live-trace.json" \
-          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-dev" \
-          xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed
+          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-evidence/r07-visual-dev" \
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
+            xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed
 
       - name: Run packaged R07 from the same-run engineering feed and an empty cache
         shell: bash
@@ -1014,7 +940,6 @@ jobs:
           keyring="$(cat "$RUNNER_TEMP/engineering-key/public-keyring.json")"
           DASWORK_PRIMARY_RUNTIME_FEED_E2E=1 \
           DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT="$RUNNER_TEMP/feed-repository" \
-          DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT="$RUNNER_TEMP/feed-repository/staged" \
           DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY="$tls/server-key.pem" \
           DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT="$tls/server-cert.pem" \
           DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA="$tls/ca-cert.pem" \
@@ -1023,14 +948,15 @@ jobs:
           DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$keyring" \
           DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=engineering \
           DASWORK_APP_TOOLS_LIVE_TRACE_REPORT="$RUNNER_TEMP/r07-packaged-live-trace.json" \
-          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-repository/evidence/r07-visual-packaged" \
-          DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT="$RUNNER_TEMP/feed-repository/evidence/app-tools-release/reports/packaged-app-assets.json" \
-          xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged
+          DASWORK_R07_VISUAL_ARTIFACT_DIRECTORY="$RUNNER_TEMP/feed-evidence/r07-visual-packaged" \
+          DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT="$RUNNER_TEMP/feed-evidence/app-tools-release/reports/packaged-app-assets.json" \
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh \
+            xvfb-run -a npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged
 
       - name: Produce and verify App Tools R07 release-gate evidence
         shell: bash
         run: |
-          evidence="$RUNNER_TEMP/feed-repository/evidence/app-tools-release"
+          evidence="$RUNNER_TEMP/feed-evidence/app-tools-release"
           asset_sha="$(node -e "const fs=require('node:fs'); const receipt=JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); const positive=(value)=>Number.isSafeInteger(value)&&value>0; if (receipt.schemaVersion !== 'daswork-packaged-app-assets.v1' || !/^[a-f0-9]{64}$/.test(receipt.assetSha256) || !positive(receipt.entryCount) || !positive(receipt.fileCount) || receipt.entryCount < receipt.fileCount || !positive(receipt.totalBytes)) process.exit(1); process.stdout.write(receipt.assetSha256)" "$evidence/reports/packaged-app-assets.json")"
           node desktop-app/scripts/write-app-tools-release-evidence.mjs \
             --gateId AT-E2E-01 \
@@ -1038,7 +964,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --target linux-x64 \
             --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
-            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --feedRoot "$RUNNER_TEMP/feed-repository" \
             --channel engineering \
             --liveReport "$RUNNER_TEMP/r07-dev-live-trace.json" \
             --outputDir "$evidence"
@@ -1048,7 +974,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --target linux-x64 \
             --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
-            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --feedRoot "$RUNNER_TEMP/feed-repository" \
             --channel engineering \
             --liveReport "$RUNNER_TEMP/r07-dev-live-trace.json" \
             --outputDir "$evidence"
@@ -1058,7 +984,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --target linux-x64 \
             --targetRoot "$RUNNER_TEMP/targets/linux-x64" \
-            --feedRoot "$RUNNER_TEMP/feed-repository/current" \
+            --feedRoot "$RUNNER_TEMP/feed-repository" \
             --channel engineering \
             --liveReport "$RUNNER_TEMP/r07-packaged-live-trace.json" \
             --assetSha256 "$asset_sha" \
@@ -1080,17 +1006,29 @@ jobs:
             ${{ runner.temp }}/r07-dev-live-trace.json
             ${{ runner.temp }}/r07-packaged-live-trace.json
 
-      - name: Verify no private key entered the artifact
-        shell: bash
-        run: |
-          if rg -n --hidden --glob '!*.zip' 'BEGIN (?:[A-Z ]+ )?PRIVATE KEY|private-key\.pem' "$RUNNER_TEMP/feed-repository"; then
-            echo "engineering feed artifact contains private signing material" >&2
-            exit 1
-          fi
-
-      - name: Upload same-run engineering feed aggregate
+      - name: Upload same-run R07 reports
         uses: actions/upload-artifact@v7
         with:
-          name: primary-runtime-engineering-feed
+          name: primary-runtime-r07-evidence
           if-no-files-found: error
-          path: ${{ runner.temp }}/feed-repository
+          path: ${{ runner.temp }}/feed-evidence
+
+      - name: Download same-run platform evidence for the release receipt
+        uses: actions/download-artifact@v8
+        with:
+          pattern: primary-runtime-*-final-evidence
+          path: ${{ runner.temp }}/final-evidence
+
+      - name: Write the final Runtime release receipt
+        shell: bash
+        run: |
+          node services/primary-runtime-feed/scripts/final-release-receipt.mjs \
+            "$RUNNER_TEMP/final-evidence" "$RUNNER_TEMP/targets/linux-x64/runtime-budgets.json" \
+            "$RUNNER_TEMP/release.json"
+
+      - name: Upload the final Runtime release receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: primary-runtime-final-release
+          if-no-files-found: error
+          path: ${{ runner.temp }}/release.json

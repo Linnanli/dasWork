@@ -1,187 +1,75 @@
-import { createReadStream } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { open, readFile } from "node:fs/promises";
 import { createServer } from "node:https";
 import { resolve } from "node:path";
+import { pipeline } from "node:stream/promises";
 
-import {
-  loadPublishedRuntimeFeedSnapshot,
-  parseFeedPublicKeyring,
-  readPublishedRuntimeFeedAsset,
-  readPublishedRuntimeFeedSnapshotAsset,
-  resolvePublishedRuntimeFeedRoot,
-} from "./repository.mjs";
+import { runtimeFeedPathForRequest } from "./repository.mjs";
 
-export async function createPrimaryRuntimeFeedServer({
-  repositoryRoot,
-  tls,
-  allowedHosts,
-}) {
-  if (!repositoryRoot || !tls?.keyPath || !tls?.certPath || !allowedHosts) {
-    throw new Error(
-      "Primary Runtime feed requires a repository root, explicit TLS key/certificate paths, and allowed request hosts.",
-    );
+export async function createPrimaryRuntimeFeedServer({ repositoryRoot, tls, allowedHosts }) {
+  if (!repositoryRoot || !tls?.keyPath || !tls?.certPath) {
+    throw new Error("Primary Runtime feed requires a repository root and TLS key/certificate paths.");
   }
   const trustedHosts = normalizeAllowedRequestHosts(allowedHosts);
-  const key = await readFile(tls.keyPath);
-  const cert = await readFile(tls.certPath);
-  return createRuntimeFeedServer({
-    key,
-    cert,
-    trustedHosts,
-    readAsset: (pathname) => readPublishedRuntimeFeedAsset(repositoryRoot, pathname),
-  });
-}
-
-export async function createDevelopmentPrimaryRuntimeFeedServer({
-  repositoryRoot,
-  tls,
-  allowedHosts,
-  manifestPublicKeys,
-  publicKeyring,
-}) {
-  if (!repositoryRoot || !tls?.keyPath || !tls?.certPath || !allowedHosts) {
-    throw new Error(
-      "Primary Runtime development feed requires a repository root, explicit TLS key/certificate paths, and allowed request hosts.",
-    );
-  }
-  const keyring = await resolveDevelopmentPublicKeyring({
-    repositoryRoot,
-      manifestPublicKeys,
-    publicKeyring,
-  });
-  const trustedHosts = normalizeAllowedRequestHosts(allowedHosts);
-  const key = await readFile(tls.keyPath);
-  const cert = await readFile(tls.certPath);
-  let snapshot = await loadPublishedRuntimeFeedSnapshot({
-    repositoryRoot,
-    manifestPublicKeys: keyring,
-  });
-  let lastRefreshErrorKey;
-  let refreshQueue = Promise.resolve();
-  const refreshAdoptedSnapshot = async () => {
-    refreshQueue = refreshQueue.then(async () => {
-      const result = await refreshDevelopmentSnapshot({
-        repositoryRoot,
-        keyring,
-        snapshot,
-      });
-      snapshot = result.snapshot;
-      if (result.errorKey && result.errorKey !== lastRefreshErrorKey) {
-        lastRefreshErrorKey = result.errorKey;
-        console.error(result.message);
-      } else if (!result.errorKey) {
-        lastRefreshErrorKey = undefined;
-      }
-    });
-    await refreshQueue;
-    return snapshot;
-  };
-  return createRuntimeFeedServer({
-    key,
-    cert,
-    trustedHosts,
-    readAsset: async (pathname) => {
-      const adopted = await refreshAdoptedSnapshot();
-      return readPublishedRuntimeFeedSnapshotAsset(adopted, pathname);
-    },
-  });
-}
-
-function createRuntimeFeedServer({ key, cert, trustedHosts, readAsset }) {
+  const [key, cert] = await Promise.all([readFile(tls.keyPath), readFile(tls.certPath)]);
   return createServer({ key, cert }, async (request, response) => {
+    let handle;
     try {
       if (!isAllowedRequestHost(request.headers.host, trustedHosts)) {
-        response.writeHead(421, { "cache-control": "no-store" });
-        response.end();
+        sendError(response, 421);
         return;
       }
       if (request.method !== "GET" && request.method !== "HEAD") {
-        response.writeHead(405, {
-          allow: "GET, HEAD",
-          "cache-control": "no-store",
-        });
-        response.end();
+        response.setHeader("allow", "GET, HEAD");
+        sendError(response, 405);
         return;
       }
-      const pathname = new URL(
-        request.url ?? "/",
-        "https://primary-runtime.invalid",
-      ).pathname;
-      const asset = await readAsset(pathname);
-      if (!asset) {
-        response.writeHead(404, { "cache-control": "no-store" });
-        response.end();
+      const pathname = new URL(request.url ?? "/", "https://primary-runtime.invalid").pathname;
+      const relativePath = runtimeFeedPathForRequest(pathname);
+      if (!relativePath) {
+        sendError(response, 404);
         return;
       }
-      if (request.headers["if-none-match"]?.split(/,\s*/u).includes(asset.etag)) {
-        response.writeHead(304, { etag: asset.etag, "cache-control": asset.cacheControl });
-        response.end();
-        return;
-      }
-      response.writeHead(200, {
-        "content-type": asset.contentType,
-        "content-length": String(asset.size),
-        etag: asset.etag,
-        "cache-control": asset.cacheControl,
-        "x-content-type-options": "nosniff",
+      handle = await open(resolve(repositoryRoot, relativePath), "r").catch((error) => {
+        if (error.code === "ENOENT" || error.code === "ENOTDIR") return undefined;
+        throw error;
       });
-      if (request.method === "HEAD") {
-        response.end();
+      const asset = await handle?.stat();
+      if (!asset?.isFile()) {
+        sendError(response, 404);
         return;
       }
-      createReadStream(asset.path).on("error", (error) => response.destroy(error)).pipe(response);
-    } catch (error) {
-      response.writeHead(500, { "cache-control": "no-store" });
-      response.end(runtimeFeedInternalErrorBody(error));
+
+      // Open once so an atomic manifest replacement cannot mix headers and body.
+      const archive = relativePath.startsWith("archives/");
+      const headers = {
+        "content-type": archive ? "application/zip" : "application/json",
+        "content-length": String(asset.size),
+        "cache-control": archive ? "public, max-age=31536000, immutable" : "no-store",
+        "x-content-type-options": "nosniff",
+      };
+      if (archive) {
+        headers.etag = '"' + asset.size.toString(16) + "-" + asset.mtimeMs.toString(16) + '"';
+        if (request.headers["if-none-match"]?.split(/,\s*/u).includes(headers.etag)) {
+          response.writeHead(304, { etag: headers.etag, "cache-control": headers["cache-control"] });
+          response.end();
+          return;
+        }
+      }
+      response.writeHead(200, headers);
+      if (request.method === "HEAD") response.end();
+      else await pipeline(handle.createReadStream({ autoClose: false }), response);
+    } catch {
+      if (response.headersSent) response.destroy();
+      else if (!response.destroyed) sendError(response, 500);
+    } finally {
+      await handle?.close();
     }
   });
 }
 
-async function refreshDevelopmentSnapshot({ repositoryRoot, keyring, snapshot }) {
-  try {
-    const next = await loadPublishedRuntimeFeedSnapshot({
-      repositoryRoot,
-        manifestPublicKeys: keyring,
-      previousSnapshot: snapshot,
-    });
-    return {
-      snapshot: next.id === snapshot.id ? snapshot : next,
-    };
-  } catch (error) {
-    const current = await resolvePublishedRuntimeFeedRoot(repositoryRoot).catch(() =>
-      resolve(repositoryRoot),
-    );
-    const reason = error instanceof Error ? error.message : String(error);
-    return {
-      snapshot,
-      errorKey: `${current}:${reason}`,
-      message: `Primary Runtime development feed kept last-good snapshot after rejecting ${current}: ${reason}`,
-    };
-  }
-}
-
-async function resolveDevelopmentPublicKeyring({
-  repositoryRoot,
-  manifestPublicKeys,
-  publicKeyring,
-}) {
-  if (publicKeyring) return parseFeedPublicKeyring(publicKeyring, "development");
-  if (manifestPublicKeys) return manifestPublicKeys;
-  const keyringPath = resolve(
-    repositoryRoot,
-    "..",
-    "signing-key",
-    "public-keyring.json",
-  );
-  const parsed = parseFeedPublicKeyring(
-    await readFile(keyringPath, "utf8"),
-    "development",
-  );
-  return parsed;
-}
-
-export function runtimeFeedInternalErrorBody(_error) {
-  return "Runtime feed error";
+function sendError(response, status) {
+  response.writeHead(status, { "cache-control": "no-store" });
+  response.end(status === 500 ? "Runtime feed error" : undefined);
 }
 
 export function normalizeAllowedRequestHosts(hosts) {
@@ -194,10 +82,7 @@ export function normalizeAllowedRequestHosts(hosts) {
 export function isAllowedRequestHost(host, allowedHosts) {
   if (typeof host !== "string") return false;
   try {
-    return (
-      normalizeRequestHost(host) &&
-      allowedHosts.includes(normalizeRequestHost(host))
-    );
+    return allowedHosts.includes(normalizeRequestHost(host));
   } catch {
     return false;
   }
