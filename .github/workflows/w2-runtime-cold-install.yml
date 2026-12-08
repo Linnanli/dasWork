@@ -39,6 +39,7 @@ jobs:
           touch "$W2_ROOT/ingress/allowed.conf"
           printf '"%s" 1;\n' "$W2_PROBE_KEY" > "$W2_ROOT/ingress/probe.conf"
           cat > "$W2_ROOT/ingress/nginx.conf" <<'NGINX'
+          map_hash_bucket_size 128;
           map $http_cf_connecting_ip $w2_allowed {
               default 0;
               include /w2-ingress/allowed.conf;
@@ -78,7 +79,10 @@ jobs:
             --mount "type=bind,source=$W2_ROOT/ingress/nginx.conf,target=/etc/nginx/conf.d/w2.conf,readonly" \
             --mount "type=bind,source=$W2_ROOT/feed,target=/srv/daswork-runtime/v1/runtime,readonly" \
             nginx:stable-alpine
-          docker exec w2-nginx nginx -t
+          if ! docker exec w2-nginx nginx -t; then
+            docker logs w2-nginx >&2
+            exit 1
+          fi
 
           curl --fail --location --silent --show-error --retry 3 --max-time 180 \
             --output "$W2_ROOT/cloudflared" \
