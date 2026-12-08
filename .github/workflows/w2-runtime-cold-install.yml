@@ -230,6 +230,11 @@ jobs:
           npm --prefix desktop-app ci
           npm --prefix desktop-app run build:codex-app-server-client
         shell: bash
+      - name: Select OpenSSL 3 for the isolated enterprise test session
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          printf 'DASWORK_TEST_OPENSSL_BIN=%s/bin/openssl\n' "$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
       - name: Enable the native Linux secret service
         if: runner.os == 'Linux'
         run: |
