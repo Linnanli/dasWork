@@ -67,7 +67,7 @@ jobs:
       - name: Verify Primary Runtime builder and feed contracts
         run: |
           npm --prefix primary-runtime test
-          npm --prefix services/primary-runtime-feed test
+          npm --prefix primary-runtime/feed test
 
       - name: Upload native runtime boundary report
         if: always()

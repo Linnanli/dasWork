@@ -10,7 +10,6 @@ const auditedRoots = [
   'desktop-app/scripts',
   'desktop-app/tests',
   'primary-runtime',
-  'services/primary-runtime-feed',
   'docs'
 ]
 const sourceExtensions = new Set(['.json', '.md', '.mjs', '.ts', '.tsx'])

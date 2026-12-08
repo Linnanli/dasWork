@@ -8,7 +8,7 @@ import {
   createSyntheticFeedFixture,
   requirePrimaryRuntimeSyntheticFeedE2eEnvironment
 } from '../run-primary-runtime-synthetic-feed-e2e.mjs'
-import { publishStagedRuntimeFixture } from '../../../services/primary-runtime-feed/src/repository.mjs'
+import { publishStagedRuntimeFixture } from '../../../primary-runtime/feed/src/repository.mjs'
 
 const appRoot = resolve(import.meta.dirname, '../..')
 const packageJsonPath = resolve(appRoot, 'package.json')

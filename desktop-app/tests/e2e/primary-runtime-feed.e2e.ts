@@ -9,7 +9,7 @@ import type { ElectronApplication, Page, TestInfo } from '@playwright/test'
 import {
   parseFeedPublicKeyring,
   publishStagedRuntimeFixture
-} from '../../../services/primary-runtime-feed/src/repository.mjs'
+} from '../../../primary-runtime/feed/src/repository.mjs'
 import { parsePrimaryRuntimeActivePointer } from '../../src/main/primaryRuntime/PrimaryRuntimeActivePointer'
 import { resolvePrimaryRuntimeCacheRoot } from '../../src/main/primaryRuntime/primaryRuntimeCacheRoot'
 

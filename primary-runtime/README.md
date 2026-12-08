@@ -42,5 +42,6 @@ the Codex modifications. See [MPL-2.0 section 3.2](https://www.mozilla.org/en-US
   installer reject the synthetic marker.
 
 The [engineering acceptance record](../docs/verification/primary-runtime-v4-acceptance.md)
-tracks target ZIP digests and signed Desktop results. The [Feed contract](../docs/specs/primary-runtime-feed-v1.md) documents the
-engineering publishing path and the public release trust boundary.
+tracks target ZIP digests and signed Desktop results. The [Feed package](feed/README.md)
+handles release publishing and the local HTTPS Feed. Its [contract](../docs/specs/primary-runtime-feed-v1.md)
+documents the engineering publishing path and the public release trust boundary.

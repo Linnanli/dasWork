@@ -11,7 +11,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import {
   canonicalJson,
   canonicalSignedPayload
-} from '../../services/primary-runtime-feed/src/repository.mjs'
+} from '../../primary-runtime/feed/src/repository.mjs'
 
 const scriptDirectory = resolve(fileURLToPath(new URL('.', import.meta.url)))
 const repositoryRoot = resolve(scriptDirectory, '../..')

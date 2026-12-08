@@ -6,8 +6,8 @@ import { isAbsolute, join, resolve } from 'node:path'
 import {
   parseFeedPublicKeyring,
   publishStagedRuntimeFixture
-} from '../../services/primary-runtime-feed/src/repository.mjs'
-import { createPrimaryRuntimeFeedServer } from '../../services/primary-runtime-feed/src/server.mjs'
+} from '../../primary-runtime/feed/src/repository.mjs'
+import { createPrimaryRuntimeFeedServer } from '../../primary-runtime/feed/src/server.mjs'
 
 /**
  * Starts an already-built, signed local feed and launches Electron with only

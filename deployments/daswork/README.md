@@ -152,7 +152,7 @@ npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- --deploye
 
 服务定义可原样部署到一台服务器：交付仓库中的部署目录、管理数据库迁移及应用镜像，在目标机独立执行 `init`，设置实际镜像引用后运行 `up`；启动不要求服务器安装 Maven/pnpm。可通过镜像仓库的固定 digest 或 `docker save/load` 交付本机已构建的镜像，保留构建记录。
 
-在部署机执行 Runtime 发布时，一并交付 `services/primary-runtime-feed/`，相对于部署目录保留仓库布局。交付包没有 Git 元数据时，在 `deployment.env` 中显式设置 `DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY`。 [发布配置](#发布-primary-runtime)
+在部署机执行 Runtime 发布时，一并交付 `primary-runtime/feed/`，相对于部署目录保留仓库布局。交付包没有 Git 元数据时，在 `deployment.env` 中显式设置 `DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY`。 [发布配置](#发布-primary-runtime)
 
 默认只监听回环地址。现有 frontend Nginx 在推理端口终止 TLS，仅转发 `POST /responses` 和 `POST /v1/responses`。Java 管理 API 走容器内部。跨机器访问时，将 `ENTERPRISE_NATIVE_INFERENCE_BASE_URL` 设为 Desktop 和部署机均可访问的 HTTPS 地址，例如 `https://inference.example.com/v1`，并配置相应监听地址、完整证书链及 Desktop 信任。Nginx 使用入口目录中的 `ca.crt` 独立验证内部 LiteLLM 证书，内部证书须覆盖 `litellm`。若升级时更新了内部证书，同步更新 Java 管理连接的证书指纹和信任配置。管理页 HTTPS 由部署侧入口反向代理负责。
 

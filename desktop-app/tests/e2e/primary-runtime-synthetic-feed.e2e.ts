@@ -9,7 +9,7 @@ import {
   parseFeedPublicKeyring,
   publishSignedRuntimeFixture,
   publishStagedRuntimeFixture
-} from '../../../services/primary-runtime-feed/src/repository.mjs'
+} from '../../../primary-runtime/feed/src/repository.mjs'
 import { attachDiagnostics, closeApp, collectRendererLogs, launchApp } from './support/app'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
 import {

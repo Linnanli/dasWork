@@ -45,7 +45,7 @@ test('local Feed launcher is the only public desktop development feed command', 
 test('local Feed launcher reads the public client profile from the Feed development var directory', () => {
   assert.equal(
     defaultLocalFeedClientProfilePath,
-    join(repositoryRoot, 'services/primary-runtime-feed/var/development/client-profile.json')
+    join(repositoryRoot, 'primary-runtime/feed/var/development/client-profile.json')
   )
 })
 

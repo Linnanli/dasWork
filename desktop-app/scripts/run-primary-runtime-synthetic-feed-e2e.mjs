@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import { buildSyntheticRuntime } from '../../primary-runtime/scripts/build-synthetic-runtime.mjs'
-import { signFeedMetadata } from '../../services/primary-runtime-feed/src/repository.mjs'
+import { signFeedMetadata } from '../../primary-runtime/feed/src/repository.mjs'
 
 import {
   primaryRuntimeFeedChildEnvironment,

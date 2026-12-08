@@ -13,7 +13,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { createPrimaryRuntimeLocalTls } from './lib/primary-runtime-local-tls.mjs'
 import { runPackagedPrimaryRuntimeFeedE2e } from './run-primary-runtime-packaged-feed-e2e.mjs'
 
-import { signFeedMetadata } from '../../services/primary-runtime-feed/src/repository.mjs'
+import { signFeedMetadata } from '../../primary-runtime/feed/src/repository.mjs'
 
 import {
   primaryRuntimeFeedChildEnvironment,

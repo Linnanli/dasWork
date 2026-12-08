@@ -518,8 +518,8 @@ def publish_runtime(values, args):
             "DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH 必须是绝对路径。")
     node = shutil.which("node")
     require(node, "发布 Runtime 需要 Node.js 22.5 或更高版本。")
-    script = REPOSITORY / "services/primary-runtime-feed/scripts/publish-runtime.mjs"
-    require(script.is_file(), "发布 Runtime 需要随部署目录交付 services/primary-runtime-feed/。")
+    script = REPOSITORY / "primary-runtime/feed/scripts/publish-runtime.mjs"
+    require(script.is_file(), "发布 Runtime 需要随部署目录交付 primary-runtime/feed/。")
     prepare_runtime_feed_root(values)
     settings = {key: value for key, value in values.items() if key.startswith("DASWORK_RUNTIME_FEED_")}
     run([node, script, *args], env=environment(settings), timeout=None)

@@ -83,9 +83,9 @@ checked-in disabled configuration. Private signing keys, archive credentials, Ru
 roots, and feed locations are never exposed to the renderer.
 
 For local Feed development, prepare and serve the Feed from
-[`services/primary-runtime-feed`](../services/primary-runtime-feed/README.md), then run
+[`primary-runtime/feed`](../primary-runtime/feed/README.md), then run
 `npm run dev:local-feed`. The desktop command reads only
-`../services/primary-runtime-feed/var/development/client-profile.json`, validates the
+`../primary-runtime/feed/var/development/client-profile.json`, validates the
 loopback HTTPS origin, public config and manifest keyrings, channel, CA certificate
 path, and Feed reachability, then starts ordinary `npm run dev` with signed
 product-config environment variables. It strips direct Runtime root, archive, and

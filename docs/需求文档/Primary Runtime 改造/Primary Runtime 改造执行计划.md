@@ -6,7 +6,7 @@
 
 ## 1. 目标架构与实施决定
 
-`primary-runtime/` 的 JS 在 CI 从锁定来源构建并验证四平台 ZIP。部署侧复用 `services/primary-runtime-feed/` 的 JS，从指定 GitHub Actions 运行下载已验收的原包，校验并签发清单。自有 HTTPS 由 Nginx 提供静态清单和 ZIP。管理后端的打包产物是 Java JAR 和镜像。打包的 Main 持有 URL、渠道和公钥，负责下载、校验、原子切换 `active.json` 及读回。文件激活成功后，现有插件目录协调器同步当前版本的 Skill。注册表通过本机工具将调用时验证过的路径提供给模型。 [部署边界](../../../deployments/daswork/README.md#构建与配置)
+`primary-runtime/` 的 JS 在 CI 从锁定来源构建并验证四平台 ZIP。部署侧复用 `primary-runtime/feed/` 的 JS，从指定 GitHub Actions 运行下载已验收的原包，校验并签发清单。自有 HTTPS 由 Nginx 提供静态清单和 ZIP。管理后端的打包产物是 Java JAR 和镜像。打包的 Main 持有 URL、渠道和公钥，负责下载、校验、原子切换 `active.json` 及读回。文件激活成功后，现有插件目录协调器同步当前版本的 Skill。注册表通过本机工具将调用时验证过的路径提供给模型。 [部署边界](../../../deployments/daswork/README.md#构建与配置)
 
 | 决定 | 实施口径 |
 | --- | --- |
@@ -73,7 +73,7 @@ flowchart LR
 ```
 
 1. **CI 构建与验收。** 每个平台以 `*-build-artifacts` 上传一份原 ZIP，附构建凭据、SBOM 和第三方声明。CI 负责包内完整校验与原生验收。现有 `linux-r07` 作业用同次运行的 `linux-x64` 原 ZIP，在临时签名 HTTPS 下运行开发版和打包版。两者的报告记录 ZIP 和实际供包清单的摘要。四平台验收和 R07 通过后，CI 从已有构建凭据和已审查的安装预算汇总一份小型发布凭据，记录仓库、run ID、提交和四个目标的版本、大小、SHA-256 及安装预算。平台和 R07 报告继续随运行留存。 [构建工作流](../../../.github/workflows/primary-runtime-build.yml)
-2. **部署机导入与发布。** 维护者显式执行 `daswork publish-runtime --source-run-id <id>`。首次导入时，发布器确认指定仓库和工作流的运行成功，读取该次 `final` 的发布凭据，核对 run ID、提交和四个平台。按凭据校验 ZIP 大小和 SHA-256，复用宿主持久目录中已匹配的 ZIP，只从 GitHub 下载缺失包。四个 ZIP 就绪后，通过 HTTPS `HEAD` 核对可达性和大小。用一把短锁核对当前清单并原子切换 `stable/LATEST.json`。并发切换到不同内容时，本次发布退出，由维护者重新选择批次。私有发布记录关联运行 ID、提交、归档和清单摘要，供重试及回退使用。 [部署说明](../../../deployments/daswork/README.md#发布-primary-runtime) · [发布实现](../../../services/primary-runtime-feed/scripts/final-release.mjs) · [清单提交](../../../services/primary-runtime-feed/src/repository.mjs)
+2. **部署机导入与发布。** 维护者显式执行 `daswork publish-runtime --source-run-id <id>`。首次导入时，发布器确认指定仓库和工作流的运行成功，读取该次 `final` 的发布凭据，核对 run ID、提交和四个平台。按凭据校验 ZIP 大小和 SHA-256，复用宿主持久目录中已匹配的 ZIP，只从 GitHub 下载缺失包。四个 ZIP 就绪后，通过 HTTPS `HEAD` 核对可达性和大小。用一把短锁核对当前清单并原子切换 `stable/LATEST.json`。并发切换到不同内容时，本次发布退出，由维护者重新选择批次。私有发布记录关联运行 ID、提交、归档和清单摘要，供重试及回退使用。 [部署说明](../../../deployments/daswork/README.md#发布-primary-runtime) · [发布实现](../../../primary-runtime/feed/scripts/final-release.mjs) · [清单提交](../../../primary-runtime/feed/src/repository.mjs)
 3. **Nginx 静态分发。** 从 `DASWORK_RUNTIME_FEED_ROOT` 的只读挂载提供 `stable/LATEST.json` 和 `archives/<version>/<platform>-<arch>/primary-runtime.zip`。外层 HTTPS 代理转发 `/v1/runtime/`，缺失文件返回 `404`。版本 URL 保留原字节并允许长缓存，清单使用 `Cache-Control: no-store`。签名私钥保存在分发目录外。 [静态路由](../../../management/frontend/nginx.conf) · [Feed 协议](../../specs/primary-runtime-feed-v1.md)
 4. **桌面按平台取包。** 桌面安装包提供自有 HTTPS 清单 URL、允许来源、`stable` 和公钥。企业工作台初始化后，Main 在后台校验 HTTPS 来源、签名和序号。需要安装或更新时，按本机平台和架构下载一份 ZIP，再校验大小和 SHA-256。`stable/LATEST.json` 无有效期，作为唯一生效清单使用至下一次发布。 [桌面打包](../../../.github/workflows/desktop-release.yml#L191) · [主进程校验](../../../desktop-app/src/main/primaryRuntime/PrimaryRuntimeReleaseProvider.ts)
 
@@ -132,7 +132,7 @@ flowchart LR
 
 ```sh
 npm --prefix primary-runtime test
-npm --prefix services/primary-runtime-feed test
+npm --prefix primary-runtime/feed test
 npm --prefix desktop-app run lint
 npm --prefix desktop-app run typecheck
 npm --prefix desktop-app test
@@ -153,4 +153,4 @@ AI-free client 如有改动，运行其 `npm run qa`。历史 v2/v3 报告仅用
 - **2026-12-08 Linux x64 AppImage 冷装。** 将历史校准运行的 Linux 原 ZIP 导入本地 Nginx HTTPS，在隔离 Ubuntu 中用真实 AppImage 冷装。客户端只请求 Linux ZIP，完整收到 843,233,794 字节。Main 记录的 ZIP SHA-256 与历史 CI 凭据和发布记录一致，清单摘要与发布记录一致，清单序号和激活代数均为 1。AppImage 使用 Linux 编译的 Main 和 preload，以及同一工作树已有的渲染构建产物。 [历史制品](https://github.com/Linnanli/dasWork/actions/runs/47508481542/artifacts/15928595545) · [冷装用例](../../../desktop-app/tests/e2e/primary-runtime-feed.e2e.ts)
 - **2026-12-08 W2 四平台原包静态分发与 Intel Mac 冷装。** 从空目录导入同一历史 `final` 批次留存的四个原 ZIP，四条 Nginx HTTPS 路由就绪后切换签名清单。逐个通过 HTTPS 读取完整 ZIP，SHA-256 与 CI 凭据一致，缺失路由返回 `404`。同批重试复用四个 ZIP 并保持清单序号。用 W2 候选提交构建的 Intel Mac 测试 DMG 完成冷装，只请求对应平台的 ZIP，完整收到 474,049,234 字节。Main 记录的 ZIP 和清单摘要与发布记录一致，激活代数为 1。 [历史 final](https://github.com/Linnanli/dasWork/actions/runs/47680256867) · [冷装用例](../../../desktop-app/tests/e2e/primary-runtime-feed.e2e.ts)
 - **2026-12-08 `final` 构建准备。** 四平台校准报告已复核并通过当前锁的发布预算检查。新版 `final` 使用 `calibration_run_id=47671779315`，按现有门禁校验四平台性能报告。专项性能测量沿用第 3 节的触发条件。 [校准运行](https://github.com/Linnanli/dasWork/actions/runs/47671779315) · [发布预算](../../../primary-runtime/runtime-budgets.json) · [发布构建工作流](../../../.github/workflows/primary-runtime-build.yml)
-- **2026-12-08 W2 发布凭据联调。** 发布器按一份 CI 凭据选择四个原 ZIP。发布契约覆盖拒绝批次不匹配、缺平台、归档导入中断、同批重试和服务端回退。用历史 `final` 的原始平台凭据在本机运行新生成器，得到的四个大小和 SHA-256 与前述 HTTPS 下载记录一致。新版 CI 和测试 HTTPS 的验收按本节交付条件执行。 [凭据生成入口](../../../services/primary-runtime-feed/scripts/final-release-receipt.mjs) · [发布契约](../../../services/primary-runtime-feed/tests/final-release.node-test.mjs)
+- **2026-12-08 W2 发布凭据联调。** 发布器按一份 CI 凭据选择四个原 ZIP。发布契约覆盖拒绝批次不匹配、缺平台、归档导入中断、同批重试和服务端回退。用历史 `final` 的原始平台凭据在本机运行新生成器，得到的四个大小和 SHA-256 与前述 HTTPS 下载记录一致。新版 CI 和测试 HTTPS 的验收按本节交付条件执行。 [凭据生成入口](../../../primary-runtime/feed/scripts/final-release-receipt.mjs) · [发布契约](../../../primary-runtime/feed/tests/final-release.node-test.mjs)

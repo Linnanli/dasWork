@@ -79,7 +79,7 @@
 | 责任方 | 权威职责 |
 | --- | --- |
 | `primary-runtime/` 和 GitHub Actions | 按来源锁和目标映射运行构建 JS，生成四平台原 ZIP、来源凭据、SBOM 和第三方声明。平台和 R07 验收通过后，汇总一份发布凭据并绑定已验收的 ZIP 摘要。 |
-| 部署侧 Runtime 发布 | `daswork publish-runtime` 调用 `services/primary-runtime-feed/`，核对指定 `final` 运行及其发布凭据，再校验四平台原 ZIP 的大小和摘要。归档就绪后原子切换 `stable/LATEST.json`。 |
+| 部署侧 Runtime 发布 | `daswork publish-runtime` 调用 `primary-runtime/feed/`，核对指定 `final` 运行及其发布凭据，再校验四平台原 ZIP 的大小和摘要。归档就绪后原子切换 `stable/LATEST.json`。 |
 | 开发与 CI 联调 | 临时 HTTPS 采用与正式分发相同的文件布局，使用测试签名供桌面客户端验收冷装和更新。 |
 | 自有 HTTPS | 现有 Nginx 从只读挂载的持久目录提供签名清单和版本化 ZIP。旧归档继续按原 URL 提供下载。 |
 | 管理后端 | JAR 和镜像交付管理 API、账户与配置等服务端能力。 |

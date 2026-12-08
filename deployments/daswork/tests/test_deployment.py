@@ -75,7 +75,7 @@ class ConfigurationTest(unittest.TestCase):
         run.assert_called_once()
         arguments, = run.call_args.args
         self.assertEqual(arguments, ['/example/bin/node',
-                         deployment.REPOSITORY / 'services/primary-runtime-feed/scripts/publish-runtime.mjs',
+                         deployment.REPOSITORY / 'primary-runtime/feed/scripts/publish-runtime.mjs',
                          '--source-run-id', '123'])
         environment = run.call_args.kwargs['env']
         self.assertEqual(environment['DASWORK_RUNTIME_FEED_ROOT'], str(root))

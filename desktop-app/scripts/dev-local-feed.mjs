@@ -13,7 +13,7 @@ const appRoot = resolve(import.meta.dirname, '..')
 const repositoryRoot = resolve(appRoot, '..')
 export const defaultLocalFeedClientProfilePath = join(
   repositoryRoot,
-  'services/primary-runtime-feed/var/development/client-profile.json'
+  'primary-runtime/feed/var/development/client-profile.json'
 )
 export const localFeedRuntimeCacheEnvironmentVariable = 'DASWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR'
 

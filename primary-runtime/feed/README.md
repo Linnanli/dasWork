@@ -15,8 +15,8 @@ build workflow. Pass `-- --source-run <id>` to select a specific run of that
 commit.
 
 ```sh
-npm --prefix services/primary-runtime-feed run dev:import
-npm --prefix services/primary-runtime-feed run dev:serve
+npm --prefix primary-runtime/feed run dev:import
+npm --prefix primary-runtime/feed run dev:serve
 npm --prefix desktop-app run dev:local-feed
 ```
 
@@ -26,6 +26,10 @@ reachability and opens Desktop with this profile and an isolated
 `primary-runtime-local-feed/` cache. The development signing key remains in the
 profile directory outside the served files.
 `DASWORK_DEV_LOCAL_FEED_RUNTIME_CACHE_DIR` can override that development cache.
+
+To move an existing development Feed, bring its `var/development/` directory
+into this package before running `dev:import`. The import uses the existing keys
+and any matching ZIPs and writes the new CA path into `client-profile.json`.
 
 ## Release publishing
 

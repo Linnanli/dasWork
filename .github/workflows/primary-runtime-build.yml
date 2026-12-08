@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "primary-runtime/**"
-      - "services/primary-runtime-feed/**"
       - "desktop-app/src/main/appTools/**"
       - "desktop-app/src/main/primaryRuntime/**"
       - "desktop-app/src/main/artifacts/**"
@@ -46,7 +45,6 @@ on:
   push:
     paths:
       - "primary-runtime/**"
-      - "services/primary-runtime-feed/**"
       - "desktop-app/src/main/appTools/**"
       - "desktop-app/src/main/primaryRuntime/**"
       - "desktop-app/src/main/artifacts/**"
@@ -153,7 +151,7 @@ jobs:
 
       - name: Verify Runtime feed contracts
         if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
-        run: npm --prefix services/primary-runtime-feed test
+        run: npm --prefix primary-runtime/feed test
 
       - name: Verify desktop release/workflow contracts
         if: env.PRIMARY_RUNTIME_MODE != 'native-smoke'
@@ -859,7 +857,7 @@ jobs:
 
       - name: Generate ephemeral engineering metadata keys
         shell: bash
-        run: npm --prefix services/primary-runtime-feed run generate:engineering-key -- --output "$RUNNER_TEMP/engineering-key"
+        run: npm --prefix primary-runtime/feed run generate:engineering-key -- --output "$RUNNER_TEMP/engineering-key"
 
       - name: Reserve one loopback origin for this engineering-only feed test
         shell: bash
@@ -870,7 +868,7 @@ jobs:
       - name: Prepare the temporary signed Linux Feed
         shell: bash
         run: |
-          node services/primary-runtime-feed/scripts/create-release-metadata.mjs \
+          node primary-runtime/feed/scripts/create-release-metadata.mjs \
             "$RUNNER_TEMP/feed-repository" "$RUNNER_TEMP/targets/linux-x64" \
             "$RUNNER_TEMP/engineering-key" "$ENGINEERING_FEED_ORIGIN"
           rm -f "$RUNNER_TEMP/engineering-key/private-key.pem"
@@ -1022,7 +1020,7 @@ jobs:
       - name: Write the final Runtime release receipt
         shell: bash
         run: |
-          node services/primary-runtime-feed/scripts/final-release-receipt.mjs \
+          node primary-runtime/feed/scripts/final-release-receipt.mjs \
             "$RUNNER_TEMP/final-evidence" "$RUNNER_TEMP/targets/linux-x64/runtime-budgets.json" \
             "$RUNNER_TEMP/release.json"
 
