@@ -1,0 +1,281 @@
+name: W2 Runtime four-platform cold install
+run-name: Cold install from Runtime final 47987778438
+
+on:
+  push:
+    branches: [codex/w2-runtime-release-receipt]
+    paths: [.github/workflows/w2-runtime-cold-install.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  W2_SOURCE_RUN: '47987778438'
+  W2_SOURCE_COMMIT: '098f874f7e3a16405841abe9eaca4111ffa57db4'
+
+jobs:
+  serve:
+    name: Isolated W2 HTTPS distribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.W2_SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Start the temporary HTTPS origin
+        env:
+          W2_PROBE_KEY: ${{ secrets.DASWORK_W2_PROBE_47987778438 }}
+        run: |
+          set -euo pipefail
+          test -n "$W2_PROBE_KEY"
+          W2_ROOT="$RUNNER_TEMP/w2-https"
+          echo "W2_ROOT=$W2_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$W2_ROOT"/{ingress,feed,origin,evidence}
+          touch "$W2_ROOT/ingress/allowed.conf"
+          printf '"%s" 1;\n' "$W2_PROBE_KEY" > "$W2_ROOT/ingress/probe.conf"
+          cat > "$W2_ROOT/ingress/nginx.conf" <<'NGINX'
+          map $http_cf_connecting_ip $w2_allowed {
+              default 0;
+              include /w2-ingress/allowed.conf;
+          }
+          map $http_x_daswork_w2_probe $w2_probe_allowed {
+              default 0;
+              include /w2-ingress/probe.conf;
+          }
+          log_format w2_requests escape=json
+              '{"time":"$time_iso8601","ip":"$http_cf_connecting_ip","method":"$request_method",'
+              '"path":"$uri","status":$status,"bodyBytes":$body_bytes_sent}';
+          server {
+              listen 8080;
+              access_log /dev/stdout w2_requests;
+              location = /_w2_runner {
+                  if ($w2_probe_allowed = 0) { return 403; }
+                  default_type text/plain;
+                  add_header Cache-Control "no-store" always;
+                  return 200 "$http_cf_connecting_ip\n";
+              }
+              location /v1/runtime/ {
+                  if ($w2_allowed = 0) { return 403; }
+                  add_header Cloudflare-CDN-Cache-Control "no-store" always;
+                  proxy_http_version 1.1;
+                  proxy_set_header Connection "";
+                  proxy_set_header Accept-Encoding "";
+                  proxy_buffering off;
+                  proxy_pass http://127.0.0.1:80;
+              }
+              location / { return 404; }
+          }
+          NGINX
+          docker run --detach --name w2-nginx --add-host backend:127.0.0.1 \
+            --publish 127.0.0.1:8180:8080 \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/management/frontend/nginx.conf,target=/etc/nginx/conf.d/default.conf,readonly" \
+            --mount "type=bind,source=$W2_ROOT/ingress,target=/w2-ingress,readonly" \
+            --mount "type=bind,source=$W2_ROOT/ingress/nginx.conf,target=/etc/nginx/conf.d/w2.conf,readonly" \
+            --mount "type=bind,source=$W2_ROOT/feed,target=/srv/daswork-runtime/v1/runtime,readonly" \
+            nginx:stable-alpine
+          docker exec w2-nginx nginx -t
+
+          curl --fail --location --silent --show-error --retry 3 --max-time 180 \
+            --output "$W2_ROOT/cloudflared" \
+            https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64
+          printf '%s  %s\n' '55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef' \
+            "$W2_ROOT/cloudflared" | sha256sum --check
+          chmod 0755 "$W2_ROOT/cloudflared"
+          nohup "$W2_ROOT/cloudflared" tunnel --no-autoupdate --protocol http2 \
+            --url http://127.0.0.1:8180 > "$W2_ROOT/tunnel.log" 2>&1 &
+          echo "W2_TUNNEL_PID=$!" >> "$GITHUB_ENV"
+          address=""
+          for attempt in $(seq 1 30); do
+            origin="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$W2_ROOT/tunnel.log" | head -1 || true)"
+            if [[ -n "$origin" ]] && address="$(curl --fail --silent --max-time 5 \
+                --header "X-Daswork-W2-Probe: $W2_PROBE_KEY" "$origin/_w2_runner")" \
+                && [[ -n "$address" ]]; then
+              break
+            fi
+            sleep 3
+          done
+          if [[ -z "$address" ]]; then
+            tail -20 "$W2_ROOT/tunnel.log" >&2
+            exit 1
+          fi
+          python3 -c 'import ipaddress, sys; print(f"{ipaddress.ip_address(sys.argv[1])} 1;")' \
+            "$address" > "$W2_ROOT/ingress/allowed.conf"
+          docker exec w2-nginx nginx -s reload
+          printf '%s\n' "$origin" > "$W2_ROOT/origin/url.txt"
+
+      - name: Publish the final Runtime batch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 105); do
+            source_state="$(gh run view "$W2_SOURCE_RUN" --repo "$GITHUB_REPOSITORY" \
+              --json status,conclusion,headSha --jq '
+              if .status != "completed" then .status
+              elif .conclusion == "success" then .headSha
+              else .conclusion end')"
+            case "$source_state" in
+              "$W2_SOURCE_COMMIT") break ;;
+              queued|in_progress|pending|requested|waiting) sleep 15 ;;
+              *) echo "The expected final run did not succeed: $source_state" >&2; exit 1 ;;
+            esac
+          done
+          test "$source_state" = "$W2_SOURCE_COMMIT"
+          origin="$(cat "$W2_ROOT/origin/url.txt")"
+          node services/primary-runtime-feed/scripts/generate-engineering-signing-key.mjs \
+            --output "$W2_ROOT/signing"
+          umask 077
+          printf '%s\n' \
+            'DASWORK_PROJECT=daswork-w2-acceptance' \
+            "DASWORK_RUNTIME_FEED_ROOT=$W2_ROOT/feed" \
+            "DASWORK_RUNTIME_FEED_ORIGIN=$origin" \
+            'DASWORK_RUNTIME_FEED_KEY_ID=engineering-manifest-v1' \
+            "DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH=$W2_ROOT/signing/private-key.pem" \
+            "DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY=$GITHUB_REPOSITORY" > "$W2_ROOT/deployment.env"
+          DASWORK_ENV_FILE="$W2_ROOT/deployment.env" ./deployments/daswork/daswork publish-runtime \
+            --source-run-id "$W2_SOURCE_RUN" | tee "$W2_ROOT/publication.log"
+          tail -1 "$W2_ROOT/publication.log" > "$W2_ROOT/evidence/publication.json"
+          cp "$W2_ROOT/feed/stable/LATEST.json" "$W2_ROOT/evidence/LATEST.json"
+          cp "$W2_ROOT/signing/public-keyring.json" "$W2_ROOT/origin/public-keyring.json"
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            "$origin/v1/runtime/does-not-exist")"
+          test "$status" = 404
+          printf '%s\n' "$status" > "$W2_ROOT/evidence/missing-route.status"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: w2-test-origin
+          path: ${{ env.W2_ROOT }}/origin/
+          if-no-files-found: error
+      - name: Allow native test runners and retain distribution requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 360); do
+            docker logs w2-nginx > "$W2_ROOT/nginx.log" 2>&1
+            jq -Rr 'fromjson? | select(.path == "/_w2_runner" and .status == 200) | .ip' \
+              "$W2_ROOT/nginx.log" | sort -u > "$W2_ROOT/addresses.txt"
+            python3 -c 'import ipaddress, sys; print("".join(f"{ipaddress.ip_address(ip)} 1;\n" for ip in sys.stdin.read().split()), end="")' \
+              < "$W2_ROOT/addresses.txt" > "$W2_ROOT/allowed.new"
+            if ! cmp -s "$W2_ROOT/allowed.new" "$W2_ROOT/ingress/allowed.conf"; then
+              mv "$W2_ROOT/allowed.new" "$W2_ROOT/ingress/allowed.conf"
+              docker exec w2-nginx nginx -s reload
+            fi
+            if (( attempt % 4 == 0 )) && gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
+              | jq -e '[.jobs[] | select(.name | startswith("Cold install "))] | length == 4 and all(.status == "completed")' >/dev/null; then
+              exit 0
+            fi
+            sleep 8
+          done
+          echo 'Timed out waiting for four packaged cold installs.' >&2
+          exit 1
+      - name: Collect HTTPS request evidence
+        if: always() && env.W2_ROOT != ''
+        run: |
+          mkdir -p "$W2_ROOT/evidence"
+          docker logs w2-nginx 2>&1 | jq -Rc 'fromjson? | select(.path | startswith("/v1/runtime/")) | del(.ip)' \
+            > "$W2_ROOT/evidence/requests.jsonl"
+      - uses: actions/upload-artifact@v7
+        if: always() && env.W2_ROOT != ''
+        with:
+          name: w2-distribution-evidence
+          path: ${{ env.W2_ROOT }}/evidence/
+          if-no-files-found: error
+      - name: Close the temporary origin
+        if: always() && env.W2_ROOT != ''
+        run: |
+          if [[ -n "$W2_TUNNEL_PID" ]]; then kill "$W2_TUNNEL_PID" || true; fi
+          docker rm -f w2-nginx || true
+
+  cold-install:
+    name: Cold install ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux-x64, runner: ubuntu-24.04}
+          - {target: win32-x64, runner: windows-2022}
+          - {target: darwin-arm64, runner: macos-15}
+          - {target: darwin-x64, runner: macos-15-intel}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.W2_SOURCE_COMMIT }}
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: primary-runtime-${{ matrix.target }}-final-evidence
+          path: ${{ runner.temp }}/w2-provenance
+          run-id: ${{ env.W2_SOURCE_RUN }}
+          github-token: ${{ github.token }}
+      - name: Prepare the normal Desktop build
+        run: |
+          npm --prefix desktop-app ci
+          npm --prefix desktop-app run build:codex-app-server-client
+        shell: bash
+      - name: Enable the native Linux secret service
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v gnome-keyring-daemon >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y gnome-keyring
+          fi
+      - name: Run the installed Desktop against the published HTTPS origin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          W2_PROBE_KEY: ${{ secrets.DASWORK_W2_PROBE_47987778438 }}
+          W2_OS: ${{ runner.os }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$W2_SOURCE_COMMIT"
+          for attempt in $(seq 1 90); do
+            if gh run download "$GITHUB_RUN_ID" --name w2-test-origin \
+              --dir "$RUNNER_TEMP/w2-origin" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then break; fi
+            sleep 20
+          done
+          if [[ ! -s "$RUNNER_TEMP/w2-origin/url.txt" ]]; then
+            echo 'The temporary HTTPS origin failed to become ready.' >&2
+            exit 1
+          fi
+          origin="$(cat "$RUNNER_TEMP/w2-origin/url.txt")"
+          curl --fail --silent --show-error --max-time 15 \
+            --header "X-Daswork-W2-Probe: $W2_PROBE_KEY" "$origin/_w2_runner" >/dev/null
+          curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors --max-time 10 \
+            --head "$origin/v1/runtime/stable/LATEST.json" >/dev/null
+          unset GH_TOKEN W2_PROBE_KEY
+          export GITHUB_SHA="$W2_SOURCE_COMMIT"
+          export DASWORK_PRIMARY_RUNTIME_FEED_E2E=1
+          export DASWORK_PRIMARY_RUNTIME_MANIFEST_URL="$origin/v1/runtime/stable/LATEST.json"
+          export DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS="$origin"
+          export DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=stable
+          export DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON="$(node -p 'JSON.stringify(require(process.argv[1]))' "$RUNNER_TEMP/w2-origin/public-keyring.json")"
+          mkdir -p "$RUNNER_TEMP/w2-client-evidence"
+          export DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT="$RUNNER_TEMP/w2-client-evidence/packaged-app-assets.json"
+          if [[ "$W2_OS" == "Linux" ]]; then
+            bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh xvfb-run -a \
+              npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- \
+              --deployed "$RUNNER_TEMP/w2-provenance/provenance.json"
+          else
+            npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- \
+              --deployed "$RUNNER_TEMP/w2-provenance/provenance.json"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: w2-cold-install-${{ matrix.target }}
+          path: ${{ runner.temp }}/w2-client-evidence/
+          if-no-files-found: warn
