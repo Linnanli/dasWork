@@ -46,7 +46,7 @@ export async function verifyEnterpriseNativeSessionHost() {
     limitations: [
       'Java control HTTP/login authority and Key are local fixtures. Production owner journal uses an ephemeral AES fixture codec, not OS keychain or actual user storage.',
       'Real production NativeCreation and NativeThreadHost use the fixed app-server through the AI-free client; no model turn, actual LiteLLM authorization/budget, Goal, Renderer or full TaskService acceptance.',
-      'Helper probe and private login installation run through production code. Secret exclusion is checked on private configuration/history files; independent process attestation and installed package provenance are not qualified.'
+      'Private login and logout use the original native process. Secret exclusion is checked on private configuration/history files; independent process attestation and installed package provenance are not qualified.'
     ]
   }
   const managers = []
@@ -60,9 +60,6 @@ export async function verifyEnterpriseNativeSessionHost() {
     }).trim()
     assert.equal(report.runtimeVersion, `codex-cli ${protocolManifest.schemaGenerator.version}`)
     report.verifierSha256 = sha(readFileSync(here))
-    report.helperSha256 = sha(
-      readFileSync(join(desktopRoot, 'resources/enterprise-native/credential-helper.mjs'))
-    )
     const bundle = join(scratch, 'host.cjs')
     await build({
       stdin: {
@@ -145,17 +142,16 @@ export async function verifyEnterpriseNativeSessionHost() {
     for (let index = 0; index < 2; index++) {
       const input = { creationOperationId: randomUUID(), clientTaskId: randomUUID() }
       const owner = {
-        schemaVersion: 2,
-        source: 'MAIN_NATIVE_SESSION_THREAD_V1',
+        schemaVersion: 3,
+        source: 'MAIN_NATIVE_SESSION_THREAD_V2',
         enterpriseId: session.enterpriseId,
         subjectId: session.user.id,
         operationId: input.creationOperationId,
         clientTaskId: input.clientTaskId,
         nativeThreadId: null,
         workflow: {
-          schemaVersion: 2,
-          profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V1',
-          state: 'OPEN',
+          schemaVersion: 3,
+          profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V2',
           intent: {
             requestId: input.creationOperationId,
             sessionRef: session.sessionRef,
@@ -243,16 +239,24 @@ export async function verifyEnterpriseNativeSessionHost() {
       const source = owner.workflow.bootstrap
       owner.workflow.creation = { attemptedAt: new Date().toISOString(), nativeThreadId: null }
       await store.updateSession(owner)
-      const thread = await bounded(
-        manager.start({
+      const resource = await bounded(
+        manager.prepare({
           bootstrap: source,
           authorityExpiresAt: session.expiresAt,
           signal: controller.signal,
           requireCurrent: () => assert(!controller.signal.aborted)
         }),
+        'REAL_NATIVE_PREPARATION',
+        30_000
+      )
+      const connection = resource.connection('enterprise-unqualified')
+      const started = await bounded(
+        connection.client.request(connection.thread.method, connection.thread.params),
         'REAL_NATIVE_START',
         30_000
       )
+      const thread = started.thread.id
+      connection.bindThread(thread)
       report.actualThreadIds.push(thread)
       owner.nativeThreadId = thread
       owner.workflow.creation.nativeThreadId = thread
@@ -281,7 +285,6 @@ export async function verifyEnterpriseNativeSessionHost() {
     await store.updateSession(owners[0])
     await manager.abortCreation(owners[0].workflow.bootstrap)
     owners[0].workflow.stop.localCacheState = 'CLEARED'
-    owners[0].workflow.state = 'ABANDONED'
     await store.updateSession(owners[0])
     await assert.rejects(
       manager.consumeSession(
@@ -310,7 +313,15 @@ export async function verifyEnterpriseNativeSessionHost() {
     controller.abort()
     await manager.shutdown()
     assert.equal(report.nativeTurnStarts, 0)
-    assert.deepEqual(report.observedNativeMethods, ['thread/start', 'thread/start', 'thread/read'])
+    assert.deepEqual(report.observedNativeMethods, [
+      'thread/start',
+      'account/login/start',
+      'thread/start',
+      'account/login/start',
+      'account/logout',
+      'thread/read',
+      'account/logout'
+    ])
     const files = filesBelow(scratch).filter((path) => path !== bundle)
     for (const file of files) {
       const bytes = readFileSync(file)

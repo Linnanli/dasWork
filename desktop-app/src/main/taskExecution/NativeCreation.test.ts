@@ -584,6 +584,46 @@ describe('private native resources through the unified driver', () => {
       expect(mocks.hosts).toHaveLength(0)
     }
   )
+  it('upgrades the original provider config when a session resumes an existing layout', async () => {
+    const f = await fixture()
+    const oldLaunch = await nativeCreationLaunch(f.root, f.source, paths, process.env, true)
+    const home = oldLaunch.env!.CODEX_HOME!,
+      config = join(home, 'config.toml'),
+      history = join(home, 'original-thread.jsonl'),
+      original = await readFile(config, 'utf8')
+    await writeFile(history, 'original history', { mode: 0o600 })
+    await nativeCreationLaunch(f.root, f.source, paths, process.env, false)
+    expect(await readFile(config, 'utf8')).toBe(original)
+
+    const launch = await nativeCreationLaunch(
+      f.root,
+      f.source,
+      paths,
+      process.env,
+      false,
+      undefined,
+      'session'
+    )
+    const updated = parse(await readFile(config, 'utf8'))
+    expect(updated.cli_auth_credentials_store).toBe('ephemeral')
+    expect(updated.model_providers).toEqual({
+      daswork_enterprise: {
+        name: 'DasWork Enterprise',
+        base_url: f.source.receipt!.inferenceBaseUrl,
+        wire_api: 'responses',
+        requires_openai_auth: true,
+        supports_websockets: false,
+        request_max_retries: 0,
+        stream_max_retries: 0
+      }
+    })
+    expect(launch.env!.CODEX_HOME).toBe(home)
+    expect(await readFile(history, 'utf8')).toBe('original history')
+    expect(launch.env).not.toHaveProperty('DASWORK_NATIVE_CREDENTIAL_CHANNEL')
+    expect(launch.env).not.toHaveProperty('DASWORK_NATIVE_CREDENTIAL_KEY')
+    await nativeCreationLaunch(f.root, f.source, paths, process.env, false)
+  })
+
   it('cold metadata has no launch secret and sends only thread/read', async () => {
     const f = await fixture(),
       creation = await start(f)

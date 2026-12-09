@@ -29,20 +29,21 @@ const clean = 'DASWORK_CREDENTIAL_ENV_CLEAN',
   present = 'DASWORK_CREDENTIAL_ENV_PRESENT'
 const command = `if [ -z "\${DASWORK_NATIVE_CREDENTIAL_KEY-}" ] && [ -z "\${DASWORK_NATIVE_CREDENTIAL_CHANNEL-}" ]; then printf '${clean}'; else printf '${present}'; fi`
 
-/** Real production channel/helper, pinned app-server and AI-free client; authority/Key/upstream are synthetic fixtures. */
+/** Real production credential delivery and pinned app-server; authority, Key and upstream are fixtures. */
 export async function verifyEnterpriseNativeCredentialChannel({
   credentialProfile = 'TASK_CREDENTIAL_V1',
   holdMs = 0
 } = {}) {
   assert(['TASK_CREDENTIAL_V1', 'LITELLM_SESSION_V1'].includes(credentialProfile))
   assert(holdMs === 0 || (credentialProfile === 'LITELLM_SESSION_V1' && holdMs === 301_000))
+  const usesSessionKey = credentialProfile === 'LITELLM_SESSION_V1'
   const scratch = mkdtempSync(join(tmpdir(), 'daswork-native-private-credential-'))
   const report = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     scope:
       credentialProfile === 'LITELLM_SESSION_V1'
-        ? 'session-key-production-helper-real-native-local-conformance'
+        ? 'session-key-production-native-account-real-native-local-conformance'
         : 'production-main-credential-channel-real-native-local-conformance',
     credentialProfile,
     holdMs,
@@ -50,8 +51,9 @@ export async function verifyEnterpriseNativeCredentialChannel({
     exchanges: [],
     nativeProcessCloseEvents: [],
     failures: [],
-    productionChannelUsed: true,
-    productionHelperUsed: true,
+    productionChannelUsed: !usesSessionKey,
+    productionHelperUsed: !usesSessionKey,
+    productionSessionCredentialUsed: usesSessionKey,
     productionNativeHostWired: false,
     independentProcessAttestation: false,
     runtimeQualified: false,
@@ -61,7 +63,7 @@ export async function verifyEnterpriseNativeCredentialChannel({
     currency: 'CNY',
     userCredentialRead: false,
     limitations: [
-      'Production Main channel and packaged helper are bundled directly from source. This probe does not qualify production TaskService/NativeThreadHost wiring or any Renderer entry.',
+      'Production Main credential delivery is bundled directly from source. This probe does not qualify production TaskService/NativeThreadHost wiring or any Renderer entry.',
       'Login/claim authority, Key and counted Responses upstream are explicit local fixtures; no real enterprise service, PostgreSQL, LiteLLM, licensed runtime, price or budget acceptance.',
       'A helper handshake proves possession of Main launch material, not independent device/process provenance or native adoption. Actual native Authorization fingerprints separately demonstrate adoption only for the measured turns.',
       'The measured native shell environment excludes channel secrets. MCP, plugins, auxiliary/subagent/realtime/model-list paths and arbitrary host process inspection are not qualified.',
@@ -80,7 +82,15 @@ export async function verifyEnterpriseNativeCredentialChannel({
   try {
     const bundle = join(scratch, 'channel.mjs')
     await build({
-      entryPoints: [join(desktopRoot, 'src/main/taskExecution/NativeCredentialChannel.ts')],
+      stdin: {
+        contents: [
+          "export * from './src/main/taskExecution/NativeCredentialChannel'",
+          "export { NativeSessionCredential } from './src/main/taskExecution/NativeSessionCredential'",
+          "export { nativeEnterpriseProviderConfig } from './src/main/taskExecution/NativeCreation'"
+        ].join('\n'),
+        resolveDir: desktopRoot,
+        loader: 'ts'
+      },
       outfile: bundle,
       platform: 'node',
       format: 'esm',
@@ -89,15 +99,19 @@ export async function verifyEnterpriseNativeCredentialChannel({
     })
     const {
       NativeCredentialChannel,
+      NativeSessionCredential,
+      nativeEnterpriseProviderConfig,
       verifyNativeCredentialHelper,
       nativeCredentialShellEnvironmentPolicy
     } = await import(pathToFileURL(bundle).href)
-    const helper = await verifyNativeCredentialHelper(
-      join(desktopRoot, 'resources/enterprise-native/credential-helper.mjs')
-    )
+    const helper = usesSessionKey
+      ? undefined
+      : await verifyNativeCredentialHelper(
+          join(desktopRoot, 'resources/enterprise-native/credential-helper.mjs')
+        )
     const native = binaryPath()
     report.binarySha256 = sha(readFileSync(native))
-    report.helperSha256 = sha(readFileSync(helper))
+    if (helper) report.helperSha256 = sha(readFileSync(helper))
     report.verifierSha256 = sha(readFileSync(here))
     const bareEnvironment = {
       PATH: process.env.PATH,
@@ -178,8 +192,9 @@ export async function verifyEnterpriseNativeCredentialChannel({
           }
           assert(context.shellClean)
           assert(!body.includes(context.token), 'NATIVE_BODY_CONTAINS_KEY')
+          const launchSecret = context.env.DASWORK_NATIVE_CREDENTIAL_KEY
           assert(
-            !body.includes(context.env.DASWORK_NATIVE_CREDENTIAL_KEY),
+            !launchSecret || !body.includes(launchSecret),
             'NATIVE_BODY_CONTAINS_CHANNEL_SECRET'
           )
           reply(response, `response-${randomUUID()}`, {
@@ -209,11 +224,19 @@ export async function verifyEnterpriseNativeCredentialChannel({
       const owner = randomUUID(),
         root = join(scratch, owner),
         codexHome = join(root, 'codex'),
-        workspace = join(root, 'workspace')
+        workspace = join(root, 'workspace'),
+        provider = 'daswork_enterprise',
+        inferenceBaseUrl = `http://127.0.0.1:${port}/v1/${owner}`
       for (const path of [root, codexHome, workspace]) mkdirSync(path, { mode: 0o700 })
       writeFileSync(
         join(codexHome, 'config.toml'),
-        '[features]\nrespect_system_proxy = false\n[analytics]\nenabled = false\n[feedback]\nenabled = false\n',
+        usesSessionKey
+          ? nativeEnterpriseProviderConfig({
+              providerId: provider,
+              wireApi: 'responses',
+              inferenceBaseUrl
+            })
+          : '[features]\nrespect_system_proxy = false\n[analytics]\nenabled = false\n[feedback]\nenabled = false\n',
         { mode: 0o600 }
       )
       const source = new AbortController(),
@@ -238,6 +261,7 @@ export async function verifyEnterpriseNativeCredentialChannel({
         route: `dw-model-${ordinal + 1}-r1-p1`,
         posts: 0,
         source,
+        env: {},
         disconnected: false,
         cacheStopped: false
       }
@@ -254,23 +278,28 @@ export async function verifyEnterpriseNativeCredentialChannel({
         onInvalidated: async () => {
           if (context.client && !context.disconnected) {
             context.disconnected = true
-            await context.client.disconnect()
-            await bounded(context.closed, 'NATIVE_CACHE_CLOSE_TIMEOUT', 10_000)
-            context.cacheStopped = true
+            try {
+              if (usesSessionKey) await context.channel.clearKey()
+            } finally {
+              await context.client.disconnect()
+              await bounded(context.closed, 'NATIVE_CACHE_CLOSE_TIMEOUT', 10_000)
+              context.cacheStopped = true
+            }
           }
         }
       }
-      context.channel =
-        credentialProfile === 'LITELLM_SESSION_V1'
-          ? await NativeCredentialChannel.createSession({ ...options, session })
-          : await NativeCredentialChannel.create({ ...options, intent })
-      context.env = context.channel.launchEnvironment()
-      const probe = await run(process.execPath, [helper, '--probe'], {
-        env: { ...bareEnvironment, ...context.env },
-        timeout: 5000
-      })
-      assert.equal(probe.stdout, 'READY\n')
-      assert.equal(probe.stderr, '')
+      if (usesSessionKey) {
+        context.channel = new NativeSessionCredential(session, options)
+      } else {
+        context.channel = await NativeCredentialChannel.create({ ...options, intent })
+        context.env = context.channel.launchEnvironment()
+        const probe = await run(process.execPath, [helper, '--probe'], {
+          env: { ...bareEnvironment, ...context.env },
+          timeout: 5000
+        })
+        assert.equal(probe.stdout, 'READY\n')
+        assert.equal(probe.stderr, '')
+      }
       const transport = new StdioTransport({
         command: native,
         args: ['app-server', '--listen', 'stdio://'],
@@ -288,7 +317,6 @@ export async function verifyEnterpriseNativeCredentialChannel({
         capabilities: protocolManifest.initialize.capabilities
       })
       await context.client.notification('initialized')
-      const provider = 'daswork_enterprise'
       const started = await context.client.request('thread/start', {
         model: 'enterprise-unqualified',
         modelProvider: provider,
@@ -297,50 +325,35 @@ export async function verifyEnterpriseNativeCredentialChannel({
         approvalPolicy: 'never',
         sandbox: 'danger-full-access',
         baseInstructions: 'Use only the requested fixture shell command and then finish.',
-        config: {
-          model_provider: provider,
-          shell_environment_policy: nativeCredentialShellEnvironmentPolicy,
-          features: { unified_exec: false },
-          model_providers: {
-            [provider]: {
-              name: provider,
-              base_url: `http://127.0.0.1:${port}/v1/${owner}`,
-              wire_api: 'responses',
-              requires_openai_auth: false,
-              supports_websockets: false,
-              request_max_retries: 0,
-              stream_max_retries: 0,
-              auth: {
-                command: process.execPath,
-                args: [helper, '--get'],
-                cwd: workspace,
-                timeout_ms: 3000,
-                refresh_interval_ms: 0
+        config: usesSessionKey
+          ? { features: { unified_exec: false } }
+          : {
+              model_provider: provider,
+              shell_environment_policy: nativeCredentialShellEnvironmentPolicy,
+              features: { unified_exec: false },
+              model_providers: {
+                [provider]: {
+                  name: provider,
+                  base_url: inferenceBaseUrl,
+                  wire_api: 'responses',
+                  requires_openai_auth: false,
+                  supports_websockets: false,
+                  request_max_retries: 0,
+                  stream_max_retries: 0,
+                  auth: {
+                    command: process.execPath,
+                    args: [helper, '--get'],
+                    cwd: workspace,
+                    timeout_ms: 3000,
+                    refresh_interval_ms: 0
+                  }
+                }
               }
             }
-          }
-        }
       })
       context.threadId = started.thread.id
-      context.channel.attachThread(context.threadId)
-      const scope = {
-        operationId: randomUUID(),
-        enterpriseId: intent.enterpriseId,
-        subjectId: intent.subjectId,
-        sessionRef: intent.sessionRef,
-        executionInstanceId: intent.executionInstanceId,
-        taskId: randomUUID(),
-        nativeThreadId: context.threadId,
-        generation: '1',
-        bindingId: randomUUID(),
-        credentialId: randomUUID(),
-        deliveryId: randomUUID(),
-        leaseId: randomUUID(),
-        expiresAt
-      }
-      context.scope = scope
-      if (credentialProfile === 'LITELLM_SESSION_V1') {
-        context.channel.consumeSession(
+      if (usesSessionKey) {
+        await context.channel.install(
           {
             baseUrl: 'https://synthetic-enterprise.example',
             token: 'synthetic-business-token',
@@ -363,9 +376,26 @@ export async function verifyEnterpriseNativeCredentialChannel({
               expiresAt: new Date(Date.parse(expiresAt) + 30_000).toISOString()
             }
           },
-          source.signal
+          source.signal,
+          context.client
         )
       } else {
+        context.channel.attachThread(context.threadId)
+        const scope = {
+          operationId: randomUUID(),
+          enterpriseId: intent.enterpriseId,
+          subjectId: intent.subjectId,
+          sessionRef: intent.sessionRef,
+          executionInstanceId: intent.executionInstanceId,
+          taskId: randomUUID(),
+          nativeThreadId: context.threadId,
+          generation: '1',
+          bindingId: randomUUID(),
+          credentialId: randomUUID(),
+          deliveryId: randomUUID(),
+          leaseId: randomUUID(),
+          expiresAt
+        }
         await context.channel.assertReady(scope, source.signal)
         await context.channel.consume(
           scope,
@@ -458,26 +488,27 @@ export async function verifyEnterpriseNativeCredentialChannel({
       context.source.abort()
       await context.channel.close()
       assert(context.cacheStopped)
-      await assert.rejects(
-        run(process.execPath, [helper, '--get'], {
-          env: { ...bareEnvironment, ...context.env },
-          timeout: 5000
-        })
-      )
+      if (helper)
+        await assert.rejects(
+          run(process.execPath, [helper, '--get'], {
+            env: { ...bareEnvironment, ...context.env },
+            timeout: 5000
+          })
+        )
     }
-    report.checks.push(
-      'original-source-revocation-closes-helper-channel-and-stops-each-real-native-cache'
-    )
+    report.checks.push('original-source-revocation-stops-each-real-native-credential-cache')
     for (const file of filesBelow(scratch)) {
       if (file === bundle) continue
       const bytes = readFileSync(file)
       for (const token of tokens)
         assert(!bytes.includes(Buffer.from(token)), 'PERSISTED_KEY_MATERIAL')
-      for (const context of contexts)
+      for (const context of contexts) {
+        const launchSecret = context.env.DASWORK_NATIVE_CREDENTIAL_KEY
         assert(
-          !bytes.includes(Buffer.from(context.env.DASWORK_NATIVE_CREDENTIAL_KEY)),
+          !launchSecret || !bytes.includes(Buffer.from(launchSecret)),
           'PERSISTED_CHANNEL_SECRET'
         )
+      }
     }
     report.checks.push('no-key-or-channel-secret-in-native-rollouts-configs-or-other-fixture-files')
     assert.equal(report.nativeProcessCloseEvents.length, 2)

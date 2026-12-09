@@ -549,7 +549,7 @@ export class TaskService {
             })
           current()
           connection!.bindThread(threadId)
-          resource!.consumeSession(threadId, context.session, context.controller.signal)
+          await resource!.consumeSession(threadId, context.session, context.controller.signal)
           if (owner)
             owner = await this.edit(requestId, (value) => {
               value.workflow.credentialInstalledAt = now()

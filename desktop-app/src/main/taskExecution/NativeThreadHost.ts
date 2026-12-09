@@ -168,7 +168,7 @@ export class NativeThreadHost {
     const creation = await this.creations.get(source.intent.creationOperationId)
     if (!creation || !creation.matches(source))
       throw new Error('Original live native configuration unavailable')
-    creation.consumeSession(threadId, session, signal)
+    await creation.consumeSession(threadId, session, signal)
   }
   read(threadId: string, source?: NativeConnectionSource): Promise<void> {
     const pending = this.readCurrent(threadId, source)

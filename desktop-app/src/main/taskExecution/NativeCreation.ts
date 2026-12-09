@@ -6,8 +6,9 @@ import type { ThreadReadResponse } from '@daswork/codex-app-server-client/protoc
 import type { ThreadStartParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadStartParams'
 import type { UserInput } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/UserInput'
 import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { lstat, mkdir, open, realpath, rm } from 'node:fs/promises'
+import { lstat, mkdir, open, realpath, rename, rm } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import { stringify } from 'smol-toml'
 import { z } from 'zod'
@@ -26,6 +27,7 @@ import {
   nativeCredentialShellEnvironmentPolicy,
   verifyNativeCredentialHelper
 } from './NativeCredentialChannel'
+import { NativeSessionCredential } from './NativeSessionCredential'
 import {
   localNativeConnectionBootstrapSchema,
   localNativeThreadBootstrapSchema,
@@ -174,34 +176,49 @@ export function nativeCreationConfig(
   source: NativeConnectionSource,
   paths: NativeCreationPaths
 ): string {
-  return nativeEnterpriseProviderConfig(configuration(source), paths)
+  const receipt = configuration(source)
+  return nativeEnterpriseProviderConfig(receipt, receipt.schemaVersion === 3 ? undefined : paths)
 }
-/** Non-secret provider settings shared by ordinary tasks and the distinct diagnostic runtime. */
+type ProviderRoute = Pick<
+  NativeThreadBootstrapConfig,
+  'providerId' | 'inferenceBaseUrl' | 'wireApi'
+>
+
+/** Non-secret provider config for isolated session, task and diagnostic processes. */
 export function nativeEnterpriseProviderConfig(
-  receipt: Pick<NativeThreadBootstrapConfig, 'providerId' | 'inferenceBaseUrl' | 'wireApi'>,
-  paths: NativeCreationPaths
+  receipt: ProviderRoute,
+  paths?: NativeCreationPaths
 ): string {
-  if (!isAbsolute(paths.helperPath) || !isAbsolute(paths.nodeExecutable ?? process.execPath))
+  if (
+    paths &&
+    (!isAbsolute(paths.helperPath) || !isAbsolute(paths.nodeExecutable ?? process.execPath))
+  )
     throw unavailable()
   return stringify({
     model: 'enterprise-unqualified',
     model_provider: receipt.providerId,
+    ...(!paths ? { cli_auth_credentials_store: 'ephemeral', forced_login_method: 'api' } : {}),
     model_providers: {
       [receipt.providerId]: {
         name: 'DasWork Enterprise',
         base_url: receipt.inferenceBaseUrl,
         wire_api: receipt.wireApi,
-        requires_openai_auth: false,
+        // This Codex setting selects its API-key slot for the configured enterprise URL.
+        requires_openai_auth: !paths,
         supports_websockets: false,
         request_max_retries: 0,
         stream_max_retries: 0,
-        auth: {
-          command: paths.nodeExecutable ?? process.execPath,
-          args: [paths.helperPath, '--get'],
-          cwd: dirname(paths.helperPath),
-          timeout_ms: 3000,
-          refresh_interval_ms: 1000
-        }
+        ...(paths
+          ? {
+              auth: {
+                command: paths.nodeExecutable ?? process.execPath,
+                args: [paths.helperPath, '--get'],
+                cwd: dirname(paths.helperPath),
+                timeout_ms: 3000,
+                refresh_interval_ms: 1000
+              }
+            }
+          : {})
       }
     },
     shell_environment_policy: nativeCredentialShellEnvironmentPolicy,
@@ -235,14 +252,25 @@ async function directory(path: string, create: boolean): Promise<void> {
   )
     throw unavailable()
 }
-/** Creation directories/config are private and immutable; metadata reads never create a missing creation. */
+async function writePrivateConfig(path: string, content: string): Promise<void> {
+  const output = await open(path, 'wx', 0o600)
+  try {
+    await output.writeFile(content)
+    await output.sync()
+  } finally {
+    await output.close()
+  }
+}
+
+/** Retain the original private layout and upgrade only an exact, previously shipped config. */
 export async function nativeCreationLaunch(
   root: string,
   source: NativeConnectionSource,
   paths: NativeCreationPaths,
   inherited: NodeJS.ProcessEnv,
   create: boolean,
-  onCreated?: (path: string) => void
+  onCreated?: (path: string) => void,
+  activeAuth?: 'session' | 'task'
 ): Promise<CodexAppServerLaunchOptions> {
   const receipt = configuration(source),
     userData = await realpath(root),
@@ -260,29 +288,38 @@ export async function nativeCreationLaunch(
     workspace = join(owned, 'workspace'),
     profile = join(owned, 'home')
   for (const path of [home, workspace, profile]) await directory(path, create)
-  const content = nativeCreationConfig(source, paths),
+  const sessionConfig = nativeEnterpriseProviderConfig(receipt),
+    helperConfig = nativeEnterpriseProviderConfig(receipt, paths),
     target = join(home, 'config.toml')
-  if (create) {
-    const output = await open(target, 'wx', 0o600)
-    try {
-      await output.writeFile(content)
-      await output.sync()
-    } finally {
-      await output.close()
-    }
-  }
+  if (create)
+    await writePrivateConfig(
+      target,
+      activeAuth === 'session' ? sessionConfig : nativeCreationConfig(source, paths)
+    )
   const file = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+  let content: string
   try {
     const info = await file.stat()
     if (
       !info.isFile() ||
-      info.size !== Buffer.byteLength(content) ||
-      (process.platform !== 'win32' && (info.mode & 0o077) !== 0) ||
-      (await file.readFile('utf8')) !== content
+      ![Buffer.byteLength(sessionConfig), Buffer.byteLength(helperConfig)].includes(info.size) ||
+      (process.platform !== 'win32' && (info.mode & 0o077) !== 0)
     )
       throw unavailable()
+    content = await file.readFile('utf8')
+    if (content !== sessionConfig && content !== helperConfig) throw unavailable()
   } finally {
     await file.close()
+  }
+  if (activeAuth === 'task' && content !== helperConfig) throw unavailable()
+  if (activeAuth === 'session' && content === helperConfig) {
+    const staging = join(home, `.config-${randomUUID()}.toml`)
+    try {
+      await writePrivateConfig(staging, sessionConfig)
+      await rename(staging, target)
+    } finally {
+      await rm(staging, { force: true })
+    }
   }
   const env: NodeJS.ProcessEnv = Object.fromEntries(
     ['PATH', 'TMPDIR', 'SystemRoot', 'WINDIR', 'LANG', 'LC_ALL', 'CODEX_APP_SERVER_BIN'].flatMap(
@@ -294,8 +331,8 @@ export async function nativeCreationLaunch(
     USERPROFILE: profile,
     CODEX_HOME: home,
     CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1',
-    // Cold metadata has no credential channel, but its configured helper must still run as Node.
-    ELECTRON_RUN_AS_NODE: '1'
+    // Stored helper configs still need Node for unauthenticated metadata initialization.
+    ...(activeAuth !== 'session' && content === helperConfig ? { ELECTRON_RUN_AS_NODE: '1' } : {})
   })
   const launch = resolveCodexAppServerLaunchOptions({ env })
   // Keep existing creation files immutable; native launch overrides also apply on cold resume.
@@ -331,6 +368,7 @@ export class NativeCreation {
   private lease?: Awaited<ReturnType<HostCodexConnection['acquireLease']>>
   private pendingLease?: Promise<Awaited<ReturnType<HostCodexConnection['acquireLease']>>>
   private channel?: NativeCredentialChannel
+  private sessionCredential?: NativeSessionCredential
   private removeTermination?: () => void
   private nativeThreadId?: string
   private generation?: number
@@ -422,16 +460,13 @@ export class NativeCreation {
           Date.parse(receipt.sessionExpiresAt) !== Date.parse(input.authorityExpiresAt))
       )
         throw unavailable()
-      stage = 'HELPER_VERIFICATION'
-      const helperPath = await verifyNativeCredentialHelper(paths.helperPath),
-        verified = { ...paths, helperPath }
-      current()
-      if (
-        resume &&
-        nativeCreationConfig(input.bootstrap, verified) !==
-          nativeCreationConfig(resume.layout, verified)
-      )
-        throw unavailable()
+      const intent = input.bootstrap.intent
+      let verified = paths
+      if (intent.schemaVersion !== 3) {
+        stage = 'HELPER_VERIFICATION'
+        verified = { ...paths, helperPath: await verifyNativeCredentialHelper(paths.helperPath) }
+        current()
+      }
       stage = 'PRIVATE_LAYOUT'
       const launch = await nativeCreationLaunch(
         root,
@@ -443,7 +478,8 @@ export class NativeCreation {
           ? (path) => {
               creation.temporaryDirectory = path
             }
-          : undefined
+          : undefined,
+        intent.schemaVersion === 3 ? 'session' : 'task'
       )
       current()
       creation.workspace = input.workbench?.cwd ?? launch.cwd
@@ -471,27 +507,24 @@ export class NativeCreation {
         signal: input.signal,
         requireCurrent: current,
         onInvalidated: async () => {
-          // Withdraw credentials immediately, then interrupt this original session before releasing transport.
-          await creation.interrupt?.().catch(() => undefined)
+          const connected = creation.host?.diagnostics()
+          const logout =
+            connected?.physicalConnectionActive && connected.generation === creation.generation
+              ? creation.sessionCredential?.clearKey()
+              : undefined
+          await Promise.allSettled([logout, creation.interrupt?.()])
           await creation.stopNative()
         }
       }
-      const intent = input.bootstrap.intent
-      creation.channel =
-        intent.schemaVersion === 3
-          ? await NativeCredentialChannel.createSession({
-              ...authority,
-              session: {
-                enterpriseId: intent.enterpriseId,
-                subjectId: intent.subjectId,
-                sessionRef: intent.sessionRef
-              }
-            })
-          : await NativeCredentialChannel.create({ ...authority, intent })
-      launch.env = { ...launch.env, ...creation.channel.launchEnvironment() }
-      stage = 'HELPER_PROBE'
-      await probeHelper(verified, launch.env)
-      current()
+      if (intent.schemaVersion === 3) {
+        creation.sessionCredential = new NativeSessionCredential(intent, authority)
+      } else {
+        creation.channel = await NativeCredentialChannel.create({ ...authority, intent })
+        launch.env = { ...launch.env, ...creation.channel.launchEnvironment() }
+        stage = 'HELPER_PROBE'
+        await probeHelper(verified, launch.env)
+        current()
+      }
       // A retained logical lease prevents idle restart. Unexpected transport loss closes this original cache, never reconnects it.
       stage = 'NATIVE_CONNECTION'
       creation.host = new HostCodexConnection(launch)
@@ -607,16 +640,16 @@ export class NativeCreation {
     return this.channel
   }
   /** Install only the private login delivery into this actual live thread; never a claim or renewal. */
-  consumeSession(expected: string, session: PrivateSession, signal: AbortSignal): void {
-    if (
-      this.source.intent.schemaVersion !== 3 ||
-      this.stopped ||
-      expected !== this.id ||
-      !this.channel
-    )
+  async consumeSession(
+    expected: string,
+    session: PrivateSession,
+    signal: AbortSignal
+  ): Promise<void> {
+    const client = this.lease?.client
+    if (this.stopped || expected !== this.id || !this.sessionCredential || !client)
       throw unavailable()
     this.input.requireCurrent()
-    this.channel.consumeSession(session, signal)
+    await this.sessionCredential.install(session, signal, client)
   }
   /** Resource handoff only. All thread/turn control belongs to NativeCodexRunDriver. */
   connection(model: string): NativeRunConnection {
@@ -649,14 +682,14 @@ export class NativeCreation {
       bindThread: (id) => {
         requireConnection()
         this.nativeThreadId = threadId.parse(id)
-        this.channel!.attachThread(this.nativeThreadId)
+        this.channel?.attachThread(this.nativeThreadId)
       },
       release: () => this.close()
     }
   }
   close(): Promise<void> {
     this.stopped = true
-    return this.channel ? this.channel.close() : this.stopNative()
+    return this.sessionCredential?.close() ?? this.channel?.close() ?? this.stopNative()
   }
   private stopNative(): Promise<void> {
     if (this.stopping) return this.stopping
