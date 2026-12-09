@@ -671,7 +671,7 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
     await input.fill(richSteerText)
     await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
     await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Image attachment', exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'diagram.png', exact: true })).toBeVisible()
     if (process.platform !== 'darwin') {
       await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
       await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
@@ -717,7 +717,7 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
       .filter({ hasText: 'Please use every selected local resource' })
     await expect(richSteerMessage).toHaveCount(1)
     await expect(
-      richSteerMessage.getByRole('button', { name: 'Image attachment', exact: true })
+      richSteerMessage.getByRole('img', { name: 'diagram.png', exact: true })
     ).toHaveCount(1)
     await expect(
       richSteerMessage.getByRole('button', { name: 'File attachment', exact: true })
@@ -1182,7 +1182,7 @@ test('edits a queued message in the composer and closes queueing without clearin
     await input.fill('Edit this queued message.')
     await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
     await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Image attachment', exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'queued-edit.png', exact: true })).toBeVisible()
     await queueButton.click()
     const editingRow = page
       .locator('[data-slot="queued-follow-up-row"]')
@@ -1198,7 +1198,7 @@ test('edits a queued message in the composer and closes queueing without clearin
     await page.getByRole('menuitem', { name: '编辑消息' }).click()
     await expect(editingRow).toHaveCount(0)
     await expect(input).toHaveText('Edit this queued message.')
-    await expect(page.getByRole('button', { name: 'Image attachment', exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'queued-edit.png', exact: true })).toBeVisible()
 
     await input.fill('Edited queued message.')
     await page.getByRole('button', { name: '保存编辑后的排队消息' }).click()
