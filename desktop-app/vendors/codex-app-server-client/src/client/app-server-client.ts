@@ -6,6 +6,7 @@ import {
 import type { CodexToolCallRequestParams, CodexToolCallResult } from '../protocol/types'
 import { stripUndefined } from '../utils/object'
 import type {
+  CodexPacketObserver,
   CodexTransport,
   JsonRpcErrorResponse,
   JsonRpcId,
@@ -33,7 +34,7 @@ export interface AppServerClientSettings {
    * the request's cancellation boundary.
    */
   requestTimeoutMs?: number
-  onPacket?: (packet: { direction: 'inbound' | 'outbound'; message: JsonRpcMessage }) => void
+  onPacket?: CodexPacketObserver
   onRequestLifecycle?: (event: AppServerRequestLifecycleEvent) => void
 }
 

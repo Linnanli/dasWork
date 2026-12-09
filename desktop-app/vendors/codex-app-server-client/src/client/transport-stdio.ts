@@ -1,6 +1,7 @@
 import { type ChildProcessWithoutNullStreams, spawn, type SpawnOptionsWithoutStdio } from "node:child_process";
 
 import type {
+    CodexPacketObserver,
     CodexTransport,
     CodexTransportEventMap,
     JsonRpcMessage,
@@ -11,6 +12,7 @@ export interface StdioTransportSettings {
     args?: string[];
     cwd?: string;
     env?: NodeJS.ProcessEnv;
+    onPacket?: CodexPacketObserver;
 }
 
 type ListenerStore = {
@@ -150,6 +152,7 @@ export class StdioTransport implements CodexTransport
         }
 
         const payload = `${JSON.stringify(message)}\n`;
+        this.settings.onPacket?.({ direction: "outbound", message });
 
         await new Promise<void>((resolve, reject) => 
         {
@@ -202,6 +205,7 @@ export class StdioTransport implements CodexTransport
                 try 
                 {
                     const message = JSON.parse(line) as JsonRpcMessage;
+                    this.settings.onPacket?.({ direction: "inbound", message });
                     this.emit("message", message);
                 }
                 catch (error) 

@@ -540,6 +540,18 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
       phase: 'UNKNOWN'
     })
     await expect(service.prepareNativeRun(request(run.session.threadId))).rejects.toThrow()
+    const retry = request()
+    await expect(
+      service.prepareNativeRun({
+        ...retry,
+        startFreshTerminalRetry: true,
+        request: {
+          ...retry.request,
+          trigger: 'regenerate-message',
+          body: { threadId: run.session.threadId, retryTerminalTurn: true }
+        }
+      })
+    ).rejects.toThrow()
     expect(resources).toHaveLength(1)
   })
   it('keeps a terminal turn open until its in-flight approval response is resolved', async () => {

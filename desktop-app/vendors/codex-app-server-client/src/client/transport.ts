@@ -32,6 +32,11 @@ export type JsonRpcMessage =
   | JsonRpcSuccessResponse
   | JsonRpcErrorResponse;
 
+export type CodexPacketObserver = (packet: {
+    direction: "inbound" | "outbound";
+    message: JsonRpcMessage;
+}) => void;
+
 export type CodexTransportEventMap = {
     message: (message: JsonRpcMessage) => void;
     error: (error: unknown) => void;

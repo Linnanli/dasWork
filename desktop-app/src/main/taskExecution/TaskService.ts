@@ -289,13 +289,15 @@ export class TaskService {
     input: CodexRunDriverInput,
     readCapabilities?: (cwd: string, signal: AbortSignal) => Promise<WorkbenchCapabilities>
   ): Promise<NativeRunContext> {
+    const ephemeral = Boolean(input.ephemeral)
+    const retry = input.startFreshTerminalRetry === true
+    const previousThreadId = retry ? input.request.body?.threadId : input.resumeThreadId
     if (
       input.resumeActiveTurn ||
-      input.startFreshTerminalRetry ||
-      input.request.body?.retryTerminalTurn
+      retry !== (input.request.body?.retryTerminalTurn === true) ||
+      (retry && (ephemeral || !previousThreadId || input.request.trigger !== 'regenerate-message'))
     )
       throw failure('请先核对原任务状态；不能自动重发结果未知的调用。')
-    const ephemeral = Boolean(input.ephemeral)
     if (ephemeral && input.resumeThreadId) throw failure('INVALID_REQUEST')
     const user = input.request.messages.findLast((message) => message.role === 'user')
     if (!user || user.parts.some((part) => part.type !== 'text' && part.type !== 'file'))
@@ -361,8 +363,8 @@ export class TaskService {
         cwd && !ephemeral ? await readCapabilities?.(cwd, input.abortSignal) : undefined
       current()
       if (!ephemeral) {
-        if (input.resumeThreadId) {
-          const recovery = await this.readWorkbenchExecution(input.resumeThreadId, {
+        if (previousThreadId) {
+          const recovery = await this.readWorkbenchExecution(previousThreadId, {
             cwd: cwd!,
             runtimeWorkspaceRoots: input.executionTarget?.runtimeWorkspaceRoots ?? [cwd!]
           })
@@ -372,12 +374,12 @@ export class TaskService {
         owner = await this.serial(async () => {
           current()
           if (this.active.size >= 16) throw failure('OWNER_UNAVAILABLE')
-          const previous = input.resumeThreadId
+          const previous = previousThreadId
             ? (await this.listWorkbenchThreads()).find(
-                (entry) => entry.threadId === input.resumeThreadId
+                (entry) => entry.threadId === previousThreadId
               )
             : undefined
-          if (input.resumeThreadId && !previous?.workflowRequestId) throw failure('NOT_FOUND')
+          if (previousThreadId && !previous?.workflowRequestId) throw failure('NOT_FOUND')
           const predecessor = previous?.workflowRequestId
           const prior = predecessor ? await this.original(context, predecessor) : undefined
           const old = predecessor && !prior ? await this.store.readOriginal(predecessor) : undefined
@@ -385,15 +387,18 @@ export class TaskService {
             old && this.belongs(context, old) && !old.chatWorkflow?.gitCommitMessage
               ? nativeChatContinuationSource(old)
               : undefined
+          const position = prior ? sessionNativePosition(prior) : legacySource?.position
           current()
           if (
             predecessor &&
             (this.active.has(predecessor) ||
               (prior
-                ? !sessionNativePosition(prior) || prior.workflow.intent.gitCommitMessage
+                ? !position || prior.workflow.intent.gitCommitMessage
                 : legacySource?.predecessor.workflowRequestId !== predecessor))
           )
             throw failure('NATIVE_UNAVAILABLE')
+          if (retry && (!prior || !position || position.nativeResult === 'COMPLETED'))
+            throw failure('原任务尚未确认失败或中断，暂不能重试。')
           if (
             prior?.environment &&
             !isDeepStrictEqual(prior.environment, {
@@ -402,6 +407,8 @@ export class TaskService {
             })
           )
             throw failure('NATIVE_ENVIRONMENT_CHANGED')
+          const continuation = retry ? undefined : prior
+          const legacyContinuation = retry ? undefined : legacySource
           const workflow = nativeSessionWorkflowSchema.parse({
             schemaVersion: 3,
             profile: 'MAIN_NATIVE_SESSION_WORKFLOW_V2',
@@ -412,26 +419,16 @@ export class TaskService {
               textHash: nativeChatTextHash(text),
               selection,
               executionMode: input.goalContinuous ? 'GOAL' : 'TURN',
-              predecessor: prior
-                ? {
-                    requestId: predecessor,
-                    position: {
-                      nativeThreadId: sessionNativePosition(prior)!.nativeThreadId,
-                      nativeTurnId: sessionNativePosition(prior)!.nativeTurnId,
-                      nativeResult: sessionNativePosition(prior)!.nativeResult
-                    }
-                  }
-                : legacySource
-                  ? { requestId: predecessor, position: legacySource.position }
-                  : null
+              predecessor:
+                !retry && predecessor && position ? { requestId: predecessor, position } : null
             }
           })
           const value =
-            old && legacySource
+            old && legacyContinuation
               ? await this.store.adoptSessionWorkflow(old.operationId, workflow)
               : localSessionThreadOwnerSchema.parse(
-                  prior
-                    ? { ...prior, workflow }
+                  continuation
+                    ? { ...continuation, workflow }
                     : {
                         schemaVersion: 3,
                         source: 'MAIN_NATIVE_SESSION_THREAD_V2',
@@ -449,8 +446,9 @@ export class TaskService {
                         workflow
                       }
                 )
-          if (prior) await this.store.appendSessionWorkflow(prior.operationId, workflow)
-          else if (!legacySource) await this.store.addSession(value)
+          if (continuation)
+            await this.store.appendSessionWorkflow(continuation.operationId, workflow)
+          else if (!legacyContinuation) await this.store.addSession(value)
           this.active.set(requestId, { context, controller, phase: 'CREATING' })
           return value
         })

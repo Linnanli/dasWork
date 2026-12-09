@@ -7,7 +7,8 @@ import {
   type JsonRpcMessage
 } from '@daswork/codex-app-server-client'
 
-import { HostCodexConnection, redactAppServerDebugPacket } from './HostCodexConnection'
+import { redactAppServerDebugPacket } from './codexNativeConnection'
+import { HostCodexConnection } from './HostCodexConnection'
 
 class FakePhysicalTransport implements CodexTransport {
   readonly sentMessages: JsonRpcMessage[] = []

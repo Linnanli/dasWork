@@ -669,8 +669,7 @@ export class CodexChatRuntimeService {
           }
         )
       }
-      const startsFreshTerminalRetry =
-        !this.authorizedModels && shouldStartFreshTerminalRetry(effectiveRequest)
+      const startsFreshTerminalRetry = shouldStartFreshTerminalRetry(effectiveRequest)
       const onThreadStarted =
         effectiveRequest.body?.threadId && !startsFreshTerminalRetry
           ? undefined
