@@ -1,8 +1,10 @@
 package org.dromara.web.enterprise.gateway;
 
 import org.dromara.web.enterprise.EnterpriseException;
+import org.dromara.web.enterprise.integration.AiContentHash;
 import org.dromara.web.enterprise.integration.AiJson;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 
@@ -13,8 +15,13 @@ public final class NativeModelCostApiAdapter {
         public String scope(){return "PROCESS_LOCAL";}
     }
 
-    public record Catalog(String revision,Instant loadedAt){
-        public Catalog {if(!NativeCostSchema.CATALOG_VERSION.equals(revision) || loadedAt==null)throw NativeCostSchema.unavailable();}
+    public record Catalog(String revision, String sha256, Instant loadedAt) {
+        public Catalog {
+            if (revision == null || !revision.matches("[0-9a-f]{40}") ||
+                sha256 == null || !sha256.matches("[0-9a-f]{64}") || loadedAt == null) {
+                throw NativeCostSchema.unavailable();
+            }
+        }
     }
     /** A local effective-price sample, never a supplier currency or whole-serving-set attestation. */
     public record ManagedSample(Map<String,Object> pricing,Map<String,String> sources,Catalog catalog,Instant observedAt) {
@@ -24,13 +31,22 @@ public final class NativeModelCostApiAdapter {
     }
     public record Sample(NativeModelApiAdapter.Specification specification,Catalog catalog,Map<String,Object> pricing,Instant observedAt){
         public Sample {if(specification==null || catalog==null || observedAt==null)throw NativeCostSchema.unavailable();pricing=NativeCostSchema.normalize(pricing);}
-        public String pricingDigest(){return NativeCostSchema.pricingDigest(pricing);}
+        public String pricingDigest() {
+            var evidence = "LITELLM_NATIVE_OBSERVED_PRICING_V1\n" + catalog.sha256() + "\n" +
+                NativeCostSchema.canonical(pricing) + "\n";
+            return AiContentHash.sha256(evidence.getBytes(StandardCharsets.UTF_8));
+        }
         public String scope(){return "MANAGEMENT_CHANNEL_SAMPLE";}
-        public boolean catalogDeclarationMatches(){var c=specification.cost();return NativeCostSchema.CATALOG_ID.equals(c.catalogId()) && NativeCostSchema.CATALOG_VERSION.equals(c.catalogVersion()) && NativeCostSchema.CATALOG_SHA256.equals(c.catalogDigest());}
+        public boolean catalogDeclarationMatches() {
+            var declared = specification.cost();
+            return NativeCostSchema.CATALOG_ID.equals(declared.catalogId()) &&
+                catalog.revision().equals(declared.catalogVersion()) &&
+                catalog.sha256().equals(declared.catalogDigest());
+        }
         public boolean declaredRatesMatch(){return specification.cost().pricing().entrySet().stream().allMatch(e->e.getValue().equals(pricing.get(e.getKey())));}
         public List<String> undeclaredFields(){return pricing.keySet().stream().filter(key->!specification.cost().pricing().containsKey(key)).sorted().toList();}
         public Map<String,Object> evidence(){
-            var result=new LinkedHashMap<String,Object>();result.put("schemaVersion","LITELLM_NATIVE_COST_SAMPLE_V1");result.put("scope",scope());result.put("catalogId",NativeCostSchema.CATALOG_ID);result.put("catalogVersion",catalog.revision());result.put("catalogSha256",NativeCostSchema.CATALOG_SHA256);
+            var result=new LinkedHashMap<String,Object>();result.put("schemaVersion","LITELLM_NATIVE_COST_SAMPLE_V1");result.put("scope",scope());result.put("catalogId",NativeCostSchema.CATALOG_ID);result.put("catalogVersion",catalog.revision());result.put("catalogSha256",catalog.sha256());
             result.put("catalogLoadedAt",catalog.loadedAt().toString());result.put("pricing",pricing);result.put("pricingDigest",pricingDigest());result.put("catalogDeclarationMatches",catalogDeclarationMatches());result.put("declaredRatesMatch",declaredRatesMatch());result.put("undeclaredFields",undeclaredFields());
             result.put("currencyEvidence","UNVERIFIED");result.put("freezeState","UNVERIFIED");return Collections.unmodifiableMap(result);
         }
@@ -109,7 +125,13 @@ public final class NativeModelCostApiAdapter {
     private Catalog source(){
         var info=read("/model/cost_map/source");
         if(!"local".equals(info.get("source")) || !Boolean.TRUE.equals(info.get("is_env_forced")) || info.get("url")!=null || info.get("etag")!=null || info.get("fallback_reason")!=null)throw NativeCostSchema.unavailable();
-        try{return new Catalog(Objects.toString(info.get("source_revision"),null),Instant.parse(info.get("loaded_at").toString()));}catch(RuntimeException invalid){throw NativeCostSchema.unavailable();}
+        var revision = Objects.toString(info.get("source_revision"), null);
+        if (!NativeCostSchema.CATALOG_VERSION.equals(revision)) throw NativeCostSchema.unavailable();
+        try {
+            return new Catalog(revision, NativeCostSchema.CATALOG_SHA256, Instant.parse(info.get("loaded_at").toString()));
+        } catch (RuntimeException invalid) {
+            throw NativeCostSchema.unavailable();
+        }
     }
     private Map<String,Object> read(String path){
         LiteLlmAdminAdapter.Response response;

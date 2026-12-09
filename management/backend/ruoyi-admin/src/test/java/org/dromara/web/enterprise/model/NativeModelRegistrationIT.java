@@ -713,7 +713,11 @@ class NativeModelRegistrationIT {
         if(costUnavailable.get())throw NativeCostSchema.unavailable();
         return sample(spec);
     }
-    private NativeModelCostApiAdapter.Sample sample(NativeModelApiAdapter.Specification spec){return new NativeModelCostApiAdapter.Sample(spec,new NativeModelCostApiAdapter.Catalog(NativeCostSchema.CATALOG_VERSION,Instant.parse("2026-10-15T00:00:00Z")),actualCost.get()==null?new HashMap<>(spec.cost().pricing()):actualCost.get(),Instant.now());}
+    private NativeModelCostApiAdapter.Sample sample(NativeModelApiAdapter.Specification spec) {
+        var observed = actualCost.get();
+        return new NativeModelCostApiAdapter.Sample(spec, HistoricalModelRegistrationFixture.COST_CATALOG,
+            observed == null ? spec.cost().pricing() : observed, Instant.now());
+    }
     @Test void costSamplesAreImmutableDeduplicatedAndDoNotRenewTheirFirstObservation(){
         var receipt=register(request());drain();var before=jdbc.queryForMap("select * from enterprise_ai_native_model_cost_sample");recover(receipt.operationId(),RecoveryAction.RECONCILE);drain();
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_native_model_cost_sample",Integer.class));assertEquals(before,jdbc.queryForMap("select * from enterprise_ai_native_model_cost_sample"));assertEquals(1,sends.get());
@@ -754,7 +758,10 @@ class NativeModelRegistrationIT {
             var mapping=new AiCatalogContracts.ModelRevisionSnapshot("901","1","20","1",null,"offline-contract-fixture","fixture-1",List.of("TEXT"),32768L,4096L,List.of(),"a".repeat(64),List.of(),null);
             jdbc.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(901,1,20,1,repeat('a',64),?::jsonb) on conflict(model_id,revision) do nothing",JSON.write(mapping));
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(?,901,?,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')",9000+price,price);
-            var cost=new NativeModelApiAdapter.CostConfiguration(fixedCatalog?NativeCostSchema.CATALOG_ID:"synthetic-fixture",fixedCatalog?NativeCostSchema.CATALOG_VERSION:"1",fixedCatalog?NativeCostSchema.CATALOG_SHA256:"c".repeat(64),"CNY",Map.of("input_cost_per_token",new BigDecimal("0.000001"),"output_cost_per_token",new BigDecimal("0.000002"),"cache_read_input_token_cost",new BigDecimal("0.0000001")));
+            var historicalCatalog = HistoricalModelRegistrationFixture.COST_CATALOG;
+            var cost=new NativeModelApiAdapter.CostConfiguration(fixedCatalog?NativeCostSchema.CATALOG_ID:"synthetic-fixture",
+                fixedCatalog?historicalCatalog.revision():"1",fixedCatalog?historicalCatalog.sha256():"c".repeat(64),
+                "CNY",Map.of("input_cost_per_token",new BigDecimal("0.000001"),"output_cost_per_token",new BigDecimal("0.000002"),"cache_read_input_token_cost",new BigDecimal("0.0000001")));
             jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(901,1,?,?::uuid,?,?,?,?,?,?::jsonb,'CNY')",
                 price,UUID.randomUUID().toString(),"dw-model-901-r1-p"+price,cost.catalogId(),cost.catalogVersion(),cost.catalogDigest(),cost.effectiveDigest(),NativeCostSchema.writeValues(cost.fields()));
             new NativeModelCredentialReferences(store).bind(901,1,price,credential);return null;});

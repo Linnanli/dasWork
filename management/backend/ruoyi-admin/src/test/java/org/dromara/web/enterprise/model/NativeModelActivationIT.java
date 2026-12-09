@@ -42,7 +42,7 @@ class NativeModelActivationIT extends NativeDiagnosticResultFixture {
             // Only prerequisites are seeded. All activation commands, leases, writes and receipts use production guards.
             jdbc.execute("set local session_replication_role=replica");
             jdbc.update("update enterprise_instance set organization_version=1 where id=1");
-            jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1");
+            jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1,catalog_owner='JAVA' where instance_id=1");
             jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values(?::uuid,repeat('f',64),1,1,now()+interval '1 hour',now())",origin);
             jdbc.update("insert into enterprise_ai_provider(id,name,state,current_config_version) values(20,'activation-fixture','ENABLED',1)");
             jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://activation-fixture.invalid/v1')");

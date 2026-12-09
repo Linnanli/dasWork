@@ -4,6 +4,7 @@ import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.gateway.*;
 import org.dromara.web.enterprise.integration.*;
 import org.springframework.beans.factory.ObjectProvider;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -11,6 +12,11 @@ import static org.dromara.web.enterprise.integration.AiContracts.*;
 
 /** Test-only original protocol fixture for immutable legacy history/SQL invariants; never evidence of the current execution chain. */
 public final class HistoricalModelRegistrationFixture implements AiOperationHandler {
+    // V009 preserves samples produced by this original fixed cost map.
+    static final NativeModelCostApiAdapter.Catalog COST_CATALOG = new NativeModelCostApiAdapter.Catalog(
+        "bf7f1db7a318fcb4199629d56af05e35f913af3d",
+        "9142d8a7a80cfd3f32aa797286157ca9ac81addabbca40ff043051052a2d4482",
+        Instant.parse("2026-10-15T00:00:00Z"));
     private final EnterpriseStore store;
     private final NativeModelIntentRepository intents;
     private final ObjectProvider<NativeModelApiAdapter> api;
@@ -69,6 +75,6 @@ public final class HistoricalModelRegistrationFixture implements AiOperationHand
                 values(?::uuid,?::uuid,?,?,?,?::uuid,?,?,?::timestamptz,?,?,?::jsonb,?::timestamptz)
                 on conflict(operation_id,catalog_revision,catalog_loaded_at,pricing_digest) do nothing
                 """,UUID.randomUUID().toString(),operationId,identity.modelId(),identity.modelRevision(),identity.priceRevision(),identity.deploymentId(),
-                sample.catalog().revision(),NativeCostSchema.CATALOG_SHA256,sample.catalog().loadedAt().toString(),plan.specification().cost().effectiveDigest(),sample.pricingDigest(),NativeCostSchema.writeValues(sample.evidence()),sample.observedAt().toString());return null;});
+                sample.catalog().revision(),sample.catalog().sha256(),sample.catalog().loadedAt().toString(),plan.specification().cost().effectiveDigest(),sample.pricingDigest(),NativeCostSchema.writeValues(sample.evidence()),sample.observedAt().toString());return null;});
     }
 }

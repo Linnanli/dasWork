@@ -9,6 +9,8 @@ import java.util.*;
 final class NativeGatewayFixture {
     static String setup(EnterpriseStore store,AiJson json){return setup(store,json,null);}
     static String setup(EnterpriseStore store,AiJson json,org.dromara.web.enterprise.execution.HistoricalTaskExecutionLimitFixture limits){return store.tx(()->{var jdbc=store.jdbc();
+        // A populated Java catalog keeps its owner when V070 upgrades an existing deployment.
+        jdbc.update("update enterprise_ai_control_state set catalog_owner='JAVA' where instance_id=1");
         jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values(30,'synthetic-native',1)");
         jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values(30,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.deepseek.com')");
         jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(200,'synthetic-native','测试原生模型')");

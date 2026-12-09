@@ -1,6 +1,10 @@
 package org.dromara.web.enterprise;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.dromara.web.enterprise.execution.DesktopTaskProof;
+import org.dromara.web.enterprise.execution.ExecutionInstanceService;
+import org.dromara.web.enterprise.execution.HistoricalDesktopTaskServiceFixture;
+import org.dromara.web.enterprise.execution.HistoricalTaskExecutionLimitFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -390,7 +394,8 @@ class EnterpriseContractIT {
             assertEquals(session.get("sessionRef"), enterpriseStore.tx(() -> enterpriseSessions.requireDesktopOriginCommit(
                 Long.parseLong(id), authVersion, session.get("sessionRef").toString())).reference());
         }
-        var grant = data("GET", "/enterprise/people/" + id + "/models", admin, null);
+        String modelGrantPath = "/enterprise/people/" + id + "/models";
+        var grant = successful(nativeRead(modelGrantPath, admin), modelGrantPath);
         assertTrue(list(grant.get("authorizationPath")).stream().anyMatch(row -> destination.get("id").equals(row.get("subjectId"))));
         data("POST", path + "/status", admin, mutation(Map.of("expectedVersion", moved.get("version"),
             "state", "DISABLED", "confirmationLogin", moved.get("login"))));
@@ -1141,8 +1146,6 @@ class EnterpriseContractIT {
         assertEquals(409,request("POST","/desktop/ai/instances/registrations",token,Map.of("schemaVersion",1,"challengeId",challenge.get("challengeId"),"signature",signature)).status());
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_execution_instance",Integer.class));
         assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Integer.class));
-        assertEquals(400,request("POST","/desktop/ai/tasks",token,Map.of()).status());
-        assertEquals(400,request("POST","/desktop/ai/tasks/"+UUID.randomUUID()+"/generations",token,Map.of()).status());
         assertEquals(403,request("POST","/desktop/ai/tasks/"+UUID.randomUUID()+"/generations/1/bind-turn",token,Map.of()).status());
         String otherToken=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD)).get("token").toString();assertEquals(404,request("GET",path,otherToken,null).status());
         data("POST","/desktop/auth/logout",token,Map.of());assertEquals(401,request("GET",path,token,null).status());
@@ -1204,257 +1207,50 @@ class EnterpriseContractIT {
     }
 
     @Test
-    void signedDesktopTaskHasPermanentOwnerImmutableReceiptAndNoExecutionGrant() throws Exception {
-        String admin=initialize();var desktop=taskDesktop("it.admin");var intent=taskIntent(desktop,"fixture-native-thread-1");
-        var challenge=data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent);
-        assertEquals(challenge,data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent));
-        var created=data("POST","/desktop/ai/tasks",desktop.token(),taskBody(desktop,intent,challenge));
-        assertEquals(challenge.get("taskId"),created.get("taskId"));assertEquals("1",created.get("version"));assertEquals("READY",created.get("state"));assertEquals(false,created.get("runtimeQualified"));
+    void retiredDesktopExecutionWritesRejectWithoutCreatingAuthority() throws Exception {
+        String admin = initialize();
+        var desktop = taskDesktop("it.admin");
+        String tasks = "/desktop/ai/tasks", task = tasks + "/" + UUID.randomUUID();
+        String generations = task + "/generations", generation = generations + "/1";
+        for (String path : List.of(tasks, tasks + "/challenges", generations, generations + "/challenges",
+            task + "/credential-challenges", task + "/credentials:issue", task + "/credentials:claim",
+            generation + "/credential-replacement/challenges", generation + "/credential-replacement",
+            generation + "/replacement-key/challenges", generation + "/replacement-key:issue",
+            generation + "/replacement-key:claim")) {
+            assertEquals(403, request("POST", path, admin, Map.of()).status(), path);
+            var result = request("POST", path, desktop.token(), Map.of());
+            assertEquals(410, result.status(), path);
+            assertEquals("LEGACY_EXECUTION_WRITE_RETIRED", result.body().get("errorCode"), path);
+        }
+        for (String table : List.of("enterprise_ai_task_create_challenge", "enterprise_ai_generation_challenge",
+            "enterprise_ai_credential_challenge", "enterprise_ai_task")) {
+            assertEquals(0, jdbc.queryForObject("select count(*) from " + table, Integer.class), table);
+        }
+        assertNoTaskExecutionGrant();
+    }
+
+    @Test
+    void historicalTaskAndReceiptRemainImmutableAndOwnerScoped() throws Exception {
+        String admin=initialize();var desktop=taskDesktop("it.admin");
+        var created=registeredTask(desktop,"fixture-native-thread-1");
+        assertEquals("1",created.get("version"));assertEquals("READY",created.get("state"));assertEquals(false,created.get("runtimeQualified"));
         assertEquals(desktop.proof().get("sessionRef"),created.get("createdSessionRef"));assertEquals(desktop.proof().get("executionInstanceId"),created.get("createdInstanceId"));
-        String task=created.get("taskId").toString(),operation=intent.get("operationId").toString();
+        String task=created.get("taskId").toString(),operation=created.get("operationId").toString();
         assertEquals(created,data("GET","/desktop/ai/operations/"+operation,desktop.token(),null));
-        assertEquals(409,request("POST","/desktop/ai/tasks",desktop.token(),taskBody(desktop,intent,challenge)).status());
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_desktop_task_owner set client_task_id=?::uuid where task_id=?::uuid",UUID.randomUUID().toString(),task));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("delete from enterprise_ai_task_thread where task_id=?::uuid",task));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("delete from enterprise_ai_task_create_receipt where operation_id=?::uuid",operation));
         jdbc.update("update enterprise_ai_task set state='CLOSED',version=2 where id=?::uuid",task);
         var fresh=taskDesktop("it.admin");var read=data("GET","/desktop/ai/tasks/"+task,fresh.token(),null);
         assertEquals("CLOSED",read.get("state"));assertEquals("2",read.get("version"));assertEquals(created,data("GET","/desktop/ai/operations/"+operation,fresh.token(),null));
-        assertEquals(404,request("POST","/desktop/ai/tasks/challenges",fresh.token(),taskIntent(desktop,"fixture-old-instance-adoption")).status());
         var employee=person(admin,"task.other",department(admin,"task.other"));activate(admin,employee);var other=taskDesktop("task.other");
         assertEquals(404,request("GET","/desktop/ai/tasks/"+task,other.token(),null).status());assertEquals(404,request("GET","/desktop/ai/operations/"+operation,other.token(),null).status());
         assertEquals(403,request("GET","/desktop/ai/tasks/"+task,admin,null).status());
-        assertEquals(400,request("POST","/desktop/ai/tasks/"+task+"/generations",fresh.token(),Map.of()).status());
         assertEquals(403,request("POST","/desktop/ai/tasks/"+task+"/generations/1/credentials",fresh.token(),Map.of()).status());
         assertNoTaskExecutionGrant();
         assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='CREATE_DESKTOP_TASK'",Integer.class));
     }
 
-    @Test
-    void taskSignatureWrongIntentForeignSourceAndAuditFailureNeverConsumeChallenge() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var intent=taskIntent(desktop,"fixture-rollback-thread");var challenge=data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent);
-        var wrong=new TaskDesktop(desktop.token(),java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair(),desktop.proof());
-        assertEquals(400,request("POST","/desktop/ai/tasks",desktop.token(),taskBody(wrong,intent,challenge)).status());
-        var changed=taskBody(desktop,intent,challenge);changed.put("nativeThreadId","fixture-mutated-thread");assertEquals(409,request("POST","/desktop/ai/tasks",desktop.token(),changed).status());
-        var unknown=taskBody(desktop,intent,challenge);unknown.put("ownerSubjectId","another-user");assertEquals(400,request("POST","/desktop/ai/tasks",desktop.token(),unknown).status());
-        assertEquals(400,request("POST","/desktop/ai/tasks?owner=7",desktop.token(),taskBody(desktop,intent,challenge)).status());
-        var foreign=taskDesktop("it.admin");var foreignBody=taskBody(desktop,intent,challenge);foreignBody.put("executionInstanceId",foreign.proof().get("executionInstanceId"));
-        assertEquals(409,request("POST","/desktop/ai/tasks",foreign.token(),foreignBody).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_create_challenge where consumed_at is not null",Integer.class));
-        jdbc.execute("create function task_audit_commit_failure() returns trigger language plpgsql as $$begin if new.action='CREATE_DESKTOP_TASK' then raise exception 'injected task audit failure';end if;return new;end$$");
-        jdbc.execute("create trigger task_audit_commit_failure before insert on enterprise_audit for each row execute function task_audit_commit_failure()");
-        try {assertEquals(503,request("POST","/desktop/ai/tasks",desktop.token(),taskBody(desktop,intent,challenge)).status());}
-        finally {jdbc.execute("drop trigger task_audit_commit_failure on enterprise_audit");jdbc.execute("drop function task_audit_commit_failure()");}
-        for(String table:List.of("enterprise_ai_task","enterprise_ai_desktop_task_owner","enterprise_ai_task_thread","enterprise_ai_task_create_receipt"))assertEquals(0,jdbc.queryForObject("select count(*) from "+table,Integer.class));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_create_challenge where consumed_at is not null",Integer.class));
-        data("POST","/desktop/ai/tasks",desktop.token(),taskBody(desktop,intent,challenge));assertNoTaskExecutionGrant();
-    }
-
-    @Test
-    void twoSignedTaskOperationsCannotTakeTheSameNativeThread() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var first=taskIntent(desktop,"fixture-contended-thread");var second=taskIntent(desktop,"fixture-contended-thread");
-        var one=data("POST","/desktop/ai/tasks/challenges",desktop.token(),first);var two=data("POST","/desktop/ai/tasks/challenges",desktop.token(),second);
-        var a=taskBody(desktop,first,one);var b=taskBody(desktop,second,two);
-        var resultA=CompletableFuture.supplyAsync(()->uncheckedRequest("POST","/desktop/ai/tasks",desktop.token(),a));var resultB=CompletableFuture.supplyAsync(()->uncheckedRequest("POST","/desktop/ai/tasks",desktop.token(),b));
-        var statuses=new ArrayList<>(List.of(resultA.get().status(),resultB.get().status()));Collections.sort(statuses);assertEquals(List.of(200,409),statuses);
-        for(String table:List.of("enterprise_ai_task","enterprise_ai_desktop_task_owner","enterprise_ai_task_thread","enterprise_ai_task_create_receipt"))assertEquals(1,jdbc.queryForObject("select count(*) from "+table,Integer.class));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_task_create_challenge where consumed_at is not null",Integer.class));assertNoTaskExecutionGrant();
-    }
-
-    @Test
-    void taskChallengeQuotaOperationConflictAndMalformedIntentAreRejected() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var intent=taskIntent(desktop,"fixture-pending-0");var first=data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent);
-        var changed=new LinkedHashMap<>(intent);changed.put("nativeThreadId","fixture-another");assertEquals(409,request("POST","/desktop/ai/tasks/challenges",desktop.token(),changed).status());
-        var invalid=new LinkedHashMap<>(intent);invalid.put("nativeThreadId","线程");assertEquals(400,request("POST","/desktop/ai/tasks/challenges",desktop.token(),invalid).status());
-        var unknown=new LinkedHashMap<>(intent);unknown.put("runtimeQualified",true);assertEquals(400,request("POST","/desktop/ai/tasks/challenges",desktop.token(),unknown).status());
-        for(int i=1;i<8;i++)data("POST","/desktop/ai/tasks/challenges",desktop.token(),taskIntent(desktop,"fixture-pending-"+i));
-        assertEquals(429,request("POST","/desktop/ai/tasks/challenges",desktop.token(),taskIntent(desktop,"fixture-pending-8")).status());
-        assertEquals(first,data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task",Integer.class));assertNoTaskExecutionGrant();
-    }
-
-    @Test
-    void expiredTaskNonceCannotBeExtendedOrCreateTask() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var intent=taskIntent(desktop,"fixture-expired-task");var challenge=data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent);
-        var expiry=java.time.Instant.parse(challenge.get("expiresAt").toString());var issued=java.time.Instant.parse(challenge.get("issuedAt").toString());assertEquals(Duration.ofSeconds(60),Duration.between(issued,expiry));
-        long remaining=Duration.between(java.time.Instant.now(),expiry.plusMillis(150)).toMillis();if(remaining>0)Thread.sleep(remaining);
-        assertEquals(challenge,data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent));assertEquals(409,request("POST","/desktop/ai/tasks",desktop.token(),taskBody(desktop,intent,challenge)).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_create_challenge where consumed_at is not null",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task",Integer.class));assertNoTaskExecutionGrant();
-    }
-
-    @Test
-    void originalSessionRevocationBlocksTaskCommitEvenWhileRedisTokenExists() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var intent=taskIntent(desktop,"fixture-revoked-task");var challenge=data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent);
-        jdbc.update("update enterprise_ai_desktop_session set revoked_at=clock_timestamp() where ref=?::uuid",desktop.proof().get("sessionRef"));
-        assertEquals(401,request("POST","/desktop/ai/tasks",desktop.token(),taskBody(desktop,intent,challenge)).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_create_challenge where consumed_at is not null",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task",Integer.class));assertNoTaskExecutionGrant();
-    }
-
-    @Test
-    void signedGenerationDenialIsDurableImmutableOwnerScopedAndGrantsNothing() throws Exception {
-        String admin=initialize();var desktop=taskDesktop("it.admin");var created=registeredTask(desktop,"generation-denial-thread");
-        var intent=generationIntent(desktop,created);String path=generationPath(created);var challenge=data("POST",path+"/challenges",desktop.token(),intent);
-        assertEquals(challenge,data("POST",path+"/challenges",desktop.token(),intent));
-        var rejected=request("POST",path,desktop.token(),generationBody(desktop,intent,challenge));assertEquals(409,rejected.status());assertEquals("MODEL_RESELECT_REQUIRED",rejected.body().get("errorCode"));
-        String operation=intent.get("operationId").toString();var original=data("GET","/desktop/ai/operations/"+operation,desktop.token(),null);
-        assertEquals("REJECTED",original.get("state"));assertEquals("MODEL_RESELECT_REQUIRED",original.get("errorCode"));assertEquals(false,original.get("executionAuthorized"));assertEquals(false,original.get("runtimeQualified"));
-        assertEquals(desktop.proof().get("sessionRef"),original.get("sessionRef"));assertEquals(desktop.proof().get("executionInstanceId"),original.get("executionInstanceId"));assertEquals("1",original.get("version"));
-        assertEquals("GENERATION_SIGNATURE_REPLAYED",request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).body().get("errorCode"));
-        assertEquals(challenge,data("POST",path+"/challenges",desktop.token(),intent));assertNoTaskExecutionGrant();
-        var frozen=jdbc.queryForMap("select * from enterprise_ai_task_execution_limit where task_id=?::uuid",created.get("taskId"));
-        assertEquals(3L,frozen.get("max_calls"));assertEquals(120000L,frozen.get("max_active_millis"));assertEquals(2L,frozen.get("max_consecutive_failures"));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_task_execution_pointer where task_id=?::uuid and generation is null and native_thread_id is null and version=1",Integer.class,created.get("taskId")));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_task_generation_clock",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_native_request_hold",Integer.class));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_DESKTOP_GENERATION'",Integer.class));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_generation_control_receipt set error_code='MODEL_RESELECT_REQUIRED' where operation_id=?::uuid",operation));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("delete from enterprise_ai_generation_challenge where operation_id=?::uuid",operation));
-        jdbc.update("update enterprise_ai_task set state='CLOSED',version=2 where id=?::uuid",created.get("taskId"));
-        var fresh=taskDesktop("it.admin");assertEquals(original,data("GET","/desktop/ai/operations/"+operation,fresh.token(),null));
-        assertEquals(frozen,jdbc.queryForMap("select * from enterprise_ai_task_execution_limit where task_id=?::uuid",created.get("taskId")));
-        var person=person(admin,"generation.other",department(admin,"generation.other"));activate(admin,person);var other=taskDesktop("generation.other");
-        assertEquals(404,request("GET","/desktop/ai/operations/"+operation,other.token(),null).status());assertEquals(404,request("POST",path+"/challenges",other.token(),generationIntent(other,created)).status());
-        assertEquals(403,request("POST",path+"/challenges",admin,intent).status());
-    }
-    @Test
-    void generationInvalidSignaturesChangedIntentAndForeignProofNeverConsumeNonce() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-intent-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);
-        var challenge=data("POST",path+"/challenges",desktop.token(),intent);var wrong=new TaskDesktop(desktop.token(),java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair(),desktop.proof());
-        assertEquals(400,request("POST",path,desktop.token(),generationBody(wrong,intent,challenge)).status());
-        for(String field:List.of("expectedVersion","contextMode","resumeFromGeneration","selection")) {
-            var changed=generationBody(desktop,intent,challenge);changed.put(field,switch(field){case "expectedVersion"->"2";case "contextMode"->"CLEAN";case "resumeFromGeneration"->"1";default->Map.of("modelId","2","revision","1","priceRevision","1","policyEpoch","1","catalogVersion","1","capabilityDigest","a".repeat(64));});
-            assertEquals(409,request("POST",path,desktop.token(),changed).status());
-        }
-        var extra=generationBody(desktop,intent,challenge);extra.put("runtimeQualified",true);assertEquals(400,request("POST",path,desktop.token(),extra).status());
-        assertEquals(400,request("POST",path+"?actorId=1",desktop.token(),generationBody(desktop,intent,challenge)).status());
-        assertEquals(400,request("POST","/desktop/ai/tasks/"+UUID.randomUUID()+"/generations",desktop.token(),generationBody(desktop,intent,challenge)).status());
-        var foreign=taskDesktop("it.admin");var cross=generationBody(desktop,intent,challenge);cross.put("executionInstanceId",foreign.proof().get("executionInstanceId"));
-        assertEquals(409,request("POST",path,foreign.token(),cross).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_challenge where consumed_at is not null",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void generationAuditFailureRollsBackRefusalAndConsumptionTogether() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-audit-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);var challenge=data("POST",path+"/challenges",desktop.token(),intent);
-        jdbc.execute("create function generation_audit_failure() returns trigger language plpgsql as $$begin if new.action='REJECT_DESKTOP_GENERATION' then raise exception 'injected generation audit failure';end if;return new;end$$");
-        jdbc.execute("create trigger generation_audit_failure before insert on enterprise_audit for each row execute function generation_audit_failure()");
-        try {assertEquals(503,request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).status());}
-        finally {jdbc.execute("drop trigger generation_audit_failure on enterprise_audit");jdbc.execute("drop function generation_audit_failure()");}
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_challenge where consumed_at is not null",Integer.class));
-        assertEquals("MODEL_RESELECT_REQUIRED",request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).body().get("errorCode"));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void concurrentGenerationSignatureIsConsumedOnceAndSeparateRefusalsDoNotAdvanceTask() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-concurrent-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);var challenge=data("POST",path+"/challenges",desktop.token(),intent);var body=generationBody(desktop,intent,challenge);
-        var one=CompletableFuture.supplyAsync(()->uncheckedRequest("POST",path,desktop.token(),body));var two=CompletableFuture.supplyAsync(()->uncheckedRequest("POST",path,desktop.token(),body));
-        assertEquals(Set.of("MODEL_RESELECT_REQUIRED","GENERATION_SIGNATURE_REPLAYED"),Set.of(one.get().body().get("errorCode"),two.get().body().get("errorCode")));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_DESKTOP_GENERATION'",Integer.class));
-        var next=generationIntent(desktop,task);var nextChallenge=data("POST",path+"/challenges",desktop.token(),next);assertEquals(409,request("POST",path,desktop.token(),generationBody(desktop,next,nextChallenge)).status());
-        assertEquals(2,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertEquals(1L,jdbc.queryForObject("select version from enterprise_ai_task",Long.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void generationQuotaAndOperationNamespacesPreserveOriginalDeadlines() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-quota-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);var original=data("POST",path+"/challenges",desktop.token(),intent);
-        for(int i=1;i<8;i++)data("POST",path+"/challenges",desktop.token(),generationIntent(desktop,task));
-        assertEquals(429,request("POST",path+"/challenges",desktop.token(),generationIntent(desktop,task)).status());assertEquals(original,data("POST",path+"/challenges",desktop.token(),intent));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_generation_challenge set expires_at=expires_at+interval '1 second' where id=?::uuid",original.get("challengeId")));
-        var collision=new LinkedHashMap<>(intent);collision.put("operationId",task.get("operationId"));assertEquals(409,request("POST",path+"/challenges",desktop.token(),collision).status());
-        var taskCollision=new LinkedHashMap<>(taskIntent(desktop,"generation-new-thread"));taskCollision.put("operationId",intent.get("operationId"));assertEquals(409,request("POST","/desktop/ai/tasks/challenges",desktop.token(),taskCollision).status());
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("""
-            insert into enterprise_ai_task_create_challenge(id,operation_id,task_id,session_ref,execution_instance_id,actor_id,client_task_id,native_thread_id,body_hash,nonce,issued_at,expires_at)
-            select ?::uuid,operation_id,?::uuid,session_ref,execution_instance_id,actor_id,?::uuid,native_thread_id,body_hash,nonce,issued_at,expires_at from enterprise_ai_generation_challenge where id=?::uuid
-            """,UUID.randomUUID().toString(),UUID.randomUUID().toString(),UUID.randomUUID().toString(),original.get("challengeId")));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void generationSourceRevocationAndDatabaseConsumptionGuardRemainClosed() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-source-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);var challenge=data("POST",path+"/challenges",desktop.token(),intent);
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_generation_challenge set consumed_at=clock_timestamp() where id=?::uuid",challenge.get("challengeId")));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_challenge where consumed_at is not null",Integer.class));
-        jdbc.update("update enterprise_ai_desktop_session set revoked_at=clock_timestamp() where ref=?::uuid",desktop.proof().get("sessionRef"));
-        assertEquals(401,request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).status());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void signedGenerationTaskVersionConflictIsAnOriginalRefusalRatherThanExecution() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-version-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);var challenge=data("POST",path+"/challenges",desktop.token(),intent);
-        jdbc.update("update enterprise_ai_task set version=version+1 where id=?::uuid",task.get("taskId"));
-        assertEquals("TASK_VERSION_CONFLICT",request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).body().get("errorCode"));
-        var receipt=data("GET","/desktop/ai/operations/"+intent.get("operationId"),desktop.token(),null);assertEquals("2",receipt.get("version"));assertEquals("1",receipt.get("expectedVersion"));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void expiredGenerationChallengeCannotBeRefreshedOrTurnIntoPermission() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"generation-expiry-thread");var intent=generationIntent(desktop,task);String path=generationPath(task);var challenge=data("POST",path+"/challenges",desktop.token(),intent);
-        var expiry=java.time.Instant.parse(challenge.get("expiresAt").toString());assertEquals(Duration.ofSeconds(60),Duration.between(java.time.Instant.parse(challenge.get("issuedAt").toString()),expiry));
-        long remaining=Duration.between(java.time.Instant.now(),expiry.plusMillis(150)).toMillis();if(remaining>0)Thread.sleep(remaining);
-        assertEquals(challenge,data("POST",path+"/challenges",desktop.token(),intent));assertEquals("GENERATION_CHALLENGE_EXPIRED",request("POST",path,desktop.token(),generationBody(desktop,intent,challenge)).body().get("errorCode"));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_challenge where consumed_at is not null",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_generation_control_receipt",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void signedCredentialIssueAndClaimRefusalsAreDurableOwnerScopedAndNeverContainMaterial() throws Exception {
-        String admin=initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"credential-denial-thread");
-        for(String action:List.of("ISSUE","CLAIM")){
-            var intent=credentialIntent(desktop,task,action);String base=credentialBase(task);var c=data("POST",base+"/credential-challenges",desktop.token(),intent);
-            assertEquals(c,data("POST",base+"/credential-challenges",desktop.token(),intent));
-            String path=base+"/credentials:"+action.toLowerCase(Locale.ROOT);var body=credentialBody(desktop,intent,c);
-            var denied=request("POST",path,desktop.token(),body);assertEquals(409,denied.status());assertEquals("CREDENTIAL_PREPARATION_UNAVAILABLE",denied.body().get("errorCode"));
-            String get="/desktop/ai/credential-operations/"+intent.get("operationId");var receipt=data("GET",get,desktop.token(),null);
-            assertEquals("REJECTED",receipt.get("state"));assertEquals("DESKTOP_CREDENTIAL_"+action+"_V1",receipt.get("profile"));assertEquals(false,receipt.get("executionAuthorized"));assertFalse(receipt.containsKey("key"));assertFalse(receipt.containsKey("credential"));
-            assertEquals("CREDENTIAL_SIGNATURE_REPLAYED",request("POST",path,desktop.token(),body).body().get("errorCode"));
-            var fresh=taskDesktop("it.admin");assertEquals(receipt,data("GET",get,fresh.token(),null));
-            var person=person(admin,"credential.other."+action.toLowerCase(Locale.ROOT),department(admin,"credential.other."+action));activate(admin,person);var other=taskDesktop("credential.other."+action.toLowerCase(Locale.ROOT));
-            assertEquals(404,request("GET",get,other.token(),null).status());assertEquals(404,request("POST",base+"/credential-challenges",other.token(),credentialIntent(other,task,action)).status());
-            assertEquals(403,request("GET",get,admin,null).status());
-            assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_credential_control_receipt set error_code='MODEL_RESELECT_REQUIRED' where operation_id=?::uuid",intent.get("operationId")));
-        }
-        assertEquals(2,jdbc.queryForObject("select count(*) from enterprise_ai_credential_control_receipt",Integer.class));assertEquals(2,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_DESKTOP_CREDENTIAL'",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void credentialInvalidSignatureChangedPreparationActionAndExtraFieldsCannotConsume() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"credential-signature-thread");var intent=credentialIntent(desktop,task,"ISSUE");String base=credentialBase(task);var c=data("POST",base+"/credential-challenges",desktop.token(),intent);String path=base+"/credentials:issue";
-        var wrong=new TaskDesktop(desktop.token(),java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair(),desktop.proof());assertEquals(400,request("POST",path,desktop.token(),credentialBody(wrong,intent,c)).status());
-        for(String field:List.of("preparationOperationId","expectedVersion","action")){
-            var changed=credentialBody(desktop,intent,c);changed.put(field,field.equals("expectedVersion")?"2":field.equals("action")?"CLAIM":UUID.randomUUID().toString());assertEquals(field.equals("action")?400:409,request("POST",path,desktop.token(),changed).status());
-        }
-        var extra=credentialBody(desktop,intent,c);extra.put("runtimeQualified",true);assertEquals(400,request("POST",path,desktop.token(),extra).status());
-        assertEquals(400,request("POST",path+"?actorId=1",desktop.token(),credentialBody(desktop,intent,c)).status());
-        assertEquals(400,request("POST","/desktop/ai/tasks/"+UUID.randomUUID()+"/credentials:issue",desktop.token(),credentialBody(desktop,intent,c)).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_challenge where consumed_at is not null",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_control_receipt",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void credentialAuditFailureRollsBackOriginalRefusalAndSignatureTogether() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"credential-audit-thread");var intent=credentialIntent(desktop,task,"ISSUE");String base=credentialBase(task);var c=data("POST",base+"/credential-challenges",desktop.token(),intent);var body=credentialBody(desktop,intent,c);
-        jdbc.execute("create function credential_audit_failure() returns trigger language plpgsql as $$begin if new.action='REJECT_DESKTOP_CREDENTIAL' then raise exception 'injected credential audit failure';end if;return new;end$$");jdbc.execute("create trigger credential_audit_failure before insert on enterprise_audit for each row execute function credential_audit_failure()");
-        try{assertEquals(503,request("POST",base+"/credentials:issue",desktop.token(),body).status());}finally{jdbc.execute("drop trigger credential_audit_failure on enterprise_audit");jdbc.execute("drop function credential_audit_failure()");}
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_control_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_challenge where consumed_at is not null",Integer.class));
-        assertEquals("CREDENTIAL_PREPARATION_UNAVAILABLE",request("POST",base+"/credentials:issue",desktop.token(),body).body().get("errorCode"));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void concurrentCredentialSignatureCreatesOneOriginalRefusalOnly() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"credential-concurrent-thread");var intent=credentialIntent(desktop,task,"CLAIM");String base=credentialBase(task);var c=data("POST",base+"/credential-challenges",desktop.token(),intent);var body=credentialBody(desktop,intent,c);String path=base+"/credentials:claim";
-        var first=CompletableFuture.supplyAsync(()->uncheckedRequest("POST",path,desktop.token(),body));var second=CompletableFuture.supplyAsync(()->uncheckedRequest("POST",path,desktop.token(),body));
-        assertEquals(Set.of("CREDENTIAL_PREPARATION_UNAVAILABLE","CREDENTIAL_SIGNATURE_REPLAYED"),Set.of(first.get().body().get("errorCode"),second.get().body().get("errorCode")));
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_ai_credential_control_receipt",Integer.class));assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_DESKTOP_CREDENTIAL'",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void credentialQuotasCrossOperationNamespacesAndDatabaseConsumptionRemainClosed() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"credential-quota-thread");var intent=credentialIntent(desktop,task,"ISSUE");String base=credentialBase(task);var c=data("POST",base+"/credential-challenges",desktop.token(),intent);
-        for(int i=1;i<8;i++)data("POST",base+"/credential-challenges",desktop.token(),credentialIntent(desktop,task,"ISSUE"));assertEquals(429,request("POST",base+"/credential-challenges",desktop.token(),credentialIntent(desktop,task,"ISSUE")).status());
-        assertEquals(c,data("POST",base+"/credential-challenges",desktop.token(),intent));assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_credential_challenge set expires_at=expires_at+interval '1 second' where id=?::uuid",c.get("challengeId")));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_credential_challenge set consumed_at=clock_timestamp() where id=?::uuid",c.get("challengeId")));
-        var taskCollision=new LinkedHashMap<>(taskIntent(desktop,"credential-new-thread"));taskCollision.put("operationId",intent.get("operationId"));assertEquals(409,request("POST","/desktop/ai/tasks/challenges",desktop.token(),taskCollision).status());
-        var generationCollision=generationIntent(desktop,task);generationCollision.put("operationId",intent.get("operationId"));assertEquals(409,request("POST",generationPath(task)+"/challenges",desktop.token(),generationCollision).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_challenge where consumed_at is not null",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void credentialOriginalSessionRevocationCannotIssueOrConsumeItsChallenge() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"credential-revoke-thread");var intent=credentialIntent(desktop,task,"ISSUE");String base=credentialBase(task);var c=data("POST",base+"/credential-challenges",desktop.token(),intent);
-        jdbc.update("update enterprise_ai_desktop_session set revoked_at=clock_timestamp() where ref=?::uuid",desktop.proof().get("sessionRef"));assertEquals(401,request("POST",base+"/credentials:issue",desktop.token(),credentialBody(desktop,intent,c)).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_control_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_challenge where consumed_at is not null",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test
-    void credentialOriginalChallengeExpiresWithoutRefreshOrReceipt() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"credential-expiry-thread");var intent=credentialIntent(desktop,task,"ISSUE");String base=credentialBase(task);var c=data("POST",base+"/credential-challenges",desktop.token(),intent);
-        var expiry=java.time.Instant.parse(c.get("expiresAt").toString());while(java.time.Instant.now().isBefore(expiry.plusMillis(20)))Thread.sleep(100);
-        assertEquals(c,data("POST",base+"/credential-challenges",desktop.token(),intent));assertEquals("CREDENTIAL_CHALLENGE_EXPIRED",request("POST",base+"/credentials:issue",desktop.token(),credentialBody(desktop,intent,c)).body().get("errorCode"));
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_control_receipt",Integer.class));assertNoTaskExecutionGrant();
-    }
-    private String credentialBase(Map<String,Object> task){return "/desktop/ai/tasks/"+task.get("taskId");}
     @Test
     void signedCleanupUnknownSourceCommitsOnlyOriginalRefusalAndSupportsFreshOwnerRead() throws Exception {
         initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"cleanup-denial-thread");var intent=cleanupIntent(desktop,task);String base=credentialBase(task);
@@ -1489,105 +1285,46 @@ class EnterpriseContractIT {
         var signer=java.security.Signature.getInstance("Ed25519");signer.initSign(desktop.key().getPrivate());signer.update(org.dromara.web.enterprise.execution.DesktopCredentialCleanupProof.payload(c.get("taskId").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));
         var body=new LinkedHashMap<>(intent);body.put("challengeId",c.get("challengeId"));body.put("signature",Base64.getEncoder().encodeToString(signer.sign()));return body;
     }
-    @Test void replacementKeyHttpRefusalsAreOriginalOwnerScopedAndNeverContainMaterial() throws Exception {
-        String admin=initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-key-refusal-thread");
-        for(String action:List.of("ISSUE","CLAIM")){var intent=replacementKeyIntent(desktop,task,action);String path=replacementKeyPath(task);var c=data("POST",path+"/challenges",desktop.token(),intent);assertEquals(c,data("POST",path+"/challenges",desktop.token(),intent));var body=replacementKeyBody(desktop,intent,c);
-            var denied=request("POST",path+":"+action.toLowerCase(Locale.ROOT),desktop.token(),body);assertEquals(409,denied.status());assertEquals("REPLACEMENT_KEY_SOURCE_UNAVAILABLE",denied.body().get("errorCode"));
-            String get="/desktop/ai/replacement-key-operations/"+intent.get("operationId");var receipt=data("GET",get,desktop.token(),null);assertEquals("REJECTED",receipt.get("state"));assertEquals(false,receipt.get("executionAuthorized"));assertFalse(receipt.containsKey("credential"));assertFalse(receipt.containsKey("key"));
-            assertEquals("REPLACEMENT_KEY_SIGNATURE_REPLAYED",request("POST",path+":"+action.toLowerCase(Locale.ROOT),desktop.token(),body).body().get("errorCode"));assertEquals(receipt,data("GET",get,taskDesktop("it.admin").token(),null));assertEquals(403,request("GET",get,admin,null).status());
-        }
-        var otherPerson=person(admin,"replacement.key.other",department(admin,"replacement.key.other"));activate(admin,otherPerson);var other=taskDesktop("replacement.key.other");String operation=jdbc.queryForObject("select operation_id::text from enterprise_ai_replacement_key_receipt order by created_at limit 1",String.class);
-        assertEquals(404,request("GET","/desktop/ai/replacement-key-operations/"+operation,other.token(),null).status());assertEquals(404,request("POST",replacementKeyPath(task)+"/challenges",other.token(),replacementKeyIntent(other,task,"ISSUE")).status());assertNoTaskExecutionGrant();
+    private String credentialBase(Map<String, Object> task) {
+        return "/desktop/ai/tasks/" + task.get("taskId");
     }
-    @Test void replacementKeyHttpSignatureActionAndInputBoundariesCannotConsume() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-key-boundary-thread");var intent=replacementKeyIntent(desktop,task,"ISSUE");String path=replacementKeyPath(task);var c=data("POST",path+"/challenges",desktop.token(),intent);
-        var wrong=new TaskDesktop(desktop.token(),java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair(),desktop.proof());assertEquals(400,request("POST",path+":issue",desktop.token(),replacementKeyBody(wrong,intent,c)).status());
-        var changed=new LinkedHashMap<>(intent);changed.put("action","CLAIM");assertEquals(409,request("POST",path+":claim",desktop.token(),replacementKeyBody(desktop,changed,c)).status());
-        for(String field:List.of("credentialId","deliveryId","key","executionAuthorized")){var extra=new LinkedHashMap<>(intent);extra.put(field,"untrusted");assertEquals(400,request("POST",path+":issue",desktop.token(),replacementKeyBody(desktop,extra,c)).status());}
-        assertEquals(400,request("POST",path+":issue?key=untrusted",desktop.token(),replacementKeyBody(desktop,intent,c)).status());assertEquals(400,request("POST",path.replace("/generations/1/","/generations/2/")+":issue",desktop.token(),replacementKeyBody(desktop,intent,c)).status());assertEquals(400,request("POST",path+":claim",desktop.token(),replacementKeyBody(desktop,intent,c)).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_replacement_key_challenge where consumed_at is not null",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_replacement_key_receipt",Integer.class));assertNoTaskExecutionGrant();
+
+    /** Persists an older deployment's task through its original transaction before testing current HTTP access. */
+    private Map<String, Object> registeredTask(TaskDesktop desktop, String thread) throws Exception {
+        String reference = desktop.proof().get("sessionRef").toString();
+        var original = jdbc.queryForMap("""
+            select s.actor_id, s.auth_version, u.user_name
+              from enterprise_ai_desktop_session s join sys_user u on u.user_id = s.actor_id
+              where s.ref = ?::uuid
+            """, reference);
+        var actor = new EnterpriseActor(EnterpriseStore.number(original.get("actor_id")),
+            original.get("user_name").toString(), EnterpriseActor.ADMIN, EnterpriseActor.NORMAL,
+            EnterpriseStore.number(original.get("auth_version")), EnterpriseActor.DESKTOP);
+        var session = new EnterpriseSessions(enterpriseStore) {
+            @Override public EnterpriseActor requireDesktop() { return actor; }
+            @Override public String desktopOriginReference() { return reference; }
+        };
+        var taskFixture = new HistoricalDesktopTaskServiceFixture(enterpriseStore, session,
+            new ExecutionInstanceService(enterpriseStore, session),
+            new HistoricalTaskExecutionLimitFixture(enterpriseStore, "3", "120", "2"));
+        var intent = new DesktopTaskProof.Intent(1, UUID.randomUUID().toString(),
+            desktop.proof().get("executionInstanceId").toString(), UUID.randomUUID().toString(), thread);
+        var challenge = taskFixture.challenge(intent);
+        var signer = java.security.Signature.getInstance("Ed25519");
+        signer.initSign(desktop.key().getPrivate());
+        signer.update(DesktopTaskProof.payload(challenge.get("bodyHash").toString(),
+            challenge.get("nonce").toString(), challenge.get("issuedAt").toString(), challenge.get("expiresAt").toString(),
+            challenge.get("enterpriseId").toString(), reference, intent.executionInstanceId(),
+            challenge.get("keyFingerprint").toString(), challenge.get("challengeId").toString(), intent.operationId()));
+        return taskFixture.create(intent, challenge.get("challengeId").toString(),
+            Base64.getEncoder().encodeToString(signer.sign()));
     }
-    @Test void replacementKeyHttpQuotaNamespaceAndDatabaseConsumptionRemainClosed() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-key-quota-thread");String path=replacementKeyPath(task);var intent=replacementKeyIntent(desktop,task,"ISSUE");var c=data("POST",path+"/challenges",desktop.token(),intent);
-        for(int i=1;i<8;i++)data("POST",path+"/challenges",desktop.token(),replacementKeyIntent(desktop,task,i%2==0?"ISSUE":"CLAIM"));assertEquals(429,request("POST",path+"/challenges",desktop.token(),replacementKeyIntent(desktop,task,"ISSUE")).status());assertEquals(c,data("POST",path+"/challenges",desktop.token(),intent));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_replacement_key_challenge set consumed_at=clock_timestamp() where id=?::uuid",c.get("challengeId")));
-        var old=replacementIntent(desktop,task);data("POST",replacementPath(task)+"/challenges",desktop.token(),old);var clash=replacementKeyIntent(desktop,task,"ISSUE");clash.put("operationId",old.get("operationId"));assertEquals("REPLACEMENT_KEY_CONTROL_CONFLICT",request("POST",path+"/challenges",desktop.token(),clash).body().get("errorCode"));
-        assertEquals(403,request("PUT",path+":issue",desktop.token(),replacementKeyBody(desktop,intent,c)).status());assertNoTaskExecutionGrant();
-    }
-    @Test void replacementKeyHttpAuditFailureCannotLeaveConsumedConsent() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-key-audit-thread");var intent=replacementKeyIntent(desktop,task,"ISSUE");String path=replacementKeyPath(task);var c=data("POST",path+"/challenges",desktop.token(),intent);var body=replacementKeyBody(desktop,intent,c);
-        jdbc.execute("create function replacement_key_http_audit_failure() returns trigger language plpgsql as $$begin if new.action='REJECT_DESKTOP_REPLACEMENT_KEY' then raise exception 'explicit key audit failure';end if;return new;end$$");jdbc.execute("create trigger replacement_key_http_audit_failure before insert on enterprise_audit for each row execute function replacement_key_http_audit_failure()");
-        try{assertEquals(503,request("POST",path+":issue",desktop.token(),body).status());}finally{jdbc.execute("drop trigger replacement_key_http_audit_failure on enterprise_audit");jdbc.execute("drop function replacement_key_http_audit_failure()");}
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_replacement_key_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_replacement_key_challenge where consumed_at is not null",Integer.class));assertEquals(404,request("GET","/desktop/ai/replacement-key-operations/"+intent.get("operationId"),desktop.token(),null).status());assertEquals("REPLACEMENT_KEY_SOURCE_UNAVAILABLE",request("POST",path+":issue",desktop.token(),body).body().get("errorCode"));assertNoTaskExecutionGrant();
-    }
-    private Map<String,Object> replacementKeyIntent(TaskDesktop desktop,Map<String,Object> task,String action){var intent=new LinkedHashMap<>(replacementIntent(desktop,task));intent.remove("preparationOperationId");intent.put("replacementOperationId",UUID.randomUUID().toString());intent.put("action",action);return intent;}
-    private String replacementKeyPath(Map<String,Object> task){return "/desktop/ai/tasks/"+task.get("taskId")+"/generations/1/replacement-key";}
-    private Map<String,Object> replacementKeyBody(TaskDesktop desktop,Map<String,Object> intent,Map<String,Object> c) throws Exception {
-        var signer=java.security.Signature.getInstance("Ed25519");signer.initSign(desktop.key().getPrivate());signer.update(org.dromara.web.enterprise.execution.DesktopReplacementKeyProof.payload(c.get("action").toString(),c.get("taskId").toString(),c.get("generation").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));return Map.of("intent",intent,"challengeId",c.get("challengeId"),"signature",Base64.getEncoder().encodeToString(signer.sign()));
-    }
-    @Test void replacementSignedRefusalIsRecoverableAndOwnerScopedWithoutMaterial() throws Exception {
-        String admin=initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-refusal-thread");var intent=replacementIntent(desktop,task);String path=replacementPath(task);var c=data("POST",path+"/challenges",desktop.token(),intent);
-        assertEquals(c,data("POST",path+"/challenges",desktop.token(),intent));var body=replacementBody(desktop,intent,c);
-        var denied=request("POST",path,desktop.token(),body);assertEquals(409,denied.status());assertEquals("REPLACEMENT_SOURCE_UNAVAILABLE",denied.body().get("errorCode"));
-        String get="/desktop/ai/credential-replacements/"+intent.get("operationId");var receipt=data("GET",get,desktop.token(),null);assertEquals("REJECTED",receipt.get("state"));assertEquals(false,receipt.get("executionAuthorized"));assertFalse(receipt.containsKey("credential"));assertFalse(receipt.containsKey("key"));
-        assertEquals("REPLACEMENT_SIGNATURE_REPLAYED",request("POST",path,desktop.token(),body).body().get("errorCode"));assertEquals(receipt,data("GET",get,taskDesktop("it.admin").token(),null));
-        var person=person(admin,"replacement.other",department(admin,"replacement.other"));activate(admin,person);var other=taskDesktop("replacement.other");
-        assertEquals(404,request("GET",get,other.token(),null).status());assertEquals(404,request("POST",path+"/challenges",other.token(),replacementIntent(other,task)).status());assertEquals(403,request("GET",get,admin,null).status());
-        assertEquals(1,jdbc.queryForObject("select count(*) from enterprise_audit where action='REJECT_DESKTOP_KEY_REPLACEMENT'",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test void replacementInvalidSignatureChangedIntentAndExtraFieldsCannotConsume() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-signature-thread");var intent=replacementIntent(desktop,task);String path=replacementPath(task);var c=data("POST",path+"/challenges",desktop.token(),intent);
-        var wrong=new TaskDesktop(desktop.token(),java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair(),desktop.proof());assertEquals(400,request("POST",path,desktop.token(),replacementBody(wrong,intent,c)).status());
-        for(String field:List.of("operationId","preparationOperationId","expectedVersion","expectedLeaseSequence")){var changed=new LinkedHashMap<>(intent);changed.put(field,field.startsWith("expected")?"2":UUID.randomUUID().toString());assertEquals(409,request("POST",path,desktop.token(),replacementBody(desktop,changed,c)).status());}
-        for(String field:List.of("key","credentialId","deliveryId","executionAuthorized")){var extra=new LinkedHashMap<>(intent);extra.put(field,"untrusted");assertEquals(400,request("POST",path,desktop.token(),replacementBody(desktop,extra,c)).status());}
-        assertEquals(400,request("POST",path+"?actorId=1",desktop.token(),replacementBody(desktop,intent,c)).status());assertEquals(400,request("POST",path.replace("/generations/1/","/generations/2/"),desktop.token(),replacementBody(desktop,intent,c)).status());
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_replacement_challenge where consumed_at is not null",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_replacement_receipt",Integer.class));assertNoTaskExecutionGrant();
-    }
-    @Test void replacementHttpAuditFailureRollsBackConsumptionAndOriginalRefusal() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-audit-thread");var intent=replacementIntent(desktop,task);String path=replacementPath(task);var c=data("POST",path+"/challenges",desktop.token(),intent);var body=replacementBody(desktop,intent,c);
-        jdbc.execute("create function replacement_http_audit_failure() returns trigger language plpgsql as $$begin if new.action='REJECT_DESKTOP_KEY_REPLACEMENT' then raise exception 'injected replacement audit failure';end if;return new;end$$");jdbc.execute("create trigger replacement_http_audit_failure before insert on enterprise_audit for each row execute function replacement_http_audit_failure()");
-        try{assertEquals(503,request("POST",path,desktop.token(),body).status());}finally{jdbc.execute("drop trigger replacement_http_audit_failure on enterprise_audit");jdbc.execute("drop function replacement_http_audit_failure()");}
-        assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_replacement_receipt",Integer.class));assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_replacement_challenge where consumed_at is not null",Integer.class));
-        assertEquals(404,request("GET","/desktop/ai/credential-replacements/"+intent.get("operationId"),desktop.token(),null).status());assertEquals("REPLACEMENT_SOURCE_UNAVAILABLE",request("POST",path,desktop.token(),body).body().get("errorCode"));assertNoTaskExecutionGrant();
-    }
-    @Test void replacementQuotaNamespaceAndDatabaseConsumptionStayClosed() throws Exception {
-        initialize();var desktop=taskDesktop("it.admin");var task=registeredTask(desktop,"replacement-quota-thread");var intent=replacementIntent(desktop,task);String path=replacementPath(task);var c=data("POST",path+"/challenges",desktop.token(),intent);
-        for(int i=1;i<8;i++)data("POST",path+"/challenges",desktop.token(),replacementIntent(desktop,task));assertEquals(429,request("POST",path+"/challenges",desktop.token(),replacementIntent(desktop,task)).status());assertEquals(c,data("POST",path+"/challenges",desktop.token(),intent));
-        assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_credential_replacement_challenge set consumed_at=clock_timestamp() where id=?::uuid",c.get("challengeId")));
-        var old=credentialIntent(desktop,task,"ISSUE");data("POST",credentialBase(task)+"/credential-challenges",desktop.token(),old);var clash=replacementIntent(desktop,task);clash.put("operationId",old.get("operationId"));assertEquals("REPLACEMENT_OPERATION_CONFLICT",request("POST",path+"/challenges",desktop.token(),clash).body().get("errorCode"));
-        assertEquals(403,request("PUT",path,desktop.token(),replacementBody(desktop,intent,c)).status());assertEquals(0,jdbc.queryForObject("select count(*) from enterprise_ai_credential_replacement_receipt",Integer.class));assertNoTaskExecutionGrant();
-    }
-    private Map<String,Object> replacementIntent(TaskDesktop desktop,Map<String,Object> task){return new LinkedHashMap<>(Map.of("schemaVersion",1,"operationId",UUID.randomUUID().toString(),"taskId",task.get("taskId"),"generation","1","preparationOperationId",UUID.randomUUID().toString(),"executionInstanceId",desktop.proof().get("executionInstanceId"),"expectedVersion","1","expectedLeaseSequence","1"));}
-    private String replacementPath(Map<String,Object> task){return "/desktop/ai/tasks/"+task.get("taskId")+"/generations/1/credential-replacement";}
-    private Map<String,Object> replacementBody(TaskDesktop desktop,Map<String,Object> intent,Map<String,Object> c) throws Exception {
-        var signer=java.security.Signature.getInstance("Ed25519");signer.initSign(desktop.key().getPrivate());signer.update(org.dromara.web.enterprise.execution.DesktopCredentialReplacementProof.payload(c.get("taskId").toString(),c.get("generation").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));return Map.of("intent",intent,"challengeId",c.get("challengeId"),"signature",Base64.getEncoder().encodeToString(signer.sign()));
-    }
-    private Map<String,Object> credentialIntent(TaskDesktop desktop,Map<String,Object> task,String action){var intent=new LinkedHashMap<String,Object>();intent.put("schemaVersion",1);intent.put("operationId",UUID.randomUUID().toString());intent.put("taskId",task.get("taskId"));intent.put("expectedVersion","1");intent.put("executionInstanceId",desktop.proof().get("executionInstanceId"));intent.put("preparationOperationId",UUID.randomUUID().toString());intent.put("action",action);return intent;}
-    private Map<String,Object> credentialBody(TaskDesktop desktop,Map<String,Object> intent,Map<String,Object> c) throws Exception {
-        var signer=java.security.Signature.getInstance("Ed25519");signer.initSign(desktop.key().getPrivate());signer.update(org.dromara.web.enterprise.execution.DesktopCredentialProof.payload(c.get("action").toString(),c.get("taskId").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));
-        var body=new LinkedHashMap<>(intent);body.put("challengeId",c.get("challengeId"));body.put("signature",Base64.getEncoder().encodeToString(signer.sign()));return body;
-    }
-    private Map<String,Object> registeredTask(TaskDesktop desktop,String thread) throws Exception {var intent=taskIntent(desktop,thread);var challenge=data("POST","/desktop/ai/tasks/challenges",desktop.token(),intent);return data("POST","/desktop/ai/tasks",desktop.token(),taskBody(desktop,intent,challenge));}
-    private String generationPath(Map<String,Object> task){return "/desktop/ai/tasks/"+task.get("taskId")+"/generations";}
-    private Map<String,Object> generationIntent(TaskDesktop desktop,Map<String,Object> task) {
-        var intent=new LinkedHashMap<String,Object>();intent.put("schemaVersion",1);intent.put("operationId",UUID.randomUUID().toString());intent.put("taskId",task.get("taskId"));intent.put("expectedVersion","1");intent.put("executionInstanceId",desktop.proof().get("executionInstanceId"));intent.put("nativeThreadId",task.get("nativeThreadId"));intent.put("contextMode","REUSE");intent.put("resumeFromGeneration",null);intent.put("selection",null);return intent;
-    }
-    private Map<String,Object> generationBody(TaskDesktop desktop,Map<String,Object> intent,Map<String,Object> c) throws Exception {
-        var signer=java.security.Signature.getInstance("Ed25519");signer.initSign(desktop.key().getPrivate());
-        signer.update(org.dromara.web.enterprise.execution.DesktopGenerationProof.payload(c.get("taskId").toString(),c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));
-        var body=new LinkedHashMap<>(intent);body.put("challengeId",c.get("challengeId"));body.put("signature",Base64.getEncoder().encodeToString(signer.sign()));return body;
-    }
+
     private record TaskDesktop(String token,java.security.KeyPair key,Map<String,Object> proof) { }
     private TaskDesktop taskDesktop(String login) throws Exception {
         String token=data("POST","/desktop/auth/login",null,Map.of("login",login,"password",PASSWORD)).get("token").toString();var pair=java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         var challenge=data("POST","/desktop/ai/instances/challenges",token,Map.of("schemaVersion",1,"requestId",UUID.randomUUID().toString(),"publicKey",Base64.getEncoder().encodeToString(pair.getPublic().getEncoded())));
         var proof=data("POST","/desktop/ai/instances/registrations",token,Map.of("schemaVersion",1,"challengeId",challenge.get("challengeId"),"signature",instanceSignature(pair,challenge)));return new TaskDesktop(token,pair,proof);
-    }
-    private Map<String,Object> taskIntent(TaskDesktop desktop,String thread) {return Map.of("schemaVersion",1,"operationId",UUID.randomUUID().toString(),"executionInstanceId",desktop.proof().get("executionInstanceId"),"clientTaskId",UUID.randomUUID().toString(),"nativeThreadId",thread);}
-    private Map<String,Object> taskBody(TaskDesktop desktop,Map<String,Object> intent,Map<String,Object> c) throws Exception {
-        var signer=java.security.Signature.getInstance("Ed25519");signer.initSign(desktop.key().getPrivate());
-        signer.update(org.dromara.web.enterprise.execution.DesktopTaskProof.payload(c.get("bodyHash").toString(),c.get("nonce").toString(),c.get("issuedAt").toString(),c.get("expiresAt").toString(),c.get("enterpriseId").toString(),c.get("sessionRef").toString(),c.get("executionInstanceId").toString(),c.get("keyFingerprint").toString(),c.get("challengeId").toString(),c.get("operationId").toString()));
-        var body=new LinkedHashMap<>(intent);body.put("challengeId",c.get("challengeId"));body.put("signature",Base64.getEncoder().encodeToString(signer.sign()));return body;
     }
     private void assertNoTaskExecutionGrant() {
         for(String table:List.of("enterprise_ai_generation","enterprise_ai_binding","enterprise_ai_binding_lease","enterprise_ai_native_credential"))assertEquals(0,jdbc.queryForObject("select count(*) from "+table,Integer.class));
@@ -1773,7 +1510,11 @@ class EnterpriseContractIT {
         for(Object amount:List.of(100,"1e2","-1"," 100","01")){
             var invalid=new LinkedHashMap<>(proposal);invalid.put("maxBudget",amount);assertEquals(400,nativePost(base+":preview",admin,invalid).status());
         }
-        var zero=new LinkedHashMap<>(proposal);zero.put("maxBudget","0");var gap=nativePost(base+":preview",admin,zero);assertEquals(422,gap.status());assertEquals("REQUIREMENT_GAP",gap.body().get("errorCode"));
+        var zero = new LinkedHashMap<>(proposal);
+        zero.put("maxBudget", "0");
+        var missingSubject = nativePost(base + ":preview", admin, zero);
+        assertEquals(409, missingSubject.status());
+        assertEquals("NATIVE_SUBJECT_NOT_READY", missingSubject.body().get("errorCode"));
         var remove=new LinkedHashMap<>(proposal);remove.put("action","REMOVE");remove.put("maxBudget",null);assertEquals(400,nativePost(base+":preview",admin,remove).status());
         assertEquals(400,nativePost(base+":preview?nativeId=untrusted",admin,proposal).status());
         for(String id:List.of("0","01","-1","9223372036854775808"))assertEquals(400,nativeRead("/enterprise/ai/budgets/USER/"+id+"/control",admin).status());
