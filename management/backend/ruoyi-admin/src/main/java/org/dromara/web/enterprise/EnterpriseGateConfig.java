@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import org.redisson.client.RedisException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,9 +36,10 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public class EnterpriseGateConfig implements WebMvcConfigurer {
     @Bean
-    public FilterRegistrationBean<EnterpriseGateFilter> enterpriseGate(EnterpriseAuthService auth, EnterpriseSessions sessions) {
+    public FilterRegistrationBean<EnterpriseGateFilter> enterpriseGate(EnterpriseAuthService auth, EnterpriseSessions sessions,
+        @Value("${enterprise.desktop-release.token:}") String desktopReleaseToken) {
         FilterRegistrationBean<EnterpriseGateFilter> registration = new FilterRegistrationBean<>();
-        registration.setFilter(new EnterpriseGateFilter(auth, sessions));
+        registration.setFilter(new EnterpriseGateFilter(auth, sessions, desktopReleaseToken));
         registration.setName("enterpriseGate"); registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;

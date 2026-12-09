@@ -108,21 +108,27 @@ export async function runPackagedPrimaryRuntimeFeedE2e(
     let artifact
     if (useInstallerMedia) {
       const media = {
-        darwin: { kind: 'dmg', flags: ['--mac', 'dmg'] },
-        linux: { kind: 'appimage', flags: ['--linux', 'AppImage'] },
-        win32: { kind: 'nsis', flags: ['--win', 'nsis'] }
+        darwin: { kind: 'pkg', command: ['scripts/build-macos-pkg.mjs'] },
+        linux: {
+          kind: 'appimage',
+          command: [
+            'node_modules/electron-builder/cli.js',
+            '--linux',
+            'AppImage',
+            '--publish',
+            'never'
+          ]
+        },
+        win32: {
+          kind: 'nsis',
+          command: ['node_modules/electron-builder/cli.js', '--win', 'nsis', '--publish', 'never']
+        }
       }[process.platform]
       if (!media) throw new Error(`Unsupported Desktop installer target ${process.platform}.`)
       const buildStatus = await run([npmCli, 'run', 'build'], packagedResourceEnvironment)
       if (buildStatus !== 0) return buildStatus
       const packageStatus = await run(
-        [
-          'node_modules/electron-builder/cli.js',
-          ...media.flags,
-          `--${process.arch}`,
-          '--publish',
-          'never'
-        ],
+        [...media.command, `--${process.arch}`],
         packagedResourceEnvironment
       )
       if (packageStatus !== 0) return packageStatus

@@ -21,6 +21,7 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
   const [editPassword, setEditPassword] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [login, setLogin] = useState('')
+  const [connection, setConnection] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [oldPassword, setOldPassword] = useState('')
@@ -205,8 +206,15 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
                     ? '请先设置登录密码。'
                     : account
                       ? '已登录。'
-                      : '使用分配给你的账号登录。'}
+                      : state?.errorCode === 'NOT_CONFIGURED'
+                        ? '连接到企业服务后，即可使用分配给你的账号登录。'
+                        : '使用分配给你的账号登录。'}
                 </p>
+                {state?.serverAddress && (
+                  <p className="mt-2 break-all text-sm text-muted-foreground">
+                    企业服务 {state.serverAddress}
+                  </p>
+                )}
               </div>
               {message && (
                 <p role="alert" className="text-sm text-destructive">
@@ -214,12 +222,38 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
                 </p>
               )}
               {(!state ||
-                state.errorCode === 'NOT_CONFIGURED' ||
                 state.errorCode === 'SERVICE_UNAVAILABLE' ||
                 state.errorCode === 'INVALID_RESPONSE') && (
                 <button className={buttonClass} disabled={busy} onClick={() => void refresh()}>
                   {busy ? '正在核验…' : '重新核验'}
                 </button>
+              )}
+              {state?.errorCode === 'NOT_CONFIGURED' && (
+                <form
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void run((options) =>
+                      window.desktopApp.enterprise.connect({ connection }, options)
+                    )
+                  }}
+                >
+                  <label className="block space-y-1 text-sm">
+                    企业连接信息
+                    <input
+                      className={inputClass}
+                      autoComplete="off"
+                      maxLength={255}
+                      required
+                      disabled={busy}
+                      value={connection}
+                      onChange={(event) => setConnection(event.target.value)}
+                    />
+                  </label>
+                  <button className={buttonClass} type="submit" disabled={busy}>
+                    连接企业服务
+                  </button>
+                </form>
               )}
               {state && !account && state.errorCode !== 'NOT_CONFIGURED' && (
                 <form

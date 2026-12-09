@@ -352,7 +352,12 @@
     "click_download": "点此下载",
     "stable_release": "正式版",
     "loading_version": "正在获取版本信息...",
-    "version_error": "暂无可用的版本信息",
+    "version_error": "暂时无法获取客户端版本",
+    "version_empty": "暂无可下载版本",
+    "retry": "重试",
+    "copy_connection": "复制企业连接信息",
+    "connection_copied": "已复制，可在客户端粘贴。",
+    "connection_copy_failed": "无法复制。也可以复制下载后的完整文件名。",
     "package_unavailable": "此平台的安装包暂不可下载",
     "published_at": "发布时间",
     "published_at_label": "发布时间：",
@@ -610,9 +615,7 @@
     },
     "how": {
       "title": "怎么用",
-      "body": [
-        "订阅之后，在 Das Work 的模型选择器里选择由 Cherry AI 服务商提供的模型即可直接使用，不需要额外配置。"
-      ],
+      "body": ["订阅之后，在 Das Work 的模型选择器里选择由 Cherry AI 服务商提供的模型即可直接使用，不需要额外配置。"],
       "callout": "仅限个人使用，不允许商用。"
     },
     "models": {

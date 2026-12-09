@@ -59,12 +59,14 @@ export type PendingLogout = Pick<PrivateSession, 'baseUrl' | 'token'>
 export type SessionDocument = {
   active: PrivateSession | null
   pendingLogout: PendingLogout[]
+  siteBaseUrl?: string
   runState?: 'OPEN' | 'CLEAN'
 }
 const documentSchema = z
   .object({
     active: privateSessionSchema.nullable(),
     pendingLogout: z.array(privateSessionSchema.pick({ baseUrl: true, token: true })).max(32),
+    siteBaseUrl: z.string().url().max(2048).optional(),
     // A legacy document has no acknowledged clean exit and must be retired by Main.
     runState: z.enum(['OPEN', 'CLEAN']).optional()
   })

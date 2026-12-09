@@ -40,6 +40,8 @@ const DownloadPage: FC<DownloadPageProps> = ({ edition = 'stable' }) => {
   const [detectedPlatform, setDetectedPlatform] = useState<Platform | null>(null)
   const [detectedArch, setDetectedArch] = useState<DetectedArch | null>(null)
   const [systemDetectionReady, setSystemDetectionReady] = useState(false)
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed'>()
+  const connectionFile = versionData?.assets.find((asset) => asset.fileName.includes('--dw1~'))?.fileName
   const userSelectedPlatformRef = useRef(false)
   const isMobile = isMobileDevice()
   usePageMeta(isV1 ? 'downloadV1' : isV2 ? 'downloadV2' : 'download')
@@ -127,6 +129,11 @@ const DownloadPage: FC<DownloadPageProps> = ({ edition = 'stable' }) => {
               changelog={<Changelog versionData={versionData} />}
               unavailableMessage={error ? t('download_page.version_error') : undefined}
             />
+            {error && (
+              <button type="button" className="mt-3 text-sm underline" onClick={() => window.location.reload()}>
+                {t('download_page.retry')}
+              </button>
+            )}
           </div>
 
           {isMobile && (
@@ -164,6 +171,32 @@ const DownloadPage: FC<DownloadPageProps> = ({ edition = 'stable' }) => {
               versionData={versionData}
               loading={loading}
             />
+            {connectionFile && (
+              <div className="border-border border-t p-4 text-center text-sm">
+                <button
+                  type="button"
+                  className="underline underline-offset-4"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(connectionFile)
+                      setCopyStatus('copied')
+                    } catch {
+                      setCopyStatus('failed')
+                    }
+                  }}>
+                  {t('download_page.copy_connection')}
+                </button>
+                {copyStatus && (
+                  <p role="status" className="text-muted-foreground mt-2">
+                    {t(
+                      copyStatus === 'copied'
+                        ? 'download_page.connection_copied'
+                        : 'download_page.connection_copy_failed'
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {isEnglishSite(i18n.resolvedLanguage || i18n.language) && (

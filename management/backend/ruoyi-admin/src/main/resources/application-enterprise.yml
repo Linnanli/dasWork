@@ -3,6 +3,9 @@ enterprise:
   enabled: true
   # New normal Desktop sessions only; Web and restricted password sessions keep their existing policy.
   desktop-session-duration-seconds: ${ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS:86400}
+  desktop-release:
+    directory: ${ENTERPRISE_DESKTOP_RELEASE_DIRECTORY:./desktop-releases}
+    token: ${ENTERPRISE_DESKTOP_RELEASE_TOKEN:}
   ai:
     execution:
       # Only TRUSTED_MAIN_V1 is supported. Obsolete values fail startup; this is not a mode switch.

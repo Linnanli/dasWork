@@ -36,7 +36,13 @@ export default defineConfig(({ mode }) => {
   loadAdminBackendDotEnv(mode)
 
   return {
-    main: {},
+    main: {
+      define: {
+        'process.env.DASWORK_DESKTOP_SITE_PUBLIC_KEY': JSON.stringify(
+          process.env.DASWORK_DESKTOP_SITE_PUBLIC_KEY ?? ''
+        )
+      }
+    },
     preload: {},
     renderer: {
       resolve: {

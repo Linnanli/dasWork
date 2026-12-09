@@ -13,11 +13,18 @@ on:
       - "desktop-app/electron-builder.yml"
       - "desktop-app/package.json"
       - "desktop-app/package-lock.json"
+      - "desktop-app/scripts/build-macos-pkg.mjs"
       - "desktop-app/scripts/lib/desktop-installer.mjs"
       - "desktop-app/scripts/lib/primary-runtime-local-tls.mjs"
       - "desktop-app/scripts/release-artifacts.mjs"
       - "desktop-app/scripts/run-installer-local-media-smoke.mjs"
       - "desktop-app/tests/e2e/packaged-local-media-smoke.e2e.ts"
+  workflow_dispatch:
+    inputs:
+      publishable:
+        description: Build and sign a candidate for Publish Desktop
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,8 +32,12 @@ permissions:
 jobs:
   verify:
     name: Verify desktop
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      site_public_key: ${{ steps.site-key.outputs.public_key }}
+      site_key_suffix: ${{ steps.site-key.outputs.artifact_suffix }}
 
     steps:
       - uses: actions/checkout@v6
@@ -40,6 +51,23 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Pin the public key for this candidate
+        id: site-key
+        if: inputs.publishable
+        env:
+          DASWORK_DESKTOP_SITE_PUBLIC_KEY: ${{ vars.DASWORK_DESKTOP_SITE_PUBLIC_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash, createPublicKey } from 'node:crypto'
+          import { appendFileSync } from 'node:fs'
+          const publicKey = process.env.DASWORK_DESKTOP_SITE_PUBLIC_KEY
+          if (!/^[A-Za-z0-9_-]+$/u.test(publicKey)) throw new Error('Expected a base64url Ed25519 site key')
+          const key = createPublicKey({ key: Buffer.from(publicKey, 'base64url'), format: 'der', type: 'spki' })
+          if (key.asymmetricKeyType !== 'ed25519') throw new Error('Expected an Ed25519 site key')
+          const fingerprint = createHash('sha256').update(publicKey).digest('hex')
+          appendFileSync(process.env.GITHUB_OUTPUT, 'public_key=' + publicKey + '\nartifact_suffix=-' + fingerprint + '\n')
+          NODE
 
       - name: Install desktop dependencies
         run: npm ci
@@ -149,26 +177,27 @@ jobs:
   build:
     name: Build ${{ matrix.name }}
     needs: verify
+    if: ${{ !inputs.publishable }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
-    strategy:
+    strategy: &installer_matrix
       fail-fast: false
       matrix:
         include:
-          - name: macOS x64 DMG
+          - name: macOS x64 PKG
             os: macos-15-intel
             command: build:mac
             arch: x64
-            smoke-kind: dmg
+            smoke-kind: pkg
             artifact: desktop-macos-x64
-            pattern: desktop-app/dist/*.dmg
-          - name: macOS arm64 DMG
+            pattern: desktop-app/dist/*.pkg
+          - name: macOS arm64 PKG
             os: macos-15
             command: build:mac
             arch: arm64
-            smoke-kind: dmg
+            smoke-kind: pkg
             artifact: desktop-macos-arm64
-            pattern: desktop-app/dist/*.dmg
+            pattern: desktop-app/dist/*.pkg
           - name: Windows x64 NSIS
             os: windows-latest
             command: build:win
@@ -187,7 +216,7 @@ jobs:
               desktop-app/dist/*.deb
               desktop-app/dist/*.snap
 
-    steps:
+    steps: &installer_steps
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -232,9 +261,50 @@ jobs:
           fi
         working-directory: desktop-app
 
+      - name: Import macOS signing identities
+        if: runner.os == 'macOS' && inputs.publishable
+        shell: bash
+        env:
+          APPLE_SIGNING_P12: ${{ secrets.APPLE_SIGNING_P12 }}
+          APPLE_SIGNING_P12_PASSWORD: ${{ secrets.APPLE_SIGNING_P12_PASSWORD }}
+          DASWORK_MAC_INSTALLER_IDENTITY: ${{ vars.DASWORK_MAC_INSTALLER_IDENTITY }}
+        run: |
+          set -euo pipefail
+          : "${APPLE_SIGNING_P12:?Configure APPLE_SIGNING_P12}"
+          : "${DASWORK_MAC_INSTALLER_IDENTITY:?Configure the Developer ID Installer identity}"
+          keychain="$RUNNER_TEMP/desktop-signing.keychain-db"
+          certificate="$RUNNER_TEMP/desktop-signing.p12"
+          password="$(openssl rand -hex 24)"
+          trap 'rm -f "$certificate"' EXIT
+          printf '%s' "$APPLE_SIGNING_P12" | base64 -D > "$certificate"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$certificate" -k "$keychain" -P "$APPLE_SIGNING_P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/pkgbuild
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+
       - name: Build installer
+        env:
+          DASWORK_DESKTOP_SITE_PUBLIC_KEY: ${{ needs.verify.outputs.site_public_key || vars.DASWORK_DESKTOP_SITE_PUBLIC_KEY }}
+          DASWORK_MAC_INSTALLER_IDENTITY: ${{ runner.os == 'macOS' && inputs.publishable && vars.DASWORK_MAC_INSTALLER_IDENTITY || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && inputs.publishable && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ runner.os == 'macOS' && inputs.publishable && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && inputs.publishable && secrets.APPLE_TEAM_ID || '' }}
+          WIN_CSC_LINK: ${{ runner.os == 'Windows' && inputs.publishable && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && inputs.publishable && secrets.WIN_CSC_KEY_PASSWORD || '' }}
         run: npm run ${{ matrix.command }} -- --${{ matrix.arch }}
         working-directory: desktop-app
+
+      - name: Verify Windows release signature
+        if: runner.os == 'Windows' && inputs.publishable
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem desktop-app/dist -Filter *.exe -File)
+          if ($installers.Count -ne 1 -or (Get-AuthenticodeSignature $installers[0].FullName).Status -ne 'Valid') {
+            throw 'The release requires a valid Authenticode signature on the NSIS installer.'
+          }
 
       - name: Install Linux installer smoke dependencies
         if: runner.os == 'Linux'
@@ -268,6 +338,17 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ inputs.publishable && 'release-' || '' }}${{ matrix.artifact }}${{ needs.verify.outputs.site_key_suffix }}
+          compression-level: 0
           if-no-files-found: error
           path: ${{ matrix.pattern }}
+
+  build-signed:
+    name: Build signed ${{ matrix.name }}
+    needs: verify
+    if: inputs.publishable
+    runs-on: ${{ matrix.os }}
+    environment: desktop-signing
+    timeout-minutes: 90
+    strategy: *installer_matrix
+    steps: *installer_steps

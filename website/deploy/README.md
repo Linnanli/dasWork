@@ -52,8 +52,6 @@ Actions 配置不能直接供 CherryHQ 仓库使用。
 | `GITOPS_TOKEN` | Secret，必需 | 仅授权目标 GitOps 仓库 `Contents: write` 的身份 |
 | `VITE_CLIENT_RELEASES_URL` | Variable | Das Work 官网的公开发布接口，独立部署时填写 `https://<公开下载域名>/api/enterprise/public/client-releases` |
 
-Das Work 官网和管理端分开部署时，公开入口只转发 `GET` 和 `HEAD` 到上述清单路径及其 `/files/<id>` 子路径，并允许官网跨域读取清单。同域部署可省略该变量，由入口按相同路径转发。清单和安装包请求需保留 `Cache-Control: no-store`，以使下架后的旧下载链接失效。
-
 2026-10-28 核对结果：源仓库级没有上述配置；当前身份读取组织级 Variables/Secrets
 返回 403，因此组织配置是否存在、是否授权源仓库仍待核实。两个 ACR 域名均由
 `GetInstanceEndpoint` 确认；公网 `/v2/` 返回预期的未认证 401，这不能证明实际推送权限。
@@ -127,6 +125,14 @@ TEST_IMAGE=website-test:local bash .github/scripts/smoke-container.sh
 `helm template cherry-argocd-apps apps`。对比基线，实际工作负载应保持原镜像和 digest，
 只有该子 Application 新增自动同步。模拟切换 Registry 时，应只有目标容器镜像同时
 变更地址和 digest。
+
+## 桌面客户端下载
+
+- 同域部署时省略 `VITE_CLIENT_RELEASES_URL`。HTTPS 入口仅将 `GET`、`HEAD` 的 `/api/enterprise/public/client-releases` 及其 `/files/<id>` 请求转发到管理前端。
+- 分开部署时，`VITE_CLIENT_RELEASES_URL` 填公开清单的完整 HTTPS URL。下载入口允许官网跨域读取清单。员工在 `/download` 可直接下载，安装后再登录。
+- 转发保留 `Content-Disposition` 和 Range 相关头部。清单使用 `Cache-Control: no-store`，发布成功后立即读取新版。文件链接在新版发布后继续可用。macOS 下载返回带本站连接信息的 `.pkg` 名称。
+
+后端卷、签名与流水线配置见 [部署说明](../../deployments/daswork/README.md#发布桌面客户端)。
 
 ## 回退
 

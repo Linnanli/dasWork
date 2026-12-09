@@ -5,9 +5,12 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.dromara.common.json.utils.JsonUtils;
+import org.dromara.web.enterprise.release.DesktopReleaseController;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -24,6 +27,7 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
     // Retain old reads and exact-target cleanup; no authenticated caller may start or deliver old task work.
     private static final String LEGACY_ID = "[0-9a-fA-F-]{36}";
     private static final Pattern PATH_PARAMETERS = Pattern.compile(";[^/]*");
+    private static final Pattern RELEASE_FILE = Pattern.compile(DesktopReleaseController.PUBLIC_PATH + "/files/[^/]+");
     private static final Pattern RETIRED_DESKTOP_WRITE = Pattern.compile("/desktop/ai/(?:tasks(?:/challenges)?"
         + "|tasks/" + LEGACY_ID + "/(?:credential-challenges|credentials:(?:issue|claim)|generations(?:/challenges)?"
         + "|generations/[1-9][0-9]*/(?:credential-replacement(?:/challenges)?|replacement-key(?:/challenges|:issue|:claim)))"
@@ -39,8 +43,18 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
     private static final Pattern RETIRED_MODEL_ACTIVATION = Pattern.compile("/enterprise/ai/models/[1-9][0-9]*/(?:activate|rollback)");
     private final EnterpriseAuthService auth;
     private final EnterpriseSessions sessions;
+    private final byte[] desktopPublisher;
 
-    public EnterpriseGateFilter(EnterpriseAuthService auth, EnterpriseSessions sessions) { this.auth = auth; this.sessions = sessions; }
+    public EnterpriseGateFilter(EnterpriseAuthService auth, EnterpriseSessions sessions) {
+        this(auth, sessions, "");
+    }
+
+    public EnterpriseGateFilter(EnterpriseAuthService auth, EnterpriseSessions sessions, String desktopReleaseToken) {
+        this.auth = auth;
+        this.sessions = sessions;
+        this.desktopPublisher = desktopReleaseToken.isBlank() ? new byte[0]
+            : ("Bearer " + desktopReleaseToken).getBytes(StandardCharsets.UTF_8);
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
@@ -51,6 +65,22 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
         String mvcPath = PATH_PARAMETERS.matcher(path).replaceAll("");
         try {
             if ("/actuator/health".equals(path) || "/error".equals(path)) { chain.doFilter(request, response); return; }
+            if (DesktopReleaseController.PUBLIC_PATH.equals(mvcPath) || RELEASE_FILE.matcher(mvcPath).matches()) {
+                if (!("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))) {
+                    throw new EnterpriseException("METHOD_NOT_ALLOWED", 405, "此入口仅支持公开下载");
+                }
+                chain.doFilter(request, response);
+                return;
+            }
+            if (DesktopReleaseController.PUBLISH_PATH.equals(mvcPath) || mvcPath.startsWith(DesktopReleaseController.PUBLISH_PATH + "/")) {
+                if (desktopPublisher.length == 0) throw new EnterpriseException("RELEASE_DISABLED", 404, "本站尚未启用客户端发布");
+                String header = request.getHeader("Authorization");
+                if (header == null || !MessageDigest.isEqual(desktopPublisher, header.getBytes(StandardCharsets.UTF_8))) {
+                    throw new EnterpriseException("RELEASE_AUTH_REQUIRED", 401, "客户端发布需要专用凭据");
+                }
+                chain.doFilter(request, response);
+                return;
+            }
             if (mvcPath.equals("/internal/ai/deployment") || mvcPath.startsWith("/internal/ai/deployment/")
                 || mvcPath.equals("/enterprise/internal/ai") || mvcPath.startsWith("/enterprise/internal/ai/")) {
                 if ((mvcPath.equals("/enterprise/internal/ai") || mvcPath.startsWith("/enterprise/internal/ai/"))

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ZodType } from 'zod'
 import {
   enterpriseAuthChannels,
+  enterpriseConnectionSchema,
   enterpriseResultSchema,
   enterpriseLoginSchema,
   enterpriseResetLoginSchema,
@@ -44,6 +45,8 @@ export function createEnterpriseAuthBridge(
   return {
     getState: (options) =>
       request(enterpriseAuthChannels.getState, enterpriseEmptySchema, {}, options),
+    connect: (input, options) =>
+      request(enterpriseAuthChannels.connect, enterpriseConnectionSchema, input, options),
     login: (input, options) =>
       request(enterpriseAuthChannels.login, enterpriseLoginSchema, input, options),
     resetLogin: (input, options) =>

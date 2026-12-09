@@ -6,13 +6,14 @@ import { join } from 'node:path'
 
 const productName = 'daswork'
 const checksumManifestName = 'SHA256SUMS'
+export const releaseVersionPattern = /^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}$/u
 
 export function releaseArtifactName(version, kind, arch) {
   const suffixByKind = {
     appimage: 'AppImage',
     deb: 'deb',
-    dmg: 'dmg',
     nsis: 'exe',
+    pkg: 'pkg',
     snap: 'snap'
   }
   const suffix = suffixByKind[kind]
@@ -26,12 +27,10 @@ export function releaseArtifactName(version, kind, arch) {
 
 export function expectedReleaseAssetNames(version) {
   return [
-    releaseArtifactName(version, 'dmg', 'x64'),
-    releaseArtifactName(version, 'dmg', 'arm64'),
-    releaseArtifactName(version, 'nsis', 'x64'),
-    releaseArtifactName(version, 'appimage', 'x64'),
-    releaseArtifactName(version, 'deb', 'x64'),
-    releaseArtifactName(version, 'snap', 'x64')
+    ...['pkg', 'nsis', 'appimage', 'deb', 'snap'].map((kind) =>
+      releaseArtifactName(version, kind, 'x64')
+    ),
+    releaseArtifactName(version, 'pkg', 'arm64')
   ].sort()
 }
 

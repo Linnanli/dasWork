@@ -98,6 +98,29 @@ cd ../..
 
 配置使用每行 `KEY=value`，不加 shell 引号，不执行 shell 文本；不要 `source` 此文件。`DASWORK_ENV_FILE=/绝对路径/deployment.env` 可选择另一个私有配置。项目名由该文件的 `DASWORK_PROJECT` 决定，存储和网络自动使用其命名空间；拒绝四个旧 management/enterprise 项目名。宿主 `COMPOSE_*`、`ENTERPRISE_*` 等变量不会覆盖所选配置。密钥、salt 或数据库密码不能在已有数据上随意重新生成。
 
+## 发布桌面客户端
+
+现有数据库先执行 `./daswork migrate`。在站点的私有 `deployment.env` 设置 `ENTERPRISE_DESKTOP_RELEASE_TOKEN`，然后执行 `./daswork up`。同一 Compose 项目的 `enterprise-desktop-release-data` 卷保留安装包。备份和恢复时一起处理该卷与管理数据库。
+
+在发行方保管的目录创建 Ed25519 密钥并为每个站点签发连接信息。从仓库根目录运行以下命令。生成密钥只执行一次。
+
+```bash
+umask 077
+openssl genpkey -algorithm Ed25519 -out /私有路径/desktop-site-key.pem
+node desktop-app/scripts/sign-desktop-site.mjs /私有路径/desktop-site-key.pem https://10.20.30.40/api
+```
+
+| GitHub 设置 | 值 |
+| --- | --- |
+| 仓库变量 `DASWORK_DESKTOP_SITE_PUBLIC_KEY` | 签发输出的 `publicKey`。私钥由发行方保管。 |
+| 仓库变量 `DASWORK_DESKTOP_RELEASE_SITES` | JSON，例如 `{"corp":{"connection":"<签发输出的 connection>","apiBase":"https://publish.example.com/api"}}`。`apiBase` 可省略，默认使用客户端连接的 HTTPS 基址。 |
+| 环境 `desktop-signing` | 允许受保护的 `main` 和 `release/*`。macOS 机密为 `APPLE_SIGNING_P12`（含 Developer ID Application 和 Developer ID Installer 的 PKCS#12，经 Base64 编码）、`APPLE_SIGNING_P12_PASSWORD`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD`、`APPLE_TEAM_ID`，变量 `DASWORK_MAC_INSTALLER_IDENTITY` 填 Installer 身份。Windows 使用 `WIN_CSC_LINK` 和 `WIN_CSC_KEY_PASSWORD`。 |
+| 环境 `desktop-production` | 仅允许 `main`，配置发布负责人为必需审批者，并关闭管理员跳过审批。机密 `DESKTOP_RELEASE_TOKENS` 是站点到部署令牌的 JSON 映射，例如 `{"corp":"<站点令牌>"}`。 |
+
+反向代理将 CI 使用的发布路径转发到管理前端，允许该路径上传单个最大 1 GiB 的文件。仅内网可访问时，可将仓库变量 `DASWORK_DESKTOP_PUBLISH_RUNNER` 设为具备该网络访问权限的 GitHub Runner 标签。公开的下载清单与文件入口按官网部署说明配置。 [官网接入](../../website/deploy/README.md#桌面客户端下载)
+
+在获准分支的验收运行中，用 `actions/upload-artifact` 将仓库门禁的记录 JSON 和原始报告归档为 `desktop-release-evidence`。候选提交下可用 `node desktop-app/scripts/verify-release-assets.mjs <安装包目录>` 生成六包的 `SHA256SUMS`。证据记录绑定候选提交和该清单文件的 SHA-256。填写证据运行号后，发布流水线在审批前核对。构建验证还需要读取仓库钉住的 Codex 子模块。 [发布执行计划](../../docs/需求文档/企业客户端发布与下载/企业客户端发布与下载执行计划.md) · [门禁定义](../../desktop-app/tests/app-tools-release-gates.json)
+
 ## 发布 Primary Runtime
 
 测试镜像可按服务构建，例如 `daswork build frontend`，再执行 `daswork up`。只要部署继续使用同一个 `DASWORK_RUNTIME_FEED_ROOT`，重建的 Nginx 容器就会从该目录提供原有清单和 ZIP。首次发布、更新或回退 Runtime 时，维护者单独执行 `daswork publish-runtime --source-run-id <id>`。
@@ -117,7 +140,7 @@ cd ../..
 2. 在部署机用 Node.js 22.5 或更新版本及有仓库读取权限的 GitHub CLI，执行 `./deployments/daswork/daswork publish-runtime --source-run-id <id>`。`<id>` 是新版工作流成功运行的 `final` ID，其中的 `primary-runtime-final-release` 凭据关联该运行、提交和四个平台的原 ZIP。发布器按凭据校验 ZIP、复用已匹配的文件，待四个归档从 HTTPS 可达后切换签名清单。
 3. 打包桌面应用时设置 `DASWORK_PRIMARY_RUNTIME_MANIFEST_URL` 为该来源下的 `/v1/runtime/stable/LATEST.json`，设置 `DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=stable`。将允许来源和公钥分别写入 `DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS` 和 `DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON`。
 
-重试同一批次可复用已落盘的 ZIP。回退时传入先前已发布的 run ID，签发更高序号的清单。保留该批次的发布记录和 ZIP 可在 GitHub 制品保留期结束后继续回退。 [Feed 协议](../../docs/specs/primary-runtime-feed-v1.md) · [桌面打包变量](../../.github/workflows/desktop-release.yml#L191)
+重试同一批次可复用已落盘的 ZIP。回退时传入先前已发布的 run ID，签发更高序号的清单。保留该批次的发布记录和 ZIP 可在 GitHub 制品保留期结束后继续回退。 [Feed 协议](../../docs/specs/primary-runtime-feed-v1.md) · [桌面打包变量](../../.github/workflows/desktop-release.yml#L220)
 
 若发布提交期间进程被强制终止并留下 `.publish-lock`，先确认该分发目录的发布进程都已退出，再用 `rmdir` 移除空锁目录，重新执行相同的发布命令。
 
@@ -129,7 +152,7 @@ cd ../..
 npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- --deployed "/绝对路径/provenance.json"
 ```
 
-脚本构建并打开本机的 DMG、AppImage 或 NSIS，使用隔离测试账户进入工作台。测试机需要可用的系统安全存储。无图形会话的 Linux 测试机可用 `bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh xvfb-run -a` 包裹上述命令。 [Linux 测试会话](../../desktop-app/scripts/run-linux-runtime-desktop-e2e.sh)
+脚本构建并打开本机的 PKG、AppImage 或 NSIS，使用隔离测试账户进入工作台。测试机需要可用的系统安全存储。无图形会话的 Linux 测试机可用 `bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh xvfb-run -a` 包裹上述命令。 [Linux 测试会话](../../desktop-app/scripts/run-linux-runtime-desktop-e2e.sh)
 
 工作台从空缓存连接已部署的 HTTPS，按 CI 报告核对桌面主进程验过的 ZIP 摘要。同目录的 `desktop-installer.json` 记录安装器摘要，`cold-install.json` 记录 Runtime run ID、归档摘要和清单序号。保留分发侧的清单与 ZIP 请求记录，另核对不存在的 Runtime 文件返回 `404`。
 

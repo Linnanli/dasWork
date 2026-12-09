@@ -1,0 +1,103 @@
+name: Publish Desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful publishable Desktop build run ID
+        type: string
+        required: true
+      target:
+        description: Site key from DASWORK_DESKTOP_RELEASE_SITES
+        type: string
+        required: true
+      evidence_run_id:
+        description: Successful run with the desktop-release-evidence artifact
+        type: string
+        required: true
+      description:
+        description: Release notes shown on the download page
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      artifact_ids: ${{ steps.source.outputs.artifact_ids }}
+      publish_plan: ${{ steps.plan.outputs.publish_plan }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Lock candidate and evidence artifacts
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          EVIDENCE_RUN_ID: ${{ inputs.evidence_run_id }}
+          DASWORK_DESKTOP_SITE_PUBLIC_KEY: ${{ vars.DASWORK_DESKTOP_SITE_PUBLIC_KEY }}
+        run: node desktop-app/scripts/publish-desktop.mjs resolve
+      - name: Download candidate installers by ID
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+          artifact-ids: ${{ steps.source.outputs.artifact_ids }}
+          path: ${{ runner.temp }}/desktop-candidate
+          merge-multiple: true
+      - name: Download existing release-gate evidence
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.evidence_run_id }}
+          artifact-ids: ${{ steps.source.outputs.evidence_artifact_id }}
+          path: ${{ runner.temp }}/desktop-release-evidence
+      - name: Prepare approval summary
+        id: plan
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+          SOURCE_BRANCH: ${{ steps.source.outputs.source_branch }}
+          RELEASE_TARGET: ${{ inputs.target }}
+          RELEASE_DESCRIPTION: ${{ inputs.description }}
+          DASWORK_DESKTOP_SITE_PUBLIC_KEY: ${{ vars.DASWORK_DESKTOP_SITE_PUBLIC_KEY }}
+          DASWORK_DESKTOP_RELEASE_SITES: ${{ vars.DASWORK_DESKTOP_RELEASE_SITES }}
+        run: node desktop-app/scripts/publish-desktop.mjs prepare "$RUNNER_TEMP/desktop-candidate" "$RUNNER_TEMP/desktop-release-evidence"
+
+  publish:
+    needs: prepare
+    runs-on: ${{ vars.DASWORK_DESKTOP_PUBLISH_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    environment: desktop-production
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Download the reviewed installers by ID
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+          artifact-ids: ${{ needs.prepare.outputs.artifact_ids }}
+          path: ${{ runner.temp }}/desktop-candidate
+          merge-multiple: true
+      - name: Publish the reviewed version
+        shell: bash
+        env:
+          DESKTOP_PUBLISH_PLAN: ${{ needs.prepare.outputs.publish_plan }}
+          DESKTOP_RELEASE_TOKENS: ${{ secrets.DESKTOP_RELEASE_TOKENS }}
+        run: node desktop-app/scripts/publish-desktop.mjs publish "$RUNNER_TEMP/desktop-candidate"

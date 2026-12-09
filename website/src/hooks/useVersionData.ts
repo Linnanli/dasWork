@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 export type Platform = 'windows' | 'macos' | 'linux'
 export type Architecture = 'x64' | 'arm64'
-export type PackageFormat = 'exe' | 'dmg' | 'appimage' | 'deb' | 'snap'
+export type PackageFormat = 'exe' | 'pkg' | 'dmg' | 'appimage' | 'deb' | 'snap'
 
 export interface Asset {
   id: string
@@ -31,7 +31,7 @@ interface State {
 const releaseEndpoint = import.meta.env.VITE_CLIENT_RELEASES_URL?.trim() || '/api/enterprise/public/client-releases'
 const formats: Record<Platform, readonly PackageFormat[]> = {
   windows: ['exe'],
-  macos: ['dmg'],
+  macos: ['pkg', 'dmg'],
   linux: ['appimage', 'deb', 'snap']
 }
 
