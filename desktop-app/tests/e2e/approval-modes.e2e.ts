@@ -14,7 +14,7 @@ import {
   launchApp
 } from './support/app'
 import { ensureLocalProjectSelected, sendComposerMessage } from './support/chatActions'
-import { startMockBackend } from './support/mockBackend'
+import { assistantMessageResponse, startMockBackend } from './support/mockBackend'
 
 type ApprovalMode = 'request-approval' | 'approve-for-me' | 'full-access'
 
@@ -129,7 +129,11 @@ test('restores approval settings after reload and app relaunch', async ({
   const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-user-data-'))
   const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-codex-home-'))
   const rpcLogPath = join(serverStateDir, 'approval-rpc.jsonl')
-  const backend = await startMockBackend({ responses: [] })
+  const backend = await startMockBackend({
+    responses: [
+      assistantMessageResponse('restore', 'restore-reply', 'The original turn completed.')
+    ]
+  })
   const logs: string[] = []
   const launchOptions = {
     userDataDir,
@@ -199,7 +203,11 @@ async function withApprovalModeScenario(
 ): Promise<void> {
   const serverStateDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-modes-'))
   const rpcLogPath = join(serverStateDir, 'approval-rpc.jsonl')
-  const backend = await startMockBackend({ responses: [] })
+  const backend = await startMockBackend({
+    responses: [1, 2, 3].map((index) =>
+      assistantMessageResponse(`mode-${index}`, `mode-reply-${index}`, `Turn ${index} completed.`)
+    )
+  })
   const logs: string[] = []
   let app: ElectronApplication | undefined
 
@@ -370,7 +378,8 @@ async function openPersistedConversation(page: Page, conversationId: string): Pr
   expect(title).toBeTruthy()
   await page
     .locator('[data-slot="codex-sidebar"]')
-    .getByRole('button', { name: title!, exact: true })
+    .getByRole('button')
+    .filter({ has: page.getByText(title!, { exact: true }) })
     .click()
 }
 

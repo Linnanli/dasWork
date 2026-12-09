@@ -139,6 +139,7 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
       const existing = sessions.get(profile)
       if (existing) return existing
       const session = await startMockSession(
+        profile,
         handler,
         options.capabilities ?? ['text'],
         options.modelApiBasePath ?? '',

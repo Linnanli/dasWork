@@ -29,6 +29,7 @@ test('authenticates and selects a managed model without a direct-provider fallba
       enterprise: { login: 'e2e.member', password: 'fixture-login-only', modelId: '1' },
       environment: {
         CODEX_APP_SERVER_BIN: undefined,
+        NODE_EXTRA_CA_CERTS: session.caPath,
         PATH: session.nativeCommandPath + delimiter + (process.env.PATH ?? ''),
         ...withoutRealModelSmokeCredentials()
       }

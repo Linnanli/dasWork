@@ -71,12 +71,15 @@ if (faultPath && process.type !== 'renderer') {
   const triggerFault = `globalThis.__dasworkE2eMessagePortFault?.(${JSON.stringify(faultMode)}) ?? false`
 
   app.on('web-contents-created', (_event, contents) => {
-    contents.once('dom-ready', () => {
+    let timer
+    contents.once('destroyed', () => clearInterval(timer))
+    contents.on('dom-ready', () => {
+      clearInterval(timer)
       void contents
         .executeJavaScriptInIsolatedWorld(999, [{ code: installFaultHook }])
         .then(() => {
           writeFileSync(`${faultPath}.ready`, 'ready\n', 'utf8')
-          const timer = setInterval(() => {
+          timer = setInterval(() => {
             if (!existsSync(faultPath)) return
             void contents
               .executeJavaScriptInIsolatedWorld(999, [{ code: triggerFault }])

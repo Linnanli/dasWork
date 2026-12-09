@@ -101,6 +101,8 @@ test('installs a marketplace plugin through the Plugin Center app-server RPC pat
 
   await withPluginCenterServer(testInfo, async ({ page, rpcLogPath }) => {
     await openPluginCenter(page)
+    const pluginCard = page.locator('article').filter({ hasText: 'E2E Installable Plugin' })
+    await expect(pluginCard).toBeVisible()
     const beforeMutation = await rpcMethods(rpcLogPath)
     const pluginListCountBefore = beforeMutation.filter(
       ({ method }) => method === 'plugin/list'
@@ -109,7 +111,6 @@ test('installs a marketplace plugin through the Plugin Center app-server RPC pat
       ({ method }) => method === 'plugin/installed'
     ).length
 
-    const pluginCard = page.locator('article').filter({ hasText: 'E2E Installable Plugin' })
     await pluginCard.getByRole('button', { name: '安装' }).click()
     await expect(pluginCard.getByRole('button', { name: '安装' })).toHaveCount(0)
     await expect(pluginCard).toBeVisible()
@@ -686,14 +687,13 @@ async function withPluginCenterServer(
   })
   const logs: string[] = []
   let app: ElectronApplication | undefined
-  let codexHomeDir: string | undefined
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-plugin-account-'))
 
   try {
+    const { workbenchCodexHome } = await backend.openSession(userDataDir)
+    if (options.recommendedSkills) await writeOfflineRecommendedSkillsFixture(workbenchCodexHome)
     app = await launchApp(backend, logs, {
-      configureCodexHome: async (directory) => {
-        codexHomeDir = directory
-        if (options.recommendedSkills) await writeOfflineRecommendedSkillsFixture(directory)
-      },
+      userDataDir,
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/plugin-center-app-server.mjs'),
         DASWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH: rpcLogPath,
@@ -707,13 +707,12 @@ async function withPluginCenterServer(
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
-    if (!codexHomeDir) throw new Error('E2E CODEX_HOME was not configured')
-    await run({ page, rpcLogPath, codexHomeDir })
+    await run({ page, rpcLogPath, codexHomeDir: workbenchCodexHome })
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     await backend.close()
-    await cleanupTempDirs([serverStateDir])
+    await cleanupTempDirs([serverStateDir, userDataDir])
   }
 }
 

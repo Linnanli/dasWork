@@ -15,6 +15,7 @@ import {
 } from './support/app'
 import { installAppServerFixture } from './support/appServerFixture'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
+import { outboundCodexRequestParams } from './support/codexPackets'
 import { planAssert } from '../../scripts/lib/test-plan-assertions.mjs'
 import {
   deferred,
@@ -1161,6 +1162,9 @@ test('P002-E2E-06B settles as interrupted when the restarted app-server has no a
 
     await sendMessage(page, 'Do not replay this prompt when the app-server process is replaced.')
     await expect(page.locator('[data-role="assistant"]')).toContainText(partialText)
+    const [initialTurn] = outboundCodexRequestParams(logs, 'turn/start')
+    expect(initialTurn?.threadId).toEqual(expect.any(String))
+    const beforeRestart = logs.length
     await writeFile(relayRestartPath, 'restart\n', 'utf8')
 
     await expect(page.locator('[data-role="assistant"]')).toContainText(partialText)
@@ -1169,8 +1173,9 @@ test('P002-E2E-06B settles as interrupted when the restarted app-server has no a
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled()
     expect(providerResponseBodies(backend)).toHaveLength(1)
     await expect
-      .poll(() => logs.filter((line) => line.includes('"method":"thread/resume"')).length)
-      .toBe(1)
+      .poll(() => outboundCodexRequestParams(logs.slice(beforeRestart), 'thread/turns/list'))
+      .toContainEqual(expect.objectContaining({ threadId: initialTurn.threadId, limit: 1 }))
+    expect(outboundCodexRequestParams(logs, 'turn/start')).toHaveLength(1)
     await expect
       .poll(() => logs.filter((line) => line.includes('"method":"turn/started"')).length)
       .toBe(1)

@@ -261,7 +261,7 @@ test('runs real view_image calls and preserves two-level disclosure and fixed co
   const root = await mkdtemp(join(tmpdir(), 'dsc-image-view-'))
   const nativePath = join(root, 'literal%20.png')
   await writeFile(nativePath, largePng)
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dsc-image-view-history-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'dsc-image-view-history-'))
   const allowFinal = deferred()
   const allowComplete = deferred()
   const backend = await startMockBackend({
@@ -285,7 +285,7 @@ test('runs real view_image calls and preserves two-level disclosure and fixed co
   let app: ElectronApplication | undefined
 
   try {
-    app = await launchApp(backend, logs, { ...realAppServerOptions, codexHomeDir })
+    app = await launchApp(backend, logs, { ...realAppServerOptions, userDataDir })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
     await createLocalProject(page, 'Native image viewing', root)
@@ -327,7 +327,7 @@ test('runs real view_image calls and preserves two-level disclosure and fixed co
       testInfo,
       page,
       '检查图片原生查看记录',
-      codexHomeDir
+      userDataDir
     )
     expect(persistedViews).toHaveLength(2)
     expect(new Set(persistedViews.map((item) => item.id)).size).toBe(2)
@@ -345,7 +345,7 @@ test('runs real view_image calls and preserves two-level disclosure and fixed co
       .locator('[data-slot="reasoning-group"]')
     await expect(restoredProcess).toHaveAttribute('data-state', 'closed')
     await restoredProcess.locator('[data-slot="reasoning-group-trigger"]').click()
-    await attachHistoryDiagnostics(testInfo, page, '检查图片原生查看记录', codexHomeDir)
+    await attachHistoryDiagnostics(testInfo, page, '检查图片原生查看记录', userDataDir)
     const restoredRecord = restoredProcess.locator('[data-tool-group-kind="image-view"]')
     await expect(restoredRecord).toContainText('已查看 2 张图片')
     await expect(restoredRecord).toHaveAttribute('data-state', 'closed')
@@ -378,7 +378,7 @@ test('runs real view_image calls and preserves two-level disclosure and fixed co
     await closeApp(app)
     await backend.close()
     await rm(root, { recursive: true, force: true })
-    await rm(codexHomeDir, { recursive: true, force: true })
+    await rm(userDataDir, { recursive: true, force: true })
   }
 })
 
@@ -549,7 +549,7 @@ test('keeps a stopped turn without a final answer expanded and restores only per
   const root = await mkdtemp(join(tmpdir(), 'dsc-image-view-stop-'))
   const nativePath = join(root, 'stop-view.png')
   await writeFile(nativePath, smallPng)
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dsc-image-view-stop-history-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'dsc-image-view-stop-history-'))
   const allowResponse = deferred()
   const backend = await startMockBackend({
     capabilities: ['text', 'image'],
@@ -569,7 +569,7 @@ test('keeps a stopped turn without a final answer expanded and restores only per
   let app: ElectronApplication | undefined
 
   try {
-    app = await launchApp(backend, logs, { ...realAppServerOptions, codexHomeDir })
+    app = await launchApp(backend, logs, { ...realAppServerOptions, userDataDir })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
     await createLocalProject(page, 'Stopped image viewing', root)
@@ -590,7 +590,7 @@ test('keeps a stopped turn without a final answer expanded and restores only per
       testInfo,
       page,
       '停止没有最终回答的图片查看',
-      codexHomeDir
+      userDataDir
     )
     expect(persistedViews).toEqual([expect.objectContaining({ path: nativePath })])
     await page.reload()
@@ -611,7 +611,7 @@ test('keeps a stopped turn without a final answer expanded and restores only per
     await expect(record.locator(readyImageSelector)).toHaveCount(1)
     await expectDecoded(record.locator('img'), 80, /^app:\/\/fs\//u)
     await screenshot(page, testInfo, 'stopped-image-view-history-without-final')
-    await attachHistoryDiagnostics(testInfo, page, '停止没有最终回答的图片查看', codexHomeDir)
+    await attachHistoryDiagnostics(testInfo, page, '停止没有最终回答的图片查看', userDataDir)
   } finally {
     allowResponse.resolve()
     await attachImageDiagnostics(testInfo, app)
@@ -619,7 +619,7 @@ test('keeps a stopped turn without a final answer expanded and restores only per
     await closeApp(app)
     await backend.close()
     await rm(root, { recursive: true, force: true })
-    await rm(codexHomeDir, { recursive: true, force: true })
+    await rm(userDataDir, { recursive: true, force: true })
   }
 })
 
@@ -828,7 +828,7 @@ async function attachHistoryDiagnostics(
   testInfo: TestInfo,
   page: Page,
   title: string,
-  codexHomeDir: string
+  userDataDir: string
 ): Promise<Array<{ id: string; path: string }>> {
   const projection = await page.evaluate(async (title) => {
     const state = await window.desktopApp.conversations.getConversationList()
@@ -836,6 +836,12 @@ async function attachHistoryDiagnostics(
     if (!conversation) throw new Error(`Conversation was not in authoritative list: ${title}`)
     return window.desktopApp.conversations.openConversation({ conversationId: conversation.id })
   }, title)
+  const creations = join(userDataDir, 'enterprise', 'native-creations')
+  const owned = (await readdir(creations, { withFileTypes: true })).filter((entry) =>
+    entry.isDirectory()
+  )
+  expect(owned).toHaveLength(1)
+  const codexHomeDir = join(creations, owned[0].name, 'codex')
   const historyClient = new CodexHistoryClient({
     transport: { stdio: { env: { ...process.env, CODEX_HOME: codexHomeDir } } }
   })

@@ -4,7 +4,7 @@
 
 import { spawn } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import net from 'node:net'
 
 const socketPath = process.env.DASWORK_E2E_PERSISTENT_RELAY_SOCKET
@@ -13,13 +13,19 @@ const relayPidPath = process.env.DASWORK_E2E_RELAY_PID_PATH
 const proxyPidPath = process.env.DASWORK_E2E_APP_SERVER_PID_PATH
 const codexCommand = process.env.DASWORK_E2E_REAL_CODEX_BIN || 'codex'
 
-if (process.argv.includes('--version')) {
-  const versionExitCode = await new Promise((resolve) => {
-    const versionChild = spawn(codexCommand, ['--version'], { env: process.env, stdio: 'inherit' })
-    versionChild.once('error', () => resolve(1))
-    versionChild.once('close', (code) => resolve(code ?? 1))
+const version = process.argv.includes('--version')
+const creationRoot = dirname(process.env.CODEX_HOME ?? '')
+const runsConversation = basename(dirname(creationRoot)) === 'native-creations'
+
+if (version || !runsConversation) {
+  // Metadata requests have their own app-server and may not attach to the live relay.
+  const args = version ? ['--version'] : ['app-server', ...process.argv.slice(2)]
+  const exitCode = await new Promise((resolve) => {
+    const child = spawn(codexCommand, args, { env: process.env, stdio: 'inherit' })
+    child.once('error', () => resolve(1))
+    child.once('close', (code) => resolve(code ?? 1))
   })
-  process.exit(versionExitCode)
+  process.exit(exitCode)
 }
 
 if (!socketPath || !readyPath || !relayPidPath || !proxyPidPath) {

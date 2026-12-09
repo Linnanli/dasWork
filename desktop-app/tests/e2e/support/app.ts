@@ -12,6 +12,7 @@ import {
   type TestInfo
 } from '@playwright/test'
 import electronExecutable from 'electron'
+import { configureAppServerFixture } from './appServerFixture'
 import type { MockBackend } from './mockBackend'
 
 export const appRoot = resolve(__dirname, '..', '..', '..')
@@ -80,6 +81,7 @@ export async function launchApp(
     if (!backend.openSession && !options.enterprise)
       throw new Error('Use an authenticated enterprise fixture for external model acceptance')
     const session = backend.openSession ? await backend.openSession(userDataDir) : undefined
+    const configuredAppServer = await configureAppServerFixture(userDataDir, options.environment)
     const executablePath: unknown = options.executablePath ?? electronExecutable
     if (typeof executablePath !== 'string') throw new Error('Real Electron executable unavailable')
     const inherited = Object.fromEntries(
@@ -104,6 +106,7 @@ export async function launchApp(
           CODEX_APP_SERVER_BIN: session?.nativeLauncher,
           NODE_EXTRA_CA_CERTS: session?.caPath ?? process.env.NODE_EXTRA_CA_CERTS,
           ...options.environment,
+          ...(configuredAppServer ? { CODEX_APP_SERVER_BIN: configuredAppServer } : {}),
           PATH:
             (session ? session.nativeCommandPath + delimiter : '') +
             (options.environment?.PATH ?? process.env.PATH ?? '')

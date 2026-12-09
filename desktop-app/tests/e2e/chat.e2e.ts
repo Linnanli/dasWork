@@ -246,6 +246,7 @@ test('discovers, overrides, and inserts custom agent roles from local TOML files
 
   const backend = await startMockBackend({ responses: [] })
   const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-agent-project-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-agent-account-'))
   const logs: string[] = []
   let app: ElectronApplication | undefined
 
@@ -260,28 +261,27 @@ test('discovers, overrides, and inserts custom agent roles from local TOML files
       ].join('\n')
     )
 
-    app = await launchApp(backend, logs, {
-      configureCodexHome: async (codexHomeDir) => {
-        await mkdir(join(codexHomeDir, 'agents'), { recursive: true })
-        await writeFile(
-          join(codexHomeDir, 'agents', 'reviewer.toml'),
-          [
-            'name = "reviewer"',
-            'description = "Global review role"',
-            'developer_instructions = "Review globally."'
-          ].join('\n')
-        )
-        await writeFile(
-          join(codexHomeDir, 'agents', 'tester.toml'),
-          [
-            'name = "tester"',
-            'description = "Valid beside a broken file"',
-            'developer_instructions = "Test changes."'
-          ].join('\n')
-        )
-        await writeFile(join(codexHomeDir, 'agents', 'broken.toml'), 'name = "broken')
-      }
-    })
+    const { workbenchCodexHome } = await backend.openSession(userDataDir)
+    const agents = join(workbenchCodexHome, 'agents')
+    await mkdir(agents, { recursive: true })
+    await writeFile(
+      join(agents, 'reviewer.toml'),
+      [
+        'name = "reviewer"',
+        'description = "Global review role"',
+        'developer_instructions = "Review globally."'
+      ].join('\n')
+    )
+    await writeFile(
+      join(agents, 'tester.toml'),
+      [
+        'name = "tester"',
+        'description = "Valid beside a broken file"',
+        'developer_instructions = "Test changes."'
+      ].join('\n')
+    )
+    await writeFile(join(agents, 'broken.toml'), 'name = "broken')
+    app = await launchApp(backend, logs, { userDataDir })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
 
@@ -309,6 +309,7 @@ test('discovers, overrides, and inserts custom agent roles from local TOML files
     await closeApp(app)
     await backend.close()
     await rm(projectRoot, { recursive: true, force: true })
+    await rm(userDataDir, { recursive: true, force: true })
   }
 })
 

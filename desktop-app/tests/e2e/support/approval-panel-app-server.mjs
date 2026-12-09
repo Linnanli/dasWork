@@ -24,6 +24,7 @@ if (!scenario || !responsePath) {
 
 const isFileScenario = scenario === 'file' || scenario === 'file-cache-miss'
 const fileChangeItemId = scenario === 'file' ? 'file-change-item' : 'file-cache-miss-item'
+let accountSignedIn = false
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
 
 input.on('line', (line) => {
@@ -31,6 +32,11 @@ input.on('line', (line) => {
 
   if (message.method === 'initialize') {
     respond(message.id, { serverInfo: { name: 'e2e-approval-panel', version: '1.0.0' } })
+    return
+  }
+
+  if (message.method === 'config/read') {
+    respond(message.id, { config: {}, layers: [], origins: {} })
     return
   }
 
@@ -44,9 +50,31 @@ input.on('line', (line) => {
     return
   }
 
+  if (message.method === 'account/login/start') {
+    const { type, apiKey } = message.params ?? {}
+    if (type !== 'apiKey' || typeof apiKey !== 'string' || !apiKey.startsWith('sk-fixture-')) {
+      emit({ id: message.id, error: { code: -32602, message: 'Expected the owned fixture key' } })
+      return
+    }
+    accountSignedIn = true
+    respond(message.id, { type: 'apiKey' })
+    return
+  }
+
+  if (message.method === 'account/logout') {
+    accountSignedIn = false
+    respond(message.id, {})
+    return
+  }
+
   if (message.method === 'turn/start') {
-    respond(message.id, { turnId })
-    emit({ method: 'turn/started', params: { threadId, turn: { id: turnId } } })
+    if (!accountSignedIn) {
+      emit({ id: message.id, error: { code: -32000, message: 'Fixture account is not signed in' } })
+      return
+    }
+    const turn = { id: turnId, status: 'inProgress', items: [], error: null }
+    respond(message.id, { turn })
+    emit({ method: 'turn/started', params: { threadId, turn } })
     if (scenario === 'file') emitFileChangeStarted()
     emit(approvalRequest())
     return

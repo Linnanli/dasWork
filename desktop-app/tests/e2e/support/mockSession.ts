@@ -9,6 +9,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 
+import { privateSessionSchema } from '../../../src/main/auth/SessionStore'
+import { workbenchProfilePath } from '../../../src/main/auth/workbenchProfile'
+
 const exec = promisify(execFile)
 
 export type MockGatewayStage =
@@ -20,6 +23,7 @@ export type MockGatewayStage =
 export type MockSession = {
   baseUrl: string
   caPath: string
+  workbenchCodexHome: string
   nativeLauncher?: string
   nativeCommandPath: string
   close(): Promise<void>
@@ -27,6 +31,7 @@ export type MockSession = {
 
 /** Synthetic identity/catalog/provider only; Main, private helper and app-server remain real. */
 export async function startMockSession(
+  profile: string,
   provider: RequestListener,
   capabilities: string[],
   modelApiBasePath: string,
@@ -207,11 +212,15 @@ export async function startMockSession(
       )
     )
     const baseUrl = 'https://127.0.0.1:' + (authority.address() as { port: number }).port
+    const workbenchCodexHome = join(
+      workbenchProfilePath(profile, privateSessionSchema.parse({ ...session, baseUrl })),
+      'codex'
+    )
     if (windows) {
       // Enterprise creation adds argv and launches codex.exe directly. The
       // fixture executable forwards stdio and supplies the CA to the pinned CLI.
       await writeWindowsCodexLauncher(root, native)
-      return { baseUrl, caPath: tls.caPath, nativeCommandPath: root, close }
+      return { baseUrl, caPath: tls.caPath, workbenchCodexHome, nativeCommandPath: root, close }
     }
     const quote = (value: string): string => "'" + value.replaceAll("'", "'\\''") + "'"
     const nativeLauncher = join(root, 'native-app-server')
@@ -236,6 +245,7 @@ export async function startMockSession(
     return {
       baseUrl,
       caPath: tls.caPath,
+      workbenchCodexHome,
       nativeLauncher,
       nativeCommandPath: root,
       close

@@ -180,6 +180,7 @@ app.whenReady().then(() => {
     height: 720,
     show: false,
     webPreferences: {
+      backgroundThrottling: false,
       contextIsolation: false,
       nodeIntegration: false
     }

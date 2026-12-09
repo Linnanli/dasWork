@@ -1,5 +1,6 @@
-import { chmod, copyFile, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdtemp, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 type AppServerFixture = {
   pidPath: string
@@ -28,4 +29,32 @@ export async function installAppServerFixture(
     { mode: 0o600 }
   )
   return { CODEX_APP_SERVER_BIN: executablePath }
+}
+
+/** Fixtures own their controls even when production starts them with a private environment. */
+export async function configureAppServerFixture(
+  directory: string,
+  environment?: NodeJS.ProcessEnv
+): Promise<string | undefined> {
+  const entry = environment?.CODEX_APP_SERVER_BIN
+  if (!entry?.endsWith('.mjs')) return
+
+  const controls = Object.entries(environment ?? {}).filter(
+    ([key, value]) => key.startsWith('DASWORK_E2E_') && typeof value === 'string'
+  )
+  if (controls.length === 0) return
+
+  const fixtureDirectory = await mkdtemp(join(directory, 'server-fixture-'))
+  const executable = join(fixtureDirectory, 'launch.mjs')
+  await writeFile(
+    executable,
+    [
+      '#!/usr/bin/env node',
+      `Object.assign(process.env, ${JSON.stringify(Object.fromEntries(controls))})`,
+      `await import(${JSON.stringify(pathToFileURL(entry).href)})`,
+      ''
+    ].join('\n'),
+    { mode: 0o700 }
+  )
+  return executable
 }
