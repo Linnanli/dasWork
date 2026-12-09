@@ -117,7 +117,7 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
         response.end(JSON.stringify(nextResponse.body))
         return
       }
-      await writeResponsesStream(response, nextResponse)
+      await writeResponsesStream(response, useAdvertisedCommandTool(capturedRequest, nextResponse))
       return
     }
 
@@ -373,6 +373,37 @@ function writeJson(response: ServerResponse, payload: unknown): void {
     'access-control-allow-origin': '*'
   })
   response.end(JSON.stringify(payload))
+}
+
+// The locked app-server can advertise unified exec instead of the shell command tool.
+function useAdvertisedCommandTool(
+  request: MockRequest,
+  step: ResponsesStreamStep
+): ResponsesStreamStep {
+  const body: unknown = JSON.parse(request.body)
+  const tools = isRecord(body) && Array.isArray(body.tools) ? body.tools : []
+  const toolNames = tools.filter(isRecord).map((tool) => tool.name)
+  if (toolNames.includes('shell_command') || !toolNames.includes('exec_command')) return step
+
+  const events = step.events.map((event) => {
+    const item = event.item
+    if (!isRecord(item) || item.type !== 'function_call' || item.name !== 'shell_command') {
+      return event
+    }
+    if (typeof item.arguments !== 'string') return event
+    const args: unknown = JSON.parse(item.arguments)
+    if (!isRecord(args) || typeof args.command !== 'string') return event
+    const { command, timeout_ms, ...options } = args
+    return {
+      ...event,
+      item: {
+        ...item,
+        name: 'exec_command',
+        arguments: JSON.stringify({ ...options, cmd: command, yield_time_ms: timeout_ms })
+      }
+    }
+  })
+  return { ...step, events }
 }
 
 async function writeResponsesStream(
