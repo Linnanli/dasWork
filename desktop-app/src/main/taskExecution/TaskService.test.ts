@@ -35,6 +35,7 @@ import {
 } from './GenerationLifecycle'
 const secrets = {
   isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => 'gnome_libsecret',
   encryptString: (v: string) => Buffer.from(v),
   decryptString: (v: Buffer) => v.toString()
 }

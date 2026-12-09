@@ -20,12 +20,12 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-/** Original facts must stay separate from the unavailable report contract. */
+/** Original facts are available only through the native routes. */
 class NativeModelCheckReadControllerTest {
     private static final String HEADER = "X-Daswork-AI-Contract";
     private static final String VERSION = "LITELLM_NATIVE_V1";
 
-    @Test void originalFactsDoNotMasqueradeAsCheckReports() throws Exception {
+    @Test void servesOriginalFactsAndKeepsRetiredReportRoutesUnavailable() throws Exception {
         var actor = new EnterpriseActor(1, "admin", EnterpriseActor.ADMIN, EnterpriseActor.NORMAL, 1,
             EnterpriseActor.WEB);
         var sessions = mock(EnterpriseSessions.class);
@@ -75,17 +75,15 @@ class NativeModelCheckReadControllerTest {
         assertEquals(404, mvc.perform(post("/enterprise/ai/native-model-checks/" + operationId + "/key:refresh"))
             .andReturn().getResponse().getStatus());
 
-        var report = mvc.perform(get("/enterprise/ai/models/100/checks").header(HEADER, VERSION))
-            .andReturn().getResponse();
-        assertEquals(503, report.getStatus());
-        assertEquals("CAPABILITY_UNAVAILABLE", report.getContentAsString());
-        assertEquals(503, mvc.perform(get("/enterprise/ai/models/100/checks"))
+        assertEquals(404, mvc.perform(get("/enterprise/ai/models/100/checks").header(HEADER, VERSION))
             .andReturn().getResponse().getStatus());
-        assertEquals(503, mvc.perform(post("/enterprise/ai/models/100/checks").header(HEADER, VERSION))
+        assertEquals(404, mvc.perform(get("/enterprise/ai/models/100/checks"))
             .andReturn().getResponse().getStatus());
-        assertEquals(503, mvc.perform(get("/enterprise/ai/model-checks/" + checkId).header(HEADER, VERSION))
+        assertEquals(404, mvc.perform(post("/enterprise/ai/models/100/checks").header(HEADER, VERSION))
             .andReturn().getResponse().getStatus());
-        assertEquals(503, mvc.perform(get("/enterprise/ai/model-checks/" + checkId))
+        assertEquals(404, mvc.perform(get("/enterprise/ai/model-checks/" + checkId).header(HEADER, VERSION))
+            .andReturn().getResponse().getStatus());
+        assertEquals(404, mvc.perform(get("/enterprise/ai/model-checks/" + checkId))
             .andReturn().getResponse().getStatus());
         assertEquals(404, mvc.perform(get("/enterprise/ai/native-model-checks/by-check-id/" + checkId))
             .andReturn().getResponse().getStatus());

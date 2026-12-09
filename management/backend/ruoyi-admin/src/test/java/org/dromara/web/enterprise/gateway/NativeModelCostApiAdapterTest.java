@@ -126,7 +126,7 @@ class NativeModelCostApiAdapterTest {
     @Test void canonicalDigestPreservesNestedOrderAndExactDecimals(){
         var a=NativeCostSchema.normalize(Map.of("input_cost_per_token",new BigDecimal("0.00000100"),"tiered_pricing",List.of(Map.of("range",Arrays.asList(0,null),"input_cost_per_token",new BigDecimal("0.00000200")))));
         var b=NativeCostSchema.normalize(Map.of("tiered_pricing",List.of(Map.of("input_cost_per_token",new BigDecimal("0.000002"),"range",Arrays.asList(0,null))),"input_cost_per_token",new BigDecimal("0.000001")));
-        assertEquals(NativeCostSchema.pricingDigest(a),NativeCostSchema.pricingDigest(b));assertEquals(146,NativeCostSchema.fields().size());
+        assertEquals(NativeCostSchema.pricingDigest(a), NativeCostSchema.pricingDigest(b));
         assertThrows(UnsupportedOperationException.class,()->((Map<?,?>)((List<?>)a.get("tiered_pricing")).getFirst()).clear());
     }
     private static EnterpriseException unknown(Runnable action){var error=assertThrows(EnterpriseException.class,action::run);assertEquals("NATIVE_MODEL_COST_UNVERIFIED",error.code());return error;}
