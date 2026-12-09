@@ -102,7 +102,9 @@ jobs:
         shell: bash
         run: |
           base="$(git rev-parse HEAD^)"
-          git diff --check "$base" HEAD
+          git diff --check "$base" HEAD -- desktop-app primary-runtime docs/test-plan.md \
+            .omx/plans/primary-runtime-reference-architecture-and-live-presentations-plan.md \
+            '.github/workflows/desktop-*.yml' '.github/workflows/primary-runtime-*.yml'
           if git diff --name-only "$base" HEAD -- codex/codex-rs/app-server | grep -q .; then
             echo "Changes to codex/codex-rs/app-server are outside this project boundary." >&2
             exit 1

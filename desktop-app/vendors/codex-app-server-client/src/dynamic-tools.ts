@@ -67,7 +67,7 @@ export interface DynamicToolsDispatcherSettings
     }) => void;
 }
 
-function toTextResult(message: string, success: boolean): CodexToolCallResult 
+function toTextResult(message: string, success: boolean): CodexToolCallResult
 {
     const contentItems: CodexToolResultContentItem[] = [{ type: "inputText", text: message }];
     return { success, contentItems };
@@ -189,7 +189,7 @@ interface DynamicToolRegistration
     definition?: DynamicToolDefinition | undefined;
 }
 
-export class DynamicToolsDispatcher 
+export class DynamicToolsDispatcher
 {
     private readonly registrations = new Map<string, DynamicToolRegistration>();
     private readonly timeoutMs: number;
@@ -319,7 +319,7 @@ export class DynamicToolsDispatcher
         return rootTools;
     }
 
-    attach(client: AppServerClient): () => void 
+    attach(client: AppServerClient): () => void
     {
         return client.onToolCallRequest(async (params) => this.dispatch(params));
     }
@@ -331,7 +331,7 @@ export class DynamicToolsDispatcher
     {
         const toolName = params.tool ?? params.toolName;
 
-        if (!toolName) 
+        if (!toolName)
         {
             this.onDebugEvent?.({
                 event: "dynamic-tool-missing-name",
@@ -388,7 +388,7 @@ export class DynamicToolsDispatcher
             },
         });
 
-        try 
+        try
         {
             const externalSignal = options.signal ?? paramsSignal(params);
 
@@ -418,7 +418,7 @@ export class DynamicToolsDispatcher
 
             return result;
         }
-        catch (error) 
+        catch (error)
         {
             const message = error instanceof Error ? error.message : "Dynamic tool execution failed.";
 

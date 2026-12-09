@@ -50,7 +50,8 @@ test.describe('packaged local media smoke', () => {
     app = await launchApp(backend, [], {
       executablePath: packagedExecutable,
       args: [],
-      cwd: process.cwd()
+      cwd: process.cwd(),
+      environment: { CODEX_APP_SERVER_BIN: undefined }
     })
     const page = await app.firstWindow()
 
