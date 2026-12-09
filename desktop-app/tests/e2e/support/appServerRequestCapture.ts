@@ -1,7 +1,8 @@
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { appRoot, cleanupTempDirs, e2eTempRoot } from './app'
+import { cleanupTempDirs, e2eTempRoot } from './app'
+import { installAppServerFixture } from './appServerFixture'
 
 export type AppServerRequestCapture = {
   environment: NodeJS.ProcessEnv
@@ -16,11 +17,10 @@ export async function createAppServerRequestCapture(): Promise<AppServerRequestC
   await writeFile(requestLogPath, '', 'utf8')
 
   return {
-    environment: {
-      CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-      DASWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-      DASWORK_E2E_APP_SERVER_REQUEST_LOG_PATH: requestLogPath
-    },
+    environment: await installAppServerFixture(directory, {
+      pidPath,
+      requestLogPath
+    }),
     requestParams: async (method) => {
       const requests = await readAppServerRequests(requestLogPath)
       return requests.flatMap((request) =>

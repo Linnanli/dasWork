@@ -16,7 +16,7 @@ import {
   assistantMessageResponse,
   deferred,
   isResponsesUrl,
-  shellCommandResponse,
+  execCommandResponse,
   startMockBackend,
   webSearchResponse
 } from './support/mockBackend'
@@ -192,9 +192,9 @@ test('renders web search and exploration render units through the real desktop c
     modelApiBasePath: '/api/codex',
     responses: [
       webSearchResponse('resp-web-search-tool', 'web-run-1', query),
-      shellCommandResponse('resp-exploration-tool', 'call-read-package', {
-        command: 'cat package.json',
-        timeout_ms: 5000
+      execCommandResponse('resp-exploration-tool', 'call-read-package', {
+        cmd: 'cat package.json',
+        yield_time_ms: 5000
       }),
       assistantMessageResponse(
         'resp-render-unit-final',

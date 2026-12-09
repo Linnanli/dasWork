@@ -13,6 +13,7 @@ import {
   collectRendererLogs,
   launchApp
 } from './support/app'
+import { installAppServerFixture } from './support/appServerFixture'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
 import { planAssert } from '../../scripts/lib/test-plan-assertions.mjs'
 import {
@@ -58,13 +59,11 @@ test('P002-E2E-01 restores the local conversation when reload precedes thread bi
   let app: ElectronApplication | undefined
   try {
     app = await launchApp(backend, logs, {
-      environment: {
-        CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-        DASWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-        DASWORK_E2E_HELD_THREAD_START_PATH: heldThreadStartPath,
-        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand,
-        DASWORK_E2E_RELEASE_THREAD_START_PATH: releaseThreadStartPath
-      }
+      environment: await installAppServerFixture(wrapperDirectory, {
+        pidPath,
+        heldThreadStartPath,
+        releaseThreadStartPath
+      })
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
@@ -950,11 +949,7 @@ test('C23 @terminal-failure crashes the active Desktop shared app-server transpo
 
   try {
     app = await launchApp(backend, logs, {
-      environment: {
-        CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-        DASWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand
-      }
+      environment: await installAppServerFixture(pidDirectory, { pidPath })
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)

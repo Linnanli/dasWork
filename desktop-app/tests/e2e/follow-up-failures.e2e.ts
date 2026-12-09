@@ -25,7 +25,7 @@ import {
   providerResponseBodies,
   responseCompleted,
   responseCreated,
-  shellCommandResponse,
+  execCommandResponse,
   startMockBackend,
   type MockBackend,
   type ResponsesStep,
@@ -161,9 +161,9 @@ async function runCompletedToolAndAcceptedSteerRecoveryScenario(
         beforeEvent: (_event, index) =>
           index === initialResponse.events.length - 1 ? releaseInitialResponse.promise : undefined
       },
-      shellCommandResponse('resp-follow-up-failure-tool', 'call-follow-up-failure-pwd', {
-        command: 'pwd',
-        timeout_ms: 5_000,
+      execCommandResponse('resp-follow-up-failure-tool', 'call-follow-up-failure-pwd', {
+        cmd: 'pwd',
+        yield_time_ms: 5_000,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E executes the recovery fixture command outside the Linux runner sandbox'
       }),
@@ -953,8 +953,8 @@ test('C21/F19 @terminal-failure releases the UI when the next response hangs aft
   await runSingleConversationScenario(
     testInfo,
     [
-      shellCommandResponse('resp-tool-then-hang-tool', 'call-tool-then-hang', {
-        command: 'pwd',
+      execCommandResponse('resp-tool-then-hang-tool', 'call-tool-then-hang', {
+        cmd: 'pwd',
         sandbox_permissions: 'require_escalated',
         justification: 'E2E executes the terminal fixture command outside the Linux runner sandbox'
       }),

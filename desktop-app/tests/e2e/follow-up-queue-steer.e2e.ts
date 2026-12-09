@@ -6,13 +6,13 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
 
 import {
-  appRoot,
   attachDiagnostics,
   cleanupTempDirs,
   closeApp,
   collectRendererLogs,
   launchApp
 } from './support/app'
+import { installAppServerFixture } from './support/appServerFixture'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
 import { expectTerminalScenario } from './support/terminalScenario'
 import { planAssert } from '../../scripts/lib/test-plan-assertions.mjs'
@@ -22,8 +22,6 @@ import {
   providerResponseBodies,
   startMockBackend
 } from './support/mockBackend'
-
-const realCodexCommand = process.env.DASWORK_E2E_REAL_CODEX_BIN || 'codex'
 
 const onePixelPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -977,13 +975,11 @@ test('M05/E07 @recovery returns an explicitly rejected steer to its original que
 
   try {
     app = await launchApp(backend, logs, {
-      environment: {
-        CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-        DASWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand,
-        DASWORK_E2E_HELD_STEER_REQUEST_PATH: heldSteerRequestPath,
-        DASWORK_E2E_ORIGINAL_TURN_COMPLETED_PATH: originalTurnCompletedPath
-      }
+      environment: await installAppServerFixture(pidDirectory, {
+        pidPath,
+        heldSteerRequestPath,
+        originalTurnCompletedPath
+      })
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
