@@ -63,7 +63,7 @@ export type AppReadinessSnapshot = {
 
 export async function launchApp(
   backend: Pick<MockBackend, 'baseUrl'> &
-    Partial<Pick<MockBackend, 'modelApiBasePath' | 'capabilities' | 'openSession'>>,
+    Partial<Pick<MockBackend, 'capabilities' | 'openSession'>>,
   logs: string[],
   options: LaunchAppOptions = {}
 ): Promise<ElectronApplication> {

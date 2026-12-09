@@ -34,7 +34,6 @@ export async function startMockSession(
   profile: string,
   provider: RequestListener,
   capabilities: string[],
-  modelApiBasePath: string,
   gatewayStages: Set<MockGatewayStage>
 ): Promise<MockSession> {
   const root = await mkdtemp(join(tmpdir(), 'daswork-e2e-session-'))
@@ -65,8 +64,7 @@ export async function startMockSession(
         return
       }
       // Only this owned mock server handles Responses; no external model connection is made.
-      if (request.url?.startsWith('/v1/'))
-        request.url = modelApiBasePath + request.url.slice('/v1'.length)
+      if (request.url?.startsWith('/v1/')) request.url = request.url.slice('/v1'.length)
       gatewayStages.add('REQUEST_FORWARDED')
       provider(request, response)
     })

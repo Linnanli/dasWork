@@ -17,7 +17,6 @@ export type MockRequest = {
 
 export type MockBackend = {
   baseUrl: string
-  modelApiBasePath: string
   capabilities: string[]
   requests: MockRequest[]
   gatewayStages: ReadonlySet<MockGatewayStage>
@@ -27,8 +26,6 @@ export type MockBackend = {
 
 export type MockBackendOptions = {
   responses: Array<ResponsesStep | ResponsesStepFactory>
-  searchResponses?: unknown[]
-  modelApiBasePath?: string
   capabilities?: string[]
 }
 
@@ -66,7 +63,6 @@ export type ResponseEvent = {
 export async function startMockBackend(options: MockBackendOptions): Promise<MockBackend> {
   const requests: MockRequest[] = []
   const responses = [...options.responses]
-  const searchResponses = [...(options.searchResponses ?? [])]
   const activeResponses = new Set<ServerResponse>()
   const sessions = new Map<string, MockSession>()
   const gatewayStages = new Set<MockGatewayStage>()
@@ -89,14 +85,6 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
         object: 'list',
         data: [{ id: 'qwen3.7-plus', object: 'model', created: 0, owned_by: 'qwen' }]
       })
-      return
-    }
-
-    if (request.method === 'POST' && request.url === '/api/codex/alpha/search') {
-      writeJson(
-        response,
-        searchResponses.shift() ?? { encrypted_output: 'ciphertext', output: 'Search result' }
-      )
       return
     }
 
@@ -131,7 +119,6 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
 
   return {
     baseUrl: serverBaseUrl(server),
-    modelApiBasePath: options.modelApiBasePath ?? '',
     capabilities: options.capabilities ?? ['text'],
     requests,
     gatewayStages,
@@ -142,7 +129,6 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
         profile,
         handler,
         options.capabilities ?? ['text'],
-        options.modelApiBasePath ?? '',
         gatewayStages
       )
       sessions.set(profile, session)
@@ -159,7 +145,7 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
 }
 
 export function isResponsesUrl(url: string | undefined): boolean {
-  return url === '/responses' || url === '/api/codex/responses'
+  return url === '/responses'
 }
 
 export function assistantMessageResponse(
@@ -288,31 +274,6 @@ export function applyPatchResponse(
   return execCommandResponse(responseId, callId, {
     cmd: `apply_patch <<'EOF'\n${patch}\nEOF`
   })
-}
-
-export function webSearchResponse(
-  responseId: string,
-  callId: string,
-  query: string
-): ResponsesStreamStep {
-  return {
-    events: [
-      responseCreated(responseId),
-      {
-        type: 'response.output_item.done',
-        item: {
-          type: 'function_call',
-          call_id: callId,
-          namespace: 'web',
-          name: 'run',
-          arguments: JSON.stringify({
-            search_query: [{ q: query }]
-          })
-        }
-      },
-      responseCompleted(responseId)
-    ]
-  }
 }
 
 export function providerResponseBodies(backend: MockBackend): unknown[] {

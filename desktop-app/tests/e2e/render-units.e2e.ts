@@ -15,12 +15,12 @@ import {
   applyPatchResponse,
   assistantMessageResponse,
   deferred,
+  functionCallOutputText,
   isResponsesUrl,
   execCommandResponse,
-  startMockBackend,
-  webSearchResponse
+  providerResponseBodies,
+  startMockBackend
 } from './support/mockBackend'
-import { writeFakeChatGptAuth, writeStandaloneWebSearchConfig } from './support/authFixtures'
 
 test('renders completed code-comment directives as one expandable review card', async ({
   browserName
@@ -188,32 +188,36 @@ test('renders web search and exploration render units through the real desktop c
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
   const query = 'render unit parity e2e'
+  const callId = 'call-read-package'
+  const searchAndExplore = execCommandResponse('resp-search-and-explore', callId, {
+    cmd: 'cat package.json',
+    yield_time_ms: 5000
+  })
+  searchAndExplore.events.splice(1, 0, {
+    type: 'response.output_item.done',
+    output_index: 0,
+    item: {
+      type: 'web_search_call',
+      id: 'ws-hosted-search',
+      status: 'completed',
+      action: { type: 'search', query }
+    }
+  })
   const backend = await startMockBackend({
-    modelApiBasePath: '/api/codex',
     responses: [
-      webSearchResponse('resp-web-search-tool', 'web-run-1', query),
-      execCommandResponse('resp-exploration-tool', 'call-read-package', {
-        cmd: 'cat package.json',
-        yield_time_ms: 5000
-      }),
+      searchAndExplore,
       assistantMessageResponse(
         'resp-render-unit-final',
         'msg-render-unit-final',
         'Web search and exploration render units complete'
       )
-    ],
-    searchResponses: [{ encrypted_output: 'ciphertext', output: 'Search result' }]
+    ]
   })
   const logs: string[] = []
   let app: ElectronApplication | undefined
 
   try {
-    app = await launchApp(backend, logs, {
-      configureCodexHome: async (codexHomeDir) => {
-        await writeStandaloneWebSearchConfig(codexHomeDir, backend)
-        await writeFakeChatGptAuth(codexHomeDir)
-      }
-    })
+    app = await launchApp(backend, logs)
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
 
@@ -237,19 +241,12 @@ test('renders web search and exploration render units through the real desktop c
     await expect(page.locator('[data-slot="web-search-details"]')).toContainText(query)
     await expect(page.locator('[data-slot="web-search-details"]')).toContainText('已搜索网页')
     await expect(activityGroup).toContainText('package.json')
-    const searchRequest = backend.requests.find(
-      (request) => request.method === 'POST' && request.url === '/api/codex/alpha/search'
-    )
-    expect(searchRequest).toBeDefined()
-    if (!searchRequest) throw new Error('Expected standalone web search request')
-
-    const searchBody = JSON.parse(searchRequest.body) as {
-      commands?: { search_query?: Array<{ q?: string }> }
-    }
-    expect(searchBody.commands?.search_query?.[0]?.q).toBe(query)
-    expect(
-      backend.requests.filter((request) => request.method === 'POST' && isResponsesUrl(request.url))
-    ).toHaveLength(3)
+    const requests = providerResponseBodies(backend)
+    expect(requests).toHaveLength(2)
+    expect(requests[0]).toMatchObject({
+      tools: expect.arrayContaining([{ type: 'web_search', external_web_access: false }])
+    })
+    expect(functionCallOutputText(requests[1], callId)).toContain('daswork')
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)

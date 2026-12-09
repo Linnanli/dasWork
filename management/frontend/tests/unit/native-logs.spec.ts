@@ -57,7 +57,7 @@ test('企业上海日汇总覆盖整次查询，冲突或旧响应只隐藏汇�
     { shanghaiDate: '2026-10-22', metrics: { ...metrics(), rawAmount: '0.000060599999999999996' } }];
   const reply = { ...fixture(), query: range, total: 2, totalPages: 2, organizationDays };
   expect((await load(reply).getNativeLogs(range)).organizationDays).toEqual(organizationDays);
-  for (const badDays of [undefined, [organizationDays[1]], [...organizationDays].reverse(),
+  for (const badDays of [undefined, [organizationDays[1]], [organizationDays[1], organizationDays[0]],
     [organizationDays[0], { ...organizationDays[1], metrics: { ...metrics(), successfulRows: '0', failedRows: '1' } }]]) {
     const view = await load({ ...reply, organizationDays: badDays }).getNativeLogs(range);
     expect(view.rows).toHaveLength(1);
