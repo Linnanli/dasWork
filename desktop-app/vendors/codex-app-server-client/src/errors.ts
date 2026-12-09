@@ -30,6 +30,10 @@ export function isCodedCodexProviderError(error: unknown): error is CodedCodexPr
   return isCodexProviderError(error) && isCodexProviderErrorCode(error.code)
 }
 
+export function isCodexTransportLossCode(code: unknown): boolean {
+  return code === 'app_server_transport_closed' || code === 'app_server_transport_terminated'
+}
+
 /** Base error type for this provider package. */
 export class CodexProviderError extends Error {
   readonly code?: string | number

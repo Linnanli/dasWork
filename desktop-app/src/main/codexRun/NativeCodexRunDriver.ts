@@ -19,6 +19,8 @@ import {
   type CodexRunEvent,
   type ThreadGoalSetResponse,
   TurnLifecycleNormalizer,
+  CodexProviderError,
+  isCodexTransportLossCode,
   JsonRpcError
 } from '@daswork/codex-app-server-client'
 
@@ -114,15 +116,21 @@ export class NativeCodexRunDriver {
     const queue = new AsyncEventQueue<CodexRunEvent>()
     const session = deferred<NativeCodexRunSession>()
     const operation = this.run(input, queue, session.resolve, session.reject)
-    let completed = false
     return {
       events: {
         async *[Symbol.asyncIterator]() {
+          let interruptOnExit = true
           try {
             yield* queue
-            completed = true
+            interruptOnExit = false
+          } catch (error) {
+            // A lost connection cannot carry a Stop. The original run still owns cleanup.
+            interruptOnExit = !(
+              error instanceof CodexProviderError && isCodexTransportLossCode(error.code)
+            )
+            throw error
           } finally {
-            if (!completed) {
+            if (interruptOnExit) {
               const control = await session.promise.catch(() => undefined)
               void control?.interrupt().catch(() => undefined)
               queue.end()

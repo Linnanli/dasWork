@@ -1,8 +1,10 @@
 import type { PrepareNativeRunContext } from './NativeRunContext'
 import type { UIMessage, UIMessageChunk } from 'ai'
-import type {
-  CollaborationMode,
-  CodexExistingTurnRecoveryState
+import {
+  CodexProviderError,
+  isCodedCodexProviderError,
+  type CollaborationMode,
+  type CodexExistingTurnRecoveryState
 } from '@daswork/codex-app-server-client'
 
 import type { LocalClientModel } from '../localModels/LocalClientModel'
@@ -200,6 +202,8 @@ export function createNativeCodexRunDriver(
   }
 }
 
+const enterpriseCallError = '企业模型调用未完成，请核对本次调用状态。'
+
 async function* mapNativeEventsToUiChunks(
   events: AsyncIterable<Parameters<CodexUiMessageAdapter['map']>[0]>,
   options?: Parameters<CodexRunDriverResult['toUIMessageStream']>[0],
@@ -216,7 +220,7 @@ async function* mapNativeEventsToUiChunks(
                 ['threadId', 'turnId', 'messagePhase'].includes(key)
               )
             ),
-            ...(event.type === 'error' ? { error: '企业模型调用未完成，请核对本次调用状态。' } : {})
+            ...(event.type === 'error' ? { error: enterpriseCallError } : {})
           }
         : event
       for (const chunk of adapter.map(projected)) yield chunk
@@ -237,17 +241,16 @@ async function* mapNativeEventsToUiChunks(
                 .slice(0, 3)
             : undefined
       })
+    const safeError = enterprise
+      ? new CodexProviderError(enterpriseCallError, {
+          code: isCodedCodexProviderError(error) ? error.code : undefined
+        })
+      : error
     yield {
       type: 'error',
       errorText:
-        options?.onError?.(
-          enterprise ? new Error('企业模型调用未完成，请核对本次调用状态。') : error
-        ) ??
-        (enterprise
-          ? '企业模型调用未完成，请核对本次调用状态。'
-          : error instanceof Error
-            ? error.message
-            : String(error))
+        options?.onError?.(safeError) ??
+        (safeError instanceof Error ? safeError.message : String(safeError))
     }
   }
 }

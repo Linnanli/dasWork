@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { type UIMessage, type UIMessageChunk } from 'ai'
 import {
+  isCodexTransportLossCode,
   type CollaborationModeMask,
   type CodexAgentLifecycleEvent,
   type CodexHistoryClient,
@@ -887,6 +888,9 @@ export class CodexChatRuntimeService {
               break
             }
             this.clearTurnInactivityWatchdog(activeRun)
+            if (this.authorizedModels && isCodexTransportLossCode(runErrorCode)) {
+              await this.observeCanonicalOutcome(activeRun)
+            }
             streamFailed = true
             terminalEvent = { type: 'error', error: errorMessage(chunk.errorText) }
             break
@@ -1265,16 +1269,8 @@ export class CodexChatRuntimeService {
   private async reconcileCanonicalOutcome(run: ActiveConversationRun): Promise<void> {
     if (run.turnOutcome || run.terminalDelivered || !run.threadId) return
 
-    let outcome: ActiveConversationRun['turnOutcome']
-    try {
-      if (run.turnId) outcome = await this.readCanonicalTurnOutcome(run.threadId, run.turnId)
-    } catch (error) {
-      console.warn('failed to reconcile stopped turn outcome', error)
-    }
-
-    if (outcome) {
-      this.setCanonicalOutcome(run, outcome, 'history-reconciliation')
-    } else if (!run.canonicalResolutionError) {
+    await this.observeCanonicalOutcome(run)
+    if (!run.turnOutcome && !run.canonicalResolutionError) {
       run.canonicalResolutionError =
         run.interruptReason === 'turn-inactivity-timeout'
           ? turnInactivityTimeoutError
@@ -1285,6 +1281,29 @@ export class CodexChatRuntimeService {
     // (or an explicit unknown error). Abort only now to release a provider
     // stream whose matching notification was lost.
     run.abortController.abort()
+  }
+
+  private async observeCanonicalOutcome(run: ActiveConversationRun): Promise<void> {
+    if (run.turnOutcome || run.terminalDelivered || !run.threadId || !run.turnId) return
+    const turnId = run.turnId
+    try {
+      const outcome = await this.readCanonicalTurnOutcome(run.threadId, turnId)
+      if (!outcome || run.terminalDelivered || run.turnId !== turnId) return
+      if (
+        outcome === 'completed' &&
+        run.runKind === 'goal' &&
+        !run.goalReachedTerminalStatus &&
+        !run.interruptReason
+      ) {
+        return
+      }
+      this.setCanonicalOutcome(run, outcome, 'history-reconciliation')
+    } catch {
+      console.warn('failed to reconcile original turn outcome', {
+        threadId: run.threadId,
+        turnId
+      })
+    }
   }
 
   private setCanonicalOutcome(
@@ -2768,7 +2787,7 @@ function canResumeActiveTurnAfterTransportError(
   ) {
     return false
   }
-  return code === 'app_server_transport_closed' || code === 'app_server_transport_terminated'
+  return isCodexTransportLossCode(code)
 }
 
 type CodexRunRecoveryErrorCode =
