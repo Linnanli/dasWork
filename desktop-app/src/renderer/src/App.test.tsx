@@ -1011,7 +1011,7 @@ vi.mock('@assistant-ui/react', () => {
     },
     on: () => vi.fn(),
     composer: () => ({
-      getState: () => ({ runConfig: undefined }),
+      getState: () => ({ ...composerState, runConfig: undefined }),
       addAttachment: vi.fn(async () => undefined),
       reset: vi.fn(async () => {
         composerState.attachments = []
@@ -1621,6 +1621,58 @@ describe('App composer', () => {
 
     expect(window.desktopApp.followUps.enqueue).toHaveBeenCalledOnce()
     expect(window.desktopApp.followUps.steerItem).toHaveBeenCalledOnce()
+    expect(composerState.text).toBe('')
+  })
+
+  it('preserves a new draft when the previous follow-up finishes enqueueing', async () => {
+    runtimeState.activeConversation = {
+      conversationId: 'conversation-draft',
+      threadId: 'thread-draft',
+      cwd: '/repo',
+      projectSelection: { projectKind: 'path', path: '/repo' }
+    }
+    runtimeState.activeEntry.context = runtimeState.activeConversation
+    assistantThreadState.isRunning = true
+    composerState.text = 'First follow-up'
+    composerState.isEmpty = false
+    runtimeState.activeEntry.draft = composerState.text
+    const queue = {
+      version: 2 as const,
+      revision: 0,
+      conversationKey: 'thread-draft',
+      defaultMode: 'queue' as const,
+      archived: false,
+      items: []
+    }
+    const submission = Promise.withResolvers<typeof queue>()
+    const enqueue = vi.mocked(window.desktopApp.followUps.enqueue)
+    vi.mocked(window.desktopApp.followUps.getState).mockResolvedValue(queue)
+    enqueue.mockReturnValueOnce(submission.promise).mockResolvedValue({ ...queue, revision: 2 })
+
+    await renderApp()
+    const submit = container.querySelector<HTMLButtonElement>('button[aria-label="将追问加入队列"]')
+    await act(async () => submit?.click())
+    expect(enqueue).toHaveBeenNthCalledWith(
+      1,
+      'thread-draft',
+      expect.objectContaining({ text: 'First follow-up' }),
+      'queue'
+    )
+
+    await act(async () => {
+      composerState.text = 'Next follow-up'
+      root.render(<App />)
+      submission.resolve({ ...queue, revision: 1 })
+    })
+    expect(composerState.text).toBe('Next follow-up')
+
+    await act(async () => submit?.click())
+    expect(enqueue).toHaveBeenNthCalledWith(
+      2,
+      'thread-draft',
+      expect.objectContaining({ text: 'Next follow-up' }),
+      'queue'
+    )
     expect(composerState.text).toBe('')
   })
 

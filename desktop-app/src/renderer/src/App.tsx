@@ -3609,6 +3609,8 @@ function ComposerBody({
   )
   const enqueueRunningFollowUp = useCallback(
     async (mode: FollowUpMode) => {
+      const composer = aui.composer()
+      const { text, attachments } = composer.getState()
       const id = editingFollowUp?.itemId ?? crypto.randomUUID()
       const cwd = resolveComposerCwd(activeConversation, projectState) ?? null
       const selection = effectiveProjectSelection
@@ -3620,8 +3622,8 @@ function ComposerBody({
       const hostId = selection?.projectKind === 'remote' ? selection.hostId : 'local'
       const snapshot = await createQueuedFollowUpSnapshot({
         id,
-        text: composerText,
-        attachments: composerAttachments,
+        text,
+        attachments,
         trustedContext:
           editingFollowUp?.trustedContext ??
           ({
@@ -3641,18 +3643,17 @@ function ComposerBody({
       if (editingFollowUp) {
         await followUps.commitEdit(editingFollowUp.itemId, snapshot)
         onEditingFollowUpChange(null)
-        await aui.composer().reset()
       } else {
         await followUps.enqueue(snapshot, mode)
-        await aui.composer().reset()
-        if (mode === 'steer') await onSteerFollowUp(id, snapshot)
       }
+      const currentDraft = composer.getState()
+      if (currentDraft.text === text && currentDraft.attachments === attachments)
+        await composer.reset()
+      if (!editingFollowUp && mode === 'steer') await onSteerFollowUp(id, snapshot)
     },
     [
       activeConversation,
       aui,
-      composerAttachments,
-      composerText,
       editingFollowUp,
       effectiveProjectSelection,
       followUps,
