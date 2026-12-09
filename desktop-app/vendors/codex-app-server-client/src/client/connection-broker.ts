@@ -123,8 +123,10 @@ export class CodexAppServerConnectionBroker {
     }
 
     this.channels.add(channel)
-    if (channel.threadId) {
-      this.bindChannelThread(channel, channel.threadId)
+    const threadId = channel.threadId
+    // Thread-scoped leases share notifications, while execution keeps request ownership.
+    if (threadId && !this.threadOwners.has(threadId)) {
+      this.bindChannelThread(channel, threadId)
     }
 
     try {
@@ -136,12 +138,12 @@ export class CodexAppServerConnectionBroker {
   }
 
   detach(channel: BrokerLogicalChannel): void {
-    const ownedThreadId = this.threadIdFor(channel)
+    const threadId = this.threadIdFor(channel)
     this.channels.delete(channel)
     this.releasePendingRequests(channel)
     this.releaseInitializeWaiters(channel)
-    if (ownedThreadId) {
-      this.continuations.delete(ownedThreadId)
+    if (threadId && this.threadOwners.get(threadId) === channel) {
+      this.continuations.delete(threadId)
     }
     this.channelThreadIds.delete(channel)
     this.removeOwnershipFor(channel)

@@ -123,6 +123,45 @@ describe('CodexAppServerConnection', () => {
     await connection.shutdown()
   })
 
+  it('keeps turn approvals on the execution channel during and after a history lease', async () => {
+    const physical = new MemoryTransport()
+    const connection = new CodexAppServerConnection({
+      transportFactory: () => physical
+    })
+    const threadId = 'thread-running'
+    const turnId = 'turn-running'
+    const execution = connection.createTransport()
+    const history = connection.createTransport({ threadId })
+    await execution.connect()
+    const executionPackets: JsonRpcMessage[] = []
+    const historyPackets: JsonRpcMessage[] = []
+
+    await execution.sendMessage({ id: 'start', method: 'turn/start', params: { threadId } })
+    const start = await waitForSentRequest(physical, 'turn/start')
+    physical.emit({ id: start.id, result: { turn: { id: turnId } } })
+    execution.on('message', (message) => executionPackets.push(message))
+
+    await history.connect()
+    history.on('message', (message) => historyPackets.push(message))
+    const started = { method: 'turn/started', params: { threadId, turn: { id: turnId } } }
+    const firstApproval = {
+      id: 'approval-during-read',
+      method: 'item/commandExecution/requestApproval',
+      params: { threadId, turnId }
+    }
+    const nextApproval = { ...firstApproval, id: 'approval-after-read' }
+    physical.emit(started)
+    physical.emit(firstApproval)
+    await history.disconnect()
+    physical.emit(nextApproval)
+
+    await execution.disconnect()
+    await connection.shutdown()
+
+    expect(historyPackets).toEqual([started])
+    expect(executionPackets).toEqual([started, firstApproval, nextApproval])
+  })
+
   it('routes registered host requests before thread owners while catalog requests remain pending', async () => {
     const physical = new MemoryTransport()
     const connection = new CodexAppServerConnection({
