@@ -12,6 +12,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -120,10 +121,14 @@ class GatewaySessionKeyDeliveryStoreTest {
 
     @Test void historicalTaskCopiesStillUseShortOneTimeConsumption() {
         var f = fixture();
+        Instant storedExpiry = Instant.now().plusSeconds(25).truncatedTo(ChronoUnit.MICROS);
         var c = new GatewayCredentialDeliveryStore.Context(UUID.randomUUID().toString(), UUID.randomUUID().toString(),
-            UUID.randomUUID().toString(), UUID.randomUUID().toString(), HASH, Instant.now().plusSeconds(25));
+            UUID.randomUUID().toString(), UUID.randomUUID().toString(), HASH, storedExpiry.plusNanos(999));
         String hash = f.store().publish(c, MATERIAL);
-        char[] copy = f.store().take(c, hash);
+        var persisted = new GatewayCredentialDeliveryStore.Context(
+            c.deliveryId(), c.credentialId(), c.sessionRef(), c.executionInstanceId(), HASH, storedExpiry);
+        assertEquals(storedExpiry, c.expiresAt());
+        char[] copy = f.store().take(persisted, hash);
         try { assertArrayEquals(MATERIAL, copy); assertNull(f.held().get()); }
         finally { Arrays.fill(copy, '\0'); }
         assertThrows(EnterpriseException.class, () -> f.store().take(c, hash));

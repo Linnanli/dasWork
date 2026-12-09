@@ -303,7 +303,7 @@ public final class NativeV1AdminAdapter {
         var binding=new KeyBinding(text(row.get("org_id")),text(row.get("user_id")),text(row.get("team_id")),
             tags.stream().map(NativeV1AdminAdapter::text).toList(),number(metadata.get("dw_organization_version")),number(metadata.get("dw_policy_epoch")));
         var key = new LiteLlmAdminAdapter.NativeKey(fingerprint, spec.alias(), instant(row.get("expires")));
-        return Optional.of(new SessionAccessObservation(NativeSessionKeyContract.persistedIdentity(key), binding, blocked));
+        return Optional.of(new SessionAccessObservation(key.persistedIdentity(), binding, blocked));
     }
     /** Applies the current durable authorization write and verifies the original Key and expiry.
      * A lost reply is UNKNOWN and leaves reconciliation to the caller.
@@ -342,7 +342,10 @@ public final class NativeV1AdminAdapter {
     }
     /** Fixed-source /key/list uses UserAPIKeyAuth.org_id; generation accepts organization_id. */
     public Optional<LiteLlmAdminAdapter.NativeKey> lookup(KeySpecification spec){
-        return observeKeyModelAccess(spec).map(observed->{if(observed.blocked())throw unknown();return observed.key();});
+        return observeKeyModelAccess(spec).map(observed -> {
+            if (observed.blocked()) throw unknown();
+            return observed.key().persistedIdentity();
+        });
     }
     /** Read a blocked or active key without weakening the existing issue/delivery lookup. */
     public Optional<KeyModelAccessObservation> observeKeyModelAccess(KeySpecification spec){

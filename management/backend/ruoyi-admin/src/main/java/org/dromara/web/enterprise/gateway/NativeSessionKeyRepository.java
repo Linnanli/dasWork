@@ -96,7 +96,7 @@ public final class NativeSessionKeyRepository {
             var existing = locked(sessionRef);
             if (key == null || key.fingerprint() == null || !key.fingerprint().matches("[0-9a-f]{64}")
                 || key.expiresAt() == null || !existing.specification().alias().equals(key.alias())) throw conflict();
-            var identity = NativeSessionKeyContract.persistedIdentity(key);
+            var identity = key.persistedIdentity();
             if (existing.nativeKey() != null) {
                 if (!existing.nativeKey().equals(identity)) throw conflict();
                 return existing;

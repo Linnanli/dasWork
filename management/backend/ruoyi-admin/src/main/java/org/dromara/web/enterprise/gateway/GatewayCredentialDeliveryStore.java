@@ -11,13 +11,18 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /** Isolated Redis holds authenticated ciphertext. PG owns identity and original expiry for each delivery contract. */
 public final class GatewayCredentialDeliveryStore {
     public record Context(String deliveryId,String credentialId,String sessionRef,String executionInstanceId,String fingerprint,Instant expiresAt) {
-        public Context {AiJson.uuid(deliveryId);AiJson.uuid(credentialId);AiJson.uuid(sessionRef);AiJson.uuid(executionInstanceId);
-            if(fingerprint==null || !fingerprint.matches("[0-9a-f]{64}") || expiresAt==null)throw AiJson.invalid();}
+        public Context {
+            AiJson.uuid(deliveryId);AiJson.uuid(credentialId);AiJson.uuid(sessionRef);AiJson.uuid(executionInstanceId);
+            if(fingerprint==null || !fingerprint.matches("[0-9a-f]{64}") || expiresAt==null)throw AiJson.invalid();
+            // Issuance and claim must authenticate the same persisted deadline.
+            expiresAt = expiresAt.truncatedTo(ChronoUnit.MICROS);
+        }
         byte[] aad(){return ("DW_NATIVE_DELIVERY_V1\n"+deliveryId+"\n"+credentialId+"\n"+sessionRef+"\n"+executionInstanceId+"\n"+fingerprint+"\n"+expiresAt).getBytes(StandardCharsets.US_ASCII);}
     }
     /** Repeated delivery is bound to both original deadlines and never extends either of them. */

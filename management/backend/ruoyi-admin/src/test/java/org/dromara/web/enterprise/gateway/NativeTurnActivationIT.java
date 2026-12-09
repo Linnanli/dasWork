@@ -530,7 +530,10 @@ class NativeTurnActivationIT {
         var api=mock(NativeV1AdminAdapter.class);var sends=new AtomicInteger();var nativeKeys=new ConcurrentHashMap<String,LiteLlmAdminAdapter.NativeKey>();var during=new AtomicReference<Runnable>();
         doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());KeySpecification spec=call.getArgument(0);sends.incrementAndGet();
             char[] material=("sk-replacement-delivery-fixture-"+spec.credentialId()).toCharArray();
-            var key=new LiteLlmAdminAdapter.NativeKey(ExecutionProof.hash(new String(material).getBytes(java.nio.charset.StandardCharsets.US_ASCII)),spec.alias(),Instant.now().plusSeconds(sends.get()==1?firstReplacementFixtureKeySeconds:300));
+            Instant expiresAt = Instant.now().plusSeconds(sends.get() == 1 ? firstReplacementFixtureKeySeconds : 300);
+            var key = new LiteLlmAdminAdapter.NativeKey(
+                ExecutionProof.hash(new String(material).getBytes(java.nio.charset.StandardCharsets.US_ASCII)), spec.alias(), expiresAt)
+                .persistedIdentity();
             nativeKeys.put(spec.credentialId(),key);
             try{var action=during.getAndSet(null);if(action!=null)action.run();((LiteLlmAdminAdapter.KeyConsumer)call.getArgument(1)).accept(key,material);}finally{Arrays.fill(material,'\0');}return null;
         }).when(api).generate(any(),any());

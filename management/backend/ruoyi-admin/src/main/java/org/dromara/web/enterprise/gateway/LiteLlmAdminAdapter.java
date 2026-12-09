@@ -10,12 +10,18 @@ import java.nio.ByteBuffer;
 import java.nio.charset.*;
 import java.security.cert.X509Certificate;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /** Pinned private TLS transport for the LiteLLM native management adapters. */
 public final class LiteLlmAdminAdapter implements AutoCloseable {
     public enum Protocol { RESPONSES, CHAT }
-    public record NativeKey(String fingerprint,String alias,Instant expiresAt) { }
+    public record NativeKey(String fingerprint,String alias,Instant expiresAt) {
+        /** Store and compare the identity at PostgreSQL precision without extending the native deadline. */
+        NativeKey persistedIdentity() {
+            return new NativeKey(fingerprint, alias, expiresAt.truncatedTo(ChronoUnit.MICROS));
+        }
+    }
     @FunctionalInterface public interface KeyConsumer {void accept(NativeKey metadata,char[] key);}
     private final URI origin;private final SSLContext tls;private final String certificatePin;private final AiJson json;private final char[] master;private volatile boolean closed;
     private static final int MAX_BODY=262144,MAX_HEADERS=16384,TIMEOUT_MS=10000;

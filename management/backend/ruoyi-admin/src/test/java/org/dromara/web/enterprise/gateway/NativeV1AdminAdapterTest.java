@@ -389,9 +389,16 @@ class NativeV1AdminAdapterTest {
     }
     @Test void keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial() throws Exception {
         var spec=spec();String key="sk-"+"x".repeat(32);var row=keyRow(spec,key);
+        Instant expiry = NOW.plusSeconds(300).plusNanos(123_456_000);
+        row.put("expires", expiry.plusNanos(999).toString());
         start(exchange->{if(exchange.getRequestURI().getPath().equals("/key/generate")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of("key",key));}
             else reply(exchange,Map.of("keys",List.of(row),"total_count",1,"current_page",1));});
-        adapter.generate(spec,(metadata,material)->{assertEquals(key,new String(material));callback.set(material);assertFalse(metadata.toString().contains(key));});
+        adapter.generate(spec, (metadata, material) -> {
+            assertEquals(expiry, metadata.expiresAt());
+            assertEquals(key, new String(material));
+            callback.set(material);
+            assertFalse(metadata.toString().contains(key));
+        });
         assertEquals(1,posts.get());assertNotNull(callback.get());assertEquals("\0".repeat(key.length()),new String(callback.get()));
         assertEquals(spec.binding().ancestorTags(),payload.get().get("tags"));assertEquals(List.of(spec.route()),payload.get().get("models"));
         assertEquals(spec.binding().organizationId(),payload.get().get("organization_id"));
