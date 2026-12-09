@@ -19,7 +19,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +31,12 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public final class NativeModelCheckKeyJournal {
     public record Claim(String operationId, String token, NativeDiagnosticKeyContract.Specification specification) { }
-    public record Acknowledgement(String fingerprint, Instant nativeExpiresAt, Instant recordedAt) { }
+    public record Acknowledgement(String fingerprint, Instant nativeExpiresAt, Instant recordedAt) {
+        boolean identifies(LiteLlmAdminAdapter.NativeKey key) {
+            return fingerprint.equals(key.fingerprint()) && key.expiresAt() != null
+                && storedExpiry(nativeExpiresAt).equals(storedExpiry(key.expiresAt()));
+        }
+    }
     public record Observation(String visibility, String fingerprint, Instant nativeExpiresAt,
                               BigDecimal nativeSpend, Instant recordedAt) { }
     public record Journal(NativeModelCheckIntentRepository.Plan original, Instant claimedAt,
@@ -117,19 +124,17 @@ public final class NativeModelCheckKeyJournal {
             if (!plan.diagnosticKey().alias().equals(key.alias())
                 || key.expiresAt().isAfter(plan.diagnosticKey().expiresAt())) throw notAllowed();
             var existing = store.jdbc().queryForList("""
-                select fingerprint,native_expires_at from enterprise_ai_native_model_check_key_ack
+                select fingerprint,native_expires_at,recorded_at from enterprise_ai_native_model_check_key_ack
                 where operation_id=?::uuid
                 """, claim.operationId());
             if (!existing.isEmpty()) {
-                var row = existing.getFirst();
-                if (!key.fingerprint().equals(row.get("fingerprint"))
-                    || !key.expiresAt().equals(EnterpriseStore.instant(row.get("native_expires_at")))) throw notAllowed();
+                if (!acknowledgement(existing.getFirst()).identifies(key)) throw notAllowed();
                 return null;
             }
             store.jdbc().update("""
                 insert into enterprise_ai_native_model_check_key_ack(operation_id,send_claim,fingerprint,native_expires_at)
                 values(?::uuid,?::uuid,?,?)
-                """, claim.operationId(), claim.token(), key.fingerprint(), Timestamp.from(key.expiresAt()));
+                """, claim.operationId(), claim.token(), key.fingerprint(), Timestamp.from(storedExpiry(key.expiresAt())));
             return null;
         });
     }
@@ -174,9 +179,7 @@ public final class NativeModelCheckKeyJournal {
             """, operation).stream().map(row -> new Observation(row.get("visibility").toString(),
                 text(row.get("fingerprint")), instant(row.get("native_expires_at")),
                 (BigDecimal) row.get("native_spend"), EnterpriseStore.instant(row.get("recorded_at")))).toList();
-        Acknowledgement ack = acks.isEmpty() ? null : new Acknowledgement(
-            acks.getFirst().get("fingerprint").toString(), EnterpriseStore.instant(acks.getFirst().get("native_expires_at")),
-            EnterpriseStore.instant(acks.getFirst().get("recorded_at")));
+        Acknowledgement ack = acks.isEmpty() ? null : acknowledgement(acks.getFirst());
         return new Journal(plan, claims.isEmpty() ? null : EnterpriseStore.instant(claims.getFirst().get("claimed_at")),
             ack, observations);
     }
@@ -211,7 +214,7 @@ public final class NativeModelCheckKeyJournal {
                 values(?::uuid,?::uuid,?,?,?,?)
                 """, UUID.randomUUID().toString(), operation, visibility,
                 found == null ? null : found.key().fingerprint(),
-                found == null ? null : Timestamp.from(found.key().expiresAt()),
+                found == null ? null : Timestamp.from(storedExpiry(found.key().expiresAt())),
                 found == null ? null : found.spend());
             return null;
         });
@@ -229,6 +232,16 @@ public final class NativeModelCheckKeyJournal {
         if (store.jdbc().queryForList("select id from enterprise_ai_operation where id=?::uuid for update",
             AiJson.uuid(operation).toString()).isEmpty()) throw notAllowed();
     }
+    private static Acknowledgement acknowledgement(Map<String, Object> row) {
+        return new Acknowledgement(row.get("fingerprint").toString(),
+            EnterpriseStore.instant(row.get("native_expires_at")), EnterpriseStore.instant(row.get("recorded_at")));
+    }
+
+    /** Match PostgreSQL JDBC's microsecond rounding for this immutable receipt. */
+    private static Instant storedExpiry(Instant value) {
+        return value.plusNanos(500).truncatedTo(ChronoUnit.MICROS);
+    }
+
     private static String text(Object value) { return value == null ? null : value.toString(); }
     private static Instant instant(Object value) { return value == null ? null : EnterpriseStore.instant(value); }
     private static EnterpriseException notAllowed() {

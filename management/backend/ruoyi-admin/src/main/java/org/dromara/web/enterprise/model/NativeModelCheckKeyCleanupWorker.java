@@ -36,12 +36,11 @@ public final class NativeModelCheckKeyCleanupWorker {
             lease.requireCurrent();
             keys.observe(operationId, observed);
             // A missing alias without an original ACK cannot rule out a late generation result.
-            if (original.acknowledgement() == null) return Outcome.UNKNOWN;
+            var acknowledgement = original.acknowledgement();
+            if (acknowledgement == null) return Outcome.UNKNOWN;
             if (observed.isEmpty()) return Outcome.CONFIRMED;
-            String fingerprint = original.acknowledgement().fingerprint();
-            if (!fingerprint.equals(observed.get().key().fingerprint())
-                || !original.acknowledgement().nativeExpiresAt().equals(observed.get().key().expiresAt()))
-                return Outcome.UNKNOWN;
+            if (!acknowledgement.identifies(observed.get().key())) return Outcome.UNKNOWN;
+            String fingerprint = acknowledgement.fingerprint();
             if (!cleanup.claim(work, lease, fingerprint)) return Outcome.UNKNOWN;
             lease.requireCurrent();
             // The immutable claim remains consumed if the process dies or this response is lost.
