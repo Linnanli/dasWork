@@ -97,17 +97,31 @@ jobs:
           npm run typecheck
           npm test
 
+      - name: Install Linux desktop test keyring
+        run: |
+          if ! command -v gnome-keyring-daemon >/dev/null; then
+            sudo apt-get install --yes gnome-keyring
+          fi
+
       - name: Verify test-plan coverage contract
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:plan-coverage
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:plan-coverage
 
       - name: Run Mock E2E
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e -- --reporter=line
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e -- --reporter=line
 
       - name: Run packaged smoke
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:packaged
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:packaged
 
       - name: Repeat abnormal Mock E2E
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:stability
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:stability
 
       - name: Check change scope
         shell: bash

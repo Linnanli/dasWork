@@ -89,14 +89,26 @@ jobs:
           npm run typecheck
           npm test
 
+      - name: Install Linux desktop test keyring
+        run: |
+          if ! command -v gnome-keyring-daemon >/dev/null; then
+            sudo apt-get install --yes gnome-keyring
+          fi
+
       - name: Verify test-plan coverage contract
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:plan-coverage
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:plan-coverage
 
       - name: Run Mock E2E
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e -- --reporter=line
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e -- --reporter=line
 
       - name: Run packaged smoke
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:packaged
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:packaged
 
       - name: Check change scope
         shell: bash
@@ -213,14 +225,15 @@ jobs:
       - name: Install Linux installer smoke dependencies
         if: runner.os == 'Linux'
         shell: bash
-        run: sudo apt-get install --yes squashfs-tools
+        run: sudo apt-get install --yes squashfs-tools gnome-keyring
 
       - name: Smoke-test Linux installer
         if: runner.os == 'Linux'
         shell: bash
         run: |
           for kind in appimage deb snap; do
-            xvfb-run --auto-servernum node scripts/run-installer-local-media-smoke.mjs \
+            bash scripts/run-linux-runtime-desktop-e2e.sh \
+              xvfb-run --auto-servernum node scripts/run-installer-local-media-smoke.mjs \
               --kind "$kind" --arch "${{ matrix.arch }}"
           done
         working-directory: desktop-app
