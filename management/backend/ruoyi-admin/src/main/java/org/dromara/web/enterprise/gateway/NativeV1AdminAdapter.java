@@ -302,8 +302,8 @@ public final class NativeV1AdminAdapter {
             || !(metadata.get("tags") instanceof List<?> tags) || !NativeSessionKeyContract.INHERITED_MODELS.equals(row.get("models")))throw unknown();
         var binding=new KeyBinding(text(row.get("org_id")),text(row.get("user_id")),text(row.get("team_id")),
             tags.stream().map(NativeV1AdminAdapter::text).toList(),number(metadata.get("dw_organization_version")),number(metadata.get("dw_policy_epoch")));
-        return Optional.of(new SessionAccessObservation(new LiteLlmAdminAdapter.NativeKey(fingerprint,spec.alias(),instant(row.get("expires"))),
-            binding,blocked));
+        var key = new LiteLlmAdminAdapter.NativeKey(fingerprint, spec.alias(), instant(row.get("expires")));
+        return Optional.of(new SessionAccessObservation(NativeSessionKeyContract.persistedIdentity(key), binding, blocked));
     }
     /** Applies the current durable authorization write and verifies the original Key and expiry.
      * A lost reply is UNKNOWN and leaves reconciliation to the caller.

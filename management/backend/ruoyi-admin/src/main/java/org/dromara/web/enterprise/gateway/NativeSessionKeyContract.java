@@ -2,6 +2,7 @@ package org.dromara.web.enterprise.gateway;
 
 import org.dromara.web.enterprise.integration.AiJson;
 
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +15,12 @@ public final class NativeSessionKeyContract {
     static final List<String> INHERITED_MODELS = List.of("all-team-models");
 
     private NativeSessionKeyContract() { }
+
+    /** The session association uses PostgreSQL precision without extending the native deadline. */
+    static LiteLlmAdminAdapter.NativeKey persistedIdentity(LiteLlmAdminAdapter.NativeKey key) {
+        return new LiteLlmAdminAdapter.NativeKey(
+            key.fingerprint(), key.alias(), key.expiresAt().truncatedTo(ChronoUnit.MICROS));
+    }
 
     /** An authorization mutation of the original Key, never a new issuance or an expiry change. */
     public record AccessUpdate(Specification original, LiteLlmAdminAdapter.NativeKey key,

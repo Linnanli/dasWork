@@ -148,6 +148,7 @@ class NativeSessionKeyIT {
         assertTrue(cache.getBucket(GatewayCredentialDeliveryStore.sessionName(origin.reference())).remainTimeToLive() <= originalTtl);
         assertEquals(1, sends.get()); assertEquals(5, plans.get()); assertEquals(0, reads.get());
         var association = repository.read(origin).orElseThrow(); assertEquals(86400, association.specification().durationSeconds());
+        assertEquals(nativeKeys.get(association.specification().alias()).expiresAt().minusNanos(999), first.expiresAt());
         assertFalse(sql("select row_to_json(k)::text from enterprise_ai_session_key k").contains(secret));
         assertFalse(cache.<String>getBucket(GatewayCredentialDeliveryStore.sessionName(origin.reference()), StringCodec.INSTANCE).get().contains("sk-"));
     }

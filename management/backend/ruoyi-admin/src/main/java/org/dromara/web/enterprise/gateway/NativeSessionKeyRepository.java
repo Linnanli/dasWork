@@ -96,12 +96,13 @@ public final class NativeSessionKeyRepository {
             var existing = locked(sessionRef);
             if (key == null || key.fingerprint() == null || !key.fingerprint().matches("[0-9a-f]{64}")
                 || key.expiresAt() == null || !existing.specification().alias().equals(key.alias())) throw conflict();
+            var identity = NativeSessionKeyContract.persistedIdentity(key);
             if (existing.nativeKey() != null) {
-                if (!existing.nativeKey().equals(key)) throw conflict();
+                if (!existing.nativeKey().equals(identity)) throw conflict();
                 return existing;
             }
             var updated = store.jdbc().queryForList("update enterprise_ai_session_key set native_fingerprint=?,native_expires_at=? where session_ref=?::uuid returning *",
-                key.fingerprint(), Timestamp.from(key.expiresAt()), sessionRef);
+                identity.fingerprint(), Timestamp.from(identity.expiresAt()), sessionRef);
             return association(updated.getFirst());
         });
     }
