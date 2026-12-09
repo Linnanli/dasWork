@@ -179,34 +179,32 @@ async function runPlaywright(evidence) {
     ],
     {
       cwd: desktopRoot,
-      encoding: 'utf8',
-      maxBuffer: 20 * 1024 * 1024,
-      env: testEnvironment()
+      stdio: 'inherit',
+      env: { ...testEnvironment(), PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath }
     }
   )
-  await writeFile(reportPath, result.stdout, 'utf8')
-  if (result.status !== 0) {
-    throw new Error(
-      formatPlaywrightFailures(result.stdout) || result.stderr || 'Playwright evidence run failed'
-    )
+  if (result.error) throw result.error
+
+  const exit = result.signal ?? result.status
+  let report
+  try {
+    report = JSON.parse(await readFile(reportPath, 'utf8'))
+  } catch (error) {
+    throw new Error(`Could not read Playwright evidence report (exit: ${exit})`, {
+      cause: error
+    })
   }
-  const report = JSON.parse(result.stdout)
-  return flattenPlaywrightReporterSuites({ desktopRoot, report }).map((test) => ({
+  const tests = flattenPlaywrightReporterSuites({ desktopRoot, report })
+  if (result.status !== 0) {
+    const failures = tests
+      .filter((test) => test.status !== 'passed')
+      .map((test) => `${test.file} :: ${test.testName} (${test.status})`)
+    throw new Error(failures.join('\n') || `Playwright evidence run failed (exit: ${exit})`)
+  }
+  return tests.map((test) => ({
     ...test,
     invocationId: invocationId(test.runner, test.file, test.fullTestName)
   }))
-}
-
-function formatPlaywrightFailures(output) {
-  try {
-    const report = JSON.parse(output)
-    const failures = flattenPlaywrightReporterSuites({ desktopRoot, report }).filter(
-      (spec) => spec.status !== 'passed'
-    )
-    return failures.map((spec) => `${spec.file} :: ${spec.testName} (${spec.status})`).join('\n')
-  } catch {
-    return undefined
-  }
 }
 
 function runOrThrow(command, args, cwd) {
