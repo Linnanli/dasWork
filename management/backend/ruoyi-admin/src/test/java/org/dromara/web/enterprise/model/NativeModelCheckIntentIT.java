@@ -58,7 +58,8 @@ class NativeModelCheckIntentIT {
         assertEquals(0, POSTGRES.execInContainer("createdb", "-U", USER, db).getExitCode());
         String dir = "/tmp/" + db;
         var copied = shell("mkdir -p " + dir + "/migrations && cp /opt/enterprise-database/migrate.sh " + dir
-            + "/ && cp /opt/enterprise-database/migrations/V*.sql " + dir + "/migrations/");
+            + "/ && cp /opt/enterprise-database/migrations/V00[1-9]__*.sql /opt/enterprise-database/migrations/V01[0-8]__*.sql "
+            + dir + "/migrations/");
         assertEquals(0, copied.getExitCode(), copied.getStderr());
         migrate(db, dir);
         assertEquals("18", sql(db, "select count(*) from enterprise_schema_history"));
@@ -644,7 +645,8 @@ class NativeModelCheckIntentIT {
         assertEquals(0, POSTGRES.execInContainer("createdb", "-U", USER, db).getExitCode());
         String dir = "/tmp/" + db;
         var copied = shell("mkdir -p " + dir + "/migrations && cp /opt/enterprise-database/migrate.sh " + dir
-            + "/ && cp /opt/enterprise-database/migrations/V*.sql " + dir + "/migrations/");
+            + "/ && cp /opt/enterprise-database/migrations/V00[1-9]__*.sql /opt/enterprise-database/migrations/V01[0-8]__*.sql "
+            + dir + "/migrations/");
         assertEquals(0, copied.getExitCode(), copied.getStderr());
         migrate(db, dir);
         assertEquals("18", sql(db, "select count(*) from enterprise_schema_history"));

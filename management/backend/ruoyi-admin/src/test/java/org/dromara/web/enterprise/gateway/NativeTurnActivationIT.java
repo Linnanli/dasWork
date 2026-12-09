@@ -51,6 +51,7 @@ class NativeTurnActivationIT {
     @Container static final GenericContainer<?> postgres=new GenericContainer<>("postgres:17-alpine")
         .withEnv("POSTGRES_DB","turn_activation").withEnv("POSTGRES_USER","turn_activation").withEnv("POSTGRES_PASSWORD",PASSWORD).withExposedPorts(5432)
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise").toAbsolutePath().normalize()),"/opt/enterprise-database")
+        .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise/bootstrap.sh").toAbsolutePath().normalize()),"/docker-entrypoint-initdb.d/000-bootstrap.sh")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n",2));
     @Container static final GenericContainer<?> replacementRedis=new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379).withCommand("redis-server","--requirepass",PASSWORD);
     private static RedissonClient replacementCache;
@@ -66,6 +67,7 @@ class NativeTurnActivationIT {
     private int originalFixtureKeySeconds=240;
     private int firstReplacementFixtureKeySeconds=300;
     private org.dromara.web.enterprise.model.NativeModelPermissionEffectivenessService permissionGate;
+    private String database;
     @org.junit.jupiter.api.io.TempDir Path permissionIngressRoot;
     @BeforeAll static void context(){var beans=new DefaultListableBeanFactory();beans.registerSingleton("jsonMapper",MAPPER);new SpringUtil().postProcessBeanFactory(beans);tls=new DeploymentTestTls();
         var config=new Config();config.setCodec(StringCodec.INSTANCE);config.useSingleServer().setAddress("redis://"+replacementRedis.getHost()+":"+replacementRedis.getMappedPort(6379)).setPassword(PASSWORD).setConnectionMinimumIdleSize(1).setConnectionPoolSize(4).setRetryAttempts(0).setTimeout(2000);replacementCache=Redisson.create(config);
@@ -76,9 +78,9 @@ class NativeTurnActivationIT {
         boolean business=test.getTestMethod().orElseThrow().getName().startsWith("business");
         if(test.getTestMethod().orElseThrow().getName().contains("AfterOriginalExpiry")||test.getTestMethod().orElseThrow().getName().contains("RegistrationNativeKeyCeiling"))originalFixtureKeySeconds=30;
         if(test.getTestMethod().orElseThrow().getName().contains("AfterParentExpiry"))firstReplacementFixtureKeySeconds=30;
-        String database="turn_"+uuid().replace("-","");
-        assertEquals(0,postgres.execInContainer("createdb","-U","turn_activation",database).getExitCode());
-        var migrated=postgres.execInContainer("bash","-c","POSTGRES_HOST=/var/run/postgresql POSTGRES_USER=turn_activation POSTGRES_DB="+database+" bash /opt/enterprise-database/migrate.sh");assertEquals(0,migrated.getExitCode(),migrated.getStderr());
+        database = "turn_" + uuid().replace("-", "");
+        var created = postgres.execInContainer("createdb", "-U", "turn_activation", "--template", "turn_activation", database);
+        assertEquals(0, created.getExitCode(), created.getStderr());
         // Match the production Hikari lifecycle; opening a cold PG backend for every read discards function plans.
         data=new com.zaxxer.hikari.HikariDataSource();data.setJdbcUrl("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/"+database);
         data.setUsername("turn_activation");data.setPassword(PASSWORD);data.setMinimumIdle(1);data.setMaximumPoolSize(4);data.setConnectionTimeout(5000);
@@ -120,7 +122,13 @@ class NativeTurnActivationIT {
             @Override public void requireDispatchCommit(Hold confirmed){activation.requireDispatchCommit(confirmed);}
         });
     }
-    @AfterEach void closeConnections(){if(data!=null)data.close();}
+    @AfterEach void closeDatabase() throws Exception {
+        if (data != null) data.close();
+        if (database != null) {
+            var dropped = postgres.execInContainer("dropdb", "-U", "turn_activation", "--if-exists", database);
+            assertEquals(0, dropped.getExitCode(), dropped.getStderr());
+        }
+    }
     /** Login transport is an explicit fixture; the original session, proof, gateway ownership and all reads are real PG. */
     private NativeThreadBootstrapService businessBootstrap(String inference){return businessBootstrap(inference,"NATIVE_REQUEST_HOLD_STORE_V1");}
     private NativeThreadBootstrapService businessBootstrap(String inference,String profile){

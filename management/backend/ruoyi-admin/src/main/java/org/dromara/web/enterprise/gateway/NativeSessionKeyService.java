@@ -68,12 +68,12 @@ public final class NativeSessionKeyService {
             try {
                 api.generateSession(claim.association().specification(), (metadata, material) -> {
                     checkpoint.set("RECORD_NATIVE_KEY");
-                    repository.observe(origin.reference(), metadata);
+                    var nativeKey = repository.observe(origin.reference(), metadata).nativeKey();
                     repository.requireLive(origin);
                     checkpoint.set("PREPARE_DELIVERY");
-                    var prepared = copies.prepareSession(context(origin, metadata), material);
+                    var prepared = copies.prepareSession(context(origin, nativeKey), material);
                     checkpoint.set("RESERVE_DELIVERY");
-                    repository.reserveDelivery(origin, metadata, prepared.ciphertextHash());
+                    repository.reserveDelivery(origin, nativeKey, prepared.ciphertextHash());
                     checkpoint.set("PUBLISH_DELIVERY");
                     copies.publishSession(prepared);
                 });

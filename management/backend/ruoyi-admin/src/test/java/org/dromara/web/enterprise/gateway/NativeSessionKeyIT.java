@@ -29,6 +29,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -97,7 +98,10 @@ class NativeSessionKeyIT {
         doAnswer(call -> {
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive()); sends.incrementAndGet();
             var spec = call.getArgument(0, NativeSessionKeyContract.Specification.class);
-            var metadata = new LiteLlmAdminAdapter.NativeKey(AiContentHash.sha256(secret.getBytes(StandardCharsets.US_ASCII)), spec.alias(), Instant.now().plusSeconds(nativeLifetimeSeconds));
+            var nativeExpiry = Instant.now().plusSeconds(nativeLifetimeSeconds)
+                .truncatedTo(ChronoUnit.MICROS).plusNanos(999);
+            var metadata = new LiteLlmAdminAdapter.NativeKey(
+                AiContentHash.sha256(secret.getBytes(StandardCharsets.US_ASCII)), spec.alias(), nativeExpiry);
             nativeKeys.put(spec.alias(), metadata);
             var callback = duringGenerate.get(); if (callback != null) callback.run();
             char[] material = secret.toCharArray();

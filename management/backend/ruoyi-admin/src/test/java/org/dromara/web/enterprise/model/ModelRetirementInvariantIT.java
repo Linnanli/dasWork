@@ -41,7 +41,10 @@ class ModelRetirementInvariantIT {
             """);
     }
     @Test void unresolvedGenerationBlocksRetirementWithoutManufacturingAuthority() {
-        migrate();migrate();assertEquals("14",sql("select count(*) from enterprise_schema_history"));
+        String history = sql("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history");
+        migrate();
+        migrate();
+        assertEquals(history, sql("select string_agg(version||':'||checksum,',' order by version) from enterprise_schema_history"));
         assertEquals("GENERATION_NOT_CLOSED",sql("select reason from enterprise_ai_revision_retirement_dependency where model_id=100 and revision=1"));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.update("update enterprise_ai_model_revision set retired_at=now() where model_id=100"));
         assertEquals("t",sql("select retired_at is null from enterprise_ai_model_revision where model_id=100"));
