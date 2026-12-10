@@ -1,6 +1,8 @@
+import { execFile as execFileCallback } from 'node:child_process'
 import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { listPackage } from '@electron/asar'
 import { expect, test, type Page } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
@@ -12,6 +14,7 @@ import { assistantMessageResponse } from './support/mockBackend'
 import { startMockBackend, type MockBackend } from './support/mockBackend'
 
 const packagedExecutable = process.env.DASWORK_PACKAGED_APP_EXECUTABLE
+const execFile = promisify(execFileCallback)
 
 test.describe('packaged local media smoke', () => {
   test.skip(!packagedExecutable, 'run through npm run test:e2e:packaged')
