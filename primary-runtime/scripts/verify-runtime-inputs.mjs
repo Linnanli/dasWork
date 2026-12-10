@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, mkdtemp, open, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
@@ -45,10 +45,9 @@ const binaries = Object.fromEntries(
   Object.entries({ ...payload.binaries, node: payload.node, python: payload.python })
     .map(([name, path]) => [name, join(options.inputRoot, path)]),
 );
-const nativeClosureEntrypoints = [
-  binaries.pdfinfo,
-  binaries.pdftoppm,
-];
+const popplerNames = Object.entries(payload.binaries)
+  .filter(([, path]) => path.startsWith("dependencies/native/poppler/"))
+  .map(([name]) => name);
 
 for (const [label, path] of Object.entries(binaries)) {
   await assertTargetExecutable(path, target, label);
@@ -57,7 +56,7 @@ commands.push(
   await assertNativeDependencyClosure({
     target,
     nativeRoot: join(options.inputRoot, "dependencies/native"),
-    entrypoints: nativeClosureEntrypoints,
+    entrypoints: popplerNames.map((name) => binaries[name]),
   }),
 );
 const fonts = await findLockedFonts({
@@ -66,8 +65,10 @@ const fonts = await findLockedFonts({
 });
 const font = fonts[0];
 
-commands.push(await runCommand("poppler-pdfinfo-version", binaries.pdfinfo, ["-v"]));
-commands.push(await runCommand("poppler-pdftoppm-version", binaries.pdftoppm, ["-v"]));
+for (const name of popplerNames) {
+  commands.push(await runCommand(`poppler-${name}-version`, binaries[name], ["-v"]));
+}
+commands.push(await runCommand("pandoc-version", binaries.pandoc, ["--version"]));
 const documents = await smokeDocumentDependencies();
 commands.push(...documents.commands);
 const receipt = {
@@ -163,6 +164,19 @@ async function smokeDocumentDependencies() {
       "-I", "-B", fileURLToPath(new URL("./smoke-office.py", import.meta.url)),
       packages, officeFixtureRoot, directory, binaries.soffice, join(packages, officeWorkflowFile),
     ], fonts));
+    if (options.skillsRoot) {
+      smokeCommands.push(await runCommand("claude-document-skills", binaries.python, [
+        "-B", fileURLToPath(new URL("./smoke-document-skills.py", import.meta.url)),
+        options.skillsRoot, binaries.node, font.path,
+      ], {
+        ...fonts,
+        DASWORK_SOFFICE: binaries.soffice,
+        PYPANDOC_PANDOC: binaries.pandoc,
+        PYTHONPATH: packages,
+        NODE_PATH: join(options.inputRoot, "dependencies/node/node_modules"),
+        PATH: [dirname(binaries.pdftoppm), process.env.PATH].filter(Boolean).join(delimiter),
+      }));
+    }
 
     const formats = {};
     const renderedInputs = {
@@ -607,7 +621,7 @@ function parseArgs(argv) {
     if (!argument.startsWith("--")) throw new Error(`Unknown argument: ${argument}`);
     const separator = argument.indexOf("=");
     const name = separator < 0 ? argument : argument.slice(0, separator);
-    if (!new Set(["--target", "--input-root", "--receipt", "--source-lock", "--toolchains-lock"]).has(name)) {
+    if (!new Set(["--target", "--input-root", "--skills-root", "--receipt", "--source-lock", "--toolchains-lock"]).has(name)) {
       throw new Error(`Unknown argument: ${argument}`);
     }
     const value = separator < 0 ? args[++index] : argument.slice(separator + 1);
@@ -624,6 +638,7 @@ function parseArgs(argv) {
     inputsOnly,
     target: target ?? required("--target"),
     inputRoot: required("--input-root"),
+    skillsRoot: values.has("--skills-root") ? resolve(values.get("--skills-root")) : undefined,
     receiptPath: values.has("--receipt") ? resolve(values.get("--receipt")) : undefined,
     sourceLock: resolve(
       values.get("--source-lock") ??

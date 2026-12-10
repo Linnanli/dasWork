@@ -407,8 +407,7 @@ test("native dependency closure validates executable entrypoints without accepti
 
   assert.match(source, /dependency\.startsWith\("\/lib\/"\) \|\|\s+dependency\.startsWith\("\/lib64\/"\)/u);
   assert.match(source, /if \(header\.length < 4\) return false;/u);
-  assert.match(source, /const nativeClosureEntrypoints = \[/u);
-  assert.match(source, /entrypoints: nativeClosureEntrypoints/u);
+  assert.match(source, /entrypoints: popplerNames\.map\(/u);
   assert.match(source, /basename\(dependency\) === basename\(object\)/u);
 });
 
@@ -796,7 +795,9 @@ test("Runtime resolves locked language and Office tool paths for all release tar
     assert.ok(paths.node.startsWith("dependencies/node/"));
     assert.ok(paths.python.startsWith("dependencies/python/"));
     assert.match(paths.binaries.soffice, /soffice(?:\.com)?$/u);
-    assert.deepEqual(Object.keys(paths.binaries).sort(), ["pdfinfo", "pdftoppm", "soffice"]);
+    assert.deepEqual(Object.keys(paths.binaries).sort(), [
+      "pandoc", "pdfimages", "pdfinfo", "pdftoppm", "pdftotext", "soffice",
+    ]);
   }
 });
 

@@ -23,8 +23,11 @@ import { TooltipIconButton } from '@/components/assistant-ui/tooltip-icon-button
 import { ChatImage, useImagePreview, type ChatImageDescriptor } from '@/components/images'
 import { useChatImageConversation } from '@/components/conversation/chatImageConversationContext'
 import { useOptionalRightWorkspace } from '@/components/right-workspace'
-import { officeArtifactFormat } from '@/components/workspace-container'
-import { chooseOfficePreviewSource } from '@/components/artifacts/chooseOfficePreviewSource'
+import {
+  artifactPreviewFormat,
+  previewSourceIdFromFileUrl
+} from '../../../../shared/artifactPreviewApi'
+import { chooseArtifactPreviewSource } from '@/components/artifacts/chooseArtifactPreviewSource'
 import {
   artifactSourceAttachmentIdentityFromId,
   artifactSourceIdFromUrl,
@@ -101,7 +104,9 @@ const AttachmentUI: FC = () => {
   const isImage = useAuiState((state) => state.attachment.type === 'image')
   const attachmentArtifactSourceId = useAuiState((state) => {
     const content = state.attachment.content?.find((item) => item.type === 'file')
-    return content ? artifactSourceIdFromUrl(content.data) : undefined
+    return content
+      ? (artifactSourceIdFromUrl(content.data) ?? previewSourceIdFromFileUrl(content.data))
+      : undefined
   })
   const [registeredArtifactSourceId, setRegisteredArtifactSourceId] = useState<string>()
   const [artifactOpenError, setArtifactOpenError] = useState<string>()
@@ -133,14 +138,17 @@ const AttachmentUI: FC = () => {
   const isError = uploadState === 'error'
   const localPathAttachment = localPathAttachmentIdentityFromId(attachmentId)
   const artifactAttachment = artifactSourceAttachmentIdentityFromId(attachmentId)
-  const artifactAttachmentSourceId = artifactAttachment?.sourceId ?? attachmentArtifactSourceId
+  const artifactAttachmentSourceId =
+    artifactAttachment?.sourceId ??
+    attachmentArtifactSourceId ??
+    previewSourceIdFromFileUrl(localPathAttachment?.fileUrl)
   const importKind =
     !isImage && localPathAttachment?.kind !== 'folder'
-      ? officeArtifactFormat(localPathAttachment?.path || attachmentName)
+      ? artifactPreviewFormat(localPathAttachment?.path || attachmentName)
       : undefined
   const previewToken = localPathAttachment?.artifactPreviewToken
 
-  const openOfficePreview = useCallback(async (): Promise<void> => {
+  const openPreview = useCallback(async (): Promise<void> => {
     if (!importKind) return
     if (!workspace) {
       setArtifactOpenError('当前工作区不可用。')
@@ -149,7 +157,7 @@ const AttachmentUI: FC = () => {
     try {
       setArtifactOpenError(undefined)
       let sourceId = artifactAttachmentSourceId ?? registeredArtifactSourceId
-      let title = attachmentName || `Office 文件.${importKind}`
+      let title = attachmentName || `文件.${importKind}`
       if (!sourceId) {
         const picked = previewToken
           ? await window.desktopApp.workspace.artifacts
@@ -158,8 +166,8 @@ const AttachmentUI: FC = () => {
                 capabilityToken: previewToken
               })
               .then((source) => ({ sourceId: source.sourceId, title: source.metadata.name }))
-              .catch(() => chooseOfficePreviewSource(importKind))
-          : await chooseOfficePreviewSource(importKind)
+              .catch(() => chooseArtifactPreviewSource(importKind))
+          : await chooseArtifactPreviewSource(importKind)
         if (!picked) return
         sourceId = picked.sourceId
         title = picked.title
@@ -179,7 +187,7 @@ const AttachmentUI: FC = () => {
         { mode: 'pinned' }
       )
     } catch (error) {
-      setArtifactOpenError(error instanceof Error ? error.message : '无法打开 Office 预览。')
+      setArtifactOpenError(error instanceof Error ? error.message : '无法打开文件预览。')
     }
   }, [
     artifactAttachmentSourceId,
@@ -191,10 +199,10 @@ const AttachmentUI: FC = () => {
     workspace
   ])
 
-  const onOfficePreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+  const onPreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (!importKind || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
-    void openOfficePreview()
+    void openPreview()
   }
 
   return (
@@ -213,8 +221,8 @@ const AttachmentUI: FC = () => {
               aria-label={`${importKind ? `打开 ${importKind.toUpperCase()} 预览` : typeLabel} attachment${
                 isError ? '，附件不可用' : isUploading ? '，正在检查' : ''
               }`}
-              onClick={importKind ? () => void openOfficePreview() : undefined}
-              onKeyDown={onOfficePreviewKeyDown}
+              onClick={importKind ? () => void openPreview() : undefined}
+              onKeyDown={onPreviewKeyDown}
             >
               <AttachmentThumb />
               {isUploading && (

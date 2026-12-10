@@ -9,7 +9,7 @@ import {
   assertRuntimeBundleFiles,
   assertRuntimeBundleManifest,
   officeFontConfigFile,
-  officeSkillNames,
+  documentSkillNames,
   officeWorkflowFile,
   pythonPackageMetadataPath,
   requiredPythonPackages,
@@ -128,7 +128,7 @@ export async function buildSyntheticRuntime(options) {
 
 function syntheticRuntimeEntries({ target, version }) {
   const [platform, arch] = target.split("-");
-  const skills = officeSkillNames.map((name) => ({
+  const skills = documentSkillNames.map((name) => ({
     path: `skills/${name}/SKILL.md`,
     data: `---
 name: ${name}

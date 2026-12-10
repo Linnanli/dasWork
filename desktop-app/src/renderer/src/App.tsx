@@ -63,8 +63,8 @@ import {
 } from '@/components/right-workspace/terminal/terminalActiveView'
 import {
   adjacentWorkspaceTabId,
+  artifactPreviewFormat,
   createWorkspaceContentRegistry,
-  officeArtifactFormat,
   isWorkspaceEditableTarget,
   useWorkspaceContainer,
   WorkspacePanelController,
@@ -74,6 +74,10 @@ import {
   type WorkspacePanelId,
   type WorkspaceTabRecord
 } from '@/components/workspace-container'
+import {
+  ARTIFACT_PREVIEW_API_VERSION,
+  fileUrlWithPreviewSource
+} from '../../shared/artifactPreviewApi'
 import { ConversationTurnErrorBoundary } from '@/components/conversation/ConversationTurnErrorBoundary'
 import { ConversationRecoveryStatus } from '@/components/conversation/ConversationRecoveryStatus'
 import { WorkspaceRecoveryBanner } from '@/components/conversation/WorkspaceRecoveryBanner'
@@ -2968,13 +2972,13 @@ function AssistantText({
       execute: (action: InlineReferenceAction): void => {
         switch (action.type) {
           case 'workspace-file': {
-            const importKind = officeArtifactFormat(action.relativePath)
+            const importKind = artifactPreviewFormat(action.relativePath)
             if (importKind) {
               workspace.openArtifact(
                 {
                   importKind,
                   source: { kind: 'workspace-file', relativePath: action.relativePath },
-                  title: action.relativePath.split('/').at(-1) ?? 'Office 文件',
+                  title: action.relativePath.split('/').at(-1) ?? action.relativePath,
                   openSource: 'inline-link'
                 },
                 { mode: action.mode }
@@ -3374,11 +3378,25 @@ function ComposerBody({
           )
           continue
         }
+        let fileUrl = reference.fileUrl
+        let artifactPreviewToken = reference.artifactPreviewToken
+        if (artifactPreviewToken && artifactPreviewFormat(reference.path) === 'pdf') {
+          const source = await window.desktopApp.workspace.artifacts
+            .registerAuthorizedLocalSource({
+              version: ARTIFACT_PREVIEW_API_VERSION,
+              capabilityToken: artifactPreviewToken
+            })
+            .catch(() => undefined)
+          if (source) {
+            fileUrl = fileUrlWithPreviewSource(fileUrl, source.sourceId)
+            artifactPreviewToken = undefined
+          }
+        }
         await composer.addAttachment(
           createLocalPathAttachment({
-            artifactPreviewToken: reference.artifactPreviewToken,
+            artifactPreviewToken,
             capabilityToken: reference.capabilityToken,
-            fileUrl: reference.fileUrl,
+            fileUrl,
             kind: reference.kind,
             label: reference.label,
             path: reference.path

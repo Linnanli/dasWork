@@ -28,7 +28,7 @@ export type PrimaryRuntimeSourceDigest = {
 }
 
 export type PrimaryRuntimeManifest = {
-  bundleFormatVersion: 4
+  bundleFormatVersion: 4 | 5
   bundleVersion: string
   target: {
     platform: PrimaryRuntimePlatform

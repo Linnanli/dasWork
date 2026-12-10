@@ -863,9 +863,9 @@ function runtimeBinding(includeLive = false) {
             threadId: 'thread-1',
             turnId: 'turn-1',
             skill: {
-              id: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
-              name: 'office-pptx',
-              localPath: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
+              id: '/tmp/skills/daswork-primary-runtime/pptx/SKILL.md',
+              name: 'pptx',
+              localPath: '/tmp/skills/daswork-primary-runtime/pptx/SKILL.md',
               instructionsSha256: '5'.repeat(64)
             },
             modelEvidence: deterministicModelEvidence(),
@@ -915,7 +915,7 @@ async function writeAppToolsProducerFixture(directory) {
   const archiveText = 'runtime archive\n'
   const runtimeText = `${JSON.stringify({
     bundleVersion: activeVersion,
-    bundledSkills: [{ path: 'skills/office-pptx/SKILL.md', sha256: '5'.repeat(64) }]
+    bundledSkills: [{ path: 'skills/pptx/SKILL.md', sha256: '5'.repeat(64) }]
   })}\n`
   const performanceText = '{"ok":"performance"}\n'
   const sourceLockText = '{"officeSkills":"locked"}\n'
@@ -964,9 +964,9 @@ async function writeAppToolsProducerFixture(directory) {
     threadId: 'thread-1',
     turnId: 'turn-1',
     skill: {
-      id: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
-      name: 'office-pptx',
-      localPath: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
+      id: '/tmp/skills/daswork-primary-runtime/pptx/SKILL.md',
+      name: 'pptx',
+      localPath: '/tmp/skills/daswork-primary-runtime/pptx/SKILL.md',
       instructionsSha256: '5'.repeat(64)
     },
     modelEvidence: deterministicModelEvidence(),

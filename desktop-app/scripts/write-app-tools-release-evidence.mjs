@@ -239,11 +239,11 @@ async function assertLiveTrace(value, visualArtifactDirectoryOption) {
   if (!isRecord(value.skill)) invalid('skill')
   if (
     typeof value.skill.localPath !== 'string' ||
-    !value.skill.localPath.endsWith('/skills/daswork-primary-runtime/office-pptx/SKILL.md')
+    !value.skill.localPath.endsWith('/skills/daswork-primary-runtime/pptx/SKILL.md')
   )
     invalid('skill.localPath')
   if (typeof value.skill.id !== 'string' || value.skill.id.length === 0) invalid('skill.id')
-  if (value.skill.name !== 'office-pptx') invalid('skill.name')
+  if (value.skill.name !== 'pptx') invalid('skill.name')
   if (!isSha256(value.skill.instructionsSha256)) invalid('skill.instructionsSha256')
   const visualArtifactDirectory =
     visualArtifactDirectoryOption ??
@@ -427,7 +427,7 @@ function assertRuntimeInputs({
     !Array.isArray(runtimeManifest.bundledSkills) ||
     !runtimeManifest.bundledSkills.some(
       (skill) =>
-        skill?.path === 'skills/office-pptx/SKILL.md' &&
+        skill?.path === 'skills/pptx/SKILL.md' &&
         skill.sha256 === liveTrace.skill.instructionsSha256
     )
   ) {

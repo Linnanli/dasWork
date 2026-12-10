@@ -50,7 +50,7 @@ import {
   type LocalGitReviewLastTurn
 } from '@/components/local-git-review/LocalGitReviewProvider'
 import { useOptionalRightWorkspace } from '@/components/right-workspace'
-import { officeArtifactFormat } from '@/components/workspace-container'
+import { artifactPreviewFormat } from '@/components/workspace-container'
 import { toolGroupIconMap } from '@/components/assistant-ui/tool-group'
 import type { AssistantRenderUnit, McpSourceMetadata } from '@/lib/assistantRenderUnits'
 import type { CodeComment } from '@/lib/codeCommentDirectives'
@@ -1248,7 +1248,7 @@ function ResourceCard({
     switch (nextAction.type) {
       case 'workspace-file': {
         if (!workspace) return
-        const importKind = officeArtifactFormat(nextAction.relativePath)
+        const importKind = artifactPreviewFormat(nextAction.relativePath)
         if (importKind) {
           workspace.openArtifact(
             {

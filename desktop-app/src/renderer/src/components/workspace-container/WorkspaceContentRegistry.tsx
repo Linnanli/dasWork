@@ -20,7 +20,7 @@ import type {
   WorkspaceOpenOptions,
   WorkspaceOpenTarget
 } from './workspaceOpenTargets'
-import { officeArtifactFormat } from '../../../../shared/artifactPreviewApi'
+import { artifactPreviewFormat } from '../../../../shared/artifactPreviewApi'
 import type {
   WorkspacePanelId,
   WorkspacePanelState,
@@ -127,7 +127,7 @@ export function createWorkspaceContentRegistry(): WorkspaceContentRegistry {
           preferencesId={context.storageWorkspaceId}
           target={context.target}
           onOpenFile={(relativePath, title, mode = 'preview') => {
-            const importKind = officeArtifactFormat(relativePath)
+            const importKind = artifactPreviewFormat(relativePath)
             context.openTarget(
               importKind
                 ? {

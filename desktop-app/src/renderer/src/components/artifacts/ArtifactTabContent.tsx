@@ -20,7 +20,7 @@ import {
 import { annotationId, type ArtifactAnnotationTarget } from './annotations/artifactAnnotationTypes'
 import { useArtifactConversationBridge } from './ArtifactConversationBridge'
 
-import { chooseOfficePreviewSource } from './chooseOfficePreviewSource'
+import { chooseArtifactPreviewSource } from './chooseArtifactPreviewSource'
 
 const OfficePdfPreview = lazy(() => import('./OfficePdfPreview'))
 const ExcelPreview = lazy(() => import('./excel/ExcelPreview'))
@@ -91,10 +91,10 @@ export function ArtifactTabContent({
   const reselect = async (): Promise<void> => {
     try {
       setActionError(undefined)
-      const chosen = await chooseOfficePreviewSource(artifact.importKind)
+      const chosen = await chooseArtifactPreviewSource(artifact.importKind)
       if (chosen) onReselect?.(chosen.sourceId, chosen.title)
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '无法选取 Office 文件。')
+      setActionError(error instanceof Error ? error.message : '无法选取预览文件。')
     }
   }
   const reference = source.sourceId
@@ -289,7 +289,7 @@ function LoadingPreview(): React.JSX.Element {
   return (
     <StateView
       icon={<LoaderCircleIcon className="size-5 animate-spin" />}
-      message="正在准备 Office 预览…"
+      message="正在准备文件预览…"
     />
   )
 }
