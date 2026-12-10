@@ -273,6 +273,7 @@ export class NativeThreadHost {
         await host?.shutdown()
       })
     )
+    await this.paths?.appServerSupervisor?.shutdown()
   }
   private async ensureReady(): Promise<void> {
     if (this.closed) throw new Error('Enterprise native host closed')

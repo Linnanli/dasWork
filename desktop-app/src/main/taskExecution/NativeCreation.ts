@@ -19,6 +19,7 @@ import {
 } from '../codexAppServerLaunch'
 import { createCodexClientInfo } from '../codexClientInfo'
 import type { CodexRunDriverInput } from '../codexRun/CodexRunDriver'
+import type { CodexAppServerSupervisor } from '../codexRun/CodexAppServerSupervisor'
 import { HostCodexConnection } from '../codexRun/HostCodexConnection'
 import { OwnedCodexAppServer } from '../codexRun/OwnedCodexAppServer'
 import type { NativeRunConnection } from '../codexRun/NativeRunContext'
@@ -129,6 +130,7 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
 export type NativeCreationPaths = {
   helperPath: string
   nodeExecutable?: string
+  appServerSupervisor?: CodexAppServerSupervisor
 }
 const unavailable = (): Error => new Error('Enterprise native creation unavailable')
 const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
@@ -536,7 +538,8 @@ export class NativeCreation {
         intent.schemaVersion === 3 &&
         !launch.env?.CODEX_APP_SERVER_BIN
       ) {
-        creation.process = new OwnedCodexAppServer(launch)
+        if (!paths.appServerSupervisor) throw unavailable()
+        creation.process = new OwnedCodexAppServer(launch, paths.appServerSupervisor)
         creation.removeProcessExit = creation.process.onExit(() => {
           void creation.close().catch(() => undefined)
         })

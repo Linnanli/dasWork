@@ -25,6 +25,7 @@ extraResources:
     to: enterprise-native
     filter:
       - credential-helper.mjs
+      - app-server-supervisor.mjs
   - from: resources/runtime/primary-runtime-product-config.json
     to: primary-runtime-product-config.json
   - from: resources/bundled-plugins

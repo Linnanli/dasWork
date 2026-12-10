@@ -33,6 +33,7 @@ import { CodexChatRuntimeService } from './codexChatRuntimeService'
 import { DesktopHostCapabilityRuntime } from './appTools/DesktopHostCapabilityRuntime'
 import { DesktopThreadConfigSource } from './appTools/DesktopThreadConfigSource'
 import { DasWorkAppToolsNativePipeServer } from './appTools/nativePipeServer'
+import { CodexAppServerSupervisor } from './codexRun/CodexAppServerSupervisor'
 import { HostCodexConnection } from './codexRun/HostCodexConnection'
 import { createCodexNativeSharedConnection } from './codexRun/codexNativeConnection'
 import { createCodexClientInfo } from './codexClientInfo'
@@ -1115,12 +1116,16 @@ app.whenReady().then(async () => {
       return result?.ok === true && result.state.status === 'authenticated'
     }
   })
+  const enterpriseNativeResources = app.isPackaged
+    ? join(process.resourcesPath, 'enterprise-native')
+    : join(app.getAppPath(), 'resources', 'enterprise-native')
   taskService = new TaskService(
     new ThreadOwnerStore(app.getPath('userData'), safeStorage),
     new NativeThreadHost(app.getPath('userData'), process.env, {
-      helperPath: app.isPackaged
-        ? join(process.resourcesPath, 'enterprise-native', 'credential-helper.mjs')
-        : join(app.getAppPath(), 'resources', 'enterprise-native', 'credential-helper.mjs')
+      helperPath: join(enterpriseNativeResources, 'credential-helper.mjs'),
+      appServerSupervisor: new CodexAppServerSupervisor(
+        join(enterpriseNativeResources, 'app-server-supervisor.mjs')
+      )
     }),
     executionIdentity,
     async () => {

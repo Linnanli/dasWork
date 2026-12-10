@@ -1,16 +1,13 @@
 import { CodexAppServerConnection, WebSocketTransport } from '@daswork/codex-app-server-client'
-import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { createConnection, type Socket } from 'node:net'
-import { join } from 'node:path'
-import { createInterface } from 'node:readline'
 import { Agent, WebSocket as NodeWebSocket } from 'undici'
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
+import type { CodexAppServerSupervisor } from './CodexAppServerSupervisor'
 import { codexPacketObserver, sanitizedCodexHostEnv } from './codexNativeConnection'
 
 const LISTEN_HOST = '127.0.0.1'
-const TRANSPORT_LOG_TARGET = 'codex_app_server_transport::transport::websocket'
 const STARTUP_TIMEOUT = 15_000
 const CONNECTION_TIMEOUT = 5_000
 
@@ -26,16 +23,18 @@ export class OwnedCodexAppServer {
 
   private readonly token = randomBytes(32).toString('base64url')
   private readonly events = new EventEmitter<{ accepted: [port: number]; exit: [] }>()
-  private child?: ChildProcess
+  private native?: ReturnType<CodexAppServerSupervisor['start']>
   private started?: Promise<number>
-  private exited?: Promise<void>
   private stopping?: Promise<void>
   private exitObserved = false
 
-  constructor(private readonly launch: CodexAppServerLaunchOptions) {}
+  constructor(
+    private readonly launch: CodexAppServerLaunchOptions,
+    private readonly supervisor: CodexAppServerSupervisor
+  ) {}
 
   get alive(): boolean {
-    return Boolean(this.child && !this.exitObserved && !this.stopping)
+    return Boolean(this.native && !this.exitObserved && !this.stopping)
   }
 
   onExit(listener: () => void): () => void {
@@ -44,29 +43,7 @@ export class OwnedCodexAppServer {
   }
 
   shutdown(): Promise<void> {
-    this.stopping ??= Promise.resolve().then(async () => {
-      if (!this.child || this.exitObserved) return
-      if (process.platform === 'win32' && this.child.pid) {
-        // Windows may start Codex via its command launcher. Terminate the owned tree.
-        const systemRoot = process.env.SystemRoot ?? process.env.WINDIR ?? 'C:\\Windows'
-        await new Promise<void>((resolve) => {
-          execFile(
-            join(systemRoot, 'System32', 'taskkill.exe'),
-            ['/PID', String(this.child!.pid), '/T', '/F'],
-            { windowsHide: true, timeout: 5_000 },
-            () => resolve()
-          )
-        })
-      }
-      if (this.exitObserved) return
-      this.child.kill()
-      const force = setTimeout(() => this.child?.kill('SIGKILL'), 1500)
-      try {
-        await this.exited
-      } finally {
-        clearTimeout(force)
-      }
-    })
+    this.stopping ??= this.native?.stop() ?? Promise.resolve()
     return this.stopping
   }
 
@@ -86,50 +63,39 @@ export class OwnedCodexAppServer {
         '--ws-token-sha256',
         createHash('sha256').update(this.token).digest('hex')
       )
-      const child = spawn(this.launch.command, args, {
-        cwd: this.launch.cwd,
-        env: {
-          ...sanitizedCodexHostEnv(this.launch.env),
-          NO_COLOR: '1',
-          LOG_FORMAT: 'json',
-          RUST_LOG: `${TRANSPORT_LOG_TARGET}=info`
-        },
-        stdio: ['ignore', 'ignore', 'pipe'],
-        shell: process.platform === 'win32' && this.launch.command === 'codex',
-        windowsHide: true
-      })
-      this.child = child
       const deadline = setTimeout(
         () => reject(new Error('native_process_start_timeout')),
         STARTUP_TIMEOUT
       )
-      this.exited = new Promise<void>((finish) => {
-        const onExit = (): void => {
-          if (this.exitObserved) return
-          clearTimeout(deadline)
-          this.exitObserved = true
-          this.events.emit('exit')
-          reject(new Error('native_process_exited'))
-          finish()
-        }
-        child.once('exit', onExit)
-        child.once('error', onExit)
-      })
-      let port: number | undefined
-      createInterface({ input: child.stderr!, terminal: false }).on('line', (line) => {
-        if (port === undefined) {
-          const match = /^\s*listening on: ws:\/\/127\.0\.0\.1:(\d{1,5})\s*$/.exec(line)
-          if (!match || Number(match[1]) === 0 || Number(match[1]) > 65535) return
-          port = Number(match[1])
-          clearTimeout(deadline)
-          if (process.env.CODEX_ASP_DEBUG_PACKETS === '1')
-            console.debug('[codex native listener]', JSON.stringify({ pid: child.pid, port }))
-          resolve(port)
-          return
-        }
-        const peer = acceptedLocalPeer(line)
-        if (peer !== undefined) this.events.emit('accepted', peer)
-      })
+      let listening = false
+      try {
+        this.native = this.supervisor.start(
+          { ...this.launch, args, env: sanitizedCodexHostEnv(this.launch.env) },
+          (event) => {
+            if (event.type === 'exited') {
+              clearTimeout(deadline)
+              this.exitObserved = true
+              this.events.emit('exit')
+              reject(new Error('native_process_exited'))
+            } else if (event.type === 'listening' && !listening) {
+              if (!event.pid || event.port < 1 || event.port > 65535) return
+              listening = true
+              clearTimeout(deadline)
+              if (process.env.CODEX_ASP_DEBUG_PACKETS === '1')
+                console.debug(
+                  '[codex native listener]',
+                  JSON.stringify({ pid: event.pid, port: event.port })
+                )
+              resolve(event.port)
+            } else if (event.type === 'accepted' && listening) {
+              this.events.emit('accepted', event.port)
+            }
+          }
+        )
+      } catch (error) {
+        clearTimeout(deadline)
+        reject(error)
+      }
     })
     return this.started
   }
@@ -208,22 +174,5 @@ export class OwnedCodexAppServer {
         once: true
       })
     })
-  }
-}
-
-function acceptedLocalPeer(line: string): number | undefined {
-  if (!line.startsWith('{') || line.length > 1024) return
-  try {
-    const event = JSON.parse(line)
-    if (
-      event.target !== TRANSPORT_LOG_TARGET ||
-      event.fields?.message !== 'websocket client connected' ||
-      typeof event.fields.peer_addr !== 'string'
-    )
-      return
-    const match = /^127\.0\.0\.1:(\d{1,5})$/.exec(event.fields.peer_addr)
-    return match ? Number(match[1]) : undefined
-  } catch {
-    return undefined
   }
 }

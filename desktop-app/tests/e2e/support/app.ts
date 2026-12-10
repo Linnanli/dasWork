@@ -256,17 +256,28 @@ export async function closeApp(app: ElectronApplication | undefined): Promise<vo
 }
 
 /** Force-terminates Electron so restart tests cross a real crash boundary. */
-export async function crashApp(app: ElectronApplication | undefined): Promise<void> {
+export async function crashApp(
+  app: ElectronApplication | undefined,
+  scope: 'tree' | 'main' = 'tree'
+): Promise<void> {
   if (!app) return
   const tempDirs = appTempDirs.get(app) ?? []
   const process = app.process()
   appTempDirs.delete(app)
 
-  if (process.exitCode === null && process.signalCode === null)
-    await killElectronProcessTree(process, 'Electron did not close after SIGKILL')
-
-  markE2eLaunchClosed()
-  await cleanupTempDirs(tempDirs)
+  try {
+    if (process.exitCode !== null || process.signalCode !== null) return
+    if (scope === 'main') {
+      const observed = observeChildProcessClose(process)
+      if (!process.kill('SIGKILL')) throw new Error('Could not terminate Electron Main')
+      await waitForChildProcessClose(observed.closed, 'Electron Main did not close after SIGKILL')
+    } else {
+      await killElectronProcessTree(process, 'Electron did not close after SIGKILL')
+    }
+  } finally {
+    markE2eLaunchClosed()
+    await cleanupTempDirs(tempDirs)
+  }
 }
 
 export async function cleanupTempDirs(paths: string[]): Promise<void> {

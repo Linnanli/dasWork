@@ -11,6 +11,7 @@ import {
   cleanupTempDirs,
   closeApp,
   collectRendererLogs,
+  crashApp,
   launchApp
 } from './support/app'
 import { installAppServerFixture } from './support/appServerFixture'
@@ -1174,6 +1175,68 @@ test('P002-E2E-06B settles as interrupted when the original app-server exits', a
     await backend.close()
   }
 })
+
+test('P002-E2E-06C stops the native app-server when its desktop Main process is killed', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+
+  const answer = 'The original app-server belongs to this desktop.'
+  const backend = await startMockBackend({
+    responses: [
+      {
+        events: [
+          responseCreated('resp-native-owner-exit'),
+          {
+            type: 'response.output_item.done',
+            item: {
+              type: 'message',
+              role: 'assistant',
+              id: 'msg-native-owner-exit',
+              content: [{ type: 'output_text', text: answer }]
+            }
+          },
+          responseCompleted('resp-native-owner-exit')
+        ]
+      }
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  let nativePid: number | undefined
+
+  try {
+    app = await launchApp(backend, logs)
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    await sendMessage(page, 'Keep the app-server available until the owning desktop exits.')
+    await expect(page.getByText(answer, { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled()
+    nativePid = nativeListener(logs).pid
+    expect(processExists(nativePid)).toBe(true)
+
+    // Kill just Main so the supervisor is responsible for reclaiming the native process.
+    const crashed = app
+    app = undefined
+    await crashApp(crashed, 'main')
+    await expect.poll(() => processExists(nativePid!)).toBe(false)
+    expect(providerResponseBodies(backend)).toHaveLength(1)
+  } finally {
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    if (nativePid && processExists(nativePid)) process.kill(nativePid, 'SIGKILL')
+    await backend.close()
+  }
+})
+
+function processExists(pid: number): boolean {
+  try {
+    return process.kill(pid, 0)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ESRCH') return false
+    throw error
+  }
+}
 
 function nativeListener(logs: string[]): { pid: number; port: number } {
   const listeners = logs.flatMap((line) => {
